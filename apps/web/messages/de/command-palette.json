@@ -1,0 +1,15 @@
+{
+  "command-palette": {
+    "title": "Befehlspalette",
+    "placeholder": "Suchen oder öffnen…",
+    "menu-item": "Befehlspalette",
+    "footer-cta": "Suchen",
+    "shortcut": "⌘K",
+    "loading": "Wird geladen…",
+    "empty": "Keine Ergebnisse gefunden.",
+    "groups": {
+      "go-to": "Gehe zu",
+      "actions": "Aktionen"
+    }
+  }
+}

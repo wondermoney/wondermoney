@@ -1,0 +1,253 @@
+{
+  "assets": {
+    "page": {
+      "title": "Vermögenswerte"
+    },
+    "actions": {
+      "add": "Vermögenswert hinzufügen",
+      "edit": "Vermögenswert bearbeiten",
+      "save": "Änderungen speichern",
+      "updateValue": "Wert aktualisieren",
+      "archive": "Archivieren",
+      "unarchive": "Wiederherstellen",
+      "delete": "Vermögenswert löschen",
+      "back": "Vermögenswerte",
+      "import": "CSV importieren"
+    },
+    "empty": {
+      "title": "Haus und Auto zum Nettovermögen zählen",
+      "description": "Fügen Sie hinzu, was Ihnen gehört und was weder Bank noch Börse meldet: eine Immobilie, ein Fahrzeug, einen Wertgegenstand. Sie geben den Wert an und aktualisieren ihn, wenn er sich ändert. Dabei entsteht nie eine Transaktion."
+    },
+    "kinds": {
+      "property": "Immobilie",
+      "vehicle": "Fahrzeug",
+      "valuable": "Wertgegenstand",
+      "other": "Sonstiges",
+      "crypto_wallet": "Krypto-Wallet"
+    },
+    "summary": {
+      "total": "Gesamtwert",
+      "count": "Gezählte Vermögenswerte",
+      "unconverted": "{count, plural, one {# Vermögenswert fehlt} other {# Vermögenswerte fehlen}} in der Summe: Für {currencies} gibt es noch keinen Wechselkurs."
+    },
+    "table": {
+      "asset": "Vermögenswert",
+      "lastValued": "Zuletzt bewertet",
+      "value": "Wert",
+      "valueIn": "In {currency}",
+      "noRate": "Kein Wechselkurs",
+      "private": "Privat",
+      "archivedTitle": "Archiviert",
+      "archivedDescription": "Zählt nicht mehr zum Nettovermögen. Der Verlauf bleibt erhalten."
+    },
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "z. B. Haus der Familie",
+      "kind": "Art",
+      "value": "Aktueller Wert",
+      "currency": "Währung",
+      "valuationDate": "Bewertet am",
+      "purchasePrice": "Kaufpreis",
+      "purchaseDate": "Kaufdatum",
+      "purchaseHint": "Optional. Mit Preis und Datum beginnt der Wertverlauf beim Kauf.",
+      "growthRate": "Änderung pro Jahr",
+      "growthRateHint": "Optional. Der Wert ändert sich nach der letzten Bewertung jedes Jahr um diesen Prozentsatz. Geben Sie eine negative Zahl ein, wenn etwas an Wert verliert, etwa ein Auto.",
+      "growthStartDate": "Ändert sich ab",
+      "growthStartDateHint": "Optional. Bis zu diesem Datum bleibt der Wert gleich.",
+      "private": "Privater Vermögenswert",
+      "privateDescription": "Nur Sie sehen diesen Vermögenswert. Er zählt nicht zum Nettovermögen der anderen Haushaltsmitglieder.",
+      "notes": "Notizen",
+      "notesPlaceholder": "Was Sie sich dazu merken möchten",
+      "datePlaceholder": "Datum auswählen",
+      "projectionDetails": "Angaben zur Prognose (optional)"
+    },
+    "validation": {
+      "required": "Dieses Feld ist erforderlich",
+      "growthRange": "Geben Sie einen Prozentsatz über -100 und bis 1000 ein",
+      "negative": "Geben Sie null oder mehr ein"
+    },
+    "valuation": {
+      "addTitle": "Wert aktualisieren",
+      "editTitle": "Bewertung bearbeiten",
+      "description": "Beim Erfassen eines Werts entsteht nie eine Transaktion. Ein schon erfasster Wert für dasselbe Datum wird ersetzt.",
+      "value": "Wert",
+      "date": "Datum",
+      "note": "Notiz",
+      "notePlaceholder": "z. B. Schätzung vom Makler",
+      "save": "Wert speichern"
+    },
+    "detail": {
+      "loading": "Vermögenswert wird geladen",
+      "valueLabel": "Wert heute",
+      "archivedOn": "Archiviert am {date}",
+      "estimated": "Geschätzt aus der Änderung pro Jahr seit der Bewertung vom {date}.",
+      "errors": {
+        "loadFailed": "Dieser Vermögenswert konnte nicht geladen werden",
+        "loadFailedBody": "Er wurde vielleicht gelöscht oder ist für ein anderes Mitglied Ihres Haushalts privat."
+      },
+      "history": {
+        "title": "Wertverlauf",
+        "seriesLabel": "Wert"
+      },
+      "valuations": {
+        "title": "Bewertungen",
+        "date": "Datum",
+        "value": "Wert",
+        "note": "Notiz",
+        "actions": "Aktionen",
+        "edit": "Bearbeiten",
+        "remove": "Löschen",
+        "removeTitle": "Diese Bewertung löschen?",
+        "removeConfirm": "Der Wert und sein Verlauf werden aus den übrigen Bewertungen neu berechnet.",
+        "lastOne": "Ein Vermögenswert behält mindestens eine Bewertung. Löschen Sie stattdessen den Vermögenswert."
+      },
+      "facts": {
+        "title": "Details",
+        "kind": "Art",
+        "purchased": "Gekauft",
+        "purchasedOn": "<amount></amount> am {date}",
+        "changeSincePurchase": "Veränderung seit dem Kauf",
+        "growth": "Änderung pro Jahr",
+        "growthFrom": "{rate} ab {date}",
+        "visibility": "Sichtbarkeit",
+        "private": "Privat: nur Sie",
+        "shared": "Mit Ihrem Haushalt geteilt",
+        "owner": "Gehört",
+        "notes": "Notizen"
+      },
+      "equity": {
+        "title": "Nettowert",
+        "value": "Wert heute",
+        "linkedDebt": "Restschuld der gesicherten Kredite",
+        "equity": "Nettowert",
+        "loans": "Damit gesicherte Kredite",
+        "converted": "<amount></amount> zum heutigen Kurs",
+        "noRate": "Der Nettowert lässt sich nicht berechnen: Es gibt noch keinen Wechselkurs von {currencies} nach {currency}.",
+        "archived": "Ein archivierter Vermögenswert hat heute keinen Wert und damit auch keinen Nettowert.",
+        "underwater": "Negativer Nettowert: Die Restschuld der Kredite ist höher als der Wert."
+      },
+      "archiveTitle": "Diesen Vermögenswert archivieren?",
+      "archiveConfirm": "Er zählt ab heute nicht mehr zum Nettovermögen. Der Verlauf bleibt erhalten.",
+      "deleteTitle": "Diesen Vermögenswert löschen?",
+      "deleteConfirm": "Seine Bewertungen werden mit gelöscht, und er verschwindet aus dem Verlauf Ihres Nettovermögens. Das lässt sich nicht rückgängig machen.",
+      "ownerOnlyPrivacy": "Ob er privat ist, kann nur ändern, wem er gehört."
+    },
+    "import": {
+      "title": "Manuelle Vermögenswerte importieren",
+      "description": "Eine Zeile pro Vermögenswert mit seinem Wert an einem Tag. Alle werden mit dieser Bewertung erstellt, oder keiner, wenn eine Zeile einen Fehler hat.",
+      "download-template": "Vorlage herunterladen",
+      "columns-hint": "Spalten: Name, Kind (Art: property, vehicle, valuable oder other), Value (Wert), Valuation date (Bewertungsdatum, JJJJ-MM-TT, optional: heute, wenn leer), Currency (Währungscode aus drei Buchstaben) und Private (yes oder no, optional).",
+      "file-problem-title": "Diese Datei kann nicht importiert werden",
+      "rows-problem-title": "{count, plural, one {# Zeile muss korrigiert werden} other {# Zeilen müssen korrigiert werden}}",
+      "row-problem": "Zeile {line}: {problems}",
+      "issues": {
+        "malformed-csv": "Prüfen Sie, ob die CSV-Datei lesbar ist, ob jede Spalte eine eigene Überschrift hat und ob die Zeilen dazu passen.",
+        "missing-columns": "Die Datei braucht die Spalten Name, Kind, Value und Currency.",
+        "empty-file": "Die Datei hat keine Zeilen.",
+        "too-many-rows": "Eine Datei kann höchstens 500 Vermögenswerte enthalten.",
+        "name": "Name",
+        "kind": "Art",
+        "value": "Wert",
+        "valuation-date": "Bewertungsdatum",
+        "currency": "Währung",
+        "private": "privat"
+      },
+      "preview-caption": "Vermögenswerte, die diese Datei erstellt",
+      "column-name": "Vermögenswert",
+      "column-kind": "Art",
+      "column-date": "Bewertet am",
+      "column-value": "Wert",
+      "private": "Privat",
+      "today": "Heute",
+      "failed": "Die Vermögenswerte konnten nicht importiert werden, und keiner wurde erstellt. Versuchen Sie es erneut.",
+      "action": "{count, plural, =0 {Vermögenswerte importieren} one {# Vermögenswert importieren} other {# Vermögenswerte importieren}}",
+      "close": "Schließen",
+      "done-title": "Vermögenswerte importiert",
+      "done-description": "{count, plural, one {# Vermögenswert wurde mit seiner Bewertung hinzugefügt.} other {# Vermögenswerte wurden mit ihren Bewertungen hinzugefügt.}}"
+    },
+    "wallet": {
+      "addTitle": "Krypto-Wallet hinzufügen",
+      "actions": {
+        "add": "Krypto-Wallet hinzufügen",
+        "addRow": "Weitere Adresse hinzufügen",
+        "removeRow": "Adresse {number} entfernen",
+        "removeRowShort": "Entfernen",
+        "addAddress": "Adresse hinzufügen",
+        "editLabel": "Bezeichnung bearbeiten",
+        "editLabelOf": "Bezeichnung von {title} bearbeiten",
+        "removeAddress": "Adresse entfernen",
+        "removeAddressOf": "{title} entfernen",
+        "syncNow": "Jetzt synchronisieren"
+      },
+      "publicOnly": {
+        "title": "Nur öffentliche Adressen",
+        "body": "Geben Sie eine öffentliche Adresse ein, bei Bitcoin auch einen xpub, ypub oder zpub. Geben Sie nie einen privaten Schlüssel oder eine Wiederherstellungsphrase ein: Wer sie hat, kann Ihre Coins ausgeben, und diese App braucht sie nie."
+      },
+      "fields": {
+        "namePlaceholder": "z. B. Hardware-Wallet",
+        "private": "Private Wallet",
+        "chain": "Netzwerk",
+        "address": "Öffentliche Adresse",
+        "addressOrXpub": "Öffentliche Adresse oder xpub",
+        "addressPlaceholder": {
+          "bitcoin": "bc1q…, 1…, 3… oder xpub…",
+          "ethereum": "0x…"
+        },
+        "label": "Bezeichnung",
+        "labelPlaceholder": "z. B. Erspartes",
+        "addressNumber": "Adresse {number}"
+      },
+      "chains": {
+        "bitcoin": "Bitcoin",
+        "ethereum": "Ethereum"
+      },
+      "addressKinds": {
+        "address": "Adresse",
+        "xpub": "Erweiterter öffentlicher Schlüssel"
+      },
+      "explorerNote": "Die Salden werden einmal am Tag aus einem Blockchain-Explorer gelesen, den die Verwaltung dieses Servers eingerichtet hat. Der Explorer sieht die abgefragten Adressen und kann erkennen, dass sie zusammengehören. Sonst wird nichts gesendet.",
+      "validation": {
+        "labelTooLong": "Höchstens 100 Zeichen"
+      },
+      "errors": {
+        "secretBlocked": "Das sieht nach einem privaten Schlüssel oder einer Wiederherstellungsphrase aus. Es wurde deshalb gelöscht und nicht gesendet. Geben Sie eine öffentliche Adresse ein.",
+        "secretRejected": "Das sah nach einem privaten Schlüssel oder einer Wiederherstellungsphrase aus. Es wurde deshalb abgelehnt und nicht gespeichert. Geben Sie eine öffentliche Adresse ein.",
+        "addressInvalid": "Das ist keine gültige öffentliche Adresse für das gewählte Netzwerk.",
+        "addressExists": "Diese Adresse gehört schon zu dieser Wallet.",
+        "featureDisabled": "Dieser Server kann in diesem Netzwerk keine Salden lesen."
+      },
+      "status": {
+        "pending": "Die Salden wurden noch nicht gelesen.",
+        "ok": "Salden gelesen am {date}.",
+        "okNoDate": "Salden gelesen.",
+        "failed": "Das letzte Lesen ist fehlgeschlagen: {reason}.",
+        "balancesFrom": "Die angezeigten Salden sind vom {date}."
+      },
+      "failure": {
+        "timeout": "Der Explorer hat zu lange für die Antwort gebraucht",
+        "rate_limited": "Der Explorer hat zu viele Anfragen erhalten",
+        "unavailable": "Der Explorer war nicht erreichbar",
+        "rejected": "Der Explorer hat diese Adresse abgelehnt",
+        "invalid_response": "Die Antwort des Explorers war nicht lesbar",
+        "disabled": "Dieser Server liest dieses Netzwerk nicht mehr"
+      },
+      "tokens": {
+        "title": "Salden",
+        "count": "{symbol} im Wert berücksichtigen",
+        "noPrice": "Kein Kurs",
+        "none": "Noch keine Salden gelesen."
+      },
+      "detail": {
+        "title": "Adressen und Salden",
+        "howItWorks": "Der Wert ergibt sich aus den ausgewählten Salden zu heutigen Kursen in US-Dollar und wird einmal am Tag gelesen. Der eigene Coin des Netzwerks ist von Anfang an ausgewählt. Andere Token auf einer Adresse zählen erst, wenn Sie sie auswählen. Wählen Sie nur Token aus, die Sie kennen.",
+        "unpriced": "Der heutige Wert wurde nicht aktualisiert: Für {symbols} gibt es keinen Kurs. Wählen Sie sie ab, um den Rest zu zählen.",
+        "noValueYet": "Noch kein Wert: Die Salden wurden noch nicht gelesen.",
+        "lastSynced": "Salden zuletzt gelesen am {date}.",
+        "noValuations": "An jedem Tag, an dem die Salden gelesen werden, wird ein Wert erfasst."
+      },
+      "removeAddressTitle": "Diese Adresse entfernen?",
+      "removeAddressConfirm": "Ihre Salden zählen ab dem nächsten Lesen nicht mehr zum Wert der Wallet. Schon erfasste Werte bleiben.",
+      "syncQueued": "Die Salden werden neu gelesen. Der Wert folgt, sobald sie da sind."
+    }
+  }
+}

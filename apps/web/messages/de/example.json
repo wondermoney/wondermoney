@@ -1,0 +1,12 @@
+{
+  "exampleData": {
+    "option": "Mit Beispieldaten umsehen",
+    "option-hint": "Ein fiktiver Haushalt, nur zum Ansehen.",
+    "label": "Beispieldaten",
+    "bar": "Beispieldaten. Nichts davon gehört Ihnen.",
+    "action": "Eigene Daten hinzufügen",
+    "nav": "Beispielseiten",
+    "household": "Fiktiver Haushalt",
+    "last-days": "Letzte {days} Tage"
+  }
+}

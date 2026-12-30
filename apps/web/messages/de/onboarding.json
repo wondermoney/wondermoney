@@ -1,0 +1,393 @@
+{
+  "onboarding": {
+    "firstAction": {
+      "step": "Erster Schritt",
+      "saveError": "Ihr Ziel konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+      "later": "Später abschließen",
+      "change": "Ziel ändern",
+      "other": "Andere Möglichkeiten",
+      "all": "Alle Möglichkeiten",
+      "choose": {
+        "title": "Womit möchten Sie beginnen?",
+        "description": "Wählen Sie eine Sache zum Ausprobieren oder kommen Sie später wieder."
+      },
+      "viewer": {
+        "title": "Ihr Haushalt",
+        "description": "Sie können die Finanzen Ihres Haushalts ansehen. Konten kann ein Mitglied hinzufügen, das sie bearbeiten darf.",
+        "cta": "Zur Startseite"
+      },
+      "connect": {
+        "title": "Bank verbinden",
+        "description": "Ihre aktuellen Salden und Transaktionen an einem Ort.",
+        "readOnly": "Open Banking, nur Lesezugriff",
+        "consent": "WonderMoney kann kein Geld bewegen. Sie melden sich bei Ihrer Bank an und können die Verbindung jederzeit trennen.",
+        "setup": "Enable Banking einmalig einrichten",
+        "setupHint": "Richten Sie die Verbindung in einem neuen Tab ein und kommen Sie dann hierher zurück.",
+        "approve": "Zugriff bei Ihrer Bank erlauben",
+        "approveHint": "Wählen Sie Ihre Bank und bestätigen Sie die Konten, die Sie freigeben möchten.",
+        "setupCta": "Enable Banking einrichten",
+        "cta": "Bank auswählen"
+      },
+      "import": {
+        "title": "Kontoauszug importieren",
+        "description": "Geben Sie dem Konto einen Namen und wählen Sie dann einen Kontoauszug Ihrer Bank.",
+        "ready": "Wählen Sie einen Kontoauszug Ihrer Bank, um zu sehen, wohin Ihr Geld geht.",
+        "hint": "Sie können die Einträge vor dem Import prüfen. Eine Bankanbindung ist nicht nötig.",
+        "cta": "Konto für den Import hinzufügen"
+      },
+      "manual": {
+        "title": "Konto selbst anlegen",
+        "description": "Geben Sie Ihrem Konto einen Namen und wählen Sie die Währung.",
+        "hint": "Tragen Sie Transaktionen selbst ein, um Ihre Ausgaben im Blick zu behalten.",
+        "cta": "Konto hinzufügen"
+      },
+      "budget": {
+        "title": "Monatsbudget festlegen",
+        "description": "Planen Sie die Ausgaben dieses Monats anhand Ihrer Haushaltsgröße und Ihrer Einnahmen.",
+        "hint": "Mit jedem Einkauf, den Sie eintragen, sehen Sie, wie viel noch übrig ist.",
+        "cta": "Budget erstellen"
+      },
+      "portfolio": {
+        "title": "Portfolio hinzufügen",
+        "description": "Wählen Sie Name und Währung für Ihre Investments.",
+        "hint": "Ihr erstes Investment fügen Sie danach hinzu. Eine Bankanbindung ist nicht nötig.",
+        "cta": "Portfolio erstellen"
+      },
+      "card": {
+        "title": "Kreditkarte hinzufügen",
+        "description": "Fügen Sie ein Konto für die Karte hinzu und legen Sie dann Abrechnungstag und Fälligkeit fest.",
+        "hint": "Mit den Abrechnungsdaten behalten Sie die Zahlungen im Blick. Ihre Kartennummer brauchen Sie nicht.",
+        "cta": "Kartenkonto hinzufügen"
+      },
+      "goal": {
+        "title": "Sparziel festlegen",
+        "description": "Geben Sie Ihrem Ziel einen Namen und einen Zielbetrag.",
+        "hint": "Hier sehen Sie Ihren Fortschritt. Es wird kein Geld überwiesen und kein Bankkonto eröffnet.",
+        "cta": "Ziel erstellen"
+      }
+    },
+    "firstRun": {
+      "progress": "Schritt {current} von {total}",
+      "recommended": "Empfohlen",
+      "continue": "Weiter",
+      "skipStep": "Überspringen",
+      "back": "Zurück",
+      "welcome": {
+        "headline": "Ihre Finanzen, an einem Ort geplant.",
+        "description": "Führen Sie Konten, Budgets und unterstützte Investments zusammen und sehen Sie, was Sie haben, wohin es geht und wie es sich entwickelt.",
+        "socialProof": "Für alle, deren Geld sich auf mehrere Banken, Budgets und Investments verteilt.",
+        "proof": "Menschen bleiben bei einer Finanz-App, wenn sie Fortschritte sehen: Sparen, Ausgaben, Nettovermögen und Ziele an einem Ort.",
+        "cta": "Einrichtung starten",
+        "proofNote": "Wer eine Budget-App regelmäßig nutzt, berichtet von weniger Geldsorgen und besseren Spargewohnheiten."
+      },
+      "goals": {
+        "headline": "Was möchten Sie zuerst verbessern?",
+        "description": "Wir richten die Einrichtung danach aus, was Sie über Ihre Finanzen wissen möchten.",
+        "maxSelected": "Wählen Sie bis zu 2 Ziele.",
+        "proof": "Aufgeschriebene Finanzziele lassen sich leichter verfolgen, wenn sie in Schritte aufgeteilt und regelmäßig geprüft werden.",
+        "cta": "Weiter",
+        "options": {
+          "all_in_one": "Alles an einem Ort sehen",
+          "spending": "Verstehen, wohin mein Geld geht",
+          "budget": "Ein besseres Budget aufstellen",
+          "credit_card": "Meine Kreditkarte im Griff behalten",
+          "investments_net_worth": "Investments und Nettovermögen verfolgen",
+          "financial_freedom": "Langfristige Ziele planen",
+          "exploring": "Ich sehe mich nur um"
+        },
+        "helpers": {
+          "all_in_one": "Konten, Budgets und unterstützte Investments zusammen.",
+          "spending": "Sehen Sie, wohin das Geld jeden Monat geht.",
+          "budget": "Machen Sie aus Ihren Ausgaben einen einfachen Plan.",
+          "credit_card": "Jede Abrechnung mit Fälligkeit und kommenden Raten.",
+          "investments_net_worth": "Guthaben, Investments und Nettovermögen zusammen.",
+          "financial_freedom": "Behalten Sie langfristige Ziele im Blick.",
+          "exploring": "Verschaffen Sie sich erst einmal einen Überblick."
+        },
+        "proofNote": "Wer realistische Finanzziele hat, spart eher, und wer den Fortschritt regelmäßig prüft, macht Ziele leichter zur Gewohnheit."
+      },
+      "account": {
+        "headline": "Verbinden Sie ein Konto und sehen Sie echte Salden.",
+        "description": "Ein Konto genügt, um Salden, letzte Transaktionen und den Ausgangspunkt für Ihr Nettovermögen zu sehen.",
+        "cta": "Bankkonto verbinden",
+        "manualCta": "Konto selbst anlegen",
+        "trustShort": "Nur Lesezugriff. WonderMoney kann kein Geld bewegen und keine Zahlungen ausführen.",
+        "trustLong": "Sie melden sich über Enable Banking direkt bei Ihrer Bank an. WonderMoney sieht Ihre Zugangsdaten nie, und Sie können Ihre Einwilligung jederzeit widerrufen.",
+        "personalized": {
+          "all_in_one": "Verbinden Sie zuerst ein Konto. Dann kann WonderMoney Ihre Salden und letzten Transaktionen zeigen.",
+          "spending": "Verbinden Sie Ihr Konto, um Ihre letzten Ausgaben und deren Kategorien zu sehen.",
+          "budget": "Beginnen Sie mit einem Konto, damit Ihr Budget auf echten Ausgaben beruht.",
+          "investments_net_worth": "Verbinden Sie zuerst ein Konto. Damit kennt WonderMoney den Teil Ihres Nettovermögens, der auf der Bank liegt.",
+          "financial_freedom": "Beginnen Sie mit einem Konto, damit Salden, Ausgaben und Investments ein verlässliches Bild ergeben.",
+          "exploring": "Verbinden Sie ein Konto oder legen Sie selbst eines an und sehen Sie, wie WonderMoney funktioniert."
+        },
+        "credentialRequired": {
+          "title": "Für die Bankanbindung ist eine kurze, einmalige Einrichtung nötig",
+          "body": "Um eine echte Bank zu verbinden, brauchen Sie eine eigene, kostenlose Anwendung bei Enable Banking. Das dauert ein paar Minuten und geht auch später."
+        }
+      },
+      "connect": {
+        "countryLabel": "Wo ist Ihre Bank?",
+        "listHint": "Wählen Sie Ihre Bank, um sie sicher zu verbinden.",
+        "handoffTitle": "Sichere Verbindung wird hergestellt: {bank}…",
+        "handoffBody": "Sie melden sich über Enable Banking an. WonderMoney sieht Ihre Zugangsdaten nie.",
+        "handoffSecurity": "Verschlüsselt · nur Lesezugriff",
+        "continueToBank": "Weiter zur Bank",
+        "handoffError": "Die Verbindung konnte nicht gestartet werden. Versuchen Sie es erneut oder wählen Sie eine andere Bank.",
+        "retry": "Erneut versuchen",
+        "connectErrorBanner": "Die Verbindung wurde nicht abgeschlossen. Versuchen Sie es erneut oder wählen Sie eine andere Bank.",
+        "noAccountsBanner": "Ihre Bank ist verbunden, aber es wurden keine Konten freigegeben. Verknüpfen Sie die Konten der Bank bei Enable Banking mit „Link accounts“ und versuchen Sie es dann erneut.",
+        "manualTitle": "Konto selbst anlegen",
+        "manualBody": "Ohne Bankanbindung. Beginnen Sie mit einem Anfangssaldo, wenn Sie möchten. Später können Sie das Konto verbinden, damit es sich automatisch aktualisiert.",
+        "manualNameLabel": "Name des Kontos",
+        "manualBalanceLabel": "Aktueller Saldo",
+        "manualSubmit": "Konto hinzufügen",
+        "manualNote": "Manuelle Konten zählen zu Ihrem Nettovermögen, werden aber nicht automatisch aktualisiert.",
+        "syncing": {
+          "processing": "Verbunden. Ihre Salden und Transaktionen werden abgerufen…",
+          "statusUnavailable": "Der Stand der Synchronisierung konnte nicht geprüft werden.",
+          "consentExpiring": "Ihre Einwilligung läuft bald ab. Erneuern Sie sie unter Einstellungen → Verbindungen.",
+          "succeeded": "Ihre Konten sind verbunden und synchronisiert.",
+          "trouble": "Verbunden. Die erste Synchronisierung dauert etwas länger. Wir versuchen es im Hintergrund weiter."
+        }
+      },
+      "syncValue": {
+        "connectedHeadline": "Ihr Finanzüberblick füllt sich.",
+        "connectedDescription": "Salden, Transaktionen, Budgets und Nettovermögen werden aussagekräftiger, je mehr echte Daten eingehen.",
+        "skippedHeadline": "Sehen Sie sich um. Richtig nützlich wird es mit echten Daten.",
+        "skippedDescription": "Fügen Sie später ein Konto hinzu, um echte Salden, Transaktionen, Hinweise zu Ihren Ausgaben und Ihr Nettovermögen zu sehen.",
+        "cards": {
+          "balances": {
+            "title": "Salden",
+            "description": "Sehen Sie alle Konten zusammen, statt jede Bank einzeln zu öffnen."
+          },
+          "transactions": {
+            "title": "Transaktionen",
+            "description": "Anhand der letzten Transaktionen zeigt WonderMoney, wohin Ihr Geld geht."
+          },
+          "budgets": {
+            "title": "Budgets",
+            "description": "Budgets funktionieren besser, wenn sie auf echten Ausgaben beruhen."
+          },
+          "netWorth": {
+            "title": "Nettovermögen",
+            "description": "Konten und Portfolios ergeben zusammen eine Zahl: Ihr Nettovermögen."
+          }
+        },
+        "proofNote": "Wer sein Nettovermögen regelmäßig verfolgt, sieht den finanziellen Fortschritt in Zahlen.",
+        "inProgress": {
+          "title": "Was gerade passiert",
+          "balances": "Kontodetails und aktuelle Salden werden abgerufen.",
+          "transactions": "Ihre bisherigen Transaktionen werden abgerufen: bis zu 12 Monate, je nachdem, was Ihre Bank freigibt.",
+          "categories": "Jede neue Transaktion bekommt eine Kategorie."
+        },
+        "openBankingNote": "16,5 Millionen aktive Open-Banking-Verbindungen in Großbritannien im Dezember 2025, 36 % mehr als ein Jahr zuvor. Eine Bank so zu verbinden ist heute normal."
+      },
+      "privacy": {
+        "headline": "Lesezugriff heißt: nur lesen.",
+        "description": "WonderMoney kann Salden und Transaktionen zeigen, aber kein Geld bewegen, keine Zahlungen ausführen und Ihre Zugangsdaten nicht sehen.",
+        "bullets": {
+          "readOnly": {
+            "title": "Nur Lesezugriff",
+            "description": "WonderMoney kann nur Salden und Transaktionen ansehen. Es kann kein Geld bewegen, keine Zahlungen ausführen und keine Überweisungen auslösen."
+          },
+          "bankAuth": {
+            "title": "Sie melden sich bei Ihrer Bank an",
+            "description": "Die Anmeldung läuft über Enable Banking. WonderMoney sieht Ihre Zugangsdaten nie."
+          },
+          "revoke": {
+            "title": "Sie behalten die Kontrolle",
+            "description": "Sie können Ihre Einwilligung jederzeit widerrufen, bei Ihrer Bank oder unter Einstellungen → Verbindungen."
+          }
+        }
+      },
+      "budget": {
+        "headline": "Machen Sie einen Plan für Ihr Geld.",
+        "description": "Ein Budget macht aus Ihren Ausgaben klare Kategorien, Grenzen und Entscheidungen. Sobald Transaktionen da sind, hilft WonderMoney, es aktuell zu halten.",
+        "personalized": "Budgets sind Ihnen wichtig, sagen Sie. Hier hilft WonderMoney, aus Ihren Ausgaben einen Monatsplan zu machen.",
+        "accountSkipped": "Sie können jetzt ein Budget erstellen. Am besten funktioniert es, wenn ein Konto verbunden ist und Transaktionen da sind.",
+        "cta": "Erstes Budget erstellen",
+        "reassurance": "Fangen Sie einfach an und passen Sie es später an."
+      },
+      "portfolio": {
+        "headline": "Vervollständigen Sie Ihr Nettovermögen.",
+        "description": "Fügen Sie Ihre Investments hinzu, damit WonderMoney Guthaben, Ausgaben und Portfolio an einem Ort zeigen kann.",
+        "personalized": "Investments und Nettovermögen sind Ihnen wichtig, sagen Sie. Fügen Sie ein Portfolio hinzu, um auch diesen Teil Ihrer Finanzen zu sehen.",
+        "cta": "Portfolio erstellen oder importieren",
+        "reassurance": "Positionen können Sie selbst eintragen oder später importieren."
+      },
+      "completion": {
+        "celebrationHeadline": "Der Anfang ist gemacht.",
+        "connectedCelebrationDescription": "Ihr Dashboard wird immer klarer, während Salden und Transaktionen synchronisiert werden.",
+        "skippedCelebrationDescription": "Sehen Sie sich jetzt um. Fügen Sie ein Konto hinzu, wann Sie möchten, um echte Salden, Transaktionen, Hinweise zu Ihren Ausgaben und Ihr Nettovermögen zu sehen.",
+        "connectInstead": "Doch ein Konto verbinden",
+        "addTransactions": "Transaktionen hinzufügen",
+        "cta": "Zum Dashboard",
+        "summary": {
+          "goalsSelected": "Ziel gewählt",
+          "goalsSkipped": "Ziel übersprungen",
+          "accountConnected": "Konto verbunden",
+          "accountManual": "Manuelles Konto hinzugefügt",
+          "accountSkipped": "Konto übersprungen",
+          "budgetStarted": "Budget begonnen",
+          "budgetSkipped": "Budget übersprungen",
+          "portfolioStarted": "Portfolio begonnen",
+          "portfolioSkipped": "Portfolio übersprungen",
+          "netWorthTracked": "Nettovermögen erfasst"
+        }
+      },
+      "proof": {
+        "welcome": {
+          "eyebrow": "Warum es zählt",
+          "title": "Ein Überblick für Finanzen, die überall verteilt sind.",
+          "quote": "Für alle, die zwischen Bank-Apps wechseln, nur um zu wissen, wo sie stehen."
+        },
+        "goals": {
+          "eyebrow": "Persönliche Einrichtung",
+          "title": "Ein paar Angaben helfen WonderMoney, mit dem Wichtigsten zu beginnen.",
+          "quote": "Für alle, die eine Einrichtung möchten, die zu ihrem Umgang mit Geld passt."
+        },
+        "account": {
+          "eyebrow": "Vertrauen und Zugriff",
+          "title": "Mit echten Daten wird WonderMoney nützlich, ohne Kontrolle über Ihr Geld zu haben.",
+          "quote": "Für alle, die Automatik möchten, ohne Zugriff auf Zahlungen zu geben."
+        },
+        "syncValue": {
+          "eyebrow": "Was Sie davon haben",
+          "title": "Salden und Transaktionen machen aus einer leeren Seite eine nützliche.",
+          "quote": "Für alle, die eine Tabelle haben, die sie nicht mehr pflegen."
+        },
+        "budget": {
+          "eyebrow": "Bessere Budgets",
+          "title": "Budgets funktionieren besser, wenn sie mit echten Ausgaben beginnen.",
+          "quote": "Für alle, die einen Monatsplan möchten, der zur Wirklichkeit passt."
+        },
+        "portfolio": {
+          "eyebrow": "Alles im Bild",
+          "title": "Investments und Guthaben gehören zusammen in Ihr Nettovermögen.",
+          "quote": "Für alle, die Ausgaben, Budgets, Investments und Nettovermögen im Zusammenhang sehen möchten."
+        },
+        "completion": {
+          "eyebrow": "Alles bereit",
+          "title": "Mit jedem Schritt wird das Dashboard nützlicher.",
+          "quote": "Für alle, die einen verlässlichen Ort für ihre Finanzen möchten."
+        },
+        "common": {
+          "useCaseLabel": "Für wen",
+          "facts": {
+            "european": {
+              "title": "Für Europa gemacht",
+              "description": "WonderMoney ist auf PSD2, Open Banking und den Alltag mit Geld in Europa ausgelegt."
+            },
+            "connected": {
+              "title": "Konten, Budgets, Portfolio",
+              "description": "Tägliche Ausgaben und langfristiges Vermögen an einem Ort."
+            },
+            "readOnly": {
+              "title": "Nur Lesezugriff",
+              "description": "WonderMoney kann kein Geld bewegen, keine Zahlungen ausführen und keine Überweisungen auslösen."
+            },
+            "privacy": {
+              "title": "Datenschutz zuerst",
+              "description": "WonderMoney folgt den europäischen Datenschutzregeln, ist Open Source und verkauft keine Daten."
+            },
+            "enableBanking": {
+              "title": "Bankanmeldung über Enable Banking",
+              "description": "Sie melden sich über Enable Banking bei Ihrer Bank an. WonderMoney sieht Ihre Zugangsdaten nie."
+            },
+            "netWorth": {
+              "title": "Nettovermögen als Orientierung",
+              "description": "Konten und Investments ergeben zusammen eine Zahl, die zeigt, wo Sie stehen."
+            },
+            "realSpending": {
+              "title": "Auf echten Ausgaben aufgebaut",
+              "description": "Mit Transaktionen sind Budgets, Kategorien und Hinweise von Anfang an genauer."
+            }
+          }
+        }
+      },
+      "proofSources": {
+        "ynab": "Quelle: YNAB",
+        "cfpb": "Quelle: CFPB",
+        "finraInvestorGov": "Quelle: FINRA und Investor.gov",
+        "openBankingLimited": "Quelle: Open Banking Limited, Dezember 2025"
+      },
+      "preview": {
+        "exampleCaption": "Beispielwerte. Ihre eigenen erscheinen, sobald Ihre Bank synchronisiert ist.",
+        "exampleValue": "Beispiel: {value}"
+      },
+      "stepLabels": {
+        "welcome": "Willkommen",
+        "goals": "Ihre Ziele",
+        "privacy": "Datenschutz",
+        "account": "Verbinden",
+        "sync_value": "Ihre Finanzen",
+        "completion": "Fertig"
+      },
+      "restore": {
+        "cta": "Aus einem Export wiederherstellen",
+        "headline": "Daten wiederherstellen",
+        "description": "Sie nutzen WonderMoney schon auf einem anderen Server oder haben einen Export? Laden Sie ihn hier und machen Sie dort weiter, wo Sie aufgehört haben.",
+        "done": "Zum Dashboard",
+        "back": "Stattdessen neu einrichten"
+      },
+      "noBank": {
+        "headline": "Ohne Bank beginnen",
+        "description": "Importieren Sie einen Kontoauszug oder fügen Sie ein Konto mit seinem Saldo hinzu.",
+        "import": "Kontoauszug importieren",
+        "importHint": "Eine Datei, die Sie bei Ihrer Bank exportiert haben",
+        "manual": "Konto selbst anlegen",
+        "manualHint": "Ein Name und, wenn Sie möchten, ein Saldo",
+        "skip": "Erst einmal überspringen",
+        "connectInstead": "Doch eine Bank verbinden"
+      }
+    },
+    "accounts": {
+      "triggerLabel": "Hilfe",
+      "title": "Willkommen bei Ihren Konten",
+      "description": "In der Kontenübersicht behalten Sie alle Ihre Konten an einem Ort im Blick.",
+      "content1": "Sehen Sie Ihren Gesamtsaldo, wie er sich verändert hat, und jedes Ihrer Konten.",
+      "content2": "Verfolgen Sie Eingänge, Ausgänge und was Sie gespart haben, mit dem Verlauf Ihres Saldos.",
+      "content3": "Sehen Sie sich Ausgabenkategorien und einzelne Transaktionen genauer an."
+    },
+    "transactions": {
+      "triggerLabel": "Hilfe",
+      "title": "Willkommen bei Ihren Transaktionen",
+      "description": "Alle Geldbewegungen aller Konten in einer geordneten Ansicht.",
+      "content1": "Jede Einzahlung, jeder Einkauf und jede Umbuchung mit Kategorie und Betrag.",
+      "content2": "Filtern Sie nach Datum, Konto oder Kategorie, um jede Transaktion schnell zu finden.",
+      "content3": "Tragen Sie Transaktionen selbst ein oder importieren Sie eine Datei Ihrer Bank."
+    },
+    "budgets-monthly": {
+      "triggerLabel": "Hilfe",
+      "title": "Willkommen bei Ihrem Monatsbudget",
+      "description": "Behalten Sie Ihre Ausgaben im Griff und Ihren Fortschritt den ganzen Monat im Blick.",
+      "content1": "Sehen Sie Ausgaben und Budget jeder Kategorie auf einen Blick.",
+      "content2": "Die Ausgaben aktualisieren sich selbst, aus den Transaktionen der Konten im Budget.",
+      "content3": "Vergleichen Sie diesen Monat mit Ihrem Plan für das ganze Jahr."
+    },
+    "budgets-yearly": {
+      "triggerLabel": "Hilfe",
+      "title": "Willkommen bei Ihrem Jahresbudget",
+      "description": "Planen Sie das ganze Jahr, auch die Ausgaben, die nur ab und zu anfallen.",
+      "content1": "Verfolgen Sie Einnahmen, Ausgaben und voraussichtliche Ersparnis des Jahres.",
+      "content2": "Vergleichen Sie die Ausgaben jeder Kategorie mit dem Jahresbudget.",
+      "content3": "Vergleichen Sie den Stand seit Jahresbeginn mit Ihrem Jahresplan."
+    },
+    "samples": {
+      "accounts": {
+        "checking": "Girokonto",
+        "savings": "Sparkonto",
+        "credit-card": "Kreditkarte"
+      },
+      "merchants": {
+        "supermarket": "Supermarkt",
+        "music": "Musikstreaming",
+        "employer": "Arbeitgeber",
+        "shop": "Onlineshop",
+        "taxi": "Taxi"
+      }
+    },
+    "slide": "Bild {number} von {count}"
+  }
+}

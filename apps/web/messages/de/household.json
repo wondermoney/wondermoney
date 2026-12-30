@@ -1,0 +1,150 @@
+{
+  "household": {
+    "guide": {
+      "title": "Sie gehören jetzt zum Haushalt",
+      "location": "Unter „Haushalt“ in den Einstellungen sehen Sie, wer dazugehört.",
+      "admin": "Sie können Mitglieder und Betrachter verwalten. Einige Konten können Sie vielleicht nur ansehen.",
+      "member": "Sie können geteilte Budgets und Ziele ändern. Einige Konten können Sie vielleicht nur ansehen.",
+      "viewer": "Sie können die geteilten Finanzen ansehen, aber nichts ändern.",
+      "empty": "Sie können noch keine Konten sehen.",
+      "accounts": "Konten ansehen",
+      "members": "Mitglieder ansehen",
+      "skip": "Überspringen",
+      "checking": "Ihre Rechte werden geprüft…"
+    },
+    "title": "Haushalt",
+    "description": "Teilen Sie Konten, Budgets und Ziele mit den Menschen, mit denen Sie zusammenleben.",
+    "roles": {
+      "owner": "Inhaber",
+      "admin": "Admin",
+      "member": "Mitglied",
+      "viewer": "Betrachter"
+    },
+    "roleDescriptions": {
+      "owner": "Verwaltet alle im Haushalt und kann den Haushalt an jemand anderen übergeben.",
+      "admin": "Verwaltet Mitglieder und Betrachter, lädt sie ein und ändert die geteilten Finanzen.",
+      "member": "Sieht und ändert geteilte Konten, Budgets und Ziele.",
+      "viewer": "Sieht die geteilten Finanzen, kann aber nichts ändern."
+    },
+    "members": {
+      "heading": "Mitglieder",
+      "you": "Sie",
+      "seats": "{used} von {max} Plätzen belegt, einschließlich offener Einladungen",
+      "actionsLabel": "Aktionen für {name}",
+      "changeRole": "Rolle ändern",
+      "makeOwner": "Haushalt übergeben",
+      "remove": "Aus dem Haushalt entfernen"
+    },
+    "invite": {
+      "heading": "Jemanden einladen",
+      "description": "Die Person bekommt eine eigene Anmeldung und sieht Ihre geteilten Finanzen. Konten, die Sie als privat markieren, bleiben privat. Wer schon ein WonderMoney-Konto hat, nimmt die Einladung über den Link an.",
+      "emailLabel": "E-Mail-Adresse",
+      "emailPlaceholder": "name@example.com",
+      "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
+      "roleLabel": "Rolle",
+      "submit": "Einladung senden",
+      "full": "In Ihrem Haushalt ist Platz für {max} Personen, einschließlich offener Einladungen. Widerrufen Sie eine Einladung oder entfernen Sie jemanden, um eine weitere Person einzuladen."
+    },
+    "pending": {
+      "heading": "Offene Einladungen",
+      "sentTo": "Eingeladen: {email}",
+      "expires": "Läuft ab am {date}",
+      "resend": "Erneut senden",
+      "revoke": "Widerrufen"
+    },
+    "actions": {
+      "leave": "Haushalt verlassen"
+    },
+    "removeDialog": {
+      "title": "{name} entfernen?",
+      "description": "Die Person verliert sofort den Zugriff auf diesen Haushalt und wird überall abgemeldet. Die Konten und Transaktionen, die sie hinzugefügt hat, bleiben im Haushalt; ihre Bankanbindungen werden getrennt.",
+      "confirm": "Entfernen"
+    },
+    "leaveDialog": {
+      "title": "Diesen Haushalt verlassen?",
+      "description": "Sie verlieren den Zugriff auf die geteilten Konten, Budgets und Ziele, und Ihre Bankanbindungen werden getrennt. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Haushalt verlassen"
+    },
+    "roleDialog": {
+      "title": "Rolle von {name} ändern",
+      "description": "Die neue Rolle gilt, sobald die Person die App das nächste Mal öffnet.",
+      "save": "Rolle speichern"
+    },
+    "transferDialog": {
+      "title": "Haushalt an {name} übergeben?",
+      "description": "{name} verwaltet dann alle im Haushalt, auch Sie, und nur {name} kann den Haushalt weitergeben. Sie erhalten die Rolle Admin.",
+      "confirm": "An {name} übergeben"
+    },
+    "cancel": "Abbrechen",
+    "errors": {
+      "already_household_member": "Diese Person gehört schon zu diesem Haushalt.",
+      "demo_read_only": "Im Demokonto können Sie nichts ändern.",
+      "household_full": "Dieser Haushalt ist voll. Widerrufen Sie zuerst eine Einladung oder entfernen Sie jemanden.",
+      "household_has_data": "Ihr jetziger Haushalt enthält schon Konten oder Transaktionen und kann daher noch keinem anderen beitreten. Löschen Sie sie zuerst oder nehmen Sie die Einladung mit einem anderen WonderMoney-Konto an.",
+      "household_has_members": "Zu Ihrem jetzigen Haushalt gehören noch andere Personen. Übergeben Sie ihn an eine von ihnen oder entfernen Sie sie, bevor Sie einem anderen Haushalt beitreten.",
+      "household_owner_required": "Das geht nur mit der Rolle Inhaber.",
+      "household_role_required": "Ihre Rolle erlaubt das nicht. Wenden Sie sich an jemanden mit der Rolle Inhaber oder Admin.",
+      "invite_already_used": "Diese Einladung wurde schon verwendet.",
+      "invite_email_mismatch": "Diese Einladung gilt für eine andere E-Mail-Adresse als die, mit der Sie angemeldet sind.",
+      "invite_expired": "Diese Einladung ist abgelaufen. Bitten Sie um eine neue.",
+      "invite_invalid": "Dieser Einladungslink ist ungültig. Bitten Sie um einen neuen."
+    },
+    "readOnly": {
+      "title": "Nur ansehen",
+      "description": "Sie können die Finanzen dieses Haushalts ansehen, aber nicht ändern. Für eine andere Rolle wenden Sie sich an jemanden mit der Rolle Inhaber oder Admin."
+    },
+    "join": {
+      "greetingNamed": "{name} lädt Sie in einen {instanceName}-Haushalt ein",
+      "greetingGeneric": "Sie wurden in einen {instanceName}-Haushalt eingeladen",
+      "subtitle": "Registrieren Sie sich, um Konten, Budgets und Ziele zu teilen.",
+      "emailLockedHint": "Diese Einladung gilt für {email}",
+      "signInToAccept": "Sie haben schon ein WonderMoney-Konto? <link>Anmelden und annehmen</link>",
+      "checking": "Einladung wird geprüft…",
+      "unavailableTitle": "Diese Einladung lässt sich gerade nicht prüfen",
+      "unavailableBody": "Versuchen Sie es in ein paar Minuten erneut. An der Einladung selbst hat sich nichts geändert.",
+      "retry": "Erneut versuchen",
+      "invalidTitle": "Dieser Einladungslink ist ungültig",
+      "invalidBody": "Er wurde vielleicht schon verwendet oder widerrufen oder ist abgelaufen. Bitten Sie die Person, die Sie eingeladen hat, um eine neue Einladung.",
+      "backToApp": "Zu {instanceName}",
+      "confirmTitleNamed": "Diesem Haushalt beitreten: {household}?",
+      "confirmTitleInviter": "Dem Haushalt von {name} beitreten?",
+      "confirmTitleGeneric": "Diesem Haushalt beitreten?",
+      "confirmRole": "Ihre Rolle dort: {role}.",
+      "signedInAs": "Angemeldet als {email}",
+      "dataHeading": "Was mit Ihrem jetzigen Haushalt passiert",
+      "dataRequirement": "Sie können nur beitreten, wenn Ihr jetziger Haushalt keine Konten oder Transaktionen enthält.",
+      "dataStaysBehind": "Budgets, Kategorien, Regeln und Ziele, die Sie dort angelegt haben, bleiben zurück. Sie werden nicht übernommen.",
+      "dataBanks": "Bankanbindungen werden dort getrennt.",
+      "dataYours": "Ihr Profil, Ihre Anmeldung, Ihre Einstellungen und Ihre Geräte behalten Sie.",
+      "accept": "Haushalt beitreten",
+      "useDifferentAccount": "Abmelden und anderes Konto verwenden",
+      "emailMismatchTitle": "Diese Einladung gilt für eine andere E-Mail-Adresse",
+      "emailMismatchBody": "Sie wurde an {invited} gesendet, aber Sie sind als {current} angemeldet. Melden Sie sich ab und melden Sie sich dann mit {invited} an oder registrieren Sie sich damit, um sie anzunehmen.",
+      "errorTitle": "Sie können noch nicht beitreten"
+    },
+    "toast": {
+      "inviteSent": "Einladung gesendet",
+      "inviteResent": "Einladung erneut gesendet",
+      "inviteRevoked": "Einladung widerrufen",
+      "memberRemoved": "{name} wurde entfernt",
+      "roleChanged": "Neue Rolle von {name}: {role}",
+      "ownershipTransferred": "Der Haushalt gehört jetzt {name}",
+      "left": "Sie haben den Haushalt verlassen",
+      "error": "Etwas ist schiefgelaufen. Versuchen Sie es erneut."
+    },
+    "loadError": "Ihr Haushalt konnte nicht geladen werden. Versuchen Sie es erneut.",
+    "attribution": {
+      "filterLabel": "Mitglied",
+      "everyone": "Alle",
+      "shared": "Gemeinsam",
+      "spentBy": "Ausgegeben von",
+      "spentByDescription": "Wem diese Ausgabe in Berichten, Budgets und im Mitgliederfilter zugerechnet wird.",
+      "accountDefault": "Wie im Konto festgelegt ({name})",
+      "accountDefaultPlain": "Wie im Konto festgelegt",
+      "spentBySaved": "„Ausgegeben von“ geändert",
+      "spentByError": "„Ausgegeben von“ konnte nicht geändert werden",
+      "jointAccount": "Gemeinschaftskonto",
+      "jointAccountDescription": "Ausgaben von diesem Konto zählen als „Gemeinsam“. Wer es sehen kann, ändert sich dadurch nicht."
+    }
+  }
+}

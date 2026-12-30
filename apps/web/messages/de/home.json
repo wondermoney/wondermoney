@@ -1,0 +1,282 @@
+{
+  "weeklyReminder": {
+    "title": "Wöchentliche Erinnerungen",
+    "when": "Montags um 9:00 Uhr Lissabonner Zeit, nur wenn ein Wochencheck ansteht. Auf dem Sperrbildschirm stehen keine Beträge.",
+    "emailOn": "Ihre wöchentliche E-Mail ist eingeschaltet.",
+    "emailOff": "Ihre wöchentliche E-Mail ist ausgeschaltet.",
+    "other": "Erinnerungen sind auf dem gewählten Smartphone eingeschaltet.",
+    "disable": "Erinnerungen ausschalten",
+    "manage": "E-Mails verwalten",
+    "error": "Die Änderung konnte nicht bestätigt werden. Versuchen Sie es erneut.",
+    "phone": "Um Erinnerungen einzuschalten, öffnen Sie auf Ihrem Smartphone Einstellungen → Darstellung → Experimentelle Funktionen."
+  },
+  "weeklySummary": {
+    "title": "Wochencheck",
+    "invitation": "Ihre Woche ist bereit.",
+    "review": "Woche ansehen",
+    "skip": "Diese Woche überspringen",
+    "reopen": "Diese Woche wieder öffnen",
+    "finish": "Wochencheck abschließen",
+    "back": "Zurück",
+    "done": "Alles erledigt.",
+    "gap": "Diese Woche ist übersprungen.",
+    "counts": "Frühere Wochenchecks zählen weiterhin.",
+    "view": "Zusammenfassung ansehen",
+    "history": "Bisherige Wochenchecks",
+    "older": "Ältere Wochenchecks anzeigen",
+    "finished": "Erledigt",
+    "skipped": "Übersprungen",
+    "ready": "Bereit",
+    "numbers": "Ihre Woche in Zahlen",
+    "hidden": "Blenden Sie die Beträge ein, um Ihre Woche anzusehen.",
+    "changes": "Diese Zusammenfassung beruht auf den Zahlungen, die Sie heute sehen können. Änderungen daran können die Summe ändern.",
+    "removed": "Diese Zahlungen sind nicht mehr verfügbar. Ihre bisherigen Wochenchecks bleiben gespeichert.",
+    "error": "Der Wochencheck konnte nicht aktualisiert werden. Versuchen Sie es erneut.",
+    "more": "mehr als",
+    "less": "weniger als",
+    "same": "Genauso viel wie",
+    "next": "Am nächsten Montag gibt es Neues zu sehen.",
+    "close": "Zusammenfassung schließen",
+    "completed": "{count, plural, one {# Wochencheck} other {# Wochenchecks}}"
+  },
+  "firstAnswer": {
+    "title": "Ihr erster Ausgabenbericht",
+    "question": "Wo ist mein Geld geblieben?",
+    "see": "Ausgaben ansehen",
+    "later": "Später",
+    "done": "Fertig",
+    "back": "Zurück zu den Ausgaben",
+    "resume": "Einrichtung der Ausgaben fortsetzen",
+    "add": "Transaktionen ansehen",
+    "history": "Monat in den Berichten auswählen",
+    "waiting": "Fügen Sie eine Zahlung hinzu oder importieren Sie eine, um zu sehen, wo Ihr Geld geblieben ist. Ein Anfangssaldo zeigt, was Sie haben.",
+    "updating": "Ihre Transaktionen werden aktualisiert. Schauen Sie wieder vorbei, wenn sie fertig sind.",
+    "incomplete": "Einige Ausgaben sind nicht verfügbar. Prüfen Sie Ihre Konten und Wechselkurse.",
+    "retry": "Erneut versuchen",
+    "error": "Ihr Bericht konnte nicht aktualisiert werden. Ihr Fortschritt ist gespeichert.",
+    "complete": "Einrichtung abgeschlossen",
+    "total": "Erfasste Ausgaben",
+    "accounts": "Alle sichtbaren Konten",
+    "more": "Alle Kategorien anzeigen",
+    "less": "Weniger Kategorien anzeigen",
+    "payment": "Zahlung",
+    "toggle": "Einrichtung der Ausgaben und Wochenchecks auf der Startseite anzeigen",
+    "show": "Blenden Sie die Beträge ein, um Ihren Ausgabenbericht zu sehen.",
+    "details": "Zahlungen ansehen",
+    "payments": "{count, plural, one {# Zahlung} other {# Zahlungen}}"
+  },
+  "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney auf Ihrem Smartphone",
+      "alerts": "Wählen Sie, welche Warnungen Sie erhalten. Beträge und Händler erscheinen nicht auf dem Sperrbildschirm.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "90 Tage ausblenden"
+    },
+    "customize": {
+      "action": "Anpassen",
+      "title": "Startseite anpassen",
+      "description": "Wählen Sie, was auf Ihrer Startseite erscheint und in welcher Reihenfolge.",
+      "sections": {
+        "net-worth": "Nettovermögen",
+        "insights": "Hinweise",
+        "this-month": "Dieser Monat",
+        "credit-cards": "Kreditkarten",
+        "balance-sheet": "Vermögen und Schulden",
+        "cashflow": "Nach Ausgaben übrig",
+        "loans": "Kredite",
+        "latest-transactions": "Cashflow"
+      },
+      "moveUp": "Nach oben verschieben: {section}",
+      "moveDown": "Nach unten verschieben: {section}",
+      "pinned": "Immer an erster Stelle",
+      "reset": "Auf Standard zurücksetzen",
+      "saving": "Wird gespeichert…",
+      "saveError": "Speichern fehlgeschlagen. Versuchen Sie es erneut.",
+      "retry": "Erneut versuchen",
+      "loadError": "Der Aufbau Ihrer Startseite konnte nicht geladen werden.",
+      "done": "Fertig"
+    },
+    "insights": {
+      "title": "Hinweise",
+      "severity": {
+        "critical": "Handlungsbedarf",
+        "warning": "Einen Blick wert",
+        "info": "Gute Nachricht"
+      },
+      "spending": {
+        "above": "{category}: {percent} % über dem üblichen Tempo.",
+        "below": "{category}: {percent} % unter dem üblichen Tempo.",
+        "status": {
+          "above": "{percent} % über dem üblichen Tempo.",
+          "below": "{percent} % unter dem üblichen Tempo."
+        }
+      },
+      "budget": {
+        "pace": "{category}: Das Budget wird voraussichtlich überschritten.",
+        "status": "Das Budget wird voraussichtlich überschritten."
+      },
+      "ask": {
+        "link": "Assistenten fragen",
+        "prompt": {
+          "spending": {
+            "above": "Warum liegen meine Ausgaben in der Kategorie „{category}“ diesen Monat {percent} über dem Üblichen?",
+            "below": "Warum liegen meine Ausgaben in der Kategorie „{category}“ diesen Monat {percent} unter dem Üblichen?"
+          },
+          "budget": "Warum liegt die Prognose für mein Budget „{category}“ diesen Monat bei {projected}, obwohl {budgeted} geplant sind?",
+          "budgetHidden": "Warum wird mein Budget „{category}“ diesen Monat voraussichtlich überschritten?"
+        }
+      }
+    },
+    "bank-alerts": {
+      "label": "Warnungen zu Bankanbindungen",
+      "consent-expiring-no-days": "Ihre Einwilligung für {bank} läuft bald ab. Verbinden Sie die Bank neu, damit Ihre Transaktionen aktuell bleiben.",
+      "consent-expiring": "{days, plural, =0 {Ihre Einwilligung für {bank} läuft in weniger als einem Tag ab.} one {Ihre Einwilligung für {bank} läuft in # Tag ab.} other {Ihre Einwilligung für {bank} läuft in # Tagen ab.}} Verbinden Sie die Bank neu, damit Ihre Transaktionen aktuell bleiben.",
+      "consent-revoked": "{bank} hat Ihre Einwilligung beendet. Verbinden Sie die Bank neu, damit Ihre Transaktionen aktuell bleiben.",
+      "access-ended": "Ihre Einwilligung für {bank} ist am {date} abgelaufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben.",
+      "access-ended-no-date": "Ihre Einwilligung für {bank} ist abgelaufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben.",
+      "sync-failing": "{bank} wurde seit dem {date} nicht aktualisiert. Meist hilft es, die Bank neu zu verbinden.",
+      "sync-failing-no-date": "{bank} wurde seit mehr als 2 Tagen nicht aktualisiert. Meist hilft es, die Bank neu zu verbinden.",
+      "bank-not-responding": "{bank} antwortet nicht. Ihre Daten wurden seit dem {date} nicht aktualisiert. Wenn das so bleibt, verbinden Sie die Bank neu.",
+      "bank-not-responding-no-date": "{bank} antwortet nicht. Wenn das so bleibt, verbinden Sie die Bank neu.",
+      "sync-failing-at-provider": "{bank} wurde seit dem {date} nicht aktualisiert: Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv. Aktivieren Sie sie dort wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel hinzu und verbinden Sie dann jede Bank neu.",
+      "sync-failing-at-provider-no-date": "{bank} wurde seit mehr als 2 Tagen nicht aktualisiert: Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv. Aktivieren Sie sie dort wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel hinzu und verbinden Sie dann jede Bank neu.",
+      "unknown-bank": "Ihre Bank",
+      "more": "{count, plural, one {Bei # weiteren Verbindung besteht Handlungsbedarf.} other {Bei # weiteren Verbindungen besteht Handlungsbedarf.}}",
+      "reconnect": "Neu verbinden",
+      "open-bank-provider": "Einstellungen der Bankanbindung",
+      "setup-guide": "Anleitung (auf Englisch)",
+      "dismiss": "Ausblenden"
+    },
+    "net-worth": {
+      "title": "Nettovermögen",
+      "since": "seit Ende {month}",
+      "chart-label": "Nettovermögen am Ende jedes Monats, {from} bis {to}",
+      "history-error": "Der Verlauf konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "empty-title": "Noch keine Konten",
+      "empty-body": "Fügen Sie ein Konto hinzu, um Ihr Vermögen und Ihre Schulden zu sehen.",
+      "empty-action": "Konto hinzufügen"
+    },
+    "shell": {
+      "dark-mode": "Dunkelmodus",
+      "light-mode": "Hellmodus"
+    },
+    "month": {
+      "title": "Dieser Monat",
+      "days-left": "{days, plural, =0 {Letzter Tag im {month}} one {noch # Tag im {month}} other {noch # Tage im {month}}}",
+      "left": "noch übrig",
+      "overspent": "über Plan",
+      "spent-of": "<spent></spent> von <planned></planned> ausgegeben",
+      "over-plan": "{count, plural, one {# Kategorie über Plan} other {# Kategorien über Plan}}",
+      "measure-label": "{name}: {spent} von {planned} ausgegeben",
+      "row-error": "Dieser Monat konnte nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "budget-empty": {
+      "title": "Noch kein Budget",
+      "body": "Legen Sie einen Monatsplan fest, um zu sehen, was noch übrig ist und was über Plan liegt.",
+      "action": "Budget erstellen"
+    },
+    "sheet": {
+      "title": "Vermögen und Schulden",
+      "own": "Vermögen",
+      "owe": "Schulden",
+      "side-empty": "Hier ist nichts.",
+      "groups": {
+        "accounts": "Konten",
+        "portfolios": "Portfolios",
+        "manualAssets": "Immobilien und andere Werte",
+        "loans": "Kredite",
+        "other": "Sonstiges"
+      },
+      "counted-in": "In {account} enthalten",
+      "share-of-account": "{percent} dieses Kontos"
+    },
+    "cashflow": {
+      "title": "Nach Ausgaben übrig",
+      "empty-title": "Noch kein Cashflow",
+      "empty-body": "Er erscheint, sobald Ihre Konten Transaktionen haben.",
+      "income": "Einnahmen",
+      "spending": "Ausgaben",
+      "savings-rate": "Sparquote",
+      "change": "<amount></amount> {vs}",
+      "rate-change": "<points></points> {vs}",
+      "points": "{points} Pp.",
+      "vs": "ggü. {month}",
+      "vs-same-point": "ggü. Vormonat am gleichen Tag",
+      "formula": "Die Sparquote ist der Anteil der Einnahmen, der nach den Ausgaben übrig bleibt. Ohne Einnahmen steht dort —.",
+      "last-months": "Letzte {count} Monate"
+    },
+    "creditCards": {
+      "title": "Kreditkarten",
+      "unnamed": "Kreditkarte",
+      "view": "Kartenabrechnungen ansehen: {name}",
+      "open": "Laufende Abrechnung, endet am {close}, fällig am {due}",
+      "installments": "{count, plural, one {# Rate} other {# Raten}} in dieser Abrechnung: <amount></amount>",
+      "unpaid": "Aus abgeschlossenen Abrechnungen offen: <amount></amount> bis {due}",
+      "overdue": "Überfällig: <amount></amount> aus abgeschlossenen Abrechnungen, fällig am {due}"
+    },
+    "loans": {
+      "title": "Nächste Kreditraten",
+      "outstanding": "noch <amount></amount>",
+      "rate": "zu {rate}",
+      "empty-title": "Keine Kredite",
+      "empty-body": "Fügen Sie einen Kredit hinzu, um hier die nächsten Raten zu sehen.",
+      "none-due-title": "Keine Kreditraten fällig",
+      "none-due-body": "Laufende Kredite mit einem nächsten Zahlungstermin erscheinen hier.",
+      "action": "Zu den Krediten"
+    },
+    "latest": {
+      "review-summary": "{count, plural, one {# Transaktion zu prüfen} other {# Transaktionen zu prüfen}} · {amount} insgesamt",
+      "weekly": "Diese Woche zu prüfen: Prüfen Sie eine offene Transaktion.",
+      "catch-up": "Machen Sie dort weiter, wo Sie aufgehört haben. Beginnen Sie mit einer Transaktion, die zu prüfen ist.",
+      "not-now": "Nicht jetzt",
+      "review-now": "Jetzt prüfen",
+      "all": "Alle Transaktionen",
+      "empty-title": "Noch keine Transaktionen",
+      "empty-body": "Verbinden Sie eine Bank oder fügen Sie eine Transaktion hinzu, um sie hier zu sehen.",
+      "action": "Zu den Konten"
+    },
+    "noAccounts": {
+      "title": "Erstes Konto hinzufügen",
+      "connect": "Bank verbinden",
+      "import": "Kontoauszug importieren",
+      "importHint": "Eine Datei, die Sie bei Ihrer Bank exportiert haben",
+      "manual": "Konto selbst anlegen",
+      "manualHint": "Ein Name und, wenn Sie möchten, ein Saldo"
+    },
+    "bankKeyWaiting": {
+      "title": "Ihr Enable-Banking-Schlüssel ist noch nicht aktiviert",
+      "body": "Aktivieren Sie die Anwendung bei Enable Banking und fügen Sie deren ID ein, um Ihre Bank zu verbinden. Der Schlüssel wird bis zum {date} aufbewahrt.",
+      "bodyNoDate": "Aktivieren Sie die Anwendung bei Enable Banking und fügen Sie deren ID ein, um Ihre Bank zu verbinden.",
+      "continue": "Weiter"
+    },
+    "timeline": {
+      "title": "Cashflow",
+      "in": "Eingänge",
+      "out": "Ausgänge",
+      "due": "Zu zahlen",
+      "today": "Heute, {day}",
+      "until-today": "Bis heute",
+      "next": "Demnächst",
+      "next-empty": "In den nächsten Wochen ist nichts fällig.",
+      "next-partial": "Einige anstehende Zahlungen konnten nicht geladen werden.",
+      "all-bills": "Rechnungen und Abos",
+      "list-label": "Eingänge und Ausgänge pro Tag",
+      "day-in": "{amount} Eingänge",
+      "day-out": "{amount} Ausgänge",
+      "day-due": "{amount} zu zahlen",
+      "kind": {
+        "bill": "Rechnung oder Abo",
+        "loan": "Kreditrate",
+        "card": "Kartenabrechnung",
+        "installment": "Rate"
+      },
+      "amount-unknown": "Betrag unbekannt",
+      "overdue": "überfällig",
+      "show-more": "{count} weitere",
+      "show-less": "Weniger anzeigen"
+    }
+  }
+}
