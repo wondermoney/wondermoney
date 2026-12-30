@@ -181,6 +181,7 @@
       "file-too-many-rules": "The file has more than {max, number} rules. Choose one with fewer.",
       "file-rule-invalid": "Rule {position, number} in the file isn't valid. Correct or remove it, then choose the file again.",
       "limit-reached": "A household can have up to {max, number} rules. Delete some, or choose a file with fewer.",
+      "limit-reached-replace": "A household can have up to {max, number} rules. Choose a file with fewer.",
       "mode-label": "What to do with the rules already here",
       "mode-append": "Keep them and add the imported rules",
       "mode-replace": "Replace them with the imported rules",

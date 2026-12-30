@@ -181,6 +181,7 @@
       "file-too-many-rules": "O ficheiro tem mais de {max, number} regras. Escolhe um com menos.",
       "file-rule-invalid": "A regra {position, number} do ficheiro não é válida. Corrige-a ou remove-a e escolhe o ficheiro de novo.",
       "limit-reached": "Um agregado pode ter até {max, number} regras. Elimina algumas ou escolhe um ficheiro com menos.",
+      "limit-reached-replace": "Um agregado pode ter até {max, number} regras. Escolhe um ficheiro com menos.",
       "mode-label": "O que fazer com as regras que já existem",
       "mode-append": "Mantê-las e acrescentar as regras importadas",
       "mode-replace": "Substituí-las pelas regras importadas",

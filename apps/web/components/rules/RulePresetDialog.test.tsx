@@ -76,3 +76,16 @@ test.each<[string, { code?: string; details?: { max: string } }, string | undefi
   assert.deepEqual(toast.error.mock.calls, [[enPresets.rulePresets["install-error"], { description }]]);
   assert.ok(screen.getByRole("dialog"));
 });
+
+test("a viewer's refused rules are left to the notifier, which explains it", async () => {
+  state.loaded = true;
+  state.install.mockRejectedValue(
+    Object.assign(new Error("refused"), { response: { data: { code: "household_read_only", message: "Raw API text" }, status: 403 } }),
+  );
+  renderPreview();
+
+  await userEvent.click(screen.getByRole("button", { name: "Add 1 rule" }));
+
+  assert.equal(state.install.mock.calls.length, 1);
+  assert.deepEqual(toast.error.mock.calls, []);
+});

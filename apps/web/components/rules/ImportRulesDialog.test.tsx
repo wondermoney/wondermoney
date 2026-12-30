@@ -72,12 +72,21 @@ const messages = {
   pt: { ...ptCommon, ...ptHousehold, ...ptRules },
 };
 
-function renderDialog(onImported = vi.fn(), locale: "en" | "pt" = "en") {
+function renderDialog(
+  onImported = vi.fn(),
+  locale: "en" | "pt" = "en",
+  ruleCount = 0,
+) {
   const onOpenChange = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale={locale} messages={messages[locale]}>
-        <ImportRulesDialog open onOpenChange={onOpenChange} onImported={onImported} />
+        <ImportRulesDialog
+          open
+          onOpenChange={onOpenChange}
+          onImported={onImported}
+          ruleCount={ruleCount}
+        />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -391,4 +400,97 @@ test.each<[string, ReturnType<typeof refusal>, string | undefined]>([
 
   await waitFor(() => assert.deepEqual(toast.error.mock.calls, [[enImport.error, { description }]]));
   assert.deepEqual(onOpenChange.mock.calls, []);
+});
+
+async function chooseReplace(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("combobox", { name: enImport["mode-label"] }));
+  await user.click(await screen.findByRole("option", { name: enImport["mode-replace"] }));
+}
+
+test("a replacement refused at the limit only suggests a file with fewer rules", async () => {
+  state.importRules
+    .mockResolvedValue(plan)
+    .mockResolvedValueOnce(plan)
+    .mockResolvedValueOnce({ ...plan, removed: 3 })
+    .mockRejectedValueOnce(refusal("rule_limit_reached", { max: "200" }));
+  const user = userEvent.setup();
+  renderDialog();
+  await chooseFile(user);
+  await screen.findByText("1 rule will be created");
+  await chooseReplace(user);
+
+  await user.click(await screen.findByRole("button", { name: "Replace with 1 rule" }));
+
+  await waitFor(() =>
+    assert.deepEqual(toast.error.mock.calls, [
+      [enImport.error, { description: "A household can have up to 200 rules. Choose a file with fewer." }],
+    ]),
+  );
+});
+
+test("a viewer's refused import is left to the notifier, which explains it", async () => {
+  state.importRules
+    .mockResolvedValue(plan)
+    .mockResolvedValueOnce(plan)
+    .mockRejectedValueOnce(refusal("household_read_only", undefined, 403));
+  const user = userEvent.setup();
+  const { onOpenChange } = renderDialog();
+  await chooseFile(user);
+  const confirm = await screen.findByRole<HTMLButtonElement>("button", { name: "Import 1 rule" });
+
+  await user.click(confirm);
+
+  await waitFor(() => assert.equal(state.importRules.mock.calls.length >= 2 && !confirm.disabled, true));
+  assert.deepEqual(toast.error.mock.calls, []);
+  assert.deepEqual(onOpenChange.mock.calls, []);
+});
+
+const creating = (count: number) => ({
+  ...plan,
+  creates: Array.from({ length: count }, (_, index) => ({ active: true, name: `Rule ${index}` })),
+});
+
+test("the review says when the file takes the household past its limit, and offers no import", async () => {
+  state.importRules.mockResolvedValue(creating(2));
+  const user = userEvent.setup();
+  renderDialog(undefined, "en", 199);
+
+  await chooseFile(user);
+
+  assert.equal(
+    (await screen.findByRole("alert")).textContent,
+    "A household can have up to 200 rules. Delete some, or choose a file with fewer.",
+  );
+  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Import 2 rules" }).disabled, true);
+
+  // Replacing drops the rules already here, so the same file fits.
+  await chooseReplace(user);
+  const replace = await screen.findByRole<HTMLButtonElement>("button", { name: "Replace with 2 rules" });
+  await waitFor(() => assert.equal(replace.disabled, false));
+  assert.equal(screen.queryByText(/A household can have up to/), null);
+});
+
+test("the review lets an import reach the limit exactly", async () => {
+  state.importRules.mockResolvedValue(creating(1));
+  const user = userEvent.setup();
+  renderDialog(undefined, "en", 199);
+
+  await chooseFile(user);
+
+  const confirm = await screen.findByRole<HTMLButtonElement>("button", { name: "Import 1 rule" });
+  assert.equal(confirm.disabled, false);
+  assert.equal(screen.queryByRole("alert"), null);
+});
+
+test("the review of a replacement past the limit only suggests a file with fewer rules", async () => {
+  state.importRules.mockResolvedValue(creating(201));
+  const user = userEvent.setup();
+  renderDialog();
+  await chooseFile(user);
+  await screen.findByText("201 rules will be created");
+
+  await chooseReplace(user);
+
+  await screen.findByText("A household can have up to 200 rules. Choose a file with fewer.");
+  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Replace with 201 rules" }).disabled, true);
 });

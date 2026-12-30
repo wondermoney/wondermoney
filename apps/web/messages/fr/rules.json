@@ -181,6 +181,7 @@
       "file-too-many-rules": "Le fichier contient plus de {max, number} règles. Choisissez-en un qui en contient moins.",
       "file-rule-invalid": "La règle {position, number} du fichier n’est pas valide. Corrigez-la ou supprimez-la, puis choisissez à nouveau le fichier.",
       "limit-reached": "Un foyer peut avoir jusqu’à {max, number} règles. Supprimez-en ou choisissez un fichier qui en contient moins.",
+      "limit-reached-replace": "Un foyer peut avoir jusqu’à {max, number} règles. Choisissez un fichier qui en contient moins.",
       "mode-label": "Que faire des règles déjà présentes",
       "mode-append": "Les garder et ajouter les règles importées",
       "mode-replace": "Les remplacer par les règles importées",

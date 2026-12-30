@@ -27,9 +27,14 @@ import {
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
-import { isDemoReadOnlyError, isHouseholdReadOnlyError } from "@/lib/api/errors";
+import {
+  getReachedRuleLimit,
+  isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
+} from "@/lib/api/errors";
 import {
   importRules,
+  MAX_RULES_PER_HOUSEHOLD,
   type RuleImportMode,
   useImportRules,
 } from "@/lib/api/rule/useRules";
@@ -57,10 +62,13 @@ export function ImportRulesDialog({
   open,
   onOpenChange,
   onImported,
+  ruleCount,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onImported: () => void;
+  /** How many rules the household has, so the review can tell when a file takes it past its limit. */
+  ruleCount: number;
 }) {
   const t = useTranslations("rules.import");
   const tRoot = useTranslations();
@@ -112,8 +120,21 @@ export function ImportRulesDialog({
       return tRoot("household.readOnly.description");
     return refusalText(cause) ?? t("review-error");
   };
+  // Replacing drops the rules already here, so deleting some would not help.
+  const limitText = (max: number) =>
+    t(mode === "replace" ? "limit-reached-replace" : "limit-reached", { max });
+  const pastLimit =
+    plan !== null &&
+    plan.creates.length > 0 &&
+    (mode === "replace" ? 0 : ruleCount) + plan.creates.length >
+      MAX_RULES_PER_HOUSEHOLD;
   const error =
-    fileError ?? (dryRun.error ? reviewErrorText(dryRun.error) : null);
+    fileError ??
+    (dryRun.error
+      ? reviewErrorText(dryRun.error)
+      : pastLimit
+        ? limitText(MAX_RULES_PER_HOUSEHOLD)
+        : null);
 
   const reset = () => {
     fileRead.current += 1;
@@ -160,6 +181,7 @@ export function ImportRulesDialog({
     plan !== null &&
     !planning &&
     plan.creates.length > 0 &&
+    !pastLimit &&
     !committing;
 
   const onConfirm = async (): Promise<void> => {
@@ -185,7 +207,12 @@ export function ImportRulesDialog({
         });
         return;
       }
-      toast.error(t("error"), { description: refusalText(cause) });
+      // `HouseholdReadOnlyNotifier` explains it.
+      if (isHouseholdReadOnlyError(cause)) return;
+      const max = getReachedRuleLimit(cause);
+      toast.error(t("error"), {
+        description: max ? limitText(max) : refusalText(cause),
+      });
     } finally {
       commitInFlight.current = false;
       setCommitting(false);

@@ -11,8 +11,7 @@ export interface RulesImportRefusal {
     | "file-rule-invalid"
     | "file-too-large"
     | "file-too-many-rules"
-    | "file-version"
-    | "limit-reached";
+    | "file-version";
   values?: Record<string, number>;
 }
 
@@ -36,8 +35,6 @@ export function rulesImportRefusal(error: unknown): RulesImportRefusal | null {
       return position
         ? { key: "file-rule-invalid", values: { position } }
         : null;
-    case API_ERROR_CODE.RULE_LIMIT_REACHED:
-      return max ? { key: "limit-reached", values: { max } } : null;
     default:
       return null;
   }

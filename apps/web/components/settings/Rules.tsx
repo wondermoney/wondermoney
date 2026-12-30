@@ -508,6 +508,7 @@ export default function Rules() {
         open={importing}
         onOpenChange={setImporting}
         onImported={() => void invalidateRules(queryClient)}
+        ruleCount={rules.length}
       />
 
       <AlertDialog

@@ -181,6 +181,7 @@
       "file-too-many-rules": "Il file contiene più di {max, number} regole. Scegline uno con meno regole.",
       "file-rule-invalid": "La regola {position, number} del file non è valida. Correggila o rimuovila, poi scegli di nuovo il file.",
       "limit-reached": "Una famiglia può avere al massimo {max, number} regole. Eliminane alcune o scegli un file con meno regole.",
+      "limit-reached-replace": "Una famiglia può avere al massimo {max, number} regole. Scegli un file con meno regole.",
       "mode-label": "Cosa fare con le regole già presenti",
       "mode-append": "Mantienile e aggiungi le regole importate",
       "mode-replace": "Sostituiscile con le regole importate",
