@@ -2123,7 +2123,7 @@
     "create": "Crea categoria",
     "edit": "Modifica",
     "editNamed": "Modifica {{name}}",
-    "writeBlocked": "Le modifiche alle categorie sono sospese mentre viene controllato il risultato di una richiesta precedente.",
+    "writeBlocked": "Le modifiche alle categorie sono in pausa mentre viene controllato il risultato di una richiesta precedente.",
     "demoWriteBlocked": "I profili demo sono in sola lettura. Le modifiche alle categorie non sono disponibili per questo accesso.",
     "subcategories_one": "{{count}} sottocategoria",
     "subcategories_other": "{{count}} sottocategorie",
@@ -3837,7 +3837,7 @@
       "6M": "6 mesi",
       "YTD": "Da inizio anno",
       "1Y": "1 anno",
-      "ALL": "Sempre"
+      "ALL": "Da sempre"
     },
     "addTransaction": "Aggiungi transazione",
     "selectPortfolio": "Seleziona portafoglio",
@@ -3958,7 +3958,7 @@
   "portfolioSettings": {
     "delete": "Elimina portafoglio",
     "deleteConfirm": "Eliminare {{name}}?",
-    "deleteDescription": "Il portafoglio e le sue transazioni vengono rimossi dalle viste del nucleo familiare, compreso lo storico del patrimonio netto. Il conto collegato viene mantenuto.",
+    "deleteDescription": "Il portafoglio e le sue transazioni vengono rimossi dalle viste della famiglia, compreso lo storico del patrimonio netto. Il conto collegato viene mantenuto.",
     "deleteFailed": "Impossibile eliminare il portafoglio. Riprova.",
     "back": "Torna al portafoglio",
     "title": "Impostazioni del portafoglio",
@@ -3966,14 +3966,14 @@
     "name": "Nome del portafoglio",
     "description": "Descrizione",
     "blankDescription": "Lascia vuota la descrizione per rimuoverla",
-    "benchmarkSymbol": "Ticker del benchmark",
+    "benchmarkSymbol": "Ticker di riferimento",
     "blankBenchmark": "Lascia vuoto per rimuovere il confronto con il benchmark",
     "benchmarkCleared": "Rimuovi il benchmark attuale",
     "excluded": "Escludi dalla dashboard aggregata",
     "excludedHelper": "Esclude questo portafoglio dai totali, dalle posizioni e dai grafici di tutti i portafogli insieme. La sua pagina e il tuo patrimonio netto continuano a includerlo.",
     "allocation": {
       "heading": "Allocazione obiettivo",
-      "helper": "Imposta le percentuali obiettivo per ogni classe di attività. Il totale non deve per forza arrivare al 100%.",
+      "helper": "Imposta le percentuali obiettivo per ogni classe di attivo. Il totale non deve per forza arrivare al 100%.",
       "presets": {
         "conservative": "Prudente",
         "balanced": "Bilanciato",
@@ -4469,9 +4469,9 @@
       "turnOff": "Disattiva l'autenticazione a due fattori",
       "turningOff": "Disattivazione…",
       "setupHeading": "Scansiona o inserisci questa chiave",
-      "setupHelper": "Aggiungi questa chiave alla tua app di autenticazione, poi inserisci il codice di 6 cifre che genera.",
+      "setupHelper": "Aggiungi questa chiave alla tua app di autenticazione, poi inserisci il codice a 6 cifre che genera.",
       "secretLabel": "Chiave di configurazione",
-      "codeLabel": "Codice di 6 cifre",
+      "codeLabel": "Codice a 6 cifre",
       "codePlaceholder": "123456",
       "confirm": "Conferma il codice",
       "confirming": "Conferma in corso…",
@@ -4481,7 +4481,7 @@
       "noPasswordOnServer": "Per attivare o disattivare l'autenticazione a due fattori serve una password dell'account, e questo server non usa password: accedi tramite la tua organizzazione o il tuo provider. Cerca un secondo passaggio nelle impostazioni di quel provider.",
       "demoReadOnly": "I profili demo sono in sola lettura. L'autenticazione a due fattori non può essere modificata.",
       "errors": {
-        "validation": "Inserisci il codice di 6 cifre della tua app di autenticazione.",
+        "validation": "Inserisci il codice a 6 cifre della tua app di autenticazione.",
         "invalidCode": "Il codice non è corretto. Riprova.",
         "invalidPassword": "Password non valida",
         "sessionNotFresh": "Esci e accedi di nuovo prima di modificare l'autenticazione a due fattori.",
@@ -4500,7 +4500,7 @@
     "acknowledge": "Ho capito che questa operazione elimina definitivamente il mio account e non si può annullare",
     "deleteAction": "Elimina l'account definitivamente",
     "deleting": "Eliminazione dell'account…",
-    "deleteTotpLabel": "Codice dell'autenticatore",
+    "deleteTotpLabel": "Codice dell'app di autenticazione",
     "deleteTotpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
     "deleteStaleSessionTitle": "Prima accedi di nuovo",
     "signInAgain": "Accedi di nuovo",
@@ -4511,13 +4511,13 @@
       "mfa": "Per eliminare l'account serve l'autenticazione a più fattori.",
       "cancelled": "L'eliminazione dell'account è stata annullata. Il tuo account non è cambiato.",
       "session-not-fresh": "Per sicurezza, eliminare il tuo account richiede un accesso recente. Accedi di nuovo ora e WonderMoney ti riporterà qui.",
-      "totp-required": "Inserisci il codice dell'autenticatore per continuare.",
-      "invalid-totp": "Quel codice dell'autenticatore non è valido. Inserisci quello attuale.",
+      "totp-required": "Inserisci il codice dell'app di autenticazione per continuare.",
+      "invalid-totp": "Quel codice dell'app di autenticazione non è valido. Inserisci quello attuale.",
       "rate-limited": "Troppi tentativi. Attendi qualche minuto e riprova."
     },
     "passkeys": {
       "heading": "Passkey",
-      "helper": "Accedi con l'impronta digitale, il volto o il PIN del dispositivo invece della password. L'accesso con passkey non richiede il codice di autenticazione.",
+      "helper": "Accedi con l'impronta digitale, il volto o il PIN del dispositivo invece della password. L'accesso con passkey non richiede il codice dell'app di autenticazione.",
       "loading": "Caricamento delle passkey…",
       "loadFailed": "Non è stato possibile caricare le tue passkey. Riprova più tardi.",
       "retry": "Riprova",
@@ -4530,7 +4530,7 @@
       "adding": "Aggiunta in corso…",
       "added": "Passkey aggiunta.",
       "unsupported": "Qui questo dispositivo non può usare le passkey. Puoi aggiungerne una dalla web app.",
-      "totpLabel": "Codice dell'autenticatore",
+      "totpLabel": "Codice dell'app di autenticazione",
       "totpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
       "delete": "Elimina",
       "deleteNamed": "Elimina {{name}}",
@@ -4557,7 +4557,7 @@
       "detail": "Viene inviata al massimo un'email sul budget al giorno."
     },
     "weeklyInsights": {
-      "title": "Approfondimenti settimanali",
+      "title": "Riepilogo settimanale",
       "description": "Ricevi ogni lunedì un riepilogo oggettivo dell'ultima settimana completa.",
       "detail": "Quando è disponibile, include un contesto utile su spese, categorie e budget."
     },
@@ -4679,8 +4679,8 @@
         "description": "Prova un’opzione o torna più tardi."
       },
       "viewer": {
-        "title": "Il tuo nucleo familiare",
-        "description": "Puoi vedere le finanze del tuo nucleo familiare. Un membro con permessi di modifica può aggiungere conti.",
+        "title": "La tua famiglia",
+        "description": "Puoi vedere le finanze della tua famiglia. Un membro con permessi di modifica può aggiungere conti.",
         "cta": "Vai alla Home"
       },
       "connect": {
@@ -5153,7 +5153,7 @@
         "invalid": "Questa non sembra una chiave privata. Incolla tutto il contenuto del file .pem di Enable Banking, comprese le righe BEGIN e END.",
         "notFound": "Enable Banking non riconosce questo ID dell'applicazione con questa chiave. Controlla che il file .pem sia quello di questa applicazione."
       },
-      "totpLabel": "Codice dell'autenticatore",
+      "totpLabel": "Codice dell'app di autenticazione",
       "totpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
       "revisit": "Vai al passaggio {{number}}: {{title}}",
       "signInAgain": "Accedi di nuovo",
@@ -5163,8 +5163,8 @@
         "notActivated": "Questa applicazione non è ancora attiva. Scegli “Activate by linking accounts”, collega uno dei tuoi conti bancari e riprova.",
         "refused": "Enable Banking ha rifiutato questa chiave. Controlla che l'applicazione sia attivata con “Activate by linking accounts”, poi riprova.",
         "pendingMissing": "Questo certificato è scaduto o è stato sostituito. Crea un nuovo certificato e registralo di nuovo.",
-        "totpRequired": "Inserisci il codice dell'autenticatore per continuare.",
-        "invalidTotp": "Quel codice dell'autenticatore non è valido. Inserisci quello attuale.",
+        "totpRequired": "Inserisci il codice dell'app di autenticazione per continuare.",
+        "invalidTotp": "Quel codice dell'app di autenticazione non è valido. Inserisci quello attuale.",
         "sessionNotFresh": "Per sicurezza, accedi di nuovo prima di configurare la tua chiave.",
         "rateLimited": "Troppi tentativi. Attendi qualche minuto e riprova.",
         "demo": "Questa azione non è disponibile in modalità demo.",
@@ -6497,9 +6497,9 @@
     "empty": "Nessuna modifica in sospeso. Quando l'assistente o un client MCP propone una modifica, la trovi qui.",
     "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Aspetto per vedere le modifiche proposte.",
     "apply": "Applica",
-    "dismiss": "Ignora",
+    "dismiss": "Scarta",
     "applyNamed": "Applica: {{title}}",
-    "dismissNamed": "Ignora: {{title}}",
+    "dismissNamed": "Scarta: {{title}}",
     "expires": "Scade il {{date}}",
     "untitledTransaction": "Transazione",
     "unavailable_one": "Non è possibile mostrare {{count}} altra transazione: non puoi più vederla.",
