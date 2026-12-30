@@ -316,6 +316,50 @@ test("a server that takes no statement files does not offer the import", () => {
   option(copy.manual);
 });
 
+test("a SimpleFIN-only server still offers the bank choice", async () => {
+  h.enableBanking = false;
+  h.simplefin = true;
+  renderCard();
+  await userEvent.click(option(copy.connect));
+  screen.getByTestId("add-account");
+  assert.deepEqual(events(), [
+    viewed,
+    ["first_account_choice_selected", { presentation: "list", choice: "bank" }],
+  ]);
+});
+
+test("without bank providers a connect link leaves the available choices usable", async () => {
+  h.enableBanking = false;
+  h.search = "start=connect";
+  window.history.replaceState(null, "", "/en?start=connect");
+  renderCard();
+
+  assert.ok(!screen.queryByTestId("add-account"));
+  assert.ok(!screen.queryByRole("button", { name: new RegExp(copy.connect) }));
+  assert.equal(window.location.search, "");
+  option(copy.import);
+  await userEvent.click(option(copy.manual));
+  screen.getByTestId("manual-account");
+  assert.deepEqual(events(), [
+    ["first_account_choices_viewed", { presentation: "list", choices: ["manual", "import"] }],
+    ["first_account_choice_selected", { presentation: "list", choice: "manual" }],
+  ]);
+});
+
+test("a press while providers load is dropped when banking is disabled", async () => {
+  h.instanceKnown = false;
+  const view = renderCard();
+  await userEvent.click(option(copy.connect));
+  h.instanceKnown = true;
+  h.enableBanking = false;
+  h.importAvailable = false;
+  view.rerender(card());
+  assert.ok(!screen.queryByTestId("add-account"));
+  assert.deepEqual(events(), [
+    ["first_account_choices_viewed", { presentation: "list", choices: ["manual"] }],
+  ]);
+});
+
 test("a household viewer, who cannot add an account, is not offered one", () => {
   h.viewer = true;
   const view = renderCard();

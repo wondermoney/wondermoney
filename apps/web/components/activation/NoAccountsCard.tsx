@@ -34,7 +34,7 @@ import { NoAccountOptionList } from "./NoAccountOptions";
 import { useConfirmedWriter, useFirstAccountChoices } from "./useFirstAccountChoices";
 
 /**
- * Home for a household with no accounts at all: the three ways in, each opening the flow the
+ * Home for a household with no accounts at all: the available ways in, each opening the flow the
  * rest of the app already uses. "Connect a bank" opens the Enable Banking setup wizard when a
  * key is still needed and Enable Banking is the only bank provider, and the wizard goes on to
  * the bank list; otherwise it opens the add-account dialog, which knows which bank providers
@@ -75,13 +75,14 @@ export function NoAccountsCard({
   const instanceKnown = useInstanceKnown();
   const enableBankingAvailable = useFeature(
     (features) =>
-      features.bankSyncProviders?.includes("enable_banking") ?? true,
+      features.bankSyncProviders?.includes("enable_banking") ?? features.bankSync,
   );
   const simplefinAvailable = useSimplefinAvailable();
+  const canConnect = enableBankingAvailable || simplefinAvailable;
   // Where "Connect a bank" leads, once the server's providers and the key are known; until
   // then a press waits for the answer rather than guess (SimpleFIN reads as off while unknown).
   const connectPath =
-    !instanceKnown || credentialLoading
+    !instanceKnown || (enableBankingAvailable && credentialLoading)
       ? null
       : credentialRequired && enableBankingAvailable && !simplefinAvailable
         ? "wizard"
@@ -108,14 +109,18 @@ export function NoAccountsCard({
   if (connectRequested && connectPath) {
     setConnectRequested(false);
     if (connectPath === "wizard") setWizardOpen(true);
-    else setAddOpen(true);
+    else if (canConnect) setAddOpen(true);
   }
 
   const writer = useConfirmedWriter();
   const covered = addOpen || syncOpen || manualOpen || importOpen || wizardOpen || cardOpen || connectRequested;
   const ready = writer && homeReady && instanceKnown && !covered;
   const { section, select } = useFirstAccountChoices(
-    firstAccountOffer(importAvailable ? ["manual", "import", "connect"] : ["manual", "connect"]),
+    firstAccountOffer([
+      "manual",
+      ...(importAvailable ? ["import"] : []),
+      ...(canConnect ? ["connect"] : []),
+    ]),
     visible && !hideOptions && !goal,
     ready,
   );
@@ -155,7 +160,7 @@ export function NoAccountsCard({
           goal={goal}
           ready={ready}
           actions={startingPoints({
-            connect: enableBankingAvailable || simplefinAvailable,
+            connect: canConnect,
             fileStorage: importAvailable,
           })}
           start={startAction}
@@ -195,15 +200,19 @@ export function NoAccountsCard({
                     },
                   ]
                 : []),
-              {
-                key: "connect",
-                icon: Landmark,
-                label: t("connect"),
-                onSelect: () => {
-                  select("connect");
-                  setConnectRequested(true);
-                },
-              },
+              ...(canConnect
+                ? [
+                    {
+                      key: "connect",
+                      icon: Landmark,
+                      label: t("connect"),
+                      onSelect: () => {
+                        select("connect");
+                        setConnectRequested(true);
+                      },
+                    },
+                  ]
+                : []),
             ]}
           />
           <ExampleDataOption source="home" />
