@@ -7,7 +7,7 @@ steps:
   landmarks:
   - Add loan
 - on: app
-  open: /loans/9
+  open: /loans/7
   screen: loan-detail
   landmarks:
   - Home mortgage

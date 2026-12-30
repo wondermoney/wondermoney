@@ -7,12 +7,12 @@ steps:
   landmarks:
   - id: portfolio-add
 - on: app
-  open: /portfolio/10
+  open: /portfolio/7
   screen: portfolio-detail
   landmarks:
   - Long-term investments
 - on: app
-  open: /portfolio/10/activity
+  open: /portfolio/7/activity
   screen: portfolio-transactions
   landmarks:
   - Transactions

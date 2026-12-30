@@ -2,7 +2,7 @@ name: trade
 title: Inspect holdings and start recording a trade
 steps:
 - on: app
-  open: /en/portfolio/10/holdings
+  open: /en/portfolio/7/holdings
   do:
   - wait:
       for: Apple Inc.
@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Apple Inc.
 - on: app
-  open: /en/portfolio/10
+  open: /en/portfolio/7
   do:
   - wait:
       for: Add transaction

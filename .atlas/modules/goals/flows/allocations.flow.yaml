@@ -2,7 +2,7 @@ name: allocations
 title: Review money assignments, shared expenses and loan matches
 steps:
 - on: app
-  open: /en/goals/3
+  open: /en/goals/2
   do:
   - wait:
       for: Assign money
@@ -22,7 +22,7 @@ steps:
   landmarks:
   - Assign money to goal
 - on: app
-  open: /en/groups/3
+  open: /en/groups/2
   do:
   - wait:
       for: Add shared expense
@@ -42,7 +42,7 @@ steps:
   landmarks:
   - Load older transactions
 - on: app
-  open: /en/loans/9
+  open: /en/loans/7
   do:
   - wait:
       for: Link repayment

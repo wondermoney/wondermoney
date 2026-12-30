@@ -7,7 +7,7 @@ steps:
   landmarks:
   - New group
 - on: app
-  open: /groups/3
+  open: /groups/2
   screen: group-detail
   landmarks:
   - Porto dinner with friends
