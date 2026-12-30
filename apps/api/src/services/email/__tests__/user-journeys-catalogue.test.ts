@@ -20,17 +20,32 @@ interface Entry {
   title: string;
 }
 
-/** The entries of the catalogue: each `####` heading under "## The catalogue", with its table. */
-function readEntries(): Entry[] {
-  const section = readFileSync(`${REPOSITORY}${CATALOGUE}`, 'utf8').split(/^## /m).find((part) => part.startsWith('The catalogue\n'));
+const catalogue = readFileSync(`${REPOSITORY}${CATALOGUE}`, 'utf8');
+
+/** Keep each group's index separate so a link in another entry cannot hide a missing index row. */
+function readGroups() {
+  const section = catalogue.split(/^## /m).find((part) => part.startsWith('The catalogue\n'));
   if (!section) throw new Error(`${CATALOGUE} has no "## The catalogue" section.`);
-  return section.split(/^#### /m).slice(1).map((block) => {
-    // The last entry of a group is followed by the next group's heading and table.
-    const [title = '', ...lines] = (block.split(/^### /m)[0] ?? '').split('\n');
-    const rows = lines.map((line) => /^\| ([^|]+) \|(.*)\|$/.exec(line)).filter((row) => row !== null);
-    return { fields: new Map(rows.map((row) => [(row[1] ?? '').trim(), (row[2] ?? '').trim()])), title };
+  return section.split(/^### /m).slice(1).map((group) => {
+    const [index = '', ...blocks] = group.split(/^#### /m);
+    const entries = blocks.map((block): Entry => {
+      const [title = '', ...lines] = block.split('\n');
+      const fields = new Map<string, string>();
+      for (const line of lines) {
+        const row = /^\| ([^|]+) \|(.*)\|$/.exec(line);
+        if (!row) continue;
+        const field = (row[1] ?? '').trim();
+        if (fields.has(field)) throw new Error(`Duplicate "${field}" under "${title}" in ${CATALOGUE}. Check for a missing heading.`);
+        fields.set(field, (row[2] ?? '').trim());
+      }
+      return { fields, title };
+    });
+    return { entries, index };
   });
 }
+
+// The catalogue uses English headings with spaces, hyphens and punctuation.
+const anchor = (title: string) => title.toLowerCase().replace(/[^a-z0-9 -]/g, '').replaceAll(' ', '-');
 
 /** The names an entry's field gives after a marker: `Template `welcome`` gives `welcome`. */
 function namesIn(entries: Entry[], field: string, marker: RegExp): string[] {
@@ -51,7 +66,30 @@ function differences(inCode: readonly string[], inCatalogue: readonly string[], 
  * inside the apps have no such list, and are left to review.
  */
 describe('the catalogue of messages in docs/user-journeys.md', () => {
-  const entries = readEntries();
+  const groups = readGroups();
+  const entries = groups.flatMap((group) => group.entries);
+
+  it('links each entry from its group and resolves every heading link in the document', () => {
+    const headings = [...catalogue.matchAll(/^#+ (.+)$/gm)].map((match) => anchor(match[1] ?? ''));
+    const links = [...catalogue.matchAll(/\]\(#([^)]+)\)/g)].map((match) => match[1] ?? '');
+    expect(links.filter((link) => !headings.includes(link))).toEqual([]);
+    const unlisted = groups.flatMap((group) => group.entries
+      .filter(({ title }) => !group.index.includes(`](#${anchor(title)})`))
+      .map(({ title }) => title));
+    expect(unlisted).toEqual([]);
+  });
+
+  it('names the template, switch and campaign on each optional email, even when shared', () => {
+    const optional = groups.find(({ index }) => index.startsWith('Optional emails\n'));
+    if (!optional?.entries.length) throw new Error(`No optional email entries in ${CATALOGUE}.`);
+    const missing: string[] = [];
+    for (const { fields, title } of optional.entries) {
+      if (!fields.get('Code')?.match(/template `[^`]+`/i)) missing.push(`${title} needs its template`);
+      if (!fields.get('Consent')?.match(/email category `[^`]+`, on by default/i)) missing.push(`${title} needs its category and default`);
+      if (!fields.get('How we know it works')?.match(/campaign `[^`]+`/i)) missing.push(`${title} needs its campaign`);
+    }
+    expect(missing).toEqual([]);
+  });
 
   it('has every email template', () => {
     const templates = readdirSync(`${REPOSITORY}${TEMPLATES}`).filter((file) => file.endsWith('.tsx')).map((file) => file.replace(/\.tsx$/, ''));

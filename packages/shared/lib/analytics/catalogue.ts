@@ -1128,7 +1128,7 @@ export const ANALYTICS_EVENTS = {
   },
   bank_connection_started: {
     description:
-      'The person began connecting a bank: left for the bank to give consent (Enable Banking), or opened the SimpleFIN setup. How it ends is the service event `bank_connection_completed` or `bank_connection_failed`.',
+      'The person left for the bank to give consent through Enable Banking or submitted a SimpleFIN setup token. The service records the outcome as `bank_connection_completed` or `bank_connection_failed`.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'bank_connections',

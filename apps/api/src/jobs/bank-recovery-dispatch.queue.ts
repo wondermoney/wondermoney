@@ -8,11 +8,11 @@ export const ensureBankRecoveryDispatchQueue = (boss: Pick<PgBossLike, 'createQu
   boss.createQueue(BANK_RECOVERY_DISPATCH_QUEUE, { expireInSeconds: 600, policy: 'exclusive' });
 
 /**
- * Deliberately exported-but-uncalled: `BANK_RECOVERY_MODE` defaults to `off` and the
- * feature ships fail-closed, enabled "only through an approved release manifest". The
- * worker for this queue *is* registered (`jobs/worker.ts`), so the dispatch path is live
- * — only the schedule that feeds it is withheld. Deleting this would mean rebuilding it
- * to turn the feature on, so it stays.
+ * The five-minute backup sweep retries missed enqueues and flags stale claims.
+ * `worker.ts` registers the dispatcher but removes this schedule when scheduling is enabled.
+ * Recovery treatment is live. For an eligible final failure, `account-initial-sync.worker.ts`
+ * queues `bank-recovery.send` directly for one hour later. The send worker still checks
+ * eligibility and consent.
  *
  * @public
  */

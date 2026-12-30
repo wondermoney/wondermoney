@@ -101,12 +101,15 @@ describe('SimplefinConnectRoute', () => {
     expect(mockOpenURL).toHaveBeenCalledWith('https://bridge.simplefin.org/')
   })
 
-  it('goes back when possible, otherwise to the connections list', async () => {
+  it('leaves setup via Back or the connections list without starting a connection', async () => {
     const view = await render(<SimplefinConnectRoute />)
+    expect(captured).not.toHaveBeenCalled()
     await fireEvent.press(view.getByRole('button', { name: 'Back' }))
     expect(mockBack).toHaveBeenCalledTimes(1)
     mockCanGoBack.mockReturnValue(false)
     await fireEvent.press(view.getByRole('button', { name: 'Back' }))
     expect(mockReplace).toHaveBeenCalledWith('/more/banking')
+    expect(captured).not.toHaveBeenCalled()
+    expect(mockMutate).not.toHaveBeenCalled()
   })
 })
