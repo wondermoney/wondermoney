@@ -9,6 +9,10 @@ import { AppuserTransactionCategory } from '../../../apps/api/src/database/entit
 import { Budget } from '../../../apps/api/src/database/entity/Budget.ts'
 import { BudgetTemplateCategory } from '../../../apps/api/src/database/entity/BudgetTemplateCategory.ts'
 import { Category } from '../../../apps/api/src/database/entity/Category.ts'
+import {
+  EnableBankingConnection,
+  EnableBankingConnectionStatus,
+} from '../../../apps/api/src/database/entity/EnableBankingConnection.ts'
 import { Goal } from '../../../apps/api/src/database/entity/Goal.ts'
 import { HouseholdInvite } from '../../../apps/api/src/database/entity/HouseholdInvite.ts'
 import { Onboarding } from '../../../apps/api/src/database/entity/Onboarding.ts'
@@ -142,11 +146,26 @@ async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opene
     accountTypeKey: await em.findOneOrFail(AccountType, { description: 'CHECKING' }),
     currencyKey: currency,
     openingBalance: plan.balance,
-    openingBalanceDate: opened,
+    openingBalanceDate: plan.unavailableSince ? new Date(plan.unavailableSince) : opened,
     balance: plan.balance,
     appuserCurrencyBalance: plan.balance,
     fxStatus: 'exact',
   })
+  if (plan.unavailableSince) {
+    // The account detail API checks the actual owner and household of this
+    // link. An expired local record needs no bank session or credentials.
+    account.accountId = randomUUID()
+    account.bankUnavailableSince = new Date(plan.unavailableSince)
+    account.enableBankingConnectionKey = em.create(EnableBankingConnection, {
+      appuserKey: user,
+      tenantKey: tenant,
+      aspspCountry: 'PT',
+      aspspName: 'Example Bank',
+      state: randomUUID(),
+      status: EnableBankingConnectionStatus.EXPIRED,
+      accessValidUntil: account.bankUnavailableSince,
+    })
+  }
   await em.flush()
   if (plan.accountKey && account.accountKey !== plan.accountKey) throw Error('Wrong account key')
   const common = { appuserKey: user, tenantKey: tenant, currencyKey: currency }

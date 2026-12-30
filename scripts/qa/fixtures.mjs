@@ -8,6 +8,8 @@ import { checkSpending } from './fixtures/spending.mjs'
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
 
 export function checkFixtureWorker(fixture, worker) {
+  if (worker && fixture === 'unavailable')
+    throw Error('The synthetic bank fixture requires the worker to stay off')
   if (worker && ['offer', 'enrolled'].includes(fixtures[fixture]?.review))
     throw Error('Reminder fixtures require the delivery worker to stay off')
 }
@@ -30,10 +32,12 @@ export function warmupStorage({ fixture, storage }) {
   return fixtures[fixture]?.instanceAdmin ? undefined : storage
 }
 
-// The waiting-key journey stops at the import entry point. Keep both S3
-// endpoints on an unused path of the supervisor's own API. Any attempted
-// upload fails locally. No AWS defaults, buckets or hosted credentials.
 export function fixtureRuntimeEnv(fixture, apiOrigin) {
+  // Only expose the local review UI. No session or bank keys are configured.
+  if (fixture === 'unavailable') return { BANK_PROVIDERS: 'enable_banking' }
+  // The waiting-key journey stops at the import entry point. Keep both S3
+  // endpoints on an unused path of the supervisor's own API. Any attempted
+  // upload fails locally. No AWS defaults, buckets or hosted credentials.
   if (fixture !== 'waiting-key') return {}
   if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
     throw Error('Expected the QA API loopback origin')
@@ -162,6 +166,38 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   }
 
   if (fixture === 'overrun') await verifyOverrun(read)
+  if (plan.unavailableSince) {
+    const { features } = await read('/v1/instance')
+    const credential = await read('/v1/user/enable-banking-credential')
+    const { account, canReviewBankConnection } = await read('/v1/account/' + plan.accountKey)
+    const { connections } = await read('/v1/banking/connections')
+    if (
+      features?.bankSync !== true ||
+      features.bankSyncCredentials !== 'user' ||
+      credential !== null ||
+      !features.bankSyncProviders?.includes('enable_banking') ||
+      account?.accountKey !== plan.accountKey ||
+      account.closed !== false ||
+      account.source !== 'open_banking' ||
+      account.bankUnavailableSince !== plan.unavailableSince ||
+      canReviewBankConnection !== true ||
+      connections?.length !== 1 ||
+      connections[0]?.provider !== 'EnableBanking' ||
+      connections[0].institutionName !== 'Example Bank' ||
+      connections[0].status !== 'expired'
+    )
+      throw Error('Expected the unavailable bank account and permission to review its expired connection')
+    state.cookies.push({
+      name: 'wm-privacy-mode',
+      value: '1',
+      path: '/',
+      domain: '127.0.0.1',
+      httpOnly: false,
+      secure: false,
+      expires: -1,
+      sameSite: 'Lax',
+    })
+  }
   if (plan.everyday) {
     if (accounts[0].accountName !== 'Everyday' || (!plan.review && accounts[0].balance !== 1280))
       throw Error('Expected the settled Everyday example')

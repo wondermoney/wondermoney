@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { parse } from 'yaml'
 import { databaseEnv } from './database.mjs'
 import {
+  checkFixtureWorker,
   fixtureNames,
   fixtureRuntimeEnv,
   fixtureStorage,
@@ -181,7 +182,7 @@ test('cash accounts uses the verified owner account for both native and web deep
   }
 })
 
-test('unavailable fixtures and non-template targets fail before any setup', async () => {
+test('unknown fixtures and non-template targets fail before any setup', async () => {
   const h = harness()
   for (const fixture of ['unknown', 'toString', '']) {
     await assert.rejects(prepareFixture(fixture, h), /Unsupported QA fixture/)
@@ -203,6 +204,70 @@ test('unavailable fixtures and non-template targets fail before any setup', asyn
     )
   }
   assert.equal(h.actions.length, 0)
+})
+
+test('the unavailable account has a separate fixture with the worker off on every profile', () => {
+  const plan = fixtures.unavailable
+  assert.equal(plan.accountKey, 42)
+  assert.equal(plan.unavailableSince, '2026-12-01T12:00:00.000Z')
+  assert.deepEqual(fixtureRuntimeEnv('unavailable'), { BANK_PROVIDERS: 'enable_banking' })
+  assert.throws(() => checkFixtureWorker('unavailable', true), /worker/)
+  checkFixtureWorker('unavailable', false)
+  assert.equal(fixtures.shortfall.unavailableSince, undefined)
+  const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
+  const profiles = []
+  for (const row of matrix.trimEnd().split('\n')) {
+    const [, journey, profile, name, , flow] = row.split('\t')
+    if (journey !== 'unavailable-account') continue
+    assert.equal(name, 'unavailable')
+    const { steps } = parse(readFileSync(new URL('../../' + flow, import.meta.url), 'utf8'))
+    const prefix = ['desktop', 'phone'].includes(profile) ? '/en' : ''
+    assert.equal(steps[0].open, prefix + '/accounts/' + plan.accountKey)
+    profiles.push(profile)
+  }
+  assert.deepEqual(profiles.sort(), ['android', 'desktop', 'ios', 'phone'])
+})
+
+test('the unavailable account requires real review permission, no credentials and a visible expired link', async () => {
+  const account = {
+    accountKey: 42,
+    myAccess: 'owner',
+    closed: false,
+    source: 'open_banking',
+    bankUnavailableSince: '2026-12-01T12:00:00.000Z',
+  }
+  const detail = { account, canReviewBankConnection: true }
+  const features = { bankSync: true, bankSyncCredentials: 'user', bankSyncProviders: ['enable_banking'] }
+  const connection = { provider: 'EnableBanking', institutionName: 'Example Bank', status: 'expired' }
+  const responses = {
+    '/v1/account': { accounts: [account] },
+    '/v1/account/42': detail,
+    '/v1/instance': { features },
+    '/v1/user/enable-banking-credential': null,
+    '/v1/banking/connections': { connections: [connection] },
+  }
+  const check = () => fixtureStorage('unavailable', { cookies: [], read: async (path) => responses[path] })
+  const { cookies } = await check()
+  assert.equal(cookies[0].name, 'wm-privacy-mode')
+  assert.equal(cookies[0].domain, '127.0.0.1')
+  assert.equal(cookies[0].value, '1')
+  for (const [object, key, wrong] of [
+    [detail, 'canReviewBankConnection', false],
+    [account, 'closed', true],
+    [account, 'bankUnavailableSince', null],
+    [account, 'source', 'manual'],
+    [features, 'bankSync', false],
+    [features, 'bankSyncProviders', []],
+    [features, 'bankSyncCredentials', 'instance'],
+    [responses, '/v1/user/enable-banking-credential', { status: 'pending' }],
+    [connection, 'status', 'connected'],
+    [responses, '/v1/banking/connections', { connections: [] }],
+  ]) {
+    const expected = object[key]
+    object[key] = wrong
+    await assert.rejects(check(), /unavailable bank account/)
+    object[key] = expected
+  }
 })
 
 test('anonymous skips setup, owner uses the seeded reviewer and other accounts are unique', async () => {
