@@ -255,6 +255,7 @@ export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
 /** The in-app nudges measured by `in_app_nudge_interacted`. */
 export const ANALYTICS_IN_APP_NUDGES = [
   'ai_connections',
+  'page_tour',
   'recurring_review',
   'first_budget',
   'goal_reached',
@@ -1359,6 +1360,12 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
         description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters.',
+      },
+      feature: {
+        type: 'enum',
+        optional: true,
+        values: ['accounts', 'transactions', 'budget_month', 'budget_year'],
+        description: 'Web page_tour only. The tour shown on opening. Next is clicked, closing early is dismissed and only the final button is completed. Feature use is measured separately.',
       },
       choice: {
         type: 'enum',

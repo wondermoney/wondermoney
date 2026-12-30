@@ -838,11 +838,12 @@ apps/web/components/manual-asset/ValuationDrawer.tsx	dialogs	DatePicker, DrawerD
 apps/web/components/manual-asset/ValuationDrawer.tsx	states	isPending	empty-planning, property
 apps/web/components/manual-asset/WalletAddressRow.tsx	dialogs	ShieldAlert	empty-planning, property
 apps/web/components/manual-asset/WalletAddressRow.tsx	states	WalletPublicOnlyNotice, addressInvalid	empty-planning, property
-apps/web/components/onboarding/AccountsOnboarding.tsx	dialogs	DrawerDialog	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/AccountsTransactionsOnboarding.tsx	dialogs	DrawerDialog	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/BudgetsMonthlyViewOnboarding.tsx	dialogs	DrawerDialog	access-guards, example-tour, first-run, setup-completion, setup-options
-apps/web/components/onboarding/BudgetsYearlyViewOnboarding.tsx	dialogs	DrawerDialog	access-guards, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/AccountsOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/AccountsTransactionsOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/BudgetsMonthlyViewOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/BudgetsYearlyViewOnboarding.tsx	dialogs	PageTour	access-guards, example-tour, first-run, setup-completion, setup-options
 apps/web/components/onboarding/OnboardingGoalsUpload.tsx	states	isSuccess	access-guards, example-tour, first-run, setup-completion, setup-options
+apps/web/components/onboarding/PageTour.tsx	dialogs	DrawerDialog	access-guards, example-tour, first-run, setup-completion, setup-options
 apps/web/components/onboarding/first-run/FirstAction.tsx	dialogs	SignupGoalPicker	access-guards, example-tour, first-run, setup-completion, setup-options
 apps/web/components/onboarding/first-run/FirstActionSetup.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, Dialog, SimplefinConnectDialog	access-guards, example-tour, first-run, setup-completion, setup-options
 apps/web/components/onboarding/first-run/FirstActionSetup.tsx	states	connectErrorBanner, instancePending, noAccountsBanner, onSuccess, useInstancePending	access-guards, example-tour, first-run, setup-completion, setup-options
