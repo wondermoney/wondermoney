@@ -39,7 +39,8 @@ export function PortfolioImportStepper({
               aria-current={isActive ? "step" : undefined}
               className="min-w-0"
             >
-              <div className="flex min-w-0 items-center gap-2 px-1 py-0.5">
+              {/* A label without room beside its number goes under it. */}
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-1 py-0.5 max-[23rem]:px-0">
                 <span
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-medium tabular-nums transition-colors",
