@@ -33,7 +33,7 @@
       "household": "Aus Ihrem Haushalt",
       "outside": "Jemand außerhalb Ihres Haushalts",
       "person-name": "Name",
-      "person-email": "E-Mail-Adresse (optional)",
+      "person-email": "E-Mail (optional)",
       "email-hint": "Nur für Sie: WonderMoney schreibt nie an diese Adresse.",
       "person-name-required": "Geben Sie dieser Person einen Namen.",
       "remove-person": "{name} entfernen",
@@ -80,8 +80,8 @@
     "balances": {
       "title": "Salden",
       "empty": "Noch nichts aufgeteilt.",
-      "owed": "Bekommt",
-      "owes": "Schuldet",
+      "owed": "Guthaben",
+      "owes": "Schulden",
       "settled": "Alles ausgeglichen",
       "payments": "Vorgeschlagene Zahlungen",
       "payments-empty": "Alles ist ausgeglichen.",
@@ -99,7 +99,7 @@
     "settlements": {
       "title": "Ausgleichszahlungen",
       "empty": "Noch keine Ausgleichszahlungen.",
-      "line": "{from} hat an {to} gezahlt",
+      "line": "{from} an {to}",
       "adjusted-line": "{from} an {to}",
       "recorded": "Erfasst",
       "linked": "Mit einer Transaktion verknüpft",

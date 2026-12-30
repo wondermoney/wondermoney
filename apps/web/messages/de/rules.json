@@ -1,7 +1,7 @@
 {
   "rules": {
     "title": "Regeln",
-    "description": "Regeln räumen Transaktionen für Sie auf: Erfüllt eine Transaktion die Bedingungen einer Regel, werden deren Aktionen ausgeführt. Regeln laufen von oben nach unten und ändern nie, was Sie selbst festgelegt haben. Sie gelten für alle im Haushalt.",
+    "description": "Regeln räumen Transaktionen für Sie auf: Erfüllt eine Transaktion die Bedingungen einer Regel, werden deren Aktionen ausgeführt. Regeln laufen von oben nach unten und ändern nie, was Sie selbst festgelegt haben. Alle Regeln gelten für den ganzen Haushalt.",
     "create": "Regel erstellen",
     "empty": "Noch keine Regeln. Erstellen Sie eine, um Transaktionen automatisch eine Kategorie, einen Namen oder Schlagwörter zu geben.",
     "load-error": "Die Regeln konnten nicht geladen werden.",
@@ -122,7 +122,7 @@
       "set_merchant": "Händler festlegen",
       "set_description": "Beschreibung ersetzen",
       "set_notes": "Notiz hinzufügen",
-      "add_tags": "Schlagwörter hinzufügen",
+      "add_tags": "Schlagwort zuweisen",
       "mark_reviewed": "Als geprüft markieren",
       "hide": "Transaktion ausblenden"
     },
@@ -174,8 +174,8 @@
       "file-invalid": "Diese Datei ist kein gültiges JSON.",
       "file-too-large": "Die Datei ist größer als 1 MB.",
       "mode-label": "Was mit den vorhandenen Regeln passiert",
-      "mode-append": "Behalten und importierte Regeln hinzufügen",
-      "mode-replace": "Durch die importierten Regeln ersetzen",
+      "mode-append": "Behalten und ergänzen",
+      "mode-replace": "Alle ersetzen",
       "replace-warning": "{count, plural, =0 {Es gibt keine Regeln zu ersetzen.} one {Dadurch wird die # vorhandene Regel gelöscht.} other {Dadurch werden die # vorhandenen Regeln gelöscht.}}",
       "reviewing": "Datei wird geprüft…",
       "review-error": "Die Datei konnte nicht geprüft werden.",
@@ -197,7 +197,7 @@
       }
     },
     "apply": {
-      "action-all": "Auf vorhandene Transaktionen anwenden",
+      "action-all": "Auf Transaktionen anwenden",
       "action-all-hint": "Alle aktiven Regeln auf Ihre vorhandenen Transaktionen anwenden.",
       "title": "„{name}“ auf vorhandene Transaktionen anwenden?",
       "all-title": "Alle Regeln auf vorhandene Transaktionen anwenden?",

@@ -25,7 +25,7 @@
   "transactionTags": {
     "label": "Schlagwörter",
     "title": "Schlagwörter",
-    "description": "Mit Schlagwörtern fassen Sie Transaktionen über Kategorien hinweg zusammen, etwa für eine Reise oder ein Projekt. Sie gelten für alle im Haushalt.",
+    "description": "Mit Schlagwörtern fassen Sie Transaktionen über Kategorien hinweg zusammen, etwa für eine Reise oder ein Projekt. Alle Schlagwörter gelten für den ganzen Haushalt.",
     "list-label": "Schlagwörter: {names}",
     "more": "+{count}",
     "picker-label": "Schlagwörter, keine",
@@ -61,7 +61,7 @@
     "delete-description": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind."
   },
   "transactionSplit": {
-    "split": "Aufgeteilt",
+    "split": "Aufteilen",
     "split-action": "Auf Kategorien aufteilen",
     "split-hint": "Teilen Sie diese Transaktion auf mehrere Kategorien auf, zum Beispiel Lebensmittel und Haushaltswaren aus demselben Geschäft.",
     "loan-repayment": "Diese Transaktion ist eine Kreditrate. Sie ist schon in Tilgung und Zinsen aufgeteilt und lässt sich nicht weiter aufteilen.",
