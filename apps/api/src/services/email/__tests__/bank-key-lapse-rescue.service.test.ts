@@ -123,6 +123,19 @@ describe('bank key lapse rescue email', () => {
     }));
   };
 
+  it('requires seven full days at the sweep and never repeats the same lapse', async () => {
+    const em = db.em();
+    const justBefore = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS - 1 });
+    const exact = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS });
+    const justAfter = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS + 1 });
+    const provider = acceptingProvider();
+
+    await runSweep(provider.send);
+    expect(provider.recipients()).toEqual([exact.appuser.appuserKey, justAfter.appuser.appuserKey]);
+    await runSweep(provider.send, { now: after(DAY_MS) });
+    expect(provider.recipients()).toEqual([exact.appuser.appuserKey, justAfter.appuser.appuserKey, justBefore.appuser.appuserKey]);
+  });
+
   it('sends once when a pending key lapses at Day 7 and the household has zero transactions or trades', async () => {
     const em = db.em();
     const lapsed = await newcomerWithLapsedKey(em, { ageMs: 7 * DAY_MS + HOUR_MS });

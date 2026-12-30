@@ -1,8 +1,9 @@
 "use client";
 
-import type {
-  ReturnVisit,
-  WeeklyReview,
+import {
+  canPromoteReview,
+  type ReturnVisit,
+  type WeeklyReview,
 } from "@wondermoney/shared/return-visit";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
@@ -11,68 +12,90 @@ import { isBankKeyWaiting } from "@/components/activation/BankKeyWaitingCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/components/ui/Link";
+import useAccounts from "@/lib/api/account/useAccounts";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useBankingAlerts from "@/lib/api/banking/useBankingAlerts";
+import { useExistingAccountOffers } from "@/lib/api/banking/useExistingAccountOffers";
 import { useLegacyBankMigrationOverview } from "@/lib/api/banking/useLegacyBankMigration";
+import { useReconnectCardQuestions } from "@/lib/api/banking/useReconnectCardQuestions";
+import useHousehold from "@/lib/api/household/useHousehold";
+import { useConfirmedFeature, useInstanceKnown } from "@/lib/api/instance/useInstance";
 import { useUnfinishedImport } from "@/lib/api/transaction-import/useUnfinishedImport";
+import { useOnboardingBootstrap } from "@/lib/api/user/useCompleteVersionedOnboarding";
 import useEnableBankingCredential from "@/lib/api/user/useEnableBankingCredential";
 import useProfile from "@/lib/api/user/useProfile";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { isPasskeyOfferPending } from "@/lib/auth/passkey-offer";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
+import { findMe } from "@/lib/household/permissions";
 
 /** Promote the existing inbox once. Never describe old transactions as new. */
 export function ReturnReview({
   visit,
   hidden,
   weekly,
-  files,
-  banking,
   waiting = false,
 }: {
-  files?: boolean;
-  banking?: boolean;
   waiting?: boolean;
   weekly?: WeeklyReview;
   visit: ReturnVisit;
   hidden: boolean;
 }) {
   const t = useTranslations("homeOverview.latest");
-  const viewer = useIsHouseholdViewer();
-  const profile = useProfile({ refresh: !!weekly });
+  const promoted = useReturnVisit()?.promoted;
+  const known = useInstanceKnown();
+  const files = useConfirmedFeature((features) => features.fileStorage);
+  const banking = useConfirmedFeature(
+    (features) =>
+      features.bankSyncProviders?.includes("enable_banking") ??
+      features.bankSync,
+  );
+  const passkey = useConfirmedFeature((features) => features.passkey === true);
+  const onboarding = useOnboardingBootstrap(true);
+  const household = useHousehold({ enabled: false });
+  const accounts = useAccounts({ enabled: false });
+  const offers = useExistingAccountOffers({ enabled: false });
+  const questions = useReconnectCardQuestions({ enabled: false });
+  const profile = useProfile({ refresh: true });
   const summary = useTransactionReviewSummary({ refresh: true });
   // Observe the notices already mounted above the lead.
   const alerts = useBankingAlerts({ enabled: false });
   const unfinished = useUnfinishedImport(false);
   const credential = useEnableBankingCredential({ enabled: false });
   const legacy = useLegacyBankMigrationOverview();
+  const role = household.data && findMe(household.data, null)?.role;
+  const needsKey = banking && profile.data?.bankSyncCredentials !== "instance";
+  const checks = [
+    onboarding, household, accounts, offers, questions, profile, summary, alerts, legacy,
+    ...(files ? [unfinished] : []),
+    ...(needsKey ? [credential] : []),
+  ];
   const blocked =
     hidden ||
-    viewer ||
-    summary.isError ||
-    alerts.isError ||
+    checks.some((q) => q.isError) ||
+    (passkey && isPasskeyOfferPending()) ||
+    !!offers.data?.offers.length ||
+    !!questions.data?.questions.length ||
     !!alerts.data?.alerts.length ||
-    !!unfinished.data ||
-    isBankKeyWaiting(credential.data) ||
+    (files && !!unfinished.data) ||
+    (needsKey && isBankKeyWaiting(credential.data)) ||
     !!legacy.data?.legacyAccountCount ||
     !!legacy.data?.pending.length ||
-    (!!weekly && (legacy.isError || unfinished.isError || credential.isError));
+    (household.isSuccess && accounts.isSuccess &&
+      !canPromoteReview(role, accounts.data.accounts));
   const ready =
     !waiting &&
-    (!files || unfinished.isSuccess) &&
-    (!banking || credential.isSuccess) &&
-    (!weekly ||
-      (legacy.isSuccess && profile.isFetchedAfterMount && profile.isSuccess)) &&
+    known &&
+    profile.isFetchedAfterMount &&
     summary.isFetchedAfterMount &&
-    !summary.isFetching &&
-    !profile.isFetching &&
-    alerts.isSuccess &&
-    ![alerts, unfinished, credential, legacy].some((q) => q.isFetching);
+    checks.every((q) => q.isSuccess && !q.isFetching);
   const count = summary.data?.count ?? 0;
   const eligible =
-    !blocked && ready && Number.isSafeInteger(count) && count > 0;
-  const visible = eligible && (!weekly || weekly === "shown");
+    !blocked && ready && onboarding.data?.onboarding.completed === true &&
+    Number.isSafeInteger(count) && count > 0;
+  const visible = eligible && promoted;
   useEffect(() => {
     if (!eligible) {
-      if (blocked || ready || weekly === "shown") visit.stop();
+      if (blocked || ready || promoted) visit.stop();
       return;
     }
     if (!weekly) return visit.show();
@@ -90,7 +113,7 @@ export function ReturnReview({
     return () => {
       active = false;
     };
-  }, [visit, eligible, blocked, ready, weekly]);
+  }, [visit, eligible, blocked, ready, weekly, promoted]);
   if (!visible) return null;
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">

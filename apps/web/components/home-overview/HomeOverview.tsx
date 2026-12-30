@@ -187,6 +187,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   const t = useTranslations("homeOverview.customize");
   const preferences = useUserPreferences();
   const returning = useReturnVisit();
+  const catchingUp = returning?.offeredAt && returning.promoted;
   const [customizing, setCustomizing] = useState(false);
   const layout = mergeDashboardLayout(preferences.data?.dashboardLayout);
   // One member's (or Shared) home, from the URL's `member`. The budget month and loans stay the
@@ -274,7 +275,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
           />
         )}
         {hydrated && returning?.offeredAt && !preferences.isPending ? (
-          <ReturnReview visit={returning.visit} hidden={!latestVisible || preferences.isError || member !== null || noAccounts} />
+          <ReturnReview visit={returning.visit} hidden={customizing || !latestVisible || preferences.isError || member !== null || noAccounts} />
         ) : null}
         {starting && onlyPortfolio?.balance === 0 && (
           <FirstInvestment portfolioKey={onlyPortfolio.portfolioKey} />
@@ -295,7 +296,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             }
           />
         )}
-        {hydrated && !noBalances && !(noAccounts && hasPortfolio) ? (
+        {hydrated && !catchingUp && !noBalances && !(noAccounts && hasPortfolio) ? (
           <HomeActivation
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}
@@ -343,7 +344,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
             );
           })}
 
-      {hydrated && !noBalances && stores ? (
+      {hydrated && !catchingUp && !noBalances && stores ? (
         <MobileCompanionCard stores={stores} />
       ) : null}
       <CustomizeHomeSheet open={customizing} onOpenChange={setCustomizing} />

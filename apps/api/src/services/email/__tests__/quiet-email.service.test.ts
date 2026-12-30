@@ -60,9 +60,9 @@ describe('the quiet email', () => {
   const sentRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: QUIET_EMAIL_TYPE });
 
   /** A booked transaction that arrived `days` before {@link NOW}, dated the same day unless told otherwise. */
-  async function arrived(em: EntityManager, home: Household, days: number, input: Partial<TransactionInput> = {}): Promise<void> {
-    const transaction = await addTransaction(em, home, { amount: -10, date: ago(days), status: 'BOOKED', ...input });
-    await sql('update "transaction" set "created_at" = ? where "transaction_key" = ?', [ago(days), transaction.transactionKey]);
+  async function arrived(em: EntityManager, home: Household, days: number, input: Partial<TransactionInput> = {}, from = NOW): Promise<void> {
+    const transaction = await addTransaction(em, home, { amount: -10, date: ago(days, from), status: 'BOOKED', ...input });
+    await sql('update "transaction" set "created_at" = ? where "transaction_key" = ?', [ago(days, from), transaction.transactionKey]);
   }
 
   /** Someone who last used the app 25 days ago, with a transaction from before and one since. */
@@ -103,6 +103,40 @@ describe('the quiet email', () => {
     expect(await sentRow(home.appuser)).toMatchObject({ providerMessageIds: ['message-1'], status: 'sent' });
   });
 
+  it('rechecks who can see and edit the news on days 29, 30 and 31 before spending the cooldown', async () => {
+    const em = db.em();
+    const first = await quiet(em, 31);
+    const viewer = await quiet(em, 30);
+    const hidden = await quiet(em, 29);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      await sql('update appuser_tenant set role = ? where appuser_key = ?', [HouseholdRole.VIEWER, viewer.appuser.appuserKey]);
+      await sql('update "transaction" set hidden = true where account_key = ?', [hidden.account.accountKey]);
+      return provider.send(input);
+    });
+
+    expect(provider.recipients()).toEqual([first.appuser.appuserKey]);
+    expect(await emailedAt(viewer.appuser)).toBeNull();
+    expect(await emailedAt(hidden.appuser)).toBeNull();
+  });
+
+  it('leaves room for an emerging bank alert without suppressing the next person', async () => {
+    const em = db.em();
+    const first = await quiet(em, 31);
+    const expiring = await quiet(em, 30);
+    const other = await quiet(em, 29);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      if (!provider.sent.length) await link(em, expiring, expiring.account, expiring.appuser, { accessValidUntil: after(5) });
+      return provider.send(input);
+    });
+
+    expect(provider.recipients()).toEqual([first.appuser.appuserKey, other.appuser.appuserKey]);
+    expect(await emailedAt(expiring.appuser)).toBeNull();
+  });
+
   it('goes only 21 to 35 days after the last day of use', async () => {
     const em = db.em();
     await quiet(em, 20);
@@ -123,6 +157,37 @@ describe('the quiet email', () => {
       await arrived(em, home, days + 1);
       return home;
     }
+
+    it('defers a day 14 check-in if transactions arrive, then sends news only from day 21', async () => {
+      const em = db.em();
+      const first = await manual(em, 15);
+      const next = await manual(em);
+      const stillDue = await manual(em);
+      const later = new Date(NOW.getTime() + 60_000);
+      const provider = acceptingProvider();
+
+      vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+      try {
+        await handleQuietEmailJob({
+          em, env: { SMTP_HOST: 'smtp.example.test' }, send: async (input) => {
+            if (!provider.sent.length) {
+              vi.setSystemTime(later);
+              await arrived(em, next, 0, {}, later);
+            }
+            return provider.send(input);
+          },
+          spacingMs: 0,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+      await run(provider.send, after(6));
+      expect(provider.recipients()).toEqual([first.appuser.appuserKey, stillDue.appuser.appuserKey]);
+      expect(new Date(String(await emailedAt(stillDue.appuser)))).toEqual(later);
+
+      await run(provider.send, after(7));
+      expect(provider.sent[2]).toMatchObject({ appuserKey: next.appuser.appuserKey, news: { transactions: 1 } });
+    });
 
     it('reaches people with manual transactions from day 14 through day 21 even without a verified login', async () => {
       const em = db.em();
@@ -443,6 +508,23 @@ describe('the quiet email', () => {
       em.create(SentEmail, { appuser: home.appuser, emailType, sentAt: at, status }, { partial: true });
       await em.flush();
     }
+
+    it('keeps 72 elapsed hours across the Lisbon spring clock change, including the day 21 fallback', async () => {
+      const em = db.em();
+      // Friday at 14:30 local to Monday at 14:30 local is only 71 hours.
+      const monday = new Date('2027-03-29T13:30:00Z');
+      const friday = new Date('2027-03-26T14:30:00Z');
+      const home = await seedHousehold(em);
+      await lastUsed(home.appuser, ago(21, monday));
+      await arrived(em, home, 1);
+      await sentEmail(em, home, 'ba:d:20270326', friday);
+      const provider = acceptingProvider();
+
+      await run(provider.send, monday);
+      expect(provider.sent).toHaveLength(0);
+      await run(provider.send, new Date('2027-03-29T14:30:00Z'));
+      expect(provider.sent.map(({ news }) => news)).toEqual([null]);
+    });
 
     it.each(Object.keys(records))('%s', async (kind) => {
       const em = db.em();

@@ -7,7 +7,7 @@ Signups by referrer class, which are on **Acquisition sources**:
 
 | Insight | Question | Query |
 |---|---|---|
-| Activation | Of last 90 days' signups, how many were activated (their own money data arrived: a bank sync, an import or a portfolio transaction), ever and within 24h, and how many came back in week 2, activated or not; beside them onboarding, first account, budget or goal and first portfolio, by platform and website page | [`activation.sql`](activation.sql) |
+| Activation | Of last 90 days' signups, how many saved a manual entry, added a portfolio transaction or committed an import with rows, ever and within 24h, and how many came back in week 2, activated or not; beside them onboarding, first account, budget or goal and first portfolio, by platform and website page | [`activation.sql`](activation.sql) |
 | Weekly active users | People active each week, by client | [`weekly-active-users.sql`](weekly-active-users.sql) |
 | Retention by signup week | Share of each signup week active in its 4th and 12th week | [`retention.sql`](retention.sql) |
 | Bank connections per week | Started, abandoned, completed and failed connections per week and provider | [`bank-connections.sql`](bank-connections.sql) |
@@ -25,7 +25,9 @@ Signups by referrer class, which are on **Acquisition sources**:
 The separate [durable first-activation report](activation-reporting.md) uses the read-only
 PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
 onboarding, first financial account and first actual transaction, with 24-hour age eligibility.
-It is an operator database report, not a PostHog insight.
+Use it to include bank syncs that brought booked transactions and to credit owners in shared
+households. The Activation insight measures writes by the person. The two acquisition insights
+use a separate milestone for `activations` (first budget or goal).
 
 The standalone [bank key handoff report](bank-key-handoff.md) follows people from their first
 accepted mobile request through a signed-in web open and key activation over seven days.
@@ -70,8 +72,8 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   and steps, count each step per week; a behavioural step undercounts against a service step by
   roughly the share of people who turned analytics off in the browser while their account allows
   it, which is small now that both default on. Weeks before 2026-11-29 undercount far more on web.
-- **Platform at signup** is the client of the person's first `user_active`, since `signup`
-  itself carries none.
+- **Platform at signup** comes from the first `signup`. For older signups without it, the
+  first `user_active` supplies an estimate, which can differ if someone changed devices.
 - **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day and
   client (from #785; before it, once per UTC day from whichever client came first, so the API
   almost never showed). Count people with `count(DISTINCT distinct_id)`, never events.

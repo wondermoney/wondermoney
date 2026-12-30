@@ -23,6 +23,7 @@ import useProfile from "@/lib/api/user/useProfile";
 const VisitContext = createContext<{
   visit: ReturnVisit;
   weekly: WeeklyReview;
+  promoted: boolean;
   offeredAt: number | null;
 } | null>(null);
 export const useReturnVisit = () => useContext(VisitContext);
@@ -59,6 +60,11 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
     visit.weeklySnapshot,
     visit.weeklySnapshot,
   );
+  const promoted = useSyncExternalStore(
+    visit.subscribe,
+    visit.promotedSnapshot,
+    visit.promotedSnapshot,
+  );
   const offeredAt = useSyncExternalStore(
     visit.subscribe,
     visit.snapshot,
@@ -88,7 +94,7 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
   }, [visit, pathname, plainHome]);
 
   return (
-    <VisitContext.Provider value={{ visit, offeredAt, weekly }}>
+    <VisitContext.Provider value={{ visit, offeredAt, weekly, promoted }}>
       {children}
     </VisitContext.Provider>
   );

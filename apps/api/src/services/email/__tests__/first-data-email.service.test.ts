@@ -136,6 +136,22 @@ describe('the first-data email', () => {
 
   const sentRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: FIRST_DATA_EMAIL_TYPE });
 
+  it('rechecks consent and membership before sharing first-sync details', async () => {
+    const em = db.em();
+    const first = await firstSync(em);
+    const left = await firstSync(em);
+    const paused = await firstSync(em);
+    const provider = acceptingProvider();
+
+    await run(async (input) => {
+      await sql('update appuser_tenant set record_active = false where appuser_key = ?', [left.appuser.appuserKey]);
+      await sql('update appuser set marketing_opt_out = ? where appuser_key = ?', [NOW, paused.appuser.appuserKey]);
+      return provider.send(input);
+    });
+
+    expect(provider.recipients()).toEqual([first.appuser.appuserKey]);
+  });
+
   it('says how many transactions a first bank sync brought, in how many accounts and since when, once', async () => {
     const em = db.em();
     const home = await household(em);

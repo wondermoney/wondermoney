@@ -45,7 +45,7 @@ export type WeeklyReview = 'pending' | 'shown' | null;
 
 // The summary applies per-account write access on the server. Also withdraw on
 // local access loss or a bank incident, even before the next summary arrives.
-export function canReviewThisWeek(role: string | null | undefined, accounts: readonly {
+export function canPromoteReview(role: string | null | undefined, accounts: readonly {
   myAccess?: string;
   closed?: boolean;
   bankUnavailableSince?: string | null;
@@ -82,6 +82,9 @@ export class ReturnVisit {
   snapshot = () => this.offeredAt;
 
   weeklySnapshot = () => this.weekly;
+
+  // A candidate still waiting for permissions or recovery must not displace the ordinary row.
+  promotedSnapshot = () => this.weekly === 'shown' || (this.offeredAt !== null && this.shown);
 
   private offer(at: number | null, weekly: WeeklyReview = null) {
     this.weekly = weekly;
@@ -138,6 +141,7 @@ export class ReturnVisit {
   show() {
     if (!this.offeredAt || this.shown) return;
     this.shown = true;
+    this.listeners.forEach((listener) => listener());
     this.track('shown');
   }
 

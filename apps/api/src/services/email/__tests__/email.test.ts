@@ -36,6 +36,16 @@ describe('internal admin emails', () => {
     vi.unstubAllEnvs();
   });
 
+  it('routes a signup alert to the team inbox and returns the provider outcome', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'resend-id' }, error: null });
+    const { sendSignupEmail } = await loadModule('production');
+    const outcome = await sendSignupEmail({ userEmail: `test-${crypto.randomUUID()}@wonder.money` }, 'FR');
+
+    expect(outcome.type).toBe('accepted');
+    expect(resendSendMock).toHaveBeenCalledOnce();
+    expect(resendSendMock.mock.calls[0]?.[0]).toMatchObject({ to: 'support@wonder.money' });
+  });
+
   it('renders the admin account deleted email as branded HTML to support@ with the detail rows', async () => {
     resendSendMock.mockResolvedValue({ data: { id: 'resend-id' }, error: null });
     const { sendAccountDeletedEmail } = await loadModule('production');
@@ -635,8 +645,9 @@ describe('without an email provider or a team inbox', () => {
   });
 
   it('does not email a team alert when no team inbox is configured', async () => {
-    const { sendAccountDeletedEmail } = await loadSelfHosted();
+    const { sendAccountDeletedEmail, sendSignupEmail } = await loadSelfHosted();
 
+    await expect(sendSignupEmail({ userEmail: `test-${crypto.randomUUID()}@wonder.money` }, 'EN')).resolves.toEqual({ type: 'intercepted' });
     await expect(sendAccountDeletedEmail({ appuserKey: 1, deletedAt: new Date(), userEmail: 'u@example.com' })).resolves.toEqual({ type: 'intercepted' });
     expect(resendSendMock).not.toHaveBeenCalled();
   });

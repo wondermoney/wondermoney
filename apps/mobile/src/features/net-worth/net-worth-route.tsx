@@ -1,5 +1,5 @@
 import { setupChecklist } from '@wondermoney/shared/onboarding-goals'
-import { canReviewThisWeek } from '@wondermoney/shared/return-visit'
+import { canPromoteReview } from '@wondermoney/shared/return-visit'
 import { type Href, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -194,7 +194,8 @@ export function NetWorthRoute() {
   // "Up to today": a transaction dated ahead is not in it yet.
   const tomorrow = addDaysTo(today, 1)
   const latestState = sectionOf(latest, (data) => ({
-    review: returning?.offeredAt || returning?.weekly === 'shown' ? null : reviewSummary.data ?? null,
+    review: returning?.promoted || members.readOnly || reviewSummary.isError ||
+      accounts.data?.accounts.every(account => account.myAccess === 'read') ? null : reviewSummary.data ?? null,
     transactions: data.transactions.filter((row) => transactionDisplayDate(row.transactionDate) < tomorrow).slice(0, LATEST_SHOWN),
   }))
   const cardsBusy = accounts.isLoading || (hasCreditCard && creditCards.isLoading)
@@ -283,30 +284,31 @@ export function NetWorthRoute() {
   else if (insights.error) insightsState = { status: 'error' }
   else insightsState = { status: 'hidden' }
 
-  const waiting = bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: bankLink.status === 'credential-required', readOnly: members.readOnly })
+  const waiting = bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: enableBanking && bankLink.status === 'credential-required', readOnly: members.readOnly })
   const visible = (id: string) => dashboardLayout.layout.some(entry => entry.id === id && !entry.hidden)
   // The summary is household-wide. The card can only take the place of a visible review row.
-  const weeklyReady = instanceKnown && dashboardLayout.settled && members.roleConfirmed && linkDismissal.loaded &&
+  const reviewReady = instanceKnown && dashboardLayout.settled && members.roleConfirmed && bankAlerts.settled &&
     onboarding.isSuccess && !onboarding.isFetching && accounts.isSuccess && !accounts.isFetching &&
-    latest.isSuccess && !latest.isFetching && state.status === 'loaded' && !state.refreshing &&
-    (!enableBanking || (bankKey.isSuccess && bankLink.status !== 'loading')) &&
-    (!visible('insights') || (insights.isSuccess && !insights.isFetching))
-  const weeklyBlocked = !focused || !!noAccounts || memberChoice !== null ||
-    latestState.status !== 'loaded' || !hasRealTransaction(latestState.data.transactions) ||
-    onboarding.data?.onboarding.completed !== true || !canReviewThisWeek(members.viewerRole, accounts.data?.accounts) ||
+    (!enableBanking || (bankKey.isSuccess && !bankKey.isFetching && bankLink.status !== 'loading'))
+  const reviewBlocked = !focused || !!noAccounts || memberChoice !== null || members.readOnly || dashboardLayout.isLoadError ||
+    bankAlerts.failed || !!bankAlerts.banner || !!waiting || !visible('latest-transactions') ||
+    (reviewReady && (onboarding.data?.onboarding.completed !== true || !canPromoteReview(members.viewerRole, accounts.data?.accounts)))
+  const weeklyReady = linkDismissal.loaded && latest.isSuccess && !latest.isFetching &&
+    state.status === 'loaded' && !state.refreshing && (!visible('insights') || (insights.isSuccess && !insights.isFetching))
+  const weeklyBlocked = latestState.status !== 'loaded' || !hasRealTransaction(latestState.data.transactions) ||
     !!(setup && setupChecklist(onboardingGoals, setup).steps.some(step => !setup[step])) ||
     (visible('balance-sheet') && !!portfolioLink) || (visible('insights') && !!insights.data?.insights.length)
   const sections: HomeSections = {
     catchUp: returning?.offeredAt || returning?.weekly ? {
       visit: returning.visit,
       weekly: returning.weekly,
-      ready: bankAlerts.settled && !bankKey.isFetching && !dashboardLayout.isLoading && (!returning.weekly || weeklyReady),
-      blocked: !household || members.readOnly || bankAlerts.failed || !!bankAlerts.banner || !!waiting || dashboardLayout.isLoadError ||
-        !visible('latest-transactions') || (!!returning.weekly && weeklyReady && weeklyBlocked),
+      promoted: returning.promoted,
+      ready: reviewReady && (!returning.weekly || weeklyReady),
+      blocked: reviewBlocked || (!!returning.weekly && weeklyReady && weeklyBlocked),
     } : undefined,
     history: historyState,
     freshness,
-    setup,
+    setup: returning?.promoted ? null : setup,
     noAccounts: noAccounts && {
       ...noAccounts,
       enableBanking,
@@ -353,7 +355,7 @@ export function NetWorthRoute() {
   }
 
   const ratingPrompt = useRatingPrompt({
-    loaded: returning?.weekly !== 'shown' && state.status === 'loaded' && state.data.rows.length > 0 && accounts.data !== undefined && latest.data !== undefined,
+    loaded: !returning?.promoted && !waiting && state.status === 'loaded' && state.data.rows.length > 0 && accounts.data !== undefined && latest.data !== undefined,
     trouble: bankAlerts.banner !== null || (accounts.data?.accounts ?? []).some((account) => account.syncStatus?.staleness === 'error'),
     synced: hasBankSyncedTransaction(latest.data?.transactions),
   })

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { dashboardLayoutForGoals } from "@wondermoney/shared/dashboard-layout";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
@@ -12,6 +12,7 @@ import { HomeOverview } from "./HomeOverview";
 
 const state = vi.hoisted(() => ({
   preferences: {} as Record<string, unknown>,
+  returning: false,
   noAccounts: true,
   emptySheet: false,
   hasPortfolio: false,
@@ -43,6 +44,21 @@ vi.mock("@/lib/household/useMemberFilter", () => ({
 vi.mock("@/components/household/MemberFilterSelect", () => ({
   MemberFilterControl: () => null,
 }));
+vi.mock("@/lib/home/ReturnVisitProvider", async () => {
+  const { useState } = await import("react");
+  return {
+    useReturnVisit() {
+      const [dismissed, dismiss] = useState(false);
+      return state.returning && !dismissed
+        ? { offeredAt: 1, promoted: true, visit: { stop: () => dismiss(true) } }
+        : null;
+    },
+  };
+});
+vi.mock("./ReturnReview", () => ({
+  ReturnReview: ({ visit }: { visit: { stop: () => void } }) => <button onClick={visit.stop}>Not now</button>,
+}));
+vi.mock("./MobileCompanionCard", () => ({ MobileCompanionCard: () => <div>Companion</div> }));
 vi.mock("./ImportResumeBanner", () => ({ ImportResumeBanner: () => null }));
 vi.mock("./BankAlertsBanner", () => ({ BankAlertsBanner: () => null }));
 vi.mock("@/components/activation/BankKeyWaitingCard", () => ({ BankKeyWaitingCard: () => null }));
@@ -59,7 +75,7 @@ vi.mock("@/components/activation/SetupChecklistCard", () => ({
   }) => {
     state.checklistHidesAccount = hideAccountStep;
     state.checklistHasTransactions = hasTransactions;
-    return null;
+    return <div>Checklist</div>;
   },
 }));
 vi.mock("@/components/activation/NoAccountsCard", () => ({
@@ -146,6 +162,7 @@ vi.mock("./LatestTransactionsSection", () => ({
 afterEach(() => {
   cleanup();
   state.noAccounts = true;
+  state.returning = false;
   state.emptySheet = false;
   state.hasPortfolio = false;
   state.hasPlan = false;
@@ -224,6 +241,23 @@ test("leads with the cards, then this month, for the layout a credit card goal s
     "insights",
     "loans",
   ]);
+});
+
+test("a return leaves the dashboard in place and releases setup and companion on dismissal", () => {
+  state.noAccounts = false;
+  state.returning = true;
+  state.preferences = { data: {} };
+  render(
+    <NextIntlClientProvider locale="en" messages={{ ...enMessages, ...commonMessages }}>
+      <HomeOverview stores={{ appStore: "apple", googlePlay: "google" }} />
+    </NextIntlClientProvider>,
+  );
+  assert.ok(screen.getByTestId("section-latest-transactions"));
+  assert.equal(screen.queryByText("Checklist"), null);
+  assert.equal(screen.queryByText("Companion"), null);
+  fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+  assert.ok(screen.getByText("Checklist"));
+  assert.ok(screen.getByText("Companion"));
 });
 
 test("shows the customize affordance", () => {

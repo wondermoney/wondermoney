@@ -325,6 +325,19 @@ describe('the usage analytics switch', () => {
     expect(capture).toHaveBeenCalledWith('onboarding_completed', { app: 'wondermoney', environment: 'production', surface: 'mobile' })
   })
 
+  it('never replays a mail handoff or a rating request made with analytics off', () => {
+    const { port, capture } = fakeClient()
+    initAnalytics({ config, createClient: () => port })
+    setAnalyticsEnabled(false)
+    captureAnalyticsEvent('feedback_submitted', { category: 'bug' })
+    captureAnalyticsEvent('rating_prompt_requested')
+    setAnalyticsEnabled(true)
+    expect(capture).not.toHaveBeenCalled()
+
+    captureAnalyticsEvent('rating_prompt_requested')
+    expect(capture.mock.calls).toEqual([['rating_prompt_requested', { app: 'wondermoney', environment: 'production', surface: 'mobile' }]])
+  })
+
   it('goes anonymous and stops every capture when turned off, and resumes when turned back on', () => {
     const { port, capture, identify, reset, optOut, optIn } = fakeClient()
     const createClient = jest.fn(() => port)

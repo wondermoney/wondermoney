@@ -20,7 +20,8 @@ import homeMessages from "../../messages/en/home.json";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
 
 const state = vi.hoisted(() => ({
-  weekly: null as null | "pending" | "shown",
+  promoted: false,
+  access: "write",
   summary: undefined as TransactionReviewSummary | undefined,
   transactions: [] as Transaction[],
   latestError: null as Error | null,
@@ -35,7 +36,13 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/home/ReturnVisitProvider", () => ({
-  useReturnVisit: () => ({ weekly: state.weekly }),
+  useReturnVisit: () => ({ promoted: state.promoted }),
+}));
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: { accounts: [{ myAccess: state.access }] } }),
+}));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => state.access === "viewer",
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
@@ -79,7 +86,8 @@ afterEach(() => {
   cleanup();
   setStoredPrivacyMode(false);
   state.summary = undefined;
-  state.weekly = null;
+  state.promoted = false;
+  state.access = "write";
   state.transactions = [];
   state.latestError = null;
   state.daily = { data: undefined, error: null, isPending: false };
@@ -189,11 +197,21 @@ test("shows how many transactions await review, the amount at stake and the way 
   );
 });
 
-test("the ordinary review link steps aside only while the weekly action is visible", () => {
+test.each(["viewer", "read"])("losing edit access (%s) removes cached review totals but keeps transactions", access => {
+  state.transactions = [transaction({})];
+  state.summary = { count: 1, currency: "EUR", totalAbs: 25 };
+  state.access = access;
+  renderSection();
+  assert.ok(screen.getByText("Groceries"));
+  assert.equal(screen.queryAllByRole("link", { name: "Review now" }).length, 0);
+  assert.equal(screen.queryByText(/in total/), null);
+});
+
+test("the ordinary review link steps aside only while a promoted action is visible", () => {
   state.transactions = [transaction({})];
   state.summary = { count: 1, currency: "EUR", totalAbs: 25 };
   for (const phase of ["pending", "shown", null] as const) {
-    state.weekly = phase;
+    state.promoted = phase === "shown";
     const view = renderSection({ hidden: true });
     assert.equal(screen.queryAllByRole("link", { name: "Review now" }).length, phase === "shown" ? 0 : 1);
     view.unmount();

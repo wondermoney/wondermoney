@@ -9,7 +9,7 @@ import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { useProfile } from '@/features/self/use-self-resource'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-const VisitContext = createContext<{ visit: ReturnVisit; weekly: WeeklyReview; offeredAt: number | null } | null>(null)
+const VisitContext = createContext<{ visit: ReturnVisit; weekly: WeeklyReview; promoted: boolean; offeredAt: number | null } | null>(null)
 export const useReturnVisit = () => useContext(VisitContext)
 
 /** Behind the lock and onboarding gates, including visits that never reach Home. */
@@ -26,6 +26,7 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
   const visit = useMemo(() => new ReturnVisit(SecureStore, server && scope ? `${server}/${scope}` : '', action =>
     captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'return_review', action })), [server, scope])
   const weekly = useSyncExternalStore(visit.subscribe, visit.weeklySnapshot)
+  const promoted = useSyncExternalStore(visit.subscribe, visit.promotedSnapshot)
   const offeredAt = useSyncExternalStore(visit.subscribe, visit.snapshot)
 
   useEffect(() => {
@@ -43,5 +44,5 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove()
   }, [visit, home, review, joining])
 
-  return <VisitContext.Provider value={{ visit, offeredAt, weekly }}>{children}</VisitContext.Provider>
+  return <VisitContext.Provider value={{ visit, offeredAt, weekly, promoted }}>{children}</VisitContext.Provider>
 }

@@ -50,8 +50,7 @@ export default function ReportsPage() {
             {/* What the period left, then where the money went, then the
                 comparisons. The tables are five and six columns: side by
                 side, each was cut off at 1280. */}
-            <CashflowReport />
-            <McpDiscoveryCard />
+            <CashflowReport fallback={<McpDiscoveryCard />} />
             <SpendingByCategoryReport />
             <SankeyReport />
             <MonthComparisonReport />

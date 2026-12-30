@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { AlertCircle } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo, useRef } from "react";
+import { type ReactNode, useId, useMemo, useRef } from "react";
 
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import { useReportFilters } from "@/components/reports/filters/useReportFilters";
@@ -36,7 +36,7 @@ import {
  * How the reports page opens: what the period left, in less out, with the
  * months behind it. Every other report explains part of this figure.
  */
-export function CashflowReport() {
+export function CashflowReport({ fallback }: { fallback?: ReactNode }) {
   const t = useTranslations("reports.reports.cashflow");
   const { formatChartMonth } = useChartFormatters();
   const tCommon = useTranslations("reports.common");
@@ -265,8 +265,9 @@ export function CashflowReport() {
   return (
     <>
       {report}
-      {review && (
+      {review ? (
         <MonthlyReview
+          fallback={fallback}
           review={review}
           onOpen={() => {
             setDateRange({ from: review.from, to: review.to });
@@ -274,7 +275,7 @@ export function CashflowReport() {
             lead.current?.scrollIntoView?.({ block: "start" });
           }}
         />
-      )}
+      ) : loading || isFetching ? null : fallback}
     </>
   );
 }

@@ -67,6 +67,15 @@ describe('useTransactionImportResume', () => {
     await hook.unmount()
   })
 
+  it('withdraws the previous review as soon as the principal goes away', async () => {
+    const storage = memoryStorage(pending)
+    const hook = await renderHook((id: string | null) => useTransactionImportResume(id, storage), { initialProps: 'first' as string | null })
+    await waitFor(() => expect(hook.result.current.pending).toEqual(pending))
+    await hook.rerender(null)
+    expect(hook.result.current.pending).toBeNull()
+    expect(storage.clear).not.toHaveBeenCalled()
+  })
+
   it('remembers a staged import and forgets it', async () => {
     const storage = memoryStorage(null)
     const hook = await renderHook(() => useTransactionImportResume('person-1', storage))

@@ -18,6 +18,16 @@ function session() {
   return { visit, unsubscribe, track, store };
 }
 
+it('only displaces the ordinary action between showing and dismissing the return', () => {
+  const { visit } = session();
+  visit.open('home', now);
+  expect(visit.promotedSnapshot()).toBe(false);
+  visit.show();
+  expect(visit.promotedSnapshot()).toBe(true);
+  visit.stop('dismissed');
+  expect(visit.promotedSnapshot()).toBe(false);
+});
+
 it('counts one completed review only after following the offer into the inbox', () => {
   const { visit, track } = session();
   visit.open('home', now);

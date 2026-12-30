@@ -83,6 +83,23 @@ const FIXTURE = {
 } as const satisfies AnalyticsCatalogue;
 
 describe('analyticsEventProblems', () => {
+  it('allows only resumable steps on a bank key link request or open', () => {
+    for (const [surface, event] of [['server', 'bank_key_setup_link_requested'], ['web', 'bank_key_setup_link_opened']] as const) {
+      for (const step of ['sign_in', 'create_application', 'activate', 'application_id']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { step })).toEqual([]);
+      }
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { step: 'done' })).not.toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { step: 'activate', url: 'https://example.test' })).not.toEqual([]);
+    }
+  });
+
+  it('rejects feedback content and individual ratings', () => {
+    for (const surface of ['web', 'mobile'] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'feedback_submitted', { category: 'bug', message: 'Example' })).not.toEqual([]);
+    }
+    expect(analyticsEventProblems(ANALYTICS_EVENTS, 'mobile', 'rating_prompt_requested', { rating: 5 })).not.toEqual([]);
+  });
+
   it('allows the recurring review journey without any payment details', () => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
