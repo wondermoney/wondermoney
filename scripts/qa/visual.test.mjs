@@ -54,6 +54,19 @@ test('every reviewed web fixture still matches both Atlas targets', () => {
   }
 })
 
+test('a change to the Add account dialog selects the chooser at both web sizes', () => {
+  const { jobs } = select(
+    definitions(),
+    [
+      'apps/web/components/account/AccountCreateModal.tsx',
+      'apps/web/components/account/bank-link-credential-step.test.tsx',
+    ],
+    ({ id }, flow) => approvedFlow(readFileSync(flow, 'utf8'), id),
+  )
+  assert.equal(jobs[0]?.id, 'account-setup')
+  assert.deepEqual(jobs[0].screens, ['add-account-entry', 'account-create'])
+})
+
 test('vetted flows match both web profiles, the fixture and every ordered screen', () => {
   const { summary } = select(catalog, ['.atlas/config.yaml'], () => true)
   assert.deepEqual(summary, {
