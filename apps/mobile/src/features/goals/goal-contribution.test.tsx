@@ -55,30 +55,31 @@ async function show(locale = 'en') {
   )
   const view = await render(element())
   const press = async (name: string) => fireEvent.press(await view.findByRole('button', { name }))
-  return { view, press, refresh: () => view.rerender(element()) }
+  return { view, press, i18n, refresh: () => view.rerender(element()) }
 }
 
-it('opens the reserve sheet, cancels and then confirms one edited assignment for the selected goal', async () => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('cancels then confirms a single edited assignment in %s', async locale => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
-  const { view, press } = await show('pt-PT')
-  await press('Rever contribuição')
-  const amount = view.getByLabelText('Montante')
-  expect(amount.props.value).toBe('12,35')
-  await fireEvent.changeText(amount, '9,5')
-  await press('Atribuir ao objetivo')
+  const { view, press, i18n } = await show(locale)
+  const number = new Intl.NumberFormat(locale)
+  await press(i18n.t('goals.contribution.review'))
+  const amount = view.getByLabelText(i18n.t('goalDetail.reserve.amount'))
+  expect(amount.props.value).toBe(number.format(12.35))
+  await fireEvent.changeText(amount, number.format(9.5))
+  await press(i18n.t('goalDetail.reserve.assign'))
   await act(async () => { alert.mock.calls[0][2]![0].onPress?.() })
   expect(mockWrite).not.toHaveBeenCalled()
   expect(mockSave).not.toHaveBeenCalled()
   mockWrite.mockImplementation(async (_endpoint, options) => { options.commit() })
-  await press('Atribuir ao objetivo')
+  await press(i18n.t('goalDetail.reserve.assign'))
   const confirm = alert.mock.calls[1][2]![1]
   await act(async () => { confirm.onPress?.(); confirm.onPress?.() })
   await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1))
   expect(mockWrite).toHaveBeenCalledTimes(1)
   expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/goals/3/assign' })
   expect(mockWrite.mock.calls[0][1].body).toEqual({ amount: 9.5 })
-  expect(view.queryByLabelText('Montante')).toBeNull()
-  expect(view.getByText(/9,50.*Emergency reserve/)).toBeOnTheScreen()
+  expect(view.queryByLabelText(i18n.t('goalDetail.reserve.amount'))).toBeNull()
+  expect(view.getByText(/9[,.]50.*Emergency reserve/)).toBeOnTheScreen()
 })
 
 it('rejects a stale confirmation and offers the refreshed smaller amount', async () => {
