@@ -116,17 +116,31 @@ Set `EXPO_PUBLIC_APP_ENV=local`. Use the exact lease API origin on iOS and
 sign in with its private `nativeLoginFile` and confirm Home. Keep the server
 selection on this QA stack for the entire check. Stop the app.
 
-Run `pnpm wm env invite` once. The supervisor stages the pending invitation
-in the app's private cache. Launch the app normally. The test entry removes
-the file and hands the token to the in-memory store. Once Home loads, open
-the token-free route `wondermoney:///settings/household/join` on this device.
-Keep the confirmation and login screens out of evidence.
+Close any previous interactive Atlas session. Run `pnpm wm env invite` once.
+The supervisor stages the pending invitation in the app's private cache.
+Launch the app directly on the leased device. On iOS use
+`xcrun simctl launch "$UDID" money.wonder.app`. On Android use
+`adb -s "$SERIAL" shell am start -n money.wonder.app/.MainActivity`.
+The test entry removes the file and hands the token to the in-memory store.
+
+Wait for Home, then attach with `atlas device --ios "$UDID" -- snapshot`
+(use `--android "$SERIAL"` on Android). Do not use `atlas device -- open`
+for this flow. Closing a session that launched the app can terminate it
+and lose the one-use invitation or guide. Open the token-free route on
+the same device with the matching command. Keep the confirmation and
+login screens out of evidence.
+
+```sh
+xcrun simctl openurl "$UDID" wondermoney:///settings/household/join
+adb -s "$SERIAL" shell am start -a android.intent.action.VIEW -d wondermoney:///settings/household/join money.wonder.app
+```
 
 **Join changes membership.** Check the loopback server, generated invitee
 and viewer role before tapping Join once. This leaves the synthetic user's
 empty household and joins the other accountless test household. Leave the
-guide open with **View members** and **Skip** visible. Close the interactive
-Atlas session, then run
+guide open with **View members** and **Skip** visible. Detach with a plain
+`atlas device --ios "$UDID" -- close` or `atlas device --android "$SERIAL" -- close`,
+leaving the app running. Then run
 
 ```sh
 pnpm wm env capture --journey household-join --profile "$PLATFORM"

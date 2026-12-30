@@ -193,7 +193,9 @@ For native use a dedicated device per run with `money.wonder.app` installed. Fol
 build start Expo in `apps/mobile` with `pnpm exec expo start --localhost --port "$METRO_PORT"`
 on a separate free port and connect only that build. Confirm the API, bundle, language and theme.
 
-Use `atlas device --ios "$UDID" -- open money.wonder.app` for interactive exploration.
+For `household-join`, [launch directly and attach with a snapshot](../scripts/qa/DEVICES.md#native-household-join)
+to keep the one-use invitation and guide alive. For general interactive exploration,
+use `atlas device --ios "$UDID" -- open money.wonder.app`.
 Inspect with `atlas device --ios "$UDID" -- snapshot`, then `atlas device --ios "$UDID" -- close`.
 Use `--android "$SERIAL"` on Android. Run doctor for the selected native profiles, then
 add them and their device selectors to the same capture command for a cross-platform run.
