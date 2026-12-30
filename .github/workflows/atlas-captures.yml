@@ -24,6 +24,8 @@ on:
       - '.github/scripts/atlas-captures.sh'
       - '.github/workflows/atlas-captures.yml'
   pull_request:
+    # Not the release pull request: develop already ran this.
+    branches-ignore: [main]
     paths:
       - 'scripts/qa/refresh.mjs'
       - '.github/actions/setup-atlas/**'
