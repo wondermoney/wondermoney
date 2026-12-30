@@ -1,8 +1,6 @@
--- Activation: a person is activated once their own money data has arrived, not when they add an
--- account: an empty account shows a person nothing. The events that show it are a bank
--- sync that brought data (whole or partial), an import that wrote rows, and a portfolio transaction
--- entered by hand. A bank transaction typed by hand sends no event, so this undercounts by the few
--- who only type; `activation-postgres.sql` counts them.
+-- Event evidence of a write by this person: a saved manual entry, a portfolio transaction
+-- or an import that wrote rows. Sync events can describe empty accounts. Use
+-- activation-postgres.sql for booked bank rows and attribution to the owner in a household.
 -- Of the people who signed up in the last 90 days, how many reached each step,
 -- by the platform they signed up on and the website page they came from.
 -- Each step counts people who also reached the steps before it, in any order after signup.
@@ -48,24 +46,20 @@ WITH
       countIf(e.event = 'first_account_created') > 0 AS has_account,
       countIf(e.event = 'first_account_created'
         AND e.timestamp < s.signed_up_at + INTERVAL 24 HOUR) > 0 AS account_within_24h,
-      countIf(e.event IN ('import_committed', 'portfolio_transaction_created', 'account_sync_succeeded')
-        OR (e.event IN ('bank_sync_completed', 'account_add_sync_failed')
-          AND e.properties.result IN ('full_success', 'partial'))) > 0 AS is_activated,
-      countIf((e.event IN ('import_committed', 'portfolio_transaction_created', 'account_sync_succeeded')
-        OR (e.event IN ('bank_sync_completed', 'account_add_sync_failed')
-          AND e.properties.result IN ('full_success', 'partial')))
+      countIf(e.event IN ('import_committed', 'portfolio_transaction_created', 'first_manual_transaction_created')) > 0 AS is_activated,
+      countIf(e.event IN ('import_committed', 'portfolio_transaction_created', 'first_manual_transaction_created')
         AND e.timestamp < s.signed_up_at + INTERVAL 24 HOUR) > 0 AS activated_in_24h,
       countIf(e.event IN ('first_budget_created', 'first_goal_created')) > 0 AS has_plan,
       countIf(e.event = 'first_portfolio_created') > 0 AS has_portfolio
     FROM events AS e
     INNER JOIN signups AS s ON e.distinct_id = s.distinct_id
     WHERE e.event IN ('user_active', 'onboarding_completed', 'first_account_created', 'first_budget_created', 'first_goal_created', 'first_portfolio_created',
-      'import_committed', 'portfolio_transaction_created', 'account_sync_succeeded', 'bank_sync_completed', 'account_add_sync_failed')
+      'import_committed', 'portfolio_transaction_created', 'first_manual_transaction_created')
       AND e.timestamp >= s.signed_up_at
       AND e.timestamp <= now()
       AND coalesce(e.properties.app, 'wondermoney') = 'wondermoney'
       AND coalesce(e.properties.environment, 'production') = 'production'
-    GROUP BY distinct_id
+    GROUP BY e.distinct_id
   ),
   week_two AS (
     SELECT DISTINCT e.distinct_id AS distinct_id

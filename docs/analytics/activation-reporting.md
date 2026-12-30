@@ -104,13 +104,23 @@ node --test docs/analytics/activation-postgres.test.mjs
 
 [`activation.sql`](activation.sql) retains the existing activation and retention view, adds
 onboarding completion, and reports separate activated-within-24h and first-account-within-24h
-numerators with their eligible denominator. Activation there is read from the events that show data
-arrived (`bank_sync_completed`, `account_sync_succeeded`, `import_committed`,
-`portfolio_transaction_created`). The earliest `signup`
-across event history fixes the signup time and landing attribution before selecting the last
-90 days. Only events at or after that signup and at or before observation count. The database
-report stays the reference: a successful sync does not prove a transaction exists, and a
-manual transaction is outside that query, even on versions that send `first_manual_transaction_created`.
+numerators with their eligible denominator. The earliest `signup` across event history fixes the signup time and landing attribution
+before selecting the last 90 days. Only events from signup through observation count.
+
+The `activated` columns count people with evidence of a write. Each of
+`first_manual_transaction_created`, `portfolio_transaction_created` and `import_committed`
+confirms a save. An import that wrote only some rows qualifies. A preview, a duplicate-only
+import, an opening balance and a successful sync on an empty account contribute nothing.
+
+Sync events report account coverage and success without saying whether a transaction arrived.
+The event report therefore misses people who only synced a bank and older manual entries
+that predate the manual event. For shared accounts and portfolios the event identifies the
+person who saved or imported the rows, who may differ from the owner. Use the PostgreSQL
+report for financial activation across all paths and for ownership. Compare event cohorts
+using the same query version.
+
+Run `node --test docs/analytics/activation.test.mjs` to exercise the event query locally
+with synthetic histories and SQLite equivalents of the dashboard functions.
 
 The PostHog query selects WonderMoney production tags, retaining older events with missing tags
 as production, as the other historical dashboard definitions do. Such untagged historical
