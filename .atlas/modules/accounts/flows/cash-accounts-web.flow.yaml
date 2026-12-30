@@ -5,7 +5,7 @@ steps:
   open: /en/accounts
   do:
   - wait:
-      for: ActivoBank Current Account
+      for: Last transactions
   - wait:
       ms: 1400
   screen: accounts

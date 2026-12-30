@@ -5,7 +5,7 @@ steps:
   open: /en/home
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: dashboard

@@ -4,7 +4,8 @@ steps:
   - on: app
     open: /en/accounts
     do:
-      - wait: { for: ActivoBank Current Account }
+      # The account rows render before their menu handlers are active.
+      - wait: { for: Last transactions, timeout: 30000 }
       - wait: { ms: 1400 }
     screen: manage-account
     landmarks: [{ id: account-menu-7 }]
@@ -12,5 +13,6 @@ steps:
     do:
       - tap: { id: account-menu-7 }
       - tap: { id: account-edit }
+      - wait: { for: Ownership }
     screen: account-edit
-    landmarks: [Edit account, Ownership]
+    landmarks: [Edit Account, Ownership]

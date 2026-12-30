@@ -5,7 +5,7 @@ steps:
   open: /en/home
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: nav-start
@@ -26,7 +26,7 @@ steps:
   open: /en/home
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: user-menu
@@ -47,7 +47,7 @@ steps:
   open: /en/home
   do:
   - wait:
-      for: Net worth
+      for: You own
   - wait:
       ms: 1400
   screen: search-home
