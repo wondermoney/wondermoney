@@ -6,11 +6,13 @@ steps:
   do:
   - wait:
       for: Household budget
+  - wait: { for: Create budget, timeout: 20000 }
   - wait:
       ms: 1400
   screen: budgets
   landmarks:
   - Household budget
+  - Create budget
 - on: app
   open: /en/budgets/2/2026
   do:

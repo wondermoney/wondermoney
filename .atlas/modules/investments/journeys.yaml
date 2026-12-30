@@ -24,7 +24,8 @@ trade:
   profiles:
     - desktop
     - phone
-  fixture: owner
+  fixture: imports
+  precondition: Owner with file storage enabled for the import action. Stop before saving or uploading.
   screens:
     - portfolio-holdings
     - trade-entry

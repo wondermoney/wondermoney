@@ -1,6 +1,55 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { shards, stacks, tasksFor } from './refresh.mjs'
+import { dueProfiles, shareRun, shards, stacks, tasksFor } from './refresh.mjs'
+
+const review = {
+  differences: 2,
+  rows: [
+    {
+      captures: [
+        { journey: 'plan', profile: 'desktop', screen: 'budgets', missing: [] },
+        { journey: 'plan', profile: 'phone', screen: 'budgets', missing: ['Create budget'] },
+      ],
+    },
+  ],
+}
+
+test('repair a missing landmark on just the affected profile, including on an otherwise current build', () => {
+  const status = { captured: 2, outdated: [], uncommitted: [], missing: ['ledger/desktop'] }
+  const calls = []
+  const due = dueProfiles((...args) => {
+    calls.push(args)
+    return args[0] === 'baseline' ? status : review
+  })
+  assert.deepEqual(due, new Set(['ledger/desktop', 'plan/phone']))
+  assert.deepEqual(calls[1], ['compare', '--shared', '--profile', 'desktop,phone'])
+})
+
+test('the first publication does not compare an empty baseline', () => {
+  const due = dueProfiles((cmd) => {
+    assert.equal(cmd, 'baseline')
+    return { captured: 0, outdated: [], uncommitted: [], missing: ['plan/desktop'] }
+  })
+  assert.deepEqual(due, new Set(['plan/desktop']))
+})
+
+test('keep the prior captures when a required control is absent and allow ordinary differences', () => {
+  const calls = []
+  const run = (...args) => {
+    calls.push(args)
+    return review
+  }
+  assert.throws(() => shareRun('broken', run), /plan\/phone.*budgets.*Create budget/)
+  assert.deepEqual(calls, [['compare', '--run', 'broken']])
+  shareRun('good', (...args) => {
+    calls.push(args)
+    return { differences: 2, rows: [{ captures: [review.rows[0].captures[0]] }] }
+  })
+  assert.deepEqual(calls.slice(1), [
+    ['compare', '--run', 'good'],
+    ['baseline', '--run', 'good'],
+  ])
+})
 
 const journey = (id, ...targets) => ({
   id,
