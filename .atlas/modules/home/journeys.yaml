@@ -188,7 +188,7 @@ first-answer:
 weekly-spending-summary:
   title: Review a week of posted spending
   fixture: spending-week
-  precondition: January 12 test clock with a finished review and a second eligible week
+  precondition: Previous Lisbon review finished at €82 and latest full week ready at €94
   screens: [summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history]
   flows: { web: weekly-spending-summary-web }
   sources:

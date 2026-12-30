@@ -122,29 +122,18 @@ client. To reproduce the exploration, start with €1,696 and record €184 for 
 (7 payments), €132 for dining (6) and €100 for public transport (5). Check that Home
 shows €1,280 and two completed steps. The flow stops before saving any budget.
 
-The stock CLI starts fresh clients. It has no project setting for these sessions.
-For the local review a private test harness supplied authentication as follows.
-
-- On web, install the synthetic session cookies on the owned loopback origin in
-  each new Playwright context before navigation to `/en/home`. The app redirects to
-  the localized dashboard.
-- On native, replace the first uncaptured sign-in step in a **private flow copy**
-  with the app’s pairing link. Supply a fresh single-use code per simulator through
-  Trazo’s environment values, confirm the local server, then wait for Net worth.
-  A device with an existing session may already be on Home. Use dedicated devices.
-- Leave the remaining steps unchanged. The native `home-overview` step records
-  placement before scrolling. The three matched states start at `setup-home`.
-  Web shows the collapsed action immediately. Native scrolls to the action.
-  Keep credentials, generated flow copies, pairing links and test sessions outside Git.
-
-After providing the authenticated setup, select `--journey setup-checklist` and
-`--profile desktop,phone,ios,android`, with the temporary web port and both device
-selectors. Without that harness use the saved report for the existing review.
-Comparison, reporting and OpenPencil sync use the saved run and need no session.
+Run `pnpm wm env up --fixture spending-checklist` then
+`pnpm wm env capture --journey setup-checklist --profile desktop,phone`.
+The managed stack books the synthetic Everyday example directly in its
+disposable database. No statement file, bank connection or upload is required.
+The web flow starts at the localized dashboard `/en`. On native, sign in
+on a dedicated device first and scroll to the setup card. Follow the
+[device guide](../scripts/qa/DEVICES.md). Run `pnpm wm env down` when done.
 
 ### First spending answer
 
-For `first-answer`, enable Preview features for a new writable member who chose
+Use `pnpm wm env up --fixture spending-answer` for `first-answer`. The workspace
+enables Preview features for a new writable member who chose
 spending. Use the same Everyday statement as `setup-checklist` in a recent
 month, with English, EUR and visible amounts. Keep the member filter on Everyone
 and finish sync before opening Home. Use a separate equivalent member per
@@ -161,22 +150,29 @@ An isolated component capture cannot establish persistence or account access.
 
 ### Weekly spending summary
 
-Use a fresh equivalent membership on each client for `weekly-spending-summary`.
-Set English, EUR, Everyone, Preview features, spending as a goal and visible amounts.
-Use a December 28 first answer and a January 12, 2026 test clock. Finish the review
-for December 29 through January 4 (€39, €23 and €20). Book €43 for groceries,
-€27 for dining out and €24 for transport in the next week. Keep the inbox empty.
+Use `pnpm wm env up --fixture spending-week` for `weekly-spending-summary`.
+The workspace reveals and closes an earlier answer, then finishes the prior
+review (€39 groceries, €23 dining and €20 transport). The most recent full
+Lisbon week has €43, €27 and €24 in those categories. All payments are booked
+and reviewed. The real API clock determines the dates.
 
-Start at Home. Check one January completion, skip and reopen, then read the €94
-summary and the €12 increase against the €82 week. Back must leave it ready.
-Finish and open history. Confirm two completions. A second run needs new members.
+Start at Home, skip and reopen, then read the €94 summary and the €12 increase
+against the €82 week. Back must leave it ready. Finish and open history. Confirm
+two completions in history. The monthly count includes only reviews whose
+opening Mondays fall in that month. For example, on January 12, 2026 the first
+answer is dated December 28 and both weeks count in January. Run
+`pnpm wm env reset` before replaying. If a new Lisbon week begins, start fresh.
+
 The `weekly-review` flow checks the separate transaction inbox prompt.
 
 ### Weekly reminder
 
-For `weekly-reminder-offer`, start on the completed review with a fresh membership on each native profile. The offer must be unclaimed, email enabled and push off. Simulate a permission grant only after tapping “Get weekly reminders”. The test server must confirm enrollment before the phone shows success. Reset the offer between runs.
+Run `pnpm wm env up --fixture review-offer` with a dedicated native test build for
+`weekly-reminder-offer`. Start on the completed review with a fresh membership on each native profile. The offer must be unclaimed, email enabled and push off. Simulate a permission grant only after tapping “Get weekly reminders”. The test server must confirm enrollment before the phone shows success. Reset the offer between runs.
 
-For `weekly-reminder`, use one equivalent test membership per profile with the spending preview on, a finished review, an active weekly email and an enrolled phone. Start in Appearance at Preview features. Confirm the timing and email status, turn phone reminders off and check the email setting remains on. Only native clients can enroll. Use a test push provider and simulated permission on the dedicated builds. Check real permission and delivery separately on an authorized physical test phone.
+Use `pnpm wm env up --fixture review-enrolled` for `weekly-reminder`. The workspace
+registers a synthetic phone in its authenticated local API and leaves weekly email
+enabled. Neither reminder fixture allows a delivery worker. Start in Appearance at Preview features. Confirm the timing and email status, turn phone reminders off and check the email setting remains on. Only native clients can enroll. Use a test push provider and simulated permission on the dedicated builds. Check real permission and delivery separately on an authorized physical test phone.
 
 ## Capture and finish
 

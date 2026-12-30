@@ -3,8 +3,26 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
+import { checkSpending } from './fixtures/spending.mjs'
 
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
+
+export function checkFixtureWorker(fixture, worker) {
+  if (worker && ['offer', 'enrolled'].includes(fixtures[fixture]?.review))
+    throw Error('Reminder fixtures require the delivery worker to stay off')
+}
+
+export async function prepareAccounts({ fixture, apiOnly, device }, inputs) {
+  const member = () => prepareFixture(fixture, inputs)
+  const account = await member()
+  // Revealing an answer, finishing a week and disabling reminders change
+  // server-side membership state. A fresh browser alone cannot replay them.
+  if (!apiOnly && fixtures[fixture].separatePhone) {
+    account.phone = await member()
+    if (device) account.native = await member()
+  }
+  return account
+}
 
 // Compile admin routes signed out. The fixture check uses one of five allowed
 // admin requests, then each browser needs two for health and failing connections.
@@ -80,7 +98,7 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
 
 // Called only after Better Auth verifies the new session and the API callback
 // has resolved the membership. read() is bound to this stack's origin and cookies.
-export async function fixtureStorage(fixture = 'owner', { cookies, origin, read }) {
+export async function fixtureStorage(fixture = 'owner', { cookies, origin, read, write }) {
   const state = { cookies: [...cookies], origins: [] }
   if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
   if (fixture === 'owner' || fixture === 'anon') return state
@@ -133,6 +151,11 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read 
   }
 
   if (fixture === 'overrun') await verifyOverrun(read)
+  if (plan.everyday) {
+    if (accounts[0].accountName !== 'Everyday' || (!plan.review && accounts[0].balance !== 1280))
+      throw Error('Expected the settled Everyday example')
+    await checkSpending(plan, { read, write })
+  }
   if (fixture === 'weekly') {
     const { profile } = await read('/v1/user/me/profile')
     if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))

@@ -69,28 +69,46 @@ UTC day on which the stack was created.
 Uploads will fail locally. Do not activate the key, register the certificate,
 connect a bank or upload a statement. No external provider account is needed.
 
+## Spending and reminders
+
+These households use an Everyday checking account with synthetic, settled EUR
+payments in real categories. They never import files or connect to a bank.
+
+| Fixture | Journey | What is ready |
+|---|---|---|
+| `spending-checklist` | [`setup-checklist`](../../.atlas/SETUP.md#spending-checklist-on-home) | Preview off, two setup steps complete, €1,280 remaining from €1,696 and no budget. |
+| `spending-answer` | [`first-answer`](../../.atlas/SETUP.md#first-spending-answer) | Preview on, 18 payments in the last complete month totalling €416, including seven grocery payments totalling €184. No prior answer. |
+| `spending-week` | [`weekly-spending-summary`](../../.atlas/SETUP.md#weekly-spending-summary) | First answer closed, €82 review finished and the latest full Lisbon week ready at €94. |
+| `review-offer` | [`weekly-reminder-offer`](../../.atlas/SETUP.md#weekly-reminder) | Native only. Latest review finished, weekly email on and offer unclaimed. The test build still needs simulated permission and device registration. |
+| `review-enrolled` | [`weekly-reminder`](../../.atlas/SETUP.md#weekly-reminder) | Latest review finished, synthetic phone registered through the local API and weekly email on independently. |
+
+Both reminder fixtures reject `--worker`. Keep push delivery and physical devices
+outside these checks. Use only a dedicated test build for native permissions.
+
+For the three journeys that change progress on web, `up` creates independent
+members for desktop and phone web and for an optional native device. Status
+reports the private phone browser state in `phoneStorage`. The managed capture
+selects it using the configured phone viewport. Reset before repeating actions.
+Use a fresh stack if a Lisbon week boundary has passed.
+
+```sh
+pnpm wm env up --fixture spending-week
+pnpm wm env capture --journey weekly-spending-summary --profile desktop,phone
+pnpm wm env down
+```
+
 ## Remaining prerequisites
 
 These fixtures need manual setup before capture. The managed runner cannot prepare them.
 
 - `mfa` requires a live native second-factor challenge before a full session
   exists. Start a challenge in a dedicated local client and stop before typing.
-- `spending-checklist` needs the [Everyday statement](../../.atlas/SETUP.md#spending-checklist-on-home)
-  with 18 posted payments, no budget and the original setup card active.
-- `spending-answer` needs [the same statement in preview](../../.atlas/SETUP.md#first-spending-answer)
-  with no prior answer and the household filter set to Everyone.
-- `spending-week` needs the [January 12 test clock](../../.atlas/SETUP.md#weekly-spending-summary)
-  and a completed previous week. Start each client with a fresh equivalent membership.
-- `review-offer` needs a [completed review on native](../../.atlas/SETUP.md#weekly-reminder)
-  with an unclaimed offer, simulated permission and a test push provider.
-- `review-enrolled` needs the [registered test phone](../../.atlas/SETUP.md#weekly-reminder)
-  and an independent active weekly email preference. Stub delivery on every profile.
 
 The other fixture names describe starting data. They do not guarantee every
 journey’s extra prerequisites, such as an aged client visit for `return-review`,
 an interrupted bank connection, an actual upload store or a native sheet already
 open. See [Atlas setup](../../.atlas/SETUP.md) and check the returned run.
 
-Run `node --test scripts/qa/fixtures.test.mjs` for offline coverage of plans,
+Run `node --test scripts/qa/fixtures.test.mjs scripts/qa/spending.test.mjs` for offline coverage of plans,
 credentials, access checks, handoffs and local-only configuration. The tests
 use simulated API responses. Live sign-in and screen checks require an owned stack.

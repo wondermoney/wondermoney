@@ -54,6 +54,7 @@ export async function release(db, device) {
   // An unavailable SDK must not leave the database running or the session on
   // disk. Retain the lease for another down if either cleanup needs a retry.
   rmSync(join(dir, 'storage.json'), { force: true })
+  rmSync(join(dir, 'storage-phone.json'), { force: true })
   rmSync(join(dir, 'native-login.json'), { force: true })
   try {
     if (device) {

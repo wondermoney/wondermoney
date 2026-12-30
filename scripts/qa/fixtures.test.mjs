@@ -34,14 +34,7 @@ function harness() {
   return { actions, env, execute, review }
 }
 
-const manualFixtures = [
-  'mfa',
-  'review-enrolled',
-  'review-offer',
-  'spending-answer',
-  'spending-checklist',
-  'spending-week',
-]
+const manualFixtures = ['mfa']
 
 test('every Atlas fixture is supported or has an explicit external prerequisite', () => {
   const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')

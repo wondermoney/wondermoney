@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { verifyDatabase } from './database.mjs'
 import { restoreSeed } from './template.mjs'
-import { prepareFixture } from './fixtures.mjs'
+import { prepareAccounts } from './fixtures.mjs'
 
 export async function seed(db, env, options, stats) {
   async function run(script, args = []) {
@@ -40,7 +40,7 @@ export async function seed(db, env, options, stats) {
   }
   const fixtureStart = Date.now()
   await verifyDatabase(db)
-  const account = await prepareFixture(options.fixture, { env, review })
+  const account = await prepareAccounts(options, { env, review })
   stats.timings.fixtureMs = Date.now() - fixtureStart
   return account
 }

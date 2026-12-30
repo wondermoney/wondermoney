@@ -14,7 +14,15 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
   if (process.env.ATLAS_API_ORIGIN) origins.add(local(process.env.ATLAS_API_ORIGIN))
   const { readFileSync, realpathSync } = require('node:fs')
   const { sep } = require('node:path')
-  const statePath = process.env.ATLAS_WEB_STATE
+  // Trazo launches a separate process with the configured viewport per profile.
+  // Stateful journeys must never reuse the desktop member after it has acted.
+  const viewport = process.argv.indexOf('--viewport')
+  const phone = process.env.ATLAS_WEB_PHONE_STATE && process.env.ATLAS_PHONE_VIEWPORT
+  if (phone && viewport < 0) throw Error('A managed phone fixture requires an explicit viewport')
+  const statePath =
+    phone && process.argv[viewport + 1] === phone
+      ? process.env.ATLAS_WEB_PHONE_STATE
+      : process.env.ATLAS_WEB_STATE
   let storageState
   if (statePath) {
     const path = realpathSync(statePath)

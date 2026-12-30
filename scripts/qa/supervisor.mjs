@@ -38,6 +38,7 @@ function status() {
     web: options.apiOnly ? undefined : web?.url,
     worker: !!services.worker,
     storage,
+    phoneStorage: storage && launchOptions.account?.phone ? join(dir, 'storage-phone.json') : undefined,
     databasePort: db?.port,
     expiresAt: lastActivity && new Date(lastActivity + lifetime).toISOString(),
   }
@@ -60,6 +61,7 @@ async function reset() {
   clearTimeout(timer)
   await stop('worker', 'api')
   rmSync(join(dir, 'storage.json'), { force: true })
+  rmSync(join(dir, 'storage-phone.json'), { force: true })
   storage = undefined
   await cloneDatabase(db)
   storage = await launch(launchOptions)
@@ -154,12 +156,9 @@ async function main() {
     await configureDevice(device, api.port, options.app)
     if (account) {
       // Only a native lease needs a manual sign-in. Never expose credentials in argv or status.
+      const { email, password } = account.native ?? account
       stats.nativeLoginFile = join(dir, 'native-login.json')
-      writeFileSync(
-        stats.nativeLoginFile,
-        JSON.stringify({ email: account.email, password: account.password }),
-        { flag: 'wx', mode: 0o600 },
-      )
+      writeFileSync(stats.nativeLoginFile, JSON.stringify({ email, password }), { flag: 'wx', mode: 0o600 })
     }
     stats.timings.deviceMs = Date.now() - boot
   }
