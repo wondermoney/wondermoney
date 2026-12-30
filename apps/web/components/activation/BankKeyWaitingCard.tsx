@@ -15,13 +15,15 @@ import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableB
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics/track";
-import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
-import { useFeature } from "@/lib/api/instance/useInstance";
+import { useSetupImpression } from "@/lib/analytics/use-setup-impression";
+import { useFeature, useInstanceKnown } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import useEnableBankingCredential, {
   type EnableBankingCredentialResponse,
 } from "@/lib/api/user/useEnableBankingCredential";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+
+import { useConfirmedWriter } from "./useFirstAccountChoices";
 
 /** Whether a generated key waits for activation while the person has no active key. */
 export function isBankKeyWaiting(
@@ -67,7 +69,6 @@ export function BankKeyWaitingCard() {
   const t = useTranslations("homeOverview.bankKeyWaiting");
   const format = useFormatter();
   const { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess } = useBankKeyWaiting();
-  useTrackNudgeShown("waiting_bank_key_card", waiting);
   const [wizardOpen, setWizardOpen] = useState(false);
   // Once opened, the setup stays mounted: closing it can hand over to the manual form or the import.
   const [wizardUsed, setWizardUsed] = useState(false);
@@ -104,14 +105,18 @@ export function BankKeyWaitingCard() {
     window.history.replaceState(null, "", url);
   }, [linkHandled, requestedStep]);
 
-  if (!waiting && !wizardUsed) return null;
-
   const expiresAt = credential?.pending?.expiresAt;
+  const writer = useConfirmedWriter();
+  const known = useInstanceKnown();
+  const impression = useSetupImpression(
+    "waiting_bank_key_card", expiresAt, writer && known && waiting && !loading && !wizardOpen && !bankListOpen,
+  );
+  if (!waiting && !wizardUsed) return null;
 
   return (
     <>
       {waiting ? (
-        <Alert role="status" data-testid="bank-key-waiting">
+        <Alert ref={impression} role="status" data-testid="bank-key-waiting">
           <Landmark className="size-4" aria-hidden="true" />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>

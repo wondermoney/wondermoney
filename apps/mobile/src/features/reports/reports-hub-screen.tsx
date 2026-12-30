@@ -6,7 +6,7 @@ import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View }
 import { PageHeader } from '@/components/ui/page-header'
 import { themeTokens } from '@/theme/tokens'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
-import { useCardViewport } from '@/features/net-worth/use-first-account-choices'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { usePalette } from '@/theme/use-palette'
 
 import { BudgetVsActualBody, type BudgetVsActualBodyProps } from './budget-vs-actual-screen'
@@ -66,7 +66,7 @@ export function ReportsHubScreen({
 }: ReportsHubScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const viewport = useCardViewport(true)
+  const viewport = useCardViewport({ nested: true })
   const scroll = useRef<ScrollViewInstance>(null)
   const { categoryMarks } = filterOptions
 

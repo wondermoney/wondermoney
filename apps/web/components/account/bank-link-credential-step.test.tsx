@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import enOnboarding from "../../messages/en/onboarding.json";
 import FirstRunAccountStep from "../onboarding/first-run/FirstRunAccountStep";
 import AccountCreateModal from "./AccountCreateModal";
 import AccountCreateSyncModal from "./AccountCreateSyncModal";
+import BankApplicationInactiveNotice from "./BankApplicationInactiveNotice";
 
 /*
  * The "add your Enable Banking key" step is skipped when the server's shared credential covers
@@ -25,10 +26,12 @@ import AccountCreateSyncModal from "./AccountCreateSyncModal";
 
 const server = vi.hoisted(() => ({
   bankListRequests: 0,
+  startRefusal: false,
   bankListRefusal: null as null | string,
   ownCredential: null as null | { banksLinked?: number; pending?: { expiresAt: string }; status: string },
   household: null as null | object,
   post: vi.fn(),
+  track: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -48,17 +51,28 @@ vi.mock("@/lib/api/api", () => ({
     post: server.post,
   },
 }));
+vi.mock("@/lib/analytics/track", () => ({ track: server.track }));
 vi.mock("posthog-js/react", () => ({ usePostHog: () => ({ capture: () => {} }) }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
+  Link: (props: React.ComponentProps<"a">) => <a {...props} />,
   usePathname: () => "/onboarding/account",
   useRouter: () => ({ push: server.push, refresh: () => {}, replace: () => {} }),
 }));
 vi.mock("@/lib/auth/user-context", () => ({ useUser: () => ({ id: "user-1" }) }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { useSession: () => ({ data: { user: { id: "user-1" } } }) } }));
 vi.mock("../onboarding/first-run/FirstRunOnboardingRouteShell", () => ({ useFirstRunOnboardingFooter: () => () => {} }));
-vi.mock("@/lib/api/banking/useCreateRequisition", () => ({ default: () => ({ data: undefined, isError: false, isFetching: false, refetch: () => {} }) }));
+vi.mock("@/lib/api/banking/useCreateRequisition", () => ({
+  default: (_bankId: string, options?: { enabled: boolean }) => ({
+    data: undefined,
+    isError: options?.enabled && server.startRefusal,
+    error: server.startRefusal ? Object.assign(new Error("Refused"), {
+      response: { data: { code: "enable_banking_application_not_activated" }, status: 400 },
+    }) : null,
+    isFetching: false,
+    refetch: () => {},
+  }),
+}));
 vi.mock("@/lib/api/account/useCreateOfflineAccount", () => ({ default: () => ({ mutateAsync: () => Promise.resolve() }) }));
 
 beforeAll(() => {
@@ -81,10 +95,13 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   server.bankListRequests = 0;
+  server.startRefusal = false;
   server.bankListRefusal = null;
   server.ownCredential = null;
   server.household = null;
   server.post.mockReset();
+  server.track.mockReset();
+  vi.unstubAllGlobals();
   server.push.mockReset();
 });
 
@@ -95,7 +112,7 @@ function renderWith(
   { bankSyncProviders, household, instance }: { bankSyncProviders?: string[]; household: Credentials; instance: Credentials },
 ) {
   const client = queryClientWithInstance(instanceFeatures({ bankSyncCredentials: instance, bankSyncProviders }));
-  client.setQueryData(profileQueryKey, { bankSyncCredentials: household });
+  client.setQueryData(profileQueryKey, { bankSyncCredentials: household, demo: false, reviewScope: "fixture" });
   return render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enOnboarding }}>
@@ -411,11 +428,69 @@ test("a household viewer, who cannot link a bank, is not offered the setup from 
   );
 });
 
+const inactiveEvents = () => server.track.mock.calls.filter(([, props]) => props?.nudge === "bank_app_inactive_notice");
+
+function observeInactive() {
+  let intersect: ((visible: boolean) => void) | undefined;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe(node: HTMLElement) {
+      if (node.getAttribute("role") === "alert") {
+        intersect = visible => this.callback([{ isIntersecting: visible, intersectionRatio: Number(visible) }]);
+      }
+    }
+    disconnect() {}
+  });
+  return (visible: boolean) => {
+    assert.ok(intersect);
+    intersect(visible);
+  };
+}
+
+function pressLink(name: string) {
+  const link = screen.getByRole("link", { name });
+  link.addEventListener("click", event => event.preventDefault(), { once: true });
+  fireEvent.click(link);
+}
+
+const shown = { action: "shown", nudge: "bank_app_inactive_notice" };
+
+test("a refusal while starting a connection records the visible notice without a bank start", async () => {
+  server.startRefusal = true;
+  const intersect = observeInactive();
+  renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "instance", instance: "instance" });
+  await pickBank();
+  await userEvent.setup().click(screen.getByRole("button", { name: enCommon["continue-to-bank"] }));
+  assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.body));
+  assert.deepEqual(inactiveEvents(), []);
+  intersect(true);
+  assert.deepEqual(inactiveEvents(), [["in_app_nudge_interacted", shown]]);
+  assert.ok(!server.track.mock.calls.some(([name]) => name === "bank_connection_started"));
+});
+
+test("a closed dialog and a SimpleFIN-only instance suppress stale inactive application notices", () => {
+  for (const visible of [false, true]) {
+    const observe = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class {
+      observe = observe;
+      disconnect() {}
+    });
+    renderWith(<BankApplicationInactiveNotice visible={visible} />, {
+      household: "instance", instance: "instance", bankSyncProviders: visible ? ["simplefin"] : ["enable_banking"],
+    });
+    pressLink(enCommon.bankProviderApplicationInactive.guide);
+    assert.equal(observe.mock.calls.length, 0);
+    assert.deepEqual(inactiveEvents(), []);
+    cleanup();
+  }
+});
+
 // Enable Banking refuses the household's application: the bank list says what to fix instead of
 // staying empty.
 test("the bank picker says the Enable Banking application is not active, with the bank provider settings and the guide", async () => {
   server.ownCredential = { status: "active" };
   server.bankListRefusal = "enable_banking_application_not_activated";
+  const intersect = observeInactive();
   renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "user", instance: "user" });
 
   assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.body));
@@ -423,15 +498,36 @@ test("the bank picker says the Enable Banking application is not active, with th
     screen.getByRole("link", { name: enCommon.bankProviderApplicationInactive.settings }).getAttribute("href"),
     "/settings?tab=bank-provider",
   );
-  assert.ok(screen.getByRole("link", { name: enCommon.bankProviderApplicationInactive.guide }));
+  intersect(false);
+  pressLink(enCommon.bankProviderApplicationInactive.guide);
+  assert.deepEqual(inactiveEvents(), []);
+  intersect(true);
+  intersect(false);
+  intersect(true);
+  pressLink(enCommon.bankProviderApplicationInactive.guide);
+  pressLink(enCommon.bankProviderApplicationInactive.settings);
+  assert.deepEqual(inactiveEvents(), [
+    ["in_app_nudge_interacted", shown],
+    ["in_app_nudge_interacted", { ...shown, action: "clicked", choice: "guide" }],
+    ["in_app_nudge_interacted", { ...shown, action: "clicked", choice: "settings" }],
+  ]);
+  cleanup();
+  intersect(true);
+  assert.equal(inactiveEvents().length, 3);
 });
 
 test("first-run onboarding says the Enable Banking application is not active, without a settings link it could not open", async () => {
   server.ownCredential = { status: "active" };
   server.bankListRefusal = "enable_banking_application_not_activated";
+  const intersect = observeInactive();
   renderWith(<FirstRunAccountStep />, { household: "user", instance: "user" });
 
   assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.body));
   assert.equal(screen.queryByRole("link", { name: enCommon.bankProviderApplicationInactive.settings }), null);
-  assert.ok(screen.getByRole("link", { name: enCommon.bankProviderApplicationInactive.guide }));
+  intersect(true);
+  pressLink(enCommon.bankProviderApplicationInactive.guide);
+  assert.deepEqual(inactiveEvents(), [
+    ["in_app_nudge_interacted", shown],
+    ["in_app_nudge_interacted", { ...shown, action: "clicked", choice: "guide" }],
+  ]);
 });

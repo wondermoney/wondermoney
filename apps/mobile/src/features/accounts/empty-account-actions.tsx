@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 
 import { Text } from '@/components/ui/text'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
-import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
+import { useSetupImpression } from '@/lib/telemetry/use-card-viewport'
 import { themeTokens } from '@/theme/tokens'
 
 import { type NoAccountOption, NoAccountOptionList } from './no-account-options'
@@ -15,7 +15,7 @@ import { type NoAccountOption, NoAccountOptionList } from './no-account-options'
  * passes one only when the server stores files, and every action writes, so the screen passes
  * none to someone who cannot change the account (a household viewer, or a share to view only).
  */
-export function EmptyAccountActions({ onAdd, onImport, onConnectBank, pdfAvailable }: { pdfAvailable?: boolean; onAdd?: () => void; onImport?: () => void; onConnectBank?: () => void }) {
+export function EmptyAccountActions({ onLayout, visible, onAdd, onImport, onConnectBank, pdfAvailable }: { onLayout: (event: LayoutChangeEvent) => void; visible: boolean; pdfAvailable?: boolean; onAdd?: () => void; onImport?: () => void; onConnectBank?: () => void }) {
   const { t } = useTranslation()
   const options: NoAccountOption[] = []
   function addOption(key: 'add' | 'import' | 'connect', icon: NoAccountOption['icon'], action?: () => void) {
@@ -33,10 +33,10 @@ export function EmptyAccountActions({ onAdd, onImport, onConnectBank, pdfAvailab
   addOption('import', 'file-text', onImport)
   addOption('connect', 'landmark', onConnectBank)
 
-  useTrackNudgeShown('empty_account_actions', options.length > 0)
+  useSetupImpression('empty_account_actions', true, visible && options.length > 0)
   if (options.length === 0) return null
   return (
-    <View style={styles.section} testID="account-first-transactions">
+    <View onLayout={onLayout} style={styles.section} testID="account-first-transactions">
       <Text accessibilityRole="header" variant="section">{t('accountDetail.emptyManual.title')}</Text>
       <NoAccountOptionList options={options} testID="empty-account-actions" />
     </View>

@@ -57,6 +57,7 @@ const h = vi.hoisted(() => ({
   signOut: vi.fn(async () => {}),
   accounts: [] as { accountKey: number }[],
   importAvailable: true,
+  scope: "first",
   push: vi.fn<(href: string) => void>(),
   pasteDialog: null as null | { initialApplicationId?: string; isUpdate?: boolean; open?: boolean; onSaved?: () => void },
 }));
@@ -71,8 +72,9 @@ vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
   }),
   useCreateEnableBankingCertificate: () => ({ isPending: false, mutate: h.create }),
 }));
+vi.mock("@/lib/api/user/useProfile", () => ({ default: () => ({ isSuccess: true, data: { demo: false, reviewScope: h.scope } }) }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
-vi.mock("@/lib/api/instance/useInstance", () => ({ useEnableBankingSetup: () => SETUP }));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useConfirmedFeature: () => true, useEnableBankingSetup: () => SETUP }));
 vi.mock("@/lib/api/useRateLimitToast", () => ({ useRateLimitToast: () => () => false }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => ({ data: { accounts: h.accounts }, isSuccess: true }) }));
@@ -126,6 +128,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   h.activate.mockReset();
   h.create.mockReset();
   h.credential = null;
@@ -135,6 +138,8 @@ afterEach(() => {
   h.pasteDialog = null;
   h.accounts = [];
   h.importAvailable = true;
+  vi.restoreAllMocks();
+  h.scope = "first";
   h.push.mockReset();
 });
 
@@ -424,6 +429,67 @@ test("an outage leaves the ID valid and the first actionable error still offers 
   await user.click(screen.getByRole("button", { name: "Add an account manually instead" }));
   screen.getByTestId("manual-account-form");
   assert.equal(h.create.mock.calls.length, 0);
+});
+
+test("only visible recovery guidance counts, once per refusal, with bounded manual choices", async () => {
+  const observations: ((visible: boolean) => void)[] = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() {
+      observations.push((visible) => this.callback([{ isIntersecting: visible, intersectionRatio: Number(visible) }]));
+    }
+    disconnect() {}
+  });
+  const help = () => h.track.mock.calls.filter(([name]) => name === "in_app_nudge_interacted").map(([, props]) => props);
+  const shown = { action: "shown", nudge: "bank_setup_help" };
+  h.credential = PENDING_WITH_CERTIFICATE;
+  h.accounts = [{ accountKey: 10 }];
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  for (const code of ["enable_banking_application_not_activated", "enable_banking_application_not_found", "enable_banking_credential_refused"]) {
+    h.activate.mockImplementationOnce((_input, { onError }) => onError?.(apiError(code)));
+  }
+  const { user } = await openWizard();
+  await user.type(screen.getByLabelText("Application ID"), APPLICATION_ID);
+  const submit = () => user.click(screen.getByRole("button", { name: /^(Activate|Try again)$/ }));
+  await submit();
+  assert.equal(observations.length, 0);
+  await submit();
+  observations.at(-1)!(false);
+  assert.deepEqual(help(), []);
+  observations.at(-1)!(true);
+  observations.at(-1)!(true);
+  assert.deepEqual(help(), [shown]);
+  await submit();
+  observations.at(-1)!(true);
+  await user.click(screen.getByRole("button", { name: "Import a bank statement instead" }));
+  observations.at(-1)!(true);
+  assert.deepEqual(help(), [
+    shown, { ...shown, action: "clicked", choice: "retry" },
+    shown, { ...shown, action: "clicked", choice: "import" },
+  ]);
+});
+
+test.each(["in another household", "after 30 minutes"])("visible guidance cannot credit a retry %s", async (boundary) => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
+  h.credential = PENDING_WITH_CERTIFICATE;
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  h.activate.mockImplementationOnce((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")));
+  const { user } = await openWizard();
+  const field = screen.getByLabelText("Application ID");
+  await user.type(field, APPLICATION_ID);
+  await user.click(screen.getByRole("button", { name: "Activate" }));
+  if (boundary === "in another household") h.scope = "second";
+  else vi.spyOn(Date, "now").mockReturnValue(Date.now() + 30 * 60_000);
+  await user.type(field, " ");
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(h.activate.mock.calls.length, 2);
+  assert.deepEqual(h.track.mock.calls.filter(([name]) => name === "in_app_nudge_interacted"), [
+    ["in_app_nudge_interacted", { action: "shown", nudge: "bank_setup_help" }],
+  ]);
 });
 
 test("two manual key failures offer an import even when they land on different steps", async () => {

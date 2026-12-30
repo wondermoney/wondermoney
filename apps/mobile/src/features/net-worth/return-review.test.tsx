@@ -10,8 +10,8 @@ import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated
 import { ProductRuntimeProvider } from '@/components/providers/product-runtime-provider'
 import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
 import { initMobileI18n } from '@/lib/i18n'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 
-import { useCardViewport } from './use-first-account-choices'
 import { ReturnReview } from './return-review'
 import { ReturnVisitProvider, useReturnVisit } from './return-visit-provider'
 

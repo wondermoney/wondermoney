@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { type LayoutChangeEvent, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -7,7 +8,7 @@ import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { connectBankHref } from '@/features/banking/connect-bank-entry'
 import { actionIcons } from '@/features/onboarding/first-action'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
-import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
+import { useSetupImpression } from '@/lib/telemetry/use-card-viewport'
 
 import { type BankKeyWaitingCardModel, formatShortDate } from './home-model'
 
@@ -18,7 +19,9 @@ import { type BankKeyWaitingCardModel, formatShortDate } from './home-model'
  * is active or lapses. On an empty Home it takes the place of the ways to start, so a statement
  * import, which needs no key, stays below it.
  */
-export function BankKeyWaitingCard({ importAvailable = false, model, locale, onNavigate }: {
+export function BankKeyWaitingCard({ importAvailable = false, model, locale, onNavigate, visible, onLayout }: {
+  visible: boolean
+  onLayout?: (event: LayoutChangeEvent) => void
   /** Home is empty and the server stores files: an import, which needs no key, is offered below. */
   importAvailable?: boolean
   model: BankKeyWaitingCardModel
@@ -26,27 +29,29 @@ export function BankKeyWaitingCard({ importAvailable = false, model, locale, onN
   onNavigate: (href: string) => void
 }) {
   const { t } = useTranslation()
-  useTrackNudgeShown('waiting_bank_key_card')
+  useSetupImpression('waiting_bank_key_card', model.expiresAt?.getTime() ?? true, visible)
   return (
     <>
-      <Notice
-        action={(
-          <Button
-            label={t('home.bankKeyWaiting.continue')}
-            onPress={() => {
-              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'waiting_bank_key_card' })
-              onNavigate(connectBankHref('home_card'))
-            }}
-            size="sm"
-            variant="outline"
-          />
-        )}
-        message={model.expiresAt
-          ? t('home.bankKeyWaiting.message', { date: formatShortDate(model.expiresAt, locale) })
-          : t('home.bankKeyWaiting.messageNoDate')}
-        testID="home-bank-key-waiting"
-        title={t('home.bankKeyWaiting.title')}
-      />
+      <View onLayout={onLayout}>
+        <Notice
+          action={(
+            <Button
+              label={t('home.bankKeyWaiting.continue')}
+              onPress={() => {
+                captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'waiting_bank_key_card' })
+                onNavigate(connectBankHref('home_card'))
+              }}
+              size="sm"
+              variant="outline"
+            />
+          )}
+          message={model.expiresAt
+            ? t('home.bankKeyWaiting.message', { date: formatShortDate(model.expiresAt, locale) })
+            : t('home.bankKeyWaiting.messageNoDate')}
+          testID="home-bank-key-waiting"
+          title={t('home.bankKeyWaiting.title')}
+        />
+      </View>
       {importAvailable ? (
         <NoAccountOptionList options={[{
           key: 'import',

@@ -100,6 +100,37 @@ describe('analyticsEventProblems', () => {
     expect(analyticsEventProblems(ANALYTICS_EVENTS, 'mobile', 'rating_prompt_requested', { rating: 5 })).not.toEqual([]);
   });
 
+  it('allows the inactive application notice on clients and only bounded link choices', () => {
+    const event = 'in_app_nudge_interacted';
+    const shown = { nudge: 'bank_app_inactive_notice', action: 'shown' };
+    for (const surface of ['web', 'mobile'] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, shown)).toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...shown, applicationId: 'private' })).not.toEqual([]);
+    }
+    expect(analyticsEventProblems(ANALYTICS_EVENTS, 'server', event, shown)).not.toEqual([]);
+    const clicked = { ...shown, action: 'clicked' };
+    for (const choice of ['guide', 'settings']) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', event, { ...clicked, choice })).toEqual([]);
+    }
+    expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', event, { ...clicked, choice: '/settings?tab=bank-provider' })).not.toEqual([]);
+  });
+
+  it('accepts setup help choices on clients and rejects credentials, provider text and identifiers', () => {
+    const event = 'in_app_nudge_interacted';
+    const shown = { nudge: 'bank_setup_help', action: 'shown' };
+    expect(analyticsEventProblems(ANALYTICS_EVENTS, 'server', event, shown)).not.toEqual([]);
+    for (const surface of ['web', 'mobile'] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, shown)).toEqual([]);
+      for (const choice of ['retry', 'existing_key', 'add', 'import']) {
+        const click = { ...shown, action: 'clicked', choice };
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, click)).toEqual([]);
+        for (const extra of [{ choice: 'provider error' }, { token: 'example' }, { accountId: 1 }, { amount: 1 }]) {
+          expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, ...extra })).not.toEqual([]);
+        }
+      }
+    }
+  });
+
   it('limits page tours to four screen labels without routes, context or content', () => {
     const event = 'in_app_nudge_interacted';
     const tour = { nudge: 'page_tour', action: 'shown' };
@@ -127,7 +158,7 @@ describe('analyticsEventProblems', () => {
     }
   });
 
-  it.each(['recurring_review', 'weekly_review', 'monthly_review'])('allows %s without any payment details', nudge => {
+  it.each(['recurring_review', 'recurring_change', 'forecast_shortfall', 'weekly_review', 'monthly_review'])('allows %s without any payment details', nudge => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
         const properties = { nudge, action };
