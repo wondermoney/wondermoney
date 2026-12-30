@@ -1122,7 +1122,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | Sign up with the invited address or explicitly choose Join while signed in with that address |
 | Action | Join, leave or retry. A signed-out mobile user with an invalid invitation can continue without it |
 | Languages | All five |
-| How we know it works | With usage analytics, `household_invite_accepted` records a successful join. The check itself is not measured |
+| How we know it works | The invitation check itself is not measured. After a successful join at sign-up or with an existing account, the API records the service event `household_invite_accepted` only when the analytics outbox is in live mode and the person has not objected to service analytics. The usage analytics switch does not affect this event |
 | Code | `apps/web/components/auth/JoinInviteFlow.tsx`, `apps/mobile/src/features/auth/use-invite-deep-link.ts`, `apps/mobile/src/features/household/household-join-route.tsx`, `services/household/household-invite.service.ts` |
 
 #### Household guide
