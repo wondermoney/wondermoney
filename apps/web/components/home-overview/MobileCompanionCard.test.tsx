@@ -22,7 +22,11 @@ import { MobileCompanionCard } from "./MobileCompanionCard";
 const state = vi.hoisted(() => ({ demo: false, get: vi.fn(), track: vi.fn() }));
 vi.mock("@/lib/api/api", () => ({ default: { get: state.get } }));
 vi.mock("@/lib/api/user/useProfile", () => ({
+  default: () => ({ isSuccess: true, data: { demo: state.demo } }),
   useIsDemoProfile: () => state.demo,
+}));
+vi.mock("@/lib/auth/user-context", () => ({
+  useUser: () => ({ id: "member" }),
 }));
 vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/i18n/navigation", () => ({
@@ -48,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   state.get.mockReset();
   state.track.mockReset();
   state.demo = false;
@@ -119,7 +124,9 @@ test("links to both stores and pairing, then disappears when mobile use is detec
   await act(() => client.refetchQueries());
   state.get.mockResolvedValue({ data: { eligible: false } });
   await act(() => client.refetchQueries());
-  await waitFor(() => assert.equal(screen.queryAllByRole("complementary").length, 0));
+  await waitFor(() =>
+    assert.equal(screen.queryAllByRole("complementary").length, 0),
+  );
   assert.deepEqual(
     state.track.mock.calls,
     ["shown", "clicked", "clicked", "clicked"].map((action) => [
@@ -149,4 +156,28 @@ test("dismissal lasts exactly 90 days across visits in this browser", async () =
   clock.mockReturnValue(until);
   show();
   assert.ok(await screen.findByRole("complementary"));
+});
+
+test("the mounted card waits for the viewport and ignores repeated intersections", async () => {
+  let intersect = (_visible: boolean) => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        intersect = (isIntersecting) => callback([{ isIntersecting }]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  show();
+  await screen.findByRole("complementary");
+  intersect(false);
+  assert.deepEqual(state.track.mock.calls, []);
+  intersect(true);
+  intersect(false);
+  intersect(true);
+  assert.deepEqual(state.track.mock.calls, [
+    ["in_app_nudge_interacted", { nudge: "mobile_companion", action: "shown" }],
+  ]);
 });

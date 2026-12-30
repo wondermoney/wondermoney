@@ -163,7 +163,7 @@ describe('the analytics event catalogue', () => {
       import_mapped: ['kind', 'format'],
       import_reviewed: ['kind', 'format'],
       import_started: ['kind', 'format'],
-      in_app_nudge_interacted: ['nudge', 'action', 'choice'],
+      in_app_nudge_interacted: ['nudge', 'action', 'feature', 'choice'],
       onboarding_completed: [],
       onboarding_goals_selected: ['goals'],
       onboarding_step_skipped: ['step'],

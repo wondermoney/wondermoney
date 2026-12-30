@@ -2,15 +2,8 @@
 
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
-import useOnboarding from "@/lib/api/user/useOnboarding";
-import useUpdateOnboarding from "@/lib/api/user/useUpdateOnboarding";
-import { useUser } from "@/lib/auth/user-context";
-
-import { DrawerDialog } from "../ui/dialog-responsive";
-import { LearningTip } from "../ui/learning-tip";
-import { OnboardingCarousel } from "./OnboardingCarousel";
+import { PageTour } from "./PageTour";
 import { TourPanel, TourTransactions } from "./tour-parts";
 
 function TransactionListPreview() {
@@ -70,33 +63,6 @@ function ImportActionsPreview() {
 
 export function AccountsTransactionsOnboarding() {
   const t = useTranslations();
-  const user = useUser();
-  const { data: onboardingData } = useOnboarding(user?.id);
-  const [isTransactionsOnboardingOpen, setIsTransactionsOnboardingOpen] =
-    useState(false);
-
-  const shouldShowTransactionsOnboarding = onboardingData?.onboarding.some(
-    (o) => o.step === 3 && !o.done,
-  );
-
-  const updateOnboardingMutation = useUpdateOnboarding({
-    userId: user?.id!,
-    stepId: 3,
-  });
-
-  useEffect(() => {
-    if (shouldShowTransactionsOnboarding !== undefined) {
-      const timer = setTimeout(() => {
-        if (shouldShowTransactionsOnboarding) {
-          setIsTransactionsOnboardingOpen(true);
-          updateOnboardingMutation.mutate();
-        }
-      }, 1000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [shouldShowTransactionsOnboarding, updateOnboardingMutation]);
-
   const onboardingSlides = [
     {
       preview: <TransactionListPreview />,
@@ -112,25 +78,5 @@ export function AccountsTransactionsOnboarding() {
     },
   ];
 
-  return (
-    <DrawerDialog
-      title={t("onboarding.transactions.title")}
-      description={t("onboarding.transactions.description")}
-      onOpen={() => updateOnboardingMutation.mutate()}
-      open={isTransactionsOnboardingOpen}
-      onOpenChange={setIsTransactionsOnboardingOpen}
-      trigger={
-        <LearningTip asButton>
-          {t("onboarding.transactions.triggerLabel")}
-        </LearningTip>
-      }
-    >
-      <OnboardingCarousel
-        slides={onboardingSlides}
-        onComplete={() => setIsTransactionsOnboardingOpen(false)}
-        nextLabel={t("next")}
-        completeLabel={t("got-it")}
-      />
-    </DrawerDialog>
-  );
+  return <PageTour feature="transactions" slides={onboardingSlides} />;
 }
