@@ -160,7 +160,7 @@ jobs:
           if [ "$verified_merge" = true ]; then
             journeys=false
           elif [ "$QA_ONLY" != true ] && [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
-            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|\.github/scripts/ci-scope\.(sh|test\.mjs)$|scripts/qa/|scripts/(lockfile-changes(\.test)?|verify-changed)\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
+            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|\.github/scripts/ci-scope\.(sh|test\.mjs)$|scripts/qa/|scripts/(lockfile-changes|verify-changed|vitest-related-count)(\.test)?\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
               journeys=false
             fi
           fi

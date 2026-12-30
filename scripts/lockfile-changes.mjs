@@ -14,14 +14,37 @@ const GROUPS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 
 /** `react-dom@19.3.0(react@19.3.0)` without the peers it was resolved with. */
 const withoutPeers = (key) => key.replace(/\(.*$/s, '');
+/** The same with its own patch, which pnpm writes before the peers: `ms@2.1.3(patch_hash=…)(peer@1.0.0)`. */
+const patched = (key) => /^[^(]*(?:\(patch_hash=[^)]*\))?/.exec(key)[0];
+
+const parseYaml = (text) => parse(text, { maxAliasCount: -1 }) ?? {};
+/** The YAML documents of a lockfile. A half-resolved merge is an error wherever its markers are. */
+function documents(text) {
+  const marker = text.split('\n').findIndex((line) => /^(<{7}|\|{7}|={7}|>{7})(\s|$)/.test(line));
+  if (marker >= 0) throw new Error(`merge conflict markers at line ${marker + 1}`);
+  return text.split(/^---$/m).filter((part) => part.trim()).map(parseYaml);
+}
 
 /**
  * The workspace's lockfile. pnpm writes the pinned package manager's own lockfile as a first YAML
  * document of the same file, so the workspace is always the last one.
  */
 export function parseLockfile(text) {
-  const lock = parse(text.split(/^---$/m).at(-1), { maxAliasCount: -1 }) ?? {};
+  const lock = documents(text).at(-1) ?? {};
   return { importers: lock.importers ?? {}, packages: lock.packages ?? {}, snapshots: lock.snapshots ?? {} };
+}
+
+// pnpm-workspace.yaml settings whose whole effect is what the lockfile resolves to.
+const RESOLUTION_SETTINGS = ['catalog', 'catalogs', 'minimumReleaseAge', 'minimumReleaseAgeExclude', 'overrides', 'packageExtensions', 'packages', 'patchedDependencies'];
+
+/**
+ * What else decides how packages are installed: the pnpm version, the lockfile's settings and the
+ * rest of pnpm-workspace.yaml (the linker, the allowed build scripts). To compare with ===.
+ */
+export function installSettings(lockfileText, workspaceText) {
+  const docs = documents(lockfileText);
+  const settings = Object.entries(parseYaml(workspaceText)).filter(([name]) => !RESOLUTION_SETTINGS.includes(name));
+  return JSON.stringify([docs.slice(0, -1), docs.at(-1)?.settings, settings.sort(([a], [b]) => a.localeCompare(b))]);
 }
 
 /** The key of what `name: version` resolves to: a package snapshot, or `link:<workspace dir>`. */
@@ -56,7 +79,7 @@ function sameEntry(before, after, key) {
 
 /**
  * The affected workspace packages, by directory (`.` is the root):
- *   direct      dependencies in its package.json that are another version now, or came or went
+ *   direct      dependencies in its package.json that are another version or patch now, or came or went
  *   transitive  dependencies in its package.json with such a change only below them
  * A package removed from the workspace is left out.
  */
@@ -86,7 +109,7 @@ export function affectedPackages(before, after) {
     const transitive = [];
     for (const name of [...new Set([...was.keys(), ...now.keys()])].sort()) {
       const [old, current] = [was.get(name), now.get(name)];
-      if (!old || !current || withoutPeers(old) !== withoutPeers(current) || tarball(before, old) !== tarball(after, current)) direct.push(name);
+      if (!old || !current || patched(old) !== patched(current) || tarball(before, old) !== tarball(after, current)) direct.push(name);
       else if (old !== current || changedBelow(current)) transitive.push(name);
     }
     if (direct.length > 0 || transitive.length > 0) affected.push({ dir, direct, transitive });

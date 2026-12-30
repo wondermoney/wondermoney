@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { affectedPackages, importPattern, parseLockfile, testScope } from './lockfile-changes.mjs';
+import { affectedPackages, importPattern, installSettings, parseLockfile, testScope } from './lockfile-changes.mjs';
 
 // The pinned package manager's own lockfile comes first in the file, as pnpm 11 and later write it.
 const PNPM = `---
@@ -202,6 +202,29 @@ test('a library passes on its production dependencies, not its devDependencies',
 test('the same version from another tarball counts', () => {
   assert.deepEqual(change(['sha512-papaparse', 'sha512-other']).find(({ dir }) => dir === 'packages/shared'), { dir: 'packages/shared', direct: ['papaparse'], transitive: [] });
   assert.deepEqual(change(['sha512-qs', 'sha512-other']), [{ dir: 'apps/api', direct: [], transitive: ['express', 'vitest'] }]);
+});
+
+test('a patch added to, changed on or removed from a listed dependency is direct', () => {
+  const patch = (hash) => [['papaparse@5.5.3: {}', `papaparse@5.5.3(patch_hash=${hash}): {}`], ['version: 5.5.3', `version: 5.5.3(patch_hash=${hash})`]];
+  const plain = parseLockfile(WORKSPACE);
+  const [one, two] = ['aa', 'bb'].map((hash) => parseLockfile(patch(hash).reduce((text, [from, to]) => text.replace(from, to), WORKSPACE)));
+  for (const [before, after] of [[plain, one], [one, two], [one, plain]]) {
+    assert.deepEqual(affectedPackages(before, after).find(({ dir }) => dir === 'packages/shared'), { dir: 'packages/shared', direct: ['papaparse'], transitive: [] });
+  }
+});
+
+test('conflict markers are an error in either document', () => {
+  const conflict = (text) => text.replace('importers:', '<<<<<<< ours\nimporters:\n=======\nimporters:\n>>>>>>> theirs');
+  assert.throws(() => parseLockfile(conflict(PNPM) + WORKSPACE), /merge conflict markers at line 4/);
+  assert.throws(() => parseLockfile(PNPM + conflict(WORKSPACE)), /merge conflict markers/);
+});
+
+test('installSettings covers pnpm, the linker and build scripts, not what the lockfile resolves', () => {
+  const yaml = 'nodeLinker: hoisted\noverrides:\n  qs: 1\n';
+  const now = installSettings(PNPM + WORKSPACE, yaml);
+  assert.equal(installSettings(PNPM + WORKSPACE.replaceAll('5.5.3', '5.5.4'), `# note\n${yaml.replace('qs: 1', 'qs: 2')}`), now);
+  assert.notEqual(installSettings(PNPM.replaceAll('12.6.0', '12.7.0') + WORKSPACE, yaml), now);
+  assert.notEqual(installSettings(PNPM + WORKSPACE, yaml.replace('hoisted', 'isolated')), now);
 });
 
 test('an alias is followed to the package it names', () => {
