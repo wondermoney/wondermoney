@@ -3,16 +3,10 @@
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
-import useOnboarding from "@/lib/api/user/useOnboarding";
-import useUpdateOnboarding from "@/lib/api/user/useUpdateOnboarding";
-import { useUser } from "@/lib/auth/user-context";
 import { getDateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
-import { DrawerDialog } from "../ui/dialog-responsive";
-import { LearningTip } from "../ui/learning-tip";
-import { OnboardingCarousel } from "./OnboardingCarousel";
+import { PageTour } from "./PageTour";
 import {
   TourPanel,
   TourPlan,
@@ -97,33 +91,6 @@ function MonthlyRemainingPreview() {
 
 export function BudgetsMonthlyViewOnboarding() {
   const t = useTranslations();
-  const user = useUser();
-  const { data: onboardingData } = useOnboarding(user?.id);
-  const [isMonthlyBudgetsOnboardingOpen, setIsMonthlyBudgetsOnboardingOpen] =
-    useState(false);
-
-  const shouldShowMonthlyBudgetsOnboarding = onboardingData?.onboarding.some(
-    (o) => o.step === 4 && !o.done,
-  );
-
-  const updateOnboardingMutation = useUpdateOnboarding({
-    userId: user?.id!,
-    stepId: 4,
-  });
-
-  useEffect(() => {
-    if (shouldShowMonthlyBudgetsOnboarding !== undefined) {
-      const timer = setTimeout(() => {
-        if (shouldShowMonthlyBudgetsOnboarding) {
-          setIsMonthlyBudgetsOnboardingOpen(true);
-          updateOnboardingMutation.mutate();
-        }
-      }, 1000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [shouldShowMonthlyBudgetsOnboarding, updateOnboardingMutation]);
-
   const onboardingSlides = [
     {
       preview: <MonthlyBudgetTablePreview />,
@@ -139,25 +106,5 @@ export function BudgetsMonthlyViewOnboarding() {
     },
   ];
 
-  return (
-    <DrawerDialog
-      title={t("onboarding.budgets-monthly.title")}
-      description={t("onboarding.budgets-monthly.description")}
-      onOpen={() => updateOnboardingMutation.mutate()}
-      open={isMonthlyBudgetsOnboardingOpen}
-      onOpenChange={setIsMonthlyBudgetsOnboardingOpen}
-      trigger={
-        <LearningTip asButton>
-          {t("onboarding.budgets-monthly.triggerLabel")}
-        </LearningTip>
-      }
-    >
-      <OnboardingCarousel
-        slides={onboardingSlides}
-        onComplete={() => setIsMonthlyBudgetsOnboardingOpen(false)}
-        nextLabel={t("next")}
-        completeLabel={t("got-it")}
-      />
-    </DrawerDialog>
-  );
+  return <PageTour feature="budget_month" slides={onboardingSlides} />;
 }

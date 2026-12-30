@@ -116,6 +116,20 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('limits page tours to four screen labels without routes, context or content', () => {
+    const event = 'in_app_nudge_interacted';
+    const tour = { nudge: 'page_tour', action: 'shown' };
+    for (const feature of ['accounts', 'transactions', 'budget_month', 'budget_year']) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', event, { ...tour, feature })).toEqual([]);
+    }
+    for (const extra of [
+      { feature: '/accounts/42' }, { feature: 'oauth_consent' }, { feature: 'custom label' },
+      { reviewScope: 'local' }, { amount: 1 }, { title: 'example' }, { step: 1 },
+    ]) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', event, { ...tour, ...extra })).not.toEqual([]);
+    }
+  });
+
   it('allows the recurring review journey without any payment details', () => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {

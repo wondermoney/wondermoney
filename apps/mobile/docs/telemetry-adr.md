@@ -61,6 +61,10 @@ provider response, credential, account or household value is included. Automatic
 send no click. Waiting key and empty account impressions also require viewport visibility,
 screen focus and foreground. The API remains responsible for outcomes.
 
+**Record (2026-12-30, #2310)** The shared `in_app_nudge_interacted` catalogue adds
+`page_tour` and an optional `feature` drawn from four existing screen labels for web tours.
+Mobile sends neither. Mobile screen visits and authenticated activity keep their existing meanings.
+
 **Record (2026-12-29, #2225)** The existing `in_app_nudge_interacted` event accepts
 `first_spending`. A click opens the filtered review. The new `completed` action records the
 client receiving a successful response to a confirmed category choice in that review.
