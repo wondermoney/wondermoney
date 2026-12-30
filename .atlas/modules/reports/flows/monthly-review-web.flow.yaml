@@ -3,10 +3,17 @@ title: Open last month in Reports
 steps:
   - on: app
     open: /en/reports
+    do:
+      - wait: { for: View monthly report, timeout: 30000 }
+      - wait: { ms: 2200 }
+      - scroll: { to: View monthly report }
     screen: monthly-review
     landmarks: [View monthly report]
   - on: app
     do:
       - tap: View monthly report
+      - wait: { for: Last month, timeout: 30000 }
+      - scroll: { to: Reports }
+      - wait: { ms: 2200 }
     screen: monthly-cashflow
     landmarks: [Last month, Money in less money out in this period]

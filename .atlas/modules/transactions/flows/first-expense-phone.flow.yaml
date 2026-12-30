@@ -3,6 +3,9 @@ title: Record a card payment in the new manual account
 steps:
 - on: app
   open: /en/accounts/12
+  do:
+  - wait: { for: Low point in the next 30 days, timeout: 30000 }
+  - wait: { ms: 3500 }
   screen: blank-account
   landmarks:
   - Your first transaction
