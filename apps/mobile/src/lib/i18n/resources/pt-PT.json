@@ -6442,6 +6442,7 @@
       "merchantRequired": "Escreve o nome de um comerciante.",
       "categoryNotFound": "Escolhe outra categoria ou altera a ação.",
       "merchantNotFound": "Escolhe outro comerciante ou altera a ação.",
+      "limitReached": "Um agregado pode ter até {{max}} regras. Elimina uma para adicionar outra.",
       "notFound": "Algo nesta regra não foi encontrado. Verifica as condições e as ações."
     },
     "preview": {

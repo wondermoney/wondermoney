@@ -278,6 +278,31 @@ it.each<[string, string | undefined]>([
   expect(screen.queryByRole("alert")).toBe(null);
 });
 
+it("says how many rules a household can have when it has them all, with the number the server sends", async () => {
+  api.post.mockResolvedValue(preview);
+  api.patch.mockRejectedValue({
+    response: {
+      status: 400,
+      data: {
+        code: "rule_limit_reached",
+        details: { max: "321" },
+        message: "A household can have at most 321 rules",
+      },
+    },
+  });
+  const { onOpenChange, user } = renderEditor();
+
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith("The rule could not be saved.", {
+      description:
+        "A household can have up to 321 rules. Delete one to add another.",
+    }),
+  );
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
 it("shows only its own words when an older server sends no code for it", async () => {
   const older = notFound(undefined, "bad_request");
   api.post.mockRejectedValue(older);

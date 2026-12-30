@@ -35,6 +35,9 @@ import { RULE_DEFINITION_VERSION, type RuleAction, type RuleCondition, ruleCondi
 export const MAX_RULES_PER_HOUSEHOLD = 200;
 const CREATE_ATTEMPTS = 3;
 
+export const ruleLimitReached = () =>
+  new BadRequestError(`A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules`, ERROR_CODE.RULE_LIMIT_REACHED, { max: String(MAX_RULES_PER_HOUSEHOLD) });
+
 export interface Actor {
   appuserKey: number;
   tenantKey: number;
@@ -117,7 +120,7 @@ export async function createRule(em: EntityManager, actor: Actor, input: CreateR
   await assertReferencesVisible(em, actor, input.conditions, input.actions);
   for (let attempt = 1; ; attempt++) {
     const existing = await findLiveRules(em, actor.tenantKey);
-    if (existing.length >= MAX_RULES_PER_HOUSEHOLD) throw new BadRequestError(`A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules`);
+    if (existing.length >= MAX_RULES_PER_HOUSEHOLD) throw ruleLimitReached();
     const rule = new Rule();
     rule.actions = input.actions;
     rule.active = input.active;

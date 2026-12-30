@@ -6442,6 +6442,7 @@
       "merchantRequired": "Scrivi il nome di un commerciante.",
       "categoryNotFound": "Scegli un'altra categoria o cambia l'azione.",
       "merchantNotFound": "Scegli un altro commerciante o cambia l'azione.",
+      "limitReached": "Una famiglia può avere al massimo {{max}} regole. Eliminane una per aggiungerne un'altra.",
       "notFound": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni."
     },
     "preview": {

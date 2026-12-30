@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/switch";
 import useTransactionMerchants from "@/lib/api/account/useTransactionMerchants";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { getReachedRuleLimit, isDemoReadOnlyError } from "@/lib/api/errors";
 import {
   invalidateRules,
   MAX_RULE_CONDITIONS,
@@ -630,8 +630,13 @@ export function RuleEditorDialog({
       }
       const missing = ruleNotFound(error, form);
       setSaveNotFound(missing);
+      const max = getReachedRuleLimit(error);
       toast.error(t("save-error"), {
-        description: missing ? notFoundText(missing) : undefined,
+        description: missing
+          ? notFoundText(missing)
+          : max
+            ? t("limit-reached", { max })
+            : undefined,
       });
     }
   };

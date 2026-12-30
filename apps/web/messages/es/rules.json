@@ -26,7 +26,7 @@
     "deleted": "Regla eliminada",
     "save-error": "No se pudo guardar la regla.",
     "reorder-error": "No se pudo guardar el nuevo orden.",
-    "limit-reached": "Un hogar puede tener hasta {max} reglas.",
+    "limit-reached": "Un hogar puede tener hasta {max} reglas. Elimina una para añadir otra.",
     "delete-title": "¿Eliminar “{name}”?",
     "delete-description": "La regla deja de ejecutarse. Las transacciones que ya cambió se quedan como están.",
     "delete": "Eliminar",

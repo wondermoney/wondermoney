@@ -14,6 +14,7 @@ import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
 import accountRoutes from '@route/account';
 import ruleRoutes from '@route/rule';
+import { MAX_RULES_PER_HOUSEHOLD } from '@service/rules/rule.service';
 
 /*
  * Rules belong to a household: both members see and manage every rule, and no other household
@@ -175,6 +176,24 @@ describe('rules', () => {
 
       expect(response.status).toBe(400);
     });
+  });
+
+  it('refuses a rule past the household\'s limit with a code and the limit, and counts no other household\'s rules', async () => {
+    const { neighbour, owner, partner } = await households();
+    await create(owner.appuser);
+    const em = db.em();
+    const first = await em.findOneOrFail(Rule, { name: 'Netflix' }, { filters: false });
+    for (let position = 1; position < MAX_RULES_PER_HOUSEHOLD; position++) {
+      em.create(Rule, { actions: first.actions, active: true, conditions: first.conditions, match: first.match, name: `Rule ${position}`, position, stopProcessing: false, tenantKey: owner.tenant, version: first.version }, { partial: true });
+    }
+    await em.flush();
+
+    const response = await rules.as(partner).post('/v1/rule').send({ actions: [hide], conditions: [netflix], name: 'One more' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ code: 'rule_limit_reached', details: { max: String(MAX_RULES_PER_HOUSEHOLD) }, message: `A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules` });
+    expect(await list(owner.appuser)).toHaveLength(MAX_RULES_PER_HOUSEHOLD);
+    await create(neighbour.appuser);
   });
 
   describe('what a rule may name', () => {

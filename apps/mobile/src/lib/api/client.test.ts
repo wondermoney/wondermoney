@@ -282,6 +282,13 @@ describe('API client', () => {
     expect((error as Error).message).not.toContain('Merchant')
   })
 
+  it.each([['200', 200], ['many', undefined]])('reads the limit a 400 names from %s', async (sent, max) => {
+    const { client } = setup(async () => ({ status: 400, body: { code: 'rule_limit_reached', details: { max: sent } } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
+    expect((error as ApiError).serverCode).toBe('rule_limit_reached')
+    expect((error as ApiError).max).toBe(max)
+  })
+
   it.each(['the merchant Corner shop', 'body.actions[0] = 5', 7])('keeps no request path for %s', async (path) => {
     const { client } = setup(async () => ({ status: 400, body: { code: 'rule_reference_not_found', details: { path } } }))
     const error = await client.read(okEndpoint).catch((caught: unknown) => caught)

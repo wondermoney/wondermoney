@@ -26,7 +26,7 @@
     "deleted": "Rule deleted",
     "save-error": "The rule could not be saved.",
     "reorder-error": "The new order could not be saved.",
-    "limit-reached": "A household can have up to {max} rules.",
+    "limit-reached": "A household can have up to {max} rules. Delete one to add another.",
     "delete-title": "Delete “{name}”?",
     "delete-description": "The rule stops running. Transactions it already changed stay as they are.",
     "delete": "Delete",

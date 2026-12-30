@@ -283,6 +283,8 @@ export const ERROR_CODE = {
    * `body.actions[0].merchantId` or `body.conditions[1].values`. Ask for another one there.
    */
   RULE_REFERENCE_NOT_FOUND: 'rule_reference_not_found',
+  /** Adding or importing rules past what a household can have (400). `details.max` is how many that is. */
+  RULE_LIMIT_REACHED: 'rule_limit_reached',
   /**
    * Recalculating an account's balances: the last recalculation of this account was started less
    * than a minute ago (429, with `Retry-After`).

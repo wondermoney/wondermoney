@@ -624,7 +624,7 @@ describe('rule export and import', () => {
       const response = await importAs(household.appuser, file, { dryRun: false });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('at most 200 rules');
+      expect(response.body).toEqual({ code: 'rule_limit_reached', details: { max: '200' }, message: 'A household can have at most 200 rules' });
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
   });

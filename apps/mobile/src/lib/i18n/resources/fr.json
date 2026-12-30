@@ -6442,6 +6442,7 @@
       "merchantRequired": "Saisissez un nom de commerçant.",
       "categoryNotFound": "Choisissez une autre catégorie ou modifiez l’action.",
       "merchantNotFound": "Choisissez un autre commerçant ou modifiez l’action.",
+      "limitReached": "Un foyer peut avoir jusqu’à {{max}} règles. Supprimez-en une pour en ajouter une autre.",
       "notFound": "Un élément de cette règle est introuvable. Vérifiez ses conditions et ses actions."
     },
     "preview": {

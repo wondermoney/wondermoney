@@ -26,7 +26,7 @@
     "deleted": "Regola eliminata",
     "save-error": "Impossibile salvare la regola.",
     "reorder-error": "Impossibile salvare il nuovo ordine.",
-    "limit-reached": "Una famiglia può avere al massimo {max} regole.",
+    "limit-reached": "Una famiglia può avere al massimo {max} regole. Eliminane una per aggiungerne un'altra.",
     "delete-title": "Eliminare “{name}”?",
     "delete-description": "La regola smette di essere eseguita. Le transazioni che ha già modificato restano come sono.",
     "delete": "Elimina",

@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useDebouncedValue } from '@/features/markets/use-debounced-value'
+import { ApiError } from '@/lib/api/errors'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -119,6 +120,8 @@ function RuleEditorBody({
   const [saveFailed, setSaveFailed] = useState(false)
   /** What the last save did not find, until what the rule matches or does changes. */
   const [saveNotFound, setSaveNotFound] = useState<RuleNotFound | null>(null)
+  /** How many rules a household can have, when the last save failed because it has them all. */
+  const [reachedLimit, setReachedLimit] = useState<number>()
   const create = useCreateRule()
   const update = useUpdateRule()
   const pending = create.isPending || update.isPending
@@ -172,6 +175,7 @@ function RuleEditorBody({
       onSaved(saved)
     } catch (error) {
       setSaveNotFound(ruleNotFound(error, form))
+      setReachedLimit(error instanceof ApiError && error.serverCode === 'rule_limit_reached' ? error.max : undefined)
       setSaveFailed(true)
     }
   }
@@ -198,6 +202,8 @@ function RuleEditorBody({
             : preview.data.matchCount === 0
               ? t('rules.preview.matches', { count: 0 })
               : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
+
+  const saveAdvice = reachedLimit ? t('rules.editor.limitReached', { max: reachedLimit }) : problemMessage(t, saveNotFound?.problem)
 
   return (
     <View style={styles.form}>
@@ -290,7 +296,7 @@ function RuleEditorBody({
 
       {problems.duplicateActions ? <Notice message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
       {saveFailed ? (
-        <Notice message={[t('rules.editor.saveFailed'), problemMessage(t, saveNotFound?.problem)].filter(Boolean).join(' ')} tone="destructive" />
+        <Notice message={[t('rules.editor.saveFailed'), saveAdvice].filter(Boolean).join(' ')} tone="destructive" />
       ) : null}
 
       <Button

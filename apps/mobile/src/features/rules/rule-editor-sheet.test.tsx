@@ -155,6 +155,22 @@ describe('RuleEditorSheet', () => {
     expect(mockWrite).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['en', 'The rule could not be saved. A household can have up to 321 rules. Delete one to add another.'],
+    ['es', 'No se pudo guardar la regla. Un hogar puede tener hasta 321 reglas. Elimina una para añadir otra.'],
+    ['pt-PT', 'Não foi possível guardar a regra. Um agregado pode ter até 321 regras. Elimina uma para adicionar outra.'],
+    ['it', "Impossibile salvare la regola. Una famiglia può avere al massimo 321 regole. Eliminane una per aggiungerne un'altra."],
+    ['fr', 'La règle n’a pas pu être enregistrée. Un foyer peut avoir jusqu’à 321 règles. Supprimez-en une pour en ajouter une autre.'],
+  ])('says in %s how many rules a household can have when it has them all', async (language, message) => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw new ApiError('http', 400, { serverCode: 'rule_limit_reached', max: 321 })
+    })
+    const { view } = await renderSheet({ language, seed: seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 }) })
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(await view.findByText(message)).toBeOnTheScreen()
+  })
+
   describe('when something the rule names is not found', () => {
     const notFound = (requestPath?: string) => new ApiError('http', 400, { serverCode: 'rule_reference_not_found', requestPath })
     const withMissingMerchant = ruleSchema.parse({ ...savedRule, ruleKey: 4, actions: [{ type: 'mark_reviewed' }, { type: 'set_merchant', merchantId: 5 }] })

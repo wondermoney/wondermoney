@@ -204,12 +204,15 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
   const matchLinks = typeof sentLinks === 'string' ? MATCH_LINKS.filter((link) => sentLinks.split(',').includes(link)) : []
   const path = envelope?.details?.path
   const requestPath = typeof path === 'string' && REQUEST_PATH.test(path) ? path : undefined
+  const sentMax = envelope?.details?.max
+  const max = typeof sentMax === 'string' && /^\d{1,9}$/.test(sentMax) ? Number(sentMax) : undefined
   if (serverCode === undefined && addressIndex === undefined) throw new ApiError('http', response.status)
   throw new ApiError('http', response.status, {
     ...(serverCode === undefined ? {} : { serverCode }),
     ...(addressIndex === undefined ? {} : { addressIndex }),
     ...(matchLinks.length === 0 ? {} : { matchLinks }),
     ...(requestPath === undefined ? {} : { requestPath }),
+    ...(max === undefined ? {} : { max }),
   })
 }
 

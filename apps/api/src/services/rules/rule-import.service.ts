@@ -22,7 +22,7 @@ import {
   rulesExportFileSchema,
 } from './rule-export.schema';
 import { type RuleAction, type RuleCondition, ruleConditionsSchema, type RuleMatch, ruleMatchSchema, savedRuleActionsSchema, UNCATEGORIZED } from './rule-schema';
-import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD } from './rule.service';
+import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD, ruleLimitReached } from './rule.service';
 
 /**
  * Import a `wondermoney-rules` file into a household.
@@ -135,9 +135,7 @@ export async function importRules(em: EntityManager, actor: Actor, file: unknown
   }
 
   const resulting = (options.mode === 'replace' ? 0 : existingCount) + plan.creates.length;
-  if (resulting > MAX_RULES_PER_HOUSEHOLD) {
-    throw new BadRequestError(`A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules`);
-  }
+  if (resulting > MAX_RULES_PER_HOUSEHOLD) throw ruleLimitReached();
 
   return em.transactional(async (txEm) => {
     if (options.createCategories) {

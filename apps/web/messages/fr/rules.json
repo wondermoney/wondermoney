@@ -26,7 +26,7 @@
     "deleted": "Règle supprimée",
     "save-error": "La règle n’a pas pu être enregistrée.",
     "reorder-error": "Le nouvel ordre n’a pas pu être enregistré.",
-    "limit-reached": "Un foyer peut avoir jusqu’à {max} règles.",
+    "limit-reached": "Un foyer peut avoir jusqu’à {max} règles. Supprimez-en une pour en ajouter une autre.",
     "delete-title": "Supprimer « {name} » ?",
     "delete-description": "La règle ne s’exécute plus. Les transactions déjà modifiées restent telles quelles.",
     "delete": "Supprimer",
