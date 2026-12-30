@@ -1,0 +1,23 @@
+name: native-personal
+title: Manage display name and categories
+steps:
+- on: app
+  open: /settings/profile/edit
+  screen: profile-edit
+  landmarks:
+  - Edit name
+- on: app
+  open: /settings/categories/create
+  screen: new-category
+  landmarks:
+  - Create a category
+- on: app
+  open: /settings/categories/36/edit
+  screen: edit-category
+  landmarks:
+  - Edit category
+- on: app
+  open: /settings/household/join
+  screen: invalid-join
+  landmarks:
+  - This invite isn't valid

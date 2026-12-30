@@ -1,0 +1,74 @@
+goals:
+  checks:
+    - label: Create goal
+      any:
+        - Create goal
+goal-detail:
+  checks:
+    - label: Assign money
+      any:
+        - Assign money
+        - Emergency fund
+goal-create:
+  checks:
+    - label: Create goal
+      any:
+        - Create goal
+goal-form:
+  checks:
+    - label: Pay off debt
+      any:
+        - Pay off debt
+        - Create goal
+goal-contribution:
+  checks:
+    - label: Review contribution
+      any:
+        - Review contribution
+    - label: Dismiss this month
+      any:
+        - Hide for this month
+  notes:
+    - Use an English synthetic writer with amounts visible and one partially funded active savings goal. Set complete same-currency availability below the monthly shortfall. Start with no local dismissal.
+goal-assignment:
+  checks:
+    - label: Edit contribution
+      any:
+        - Amount
+    - label: Assign money
+      any:
+        - Assign money
+        - Assign to goal
+    - label: Assignment dialog
+      profiles:
+        - desktop
+        - phone
+      any:
+        - Assign money to goal
+  notes:
+    - For the contribution suggestion, check the prefilled amount and reservation explanation. A manual assignment starts without that suggestion. Stop before submitting. Native asks for a final confirmation in an alert.
+goal-assignment-entry:
+  checks:
+    - label: Assign money
+      any:
+        - Assign money
+shared-expense-entry:
+  checks:
+    - label: Add shared expense
+      any:
+        - Add shared expense
+shared-expense:
+  checks:
+    - label: Load older transactions
+      any:
+        - Load older transactions
+loan-match-entry:
+  checks:
+    - label: Link repayment
+      any:
+        - Link repayment
+loan-match:
+  checks:
+    - label: 'Confidence: Low'
+      any:
+        - 'Confidence: Low'

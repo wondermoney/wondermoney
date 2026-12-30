@@ -1,0 +1,43 @@
+name: guardrails
+title: Check inaccessible accounts, administration and missing handoffs
+steps:
+- on: app
+  open: /en/accounts/99999
+  do:
+  - wait:
+      for: Try again
+  - wait:
+      ms: 1400
+  screen: missing-account
+  landmarks:
+  - Try again
+- on: app
+  open: /en/admin/bank-sync
+  do:
+  - wait:
+      for: Page not found
+  - wait:
+      ms: 1400
+  screen: restricted-admin
+  landmarks:
+  - Page not found
+- on: app
+  open: /en/goals/from-calculator
+  do:
+  - wait:
+      for: Go to goals
+  - wait:
+      ms: 1400
+  screen: expired-goal
+  landmarks:
+  - Go to goals
+- on: app
+  open: /en/budgets/from-calculator
+  do:
+  - wait:
+      for: Go to budgets
+  - wait:
+      ms: 1400
+  screen: expired-budget
+  landmarks:
+  - Go to budgets

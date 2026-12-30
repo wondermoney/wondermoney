@@ -1,0 +1,14 @@
+name: native-report-options
+title: Open the cash flow filters
+steps:
+- on: app
+  open: /reports/cashflow
+  screen: native-flow-entry
+  landmarks:
+  - Cash flow
+- on: app
+  do:
+  - tap: Filters
+  screen: native-flow-filters
+  landmarks:
+  - Include pending transactions

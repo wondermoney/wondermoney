@@ -29,6 +29,9 @@ Every changed file is read against every line that applies to it.
 
 - **Spec.** Each acceptance criterion of the issue is met, on every client it names. Nothing
   outside the issue came along.
+- **UI journeys.** For changed screens check the [owning Atlas module](../../.atlas/COVERAGE.md),
+  flow steps, parity rules, fixtures and affected profiles. Check the revision and scope of
+  Trazo evidence and OpenPencil boards. Call out gaps without inferring a pass from YAML alone.
 - **Tenancy.** ORM queries get the household filter automatically; raw SQL, Kysely and
   query-builder queries carry explicit household and account-privacy conditions, and a test
   shows another household's data stays out. Private accounts stay private to their owner in

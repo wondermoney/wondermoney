@@ -1,0 +1,21 @@
+name: report-sankey-detail-web
+title: Read the Cash flow Sankey report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for:
+        id: sankey-report
+  - wait:
+      ms: 1200
+  - scroll:
+      to:
+        id: sankey-report
+  - wait:
+      for: Cash flow Sankey
+  - wait:
+      ms: 1400
+  screen: report-sankey
+  landmarks:
+  - Cash flow Sankey

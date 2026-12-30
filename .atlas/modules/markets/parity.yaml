@@ -1,0 +1,34 @@
+markets:
+  checks:
+    - label: Companies to explore
+      any:
+        - Companies to explore
+        - Financial Markets
+  notes:
+    - No live provider on this server. Native exposes a separate screener. Web redirects the markets root to Explorer.
+watchlist:
+  checks:
+    - label: AAPL.US
+      any:
+        - AAPL.US
+        - Watchlist
+  notes:
+    - No live provider on this server. Native exposes a separate screener. Web redirects the markets root to Explorer.
+markets-explorer:
+  checks:
+    - label: Market data unavailable
+      any:
+        - Market data unavailable
+        - Screener
+  notes:
+    - No live provider on this server. Native exposes a separate screener. Web redirects the markets root to Explorer.
+wealth-trend:
+  checks:
+    - label: Net worth trend
+      any:
+        - Net worth trend
+symbol:
+  checks:
+    - label: Could not load quote
+      any:
+        - Could not load quote

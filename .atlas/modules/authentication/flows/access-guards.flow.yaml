@@ -1,0 +1,28 @@
+name: access-guards
+title: Follow protected links while signed out
+steps:
+- on: app
+  open: /en/accounts
+  screen: protected-accounts
+  landmarks:
+  - Continue
+- on: app
+  open: /en/goals
+  screen: protected-goals
+  landmarks:
+  - Continue
+- on: app
+  open: /en/onboarding/welcome
+  screen: protected-onboarding
+  landmarks:
+  - Continue
+- on: app
+  open: /en/oauth/consent
+  screen: protected-consent
+  landmarks:
+  - Continue
+- on: app
+  open: /en/setup
+  screen: initialized-setup
+  landmarks:
+  - Continue

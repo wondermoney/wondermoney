@@ -1,0 +1,8 @@
+name: report-portfolio-detail
+title: Read the Portfolio performance report
+steps:
+- on: app
+  open: /reports/portfolio-performance
+  screen: report-portfolio
+  landmarks:
+  - Portfolio performance

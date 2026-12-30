@@ -1,0 +1,149 @@
+waiting-bank-import:
+  title: Find statement import while the bank key is waiting
+  fixture: waiting-key
+  precondition: Empty Home with a waiting bank key and file storage enabled
+  screens: [waiting-bank-import]
+  flows: { web: waiting-bank-import-web }
+  sources:
+    - apps/web/components/activation/EmptyHome.tsx
+    - apps/web/components/activation/BankKeyWaitingCard.tsx
+    - apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/mobile/src/features/accounts/after-account-created.ts
+overview:
+  title: Check balances and find Reports and Settings
+  fixture: owner
+  screens:
+    - home
+    - more
+  flows:
+    web: overview-web
+  sources:
+    - apps/web/components/home-overview
+    - apps/web/app/[locale]/(full-layout)/more
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/mobile/src/features/more/more-screen.tsx
+customize:
+  title: Arrange the Home sections
+  fixture: owner
+  screens:
+    - dashboard
+    - customize-home
+  flows:
+    web: customize-web
+  sources:
+    - apps/web/components/home-overview
+    - apps/mobile/src/features/preferences
+    - apps/mobile/src/app/(app)/(tabs)/index.tsx
+    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+    - apps/mobile/src/app/(app)/home/customize.tsx
+quick-access:
+  title: Use search, privacy and the account menu
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - nav-start
+    - hidden-balances
+    - user-menu
+    - user-options
+    - search-home
+    - search-dialog
+  sources:
+    - apps/web/components/layout
+    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+native-navigation:
+  title: Inspect navigation, search and privacy
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - native-tools
+    - native-concealed
+    - native-visible
+    - native-search
+  sources:
+    - apps/mobile/src/features/navigation
+    - apps/mobile/src/features/more
+    - apps/mobile/src/app/(app)/(tabs)/index.tsx
+return-review:
+  title: Pick up one transaction review on Home
+  fixture: owner
+  precondition: Scoped visit aged 31 days and one editable payment awaiting review
+  screens:
+    - return-review
+  flows:
+    web: return-review-web
+  sources:
+    - apps/web/components/home-overview/ReturnReview.tsx
+    - apps/mobile/src/features/net-worth/return-review.tsx
+    - packages/shared/lib/return-visit
+weekly-review:
+  title: Check one pending transaction this week
+  fixture: weekly
+  precondition: Recent visit, one editable payment awaiting review and no weekly marker
+  screens:
+    - weekly-review
+  flows:
+    web: weekly-review-web
+  sources:
+    - apps/web/components/home-overview/WeeklyReview.tsx
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/web/components/home-overview/ReturnReview.tsx
+    - apps/web/components/home-overview/LatestTransactionsSection.tsx
+    - apps/web/lib/home/ReturnVisitProvider.tsx
+    - apps/mobile/src/features/net-worth/net-worth-route.tsx
+    - apps/mobile/src/features/net-worth/return-review.tsx
+    - apps/mobile/src/features/net-worth/return-visit-provider.tsx
+    - packages/shared/lib/return-visit
+privacy-persistence:
+  title: Mask amounts in Appearance and revisit the main sections
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - privacy-entry
+    - privacy-toggle
+    - masked-home
+    - masked-accounts
+    - masked-payments
+    - masked-recurring
+    - masked-budget
+    - masked-goals
+    - masked-loans
+    - masked-portfolio
+    - masked-reports
+  sources:
+    - apps/web/components/settings
+    - apps/web/components/home-overview
+    - apps/web/components/account
+    - apps/web/components/recurring
+    - apps/web/components/budget
+    - apps/web/components/goals
+    - apps/web/components/loan
+    - apps/web/components/portfolio
+    - apps/web/components/reports
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring/page.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/page.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
+    - apps/web/app/[locale]/(full-layout)/loans/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+help:
+  title: Read product changes
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - faq
+  sources:
+    - apps/web/components/faq
+    - apps/web/app/[locale]/(no-layout)/faq/page.tsx

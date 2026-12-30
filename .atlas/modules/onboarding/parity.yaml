@@ -1,0 +1,168 @@
+onboarding-welcome:
+  checks:
+    - label: Start setup
+      any:
+        - Start setup
+onboarding-goals:
+  checks:
+    - label: Skip this step
+      any:
+        - Skip this step
+onboarding-privacy:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+onboarding-account:
+  checks:
+    - label: Add account manually
+      any:
+        - Add account manually
+onboarding-alternatives:
+  checks:
+    - label: Skip for now
+      any:
+        - Skip for now
+onboarding-sync:
+  checks:
+    - label: Continue
+      any:
+        - Continue
+onboarding-finished:
+  checks:
+    - label: Choose a starting point
+      any:
+        - Choose a starting point
+onboarding-restore:
+  checks:
+    - label: Restore your data
+      any:
+        - Restore your data
+manual-balance:
+  checks:
+    - label: Add account manually
+      any:
+        - Add account manually
+manual-balance-form:
+  checks:
+    - label: Account name
+      any:
+        - Account name
+onboarding-complete:
+  checks:
+    - label: Go to dashboard
+      any:
+        - Go to dashboard
+native-welcome:
+  checks:
+    - label: Start setup
+      any:
+        - Start setup
+  notes:
+    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+native-goals:
+  checks:
+    - label: See everything in one place
+      any:
+        - See everything in one place
+  notes:
+    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+native-privacy:
+  checks:
+    - label: Read-only means read-only.
+      any:
+        - Read-only means read-only.
+  notes:
+    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+native-connect:
+  checks:
+    - label: Add account manually
+      any:
+        - Add account manually
+  notes:
+    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+native-alternative:
+  checks:
+    - label: Skip for now
+      any:
+        - Skip for now
+  notes:
+    - Native uses four setup steps. Web includes sync and a conditional completion screen.
+manual-account:
+  checks:
+    - label: Review account
+      any:
+        - Review account
+manual-account-review:
+  checks:
+    - label: Continue to the first transaction
+      any:
+        - Save and add a transaction
+    - label: Finish with just the account
+      any:
+        - Save account only
+    - label: Return to editing
+      any:
+        - Edit details
+  notes:
+    - Use an English build signed in to a fresh local account with onboarding required. Stop before writing.
+example-entry:
+  checks:
+    - label: Look around with example data
+      any:
+        - Look around with example data
+  notes:
+    - Web uses an in-memory handoff followed by routes. Native uses tabs.
+example-home:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+  notes:
+    - Web uses an in-memory handoff followed by routes. Native uses tabs.
+example-transactions:
+  checks:
+    - label: example-frame
+      any:
+        - example-frame
+  notes:
+    - Web uses an in-memory handoff followed by routes. Native uses tabs.
+example-budgets:
+  checks:
+    - label: example-frame
+      any:
+        - example-frame
+  notes:
+    - Web uses an in-memory handoff followed by routes. Native uses tabs.
+example-portfolio:
+  checks:
+    - label: example-frame
+      any:
+        - example-frame
+  notes:
+    - Web uses an in-memory handoff followed by routes. Native uses tabs.
+native-sample-entry:
+  checks:
+    - label: Look around with example data
+      any:
+        - Look around with example data
+native-sample-home:
+  checks:
+    - label: Add my own data
+      any:
+        - Add my own data
+native-sample-transactions:
+  checks:
+    - label: Add my own data
+      any:
+        - Add my own data
+native-sample-budgets:
+  checks:
+    - label: Add my own data
+      any:
+        - Add my own data
+native-sample-portfolio:
+  checks:
+    - label: Add my own data
+      any:
+        - Add my own data

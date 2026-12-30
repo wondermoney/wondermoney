@@ -1,183 +1,46 @@
 project: wondermoney
-guidelines: [apps/web/DESIGN.md, apps/mobile/DESIGN.md, apps/mobile/src/components/ui/PARITY.md]
+guidelines:
+  - apps/web/DESIGN.md
+  - apps/mobile/DESIGN.md
+  - apps/mobile/src/components/ui/PARITY.md
 profiles:
-  desktop: { platform: web, url: 'http://127.0.0.1:3000', viewport: [1440, 960] }
-  phone: { platform: web, url: 'http://127.0.0.1:3000', viewport: [390, 844] }
-  ios: { platform: ios, appId: money.wonder.app, scheme: wondermoney }
-  android: { platform: android, appId: money.wonder.app, scheme: wondermoney }
-shared: [apps/web/components/ui, apps/mobile/src/components/ui]
-journeys:
-  sign-in:
-    title: Sign in with email
-    screens: [sign-in]
-    flows: { web: sign-in-web }
-    sources: [apps/web/components/auth, apps/mobile/src/features/auth, apps/mobile/src/app/sign-in.tsx]
-  sign-up:
-    title: Choose a goal and register with email
-    screens: [sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up]
-    flows: { web: sign-up-web }
-    sources:
-      - apps/web/components/auth
-      - 'apps/web/app/[locale]/(no-layout)/auth/signup'
-      - apps/mobile/src/features/intro
-      - apps/mobile/src/features/auth
-      - apps/mobile/src/app/welcome.tsx
-      - apps/mobile/src/app/sign-up.tsx
-      - packages/shared/lib/onboarding-goals
-  monthly-review:
-    title: Open last month in Reports
-    screens: [monthly-review, monthly-cashflow]
-    flows: { web: monthly-review-web }
-    sources:
-      - apps/web/components/reports/MonthReview.tsx
-      - apps/web/components/reports/reports/CashflowReport.tsx
-      - apps/mobile/src/features/reports/month-review.tsx
-      - apps/mobile/src/features/reports/reports-hub-route.tsx
-      - apps/mobile/src/features/reports/reports-hub-screen.tsx
-      - packages/shared/lib/month-review
-  manual-first-entry:
-    title: Review a manual account during mobile setup
-    screens: [manual-account, manual-account-review]
-    sources:
-      - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
-      - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
-  goal-contribution:
-    title: Review a savings goal contribution
-    screens: [goal-contribution, goal-assignment]
-    flows: { web: goal-contribution-web }
-    sources:
-      - 'apps/web/app/[locale]/(full-layout)/goals'
-      - apps/web/components/goals/GoalContribution.tsx
-      - apps/web/components/goals/AssignMoneyDialog.tsx
-      - apps/mobile/src/features/goals
-      - packages/shared/lib/goal-contribution
-  household-join:
-    title: Find the household after joining as a viewer
-    screens: [household-joined]
-    flows: { web: household-join-web }
-    sources: [apps/web/components/auth/HouseholdJoinGuide.tsx, apps/web/lib/household/join-guide.ts, apps/mobile/src/features/household/household-join-guide.tsx, apps/api/src/controller/household.ts]
-  recurring-change:
-    title: Inspect a changed recurring charge
-    screens: [recurring-change, recurring-series]
-    flows: { web: recurring-change-web }
-    sources:
-      - apps/web/components/recurring/RecurringChargeReviews.tsx
-      - apps/web/app/[locale]/(full-layout)/accounts/recurring
-      - apps/mobile/src/features/recurring
-      - packages/shared/lib/recurring-review
-      - apps/api/src/services/recurring/recurring-charge-changes.ts
-  first-spending:
-    title: Review uncategorized spending
-    screens: [first-spending, uncategorized-spending]
-    flows: { web: first-spending-web }
-    sources:
-      - apps/web/components/account/FirstSpendingInsight.tsx
-      - apps/web/components/account/ReviewCategoryPicker.tsx
-      - apps/mobile/src/features/transactions/first-spending-insight.tsx
-      - apps/mobile/src/features/transactions/review-category-picker.tsx
-      - packages/shared/lib/first-spending
-  budget-overrun:
-    title: Review an overspent category in the current budget month
-    screens: [budget-overrun, budget-plan-preview]
-    flows: { web: budget-overrun-web }
-    sources:
-      - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
-      - apps/web/components/budget/BudgetOverrunReview.tsx
-      - apps/web/components/budget/BudgetCategoryEditSheet.tsx
-      - apps/mobile/src/features/budgets/budget-month-route.tsx
-      - apps/mobile/src/features/budgets/budget-month-screen.tsx
-      - apps/mobile/src/features/budgets/budget-overrun-review.tsx
-      - apps/mobile/src/features/budgets/budget-category-editor.tsx
-      - packages/shared/lib/budget-recurrence
-  recurring-review:
-    title: Review recurring payments from Budgets
-    screens: [budget-review-link, recurring-queue]
-    flows: { web: recurring-review-web }
-    sources:
-      - apps/web/components/budget/RecurringReviewLink.tsx
-      - apps/web/components/budget/BudgetsSections.tsx
-      - apps/web/app/[locale]/(full-layout)/accounts/recurring
-      - apps/mobile/src/features/budgets/recurring-review-link.tsx
-      - apps/mobile/src/features/budgets/budgets-screen.tsx
-      - apps/mobile/src/features/recurring
-      - packages/shared/lib/recurring-review
-  overview:
-    title: Check balances and find Reports and Settings
-    screens: [home, more]
-    flows: { web: overview-web }
-    sources:
-      - apps/web/components/home-overview
-      - apps/web/app/[locale]/(full-layout)/more
-      - apps/mobile/src/features/net-worth/net-worth-screen.tsx
-      - apps/mobile/src/features/more/more-screen.tsx
-  account-change:
-    title: Inspect account details without saving
-    screens: [manage-account, account-edit]
-    flows: { web: account-change-web }
-    sources:
-      - apps/web/components/account/AccountsList.tsx
-      - apps/web/components/account/AccountEditSheet.tsx
-      - apps/mobile/src/features/accounts/account-edit-screen.tsx
-  record-payment:
-    title: Start a manual expense
-    screens: [payment-entry, transaction-create]
-    flows: { web: record-payment-web }
-    sources:
-      - apps/web/components/account/AccountTransactionAddModal.tsx
-      - apps/mobile/src/features/transactions/manual-transaction-screen.tsx
-  budget-change:
-    title: Review budget settings without saving
-    screens: [budget-actions, budget-controls]
-    flows: { web: budget-change-web }
-    sources:
-      - apps/web/components/budget/BudgetsTable.tsx
-      - apps/web/components/budget/BudgetEditModal.tsx
-      - apps/mobile/src/features/budgets/budget-edit-screen.tsx
-  role-viewer:
-    title: Check a viewer's access to a shared account
-    screens: [viewer-household, viewer-accounts, viewer-access]
-    flows: { web: role-viewer-web }
-    sources:
-      - apps/web/app/[locale]/(full-layout)/accounts/accounts-client.tsx
-      - apps/web/components/account/AccountsEmptyStateV2.tsx
-      - apps/mobile/src/features/accounts/accounts-route.tsx
-      - apps/mobile/src/features/accounts/accounts-screen.tsx
-  return-review:
-    title: Pick up one transaction review on Home
-    screens: [return-review]
-    flows: { web: return-review-web }
-    sources: [apps/web/components/home-overview/ReturnReview.tsx, apps/mobile/src/features/net-worth/return-review.tsx, packages/shared/lib/return-visit]
-  weekly-review:
-    title: Check one pending transaction this week
-    screens: [weekly-review]
-    flows: { web: weekly-review-web }
-    sources:
-      - apps/web/components/home-overview/WeeklyReview.tsx
-      - apps/web/components/home-overview/HomeOverview.tsx
-      - apps/web/components/home-overview/ReturnReview.tsx
-      - apps/web/components/home-overview/LatestTransactionsSection.tsx
-      - apps/web/lib/home/ReturnVisitProvider.tsx
-      - apps/mobile/src/features/net-worth/net-worth-route.tsx
-      - apps/mobile/src/features/net-worth/return-review.tsx
-      - apps/mobile/src/features/net-worth/return-visit-provider.tsx
-      - packages/shared/lib/return-visit
-  unavailable-account:
-    title: Review an unavailable account's bank connection
-    screens: [unavailable-account]
-    flows: { web: unavailable-account-web }
-    sources:
-      - apps/web/components/account/AccountBankUnavailable.tsx
-      - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
-      - apps/mobile/src/features/accounts/account-detail-screen.tsx
-      - apps/mobile/src/features/accounts/account-detail-route.tsx
-  forecast-shortfall:
-    title: Review payments behind a forecast shortfall
-    screens: [forecast-shortfall, forecast-payments]
-    flows: { web: forecast-shortfall-web }
-    sources:
-      - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
-      - apps/web/components/account/ForecastShortfall.tsx
-      - apps/web/components/account/ProjectedTransactions.tsx
-      - apps/mobile/src/features/accounts/account-detail-route.tsx
-      - apps/mobile/src/features/accounts/forecast-card.tsx
-      - packages/shared/lib/account-shortfall
+  desktop:
+    platform: web
+    url: http://127.0.0.1:3000
+    viewport:
+      - 1440
+      - 960
+  phone:
+    platform: web
+    url: http://127.0.0.1:3000
+    viewport:
+      - 390
+      - 844
+  ios:
+    platform: ios
+    appId: money.wonder.app
+    scheme: wondermoney
+  android:
+    platform: android
+    appId: money.wonder.app
+    scheme: wondermoney
+shared:
+  - apps/web/components/ui
+  - apps/mobile/src/components/ui
+modules:
+  - authentication
+  - onboarding
+  - household
+  - home
+  - accounts
+  - transactions
+  - budgets
+  - goals
+  - loans
+  - assets
+  - groups
+  - investments
+  - markets
+  - reports
+  - settings
+  - administration

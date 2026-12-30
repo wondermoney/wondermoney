@@ -1,0 +1,43 @@
+name: money-settings-web
+title: Manage shared money, rules and bank connections
+steps:
+- on: app
+  open: /en/settings?tab=household
+  do:
+  - wait:
+      for: Invite someone
+  - wait:
+      ms: 1400
+  screen: settings-household
+  landmarks:
+  - Invite someone
+- on: app
+  open: /en/settings?tab=categories
+  do:
+  - wait:
+      for: Add Category
+  - wait:
+      ms: 1400
+  screen: settings-categories
+  landmarks:
+  - Add Category
+- on: app
+  open: /en/settings?tab=rules
+  do:
+  - wait:
+      for: Create rule
+  - wait:
+      ms: 1400
+  screen: settings-rules
+  landmarks:
+  - Create rule
+- on: app
+  open: /en/settings?tab=connections
+  do:
+  - wait:
+      for: Bank connections
+  - wait:
+      ms: 1400
+  screen: bank-connections
+  landmarks:
+  - Bank connections

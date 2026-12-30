@@ -1,0 +1,19 @@
+name: setup-options
+title: Review restore and offline setup
+steps:
+- on: app
+  open: /en/onboarding/restore
+  screen: onboarding-restore
+  landmarks:
+  - Restore your data
+- on: app
+  open: /en/onboarding/account
+  screen: manual-balance
+  landmarks:
+  - Add account manually
+- on: app
+  do:
+  - tap: Add account manually
+  screen: manual-balance-form
+  landmarks:
+  - Account name

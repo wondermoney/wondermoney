@@ -1,5 +1,10 @@
 # WonderMoney UI sessions
 
+Start with the [screen and journey catalog](COVERAGE.md). Use `atlas catalog --journey ID --json`
+to check the supported profiles, fixture, precondition and flow file. The
+[fixture guide](fixtures/README.md) covers synthetic households, sample ID mapping and
+local sessions. Run compatible profiles together and separate different roles and writes.
+
 Use `capture-screens` for local startup, device selection and teardown. Use `discover-journeys`
 to add missing states. The `sign-in` and `sign-up` flows stop on the English forms before
 typing credentials. Registration needs an initialized server with open email sign-up.
@@ -174,7 +179,7 @@ build and dismiss first-visit tips.
 
 Each authenticated capture needs a fresh browser context with a local test
 session or a dedicated signed-in native build. Supply the web session through
-a private loopback fixture as in Household join. Keep owner and viewer sessions
+the [local web fixture](fixtures/README.md#web). Keep owner and viewer sessions
 separate. Check the actual role after each launch. Never put credentials in
 flow files or capture the password steps.
 
@@ -256,3 +261,25 @@ and cash flow at `/en/reports`. Start with amounts shown, the default range and 
 Open “View monthly report”. Check the previous month’s first and last local days, the same
 member and the resulting monthly net. Repeat without earlier history, then with amounts
 hidden. Check dismissal separately on a fresh fixture. No email or provider is needed.
+
+## Review a goal contribution
+
+For `goal-contribution`, use an English household with an eligible savings goal, a monthly
+target, money available to assign and no dismissal for the current month. Check the
+suggested amount against the displayed shortfall, then open the assignment editor.
+Stop before confirming. For `allocations` open the manual assignment from the goal
+detail screen and verify the ordinary entry state separately.
+
+## Changed recurring charge
+
+For `recurring-change`, use a recurring series with a recent settled charge that differs
+from the expected amount and an undismissed change. View the series and verify the
+expected amount and next payment. Leave dismissal and any edits for a separate fixture.
+
+## Waiting bank key on Home
+
+For `waiting-bank-import`, use an empty household with a waiting bank key and file
+storage available. Use a disposable synthetic provider response. Check the notice,
+the option to import a statement and the absence of the ordinary first-account choices.
+Separately, check the import destination and repeat with storage disabled. Do not
+connect a real bank, upload a statement or record a credential.

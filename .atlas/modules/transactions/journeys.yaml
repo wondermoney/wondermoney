@@ -1,0 +1,173 @@
+ledger:
+  title: Filter the household ledger and review recurring payments
+  fixture: owner
+  screens:
+    - recurring
+    - transactions
+    - transaction-filters
+  flows:
+    web: ledger-web
+  sources:
+    - apps/web/components/account
+    - apps/mobile/src/features/transactions
+    - apps/web/components/recurring
+    - apps/mobile/src/features/recurring
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring/page.tsx
+    - apps/mobile/src/app/(app)/accounts/recurring.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
+    - apps/mobile/src/app/(app)/accounts/transactions.tsx
+record-payment:
+  title: Start a manual expense
+  fixture: owner
+  precondition: Editable shared account, stop before saving
+  screens:
+    - payment-entry
+    - transaction-create
+  flows:
+    web: record-payment-web
+  sources:
+    - apps/web/components/account/AccountTransactionAddModal.tsx
+    - apps/mobile/src/features/transactions/manual-transaction-screen.tsx
+edit-payment:
+  title: Inspect the ledger row actions and edit form
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - payment-list
+    - transaction-menu
+    - transaction-edit
+  sources:
+    - apps/web/components/account
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
+first-expense:
+  title: Record a card payment in the new manual account
+  profiles:
+    - desktop
+    - phone
+  fixture:
+    desktop: wizarddesk
+    phone: wizardphone
+  precondition: After create-account on this profile. Saves a payment.
+  screens:
+    - blank-account
+    - expense-form
+    - expense-type
+    - expense-merchant
+    - expense-ready
+    - expense-saved
+  flows:
+    phone: first-expense-phone
+  sources:
+    - apps/web/components/account
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
+categorize:
+  title: Choose a category for a review item
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - transactions-review
+    - review-picker
+  sources:
+    - apps/web/components/account
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/review/page.tsx
+first-spending:
+  title: Review uncategorized spending
+  fixture: spend
+  precondition: One recent uncategorized expense and an active spending goal
+  screens:
+    - first-spending
+    - uncategorized-spending
+  flows:
+    web: first-spending-web
+  sources:
+    - apps/web/components/account/FirstSpendingInsight.tsx
+    - apps/web/components/account/ReviewCategoryPicker.tsx
+    - apps/mobile/src/features/transactions/first-spending-insight.tsx
+    - apps/mobile/src/features/transactions/review-category-picker.tsx
+    - packages/shared/lib/first-spending
+imports:
+  title: Open import options and inspect file requirements
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - import-entry
+    - import-actions
+    - transactions-import
+    - import-investment-entry
+    - portfolio-actions
+    - portfolio-import
+  sources:
+    - apps/web/components/account
+    - apps/web/components/portfolio
+    - apps/web/components/import
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+native-ledger:
+  title: Import, scan and review transaction changes
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - statement-import
+    - receipt-scan
+    - ledger-review
+    - pending-changes
+  sources:
+    - apps/mobile/src/features/transactions
+    - apps/mobile/src/features/assistant-proposals
+    - apps/mobile/src/app/(app)/accounts/transactions/import.tsx
+    - apps/mobile/src/app/(app)/accounts/transactions/scan.tsx
+    - apps/mobile/src/app/(app)/accounts/transactions.tsx
+    - apps/mobile/src/app/(app)/more/pending-changes.tsx
+native-edit:
+  title: Review and edit a transaction
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - payment-detail
+    - payment-actions
+    - payment-edit
+  sources:
+    - apps/mobile/src/features/transactions
+    - apps/mobile/src/app/(app)/accounts/transactions.tsx
+recurring-review:
+  title: Review recurring payments from Budgets
+  fixture: owner
+  precondition: A reviewable recurring candidate and access to Budgets
+  screens:
+    - budget-review-link
+    - recurring-queue
+  flows:
+    web: recurring-review-web
+  sources:
+    - apps/web/components/budget/RecurringReviewLink.tsx
+    - apps/web/components/budget/BudgetsSections.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring
+    - apps/mobile/src/features/budgets/recurring-review-link.tsx
+    - apps/mobile/src/features/budgets/budgets-screen.tsx
+    - apps/mobile/src/features/recurring
+    - packages/shared/lib/recurring-review
+recurring-change:
+  title: Inspect a changed recurring charge
+  fixture: changed-charge
+  precondition: An undismissed price change on a settled recurring series
+  screens:
+    - recurring-change
+    - recurring-series
+  flows:
+    web: recurring-change-web
+  sources:
+    - apps/web/components/recurring/RecurringChargeReviews.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring
+    - apps/mobile/src/features/recurring
+    - packages/shared/lib/recurring-review
+    - apps/api/src/services/recurring/recurring-charge-changes.ts

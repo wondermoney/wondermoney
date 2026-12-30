@@ -1,5 +1,8 @@
 # User journeys and messages
 
+For the web and mobile screen flows, see the [screen and journey catalog](../.atlas/COVERAGE.md).
+This document covers the messages people receive throughout those journeys.
+
 What a person sees and is told, from the first visit to deleting their account: why each message
 exists, who gets it, when, and with whose consent. It covers the emails, the phone notifications
 and the notices inside the web and mobile apps.

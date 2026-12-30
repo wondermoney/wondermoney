@@ -1,0 +1,124 @@
+settings:
+  checks:
+    - label: Personal information
+      any:
+        - Personal information
+settings-security:
+  checks:
+    - label: Change password
+      any:
+        - Change password
+settings-privacy:
+  checks:
+    - label: Analytics and crash reports
+      any:
+        - Analytics and crash reports
+settings-appearance:
+  checks:
+    - label: Language
+      any:
+        - Language
+        - Theme
+settings-notifications:
+  checks:
+    - label: Email notifications
+      any:
+        - Email notifications
+settings-household:
+  checks:
+    - label: Invite someone
+      any:
+        - Invite someone
+        - Members
+settings-categories:
+  checks:
+    - label: Add Category
+      any:
+        - Add Category
+        - Categories
+settings-rules:
+  checks:
+    - label: Create rule
+      any:
+        - Create rule
+        - Rules
+bank-connections:
+  checks:
+    - label: Bank connections
+      any:
+        - Bank connections
+bank-provider:
+  checks:
+    - label: I already have a key
+      any:
+        - I already have a key
+api-tokens:
+  checks:
+    - label: Create token
+      any:
+        - Create token
+calendar:
+  checks:
+    - label: Create link
+      any:
+        - Create link
+assistant:
+  checks:
+    - label: Pending changes
+      any:
+        - Pending changes
+tags:
+  checks:
+    - label: Add tag
+      any:
+        - Add tag
+rule-starters:
+  checks:
+    - label: See the rules
+      any:
+        - See the rules
+rule-preview:
+  checks:
+    - label: Add 23 rules
+      any:
+        - Add 23 rules
+organize-categories:
+  checks:
+    - label: Add Category
+      any:
+        - Add Category
+category-create:
+  checks:
+    - label: Name
+      any:
+        - Name
+organize-rules:
+  checks:
+    - label: Create rule
+      any:
+        - Create rule
+rule-create:
+  checks:
+    - label: Cancel
+      any:
+        - Cancel
+profile-edit:
+  checks:
+    - label: Edit name
+      any:
+        - Edit name
+new-category:
+  checks:
+    - label: Create a category
+      any:
+        - Create a category
+edit-category:
+  checks:
+    - label: Edit category
+      any:
+        - Edit category
+invalid-join:
+  checks:
+    - label: This invite isn't valid
+      any:
+        - This invite isn't valid

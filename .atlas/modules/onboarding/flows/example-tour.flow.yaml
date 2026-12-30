@@ -1,0 +1,32 @@
+name: example-tour
+title: Explore a sample household without importing data
+steps:
+- on: app
+  open: /en/onboarding/account
+  screen: example-entry
+  landmarks:
+  - Look around with example data
+- on: app
+  do:
+  - tap: Look around with example data
+  screen: example-home
+  landmarks:
+  - Net worth
+- on: app
+  do:
+  - tap: Transactions
+  screen: example-transactions
+  landmarks:
+  - id: example-frame
+- on: app
+  do:
+  - tap: Budgets
+  screen: example-budgets
+  landmarks:
+  - id: example-frame
+- on: app
+  do:
+  - tap: Portfolio
+  screen: example-portfolio
+  landmarks:
+  - id: example-frame

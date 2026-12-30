@@ -1,0 +1,33 @@
+name: auth-recovery
+title: Recover access and inspect invalid links
+steps:
+- on: app
+  open: /en/auth/forgot
+  screen: forgot-password
+  landmarks:
+  - Send reset email
+- on: app
+  open: /en/auth/reset
+  screen: expired-reset
+  landmarks:
+  - This reset link is no longer valid
+- on: app
+  open: /en/auth/check-email
+  screen: verify-email
+  landmarks:
+  - Check your email
+- on: app
+  open: /en/auth/auth-code-error
+  screen: provider-failure
+  landmarks:
+  - We couldn't complete your sign in
+- on: app
+  open: /en/join
+  screen: invalid-invite
+  landmarks:
+  - Go to WonderMoney
+- on: app
+  open: /en/unsubscribe
+  screen: expired-unsubscribe
+  landmarks:
+  - This unsubscribe link no longer works

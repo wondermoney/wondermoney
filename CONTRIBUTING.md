@@ -191,6 +191,13 @@ section.
 - Button and menu names are the app's own (`apps/web/messages/it`).
 - The legal pages are not in Italian: link to the English ones and say that they are in English.
 
+## Changing a screen or journey
+
+Find the user task in the [screen and journey catalog](.atlas/COVERAGE.md). Update the
+affected [Atlas module](.atlas/README.md) in the same PR when routes, actions, fixtures
+or expected states change. Check the web and native variants. Describe what you verified
+and any missing coverage. Keep local credentials, capture evidence and design files out of Git.
+
 ## Shipping a feature behind preview features
 
 A feature that is not ready for everyone can ship behind the per-user preview toggle

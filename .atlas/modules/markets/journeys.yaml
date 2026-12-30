@@ -1,0 +1,33 @@
+markets:
+  title: Review unavailable prices and the watchlist
+  fixture: owner
+  screens:
+    - markets
+    - watchlist
+    - markets-explorer
+  flows:
+    web: markets-web
+  sources:
+    - apps/web/components/financial-market
+    - apps/mobile/src/features/markets
+    - apps/web/app/[locale]/(full-layout)/financial-markets/page.tsx
+    - apps/mobile/src/app/(app)/markets/index.tsx
+    - apps/web/app/[locale]/(full-layout)/financial-markets/watchlist/page.tsx
+    - apps/mobile/src/app/(app)/markets/watchlist.tsx
+    - apps/mobile/src/app/(app)/markets/[symbol].tsx
+    - apps/web/app/[locale]/(full-layout)/financial-markets/explorer/page.tsx
+    - apps/mobile/src/app/(app)/markets/screener.tsx
+native-history:
+  title: Inspect historical net worth and a market symbol
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - wealth-trend
+    - symbol
+  sources:
+    - apps/mobile/src/features/net-worth
+    - apps/mobile/src/features/markets
+    - apps/mobile/src/app/(app)/net-worth/history.tsx
+    - apps/mobile/src/app/(app)/markets/[symbol].tsx

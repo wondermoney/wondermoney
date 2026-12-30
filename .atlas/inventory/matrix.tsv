@@ -1,0 +1,269 @@
+module	journey	profile	fixture	starting state	flow	states in order
+authentication	sign-in	desktop	anon	signed out	.atlas/modules/authentication/flows/sign-in-web.flow.yaml	sign-in
+authentication	sign-in	phone	anon	signed out	.atlas/modules/authentication/flows/sign-in-web.flow.yaml	sign-in
+authentication	sign-in	ios	anon	signed out	.atlas/modules/authentication/flows/sign-in.flow.yaml	sign-in
+authentication	sign-in	android	anon	signed out	.atlas/modules/authentication/flows/sign-in.flow.yaml	sign-in
+authentication	sign-up	desktop	anon	signed out	.atlas/modules/authentication/flows/sign-up-web.flow.yaml	sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up
+authentication	sign-up	phone	anon	signed out	.atlas/modules/authentication/flows/sign-up-web.flow.yaml	sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up
+authentication	sign-up	ios	anon	signed out	.atlas/modules/authentication/flows/sign-up.flow.yaml	sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up
+authentication	sign-up	android	anon	signed out	.atlas/modules/authentication/flows/sign-up.flow.yaml	sign-up-welcome, sign-up-goals, sign-up-registration, sign-up-security, sign-up
+authentication	auth-recovery	desktop	anon	signed out	.atlas/modules/authentication/flows/auth-recovery.flow.yaml	forgot-password, expired-reset, verify-email, provider-failure, invalid-invite, expired-unsubscribe
+authentication	auth-recovery	phone	anon	signed out	.atlas/modules/authentication/flows/auth-recovery.flow.yaml	forgot-password, expired-reset, verify-email, provider-failure, invalid-invite, expired-unsubscribe
+authentication	auth-challenge	desktop	anon	signed out	.atlas/modules/authentication/flows/auth-challenge.flow.yaml	authenticator, backup-code
+authentication	auth-challenge	phone	anon	signed out	.atlas/modules/authentication/flows/auth-challenge.flow.yaml	authenticator, backup-code
+authentication	access-guards	desktop	anon	signed out	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts, protected-goals, protected-onboarding, protected-consent, initialized-setup
+authentication	access-guards	phone	anon	signed out	.atlas/modules/authentication/flows/access-guards.flow.yaml	protected-accounts, protected-goals, protected-onboarding, protected-consent, initialized-setup
+authentication	native-recovery	ios	anon	signed out	.atlas/modules/authentication/flows/native-recovery.flow.yaml	password-email, password-link, alternate-server
+authentication	native-recovery	android	anon	signed out	.atlas/modules/authentication/flows/native-recovery.flow.yaml	password-email, password-link, alternate-server
+authentication	native-verification	ios	mfa	Active MFA challenge, no code entered	.atlas/modules/authentication/flows/native-verification.flow.yaml	native-mfa, native-totp
+authentication	native-verification	android	mfa	Active MFA challenge, no code entered	.atlas/modules/authentication/flows/native-verification.flow.yaml	native-mfa, native-totp
+onboarding	first-run	desktop	startdesk	Fresh setup on a separate account per profile	.atlas/modules/onboarding/flows/first-run.flow.yaml	onboarding-welcome, onboarding-goals, onboarding-privacy, onboarding-account, onboarding-alternatives, onboarding-sync, onboarding-finished
+onboarding	first-run	phone	startphone	Fresh setup on a separate account per profile	.atlas/modules/onboarding/flows/first-run-phone.flow.yaml	onboarding-welcome, onboarding-goals, onboarding-privacy, onboarding-account, onboarding-alternatives, onboarding-sync, onboarding-finished
+onboarding	setup-options	desktop	empty		.atlas/modules/onboarding/flows/setup-options.flow.yaml	onboarding-restore, manual-balance, manual-balance-form
+onboarding	setup-options	phone	empty		.atlas/modules/onboarding/flows/setup-options.flow.yaml	onboarding-restore, manual-balance, manual-balance-form
+onboarding	setup-completion	desktop	empty		.atlas/modules/onboarding/flows/setup-completion.flow.yaml	onboarding-complete
+onboarding	setup-completion	phone	empty		.atlas/modules/onboarding/flows/setup-completion.flow.yaml	onboarding-complete
+onboarding	native-setup	ios	startios	fresh	.atlas/modules/onboarding/flows/native-setup.flow.yaml	native-welcome, native-goals, native-privacy, native-connect, native-alternative
+onboarding	native-setup	android	startandroid	fresh	.atlas/modules/onboarding/flows/native-setup.flow.yaml	native-welcome, native-goals, native-privacy, native-connect, native-alternative
+onboarding	manual-first-entry	ios	startios	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
+onboarding	manual-first-entry	android	startandroid	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
+onboarding	example-tour	desktop	empty		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
+onboarding	example-tour	phone	empty		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
+onboarding	native-examples	ios	blank		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
+onboarding	native-examples	android	blank		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
+household	household-join	desktop	joindesk	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
+household	household-join	phone	joinphone	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
+household	household-join	ios	joinios	fresh viewer guide	.atlas/modules/household/flows/household-join.flow.yaml	household-joined
+household	household-join	android	joinandroid	fresh viewer guide	.atlas/modules/household/flows/household-join.flow.yaml	household-joined
+household	role-viewer	desktop	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer-web.flow.yaml	viewer-household, viewer-accounts, viewer-access
+household	role-viewer	phone	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer-web.flow.yaml	viewer-household, viewer-accounts, viewer-access
+household	role-viewer	ios	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer.flow.yaml	viewer-household, viewer-accounts, viewer-access
+household	role-viewer	android	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer.flow.yaml	viewer-household, viewer-accounts, viewer-access
+household	role-member	desktop	member		.atlas/modules/household/flows/role-member-web.flow.yaml	member-household, member-accounts, member-access
+household	role-member	phone	member		.atlas/modules/household/flows/role-member-web.flow.yaml	member-household, member-accounts, member-access
+household	role-member	ios	member		.atlas/modules/household/flows/role-member.flow.yaml	member-household, member-accounts, member-access
+household	role-member	android	member		.atlas/modules/household/flows/role-member.flow.yaml	member-household, member-accounts, member-access
+household	role-manager	desktop	manager		.atlas/modules/household/flows/role-manager-web.flow.yaml	manager-household, manager-accounts, manager-access
+household	role-manager	phone	manager		.atlas/modules/household/flows/role-manager-web.flow.yaml	manager-household, manager-accounts, manager-access
+household	role-manager	ios	manager		.atlas/modules/household/flows/role-manager.flow.yaml	manager-household, manager-accounts, manager-access
+household	role-manager	android	manager		.atlas/modules/household/flows/role-manager.flow.yaml	manager-household, manager-accounts, manager-access
+household	empty-household	desktop	blank		.atlas/modules/household/flows/empty-household.flow.yaml	empty-home, empty-accounts, empty-transactions, empty-budgets, empty-portfolio
+household	empty-household	phone	blank		.atlas/modules/household/flows/empty-household.flow.yaml	empty-home, empty-accounts, empty-transactions, empty-budgets, empty-portfolio
+household	empty-planning	desktop	blank		.atlas/modules/household/flows/empty-planning.flow.yaml	empty-goals, empty-loans, empty-assets, empty-groups, empty-reports
+household	empty-planning	phone	blank		.atlas/modules/household/flows/empty-planning.flow.yaml	empty-goals, empty-loans, empty-assets, empty-groups, empty-reports
+household	native-empty	ios	blank		.atlas/modules/household/flows/native-empty.flow.yaml	start-home, start-accounts, start-ledger, start-budget, start-investments
+household	native-empty	android	blank		.atlas/modules/household/flows/native-empty.flow.yaml	start-home, start-accounts, start-ledger, start-budget, start-investments
+household	native-empty-planning	ios	blank		.atlas/modules/household/flows/native-empty-planning.flow.yaml	start-goals, start-loans, start-assets, start-groups, start-reports
+household	native-empty-planning	android	blank		.atlas/modules/household/flows/native-empty-planning.flow.yaml	start-goals, start-loans, start-assets, start-groups, start-reports
+home	waiting-bank-import	desktop	waiting-key	Empty Home with a waiting bank key and file storage enabled	.atlas/modules/home/flows/waiting-bank-import-web.flow.yaml	waiting-bank-import
+home	waiting-bank-import	phone	waiting-key	Empty Home with a waiting bank key and file storage enabled	.atlas/modules/home/flows/waiting-bank-import-web.flow.yaml	waiting-bank-import
+home	waiting-bank-import	ios	waiting-key	Empty Home with a waiting bank key and file storage enabled	.atlas/modules/home/flows/waiting-bank-import.flow.yaml	waiting-bank-import
+home	waiting-bank-import	android	waiting-key	Empty Home with a waiting bank key and file storage enabled	.atlas/modules/home/flows/waiting-bank-import.flow.yaml	waiting-bank-import
+home	overview	desktop	owner		.atlas/modules/home/flows/overview-web.flow.yaml	home, more
+home	overview	phone	owner		.atlas/modules/home/flows/overview-web.flow.yaml	home, more
+home	overview	ios	owner		.atlas/modules/home/flows/overview.flow.yaml	home, more
+home	overview	android	owner		.atlas/modules/home/flows/overview.flow.yaml	home, more
+home	customize	desktop	owner		.atlas/modules/home/flows/customize-web.flow.yaml	dashboard, customize-home
+home	customize	phone	owner		.atlas/modules/home/flows/customize-web.flow.yaml	dashboard, customize-home
+home	customize	ios	owner		.atlas/modules/home/flows/customize.flow.yaml	dashboard, customize-home
+home	customize	android	owner		.atlas/modules/home/flows/customize.flow.yaml	dashboard, customize-home
+home	quick-access	desktop	owner		.atlas/modules/home/flows/quick-access.flow.yaml	nav-start, hidden-balances, user-menu, user-options, search-home, search-dialog
+home	quick-access	phone	owner		.atlas/modules/home/flows/quick-access.flow.yaml	nav-start, hidden-balances, user-menu, user-options, search-home, search-dialog
+home	native-navigation	ios	owner		.atlas/modules/home/flows/native-navigation.flow.yaml	native-tools, native-concealed, native-visible, native-search
+home	native-navigation	android	owner		.atlas/modules/home/flows/native-navigation.flow.yaml	native-tools, native-concealed, native-visible, native-search
+home	return-review	desktop	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review-web.flow.yaml	return-review
+home	return-review	phone	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review-web.flow.yaml	return-review
+home	return-review	ios	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review.flow.yaml	return-review
+home	return-review	android	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review.flow.yaml	return-review
+home	weekly-review	desktop	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review-web.flow.yaml	weekly-review
+home	weekly-review	phone	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review-web.flow.yaml	weekly-review
+home	weekly-review	ios	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review.flow.yaml	weekly-review
+home	weekly-review	android	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review.flow.yaml	weekly-review
+home	privacy-persistence	desktop	owner		.atlas/modules/home/flows/privacy-persistence.flow.yaml	privacy-entry, privacy-toggle, masked-home, masked-accounts, masked-payments, masked-recurring, masked-budget, masked-goals, masked-loans, masked-portfolio, masked-reports
+home	privacy-persistence	phone	owner		.atlas/modules/home/flows/privacy-persistence.flow.yaml	privacy-entry, privacy-toggle, masked-home, masked-accounts, masked-payments, masked-recurring, masked-budget, masked-goals, masked-loans, masked-portfolio, masked-reports
+home	help	desktop	owner		.atlas/modules/home/flows/help.flow.yaml	faq
+home	help	phone	owner		.atlas/modules/home/flows/help.flow.yaml	faq
+accounts	cash-accounts	desktop	owner		.atlas/modules/accounts/flows/cash-accounts-web.flow.yaml	accounts, account-detail, account-activity
+accounts	cash-accounts	phone	owner		.atlas/modules/accounts/flows/cash-accounts-web.flow.yaml	accounts, account-detail, account-activity
+accounts	cash-accounts	ios	owner		.atlas/modules/accounts/flows/cash-accounts.flow.yaml	accounts, account-detail, account-activity
+accounts	cash-accounts	android	owner		.atlas/modules/accounts/flows/cash-accounts.flow.yaml	accounts, account-detail, account-activity
+accounts	account-setup	desktop	owner		.atlas/modules/accounts/flows/account-setup-web.flow.yaml	add-account-entry, account-create
+accounts	account-setup	phone	owner		.atlas/modules/accounts/flows/account-setup-web.flow.yaml	add-account-entry, account-create
+accounts	account-setup	ios	owner		.atlas/modules/accounts/flows/account-setup.flow.yaml	add-account-entry, account-create
+accounts	account-setup	android	owner		.atlas/modules/accounts/flows/account-setup.flow.yaml	add-account-entry, account-create
+accounts	account-change	desktop	owner	Shared current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change-web.flow.yaml	manage-account, account-edit
+accounts	account-change	phone	owner	Shared current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change-web.flow.yaml	manage-account, account-edit
+accounts	account-change	ios	owner	Shared current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change.flow.yaml	manage-account, account-edit
+accounts	account-change	android	owner	Shared current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change.flow.yaml	manage-account, account-edit
+accounts	create-account	desktop	wizarddesk	Disposable household with no accounts. Saves an account.	.atlas/modules/accounts/flows/create-account.flow.yaml	manual-entry, manual-account-name, manual-saved
+accounts	create-account	phone	wizardphone	Disposable household with no accounts. Saves an account.	.atlas/modules/accounts/flows/create-account-phone.flow.yaml	manual-entry, manual-account-name, manual-saved
+accounts	card-plan	desktop	owner		.atlas/modules/accounts/flows/card-plan-web.flow.yaml	credit-card, installment-plan, installment-options
+accounts	card-plan	phone	owner		.atlas/modules/accounts/flows/card-plan-web.flow.yaml	credit-card, installment-plan, installment-options
+accounts	card-plan	ios	owner		.atlas/modules/accounts/flows/card-plan.flow.yaml	credit-card, installment-plan, installment-options
+accounts	card-plan	android	owner		.atlas/modules/accounts/flows/card-plan.flow.yaml	credit-card, installment-plan, installment-options
+accounts	unavailable-account	desktop	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
+accounts	unavailable-account	phone	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
+accounts	unavailable-account	ios	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
+accounts	unavailable-account	android	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
+accounts	forecast-shortfall	desktop	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	phone	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	ios	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
+accounts	forecast-shortfall	android	shortfall	Manual account 42 with a projected shortfall and five scheduled payments	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
+accounts	native-funding	ios	owner		.atlas/modules/accounts/flows/native-funding.flow.yaml	bank-setup, bank-history, simplefin, crypto-wallet
+accounts	native-funding	android	owner		.atlas/modules/accounts/flows/native-funding.flow.yaml	bank-setup, bank-history, simplefin, crypto-wallet
+accounts	native-finances	ios	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
+accounts	native-finances	android	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
+transactions	ledger	desktop	owner		.atlas/modules/transactions/flows/ledger-web.flow.yaml	recurring, transactions, transaction-filters
+transactions	ledger	phone	owner		.atlas/modules/transactions/flows/ledger-web.flow.yaml	recurring, transactions, transaction-filters
+transactions	ledger	ios	owner		.atlas/modules/transactions/flows/ledger.flow.yaml	recurring, transactions, transaction-filters
+transactions	ledger	android	owner		.atlas/modules/transactions/flows/ledger.flow.yaml	recurring, transactions, transaction-filters
+transactions	record-payment	desktop	owner	Editable shared account, stop before saving	.atlas/modules/transactions/flows/record-payment-web.flow.yaml	payment-entry, transaction-create
+transactions	record-payment	phone	owner	Editable shared account, stop before saving	.atlas/modules/transactions/flows/record-payment-web.flow.yaml	payment-entry, transaction-create
+transactions	record-payment	ios	owner	Editable shared account, stop before saving	.atlas/modules/transactions/flows/record-payment.flow.yaml	payment-entry, transaction-create
+transactions	record-payment	android	owner	Editable shared account, stop before saving	.atlas/modules/transactions/flows/record-payment.flow.yaml	payment-entry, transaction-create
+transactions	edit-payment	desktop	owner		.atlas/modules/transactions/flows/edit-payment.flow.yaml	payment-list, transaction-menu, transaction-edit
+transactions	edit-payment	phone	owner		.atlas/modules/transactions/flows/edit-payment.flow.yaml	payment-list, transaction-menu, transaction-edit
+transactions	first-expense	desktop	wizarddesk	After create-account on this profile. Saves a payment.	.atlas/modules/transactions/flows/first-expense.flow.yaml	blank-account, expense-form, expense-type, expense-merchant, expense-ready, expense-saved
+transactions	first-expense	phone	wizardphone	After create-account on this profile. Saves a payment.	.atlas/modules/transactions/flows/first-expense-phone.flow.yaml	blank-account, expense-form, expense-type, expense-merchant, expense-ready, expense-saved
+transactions	categorize	desktop	owner		.atlas/modules/transactions/flows/categorize.flow.yaml	transactions-review, review-picker
+transactions	categorize	phone	owner		.atlas/modules/transactions/flows/categorize.flow.yaml	transactions-review, review-picker
+transactions	first-spending	desktop	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending-web.flow.yaml	first-spending, uncategorized-spending
+transactions	first-spending	phone	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending-web.flow.yaml	first-spending, uncategorized-spending
+transactions	first-spending	ios	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending.flow.yaml	first-spending, uncategorized-spending
+transactions	first-spending	android	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending.flow.yaml	first-spending, uncategorized-spending
+transactions	imports	desktop	owner		.atlas/modules/transactions/flows/imports.flow.yaml	import-entry, import-actions, transactions-import, import-investment-entry, portfolio-actions, portfolio-import
+transactions	imports	phone	owner		.atlas/modules/transactions/flows/imports.flow.yaml	import-entry, import-actions, transactions-import, import-investment-entry, portfolio-actions, portfolio-import
+transactions	native-ledger	ios	owner		.atlas/modules/transactions/flows/native-ledger.flow.yaml	statement-import, receipt-scan, ledger-review, pending-changes
+transactions	native-ledger	android	owner		.atlas/modules/transactions/flows/native-ledger.flow.yaml	statement-import, receipt-scan, ledger-review, pending-changes
+transactions	native-edit	ios	owner		.atlas/modules/transactions/flows/native-edit.flow.yaml	payment-detail, payment-actions, payment-edit
+transactions	native-edit	android	owner		.atlas/modules/transactions/flows/native-edit.flow.yaml	payment-detail, payment-actions, payment-edit
+transactions	recurring-review	desktop	owner	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review-web.flow.yaml	budget-review-link, recurring-queue
+transactions	recurring-review	phone	owner	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review-web.flow.yaml	budget-review-link, recurring-queue
+transactions	recurring-review	ios	owner	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review.flow.yaml	budget-review-link, recurring-queue
+transactions	recurring-review	android	owner	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review.flow.yaml	budget-review-link, recurring-queue
+transactions	recurring-change	desktop	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series
+transactions	recurring-change	phone	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series
+transactions	recurring-change	ios	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
+transactions	recurring-change	android	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
+budgets	plan	desktop	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-month
+budgets	plan	phone	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-month
+budgets	plan	ios	owner		.atlas/modules/budgets/flows/plan.flow.yaml	budgets, budget-year, budget-month
+budgets	plan	android	owner		.atlas/modules/budgets/flows/plan.flow.yaml	budgets, budget-year, budget-month
+budgets	budget-planning	desktop	wizarddesk	Fresh household, follow the wizard without finishing	.atlas/modules/budgets/flows/budget-planning.flow.yaml	budget-create, budget-household, budget-dependents, budget-income, budget-categories
+budgets	budget-planning	phone	wizardphone	Fresh household, follow the wizard without finishing	.atlas/modules/budgets/flows/budget-planning-phone.flow.yaml	budget-create, budget-household, budget-dependents, budget-income, budget-categories
+budgets	budget-change	desktop	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change-web.flow.yaml	budget-actions, budget-controls
+budgets	budget-change	phone	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change-web.flow.yaml	budget-actions, budget-controls
+budgets	budget-change	ios	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change.flow.yaml	budget-actions, budget-controls
+budgets	budget-change	android	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change.flow.yaml	budget-actions, budget-controls
+budgets	budget-overrun	desktop	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	phone	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	ios	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-overrun	android	overrun	An overspent category on the current budget month, before dismissal	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
+budgets	native-budget	ios	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
+budgets	native-budget	android	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
+budgets	native-income	ios	owner		.atlas/modules/budgets/flows/native-income.flow.yaml	income-create, income-edit
+budgets	native-income	android	owner		.atlas/modules/budgets/flows/native-income.flow.yaml	income-create, income-edit
+goals	savings	desktop	owner		.atlas/modules/goals/flows/savings-web.flow.yaml	goals, goal-detail, goal-create, goal-form
+goals	savings	phone	owner		.atlas/modules/goals/flows/savings-web.flow.yaml	goals, goal-detail, goal-create, goal-form
+goals	savings	ios	owner		.atlas/modules/goals/flows/savings.flow.yaml	goals, goal-detail, goal-create, goal-form
+goals	savings	android	owner		.atlas/modules/goals/flows/savings.flow.yaml	goals, goal-detail, goal-create, goal-form
+goals	goal-contribution	desktop	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution-web.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	phone	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution-web.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	ios	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	android	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
+goals	allocations	desktop	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
+goals	allocations	phone	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
+loans	debt	desktop	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create
+loans	debt	phone	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create
+loans	debt	ios	owner		.atlas/modules/loans/flows/debt.flow.yaml	loans, loan-detail, loan-entry, loan-create
+loans	debt	android	owner		.atlas/modules/loans/flows/debt.flow.yaml	loans, loan-detail, loan-entry, loan-create
+assets	property	desktop	owner		.atlas/modules/assets/flows/property-web.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
+assets	property	phone	owner		.atlas/modules/assets/flows/property-web.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
+assets	property	ios	owner		.atlas/modules/assets/flows/property.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
+assets	property	android	owner		.atlas/modules/assets/flows/property.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
+groups	split-expenses	desktop	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-entry, group-create
+groups	split-expenses	phone	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-entry, group-create
+groups	split-expenses	ios	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-entry, group-create
+groups	split-expenses	android	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-entry, group-create
+investments	investments	desktop	owner		.atlas/modules/investments/flows/investments-web.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
+investments	investments	phone	owner		.atlas/modules/investments/flows/investments-web.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
+investments	investments	ios	owner		.atlas/modules/investments/flows/investments.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
+investments	investments	android	owner		.atlas/modules/investments/flows/investments.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
+investments	trade	desktop	owner		.atlas/modules/investments/flows/trade.flow.yaml	portfolio-holdings, trade-entry, portfolio-transaction-create
+investments	trade	phone	owner		.atlas/modules/investments/flows/trade.flow.yaml	portfolio-holdings, trade-entry, portfolio-transaction-create
+investments	create-portfolio	desktop	wizarddesk	Disposable household with no portfolios. Saves a portfolio.	.atlas/modules/investments/flows/create-portfolio.flow.yaml	portfolio-entry, portfolio-name, portfolio-saved
+investments	create-portfolio	phone	wizardphone	Disposable household with no portfolios. Saves a portfolio.	.atlas/modules/investments/flows/create-portfolio-phone.flow.yaml	portfolio-entry, portfolio-name, portfolio-saved
+investments	first-investment	desktop	wizarddesk	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved
+investments	first-investment	phone	wizardphone	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment-phone.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved
+investments	native-portfolio	ios	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
+investments	native-portfolio	android	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
+markets	markets	desktop	owner		.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
+markets	markets	phone	owner		.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
+markets	markets	ios	owner		.atlas/modules/markets/flows/markets.flow.yaml	markets, watchlist, markets-explorer
+markets	markets	android	owner		.atlas/modules/markets/flows/markets.flow.yaml	markets, watchlist, markets-explorer
+markets	native-history	ios	owner		.atlas/modules/markets/flows/native-history.flow.yaml	wealth-trend, symbol
+markets	native-history	android	owner		.atlas/modules/markets/flows/native-history.flow.yaml	wealth-trend, symbol
+reports	monthly-review	desktop	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review-web.flow.yaml	monthly-review, monthly-cashflow
+reports	monthly-review	phone	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review-web.flow.yaml	monthly-review, monthly-cashflow
+reports	monthly-review	ios	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review.flow.yaml	monthly-review, monthly-cashflow
+reports	monthly-review	android	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review.flow.yaml	monthly-review, monthly-cashflow
+reports	report-filters	desktop	owner		.atlas/modules/reports/flows/report-filters-web.flow.yaml	reports, report-options
+reports	report-filters	phone	owner		.atlas/modules/reports/flows/report-filters-web.flow.yaml	reports, report-options
+reports	report-filters	ios	owner		.atlas/modules/reports/flows/report-filters.flow.yaml	reports, report-options
+reports	report-filters	android	owner		.atlas/modules/reports/flows/report-filters.flow.yaml	reports, report-options
+reports	report-sections	desktop	owner		.atlas/modules/reports/flows/report-sections-web.flow.yaml	report-cashflow
+reports	report-sections	phone	owner		.atlas/modules/reports/flows/report-sections-web.flow.yaml	report-cashflow
+reports	report-sections	ios	owner		.atlas/modules/reports/flows/report-sections.flow.yaml	report-cashflow
+reports	report-sections	android	owner		.atlas/modules/reports/flows/report-sections.flow.yaml	report-cashflow
+reports	report-spending-detail	desktop	owner		.atlas/modules/reports/flows/report-spending-detail-web.flow.yaml	report-spending
+reports	report-spending-detail	phone	owner		.atlas/modules/reports/flows/report-spending-detail-web.flow.yaml	report-spending
+reports	report-spending-detail	ios	owner		.atlas/modules/reports/flows/report-spending-detail.flow.yaml	report-spending
+reports	report-spending-detail	android	owner		.atlas/modules/reports/flows/report-spending-detail.flow.yaml	report-spending
+reports	report-sankey-detail	desktop	owner		.atlas/modules/reports/flows/report-sankey-detail-web.flow.yaml	report-sankey
+reports	report-sankey-detail	phone	owner		.atlas/modules/reports/flows/report-sankey-detail-web.flow.yaml	report-sankey
+reports	report-sankey-detail	ios	owner		.atlas/modules/reports/flows/report-sankey-detail.flow.yaml	report-sankey
+reports	report-sankey-detail	android	owner		.atlas/modules/reports/flows/report-sankey-detail.flow.yaml	report-sankey
+reports	report-months-detail	desktop	owner		.atlas/modules/reports/flows/report-months-detail-web.flow.yaml	report-months
+reports	report-months-detail	phone	owner		.atlas/modules/reports/flows/report-months-detail-web.flow.yaml	report-months
+reports	report-months-detail	ios	owner		.atlas/modules/reports/flows/report-months-detail.flow.yaml	report-months
+reports	report-months-detail	android	owner		.atlas/modules/reports/flows/report-months-detail.flow.yaml	report-months
+reports	net-worth-history-detail	desktop	owner		.atlas/modules/reports/flows/net-worth-history-detail-web.flow.yaml	net-worth-history
+reports	net-worth-history-detail	phone	owner		.atlas/modules/reports/flows/net-worth-history-detail-web.flow.yaml	net-worth-history
+reports	net-worth-history-detail	ios	owner		.atlas/modules/reports/flows/net-worth-history-detail.flow.yaml	net-worth-history
+reports	net-worth-history-detail	android	owner		.atlas/modules/reports/flows/net-worth-history-detail.flow.yaml	net-worth-history
+reports	report-plan-detail	desktop	owner		.atlas/modules/reports/flows/report-plan-detail-web.flow.yaml	report-plan
+reports	report-plan-detail	phone	owner		.atlas/modules/reports/flows/report-plan-detail-web.flow.yaml	report-plan
+reports	report-plan-detail	ios	owner		.atlas/modules/reports/flows/report-plan-detail.flow.yaml	report-plan
+reports	report-plan-detail	android	owner		.atlas/modules/reports/flows/report-plan-detail.flow.yaml	report-plan
+reports	report-portfolio-detail	desktop	owner		.atlas/modules/reports/flows/report-portfolio-detail-web.flow.yaml	report-portfolio
+reports	report-portfolio-detail	phone	owner		.atlas/modules/reports/flows/report-portfolio-detail-web.flow.yaml	report-portfolio
+reports	report-portfolio-detail	ios	owner		.atlas/modules/reports/flows/report-portfolio-detail.flow.yaml	report-portfolio
+reports	report-portfolio-detail	android	owner		.atlas/modules/reports/flows/report-portfolio-detail.flow.yaml	report-portfolio
+reports	report-normal-detail	desktop	owner		.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal
+reports	report-normal-detail	phone	owner		.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal
+reports	native-report-options	ios	owner		.atlas/modules/reports/flows/native-report-options.flow.yaml	native-flow-entry, native-flow-filters
+reports	native-report-options	android	owner		.atlas/modules/reports/flows/native-report-options.flow.yaml	native-flow-entry, native-flow-filters
+settings	personal-settings	desktop	owner		.atlas/modules/settings/flows/personal-settings-web.flow.yaml	settings, settings-security, settings-privacy, settings-appearance, settings-notifications
+settings	personal-settings	phone	owner		.atlas/modules/settings/flows/personal-settings-web.flow.yaml	settings, settings-security, settings-privacy, settings-appearance, settings-notifications
+settings	personal-settings	ios	owner		.atlas/modules/settings/flows/personal-settings.flow.yaml	settings, settings-security, settings-privacy, settings-appearance, settings-notifications
+settings	personal-settings	android	owner		.atlas/modules/settings/flows/personal-settings.flow.yaml	settings, settings-security, settings-privacy, settings-appearance, settings-notifications
+settings	money-settings	desktop	owner		.atlas/modules/settings/flows/money-settings-web.flow.yaml	settings-household, settings-categories, settings-rules, bank-connections
+settings	money-settings	phone	owner		.atlas/modules/settings/flows/money-settings-web.flow.yaml	settings-household, settings-categories, settings-rules, bank-connections
+settings	money-settings	ios	owner		.atlas/modules/settings/flows/money-settings.flow.yaml	settings-household, settings-categories, settings-rules, bank-connections
+settings	money-settings	android	owner		.atlas/modules/settings/flows/money-settings.flow.yaml	settings-household, settings-categories, settings-rules, bank-connections
+settings	integrations	desktop	owner		.atlas/modules/settings/flows/integrations.flow.yaml	bank-provider, api-tokens, calendar, assistant, tags
+settings	integrations	phone	owner		.atlas/modules/settings/flows/integrations.flow.yaml	bank-provider, api-tokens, calendar, assistant, tags
+settings	rule-library	desktop	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
+settings	rule-library	phone	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
+settings	classify	desktop	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create
+settings	classify	phone	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create
+settings	native-personal	ios	owner		.atlas/modules/settings/flows/native-personal.flow.yaml	profile-edit, new-category, edit-category, invalid-join
+settings	native-personal	android	owner		.atlas/modules/settings/flows/native-personal.flow.yaml	profile-edit, new-category, edit-category, invalid-join
+administration	instance-admin	desktop	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
+administration	instance-admin	phone	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
+administration	guardrails	desktop	owner		.atlas/modules/administration/flows/guardrails.flow.yaml	missing-account, restricted-admin, expired-goal, expired-budget
+administration	guardrails	phone	owner		.atlas/modules/administration/flows/guardrails.flow.yaml	missing-account, restricted-admin, expired-goal, expired-budget
+administration	missing-link	desktop	owner	populated	.atlas/modules/administration/flows/missing-link.flow.yaml	missing-page, recovered-home
+administration	missing-link	phone	owner	populated	.atlas/modules/administration/flows/missing-link.flow.yaml	missing-page, recovered-home
+administration	native-errors	ios	owner		.atlas/modules/administration/flows/native-errors.flow.yaml	missing-route, error-home, hidden-sitemap
+administration	native-errors	android	owner		.atlas/modules/administration/flows/native-errors.flow.yaml	missing-route, error-home, hidden-sitemap

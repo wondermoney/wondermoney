@@ -1,0 +1,66 @@
+name: quick-access
+title: Use search, privacy and the account menu
+steps:
+- on: app
+  open: /en/home
+  do:
+  - wait:
+      for: Net worth
+  - wait:
+      ms: 1400
+  screen: nav-start
+  landmarks:
+  - Net worth
+- on: app
+  do:
+  - tap:
+      id: atlas-hide-amounts
+  - wait:
+      for: Hidden amount
+  - wait:
+      ms: 1400
+  screen: hidden-balances
+  landmarks:
+  - Hidden amount
+- on: app
+  open: /en/home
+  do:
+  - wait:
+      for: Net worth
+  - wait:
+      ms: 1400
+  screen: user-menu
+  landmarks:
+  - Net worth
+- on: app
+  do:
+  - tap:
+      id: atlas-user-menu
+  - wait:
+      for: Logout
+  - wait:
+      ms: 1400
+  screen: user-options
+  landmarks:
+  - Logout
+- on: app
+  open: /en/home
+  do:
+  - wait:
+      for: Net worth
+  - wait:
+      ms: 1400
+  screen: search-home
+  landmarks:
+  - Net worth
+- on: app
+  do:
+  - tap:
+      id: atlas-search
+  - wait:
+      for: Go to
+  - wait:
+      ms: 1400
+  screen: search-dialog
+  landmarks:
+  - Go to

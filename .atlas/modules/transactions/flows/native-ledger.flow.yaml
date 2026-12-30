@@ -1,0 +1,23 @@
+name: native-ledger
+title: Import, scan and review transaction changes
+steps:
+- on: app
+  open: /accounts/transactions/import
+  screen: statement-import
+  landmarks:
+  - Import transactions
+- on: app
+  open: /accounts/transactions/scan
+  screen: receipt-scan
+  landmarks:
+  - Scan receipt
+- on: app
+  open: /accounts/transactions?filter=unreviewed
+  screen: ledger-review
+  landmarks:
+  - Transactions
+- on: app
+  open: /more/pending-changes
+  screen: pending-changes
+  landmarks:
+  - Pending changes

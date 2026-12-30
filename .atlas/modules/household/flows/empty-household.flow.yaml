@@ -1,0 +1,28 @@
+name: empty-household
+title: Find starting actions without financial history
+steps:
+- on: app
+  open: /en/home
+  screen: empty-home
+  landmarks:
+  - Choose a starting point
+- on: app
+  open: /en/accounts
+  screen: empty-accounts
+  landmarks:
+  - Your accounts are the source of truth
+- on: app
+  open: /en/accounts/transactions
+  screen: empty-transactions
+  landmarks:
+  - Add Your First Account
+- on: app
+  open: /en/budgets
+  screen: empty-budgets
+  landmarks:
+  - Budget with the envelope method
+- on: app
+  open: /en/portfolio
+  screen: empty-portfolio
+  landmarks:
+  - Understand your portfolio

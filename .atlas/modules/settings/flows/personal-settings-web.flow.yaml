@@ -1,0 +1,53 @@
+name: personal-settings-web
+title: Check identity, privacy and notification controls
+steps:
+- on: app
+  open: /en/settings
+  do:
+  - wait:
+      for: Personal information
+  - wait:
+      ms: 1400
+  screen: settings
+  landmarks:
+  - Personal information
+- on: app
+  open: /en/settings?tab=security
+  do:
+  - wait:
+      for: Change password
+  - wait:
+      ms: 1400
+  screen: settings-security
+  landmarks:
+  - Change password
+- on: app
+  open: /en/settings?tab=privacy
+  do:
+  - wait:
+      for: Analytics and crash reports
+  - wait:
+      ms: 1400
+  screen: settings-privacy
+  landmarks:
+  - Analytics and crash reports
+- on: app
+  open: /en/settings?tab=appearance
+  do:
+  - wait:
+      for: Language
+  - wait:
+      ms: 1400
+  screen: settings-appearance
+  landmarks:
+  - Language
+- on: app
+  open: /en/settings?tab=notifications
+  do:
+  - wait:
+      for: Email notifications
+  - wait:
+      ms: 1400
+  screen: settings-notifications
+  landmarks:
+  - Email notifications

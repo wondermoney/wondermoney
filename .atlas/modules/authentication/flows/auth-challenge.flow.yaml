@@ -1,0 +1,14 @@
+name: auth-challenge
+title: Switch from authenticator to a recovery code
+steps:
+- on: app
+  open: /en/auth/mfa
+  screen: authenticator
+  landmarks:
+  - Use a backup code
+- on: app
+  do:
+  - tap: Use a backup code
+  screen: backup-code
+  landmarks:
+  - Submit

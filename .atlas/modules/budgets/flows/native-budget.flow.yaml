@@ -1,0 +1,23 @@
+name: native-budget
+title: Explore native budget controls
+steps:
+- on: app
+  open: /budgets/create
+  screen: create-plan
+  landmarks:
+  - Create budget
+- on: app
+  open: /budgets/3/accounts
+  screen: budget-accounts
+  landmarks:
+  - Linked accounts
+- on: app
+  open: /budgets/3/categories/add
+  screen: budget-new-category
+  landmarks:
+  - Add existing category
+- on: app
+  open: /budgets/3/income
+  screen: budget-earnings
+  landmarks:
+  - Income

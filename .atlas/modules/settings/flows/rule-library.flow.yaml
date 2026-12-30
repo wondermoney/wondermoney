@@ -1,0 +1,23 @@
+name: rule-library
+title: Preview automation rules without applying them
+steps:
+- on: app
+  open: /en/settings?tab=rules
+  do:
+  - wait:
+      for: See the rules
+  - wait:
+      ms: 1400
+  screen: rule-starters
+  landmarks:
+  - See the rules
+- on: app
+  do:
+  - tap: See the rules
+  - wait:
+      for: Add 23 rules
+  - wait:
+      ms: 1400
+  screen: rule-preview
+  landmarks:
+  - Add 23 rules

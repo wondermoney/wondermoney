@@ -1,0 +1,13 @@
+name: native-history
+title: Inspect historical net worth and a market symbol
+steps:
+- on: app
+  open: /net-worth/history
+  screen: wealth-trend
+  landmarks:
+  - Net worth trend
+- on: app
+  open: /markets/AAPL.US
+  screen: symbol
+  landmarks:
+  - Could not load quote

@@ -1,0 +1,43 @@
+name: investments-web
+title: Trace portfolio performance to trades
+steps:
+- on: app
+  open: /en/portfolio
+  do:
+  - wait:
+      for: Long-term investments
+  - wait:
+      ms: 1400
+  screen: portfolio
+  landmarks:
+  - Long-term investments
+- on: app
+  open: /en/portfolio/10
+  do:
+  - wait:
+      for: Not sold yet
+  - wait:
+      ms: 1400
+  screen: portfolio-detail
+  landmarks:
+  - Not sold yet
+- on: app
+  open: /en/portfolio/10/transactions
+  do:
+  - wait:
+      for: AAPL
+  - wait:
+      ms: 1400
+  screen: portfolio-transactions
+  landmarks:
+  - AAPL
+- on: app
+  open: /en/portfolio/transactions
+  do:
+  - wait:
+      for: AAPL
+  - wait:
+      ms: 1400
+  screen: all-trades
+  landmarks:
+  - AAPL

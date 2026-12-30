@@ -1,0 +1,69 @@
+name: imports
+title: Open import options and inspect file requirements
+steps:
+- on: app
+  open: /en/accounts/transactions
+  do:
+  - wait:
+      for: Filters
+  - wait:
+      ms: 1400
+  screen: import-entry
+  landmarks:
+  - Filters
+- on: app
+  do:
+  - tap:
+      id: atlas-actions
+  - wait:
+      for:
+        id: atlas-import
+  - wait:
+      ms: 1400
+  screen: import-actions
+  landmarks:
+  - id: atlas-import
+- on: app
+  do:
+  - tap:
+      id: atlas-import
+  - wait:
+      for: Import from YNAB
+  - wait:
+      ms: 1400
+  screen: transactions-import
+  landmarks:
+  - Import from YNAB
+- on: app
+  open: /en/portfolio
+  do:
+  - wait:
+      for: Long-term investments
+  - wait:
+      ms: 1400
+  screen: import-investment-entry
+  landmarks:
+  - Long-term investments
+- on: app
+  do:
+  - tap:
+      id: atlas-actions
+  - wait:
+      for:
+        id: atlas-import
+  - wait:
+      ms: 1400
+  screen: portfolio-actions
+  landmarks:
+  - id: atlas-import
+- on: app
+  do:
+  - tap:
+      id: atlas-import
+  - wait:
+      for: Import transactions
+  - wait:
+      ms: 1400
+  screen: portfolio-import
+  landmarks:
+  - Import transactions

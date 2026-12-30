@@ -1,0 +1,54 @@
+name: first-investment
+title: Save a savings certificate in a new portfolio
+steps:
+- on: app
+  open: /en/portfolio/13
+  screen: investment-start
+  landmarks:
+  - Local investments
+- on: app
+  do:
+  - tap: Add transaction
+  screen: investment-form
+  landmarks:
+  - Choose a type
+- on: app
+  do:
+  - tap: Choose a type
+  screen: investment-types
+  landmarks:
+  - id: atlas-buy
+- on: app
+  do:
+  - tap:
+      id: atlas-buy
+  - tap: Savings certificate
+  screen: certificate-kind
+  landmarks:
+  - Principal amount
+- on: app
+  do:
+  - tap: Série
+  screen: certificate-series
+  landmarks:
+  - id: atlas-series
+- on: app
+  do:
+  - tap:
+      id: atlas-series
+  - type:
+      into:
+        id: atlas-quantity
+      text: '100'
+  screen: certificate-confirm
+  landmarks:
+  - Tax-exempt (65+)
+- on: app
+  do:
+  - tap:
+      id: atlas-submit-trade
+  - wait:
+      ms: 2400
+  screen: certificate-saved
+  landmarks:
+  - Local investments

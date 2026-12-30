@@ -1,0 +1,20 @@
+name: report-portfolio-detail-web
+title: Read the Portfolio performance report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for:
+        id: portfolio-performance-report
+  - wait:
+      ms: 1200
+  - scroll:
+      to: Portfolio performance
+  - wait:
+      for: Portfolio performance
+  - wait:
+      ms: 1400
+  screen: report-portfolio
+  landmarks:
+  - Portfolio performance

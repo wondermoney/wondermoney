@@ -1,0 +1,100 @@
+monthly-review:
+  checks:
+    - label: View monthly report
+      any:
+        - View monthly report
+    - label: Dismiss monthly review
+      any:
+        - dismiss-monthly-review
+        - Dismiss monthly review
+  notes:
+    - Start on English Reports with amounts visible and complete cash flow for the last two full months.
+monthly-cashflow:
+  checks:
+    - label: Monthly cash flow
+      any:
+        - Money in less money out in this period
+  notes:
+    - Web shows Last month and mobile shows the two calendar dates. Verify the dates, member and net against the fixture.
+reports:
+  checks:
+    - label: Cash flow
+      any:
+        - Cash flow
+        - Reports
+  notes:
+    - Web filters apply to the page. Native report filters are scoped to a detail screen.
+report-options:
+  checks:
+    - label: All merchants
+      any:
+        - All merchants
+        - Cash flow
+  notes:
+    - Web filters apply to the page. Native report filters are scoped to a detail screen.
+report-cashflow:
+  checks:
+    - label: Cash flow
+      any:
+        - Cash flow
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+report-spending:
+  checks:
+    - label: Spending by category
+      any:
+        - Spending by category
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+report-sankey:
+  checks:
+    - label: Cash flow Sankey
+      any:
+        - Cash flow Sankey
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+report-months:
+  checks:
+    - label: Compare months
+      any:
+        - Compare months
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+net-worth-history:
+  checks:
+    - label: Net worth over time
+      any:
+        - Net worth over time
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+report-plan:
+  checks:
+    - label: Budget vs actual
+      any:
+        - Budget vs actual
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+report-portfolio:
+  checks:
+    - label: Portfolio performance
+      any:
+        - Portfolio performance
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+report-normal:
+  checks:
+    - label: Spending vs normal
+      any:
+        - Spending vs normal
+  notes:
+    - Scroll to a section on web. Open the corresponding detail on native, when available.
+native-flow-entry:
+  checks:
+    - label: Cash flow
+      any:
+        - Cash flow
+native-flow-filters:
+  checks:
+    - label: Include pending transactions
+      any:
+        - Include pending transactions

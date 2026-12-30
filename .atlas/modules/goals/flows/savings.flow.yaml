@@ -1,0 +1,23 @@
+name: savings
+title: Check progress and assign money to a savings goal
+steps:
+- on: app
+  open: /goals
+  screen: goals
+  landmarks:
+  - Create goal
+- on: app
+  open: /goals/3
+  screen: goal-detail
+  landmarks:
+  - Emergency fund
+- on: app
+  open: /goals
+  screen: goal-create
+  landmarks:
+  - Create goal
+- on: app
+  open: /goals/create
+  screen: goal-form
+  landmarks:
+  - Create goal
