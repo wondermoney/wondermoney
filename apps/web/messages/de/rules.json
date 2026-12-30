@@ -38,7 +38,7 @@
       "name": "Name",
       "match-label": "Erfüllt sein müssen",
       "match-all": "Alle Bedingungen",
-      "match-any": "Mindestens eine Bedingung",
+      "match-any": "Mindestens eine",
       "conditions": "Wenn für eine Transaktion gilt",
       "add-condition": "Bedingung hinzufügen",
       "remove-condition": "Bedingung {index} entfernen",
@@ -114,8 +114,8 @@
       "lt": "ist niedriger als",
       "lte": "ist höchstens",
       "between": "liegt zwischen",
-      "in": "ist eins von",
-      "not_in": "ist keins von"
+      "in": "ist eines von",
+      "not_in": "ist keines von"
     },
     "actions": {
       "set_category": "Kategorie zuweisen",

@@ -56,7 +56,7 @@
       "card": {
         "title": "Kreditkarte hinzufügen",
         "description": "Fügen Sie ein Konto für die Karte hinzu und legen Sie dann Abrechnungstag und Fälligkeit fest.",
-        "hint": "Mit den Abrechnungsdaten behalten Sie die Zahlungen im Blick. Ihre Kartennummer brauchen Sie nicht.",
+        "hint": "Mit Abrechnungstag und Fälligkeit behalten Sie die Zahlungen im Blick. Ihre Kartennummer brauchen Sie nicht.",
         "cta": "Kartenkonto hinzufügen"
       },
       "goal": {
@@ -96,11 +96,11 @@
           "exploring": "Ich sehe mich nur um"
         },
         "helpers": {
-          "all_in_one": "Konten, Budgets und unterstützte Investments zusammen.",
+          "all_in_one": "Konten, Budgets und unterstützte Investments an einem Ort.",
           "spending": "Sehen Sie, wohin das Geld jeden Monat geht.",
           "budget": "Machen Sie aus Ihren Ausgaben einen einfachen Plan.",
           "credit_card": "Jede Abrechnung mit Fälligkeit und kommenden Raten.",
-          "investments_net_worth": "Guthaben, Investments und Nettovermögen zusammen.",
+          "investments_net_worth": "Guthaben, Investments und Nettovermögen an einem Ort.",
           "financial_freedom": "Behalten Sie langfristige Ziele im Blick.",
           "exploring": "Verschaffen Sie sich erst einmal einen Überblick."
         },
@@ -127,7 +127,7 @@
         }
       },
       "connect": {
-        "countryLabel": "Wo ist Ihre Bank?",
+        "countryLabel": "In welchem Land ist Ihre Bank?",
         "listHint": "Wählen Sie Ihre Bank, um sie sicher zu verbinden.",
         "handoffTitle": "Sichere Verbindung wird hergestellt: {bank}…",
         "handoffBody": "Sie melden sich über Enable Banking an. WonderMoney sieht Ihre Zugangsdaten nie.",
@@ -152,7 +152,7 @@
         }
       },
       "syncValue": {
-        "connectedHeadline": "Ihr Finanzüberblick füllt sich.",
+        "connectedHeadline": "Ihr Finanzüberblick nimmt Form an.",
         "connectedDescription": "Salden, Transaktionen, Budgets und Nettovermögen werden aussagekräftiger, je mehr echte Daten eingehen.",
         "skippedHeadline": "Sehen Sie sich um. Richtig nützlich wird es mit echten Daten.",
         "skippedDescription": "Fügen Sie später ein Konto hinzu, um echte Salden, Transaktionen, Hinweise zu Ihren Ausgaben und Ihr Nettovermögen zu sehen.",
@@ -210,7 +210,7 @@
         "reassurance": "Fangen Sie einfach an und passen Sie es später an."
       },
       "portfolio": {
-        "headline": "Vervollständigen Sie Ihr Nettovermögen.",
+        "headline": "Vervollständigen Sie das Bild Ihres Nettovermögens.",
         "description": "Fügen Sie Ihre Investments hinzu, damit WonderMoney Guthaben, Ausgaben und Portfolio an einem Ort zeigen kann.",
         "personalized": "Sie haben angegeben, dass Ihnen Investments und Nettovermögen wichtig sind. Fügen Sie ein Portfolio hinzu, um auch diesen Teil Ihrer Finanzen zu sehen.",
         "cta": "Portfolio erstellen oder importieren",
@@ -245,12 +245,12 @@
         "goals": {
           "eyebrow": "Persönliche Einrichtung",
           "title": "Ein paar Angaben helfen WonderMoney, mit dem Wichtigsten zu beginnen.",
-          "quote": "Für alle, die eine Einrichtung möchten, die zu ihrem Umgang mit Geld passt."
+          "quote": "Für alle, die möchten, dass die App zu ihrem Umgang mit Geld passt."
         },
         "account": {
           "eyebrow": "Vertrauen und Zugriff",
           "title": "Mit echten Daten wird WonderMoney nützlich, ohne Kontrolle über Ihr Geld zu haben.",
-          "quote": "Für alle, die sich Handarbeit sparen möchten, ohne Zugriff auf Zahlungen zu geben."
+          "quote": "Für alle, die sich Handarbeit sparen möchten, ohne dass eine App Zahlungen ausführen darf."
         },
         "syncValue": {
           "eyebrow": "Was Sie davon haben",
@@ -263,7 +263,7 @@
           "quote": "Für alle, die einen Monatsplan möchten, der zur Wirklichkeit passt."
         },
         "portfolio": {
-          "eyebrow": "Alles im Bild",
+          "eyebrow": "Das ganze Bild",
           "title": "Investments und Guthaben gehören zusammen in Ihr Nettovermögen.",
           "quote": "Für alle, die Ausgaben, Budgets, Investments und Nettovermögen im Zusammenhang sehen möchten."
         },
@@ -289,7 +289,7 @@
             },
             "privacy": {
               "title": "Datenschutz zuerst",
-              "description": "WonderMoney folgt den europäischen Datenschutzregeln, ist Open Source und verkauft keine Daten."
+              "description": "WonderMoney ist auf die europäischen Datenschutzregeln ausgelegt, ist Open Source und verkauft Ihre Daten nicht."
             },
             "enableBanking": {
               "title": "Bankanmeldung über Enable Banking",
@@ -327,7 +327,7 @@
       "restore": {
         "cta": "Aus einem Export wiederherstellen",
         "headline": "Daten wiederherstellen",
-        "description": "Sie nutzen WonderMoney schon auf einem anderen Server oder haben einen Export? Laden Sie ihn hier und machen Sie dort weiter, wo Sie aufgehört haben.",
+        "description": "Sie nutzen WonderMoney schon auf einem anderen Server oder haben einen Export? Laden Sie ihn hier hoch und machen Sie dort weiter, wo Sie aufgehört haben.",
         "done": "Zum Dashboard",
         "back": "Stattdessen neu einrichten"
       },
@@ -347,7 +347,7 @@
       "title": "Willkommen bei Ihren Konten",
       "description": "In der Kontenübersicht behalten Sie alle Ihre Konten an einem Ort im Blick.",
       "content1": "Sehen Sie Ihren Gesamtsaldo, wie er sich verändert hat, und jedes Ihrer Konten.",
-      "content2": "Verfolgen Sie Eingänge, Ausgänge und was Sie gespart haben, mit dem Verlauf Ihres Saldos.",
+      "content2": "Verfolgen Sie Eingänge, Ausgänge und Erspartes sowie den Verlauf Ihres Saldos.",
       "content3": "Sehen Sie sich Ausgabenkategorien und einzelne Transaktionen genauer an."
     },
     "transactions": {

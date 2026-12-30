@@ -205,7 +205,7 @@
         "address": "Adresse",
         "xpub": "Erweiterter öffentlicher Schlüssel"
       },
-      "explorerNote": "Die Salden werden einmal am Tag aus einem Blockchain-Explorer gelesen, den die Verwaltung dieses Servers eingerichtet hat. Der Explorer sieht die abgefragten Adressen und kann erkennen, dass sie zusammengehören. Sonst wird nichts gesendet.",
+      "explorerNote": "Die Salden werden einmal am Tag bei einem Blockchain-Explorer abgerufen, den die Person eingerichtet hat, die diesen Server betreibt. Der Explorer sieht die abgefragten Adressen und kann erkennen, dass sie zusammengehören. Sonst wird nichts gesendet.",
       "validation": {
         "labelTooLong": "Höchstens 100 Zeichen"
       },
@@ -214,13 +214,13 @@
         "secretRejected": "Das sah nach einem privaten Schlüssel oder einer Wiederherstellungsphrase aus. Es wurde deshalb abgelehnt und nicht gespeichert. Geben Sie eine öffentliche Adresse ein.",
         "addressInvalid": "Das ist keine gültige öffentliche Adresse für das gewählte Netzwerk.",
         "addressExists": "Diese Adresse gehört schon zu dieser Wallet.",
-        "featureDisabled": "Dieser Server kann in diesem Netzwerk keine Salden lesen."
+        "featureDisabled": "Dieser Server kann in diesem Netzwerk keine Salden abrufen."
       },
       "status": {
-        "pending": "Die Salden wurden noch nicht gelesen.",
-        "ok": "Salden gelesen am {date}.",
-        "okNoDate": "Salden gelesen.",
-        "failed": "Das letzte Lesen ist fehlgeschlagen: {reason}.",
+        "pending": "Die Salden wurden noch nicht abgerufen.",
+        "ok": "Salden abgerufen am {date}.",
+        "okNoDate": "Salden abgerufen.",
+        "failed": "Der letzte Abruf ist fehlgeschlagen: {reason}.",
         "balancesFrom": "Die angezeigten Salden sind vom {date}."
       },
       "failure": {
@@ -229,25 +229,25 @@
         "unavailable": "Der Explorer war nicht erreichbar",
         "rejected": "Der Explorer hat diese Adresse abgelehnt",
         "invalid_response": "Die Antwort des Explorers war nicht lesbar",
-        "disabled": "Dieser Server liest dieses Netzwerk nicht mehr"
+        "disabled": "Dieser Server fragt dieses Netzwerk nicht mehr ab"
       },
       "tokens": {
         "title": "Salden",
         "count": "{symbol} im Wert berücksichtigen",
         "noPrice": "Kein Kurs",
-        "none": "Noch keine Salden gelesen."
+        "none": "Noch keine Salden abgerufen."
       },
       "detail": {
         "title": "Adressen und Salden",
-        "howItWorks": "Der Wert ergibt sich aus den ausgewählten Salden zu heutigen Kursen in US-Dollar und wird einmal am Tag gelesen. Der eigene Coin des Netzwerks ist von Anfang an ausgewählt. Andere Token auf einer Adresse zählen erst, wenn Sie sie auswählen. Wählen Sie nur Token aus, die Sie kennen.",
+        "howItWorks": "Der Wert ergibt sich aus den ausgewählten Salden zu heutigen Kursen in US-Dollar. Die Salden werden einmal am Tag abgerufen. Der eigene Coin des Netzwerks ist von Anfang an ausgewählt. Andere Token auf einer Adresse zählen erst, wenn Sie sie auswählen. Wählen Sie nur Token aus, die Sie kennen.",
         "unpriced": "Der heutige Wert wurde nicht aktualisiert: Für {symbols} gibt es keinen Kurs. Wählen Sie sie ab, um den Rest zu zählen.",
-        "noValueYet": "Noch kein Wert: Die Salden wurden noch nicht gelesen.",
-        "lastSynced": "Salden zuletzt gelesen am {date}.",
-        "noValuations": "An jedem Tag, an dem die Salden gelesen werden, wird ein Wert erfasst."
+        "noValueYet": "Noch kein Wert: Die Salden wurden noch nicht abgerufen.",
+        "lastSynced": "Salden zuletzt abgerufen am {date}.",
+        "noValuations": "An jedem Tag, an dem die Salden abgerufen werden, wird ein Wert erfasst."
       },
       "removeAddressTitle": "Diese Adresse entfernen?",
-      "removeAddressConfirm": "Ihre Salden zählen ab dem nächsten Lesen nicht mehr zum Wert der Wallet. Schon erfasste Werte bleiben.",
-      "syncQueued": "Die Salden werden neu gelesen. Der Wert folgt, sobald sie da sind."
+      "removeAddressConfirm": "Die Salden dieser Adresse zählen ab dem nächsten Abruf nicht mehr zum Wert der Wallet. Schon erfasste Werte bleiben.",
+      "syncQueued": "Die Salden werden neu abgerufen. Der Wert folgt, sobald sie da sind."
     }
   }
 }

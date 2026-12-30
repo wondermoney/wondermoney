@@ -49,11 +49,11 @@
       "mortgage": "Immobilienkredit",
       "auto": "Autokredit",
       "student": "Studienkredit",
-      "other": "Sonstiger"
+      "other": "Sonstiger Kredit"
     },
     "methods": {
       "french": "Annuität (gleichbleibende Rate)",
-      "constantPrincipal": "Gleichbleibende Tilgung (SAC)"
+      "constantPrincipal": "Gleichbleibende Tilgung"
     },
     "statuses": {
       "active": "Laufend",
@@ -103,7 +103,7 @@
       "actions": {
         "back": "Zurück zu den Krediten",
         "title": "Aktionen für den Kredit",
-        "adjustBalance": "Saldokorrektur hinzufügen"
+        "adjustBalance": "Restschuld korrigieren"
       },
       "providerUnavailable": "Bank nicht angegeben",
       "providerUnavailableShort": "Angaben nicht verfügbar",
@@ -146,7 +146,7 @@
         "reviewTitle": "Aufteilung prüfen",
         "reviewDescription": "Prüfen Sie die Aufteilung der Rate vor dem Speichern.",
         "linked": "Verknüpft",
-        "candidateConfidence": "Sicherheit: {value}",
+        "candidateConfidence": "Übereinstimmung: {value}",
         "confidenceValue": "{value} %",
         "confidence": {
           "HIGH": "Hoch",
@@ -168,7 +168,7 @@
         "manualAmount": "Geben Sie die Beträge aus Ihrem Kreditauszug in {currency} ein.",
         "abovePaymentAmount": "Die Zahlung ist insgesamt höher als der Betrag, den die Bank gebucht hat.",
         "splitRefused": "Diese Aufteilung passt nicht zum Kredit. Die Tilgung muss über null liegen und darf nicht höher sein als die Restschuld am Tag der Zahlung oder an einem späteren Tag.",
-        "notOutflow": "Die Bank führt diese Transaktion nicht mehr als Zahlung. Lösen Sie die Verknüpfung, um sie aus dem Kredit zu nehmen.",
+        "notOutflow": "Die Bank führt diese Transaktion nicht mehr als Zahlung. Lösen Sie die Verknüpfung, damit sie nicht mehr zum Kredit zählt.",
         "totalPayment": "Zahlung insgesamt",
         "splitMismatch": "Tilgung, Zinsen und Gebühren müssen zusammen die Zahlung ergeben.",
         "saveAllocation": "Aufteilung speichern",
@@ -235,10 +235,10 @@
         "amount": "Betrag",
         "balanceAmount": "Restschuld an diesem Tag",
         "reason": "Grund (optional)",
-        "history": "Saldokorrekturen",
+        "history": "Korrekturen der Restschuld",
         "loadError": "Korrekturen konnten nicht geladen werden.",
         "saveError": "Diese Änderung konnte nicht gespeichert werden.",
-        "empty": "Keine Saldokorrekturen",
+        "empty": "Keine Korrekturen der Restschuld",
         "emptyBody": "Weicht die Restschuld laut Ihrer Bank von der hier gezeigten ab, tragen Sie deren Betrag ein. Er ersetzt ab diesem Datum die berechnete Restschuld, und spätere Raten verringern sie von dort aus.",
         "add": "Korrektur hinzufügen",
         "save": "Korrektur speichern",
@@ -262,7 +262,7 @@
         "typeHelp": {
           "BALANCE_CORRECTION": "Setzt die Restschuld an diesem Tag auf den Betrag Ihrer Bank. Null ist erlaubt.",
           "FEE": "Rechnet eine Gebühr für den Kredit zur Restschuld hinzu.",
-          "CAPITALIZED_INTEREST": "Rechnet nicht gezahlte Zinsen zur Restschuld hinzu.",
+          "CAPITALIZED_INTEREST": "Rechnet offene Zinsen zur Restschuld hinzu.",
           "PRINCIPAL_INCREASE": "Rechnet zusätzlich geliehenes Geld zur Restschuld hinzu.",
           "PRINCIPAL_DECREASE": "Verringert die Restschuld ohne verknüpfte Kreditrate.",
           "WRITE_OFF": "Verringert die Restschuld um einen Betrag, den die Bank erlassen hat."

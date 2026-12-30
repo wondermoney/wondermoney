@@ -87,7 +87,7 @@
     "goalPresets": {
       "home_purchase_cash": "Eigenkapital und Kaufnebenkosten",
       "property_tax": "Grundsteuer pro Jahr (IMI)",
-      "irs_payable": "IRS-Abrechnung pro Jahr",
+      "irs_payable": "IRS-Nachzahlung pro Jahr",
       "irs_refund": "IRS-Erstattung sparen",
       "christmas_allowance": "Weihnachtsgeld sparen",
       "holiday_allowance": "Urlaubsgeld sparen",

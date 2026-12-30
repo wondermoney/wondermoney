@@ -48,7 +48,7 @@
     "pending": {
       "heading": "Offene Einladungen",
       "sentTo": "Eingeladen: {email}",
-      "expires": "Läuft ab am {date}",
+      "expires": "Läuft am {date} ab",
       "resend": "Erneut senden",
       "revoke": "Widerrufen"
     },
@@ -113,7 +113,7 @@
       "signedInAs": "Angemeldet als {email}",
       "dataHeading": "Was mit Ihrem jetzigen Haushalt passiert",
       "dataRequirement": "Sie können nur beitreten, wenn Ihr jetziger Haushalt keine Konten oder Transaktionen enthält.",
-      "dataStaysBehind": "Budgets, Kategorien, Regeln und Ziele, die Sie dort angelegt haben, bleiben zurück. Sie werden nicht übernommen.",
+      "dataStaysBehind": "Budgets, Kategorien, Regeln und Ziele, die Sie dort angelegt haben, bleiben dort und werden nicht übernommen.",
       "dataBanks": "Bankanbindungen werden dort getrennt.",
       "dataYours": "Ihr Profil, Ihre Anmeldung, Ihre Einstellungen und Ihre Geräte behalten Sie.",
       "accept": "Haushalt beitreten",

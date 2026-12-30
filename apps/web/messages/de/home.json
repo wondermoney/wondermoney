@@ -12,7 +12,7 @@
   },
   "weeklySummary": {
     "title": "Wochencheck",
-    "invitation": "Ihre Woche ist bereit.",
+    "invitation": "Ihr Wochencheck ist bereit.",
     "review": "Woche ansehen",
     "skip": "Diese Woche überspringen",
     "reopen": "Diese Woche wieder öffnen",
@@ -164,7 +164,7 @@
     },
     "month": {
       "title": "Dieser Monat",
-      "days-left": "{days, plural, =0 {Letzter Tag im {month}} one {noch # Tag im {month}} other {noch # Tage im {month}}}",
+      "days-left": "{days, plural, =0 {Letzter Tag im {month}} one {Noch # Tag im {month}} other {Noch # Tage im {month}}}",
       "left": "noch übrig",
       "overspent": "über Plan",
       "spent-of": "<spent></spent> von <planned></planned> ausgegeben",
@@ -214,7 +214,7 @@
       "view": "Kartenabrechnungen ansehen: {name}",
       "open": "Laufende Abrechnung, endet am {close}, fällig am {due}",
       "installments": "{count, plural, one {# Rate} other {# Raten}} in dieser Abrechnung: <amount></amount>",
-      "unpaid": "Aus abgeschlossenen Abrechnungen offen: <amount></amount> bis {due}",
+      "unpaid": "Aus abgeschlossenen Abrechnungen noch zu zahlen: <amount></amount> bis zum {due}",
       "overdue": "Überfällig: <amount></amount> aus abgeschlossenen Abrechnungen, fällig am {due}"
     },
     "loans": {
@@ -229,7 +229,7 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# Transaktion zu prüfen} other {# Transaktionen zu prüfen}} · {amount} insgesamt",
-      "weekly": "Für diese Woche: Prüfen Sie eine offene Transaktion.",
+      "weekly": "Diese Woche zu prüfen: eine Transaktion.",
       "catch-up": "Machen Sie dort weiter, wo Sie aufgehört haben. Beginnen Sie mit einer Transaktion, die zu prüfen ist.",
       "not-now": "Nicht jetzt",
       "review-now": "Jetzt prüfen",

@@ -7,7 +7,7 @@
     "copy": "Kopieren",
     "copied": "Link kopiert",
     "copy-failed": "Der Link konnte nicht kopiert werden. Markieren Sie ihn und kopieren Sie ihn selbst.",
-    "created-done": "Link ist kopiert",
+    "created-done": "Ich habe ihn kopiert",
     "loading": "Link wird geladen…",
     "active-title": "Ihr Link ist aktiv",
     "active-description": "Ihr Kalender hat den Link mit der Endung {prefix} abonniert. Erstellen Sie einen neuen Link, um ihn zu ersetzen; der alte funktioniert dann nicht mehr.",
