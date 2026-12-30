@@ -4,6 +4,10 @@ import { Account } from '../../../apps/api/src/database/entity/Account.ts'
 import { AccountType } from '../../../apps/api/src/database/entity/AccountType.ts'
 import { Appuser } from '../../../apps/api/src/database/entity/Appuser.ts'
 import { AppuserTenant } from '../../../apps/api/src/database/entity/AppuserTenant.ts'
+import { AppuserTransactionCategory } from '../../../apps/api/src/database/entity/AppuserTransactionCategory.ts'
+import { Budget } from '../../../apps/api/src/database/entity/Budget.ts'
+import { BudgetTemplateCategory } from '../../../apps/api/src/database/entity/BudgetTemplateCategory.ts'
+import { Category } from '../../../apps/api/src/database/entity/Category.ts'
 import { Goal } from '../../../apps/api/src/database/entity/Goal.ts'
 import { HouseholdInvite } from '../../../apps/api/src/database/entity/HouseholdInvite.ts'
 import { Onboarding } from '../../../apps/api/src/database/entity/Onboarding.ts'
@@ -104,7 +108,7 @@ async function joinHousehold(em, user, ownerEmail, plan, now) {
 }
 
 async function addMoney(em, user, tenant, fixture, plan, now) {
-  const { entries, bills, opened } = moneyPlan(fixture, now)
+  const { entries, bills, opened, budget, lines } = moneyPlan(fixture, now)
   const currency = user.currencyKey
   const account = em.create(Account, {
     accountOwnerAppuserKey: user,
@@ -163,6 +167,28 @@ async function addMoney(em, user, tenant, fixture, plan, now) {
         reviewed,
       }),
     )
+  }
+  if (budget) {
+    process.send('linking grocery spending to both budget periods')
+    const category = await em.findOneOrFail(Category, { name: 'GROCERIES', isSystemCategory: true })
+    const groceryBudget = em.create(Budget, { ...common, ...budget, numAdults: 1, numDependents: 0 })
+    for (const line of lines) {
+      em.create(BudgetTemplateCategory, {
+        ...line,
+        budgetKey: groceryBudget,
+        categoryKey: category,
+        accounts: [account],
+        rolloverEnabled: true,
+      })
+    }
+    for (const payment of payments) {
+      em.create(AppuserTransactionCategory, {
+        appuserKey: user,
+        transactionKey: payment,
+        categoryKey: category,
+        source: 'manual',
+      })
+    }
   }
   for (const bill of bills) {
     const series = em.create(RecurringSeries, {

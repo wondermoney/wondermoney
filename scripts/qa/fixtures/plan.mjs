@@ -1,3 +1,5 @@
+import { overrunPlan } from './overrun.mjs'
+
 // Numeric keys here are the paths used by Atlas. They are reserved only on
 // the fresh private template, before the corresponding record is created.
 export const fixtures = {
@@ -23,6 +25,7 @@ export const fixtures = {
   weekly: { balance: 1000 },
   'waiting-key': {},
   monthly: { balance: 1000 },
+  overrun: { balance: 1000 },
   contribution: { balance: 1000 },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
@@ -74,6 +77,7 @@ export function fixtureEnvironment(env) {
 // UTC date arithmetic keeps the two full months and the forecast independent
 // of the operator's time zone, the number of days in February and year rollover.
 export function moneyPlan(fixture, now) {
+  if (fixture === 'overrun') return overrunPlan(now)
   const year = now.getUTCFullYear()
   const month = now.getUTCMonth()
   const day = (offset) => new Date(Date.UTC(year, month, now.getUTCDate() + offset))

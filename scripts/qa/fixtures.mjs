@@ -2,6 +2,7 @@ import { fork } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
+import { verifyOverrun } from './fixtures/overrun.mjs'
 
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
 
@@ -131,6 +132,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read 
     throw Error('Expected the fixture’s one editable account')
   }
 
+  if (fixture === 'overrun') await verifyOverrun(read)
   if (fixture === 'weekly') {
     const { profile } = await read('/v1/user/me/profile')
     if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))
