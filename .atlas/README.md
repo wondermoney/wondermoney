@@ -38,14 +38,28 @@ Desktop and phone are web profiles. iOS and Android run the native app.
 
 ```sh
 node .atlas/catalog.mjs --write
-node .atlas/catalog.mjs
+node .atlas/catalog.mjs --base origin/develop
+node .atlas/catalog.mjs --atlas
 atlas doctor --json
 ```
 
-The check compares route files, source paths, navigation lines, UI symbols and flow files
-with the tracked inventory. Doctor validates Trazo flows against the configured journeys.
-Run both checks after merging parallel changes. Resolve conflicts in the source YAML
-and inventories first, then regenerate the two derived files.
+## What CI checks
+
+After `pnpm install --frozen-lockfile`, run `node .atlas/catalog.mjs` for the same static
+check as CI. It runs in `pnpm verify:changed` for affected paths. The required CI gate
+blocks broken module, profile, fixture, screen, flow and parity references, stale route or
+source references, and a stale `COVERAGE.md` or `inventory/matrix.tsv`. Resolve conflicts
+in the YAML and source inventories first, then regenerate those two files with `--write`.
+
+The PR run summary lists affected journeys and profiles and flags unmapped client files
+for review. Use `--base origin/develop` locally to see the list. Review shared components,
+new branches, labels and interactions manually. Source matches alone never fail the check.
+Explain any unchanged definitions when the UI changes.
+
+The static check needs no device, credentials or Atlas installation. With App Atlas
+installed, `--atlas` cross-checks the resolved catalog against the CLI and
+`atlas doctor --json` validates the executable Trazo flows. Run both after merging
+parallel changes. Only a live run provides evidence of the rendered states.
 
 ## Explore, capture and review
 

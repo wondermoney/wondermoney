@@ -191,6 +191,10 @@ for (const pkg of touched) {
 }
 
 // Tier 3: CI-only checks.
+if (any(/^(\.atlas\/|apps\/(web|mobile|api)\/|packages\/shared\/|\.github\/workflows\/ci\.yml$|scripts\/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)/)) {
+  add(3, 'screen and journey catalog', { argv: [process.execPath, '.atlas/catalog.mjs', '--base', base], cwd: ROOT });
+  if (any(/^\.atlas\/.*\.mjs$/)) add(3, 'catalog tests', { argv: [process.execPath, '--test', '.atlas/catalog.test.mjs'], cwd: ROOT });
+}
 const range = commits > 0 ? `${base}..HEAD` : '';
 add(3, 'leak check', { argv: ['.github/scripts/leak-check.sh', ...(range ? [range] : [])], cwd: ROOT });
 if (!commandExists('gitleaks')) skip(3, 'gitleaks', 'gitleaks is not installed');

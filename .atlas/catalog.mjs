@@ -1,13 +1,32 @@
-// Run from the repository root with App Atlas on PATH. The inventory is
-// independent of local builds, test devices, sessions and private run history.
+// Run from the repository root. CI only reads committed definitions and indexes.
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { relative, sep } from 'node:path'
 
-const read = (file) => readFileSync(file, 'utf8')
+import { definitions } from './definitions.mjs'
+import { reportImpact } from './impact.mjs'
+function read(file) {
+  assert(realpathSync(file).startsWith(process.cwd() + sep), 'Source outside repository: ' + file)
+  return readFileSync(file, 'utf8')
+}
 const write = process.argv.includes('--write')
-const catalog = JSON.parse(execFileSync('atlas', ['catalog', '--json'], { encoding: 'utf8' }))
+const catalog = definitions()
 const { modules, journeys, counts } = catalog
+if (process.argv.includes('--atlas')) {
+  const actual = JSON.parse(execFileSync('atlas', ['catalog', '--json'], { encoding: 'utf8' }))
+  assert.deepEqual(
+    { modules: actual.modules, journeys: actual.journeys, counts: actual.counts },
+    JSON.parse(JSON.stringify({ modules, journeys, counts })),
+    'Catalog differs from App Atlas',
+  )
+}
+const baseIndex = process.argv.indexOf('--base')
+if (baseIndex !== -1) {
+  const base = process.argv[baseIndex + 1]
+  if (!base || base.startsWith('-')) throw new Error('Provide a git reference after --base')
+  reportImpact(catalog, base)
+}
 const files = (dir) => readdirSync(dir, { recursive: true }).map((name) => dir + '/' + name)
 const table = (name) =>
   read('.atlas/inventory/' + name + '.tsv')
@@ -27,23 +46,45 @@ function checkFiles(label, expected, actual) {
 const routes = new Set([
   ...files('apps/web/app').filter((path) => path.endsWith('/page.tsx')),
   ...files('apps/mobile/src/app').filter(
-    (path) => path.endsWith('.tsx') && !/(?:test|_layout|spec)\.tsx|__.*__/.test(path),
+    (path) => path.endsWith('.tsx') && !/(?:\.(?:test|spec)|\/_layout)\.tsx|__.*__/.test(path),
   ),
 ])
-checkFiles('Route', routes, new Set(table('routes').map((row) => row[1])))
+const records = table('routes')
+const paths = new Set(records.map((row) => row[1]))
+if (paths.size !== records.length) errors.push('Duplicate route in .atlas/inventory/routes.tsv')
+checkFiles('Route', routes, paths)
+const byId = new Map(journeys.map((j) => [j.id, j.screens]))
+function checkLinks(related, source) {
+  for (const entry of related.split(', ')) {
+    if (['shared component', 'resolve at runtime or external'].includes(entry)) continue
+    const [id, screen] = entry.replace(/ \(link dispatcher\)$/, '').split(' / ')
+    if (!byId.has(id) || (screen && !byId.get(id).includes(screen)))
+      errors.push('Unknown journey or screen ' + entry + ' in ' + source)
+  }
+}
+for (const [client, source, path, related] of records) {
+  const expected = source.startsWith('apps/mobile/') ? 'native' : 'web'
+  if (client !== expected || !path) errors.push('Invalid route entry for ' + source)
+  checkLinks(related, source)
+}
+for (const [, name, , , related] of table('reference')) checkLinks(related, name)
 checkFiles(
   'Flow',
   new Set(files('.atlas/modules').filter((path) => path.endsWith('.flow.yaml'))),
   new Set(journeys.flatMap((j) => j.targets.map((t) => t.flow))),
 )
-for (const [source, line, destination] of table('navigation')) {
-  if (!existsSync(source) || !read(source).split('\n')[Number(line) - 1]?.includes(destination))
-    errors.push('Review navigation from ' + source + ':' + line + ' to ' + destination)
+for (const [source, destination, related] of table('navigation')) {
+  checkLinks(related, source)
+  if (!existsSync(source) || !read(source).includes(destination))
+    errors.push('Review navigation from ' + source + ' to ' + destination)
 }
-for (const [source, , symbols] of table('surfaces')) {
+for (const [source, , symbols, related] of table('surfaces')) {
+  checkLinks(related, source)
   if (!existsSync(source) || symbols.split(', ').some((symbol) => !read(source).includes(symbol)))
     errors.push('Review UI candidates in ' + source + ' (' + symbols + ')')
 }
+for (const [source] of table('smoke'))
+  if (!existsSync(source)) errors.push('Missing smoke test ' + source)
 for (const j of journeys) {
   for (const path of j.sources)
     if (!existsSync(path)) errors.push('Missing source for ' + j.id + ': ' + path)

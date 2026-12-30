@@ -70,6 +70,7 @@ jobs:
       selfhost: ${{ steps.apps.outputs.selfhost }}
       chart: ${{ steps.apps.outputs.chart }}
       verified_merge: ${{ steps.apps.outputs.verified_merge }}
+      journeys: ${{ steps.apps.outputs.journeys }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -148,6 +149,36 @@ jobs:
             chart=true
           fi
           echo "chart=$chart" >> "$GITHUB_OUTPUT"
+
+          # A Markdown-only edit can stale the generated catalog without touching an app.
+          journeys=true
+          if [ "$verified_merge" = true ]; then
+            journeys=false
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
+            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|scripts/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
+              journeys=false
+            fi
+          fi
+          echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
+
+  journeys:
+    name: Screen and journey catalog
+    needs: changes
+    if: needs.changes.outputs.journeys == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: node --test .atlas/catalog.test.mjs
+      - name: Check definitions and indexes, list journeys for review
+        run: |
+          args=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args=(--base HEAD^1); fi
+          node .atlas/catalog.mjs "${args[@]}"
 
   # Type-check, lint, the tests of every package but the API, and the builds run as parallel jobs;
   # "Type-check, lint, test and build", the last job, gathers them and every other job under one
@@ -962,7 +993,7 @@ jobs:
   # Every job must be listed in needs: the first step fails, naming it, when one is not.
   checks:
     name: Type-check, lint, test and build
-    needs: [changes, lint-api, lint-rest, shellcheck, test, mobile-test, build-web, build-rest, install, chart, leak-check, api, api-unit-tests, api-db-tests, api-coverage, api-perf, web-e2e, mobile]
+    needs: [changes, journeys, lint-api, lint-rest, shellcheck, test, mobile-test, build-web, build-rest, install, chart, leak-check, api, api-unit-tests, api-db-tests, api-coverage, api-perf, web-e2e, mobile]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

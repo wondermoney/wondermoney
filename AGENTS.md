@@ -20,7 +20,9 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 For WonderMoney UI work, start with the [screen and journey catalog](.atlas/COVERAGE.md)
 and [module workflow](.atlas/README.md). After changing the catalog, run
-`node .atlas/catalog.mjs --write`, check the diff and run `node .atlas/catalog.mjs`.
+`node .atlas/catalog.mjs --write`, check the diff and run `node .atlas/catalog.mjs --base origin/develop`.
+Review the suggested journeys and unmapped client paths. CI checks the definitions and
+indexes. Verify the affected screens on the supported profiles and report any gaps.
 
 <!-- BEGIN:app-atlas -->
 ## App Atlas
