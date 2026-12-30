@@ -34,6 +34,16 @@ Confirma se o mês está selecionado corretamente e se as transações recentes 
   height={900}
 />
 
+## Rever uma categoria acima do plano
+
+Quando uma categoria gastou mais do que tem para o mês atual, o mês do orçamento mostra-a acima das categorias. Se houver várias, é a que mais passou do plano. Vês quanto passou, quanto foi gasto e quanto estava disponível, incluindo o que transitou.
+
+- **Rever plano** abre o formulário de edição da categoria com uma **Pré-visualização deste mês**: o que o novo valor deixa na categoria, o total planeado e, se o plano passar o teu rendimento, em quanto. A alteração aplica-se só a este mês, a não ser que escolhas também os meses seguintes. Quem tem acesso só de leitura no agregado não vê este botão.
+- **Ver transações** abre as transações da categoria no mês do orçamento.
+- O botão **×** esconde esta revisão no dispositivo que estás a usar até ao próximo mês do orçamento, mesmo que outra categoria passe do plano.
+
+Não aparece enquanto os montantes estão ocultos, nem quando falta uma taxa de câmbio e o mês fica incompleto. É independente dos alertas de orçamento, que ligas ou desligas em [Preferências de email](/pt/docs/settings-security-privacy/email-preferences).
+
 ## Contas associadas
 
 Um orçamento conta os gastos das contas que lhe estão associadas, e nada das outras. Ao criar o orçamento, o assistente associa todas as contas que consegues ver; um orçamento do agregado deixa de fora as tuas contas privadas. Para mudar as contas, abre o orçamento e usa o botão das contas associadas, que diz **Ligar conta** enquanto nenhuma estiver associada; na aplicação móvel, está no menu ao lado do nome do orçamento. A escolha aplica-se a partir do mês atual; os meses anteriores mantêm as contas que contaram, por isso os seus gastos e o que transitam não mudam. Uma conta fechada pode continuar selecionada onde já está associada, mas não pode ser adicionada. Uma categoria que acrescentes depois fica associada às contas do resto do seu mês, por isso os seus alertas funcionam desde o início.
@@ -73,7 +83,7 @@ Na web, a página do ano do orçamento termina com uma **Previsão** deste mês 
 
 ## Comparar com o relatório Orçamento vs real
 
-O relatório **Orçamento vs real** mostra os valores da página do orçamento para os meses que abrange, categoria a categoria: o plano de cada mês, com um valor trimestral ou anual repartido pelo ano (600 por ano são 50 por mês), e o que esses meses gastaram, com os reembolsos descontados e as transações pendentes incluídas. Conta as transações pendentes e deixa de fora as transferências, como o orçamento, por isso as opções **Incluir transações pendentes** e **Incluir transferências** não o alteram: o ecrã Orçamento vs real da app não as mostra, e na web aplicam-se aos outros relatórios da página. Os outros filtros restringem o que conta, e um filtro de contas só escolhe entre as contas do orçamento.
+O relatório **Orçamento vs real** mostra os valores da página do orçamento para os meses que abrange, categoria a categoria: o plano de cada mês, com um valor trimestral ou anual repartido pelo ano (600 por ano são 50 por mês), e o que esses meses gastaram, com os reembolsos descontados e as transações pendentes incluídas. Conta as transações pendentes e deixa de fora as transferências, como o orçamento, por isso as opções **Incluir transações pendentes** e **Incluir transferências** não o alteram: aplicam-se aos outros relatórios da página, na web e na aplicação móvel. Os outros filtros restringem o que conta, e um filtro de contas só escolhe entre as contas do orçamento.
 
 Cada categoria mostra **Orçamentado**, **Real**, **Desvio** e **% utilizado**. O **Desvio** é o orçamento menos o que gastaste, por isso fica negativo quando uma categoria passa do orçamento.
 

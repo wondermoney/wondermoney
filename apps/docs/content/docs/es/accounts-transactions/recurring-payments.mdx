@@ -32,6 +32,16 @@ Un pago detectado con confianza alta se lista sin esperar a la revisión; los de
 
 Comprueba los elementos recurrentes antes de planificar el presupuesto para que los costes fijos y los ingresos esperados queden claros. Actualiza la serie cuando cambie el importe o cuando el pago se detenga. Cuando cambias la frecuencia de un pago, la próxima fecha se vuelve a calcular a partir del último pago.
 
+## Cuando cambia un importe
+
+Cuando un pago confirmado llega con un importe distinto, **Facturas y suscripciones** muestra **El importe del pago ha cambiado** encima de los próximos pagos, en la web y en la aplicación móvil. Compara el **Último pago** con el **Pago anterior** e indica las dos fechas.
+
+- Aparece cuando los dos últimos pagos difieren, al alza o a la baja, al menos un 10% y al menos 2 en su moneda. Si el importe de la factura suele variar, el último pago también tiene que quedar fuera del intervalo esperado.
+- Los pagos aún pendientes, o convertidos con un tipo de cambio estimado, no se comparan.
+- Aparece un cambio cada vez, el más reciente primero.
+
+**Ver serie** muestra la cuenta, la frecuencia, el **Importe previsto** y la fecha del **Próximo previsto**. No cambia nada: para corregir el importe previsto, usa **Editar detalles** en la aplicación móvil. **Ocultar cambio** esconde este cambio en el dispositivo que estás usando. Un pago posterior con otro cambio vuelve a aparecer.
+
 ## Calendario
 
 El calendario muestra cada pago recurrente confirmado en el día en que cae este mes. Usa las flechas para cambiar de mes y selecciona un día para ver sus pagos.
@@ -52,6 +62,15 @@ La página de una cuenta proyecta su saldo para los próximos 30 días: el saldo
 Los pagos previstos también aparecen al principio de la lista de transacciones de la cuenta, marcados como previsiones. En la web están contraídos: expande **Transacciones previstas** para ver las fechas y los importes. No son transacciones: no cuentan en informes, presupuestos ni totales, y no se registra nada hasta que añadas el pago. Una factura ya pagada —aunque sea unos días antes— sale de la previsión, para no contar dos veces. Mientras el pago de una factura siga pendiente y el saldo de la cuenta aún no lo incluya, la factura permanece en la previsión, en el día en que se esperaba u hoy si ese día ya ha pasado.
 
 Cada cuenta se proyecta en su propia moneda. En una cuenta con una moneda distinta de la tuya, una factura se calcula por el importe que sus pagos retiraron de esa cuenta, o al último tipo de cambio cuando ningún pago lo indica. Cuando el hogar tiene cuentas en más de una moneda, el total se muestra por moneda en lugar de como una sola cifra mezclada. La previsión de una cuenta privada solo la ven las personas que ven la cuenta.
+
+### Aviso de saldo bajo cero
+
+Si la previsión lleva una cuenta corriente, de ahorro o de efectivo por debajo de cero, la página de la cuenta dice **El saldo podría bajar de cero el** con el primer día en que ocurre y el saldo previsto para ese día. El aviso está debajo del gráfico de saldo, en la web y en la aplicación móvil.
+
+- **Revisar pagos** lista los pagos previstos hasta ese día. Si uno de ellos ya ha terminado, elige **Marcar como no recurrente** en **Facturas y suscripciones** y sale de la previsión.
+- **Descartar** oculta el aviso hasta que vuelvas a abrir la cuenta. El resto de la previsión se mantiene.
+
+Es una estimación: los gastos o ingresos que no has registrado pueden cambiarla. El aviso necesita un saldo actualizado, así que no aparece cuando una cuenta bancaria no se ha sincronizado en el último día. Tampoco aparece cuando el saldo ya está por debajo de cero, cuando la cuenta no tiene tipo o mientras los importes están ocultos. Solo aparece en esa página: WonderMoney no envía ningún correo ni notificación sobre él.
 
 ## Problemas comunes
 
