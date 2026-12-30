@@ -101,7 +101,7 @@ export function CertificadoAforroSeriesPicker({
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={t("portfolio-ca-series-label")} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-h-[min(24rem,var(--radix-select-content-available-height))] max-w-[var(--radix-select-content-available-width)]">
                   <SelectGroup>
                     {CA_SERIES_OPTIONS.map((option) => (
                       <SelectItem key={option.symbol} value={option.symbol}>
