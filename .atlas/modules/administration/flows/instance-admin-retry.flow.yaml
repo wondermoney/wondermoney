@@ -1,0 +1,15 @@
+name: instance-admin-retry
+title: Retry the bank sync report after repeated visits
+steps:
+  # Two reads per visit. Three visits exceed the five-read window even on
+  # a fresh local fixture. No earlier visit needs to be a particular state.
+  - on: app
+    open: /en/admin/bank-sync
+  - on: app
+    open: /en/admin/bank-sync
+  - on: app
+    open: /en/admin/bank-sync
+    do:
+      - wait: { for: Too many requests }
+    screen: bank-health-wait
+    landmarks: [Bank sync health, Too many requests]

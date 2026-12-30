@@ -1,5 +1,7 @@
 import { type AxiosInstance, isAxiosError } from "axios";
 
+import { getRateLimitInfo, type RateLimitInfo } from "../rate-limit";
+
 /**
  * Instance-wide bank sync health, read by an instance admin
  * (`GET /v1/admin/bank-sync/health` and `/failing`). Aggregates only: the API
@@ -72,21 +74,51 @@ export interface AdminBankSync {
 }
 
 /**
- * Both reads for the admin page, or `null` when the API answers 404: the
- * person is not an instance admin (the API never says 403 here, so the page's
- * existence is not revealed). Any other failure is thrown.
+ * The limiter runs before the admin gate. A 429 alone cannot prove access.
+ * Wait for both reads so a fast refusal cannot mask the other endpoint's 404.
  */
 export async function getAdminBankSync(
   api: AxiosInstance,
-): Promise<AdminBankSync | null> {
-  try {
-    const [health, failing] = await Promise.all([
-      api.get<BankSyncHealth>("/v1/admin/bank-sync/health"),
-      api.get<FailingBankConnections>("/v1/admin/bank-sync/failing"),
-    ]);
-    return { failing: failing.data, health: health.data };
-  } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 404) return null;
-    throw error;
+): Promise<AdminBankSync | { rateLimit: RateLimitInfo } | null> {
+  const [health, failing] = await Promise.allSettled([
+    api.get<BankSyncHealth>("/v1/admin/bank-sync/health"),
+    api.get<FailingBankConnections>("/v1/admin/bank-sync/failing"),
+  ]);
+  if (health.status === "fulfilled" && failing.status === "fulfilled") {
+    return { failing: failing.value.data, health: health.value.data };
   }
+
+  const errors = [health, failing].flatMap((read) =>
+    read.status === "rejected" ? [read.reason as unknown] : [],
+  );
+  if (
+    errors.some(
+      (error) => isAxiosError(error) && error.response?.status === 404,
+    )
+  )
+    return null;
+
+  const limits = errors.map((error) => {
+    const info = getRateLimitInfo(error);
+    if (!info) throw error;
+    return info;
+  });
+  if (errors.length === 2) {
+    // Neither endpoint reached its gate. Ask for the current session's own
+    // capability. A missing field (including older APIs) cannot authorize it.
+    const response = await api
+      .get<{ profile: { instanceAdmin?: boolean } }>("/v1/user/me/profile", {
+        params: { include: "instanceAdmin" },
+      })
+      .catch((error: unknown) => {
+        if (isAxiosError(error)) return null;
+        throw error;
+      });
+    if (response?.data?.profile?.instanceAdmin !== true) return null;
+  }
+  // Keep the response body, headers and any partial bank data on the server.
+  const { retryAfterSeconds, retryAfterMs, retryAfterKnown } = limits.reduce(
+    (a, b) => (a.retryAfterMs >= b.retryAfterMs ? a : b),
+  );
+  return { rateLimit: { retryAfterSeconds, retryAfterMs, retryAfterKnown } };
 }

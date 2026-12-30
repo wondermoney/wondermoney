@@ -281,6 +281,8 @@ settings	weekly-reminder	ios	review-enrolled	Spending preview, finished review a
 settings	weekly-reminder	android	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
 administration	instance-admin	desktop	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
 administration	instance-admin	phone	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
+administration	instance-admin-retry	desktop	admin	Three visits within the 15-minute window on a disposable instance	.atlas/modules/administration/flows/instance-admin-retry.flow.yaml	bank-health-wait
+administration	instance-admin-retry	phone	admin	Three visits within the 15-minute window on a disposable instance	.atlas/modules/administration/flows/instance-admin-retry.flow.yaml	bank-health-wait
 administration	guardrails	desktop	owner		.atlas/modules/administration/flows/guardrails.flow.yaml	missing-account, restricted-admin, expired-goal, expired-budget
 administration	guardrails	phone	owner		.atlas/modules/administration/flows/guardrails.flow.yaml	missing-account, restricted-admin, expired-goal, expired-budget
 administration	missing-link	desktop	owner	populated	.atlas/modules/administration/flows/missing-link.flow.yaml	missing-page, recovered-home

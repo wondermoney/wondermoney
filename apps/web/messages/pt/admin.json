@@ -2,6 +2,7 @@
   "adminBankSync": {
     "title": "Estado da sincronização bancária",
     "description": "Atividade de sincronização de todas as ligações bancárias deste servidor. Apenas contagens: aqui não aparecem pessoas, agregados familiares nem contas.",
+    "retry-description": "Espera que a contagem decrescente termine e tenta carregar novamente o relatório de sincronização bancária.",
     "generated": "Atualizado {time}",
     "connections-title": "Ligações",
     "total": "Total",

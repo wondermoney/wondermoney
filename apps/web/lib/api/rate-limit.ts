@@ -134,14 +134,22 @@ function parseCombinedRateLimitReset(value: unknown): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-function clampRetrySeconds(seconds: number | undefined): number | undefined {
+function clampRetrySeconds(
+  seconds: number | undefined,
+  family: unknown,
+): number | undefined {
   if (seconds === undefined || !Number.isFinite(seconds)) return undefined;
 
   const rounded = Math.ceil(seconds);
   if (rounded < MIN_RATE_LIMIT_RETRY_SECONDS)
     return MIN_RATE_LIMIT_RETRY_SECONDS;
 
-  return Math.min(rounded, MAX_RATE_LIMIT_RETRY_SECONDS);
+  // The admin API has a fixed quarter-hour window. A five-minute countdown
+  // there would invite another refusal while the same window is still active.
+  return Math.min(
+    rounded,
+    family === "adminApi" ? 15 * 60 : MAX_RATE_LIMIT_RETRY_SECONDS,
+  );
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
@@ -163,21 +171,16 @@ function resolveRetryAfterSeconds(
   const headers = response?.headers;
 
   const candidates: (number | undefined)[] = [
-    clampRetrySeconds(parseNumericSeconds(body?.retryAfter)),
-    clampRetrySeconds(parseNumericSeconds(readHeader(headers, "retry-after"))),
-    clampRetrySeconds(
-      parseHttpDateSeconds(readHeader(headers, "retry-after"), nowMs),
-    ),
-    clampRetrySeconds(
-      parseCombinedRateLimitReset(readHeader(headers, "ratelimit")),
-    ),
-    clampRetrySeconds(
-      parseNumericSeconds(readHeader(headers, "ratelimit-reset")),
-    ),
+    parseNumericSeconds(body?.retryAfter),
+    parseNumericSeconds(readHeader(headers, "retry-after")),
+    parseHttpDateSeconds(readHeader(headers, "retry-after"), nowMs),
+    parseCombinedRateLimitReset(readHeader(headers, "ratelimit")),
+    parseNumericSeconds(readHeader(headers, "ratelimit-reset")),
   ];
 
   for (const candidate of candidates) {
-    if (candidate !== undefined) return { seconds: candidate, known: true };
+    const seconds = clampRetrySeconds(candidate, body?.family);
+    if (seconds !== undefined) return { seconds, known: true };
   }
 
   return { seconds: DEFAULT_RATE_LIMIT_RETRY_SECONDS, known: false };

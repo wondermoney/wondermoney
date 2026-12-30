@@ -69,6 +69,25 @@ describe('user controller', () => {
     });
   });
 
+  it('confirms instance administration only for the matching session on explicit request', async () => {
+    const { getCurrentUserProfile } = await import('../user');
+    const user = { accountType: 'admin', externalUserId: 'current' };
+    const check = async (overrides = {}) => {
+      const json = vi.fn();
+      const request = { authUser: { user: { id: 'current' } }, query: { include: 'instanceAdmin' }, user, ...overrides };
+      await getCurrentUserProfile(request as unknown as Request, { json } as unknown as Response);
+      return (json.mock.calls[0]?.[0] as { profile: object }).profile;
+    };
+    expect(await check()).toHaveProperty('instanceAdmin', true);
+    for (const overrides of [
+      { query: {} },
+      { apiToken: { apiTokenKey: 3 } },
+      { authUser: undefined },
+      { authUser: { user: { id: 'other' } } },
+      { householdRole: 'admin', user: { ...user, accountType: 'regular' } },
+    ]) expect(await check(overrides)).not.toHaveProperty('instanceAdmin');
+  });
+
   it('scopes local review visits to the signed-in person and household, excluding viewers and the demo', async () => {
     const { getCurrentUserProfile } = await import('../user');
     const scope = async (externalUserId: string, tenantKey: number, householdRole = 'member', accountType = 'regular') => {
