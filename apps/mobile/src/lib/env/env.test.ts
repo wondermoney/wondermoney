@@ -64,6 +64,30 @@ describe('parseEnv', () => {
     ).toThrow()
   })
 
+  it.each([1024, 3001, 50273, 65535])('accepts a local workspace on loopback port %i', (port) => {
+    const url = `http://127.0.0.1:${port}`
+    expect(parseEnv({ ...valid, EXPO_PUBLIC_API_BASE_URL: url }).apiBaseUrl).toBe(url)
+  })
+
+  it.each([
+    'http://127.0.0.1:1023',
+    'http://127.0.0.1:65536',
+    'http://127.0.0.1:050273',
+    'http://127.0.0.1:50273/path',
+    'http://127.0.0.1:50273@example.test',
+    'http://127.0.0.1.example.test:50273',
+    'http://10.0.2.2:50273',
+    'http://localhost:50273',
+  ])('rejects an invalid workspace API origin %s', (url) => {
+    expect(() => parseEnv({ ...valid, EXPO_PUBLIC_API_BASE_URL: url })).toThrow()
+  })
+
+  it.each(['staging', 'production'])('rejects a workspace API in %s', (appEnv) => {
+    expect(() =>
+      parseEnv({ ...valid, EXPO_PUBLIC_APP_ENV: appEnv, EXPO_PUBLIC_API_BASE_URL: 'http://127.0.0.1:50273' }),
+    ).toThrow()
+  })
+
   it('rejects local configuration paired with a remote API', () => {
     expect(() =>
       parseEnv({ ...valid, EXPO_PUBLIC_API_BASE_URL: 'https://api.wonder.money' }),

@@ -25,7 +25,12 @@ const envSchema = z.discriminatedUnion('EXPO_PUBLIC_APP_ENV', [
     EXPO_PUBLIC_APP_ENV: z.literal('local'),
     EXPO_PUBLIC_API_BASE_URL: z.union([
       z.literal('http://localhost:3001'),
-      z.literal('http://127.0.0.1:3001'),
+      // Each disposable QA workspace gets its own unprivileged loopback
+      // port. An iOS simulator shares the host's network namespace.
+      z.string().refine((value) => {
+        const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{3,4})$/.exec(value)
+        return match !== null && Number(match[1]) >= 1024 && Number(match[1]) <= 65535
+      }, 'Use a local loopback API with a port from 1024 to 65535.'),
       z.literal('http://10.0.2.2:3001'),
     ]),
     EXPO_PUBLIC_POSTHOG_KEY: posthogProjectKey,
