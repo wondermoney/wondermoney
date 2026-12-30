@@ -499,7 +499,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Consent | None needed: about the account |
 | Action | Add your first account (opens Accounts), or open the app for a household member |
 | Languages | All five |
-| How we know it works | The service event `first_account_created` counts the [first financial account per person](analytics/activation-reporting.md#first-account-choices-on-empty-home) across entry points. It cannot attribute a start to the email or describe a member joining an existing household. Synthetic `welcome-email.better-auth.test.ts` checks one welcome per signup and `email.test.ts` checks both destinations. |
+| How we know it works | [Welcome reporting](analytics/welcome.md) separates `welcome:v1` provider outcomes, signed-in web visits from the button (`email_link_opened` with `welcome_setup` or `welcome_home`, subject to analytics choices) and first-week financial accounts and booked transactions across entry points. Opening the email itself is never tracked. |
 | Code | Template `welcome`; `services/email/welcome-email.service.ts` |
 
 #### Confirm your address
