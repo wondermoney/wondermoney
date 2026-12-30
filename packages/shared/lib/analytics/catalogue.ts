@@ -257,6 +257,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'ai_connections',
   'page_tour',
   'recurring_review',
+  'recurring_change',
   'first_budget',
   'goal_reached',
   'setup_checklist',
@@ -271,6 +272,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'import_resume',
   'import_guidance',
   'empty_account_actions',
+  'forecast_shortfall',
   'demo_banner',
   'calculator_review',
   'calculator_bridge',
@@ -1357,7 +1359,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer.',
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer. For forecast_shortfall and recurring_change, it means the requested payment list or matching series became visible.',
       },
       feature: {
         type: 'enum',

@@ -22,6 +22,7 @@ import { Text } from '@/components/ui/text'
 import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-note'
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useInspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import type { BalancePoint } from '@/features/account-insights/balance-growth'
@@ -140,6 +141,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const back = <BackControl fallback="/accounts" onPress={onBack} />
+  const viewport = useInspectionViewport()
   const [moreOpen, setMoreOpen] = useState(false)
 
   if (state.status === 'access-transition') return null
@@ -207,7 +209,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <BackBar fallback="/accounts" onPress={onBack} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView {...viewport.scroll} contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <View style={styles.lead}>
             <ObjectHeader
@@ -285,7 +287,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
                 ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={data.primaryCurrencyCode} locale={locale} points={data.balance.data} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />
             ) : null}
-            {data.forecast ? <ForecastLine days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
+            {data.forecast ? <ForecastLine viewport={viewport} days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
           </View>
 
           {data.creditCardStatement ? (

@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
+import { inspectionViewport } from "@/lib/analytics/inspection-test-utils";
 import { setStoredPrivacyMode } from "@/lib/privacy/privacy-test-utils";
 
 import commonMessages from "../../../../../../messages/en/common.json";
@@ -71,6 +72,7 @@ const account = () => ({
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
   useIsHouseholdViewer: () => h.householdViewer,
 }));
+vi.mock("@/lib/analytics/useInspectionScope", () => ({ useInspectionScope: () => "reader" }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/lib/api/user-preferences/useAiHidden", () => ({ default: () => h.hidden }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
@@ -237,6 +239,7 @@ afterEach(() => {
   h.forecast = null;
   h.forecastError = false;
   setStoredPrivacyMode(false);
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   h.track.mockClear();
   h.hidden = false;
@@ -548,6 +551,7 @@ function forecast(deficit = 5) {
 
 test("a viewer can open the contributing payments even with no ledger rows, then dismiss only this forecast warning", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const visible = inspectionViewport();
   h.forecast = forecast();
   h.myAccess = "read";
   h.householdViewer = true;
@@ -555,14 +559,30 @@ test("a viewer can open the contributing payments even with no ledger rows, then
   const view = renderPage();
   assert.match(view.container.textContent ?? "", /−€5\.00/);
   const review = screen.getByRole("button", { name: "Review payments" });
+  const expected = (action: string) => ["in_app_nudge_interacted", { nudge: "forecast_shortfall", action }];
+  visible(review.parentElement!, 0);
+  assert.deepEqual(h.track.mock.calls, []);
+  visible(review.parentElement!);
+  visible(review.parentElement!);
   review.focus();
   await user.keyboard("{Enter}");
   const payments = within(screen.getByRole("dialog", { name: /Payments through/ }));
   assert.deepEqual(payments.getAllByRole("listitem").map((row) => row.querySelector("p")?.textContent), ["Utilities", "Transit"]);
   assert.equal(payments.queryByText("Later bill"), null);
+  const rows = payments.getByRole("list");
+  assert.deepEqual(h.track.mock.calls, ["shown", "clicked"].map(expected));
+  window.dispatchEvent(new Event("blur"));
+  visible(rows);
+  await user.keyboard("{Escape}");
+  await user.click(review);
+  const retry = within(screen.getByRole("dialog")).getByRole("list");
+  visible(retry);
+  visible(retry);
+  assert.deepEqual(h.track.mock.calls, ["shown", "clicked", "clicked", "completed"].map(expected));
   await user.keyboard("{Escape}");
   assert.equal(document.activeElement, review);
   await user.click(screen.getByRole("button", { name: "Dismiss" }));
+  assert.deepEqual(h.track.mock.calls.at(-1), expected("dismissed"));
   h.forecast = forecast();
   view.rerender(pageElement());
   assert.equal(option("Review payments"), null);
@@ -586,4 +606,5 @@ test("hidden amounts and a failed refresh suppress the shortfall even with cache
   setStoredPrivacyMode(false);
   view.rerender(pageElement());
   assert.equal(option("Review payments"), null);
+  assert.equal(h.track.mock.calls.some(([, event]) => event.nudge === "forecast_shortfall"), false);
 });

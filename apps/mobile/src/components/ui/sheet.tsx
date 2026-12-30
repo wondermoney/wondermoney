@@ -192,11 +192,13 @@ function useSheetKeyboardLiftStyle() {
  */
 export function SheetModal({
   visible,
+  onShow,
   onClose,
   dismissLabel,
   dismissRole,
   children,
 }: {
+  onShow?: () => void
   visible: boolean
   onClose: () => void
   /** The scrim's accessible name. */
@@ -206,7 +208,7 @@ export function SheetModal({
 }) {
   useReportOverlay(visible)
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={visible}>
       <SheetScrim dismissLabel={dismissLabel} dismissRole={dismissRole} onClose={onClose}>
         {children}
       </SheetScrim>
@@ -275,6 +277,7 @@ function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
  */
 export function Sheet({
   visible,
+  onShow,
   title,
   closeLabel,
   onClose,
@@ -282,6 +285,7 @@ export function Sheet({
   children,
   testID,
 }: {
+  onShow?: () => void
   visible: boolean
   title: string
   /** The close control's accessible name ("Close"). Without it there is no close button, only the scrim. */
@@ -296,7 +300,7 @@ export function Sheet({
   const scroll = useRef<ScrollViewInstance>(null)
   const { onScroll, onLayout } = useFocusedFieldInView(scroll)
   return (
-    <SheetModal dismissLabel={closeLabel ?? title} dismissRole="button" onClose={onClose} visible={visible}>
+    <SheetModal onShow={onShow} dismissLabel={closeLabel ?? title} dismissRole="button" onClose={onClose} visible={visible}>
       <FullScreenSafeAreaView
         edges={['bottom']}
         style={[styles.sheet, styles.sheetTall, panel, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}

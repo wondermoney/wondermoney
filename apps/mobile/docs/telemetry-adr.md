@@ -66,6 +66,13 @@ No additional properties, financial details, identifiers or text are sent.
 client receiving success for a queue decision after this entry path. No outcome, series,
 account, household, merchant, amount or count is included.
 
+**Record (2026-12-30, #2309)** For `forecast_shortfall` and `recurring_change`,
+`in_app_nudge_interacted` carries only `nudge` and `action`. A visible offer records
+`shown`, a request `clicked`, presentation of its read-only detail `completed` and
+explicit dismissal of the offer `dismissed`. The current request stays in memory for up
+to 30 seconds. No account, series, payment, amount, date, content or identifier is sent.
+Usage analytics and an enabled, identifiable account are required.
+
 **Record (2026-12-29, #2230)** The Home catch-up uses `in_app_nudge_interacted` with
 `return_review`. The `completed` action requires a successful transaction review after following
 the offer. The local visit, scope, transaction details and review count stay out of analytics.
