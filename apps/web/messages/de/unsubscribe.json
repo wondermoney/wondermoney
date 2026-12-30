@@ -3,7 +3,7 @@
     "metaTitle": "E-Mails abbestellen",
     "checking": "Link wird geprüft…",
     "kinds": {
-      "ACCOUNT_RECOVERY": "E-Mails zu unvollständigen Synchronisierungen",
+      "ACCOUNT_RECOVERY": "Hilfe bei Import und Synchronisierung",
       "BANK_SYNC_ALERTS": "Warnungen zu Bankanbindungen",
       "BUDGET_ALERTS": "Budgetwarnungen",
       "CREDIT_CARD_DUE_REMINDERS": "Erinnerungen an Kartenabrechnungen",

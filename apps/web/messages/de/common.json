@@ -2629,7 +2629,7 @@
       "detail": "Höchstens eine E-Mail pro Monat."
     },
     "accountRecovery": {
-      "title": "E-Mails zu unvollständigen Synchronisierungen",
+      "title": "Hilfe bei Import und Synchronisierung",
       "description": "Eine E-Mail etwa eine Stunde nach einem nicht abgeschlossenen ersten Import oder einer fehlgeschlagenen oder unvollständigen ersten Synchronisierung.",
       "detail": "Sicherheitswarnungen zu Ihrer Anmeldung gehören nicht dazu. Sie werden immer gesendet."
     },
@@ -2818,7 +2818,7 @@
     "adsTitle": "Werbemessung",
     "adsDescription": "Zeigt uns, welche Kampagnen Menschen zu WonderMoney führen.",
     "lifecycleEmailTitle": "Hilfreiche E-Mails zu WonderMoney",
-    "lifecycleEmailDescription": "Erlaubt E-Mails mit Tipps und zu unvollständigen Synchronisierungen. Sie können das jederzeit widerrufen.",
+    "lifecycleEmailDescription": "Erlaubt E-Mails mit Tipps und Hilfe bei Import und Synchronisierung. Sie können das jederzeit widerrufen.",
     "on": "Ein",
     "off": "Aus",
     "saveChoices": "Auswahl speichern",
