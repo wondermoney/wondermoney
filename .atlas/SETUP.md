@@ -107,8 +107,10 @@ accounts. Supply a separate successful join for each profile. For web, a fresh b
 neither the signed-in session nor the one-use handoff. Use a loopback fixture that redirects
 the flow's first request to the local web `/en/auth/complete` with a synthetic API serving
 a matching session, successful invite callback and `GET /v1/household/join-guide` response.
-Opening the guide URL alone intentionally skips it. For native, start the capture with the
-sheet already open after a fresh acceptance. Keep tokens and session data out of flows.
+Opening the guide URL alone intentionally skips it. For native, follow the
+[private invitation setup](../scripts/qa/DEVICES.md#native-household-join) for `joinios` or
+`joinandroid` and start capture with the sheet open after a fresh in-app acceptance.
+Keep tokens and session data out of flows.
 
 ### Spending checklist on Home
 

@@ -26,7 +26,7 @@ import { provisionHomeTenant } from '../../../apps/api/src/services/auth/auth-ca
 import { betterAuthReviewUserPort } from '../../../apps/api/src/services/auth/better-auth.ts'
 import { moneyPlan } from './plan.mjs'
 
-export async function prepareAccount(em, { account, fixture, ownerEmail }, plan) {
+export async function prepareAccount(em, { account, fixture, ownerEmail, inviteToken }, plan) {
   process.send('creating a unique local login')
   const externalUserId = randomUUID()
   const firstName = 'Alex'
@@ -57,8 +57,8 @@ export async function prepareAccount(em, { account, fixture, ownerEmail }, plan)
     if (plan.everyday)
       user.preferences = { onboardingGoals: ['all_in_one', 'spending'], previewFeatures: !!plan.preview }
     if (plan.role) {
-      process.send('matching the new household and adding the invited member')
-      await joinHousehold(tx, user, ownerEmail, plan, now)
+      process.send('preparing the household invitation')
+      await joinHousehold(tx, user, ownerEmail, plan, now, inviteToken)
       return
     }
     process.send('provisioning a private household')
@@ -100,7 +100,7 @@ async function prepareReviews({ actor, money, now }, review) {
   }
 }
 
-async function joinHousehold(em, user, ownerEmail, plan, now) {
+async function joinHousehold(em, user, ownerEmail, plan, now, inviteToken) {
   const owner = await em.findOneOrFail(Appuser, {
     emailAddress: ownerEmail,
     deletedAt: null,
@@ -122,17 +122,27 @@ async function joinHousehold(em, user, ownerEmail, plan, now) {
       isPrivate: false,
     })
   }
-  // Persist the successful invite state directly. Sending or consuming a live
-  // invite would schedule email and create a one-use client handoff.
-  em.create(HouseholdInvite, {
+  const invite = {
     tenantKey: tenant,
     inviterAppuserKey: owner,
     emailAddress: user.emailAddress,
     role: plan.role,
+    expiresAt: new Date(+now + 86400000),
+  }
+  if (plan.join === 'native') {
+    // Keep the new user in their own empty household until the real Join tap.
+    // Insert the invitation without invoking the outbound email service.
+    if (!/^[a-f0-9]{64}$/.test(inviteToken) || user.emailAddress === ownerEmail)
+      throw Error('Expected a new private invitation')
+    await provisionHomeTenant(em, user)
+    em.create(HouseholdInvite, { ...invite, status: 'pending', token: inviteToken })
+    return
+  }
+  em.create(HouseholdInvite, {
+    ...invite,
     status: 'accepted',
     token: randomUUID(),
     acceptedAt: now,
-    expiresAt: new Date(+now + 86400000),
   })
   await em.getRepository(AppuserTenant).createAppuserTenant(user, tenant, plan.role)
 }

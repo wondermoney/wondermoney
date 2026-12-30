@@ -359,8 +359,8 @@ test('household roles reserve the catalog ID before seeding and require a matchi
   }
 })
 
-test('a join uses its own empty owner and only the web guide gets a session-scoped handoff', async () => {
-  for (const name of ['joindesk', 'joinphone', 'joinios', 'joinandroid']) {
+test('a web join uses its own empty owner and a session-scoped guide cookie', async () => {
+  for (const name of ['joindesk', 'joinphone']) {
     const h = harness()
     await prepareFixture(name, h)
     assert.deepEqual(
@@ -370,14 +370,54 @@ test('a join uses its own empty owner and only the web guide gets a session-scop
     assert.equal(h.actions[1].ownerEmail, h.actions[0].account.email)
     const guide = { role: 'viewer', hasAccounts: false, joinScope: 'a'.repeat(64) }
     const state = await fixtureStorage(name, { cookies: [], read: async () => guide })
-    if (name === 'joindesk' || name === 'joinphone') {
-      assert.equal(state.cookies[0].name, 'wm-joined')
-      assert.equal(state.cookies[0].value, guide.joinScope)
-      assert.equal(state.cookies[0].path, '/en/join')
-    } else assert.equal(state.cookies.length, 0)
+    assert.equal(h.actions[1].inviteToken, undefined)
+    assert.equal(state.cookies[0].name, 'wm-joined')
+    assert.equal(state.cookies[0].value, guide.joinScope)
+    assert.equal(state.cookies[0].path, '/en/join')
     guide.hasAccounts = true
     await assert.rejects(fixtureStorage(name, { cookies: [], read: async () => guide }), /accountless viewer/)
   }
+})
+
+test('each native join starts before acceptance with an isolated invite and no delivery worker', async () => {
+  const tokens = new Set()
+  for (const fixture of ['joinios', 'joinandroid']) {
+    const h = harness()
+    const account = await prepareFixture(fixture, h)
+    const [target, pending] = h.actions
+    assert.equal(target.fixture, 'blank')
+    assert.equal(pending.fixture, fixture)
+    assert.equal(pending.ownerEmail, target.account.email)
+    assert.notEqual(pending.ownerEmail, account.email)
+    assert.match(account.inviteToken, /^[a-f0-9]{64}$/)
+    assert.equal(pending.inviteToken, account.inviteToken)
+    assert.equal(pending.account.inviteToken, undefined)
+    tokens.add(account.inviteToken)
+    assert.throws(() => checkFixtureWorker(fixture, true), /worker/)
+    assert.deepEqual(fixtureRuntimeEnv(fixture), { EMAIL_DRIVER: 'log' })
+
+    const household = { members: [{ appuserKey: 3, role: 'owner' }], viewerAppuserKey: 3 }
+    const accounts = []
+    const check = () =>
+      fixtureStorage(fixture, {
+        cookies: [],
+        read: async (path) => {
+          if (path === '/v1/household') return household
+          assert.equal(path, '/v1/account')
+          return { accounts }
+        },
+      })
+    assert.deepEqual(await check(), { cookies: [], origins: [] })
+    accounts.push({})
+    await assert.rejects(check(), /empty household/)
+    accounts.pop()
+    household.members[0].role = 'viewer'
+    await assert.rejects(check(), /empty household/)
+    household.members[0].role = 'owner'
+    household.members.push({ appuserKey: 5, role: 'member' })
+    await assert.rejects(check(), /alone/)
+  }
+  assert.equal(tokens.size, 2)
 })
 
 test('warmup reserves admin requests for the fixture check and the two signed-in browsers', () => {
@@ -510,9 +550,10 @@ test('imports enables the owner dialogs without storage credentials or bank prov
 
 test('Budgets can review the seeded detected bill but not a confirmed or inaccessible one', async () => {
   const { entries, bills, lines } = moneyPlan('candidate', new Date('2027-01-01T22:00:00Z'))
-  assert.deepEqual(entries.map((e) => e.date.toISOString().slice(0, 10)), [
-    '2026-12-17', '2026-12-24', '2026-12-31',
-  ])
+  assert.deepEqual(
+    entries.map((e) => e.date.toISOString().slice(0, 10)),
+    ['2026-12-17', '2026-12-24', '2026-12-31'],
+  )
   assert.equal(lines[0].year, 2027)
   assert.equal(lines[0].month, 1)
   const accounts = [{ accountKey: 3, myAccess: 'owner' }]

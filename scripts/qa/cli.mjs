@@ -12,7 +12,7 @@ import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
 const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--device ios|android] [--app PATH]
 pnpm wm env warm [--install] [--cold]
 pnpm wm env fixtures [--journey ID]
-pnpm wm env status | reset | down
+pnpm wm env status | reset | invite | down
 pnpm wm env capture --journey budget-change [--profile desktop,phone]`
 
 async function up(options) {
@@ -123,7 +123,9 @@ async function capture(info, journey, profile = 'desktop,phone') {
     ...tooling,
     NODE_OPTIONS: '--require=' + JSON.stringify(resolve('.atlas/fixtures/controls.cjs')),
     ATLAS_FIXTURE_DEVICES: info.fixture !== 'anon' ? info.device?.id : undefined,
-    ATLAS_FOREGROUND: ['mfa', 'review-offer'].includes(info.fixture) ? '1' : undefined,
+    ATLAS_FOREGROUND: ['mfa', 'review-offer', 'joinios', 'joinandroid'].includes(info.fixture)
+      ? '1'
+      : undefined,
   }
   if (flags.includes('--web-port')) {
     const paths = new Set(['/'])
@@ -177,7 +179,7 @@ async function main() {
   if (
     group !== 'env' ||
     positionals.length !== 2 ||
-    !['up', 'warm', 'fixtures', 'down', 'status', 'capture', 'reset'].includes(action)
+    !['up', 'warm', 'fixtures', 'down', 'status', 'capture', 'reset', 'invite'].includes(action)
   )
     throw Error(usage)
   const allowed = {
@@ -234,7 +236,8 @@ async function main() {
   if (result.error) throw Error(result.error)
   if (result.repaired) console.error('Restored the QA emulator API mapping before doctor')
   if (action === 'capture') return capture(result, values.journey, values.profile)
-  if (action === 'reset' && result.phase === 'stopped') throw Error('Start an environment first')
+  if (['reset', 'invite'].includes(action) && result.phase === 'stopped')
+    throw Error('Start an environment first')
   console.log(JSON.stringify(result, null, 2))
 }
 

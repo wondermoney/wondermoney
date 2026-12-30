@@ -83,6 +83,60 @@ pnpm wm env down
 The managed capture preserves the open challenge on this device. If it has
 expired, start a new sign-in before capturing.
 
+## Native household join
+
+Use a fresh disposable build checkout and device for each acceptance. Choose
+one setup command and omit the worker. Use `ios` or `android` for `PLATFORM`.
+
+```sh
+pnpm wm env up --api-only --fixture joinios --device ios
+pnpm wm env up --api-only --fixture joinandroid --device android
+```
+
+In the disposable build checkout only, save this as `apps/mobile/qa-entry.js`
+and use it as the bundle entry in place of `expo-router/entry`.
+
+```js
+require('../../scripts/qa/fixtures/join.cjs')(
+  require('expo-file-system'),
+  require('./src/lib/auth/join-invite-token-store'),
+  {
+    mode: process.env.EXPO_PUBLIC_APP_ENV,
+    origin:
+      require('expo-secure-store').getItem('wondermoney.serverUrl') ?? process.env.EXPO_PUBLIC_API_BASE_URL,
+    platform: require('react-native').Platform.OS,
+  },
+)
+require('expo-router/entry')
+```
+
+Set `EXPO_PUBLIC_APP_ENV=local`. Use the exact lease API origin on iOS and
+`http://127.0.0.1:3001` on Android. Android requires a debuggable build with
+`run-as` access to the app's private cache. Install on the verified device,
+sign in with its private `nativeLoginFile` and confirm Home. Keep the server
+selection on this QA stack for the entire check. Stop the app.
+
+Run `pnpm wm env invite` once. The supervisor stages the pending invitation
+in the app's private cache. Launch the app normally. The test entry removes
+the file and hands the token to the in-memory store. Once Home loads, open
+the token-free route `wondermoney:///settings/household/join` on this device.
+Keep the confirmation and login screens out of evidence.
+
+**Join changes membership.** Check the loopback server, generated invitee
+and viewer role before tapping Join once. This leaves the synthetic user's
+empty household and joins the other accountless test household. Leave the
+guide open with **View members** and **Skip** visible. Close the interactive
+Atlas session, then run
+
+```sh
+pnpm wm env capture --journey household-join --profile "$PLATFORM"
+pnpm wm env down
+```
+
+Capture preserves the foreground sheet. If it closes or acceptance fails,
+check the result and use a fresh lease for another attempt. Always run
+`down` and discard the private build. Never publish it.
+
 ## Home visits
 
 Use a fresh device with `--fixture returning` for `return-review` or

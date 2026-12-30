@@ -7,6 +7,7 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -15,6 +16,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { adb, allocateDevice, androidToolPath, removeDevice, verifyDevice } from './devices.mjs'
 import { configureDevice, ensureApiRoutes } from './mobile.mjs'
+import { stageNativeInvite } from './native-join.mjs'
 
 // Hermetic tool shims. Never launch simctl or an SDK on the test host.
 function tools(t) {
@@ -148,6 +150,7 @@ function androidTools(t) {
     case "$3 $4" in
       'emu avd') cat "$dir/name"; echo OK ;;
       'shell getprop') echo 1 ;;
+      'shell -T') test "$5" != ""; cat > "$dir/private-input" ;;
       'reverse --list') if test -f "$dir/routes"; then cat "$dir/routes"; fi ;;
       'reverse --no-rebind') if test ! -f "$dir/drop"; then echo "host-9 $5 $6" >> "$dir/routes"; fi ;;
       'emu kill') touch "$dir/stop" ;;
@@ -156,6 +159,84 @@ function androidTools(t) {
   )
   return fixture
 }
+
+function invite(platform) {
+  return {
+    fixture: 'join' + platform,
+    email: 'test-' + randomUUID() + '@wonder.money',
+    inviteToken: 'a'.repeat(64),
+  }
+}
+
+test('a native invite can reach only the app cache of its own verified simulator', async (t) => {
+  const { home, stub, log } = tools(t)
+  const device = { platform: 'ios', id: randomUUID(), owner: randomUUID() }
+  const account = invite('ios')
+  const data = join(
+    home,
+    'Library/Developer/CoreSimulator/Devices',
+    device.id,
+    'data/Containers/Data/Application',
+    randomUUID(),
+  )
+  const cache = join(data, 'Library/Caches')
+  const path = join(cache, 'wm-qa-invite.json')
+  mkdirSync(cache, { recursive: true })
+  const list = JSON.stringify({
+    devices: { ios: [{ name: 'wm-qa-' + device.owner, udid: device.id, state: 'Booted' }] },
+  })
+  stub(
+    join(home, 'xcrun'),
+    `
+    echo "$*" >> "$HOME/commands"
+    case "$2" in
+      list) echo '${list}' ;;
+      get_app_container) test "$3 $4 $5" = "${device.id} money.wonder.app data"; echo "${data}" ;;
+    esac
+  `,
+  )
+  await assert.rejects(stageNativeInvite({ ...device, owner: randomUUID() }, account, 49152), /identity/)
+  const payload = { origin: 'http://127.0.0.1:49152', platform: 'ios', token: account.inviteToken }
+  await stageNativeInvite(device, account, 49152)
+  assert.equal(statSync(path).mode & 0o777, 0o600)
+  assert.deepEqual(JSON.parse(readFileSync(path)), payload)
+  assert(!log().includes(payload.token))
+  assert.equal(account.inviteToken, undefined)
+  await assert.rejects(stageNativeInvite(device, account, 49152), /fresh native/)
+  await assert.rejects(stageNativeInvite(device, invite('ios'), 49152), /EEXIST/)
+  rmSync(cache, { recursive: true })
+  symlinkSync(home, cache)
+  await assert.rejects(stageNativeInvite(device, invite('ios'), 49152), /cache/)
+  assert(!existsSync(join(home, 'wm-qa-invite.json')))
+})
+
+test('Android delivers invitations only on stdin to run-as on the matching owned emulator', async (t) => {
+  const { root, log } = androidTools(t)
+  const device = await allocateDevice('android', randomUUID(), () => {})
+  const account = invite('android')
+  const token = account.inviteToken
+  const file = join(root, device.id + '.lock', 'private-input')
+  try {
+    for (const bad of [
+      invite('ios'),
+      { ...account, email: 'someone@example.test' },
+      { ...account, fixture: 'owner' },
+    ])
+      await assert.rejects(stageNativeInvite(device, bad, 49152), /fresh native/)
+    assert(!existsSync(file))
+    await stageNativeInvite(device, account, 49152)
+    assert.deepEqual(JSON.parse(readFileSync(file)), {
+      platform: 'android',
+      origin: 'http://127.0.0.1:3001',
+      token,
+    })
+    assert(log().includes('-s ' + device.id + ' shell -T run-as money.wonder.app'))
+    assert(!log().includes(token))
+    assert(!log().includes(account.email))
+  } finally {
+    await removeDevice(device)
+  }
+})
 
 test('Android restores lost QA API routes only on its own emulator, preserving other mappings', async (t) => {
   const { root, log, sdk } = androidTools(t)
