@@ -64,6 +64,9 @@ budget-overrun:
   flows:
     web: budget-overrun-web
   sources:
+    - scripts/qa/fixtures/overrun.mjs
+    - apps/api/src/services/budget/budget-period.ts
+    - apps/web/components/budget/BudgetsTable.tsx
     - apps/web/lib/analytics/use-planning-review.ts
     - apps/mobile/src/lib/telemetry/use-planning-review.ts
     - packages/shared/lib/analytics/planning-review.ts

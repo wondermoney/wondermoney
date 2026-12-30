@@ -4,8 +4,15 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 import { databaseEnv } from './database.mjs'
-import { fixtureNames, fixtureRuntimeEnv, fixtureStorage, prepareFixture, warmupStorage } from './fixtures.mjs'
+import {
+  fixtureNames,
+  fixtureRuntimeEnv,
+  fixtureStorage,
+  prepareFixture,
+  warmupStorage,
+} from './fixtures.mjs'
 import { fixtures, moneyPlan } from './fixtures/plan.mjs'
+import { verifyOverrun } from './fixtures/overrun.mjs'
 
 // No child processes, databases or servers. Exercise the same plan the API
 // helper receives, and synthetic responses at the authenticated HTTP boundary.
@@ -29,7 +36,6 @@ function harness() {
 
 const manualFixtures = [
   'mfa',
-  'overrun',
   'review-enrolled',
   'review-offer',
   'spending-answer',
@@ -50,6 +56,72 @@ test('every Atlas fixture is supported or has an explicit external prerequisite'
   for (const name of manualFixtures) assert.ok(guide.includes('- `' + name + '` '), name)
   assert.deepEqual(new Set([...fixtureNames, ...manualFixtures]), names)
   assert.deepEqual([...names].filter((name) => !fixtureNames.includes(name)).sort(), manualFixtures)
+})
+
+test('the 25th opens the next grocery budget in UTC, including year and leap-day boundaries', () => {
+  for (const [instant, previous, current, previousDay] of [
+    ['2026-12-24T23:59:59Z', [2026, 11], [2026, 12], '2026-11-24'],
+    ['2026-12-25T00:00:00Z', [2026, 12], [2027, 1], '2026-12-24'],
+    ['2027-01-24T23:59:59Z', [2026, 12], [2027, 1], '2026-12-24'],
+    ['2028-02-29T12:00:00Z', [2028, 2], [2028, 3], '2028-02-24'],
+  ]) {
+    const { entries, lines, budget } = moneyPlan('overrun', new Date(instant))
+    assert.equal(budget.periodStartDay, 25)
+    assert.deepEqual(
+      lines.map(({ year, month }) => [year, month]),
+      [previous, current],
+    )
+    assert.deepEqual(
+      entries.map(({ date }) => date.toISOString().slice(0, 10)),
+      [previousDay, instant.slice(0, 10)],
+    )
+    assert.deepEqual(
+      lines.map((line) => line.recurrency),
+      ['MONTHLY', 'QUARTERLY'],
+    )
+    const carry = lines[0].amountBudgeted + entries[0].amount
+    assert.equal(carry, 20)
+    assert.equal(lines[1].amountBudgeted / 3 + carry + entries[1].amount, -5)
+    assert.equal(345 / 3 + carry + entries[1].amount, 10)
+  }
+})
+
+test('the overrun fixture checks the current budget and its actual spending and rollover', async () => {
+  const now = new Date('2027-02-25T00:00:00Z')
+  const current = { name: 'Grocery plan', budgetKey: 10, year: 2027, month: 3 }
+  const row = {
+    child_category_name: 'GROCERIES',
+    category_recurrency: 'QUARTERLY',
+    category_rollover_enabled: true,
+    category_budgeted_amount: 300,
+    category_rolled_over: 20,
+    category_amount: 125,
+  }
+  const detail = {
+    budget: { periodStartDay: 25, categories: [row] },
+    rolloverComplete: true,
+    completeness: { currencyCode: 'EUR', isComplete: true },
+  }
+  const read = async (path) => {
+    if (path === '/v1/budget/full') return { budgets: [current] }
+    assert.equal(path, '/v1/budget/10/2027/3')
+    return detail
+  }
+  await verifyOverrun(read, now)
+  await assert.rejects(verifyOverrun(read, new Date('2027-03-25T00:00:00Z')), /budget month changed/)
+  for (const [object, key, wrong] of [
+    [detail, 'rolloverComplete', false],
+    [detail.completeness, 'isComplete', false],
+    [row, 'category_amount', 80],
+    [row, 'category_rolled_over', 0],
+    [row, 'category_recurrency', 'MONTHLY'],
+    [row, 'category_rollover_enabled', false],
+  ]) {
+    const expected = object[key]
+    object[key] = wrong
+    await assert.rejects(verifyOverrun(read, now), /grocery spending/)
+    object[key] = expected
+  }
 })
 
 test('reserved keys match the actual web deep links, including both first-save sequences', () => {

@@ -2,11 +2,19 @@ name: budget-overrun-web
 title: Review an overspent category
 steps:
   - on: app
-    open: /en/budgets/7/2027/1
+    open: /en/budgets
+    do:
+      - wait: { for: Grocery plan, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Grocery plan
+      - wait: { for: Review plan, timeout: 30000 }
     screen: budget-overrun
     landmarks: [Review plan, View transactions]
   - on: app
     do:
       - tap: Review plan
+      - wait: { for: Preview for this month }
+      - wait: { ms: 500 }
     screen: budget-plan-preview
     landmarks: [Preview for this month, Total planned]

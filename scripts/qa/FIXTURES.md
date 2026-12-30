@@ -59,6 +59,7 @@ UTC day on which the stack was created.
 | `spend` | Spending selected in onboarding. A single booked, uncategorized €30 Corner shop expense today against a €1,000 opening balance. |
 | `weekly` | One unreviewed booked payment. Private web storage includes a recent visit for this membership, a dismissed setup checklist and no weekly marker. Open Home first. Native still needs a recent visit in SecureStore and a dismissed checklist. |
 | `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |
+| `overrun` | [Grocery plan](../../.atlas/SETUP.md#category-over-budget) starts on the 25th UTC. The previous month carries €20 forward. Spending of €125 exceeds this month’s €100 share of a quarterly €300 plan plus the carry-in by €5. |
 | `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
 | `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
@@ -74,9 +75,6 @@ These fixtures need manual setup before capture. The managed runner cannot prepa
 
 - `mfa` requires a live native second-factor challenge before a full session
   exists. Start a challenge in a dedicated local client and stop before typing.
-- `overrun` requires the [controlled budget and clock](../../.atlas/SETUP.md#category-over-budget)
-  for January 2027, including quarterly planning, carry-in and spending.
-  Use the isolated component fixture with that clock.
 - `spending-checklist` needs the [Everyday statement](../../.atlas/SETUP.md#spending-checklist-on-home)
   with 18 posted payments, no budget and the original setup card active.
 - `spending-answer` needs [the same statement in preview](../../.atlas/SETUP.md#first-spending-answer)

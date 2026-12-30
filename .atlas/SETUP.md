@@ -211,12 +211,17 @@ missing coverage, evidence paths and any resources left running.
 
 ## Category over budget
 
-Use an isolated English component fixture for `budget-overrun`. On web serve it at
-`/en/budgets/7/2027/1` with the fixture clock in January 2027 before the 25th. Use a
-writable synthetic budget starting on the 25th, one quarterly category at 300, 20
-carried in, 125 spent and both completeness checks passing. Show amounts and start
-undismissed. On native, put the writable budget first in Budgets with the review
-available for its current month. The flow opens that row and scrolls to the actions.
+Start `pnpm wm env up --fixture overrun` in a fresh checkout. For web run
+`pnpm wm env capture --journey budget-overrun --profile desktop,phone`.
+Open Grocery plan from Budgets on each profile. The app selects the current
+month, which starts on the 25th UTC and is named for the month it ends in.
+On native the flow opens the first row and scrolls to the actions.
+
+The previous month spent €80 of €100 on groceries and carries €20 forward.
+This month’s €300 quarterly plan provides €100 per month. Spending €125 leaves
+−€5. The fixture checks spending and rollover completeness at sign-in. If a
+stack crosses the 25th UTC, start a new one to seed the new period.
+Keep amounts visible and the review undismissed.
 Capture through the preview only. In a separate test, type 345, check that
 the remaining amount changes from −5 to 10 and cancel. Check a month-only save and
 the refreshed category separately with the budget review tests.
