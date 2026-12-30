@@ -345,7 +345,7 @@ export default function FirstRunAccountStep() {
                   </div>
                 ) : isBankApplicationInactiveError(banksError) ? (
                   // Settings is out of reach mid onboarding (see the wizard above).
-                  <BankApplicationInactiveNotice settingsLink={false} />
+                  <BankApplicationInactiveNotice visible={!wizardOpen} settingsLink={false} />
                 ) : (
                   <BankList bankList={banks} onClick={startConnect} />
                 )}

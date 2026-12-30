@@ -18,6 +18,8 @@ import AccountClient from "../account-client";
  * instead.
  */
 
+vi.mock("@/components/activation/useFirstAccountChoices", () => ({ useConfirmedWriter: () => true }));
+
 const h = vi.hoisted(() => ({
   forecast: null as ReturnType<typeof forecast> | null,
   forecastError: false,
@@ -233,11 +235,11 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   h.transactions = [];
   h.forecast = null;
   h.forecastError = false;
   setStoredPrivacyMode(false);
-  vi.unstubAllGlobals();
   h.track.mockClear();
   h.hidden = false;
   h.instanceKnown = true;
@@ -291,6 +293,11 @@ function pageElement(initialStart?: string) {
 }
 
 test("an account with no transactions offers a statement to import, one to add, or the bank instead", async () => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
   renderPage();
 
   await userEvent.click(option("Import a statement")!);

@@ -10,11 +10,12 @@ import {
   type NoAccountOption,
   NoAccountOptionList,
 } from "@/components/activation/NoAccountOptions";
+import { useConfirmedWriter } from "@/components/activation/useFirstAccountChoices";
 import { useSimplefinAvailable } from "@/components/settings/Connections/SimplefinConnectButton";
 import SimplefinConnectDialog from "@/components/settings/Connections/SimplefinConnectDialog";
 import { track } from "@/lib/analytics/track";
-import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
-import { useFeature, useStatementImport } from "@/lib/api/instance/useInstance";
+import { useSetupImpression } from "@/lib/analytics/use-setup-impression";
+import { useFeature, useInstanceKnown, useStatementImport } from "@/lib/api/instance/useInstance";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 
 /**
@@ -32,9 +33,11 @@ import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
  * (`features/accounts/empty-account-actions.tsx`).
  */
 export function EmptyAccountActions({
+  covered,
   onAdd,
   onImport,
 }: {
+  covered: boolean;
   onAdd: () => void;
   onImport: () => void;
 }) {
@@ -58,7 +61,9 @@ export function EmptyAccountActions({
   const [connectUsed, setConnectUsed] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
 
-  useTrackNudgeShown("empty_account_actions", true);
+  const writer = useConfirmedWriter();
+  const known = useInstanceKnown();
+  const impression = useSetupImpression("empty_account_actions", true, writer && known && !covered && !connectOpen);
 
   const options: NoAccountOption[] = [
     {
@@ -100,6 +105,7 @@ export function EmptyAccountActions({
 
   return (
     <section
+      ref={impression}
       aria-labelledby={headingId}
       className="mt-4 flex flex-col gap-2"
       data-testid="empty-account-actions"

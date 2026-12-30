@@ -1,10 +1,11 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 
 import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-bank-connect'
 import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
 import { useHasWritableAccount } from '@/features/onboarding/use-has-writable-account'
+import { useProfile } from '@/features/self/use-self-resource'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -61,13 +62,17 @@ export function ConnectBankRoute() {
   const reportSetupStep = useBankKeySetupAnalytics(entry)
   const completion = useCompleteOnboarding()
   const credential = useBankLinkCredential()
+  const focused = useIsFocused()
+  const profile = useProfile()
+  const provider = useConfirmedFeature(features => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
+  const scope = profile.isSuccess && profile.data?.profile.demo === false ? profile.data.profile.reviewScope : undefined
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
   const hasWritableAccount = useHasWritableAccount()
   const institutions = useBankInstitutions({ enabled: credential.status === 'ready' })
   const start = useStartBankConnection()
   const consentInFlight = useRef(false)
   const [consentBankId, setConsentBankId] = useState<string | null>(null)
-  const [startFailure, setStartFailure] = useState<StartBankConnectionFailure | null>(null)
+  const [startFailure, setStartFailure] = useState<{ reason: StartBankConnectionFailure; scope?: string } | null>(null)
   const [activated, setActivated] = useState(false)
   const [openFailed, setOpenFailed] = useState(false)
 
@@ -141,7 +146,8 @@ export function ConnectBankRoute() {
         void openControlPanel(ENABLE_BANKING_APPLICATIONS_URL).then((opened) => setOpenFailed(!opened))
       }}
       pendingBankId={consentBankId ?? (start.isPending ? start.variables?.bankId ?? null : null)}
-      startFailure={startFailure}
+      measureInactive={focused && provider && !!scope && (!startFailure || startFailure.scope === scope)}
+      startFailure={startFailure?.reason ?? null}
       onBack={leave}
       onRetry={() => { void institutions.refetch() }}
       onSelectBank={(row) => {
@@ -177,7 +183,7 @@ export function ConnectBankRoute() {
             }
           },
           onError: (error) => {
-            setStartFailure(classifyStartBankConnectionFailure(error))
+            setStartFailure({ reason: classifyStartBankConnectionFailure(error), scope })
             finish()
           },
         })

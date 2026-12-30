@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, type AlertButton, Platform } from 'react-native'
+import { Alert, type AlertButton, AppState, Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -10,6 +10,9 @@ import type { EnableBankingSetupFailure } from '../enable-banking-setup-view-mod
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
+
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 
 const values = [
   { field: 'name' as const, value: 'WonderMoney' },
@@ -73,6 +76,41 @@ const press = async (view: Awaited<ReturnType<typeof setup>>['view'], name: stri
 describe('EnableBankingSetupScreen', () => {
   const originalOS = Platform.OS
   afterEach(() => { Object.defineProperty(Platform, 'OS', { value: originalOS }) })
+
+  it('waits for focused, visible help and separates a manual retry from the next explanation', async () => {
+    const initial = AppState.currentState
+    try {
+      AppState.currentState = 'active'
+      const { view, update } = await setup({ initialStep: 'application_id', onChooseImport: jest.fn(), measureHelp: true })
+      await fireEvent.changeText(view.getByLabelText('Application ID'), '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab')
+      const first = { manualFailures: 1, failure: { reason: 'application-not-found', revisit: null } } as const
+      await update({ ...first, measureHelp: false })
+      const card = view.getByTestId('bank-setup-help')
+      let scroll = card.parent
+      while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+      if (!scroll) throw new Error('Missing setup scroll view')
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+      await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 620, height: 200 } } })
+      await update(first)
+      expect(mockCapture).not.toHaveBeenCalled()
+      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 300 } } })
+      await update(first)
+      await press(view, 'Try again')
+      await update({ manualFailures: 1, retrying: true })
+      await update({ failure: { reason: 'refused', revisit: null }, manualFailures: 2 })
+      await fireEvent(view.getByTestId('bank-setup-help'), 'layout', { nativeEvent: { layout: { y: 350, height: 120 } } })
+      await press(view, /Import a bank statement instead/)
+      const shown = { nudge: 'bank_setup_help', action: 'shown' }
+      expect(mockCapture.mock.calls).toEqual([
+        ['in_app_nudge_interacted', shown],
+        ['in_app_nudge_interacted', { ...shown, action: 'clicked', choice: 'retry' }],
+        ['in_app_nudge_interacted', shown],
+        ['in_app_nudge_interacted', { ...shown, action: 'clicked', choice: 'import' }],
+      ])
+    } finally {
+      AppState.currentState = initial
+    }
+  })
 
   it('shows a household viewer the read-only notice instead of the steps', async () => {
     const { view } = await setup({ gate: 'read-only' })

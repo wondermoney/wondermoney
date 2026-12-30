@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useIsFocused } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -70,7 +71,11 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
   // The data protection email Enable Banking's form asks for: the person's own.
-  const email = useProfile().data?.profile.emailAddress ?? null
+  const profileQuery = useProfile()
+  const profile = profileQuery.data?.profile
+  const email = profile?.emailAddress ?? null
+  const focused = useIsFocused()
+  const providerEnabled = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
   const householdQuery = useHousehold()
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
@@ -79,6 +84,9 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const emailLink = useEmailBankKeySetupLink()
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
+  const scope = profileQuery.isSuccess && profile?.demo === false && profile.reviewScope && runtime
+    ? `${runtime.epochId}/${profile.reviewScope}` : null
+  const [failureScope, setFailureScope] = useState<string | null>(null)
   const [manualFailures, setManualFailures] = useState(0)
   const [ownKeyFailure, setOwnKeyFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
@@ -116,6 +124,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
       createCertificate.reset()
       void invalidateCredential()
     }
+    setFailureScope(scope)
     setFailure(classified)
   }
 
@@ -162,6 +171,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
 
   return (
     <EnableBankingSetupScreen
+      measureHelp={focused && providerEnabled && household.roleConfirmed && !!scope && scope === failureScope}
       gate={gate}
       initialStep={initialEnableBankingSetupStep(credential.data ?? undefined)}
       sharedUnavailable={sharedUnavailable}

@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert } from 'react-native'
+import { Alert, AppState } from 'react-native'
 
 import { formatCurrency } from '@/lib/formatters/financial'
 import { initMobileI18n } from '@/lib/i18n'
@@ -233,7 +233,26 @@ describe('AccountDetailScreen', () => {
         metrics: { status: 'loaded', summary: null },
         forecast: { status: 'unavailable' },
       },
-    }, handlers)
+    }, { ...handlers, measureEmptyActions: true })
+    const card = view.getByTestId('account-first-transactions')
+    let scroll = card.parent
+    while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+    if (!scroll) throw new Error('Missing account scroll view')
+    const initial = AppState.currentState
+    try {
+      AppState.currentState = 'active'
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+      // The card is in the lead section. Its own offset alone would put it in view.
+      await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 180, height: 100 } } })
+      expect(mockCapture).not.toHaveBeenCalled()
+      if (!card.parent) throw new Error('Missing lead section')
+      await fireEvent(card.parent, 'layout', { nativeEvent: { layout: { y: 500, height: 300 } } })
+      expect(mockCapture).not.toHaveBeenCalled()
+      for (const y of [400, 0, 400]) await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y } } })
+      expect(mockCapture).toHaveBeenCalledTimes(1)
+    } finally {
+      AppState.currentState = initial
+    }
     expect(view.getByText('This fills in once there are transactions.')).toBeOnTheScreen()
     expect(view.queryByTestId('account-metrics')).toBeNull()
     expect(view.queryByTestId('account-forecast')).toBeNull()

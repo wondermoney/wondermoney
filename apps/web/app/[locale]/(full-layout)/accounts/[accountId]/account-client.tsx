@@ -517,6 +517,8 @@ export default function AccountClient({
             />
             {emptyManualAccount && (!isCreditCard || activeTab === "overview") ? (
               <EmptyAccountActions
+                key={accountId}
+                covered={isImportTransactionModalOpen || isAddManualTransactionModalOpen}
                 onAdd={openAddManualTransactionModal}
                 onImport={openImportTransactionModal}
               />
