@@ -61,6 +61,38 @@ describe('home model', () => {
     expect(formatCompactMoney(1_500_000, 'EUR', 'en')).toBe('€1.5M')
   })
 
+  // German labels are ready for the app's German, which reads "de".
+  it.each([
+    ['en', '€0', '€96K', '€1.3M', '-€13K', '€1.4B'],
+    ['pt-PT', '0 €', '96 mil €', '1,3 M €', '-13 mil €', '1,4 mM €'],
+    ['es', '0 €', '96 mil €', '1,3 M €', '-13 mil €', '1400 M €'],
+    ['fr', '0 €', '96 k €', '1,3 M €', '-13 k €', '1,4 Md €'],
+    ['it', '0 €', '96K €', '1,3 Mln €', '-13K €', '1,4 Mld €'],
+    ['de', '0 €', '96.000 €', '1,3 Mio. €', '-13.000 €', '1,4 Mrd. €'],
+  ])('shortens axis money the way %s does', (locale, ...expected) => {
+    expect([0, 96_000, 1_300_000, -13_000, 1_400_000_000].map((value) => formatCompactMoney(value, 'EUR', locale).replace(/\u00a0/g, ' '))).toEqual(expected)
+  })
+
+  // Jest's Node has the compact notation that Hermes lacks: the one web's axes use.
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('names every line of a chart exactly, as web does, in %s', (locale) => {
+    for (const currency of ['EUR', 'USD', 'CHF', 'JPY']) {
+      const web = new Intl.NumberFormat(locale, { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 10 })
+      for (let high = 7; high < 5e9; high *= 1.37) {
+        for (const low of [0, -high / 3]) {
+          for (const tick of chartScale([low, high]).ticks) {
+            expect(formatCompactMoney(tick, currency, locale)).toBe(web.format(tick === 0 ? 0 : tick))
+          }
+        }
+      }
+    }
+  })
+
+  it('tells evenly spaced lines apart when a step crosses a million', () => {
+    const { ticks } = chartScale([0, 1_350_000])
+    expect(ticks).toEqual([0, 340_000, 680_000, 1_020_000, 1_360_000])
+    expect(ticks.map((tick) => formatCompactMoney(tick, 'EUR', 'en'))).toEqual(['€0', '€340K', '€680K', '€1.02M', '€1.36M'])
+  })
+
   it('moves loans and negative balances to the owed side, as positives', () => {
     const sheet = balanceSheet([
       { type: 'accounts', name: 'Checking', balance: 1000 },
