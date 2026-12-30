@@ -24,6 +24,12 @@ journeys:
       - apps/mobile/src/app/welcome.tsx
       - apps/mobile/src/app/sign-up.tsx
       - packages/shared/lib/onboarding-goals
+  manual-first-entry:
+    title: Review a manual account during mobile setup
+    screens: [manual-account, manual-account-review]
+    sources:
+      - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
+      - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
   household-join:
     title: Find the household after joining as a viewer
     screens: [household-joined]

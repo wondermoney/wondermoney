@@ -180,6 +180,13 @@ describe('documented responses match the API', () => {
     {
       call: (household) =>
         accounts.as(household.appuser).post('/v1/account/offline').send({ currencyId: household.currency.currencyKey, currentBalance: 250, name: 'Savings' }),
+      outcome: 'empty',
+      route: 'POST /v1/account/offline',
+    },
+    {
+      call: (household) =>
+        accounts.as(household.appuser).post('/v1/account/offline').send({ currencyId: household.currency.currencyKey, currentBalance: 0, name: 'Cash', returnAccountKey: true }),
+      outcome: 'body',
       route: 'POST /v1/account/offline',
     },
     {

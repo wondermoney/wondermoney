@@ -2,11 +2,12 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { touchHeight } from '@/test/touch-target'
 
 import { OnboardingCreateAccountRoute } from '../onboarding-create-account-route'
 
-async function renderRoute() {
-  const i18n = await initMobileI18n('en')
+async function renderRoute(language = 'en') {
+  const i18n = await initMobileI18n(language)
   return render(
     <I18nextProvider i18n={i18n}>
       <OnboardingCreateAccountRoute />
@@ -40,7 +41,7 @@ jest.mock('@/features/accounts/use-offline-account-options', () => ({ useOffline
 }) }))
 jest.mock('@/features/accounts/use-create-offline-account', () => ({
   useCreateOfflineAccount: () => ({ isPending: mockCreatePending, unknownGuard: null, mutateAsync: mockCreateMutate, reconcile: mockReconcile, clearUnknownGuard: mockClear }),
-  classifyOfflineAccountCreateFailure: () => 'general',
+  classifyOfflineAccountCreateFailure: (error: Error) => error.message === 'uncertain' ? 'unknown' : 'general',
 }))
 const mockSnapshot = jest.fn()
 const mockFindCreated = jest.fn()
@@ -50,10 +51,11 @@ jest.mock('@/features/accounts/use-created-account', () => ({
 jest.mock('../use-complete-onboarding', () => ({
   useCompleteOnboarding: () => ({ isPending: mockCompletionPending, mutateAsync: mockCompletionMutate }),
 }))
-jest.mock('@/features/accounts/offline-account-create-screen', () => ({ OfflineAccountCreateScreen: (props: { onConfirm: (payload: unknown) => Promise<unknown>; onCheckAccounts: () => Promise<void>; onBack: () => void }) => {
-  const Native = jest.requireActual<typeof import('react-native')>('react-native')
-  return <><Native.Pressable accessibilityRole="button" accessibilityLabel="Confirm" onPress={() => void props.onConfirm({ name: 'Cash', currentBalance: 1, currencyId: 151 })}><Native.Text>Confirm</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Check" onPress={() => void props.onCheckAccounts()}><Native.Text>Check</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Leave" onPress={props.onBack}><Native.Text>Leave</Native.Text></Native.Pressable></>
-} }))
+async function review() {
+  const view = await renderRoute()
+  await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+  return view
+}
 
 describe('onboarding create-account route', () => {
   beforeEach(() => {
@@ -62,14 +64,47 @@ describe('onboarding create-account route', () => {
     mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
   })
 
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('offers distinct, accessible actions after review in %s', async (language) => {
+    const { t } = await initMobileI18n(language)
+    const view = await renderRoute(language)
+    await fireEvent.press(view.getByRole('button', { name: t('offlineAccount.review') }))
+    for (const key of ['saveAndAdd', 'saveOnly']) {
+      const button = view.getByRole('button', { name: t(`offlineAccount.${key}`) })
+      expect(touchHeight(button)).toBeGreaterThanOrEqual(44)
+    }
+    await fireEvent.press(view.getByRole('button', { name: t('offlineAccount.edit') }))
+    expect(view.getByRole('button', { name: t('offlineAccount.review') })).toBeEnabled()
+    expect(mockCreateMutate).not.toHaveBeenCalled()
+  })
+
+  it('continues once into the saved account even if another account appears in the list', async () => {
+    mockCreateMutate.mockResolvedValue({ accountKey: 42 })
+    mockFindCreated.mockResolvedValue(17)
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save and add a transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save account only' }))
+    expect(mockCreateMutate).toHaveBeenCalledTimes(1)
+    expect(mockCompletionMutate).toHaveBeenCalledTimes(1)
+    expect(mockReplace).toHaveBeenCalledTimes(1)
+    expect(mockReplace).toHaveBeenCalledWith('/accounts/transactions/create?accountId=42&from=onboarding')
+  })
+
+  it('finishes safely on a legacy server without a confirmed key, even with one apparent match', async () => {
+    mockFindCreated.mockResolvedValue(17)
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save and add a transaction' }))
+    expect(mockCompletionMutate).toHaveBeenCalledWith({ version: 3 })
+    expect(mockReplace).toHaveBeenCalledWith('/')
+  })
+
   it('opens the new account on its first transactions once the list shows which one it is', async () => {
     const before = [{ accountKey: 3 }]
     mockSnapshot.mockReturnValue(before)
     mockFindCreated.mockResolvedValue(42)
     mockCreateMutate.mockResolvedValue(undefined)
     mockCompletionMutate.mockResolvedValue(undefined)
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save account only' }))
     expect(mockFindCreated).toHaveBeenCalledWith(before)
     expect(mockCompletionMutate).toHaveBeenCalledWith({ version: 3 })
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]', params: { accountId: '42' } })
@@ -80,16 +115,17 @@ describe('onboarding create-account route', () => {
     mockFindCreated.mockResolvedValue(42)
     mockCreateMutate.mockResolvedValue(undefined)
     mockCompletionMutate.mockResolvedValue(undefined)
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(view.queryByText('Save and add a transaction')).toBeNull()
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/accounts/transactions/import', params: { accountId: '42' } })
   })
 
   it('creates the account, completes onboarding with the version from params, and returns to the authenticated shell', async () => {
     mockCreateMutate.mockResolvedValue(undefined)
     mockCompletionMutate.mockResolvedValue(undefined)
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save account only' }))
     expect(mockCreateMutate).toHaveBeenCalledTimes(1)
     expect(mockCompletionMutate).toHaveBeenCalledWith({ version: 3 })
     expect(mockReplace).toHaveBeenCalledWith('/')
@@ -98,13 +134,13 @@ describe('onboarding create-account route', () => {
   it('Back returns to the view the screen was opened from, not to the first step', async () => {
     mockSearchParams = { version: '3', from: 'no-bank' }
     const fromChoice = await renderRoute()
-    await fireEvent.press(fromChoice.getByRole('button', { name: 'Leave' }))
+    await fireEvent.press(fromChoice.getByRole('button', { name: 'Close' }))
     expect(mockReplace).toHaveBeenLastCalledWith('/onboarding?resume=no-bank')
     fromChoice.unmount()
 
     mockSearchParams = { version: '3' }
     const unknown = await renderRoute()
-    await fireEvent.press(unknown.getByRole('button', { name: 'Leave' }))
+    await fireEvent.press(unknown.getByRole('button', { name: 'Close' }))
     expect(mockReplace).toHaveBeenLastCalledWith('/onboarding')
   })
 
@@ -112,8 +148,9 @@ describe('onboarding create-account route', () => {
     mockSearchParams = { version: '3', then: 'import' }
     mockCreateMutate.mockResolvedValue(undefined)
     mockCompletionMutate.mockResolvedValue(undefined)
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(view.queryByText('Save and add a transaction')).toBeNull()
     expect(mockCompletionMutate).toHaveBeenCalledWith({ version: 3 })
     expect(mockReplace).toHaveBeenCalledWith('/accounts/transactions/import')
   })
@@ -121,23 +158,28 @@ describe('onboarding create-account route', () => {
   it('still returns to the authenticated shell if completing onboarding fails after the account was created', async () => {
     mockCreateMutate.mockResolvedValue(undefined)
     mockCompletionMutate.mockRejectedValue(new Error('stale version'))
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save account only' }))
     expect(mockReplace).toHaveBeenCalledWith('/')
   })
 
   it('does not complete onboarding or navigate away when account creation itself fails', async () => {
     mockCreateMutate.mockRejectedValue(new Error('validation'))
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save account only' }))
     expect(mockCompletionMutate).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
   it('checks authoritative account families and returns to the authenticated shell', async () => {
     mockReconcile.mockResolvedValue(undefined)
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Check' }))
+    mockCreateMutate.mockRejectedValue(new Error('uncertain'))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save and add a transaction' }))
+    expect(view.queryByText('Save and add a transaction')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Check accounts' }))
+    expect(mockCompletionMutate).not.toHaveBeenCalled()
+    expect(mockCreateMutate).toHaveBeenCalledTimes(1)
     expect(mockReconcile).toHaveBeenCalledTimes(1)
     expect(mockReplace).toHaveBeenCalledWith('/')
   })
@@ -153,11 +195,11 @@ describe('onboarding create-account route', () => {
     mockCreateMutate.mockResolvedValue(undefined)
     mockFindCreated.mockReturnValue(new Promise<number>((resolve) => { finish = resolve }))
     mockCompletionMutate.mockResolvedValue(undefined)
-    const view = await renderRoute()
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    const view = await review()
+    await fireEvent.press(view.getByRole('button', { name: 'Save account only' }))
     expect(mockFindCreated).toHaveBeenCalledTimes(1)
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
-    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save and add a transaction' }))
     expect(mockCreateMutate).toHaveBeenCalledTimes(1)
     await act(async () => finish(42))
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]', params: { accountId: '42' } })
@@ -174,7 +216,7 @@ describe('onboarding create-account route', () => {
   it('falls back to an invalid-version state and returns to onboarding when the version param is missing', async () => {
     mockSearchParams = {}
     const view = await renderRoute()
-    expect(view.queryByRole('button', { name: 'Confirm' })).toBeNull()
+    expect(view.queryByRole('button', { name: 'Review account' })).toBeNull()
     fireEvent.press(view.getByLabelText('Back to onboarding'))
     expect(mockReplace).toHaveBeenCalledWith('/onboarding')
   })
@@ -182,14 +224,14 @@ describe('onboarding create-account route', () => {
   it('falls back to an invalid-version state when the version param is not a valid integer', async () => {
     mockSearchParams = { version: 'not-a-number' }
     const view = await renderRoute()
-    expect(view.queryByRole('button', { name: 'Confirm' })).toBeNull()
+    expect(view.queryByRole('button', { name: 'Review account' })).toBeNull()
     expect(view.getByLabelText('Back to onboarding')).toBeTruthy()
   })
 
   it.each(['', ' ', '0x3', '3e0', '9007199254740992'])('rejects a malformed version parameter %p', async (version) => {
     mockSearchParams = { version }
     const view = await renderRoute()
-    expect(view.queryByRole('button', { name: 'Confirm' })).toBeNull()
+    expect(view.queryByRole('button', { name: 'Review account' })).toBeNull()
     expect(view.getByLabelText('Back to onboarding')).toBeOnTheScreen()
   })
 })

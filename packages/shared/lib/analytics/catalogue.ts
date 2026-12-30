@@ -207,6 +207,7 @@ export const ANALYTICS_ONBOARDING_STEPS = [
   'privacy',
   'save',
   'account',
+  'first_transaction',
   'sync_value',
   'completion',
 ] as const;
@@ -518,6 +519,21 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ['manual', 'bank_connection', 'import'],
         description: 'As on account_created.',
+      },
+      platform,
+    },
+  },
+  first_manual_transaction_created: {
+    description:
+      'The first transaction this person saved through the manual entry form. As for first_account_created, later saves repeat the event id. Opening balances are excluded.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {
+      entry_point: {
+        type: 'enum',
+        values: ['onboarding', 'other'],
+        description: 'Whether the entry followed the mobile save-and-add choice. Older clients count as other.',
       },
       platform,
     },

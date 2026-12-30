@@ -73,6 +73,18 @@ describe('useCreateManualTransaction', () => {
     client.clear()
   })
 
+  it('attributes the confirmed setup write without changing what was reviewed', async () => {
+    const client = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const hook = await renderHook(() => useCreateManualTransaction('onboarding'), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync(frozen) })
+    expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/account/7/transaction' }), expect.objectContaining({
+      body: { ...frozen.payload, entryPoint: 'onboarding' },
+    }))
+    expect(frozen.payload).not.toHaveProperty('entryPoint')
+    await hook.unmount(); client.clear()
+  })
+
   it('blocks double dispatch and permanently gates an unknown outcome', async () => {
     const client = new QueryClient()
     let reject!: (error: unknown) => void

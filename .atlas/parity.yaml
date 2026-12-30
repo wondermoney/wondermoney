@@ -44,6 +44,16 @@ sign-up:
   notes:
     - Use a signed-out English client on an initialized server with open registration and passwords enabled.
     - Stop before entering credentials. Native registration includes password confirmation.
+manual-account-review:
+  checks:
+    - label: Continue to the first transaction
+      any: [Save and add a transaction]
+    - label: Finish with just the account
+      any: [Save account only]
+    - label: Return to editing
+      any: [Edit details]
+  notes:
+    - Use an English build signed in to a fresh local account with onboarding required. Stop before writing.
 household-joined:
   checks:
     - label: View members
