@@ -7,12 +7,12 @@ steps:
   landmarks:
   - id: budgets-create
 - on: app
-  open: /budgets/3/2026
+  open: /budgets/2/2026
   screen: budget-year
   landmarks:
   - Household budget
 - on: app
-  open: /budgets/3/2026/12
+  open: /budgets/2/2026/12
   screen: budget-month
   landmarks:
   - Household budget

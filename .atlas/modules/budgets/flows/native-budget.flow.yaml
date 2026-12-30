@@ -7,17 +7,17 @@ steps:
   landmarks:
   - Create budget
 - on: app
-  open: /budgets/3/accounts
+  open: /budgets/2/accounts
   screen: budget-accounts
   landmarks:
   - Linked accounts
 - on: app
-  open: /budgets/3/categories/add
+  open: /budgets/2/categories/add
   screen: budget-new-category
   landmarks:
   - Add existing category
 - on: app
-  open: /budgets/3/income
+  open: /budgets/2/income?year=2026&month=12
   screen: budget-earnings
   landmarks:
-  - Income
+  - Add income

@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Porto dinner with friends
 - on: app
-  open: /en/groups/3
+  open: /en/groups/2
   do:
   - wait:
       for: Add shared expense

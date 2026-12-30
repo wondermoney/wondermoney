@@ -7,7 +7,7 @@ steps:
   landmarks:
   - Add manual account
 - on: app
-  open: /accounts/14/installments/create
+  open: /accounts/10/installments/create
   screen: new-installment
   landmarks:
   - New installment plan
@@ -17,12 +17,12 @@ steps:
   landmarks:
   - Debt payoff strategy
 - on: app
-  open: /loans/9/edit
+  open: /loans/7/edit
   screen: loan-edit
   landmarks:
   - Edit loan
 - on: app
-  open: /assets/5/edit
+  open: /assets/3/edit
   screen: asset-edit
   landmarks:
   - Edit asset

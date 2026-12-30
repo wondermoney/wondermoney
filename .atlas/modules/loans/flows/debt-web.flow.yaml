@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Outstanding debt
 - on: app
-  open: /en/loans/9
+  open: /en/loans/7
   do:
   - wait:
       for: Link repayment

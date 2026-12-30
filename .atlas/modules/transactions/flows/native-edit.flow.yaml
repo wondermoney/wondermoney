@@ -2,7 +2,7 @@ name: native-edit
 title: Review and edit a transaction
 steps:
 - on: app
-  open: /accounts/transactions?focus=458
+  open: /accounts/transactions?focus=332
   screen: payment-detail
   landmarks:
   - Actions for Acme Consulting

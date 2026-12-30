@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Household budget
 - on: app
-  open: /en/budgets/3/2026
+  open: /en/budgets/2/2026
   do:
   - wait:
       for: Yearly result planned
@@ -22,7 +22,7 @@ steps:
   landmarks:
   - Yearly result planned
 - on: app
-  open: /en/budgets/3/2026/12
+  open: /en/budgets/2/2026/12
   do:
   - wait:
       for: Over plan

@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Family home
 - on: app
-  open: /en/assets/5
+  open: /en/assets/3
   do:
   - wait:
       for: Update value

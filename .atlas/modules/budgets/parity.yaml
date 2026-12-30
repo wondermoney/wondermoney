@@ -115,9 +115,9 @@ budget-new-category:
         - Add existing category
 budget-earnings:
   checks:
-    - label: Income
+    - label: Add income
       any:
-        - Income
+        - Add income
 income-create:
   checks:
     - label: Save income

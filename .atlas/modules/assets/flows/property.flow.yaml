@@ -7,12 +7,12 @@ steps:
   landmarks:
   - Add asset
 - on: app
-  open: /assets/5
+  open: /assets/3
   screen: asset-detail
   landmarks:
   - Update value
 - on: app
-  open: /assets/5/value
+  open: /assets/3/value
   screen: asset-valuation
   landmarks:
   - Update value
