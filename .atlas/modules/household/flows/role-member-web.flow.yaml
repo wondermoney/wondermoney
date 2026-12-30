@@ -15,9 +15,10 @@ steps:
   open: /en/accounts
   do:
   - wait:
-      for: ActivoBank Current Account
+      for: Outflow
+      timeout: 30000
   - wait:
-      ms: 1400
+      ms: 1800
   screen: member-accounts
   landmarks:
   - ActivoBank Current Account
@@ -25,9 +26,10 @@ steps:
   open: /en/accounts/11
   do:
   - wait:
-      for: Add transaction
+      for: Outflow
+      timeout: 30000
   - wait:
-      ms: 1400
+      ms: 1800
   screen: member-access
   landmarks:
   - Add transaction
