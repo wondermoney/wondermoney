@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { VISIT_KEY } from '@wondermoney/shared/return-visit'
+import * as SecureStore from 'expo-secure-store'
 import { act, render, waitFor } from '@testing-library/react-native'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Text } from 'react-native'
 import { z } from 'zod'
 
 import { readEndpoint } from '@/lib/api/runtime-schema'
+import { setPendingFromDemoSignup, takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
@@ -168,6 +171,7 @@ describe('ProductRuntimeProvider integration', () => {
     })
     view = harness.view
     queryClient.setQueryData(['sensitive'], 'secret')
+    const setItem = jest.spyOn(SecureStore, 'setItem').mockImplementation(() => undefined)
     expect(forgetRatingProgress).not.toHaveBeenCalled()
 
     let logout!: Promise<void>
@@ -176,6 +180,8 @@ describe('ProductRuntimeProvider integration', () => {
 
     // The next person to sign in on this phone starts from nothing in the rating prompt's rule.
     expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
+    expect(setItem).toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockRestore()
     expect(events).toEqual([
       'child-mounted',
       'invalidate',
@@ -1169,9 +1175,34 @@ describe('ProductRuntimeProvider MFA', () => {
   })
 })
 
+describe('ProductRuntimeProvider signup attribution', () => {
+  it('discards the demo marker when the provider refuses sign-in', async () => {
+    const auth = createAuth()
+    auth.signInWithIdToken.mockResolvedValue({ status: 'unavailable' })
+    const harness = await createHarness(session('a'), { auth })
+    setPendingFromDemoSignup(true)
+    await act(async () => { await harness.current().signInWithIdToken('apple', 'id-token', 'raw-nonce') })
+    expect(takePendingFromDemoSignup()).toBe(false)
+    await harness.cleanup()
+  })
+})
+
 describe('ProductRuntimeProvider household invites', () => {
-  it('threads a pending invite token into provisioning and clears it afterward', async () => {
+  it('clears return history on an in-app join, but leaves the new visit intact on dismissal', async () => {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    const harness = await createHarness()
+    const setItem = jest.spyOn(SecureStore, 'setItem').mockImplementation(() => undefined)
+    await act(() => harness.current().setJoinScope('b'.repeat(64)))
+    expect(setItem).toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockClear()
+    await act(() => harness.current().setJoinScope(undefined))
+    expect(setItem).not.toHaveBeenCalledWith(VISIT_KEY, '')
+    setItem.mockRestore()
+    await harness.cleanup()
+  })
+
+  it('threads a pending invite token into provisioning and clears it afterward', async () => {
+    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue({ joinScope: 'a'.repeat(64) })
     setPendingInviteToken('invite-tok-1')
 
     let latest!: ProductRuntimeContextValue
@@ -1187,8 +1218,11 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1')
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined)
     expect(takePendingInviteToken()).toBeNull()
+    expect(latest.joinScope).toBe('a'.repeat(64))
+    await act(async () => { await latest.signOut() })
+    expect(latest.joinScope).toBeUndefined()
     await view.unmount()
     queryClient.clear()
   })
@@ -1209,7 +1243,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined)
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined, undefined)
     await view.unmount()
     queryClient.clear()
   })

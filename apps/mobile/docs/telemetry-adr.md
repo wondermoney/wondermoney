@@ -52,6 +52,24 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-29, #2225)** The existing `in_app_nudge_interacted` event accepts
+`first_spending`. A click opens the filtered review. The new `completed` action records the
+client receiving a successful response to a confirmed category choice in that review.
+No additional properties, financial details, identifiers or text are sent.
+
+**Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
+`recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
+client receiving success for a queue decision after this entry path. No outcome, series,
+account, household, merchant, amount or count is included.
+
+**Record (2026-12-29, #2230)** The Home catch-up uses `in_app_nudge_interacted` with
+`return_review`. The `completed` action requires a successful transaction review after following
+the offer. The local visit, scope, transaction details and review count stay out of analytics.
+
+**Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
+`import_guidance` and a fixed action when shown or opened. The support address, message,
+file information, import identifier and errors stay out of analytics.
+
 **Record (2026-11-23, #647):** the bank statement import screen is gone: it called API routes that
 never existed. A failed sync's "Import a statement" opens the transaction import, which sends the
 import funnel above, and the `bank_statement_import` screen identifier is retired.
@@ -107,6 +125,12 @@ raw messages/codes and identifiers never enter these properties. Existing cancel
 error/retry behavior and the Usage analytics gate stay in place. Older installed versions and
 other import producers omit the optional fields; absence is not evidence of a particular cause.
 
+**Record (2026-12-29, #2226)** The optional behavioural event `budget_suggestions_completed`
+has no properties. It measures finishing setup with spending suggestions, a choice the API
+cannot distinguish from ordinary category edits. Mobile sends it once all selected changes are
+confirmed. Web sends it on Finish after a successful application. The existing server events
+still measure creation. Viewing, cancelling and failed attempts send no completion.
+
 **Record (2026-12-21, #1640), maintainer decision in the issue:** the app sends
 `onboarding_goals_selected`, shared with web, when the person's onboarding goals ("What do you
 want to improve first?") are saved on their account: chosen on the signed-in goals step, or the
@@ -152,6 +176,19 @@ someone presses "Look around with example data", with `source` (`first_run` or `
 about what they looked at. The example's route has no screen identifier on purpose, so looking at
 the made-up household records no `feature_screen_viewed`; `screen-analytics.test.tsx` names it as
 the one exception.
+
+**Record (2026-12-29, #2228)** With usage analytics enabled, discarding a selected portfolio
+file before confirmation sends `import_cancelled` once with `kind` and `format` only. Closing the
+picker without choosing a file sends nothing. Checking the same preview again keeps the existing
+import. Completion remains the server’s `import_committed` event.
+
+**Record (2026-12-30, #2249)** With usage analytics enabled, empty Home sends
+`first_account_choices_viewed` with `choices` (up to three distinct values from `manual`,
+`import`, `bank`) and `first_account_choice_selected` with `choice` (one of those values).
+Both carry `presentation` (`suggested` or `list`). Only visible offers to confirmed writers
+outside the demo qualify. The goal picker sends neither event. Navigation targets,
+parameters, account details and identifiers stay out of both events. These events set no
+person properties. The server still records account creation and data arriving.
 
 ## Why this exists
 

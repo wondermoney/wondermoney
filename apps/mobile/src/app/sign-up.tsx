@@ -1,5 +1,5 @@
-import { Link, useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { type Href, Link, useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
@@ -13,7 +13,10 @@ import { SocialSignIn } from '@/features/auth/social-sign-in'
 import { SsoSignIn } from '@/features/auth/sso-sign-in'
 import type { InviteValidationDto } from '@/lib/auth/household-invite-validation'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { setPendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { usePasswordSignIn, useServerSetup } from '@/lib/server/use-instance'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { readTelemetryPreferences } from '@/lib/telemetry/telemetry-preference'
 
 type InviteState =
   | { status: 'none' }
@@ -27,9 +30,11 @@ export default function SignUpRoute() {
   const { t } = useTranslation()
   const { activationError, signUp, validateHouseholdInvite } = useProductRuntime()
   const router = useRouter()
+  const params = useLocalSearchParams<{ from_demo?: string; via?: string }>()
   // "Continue with email" on the intro's last step (#799): Apple and Google were the buttons
   // beside it, so they are not offered again under the form.
-  const fromIntro = useLocalSearchParams<{ via?: string }>().via === 'intro'
+  const fromIntro = params.via === 'intro'
+  const fromDemo = params.from_demo === '1'
   const [pendingToken] = useState(() => takePendingInviteToken())
   const [attempt, setAttempt] = useState(0)
   const [invite, setInvite] = useState<InviteState>(() => (pendingToken ? { status: 'validating' } : { status: 'none' }))
@@ -49,6 +54,15 @@ export default function SignUpRoute() {
     })
     return () => { cancelled = true }
   }, [pendingToken, validateHouseholdInvite, attempt])
+
+  const formShown = useRef(false)
+  const formVisible = !serverSetup && (invite.status === 'none' || invite.status === 'valid')
+  useEffect(() => {
+    if (!formVisible || formShown.current) return
+    formShown.current = true
+    if (fromDemo) captureAnalyticsEvent('signup_started', { from_demo: true })
+    else captureAnalyticsEvent('signup_started')
+  }, [formVisible, fromDemo])
 
   if (serverSetup) return <ServerSetup server={serverSetup} />
 
@@ -79,6 +93,13 @@ export default function SignUpRoute() {
     )
   }
 
+  const prepareSignup = () => {
+    const inviteToken = invite.status === 'valid' ? invite.token : undefined
+    if (inviteToken) setPendingInviteToken(inviteToken)
+    setPendingFromDemoSignup(fromDemo && readTelemetryPreferences().analytics)
+    return inviteToken
+  }
+
   const greeting = invite.status === 'valid'
     ? (invite.invite.inviterName
       ? t('auth.join.greetingNamed', { name: invite.invite.inviterName })
@@ -87,14 +108,16 @@ export default function SignUpRoute() {
 
   return (
     <SignUpScreen
+      onBack={fromIntro ? () => {
+        if (router.canGoBack()) router.back()
+        else router.replace('/welcome?via=signup' as Href)
+      } : undefined}
       emailLocked={invite.status === 'valid'}
       greeting={greeting}
       notice={activationError === 'provision-failed' ? t('auth.errors.provisionFailed') : undefined}
       initialEmail={invite.status === 'valid' ? invite.invite.email : undefined}
       onSubmit={async (email, password) => {
-        const inviteToken = invite.status === 'valid' ? invite.token : undefined
-        if (inviteToken) setPendingInviteToken(inviteToken)
-        const outcome = await signUp(email, password, inviteToken)
+        const outcome = await signUp(email, password, prepareSignup())
         return outcome.status
       }}
       lead={(
@@ -106,16 +129,10 @@ export default function SignUpRoute() {
       footer={fromIntro ? undefined : (
         <>
           <SsoSignIn
-            onBeforeSignIn={() => {
-              if (invite.status === 'valid') setPendingInviteToken(invite.token)
-            }}
+            onBeforeSignIn={prepareSignup}
             primary={!passwordSignIn}
           />
-          <SocialSignIn
-            onBeforeSignIn={() => {
-              if (invite.status === 'valid') setPendingInviteToken(invite.token)
-            }}
-          />
+          <SocialSignIn onBeforeSignIn={prepareSignup} />
         </>
       )}
       passwordSignIn={passwordSignIn}

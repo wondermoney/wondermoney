@@ -2,7 +2,6 @@
 
 import { Avatar, AvatarFallback } from "@radix-ui/react-avatar";
 import {
-  ChevronDown,
   ChevronsUpDown,
   Command as CommandIcon,
   FlaskConical,
@@ -54,9 +53,9 @@ function ThemeSwitch() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       {isDark ? (
-        <Sun className="size-4 shrink-0" aria-hidden="true" />
+        <Sun className="icon-control" aria-hidden="true" />
       ) : (
-        <Moon className="size-4 shrink-0" aria-hidden="true" />
+        <Moon className="icon-control" aria-hidden="true" />
       )}
       {isDark ? t("top-bar.light-mode") : t("top-bar.dark-mode")}
     </button>
@@ -101,7 +100,7 @@ export default function AccountMenu({
   const logout = () => signOut("/auth/login");
 
   const avatar = (
-    <Avatar className="bg-muted text-foreground border-input flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold">
+    <Avatar className="bg-muted text-foreground border-input flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
       <AvatarFallback>{initials}</AvatarFallback>
     </Avatar>
   );
@@ -125,20 +124,16 @@ export default function AccountMenu({
             ) : null}
           </span>
           <ChevronsUpDown
-            className="text-muted-foreground hidden size-4 sm:block"
+            className="text-muted-foreground icon-control hidden sm:block"
             aria-hidden="true"
           />
         </PopoverTrigger>
       ) : (
         <PopoverTrigger
-          className="hover:bg-foreground/5 flex h-11 items-center gap-2 rounded-md px-1 max-sm:w-11 max-sm:justify-center transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none sm:px-2"
+          className="hover:bg-foreground/5 flex size-11 items-center justify-end rounded-md transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none"
           aria-label={t("open-user-menu")}
         >
           {avatar}
-          <ChevronDown
-            className="text-muted-foreground hidden size-4 sm:block"
-            aria-hidden="true"
-          />
         </PopoverTrigger>
       )}
       <PopoverContent
@@ -152,8 +147,8 @@ export default function AccountMenu({
           </p>
         ) : null}
         {isDemo ? (
-          <p className="bg-primary/10 text-primary mx-1 mb-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm">
-            <FlaskConical className="size-4 shrink-0" aria-hidden="true" />
+          <p className="bg-primary/10 text-primary mx-1 mb-2 flex items-center gap-2 rounded-md px-2 py-2 text-sm">
+            <FlaskConical className="icon-control" aria-hidden="true" />
             <span>
               {t("demo-mode")}
               <span className="text-muted-foreground block text-xs">
@@ -173,7 +168,7 @@ export default function AccountMenu({
                 openCommandPalette();
               }}
             >
-              <CommandIcon className="size-4 shrink-0" aria-hidden="true" />
+              <CommandIcon className="icon-control" aria-hidden="true" />
               {t("command-palette.menu-item")}
               <span
                 className="text-muted-foreground ml-auto text-xs"
@@ -190,14 +185,14 @@ export default function AccountMenu({
                 className={menuRowClass}
                 onClick={() => setOpen(false)}
               >
-                <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
+                <SettingsIcon className="icon-control" aria-hidden="true" />
                 {t("settings")}
               </Link>
             </li>
           )}
           <li>
             <Link href={CHANGELOG_URL} className={menuRowClass}>
-              <Lightbulb className="size-4 shrink-0" aria-hidden="true" />
+              <Lightbulb className="icon-control" aria-hidden="true" />
               {t("whats-new")}
             </Link>
           </li>
@@ -230,7 +225,7 @@ export default function AccountMenu({
           className={menuRowClass}
           onClick={() => void logout()}
         >
-          <LogOut className="size-4 shrink-0" aria-hidden="true" />
+          <LogOut className="icon-control" aria-hidden="true" />
           {t("logout")}
         </button>
         <div className="px-3 pt-1">

@@ -202,7 +202,10 @@ function renderDetail(
 }
 
 /** The page's own actions menu is the first; each valuation's follows, newest first. */
-async function openMenu(user: ReturnType<typeof userEvent.setup>, index: number) {
+async function openMenu(
+  user: ReturnType<typeof userEvent.setup>,
+  index: number,
+) {
   await user.click(
     screen.getAllByRole("button", {
       name: new RegExp(`^${m.detail.valuations.actions}`),
@@ -324,7 +327,7 @@ test("deleting asks first, and cancelling deletes nothing", async () => {
 
   await openMenu(user, 0);
   await user.click(screen.getByRole("menuitem", { name: m.actions.delete }));
-  const dialog = screen.getByRole("alertdialog");
+  const dialog = await screen.findByRole("alertdialog");
   within(dialog).getByText(m.detail.deleteConfirm);
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   assert.equal(state.remove.mock.calls.length, 0);
@@ -332,7 +335,7 @@ test("deleting asks first, and cancelling deletes nothing", async () => {
   await openMenu(user, 0);
   await user.click(screen.getByRole("menuitem", { name: m.actions.delete }));
   await user.click(
-    within(screen.getByRole("alertdialog")).getByRole("button", {
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: m.actions.delete,
     }),
   );
@@ -347,9 +350,11 @@ test("archiving asks first; bringing it back does not", async () => {
 
   await openMenu(user, 0);
   await user.click(screen.getByRole("menuitem", { name: m.actions.archive }));
-  within(screen.getByRole("alertdialog")).getByText(m.detail.archiveConfirm);
+  within(await screen.findByRole("alertdialog")).getByText(
+    m.detail.archiveConfirm,
+  );
   await user.click(
-    within(screen.getByRole("alertdialog")).getByRole("button", {
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: m.actions.archive,
     }),
   );
@@ -393,7 +398,7 @@ test("a valuation is removed after confirming, and the last one cannot be", asyn
     screen.getByRole("menuitem", { name: m.detail.valuations.remove }),
   );
   await user.click(
-    within(screen.getByRole("alertdialog")).getByRole("button", {
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: m.detail.valuations.remove,
     }),
   );
@@ -431,7 +436,7 @@ test("the API refusing to remove the last valuation is explained", async () => {
     screen.getByRole("menuitem", { name: m.detail.valuations.remove }),
   );
   await user.click(
-    within(screen.getByRole("alertdialog")).getByRole("button", {
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: m.detail.valuations.remove,
     }),
   );
@@ -624,8 +629,8 @@ test("a wallet's value comes from its balances: no value is recorded or edited b
   assert.equal(screen.queryByTestId("valuation-drawer"), null);
   screen.getByRole("button", { name: w.actions.syncNow });
   // Renaming, privacy and removal go through the usual flows.
-  screen.getByRole("button", { name: m.actions.edit });
   await openMenu(userEvent.setup(), 0);
+  screen.getByRole("menuitem", { name: m.actions.edit });
   screen.getByRole("menuitem", { name: m.actions.delete });
 });
 
@@ -719,9 +724,11 @@ test("an address is removed after confirming, and the only one cannot be", async
   renderDetail({}, [walletValuation], twoAddressWallet());
 
   await user.click(screen.getByRole("button", { name: "Remove Cold storage" }));
-  within(screen.getByRole("alertdialog")).getByText(w.removeAddressConfirm);
+  within(await screen.findByRole("alertdialog")).getByText(
+    w.removeAddressConfirm,
+  );
   await user.click(
-    within(screen.getByRole("alertdialog")).getByRole("button", {
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: w.actions.removeAddress,
     }),
   );

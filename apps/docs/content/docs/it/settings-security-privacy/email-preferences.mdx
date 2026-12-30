@@ -20,7 +20,7 @@ Puoi attivare o disattivare ogni tipo separatamente. All'inizio sono tutti attiv
 - **Avvisi sul budget**: ricevi un'email quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese, compreso il denaro riportato dai mesi precedenti. Per ogni categoria arriva al massimo un avviso al mese per ciascuna soglia, e al massimo un'email sul budget al giorno. Valgono per tutti i budget che puoi vedere: quelli della famiglia, chiunque li abbia creati, e i tuoi personali.
 - **Riepilogo settimanale**: ricevi il lunedì un riepilogo della settimana appena finita. Se in una settimana non ci sono spese, non parte nulla.
 - **Storia finanziaria mensile**: ricevi il giorno 1 un riepilogo del mese appena finito, con entrate e spese rispetto al solito, che cosa è cambiato di più, pagamenti ricorrenti, budget, tasso di risparmio e patrimonio netto. Finché non ci sono tre mesi precedenti con cui fare il confronto, racconta il mese in sé. Se in un mese non ci sono transazioni che puoi vedere, non parte nulla. Se il server ha un fornitore di IA, un modello può riformulare le frasi iniziali; con **Impostazioni > Privacy > Nascondi le funzionalità IA** attivo, non succede.
-- **Email per il ripristino dei conti**: ricevi una sola email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati, se ricollegare la banca può aiutare. Contiene un pulsante che apre i tuoi conti, dove puoi farlo. Se lasci la pagina della banca prima di finire, non parte nessuna email.
+- **Email per il ripristino dei conti**: ricevi una sola email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati, se ricollegare la banca può aiutare. Contiene un pulsante che apre i tuoi conti, dove puoi farlo. Se lasci la pagina della banca prima di finire, non parte nessuna email. Se la prima importazione fallisce o resta incompleta per un’ora, questa categoria può anche inviarti una sola email con consigli sui CSV.
 - **Avvisi sulle connessioni bancarie**: avvisano il membro che ha collegato la banca quando la connessione richiede attenzione:
   - circa 7 giorni prima che l'accesso alla banca scada, e di nuovo nell'ultimo giorno;
   - 3 giorni dopo la scadenza dell'accesso, se non hai ricollegato la banca;
@@ -32,17 +32,22 @@ Puoi attivare o disattivare ogni tipo separatamente. All'inizio sono tutti attiv
 - **Promemoria di importazione**: ricevi un'email tra il 4 e l'8 del mese se un conto che aggiorni importando gli estratti conto non ha ancora il mese appena finito. Nomina ogni conto con il link alla sua importazione, e non mostra mai un importo.
   - Un conto rientra se sei tu l'ultima persona ad avervi importato un estratto conto, negli ultimi tre mesi, e se è aperto, puoi modificarlo, non è una carta di credito e non viene sincronizzato da una connessione bancaria funzionante.
   - Il mese risulta presente appena qualcuno importa un file nel conto dopo la fine del mese, oppure appena un file o una banca porta qualcosa con una data dal 16 in poi. Vale anche aprire un file che non contiene nulla di nuovo.
-  - Ne ricevi al massimo uno al mese, e nessuno nei tre giorni dopo un'altra email di questi tipi o nei 30 giorni dopo un'email **In tua assenza** (vedi sotto).
+  - Ne ricevi al massimo uno al mese, e nessuno nei tre giorni dopo un'altra email di questi tipi o nei 30 giorni dopo **Due minuti per fare il punto sul mese** o **In tua assenza** (vedi sotto).
   - Dopo due promemoria senza nessuna importazione nei conti che nominavano, quei conti vengono lasciati fuori finché non importi in uno di loro. Se non importi nulla del tutto, i promemoria si fermano finché non lo fai.
-- **Consigli per iniziare**: comprende quattro email:
+- **Consigli per iniziare** può includere queste email.
   - **Un primo promemoria**, circa un'ora dopo la registrazione e mai dopo i primi quattro giorni, se la tua famiglia non ha conti, o ne ha solo di vuoti aggiunti a mano. Indica il passo successivo: aggiungere un conto, finire di configurare la chiave bancaria o aggiungere le prime transazioni. Aspetta che tu abbia smesso di configurare.
   - **Un ultimo promemoria**, da due a cinque giorni dopo il primo e almeno tre giorni dopo la registrazione, se non hai ancora transazioni e non ne vedi nessuna nella tua famiglia. Nessuno dei due promemoria arriva a un osservatore della famiglia.
   - **Le tue prime transazioni sono arrivate**, quando la tua prima sincronizzazione bancaria o importazione porta delle transazioni: quante, in quanti dei tuoi conti e da quale data. Aspetta circa un'ora senza sincronizzazioni, accessi o modifiche da parte tua, e non parte mai più di quattro giorni dopo il loro arrivo. Le transazioni scritte a mano non la fanno partire.
+  - **Due minuti per fare il punto sul mese** può arrivare dopo 14–21 giorni di assenza se inserisci o importi transazioni, senza sincronizzazione bancaria né nuove transazioni. Apre la Home senza rivelare dettagli sulla tua attività. Tra questa email e **In tua assenza** ne ricevi al massimo una ogni sei mesi.
   - **In tua assenza**, da 21 a 35 giorni dopo l'ultima volta che hai usato WonderMoney, se nei tuoi conti sono arrivate nuove transazioni: quante, e in quanti conti. Arriva al massimo una volta ogni sei mesi, mai nei tre giorni dopo un'altra email di questi tipi, e non quando una tua connessione bancaria ha bisogno di te. I conti di una famiglia in cui sei osservatore non contano.
+  - **La tua chiave bancaria in attesa è scaduta** arriva se passano sette giorni senza attivazione e la tua famiglia non ha transazioni né operazioni di investimento. Puoi importare un estratto conto se il server consente di archiviare file o creare una nuova chiave. Gli osservatori non ricevono questa email. Arriva al massimo una volta ogni 90 giorni e solo se non hai ricevuto email facoltative negli ultimi tre giorni e ne hai ricevute meno di tre negli ultimi sette.
+  - Da tre a cinque giorni dopo l’arrivo delle prime transazioni, puoi ricevere un unico suggerimento basato sul tuo obiettivo se non hai ancora un budget, un obiettivo di risparmio o un portafoglio.
 
   Le prime tre vengono inviate una volta sola in assoluto. Nessuna mostra un importo o un saldo.
 
-Se il server chiede di confermare l'indirizzo email, i promemoria di importazione e i consigli arrivano solo a un indirizzo confermato.
+Solo un indirizzo email confermato riceve i dettagli della chiave scaduta. Altrimenti ricevi un suggerimento generale con un link alla Home, senza il tuo nome né dettagli sulla configurazione.
+
+Dopo tre email facoltative in sette giorni, le email non urgenti si fermano. Puoi ancora ricevere avvisi bancari, email di recupero e promemoria delle carte. Se il mese inizia di lunedì, il riepilogo mensile sostituisce quello settimanale.
 
 Gli avvisi sul budget, il riepilogo settimanale e la storia finanziaria mensile partono alle 09:00, ora di Lisbona. Contano le stesse transazioni dei report: tutte quelle che puoi vedere nella famiglia, comprese quelle in sospeso e quelle senza categoria, e mai una nascosta o quelle di un conto privato che un altro membro non ha condiviso con te. Nessuna delle tre parte finché la tua famiglia ha un conto aperto ancora collegato tramite GoCardless, perché le cifre non sarebbero aggiornate: [ricollegalo](/it/docs/accounts-transactions/manage-bank-connections#reconnect-an-account-from-gocardless).
 
@@ -62,7 +67,7 @@ I link per annullare l'iscrizione funzionano per 30 giorni dall'invio dell'email
 
 ### Cosa conserva il server per queste email [#what-the-server-keeps-for-these-emails]
 
-- Per **In tua assenza**: il giorno in cui hai usato WonderMoney l'ultima volta, sul web, nell'app mobile oppure tramite l'API o un client IA che hai collegato, mai l'ora o che cosa hai fatto. Viene eliminato dopo 35 giorni senza utilizzo, oppure appena disattivi **Consigli per iniziare** o sospendi tutte le email facoltative, e da quel momento non viene più registrato. La data in cui hai ricevuto quell'email l'ultima volta viene conservata per sei mesi.
+- Per **Due minuti per fare il punto sul mese** e **In tua assenza**: il giorno in cui hai usato WonderMoney l'ultima volta, sul web, nell'app mobile oppure tramite l'API o un client IA che hai collegato, mai l'ora o che cosa hai fatto. Viene eliminato dopo 35 giorni senza utilizzo, oppure appena disattivi **Consigli per iniziare** o sospendi tutte le email facoltative, e da quel momento non viene più registrato. La data in cui hai ricevuto quell'email l'ultima volta viene conservata per sei mesi.
 - Per i promemoria di importazione: quali conti hanno nominato e quando, e quali conti ha raggiunto ogni importazione con la data più recente in ciascuno, per tre mesi. Per un file che non hai importato perché non aveva nulla di nuovo, i conti vengono conservati fino al 9 del mese, o del mese dopo se ci hai lavorato l'ultima volta il 9 o più tardi, e per almeno una settimana dall'inizio dell'importazione.
 
 Se elimini l'account, tutto questo viene eliminato subito.
@@ -76,12 +81,13 @@ L'interruttore generale (**Sospendi tutte le email facoltative** sul web, **Annu
 Alcune email riguardano il tuo account in sé, quindi nessun tipo e nessun interruttore generale le ferma, e non hanno un link per annullare l'iscrizione:
 
 - l'email di benvenuto, una volta, quando crei l'account (anche quando ti unisci a una famiglia con un invito);
-- l'email che conferma il tuo indirizzo, quando ti registri su un server che lo richiede o quando la chiedi di nuovo;
+- il link di verifica quando lo richiedi per una funzione IA che esige un indirizzo confermato,
 - l'email per reimpostare la password, quando la chiedi;
 - l'email che ti avvisa che l'esportazione dei dati richiesta è pronta. Su un server senza archiviazione dei file l'esportazione si scarica subito, quindi non c'è nessuna email;
 - il link per configurare la chiave bancaria, quando lo chiedi nell'app mobile;
 - l'avviso che uno dei tuoi token API scade entro una settimana;
 - l'invito a una famiglia, inviato all'indirizzo della persona che inviti, nella lingua del tuo account;
+- la conferma quando qualcuno accetta il tuo invito o un avviso se il proprietario o un amministratore ti rimuove dalla famiglia,
 - l'email che ti dice che un altro membro ora vede un tuo conto, quando collega lo stesso conto bancario e sceglie di usare quello che avevi già. Se condividi tu un conto, non ne parte nessuna;
 - la conferma che il tuo account è stato eliminato, una volta, all'indirizzo che aveva;
 - le email di sicurezza descritte sotto.
@@ -119,7 +125,7 @@ Se non vedi il centro delle preferenze email, verifica di aver effettuato l'acce
 
 L'app mobile può mostrare come notifiche push anche gli avvisi sul budget, i promemoria di pagamento della carta e gli avvisi sulle connessioni bancarie. In **Altro > Impostazioni > Notifiche**, sotto **Notifiche push**, ognuno è disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso. **Invia una notifica di prova** controlla che il telefono le riceva.
 
-L'app propone anche gli avvisi sulle connessioni bancarie, una volta su ogni telefono, dopo che hai collegato una banca. **Attiva** chiede il permesso al telefono e attiva solo quel tipo; **Non ora** chiude la proposta per sempre su quel telefono. L'app non li propone se hai già attivo un tipo di notifica push o se il telefono ha rifiutato il permesso. Se rifiuti, non viene attivato nulla: consenti le notifiche di WonderMoney nelle impostazioni del telefono, poi attiva il tipo che vuoi in **Notifiche**.
+L’app può proporti avvisi bancari dopo aver collegato una banca, avvisi di budget dopo il primo budget e promemoria di pagamento quando visualizzi o importi un estratto conto della carta. Ogni proposta è facoltativa e appare una volta per telefono. Accanto a ogni interruttore delle notifiche push trovi lo stato della relativa email. Se attivi entrambi, puoi ricevere entrambi.
 
 Le notifiche push non mostrano mai importi o commercianti: apri l'app per vedere le cifre. Appartengono al tuo account, sono separate dai tipi di email descritti sopra e arrivano su ogni telefono su cui hai consentito le notifiche. Se gestisci un tuo server, vedi [Notifiche push](/it/docs/self-hosting/mobile-app#push-notifications).
 

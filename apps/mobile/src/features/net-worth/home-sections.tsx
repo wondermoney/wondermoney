@@ -1,4 +1,5 @@
 import { daysLeftInBudgetPeriod, type BudgetPeriodDays } from '@wondermoney/shared/budget-period'
+import { setupChecklist, type SetupStep } from '@wondermoney/shared/onboarding-goals'
 import type { TFunction } from 'i18next'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,8 @@ import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract
 import type { InsightDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -85,24 +88,37 @@ export function SectionEmpty({ title, body, action }: { title: string; body: str
 
 // ── Setup checklist (web SetupChecklistCard) ──────────────────────────────
 
-export type SetupSteps = Readonly<{ account: boolean; transactions: boolean; budget: boolean; portfolio: boolean }>
+export type SetupSteps = Readonly<Partial<Record<SetupStep, boolean>> & { onboardingGoals?: readonly string[] }>
 
-const SETUP_STEPS = [
-  { key: 'account', href: '/accounts' },
-  { key: 'transactions', href: '/accounts/transactions' },
-  { key: 'budget', href: '/budgets' },
-  { key: 'portfolio', href: '/portfolio' },
-] as const
+const destinations: Record<SetupStep, string> = {
+  account: '/accounts', transactions: '/accounts/transactions', budget: '/budgets',
+  portfolio: '/portfolio', goal: '/goals', card: '/accounts',
+}
+
+const createPaths = {
+  budget: '/budgets/create', portfolio: '/portfolio/create', goal: '/goals/create', card: '/accounts/create?then=card',
+}
 
 export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = false }: { steps: SetupSteps; onDismiss: () => void; onNavigate: Navigate; /** Left out while Home's no-accounts card asks for it. */ hideAccount?: boolean }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [expanded, setExpanded] = useState(false)
-  const visibleSteps = hideAccount ? SETUP_STEPS.filter((step) => step.key !== 'account') : SETUP_STEPS
+  const { steps: keys, choices, next } = setupChecklist(steps.onboardingGoals, steps, hideAccount)
+  const visibleSteps = keys.map((key) => ({
+    key,
+    href: key !== 'account' && key !== 'transactions' && choices.includes(key) && steps[key] === false ? createPaths[key] : destinations[key],
+  }))
   const completed = visibleSteps.filter((step) => steps[step.key]).length
   const total = visibleSteps.length
-  if (completed === total) return null
+  const visible = completed < total
+  useTrackNudgeShown('setup_checklist', visible)
+  if (!visible) return null
   const remaining = total - completed
+
+  const handleDismiss = () => {
+    captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'setup_checklist' })
+    onDismiss()
+  }
 
   return (
     <Card testID="home-setup-checklist">
@@ -124,7 +140,7 @@ export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = fal
               variant="secondary"
             />
           </View>
-          <Button icon="x" label={t('home.setup.hideForNow')} onPress={onDismiss} size="icon" variant="ghost" />
+          <Button icon="x" label={t('home.setup.hideForNow')} onPress={handleDismiss} size="icon" variant="ghost" />
         </View>
       </View>
       <View
@@ -135,17 +151,21 @@ export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = fal
       >
         <View style={[styles.progressFill, { width: `${(completed / total) * 100}%`, backgroundColor: palette.primary }]} />
       </View>
-      {expanded ? (
+      {expanded || next ? (
         <View style={[styles.setupSteps, { borderTopColor: palette.border }]}>
           {visibleSteps.map((step) => {
+            if (!expanded && step.key !== next) return null
             const done = steps[step.key]
-            const label = t(`home.setup.steps.${step.key}`)
+            const label = step.key === 'budget' && choices.includes('budget') && done === false ? t('home.setup.steps.spending') : t(`home.setup.steps.${step.key}`)
             return (
               <Pressable
                 key={step.key}
                 accessibilityLabel={`${label}, ${done ? t('home.setup.complete') : t('home.setup.incomplete')}`}
                 accessibilityRole="link"
-                onPress={() => onNavigate(step.href)}
+                onPress={() => {
+                  captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'setup_checklist' })
+                  onNavigate(step.href)
+                }}
                 style={({ pressed }) => [styles.setupStep, pressed && { backgroundColor: palette.muted }]}
               >
                 {done ? (
@@ -153,7 +173,7 @@ export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = fal
                 ) : (
                   <View style={[styles.stepCircle, { borderColor: palette.mutedForeground }]} />
                 )}
-                <Text style={styles.flex} tone={done ? 'muted' : 'default'} variant={done ? 'meta' : 'metaStrong'}>{label}</Text>
+                <Text style={[styles.flex, step.key === next && { color: palette.primary }]} tone={done ? 'muted' : 'default'} variant={done ? 'meta' : 'metaStrong'}>{label}</Text>
                 {!done ? <Icon color={palette.mutedForeground} name="arrow-up-right" /> : null}
               </Pressable>
             )
@@ -557,6 +577,7 @@ export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }:
 }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
+  useTrackNudgeShown('home_insights', state.status === 'loaded' && state.data.insights.length > 0)
   if (state.status === 'hidden') return null
   const title = t('netWorth.insights.title')
   if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={t('netWorth.insights.loading')} rows={2} /></Section>
@@ -610,7 +631,10 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
         <View style={styles.insightAction}>
           <Button
             label={t('netWorth.insights.spending.link')}
-            onPress={() => onNavigate(spendingInsightHref(facts))}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'home_insights' })
+              onNavigate(spendingInsightHref(facts))
+            }}
             trailingIcon="chevron-right"
             variant="link"
           />
@@ -634,7 +658,10 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
       <View style={styles.insightAction}>
         <Button
           label={t('netWorth.insights.budget.link')}
-          onPress={() => onNavigate(`/budgets/${facts.budgetKey}/${year}/${Number(month)}`)}
+          onPress={() => {
+            captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'home_insights' })
+            onNavigate(`/budgets/${facts.budgetKey}/${year}/${Number(month)}`)
+          }}
           trailingIcon="chevron-right"
           variant="link"
         />

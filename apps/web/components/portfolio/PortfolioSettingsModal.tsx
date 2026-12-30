@@ -172,7 +172,7 @@ const PortfolioSettingsModal: React.FC<PortfolioSettingsModalProps> = ({
         onOpenChange={deleting ? undefined : setConfirmDelete}
       >
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="portfolio-name">{t("name")}</Label>
             <Input
               id="portfolio-name"
@@ -181,7 +181,7 @@ const PortfolioSettingsModal: React.FC<PortfolioSettingsModalProps> = ({
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="portfolio-description">{t("description")}</Label>
             <Input
               id="portfolio-description"

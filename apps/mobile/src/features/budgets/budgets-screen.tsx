@@ -4,13 +4,11 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BackControl } from '@/components/ui/back-control'
-import { Card } from '@/components/ui/card'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
-import { PreviewLabel } from '@/components/ui/preview-label'
+import { PreviewCard } from '@/components/ui/preview-card'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
@@ -39,6 +37,8 @@ export type BudgetsViewState =
   | { status: 'refresh-error'; budgets: readonly BudgetViewModel[]; refreshing?: boolean }
 
 export type BudgetsScreenProps = {
+  reviewLink?: React.ReactNode
+  pushOffer?: React.ReactNode
   state: BudgetsViewState
   onOpenBudget: (budgetId: number, year: number, month: number) => void
   onEditBudget?: (budgetId: number) => void
@@ -56,7 +56,7 @@ export type BudgetsScreenProps = {
 }
 
 
-export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, onBack, onCreateBudget, goals = [], onOpenGoal, onOpenGoals, memberFilter }: BudgetsScreenProps) {
+export function BudgetsScreen({ state, reviewLink, pushOffer, onOpenBudget, onEditBudget, onRefresh, onBack, onCreateBudget, goals = [], onOpenGoal, onOpenGoals, memberFilter }: BudgetsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -79,13 +79,11 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
   const [first] = state.budgets
   const totals = budgetsLead(state.budgets)
   const monthName = first ? new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(first.year, first.month - 1, 15))) : ''
-  // The empty state's own "Create your first budget" is the one add there.
-  const showCreate = Boolean(onCreateBudget) && !empty
   return (
     <View style={styles.safeArea}>
       <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
         <ScrollView
-          contentContainerStyle={[styles.content, showCreate && styles.contentUnderButton]}
+          contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
         >
           {empty ? (
@@ -93,7 +91,10 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
           ) : (
             <View style={[styles.page, styles.listPage]}>
               <View style={styles.leadBlock}>
-                <PageHeader action={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : undefined} title={t('navigation.budgets')} />
+                <PageHeader
+                  primaryAction={onCreateBudget ? <Button icon="plus" label={t('budgets.create')} onPress={onCreateBudget} testID="budgets-create" /> : null}
+                  action={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : undefined} title={t('navigation.budgets')}
+                />
                 {state.status === 'refresh-error' ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
                 {first && totals ? (
                   <BudgetLead {...totals} currency={first.currencyCode} locale={locale} name={monthName} period={first.period}>
@@ -101,14 +102,15 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
                   </BudgetLead>
                 ) : null}
               </View>
+              {pushOffer}
               <BudgetsList budgets={state.budgets} locale={locale} onEditBudget={onEditBudget} onOpenBudget={onOpenBudget} />
+              {reviewLink}
               <BudgetsNearLimit budgets={state.budgets} locale={locale} monthName={monthName} onOpenBudget={onOpenBudget} />
               {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}
             </View>
           )}
         </ScrollView>
       </SafeAreaView>
-      {showCreate && onCreateBudget ? <FloatingActionButton aboveTabBar accessibilityLabel={t('budgets.create')} onPress={onCreateBudget} testID="budgets-create" /> : null}
     </View>
   )
 }
@@ -212,32 +214,24 @@ function BudgetsEmpty({ locale, onCreateBudget, stale }: { locale: string; onCre
       </View>
       {stale ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
       {onCreateBudget ? <View style={styles.emptyAction}><Button icon="plus" label={t('budgets.createFirst')} onPress={onCreateBudget} /></View> : null}
-      <Card style={styles.previewCard}>
-        <View style={[styles.previewHead, { borderBottomColor: palette.border }]}>
-          <UiText variant="metaStrong">{t('budgets.title')}</UiText>
-          <PreviewLabel />
-        </View>
-        <View style={styles.previewBody}>
-          {categories.map((category) => (
-            <View key={category.name} style={styles.previewRow}>
-              <View style={styles.previewTop}>
-                <View style={styles.previewName}>
-                  <EntityMark icon={{ name: category.icon, bgColor: null, textColor: category.color }} />
-                  <UiText variant="meta">{category.name}</UiText>
-                </View>
-                <UiText tone="muted" variant="amount">{money(category.spent)} <UiText tone="muted" variant="amountSmall">/ {money(category.planned)}</UiText></UiText>
+      <PreviewCard title={t('budgets.title')}>
+        {categories.map((category) => (
+          <View key={category.name} style={styles.previewRow}>
+            <View style={styles.previewTop}>
+              <View style={styles.previewName}>
+                <EntityMark icon={{ name: category.icon, bgColor: null, textColor: category.color }} />
+                <UiText variant="meta">{category.name}</UiText>
               </View>
-              <View style={[styles.previewTrack, { backgroundColor: palette.muted }]}>
-                <View style={[styles.previewFill, { width: `${Math.min((category.spent / category.planned) * 100, 100)}%`, backgroundColor: category.color }]} />
-              </View>
+              <UiText tone="muted" variant="amount">{money(category.spent)} <UiText tone="muted" variant="amountSmall">/ {money(category.planned)}</UiText></UiText>
             </View>
-          ))}
-          <View style={[styles.previewTotal, { borderTopColor: palette.border }]}>
-            <UiText variant="metaStrong">{t('budgets.total')}</UiText>
-            <UiText style={styles.semibold} variant="amount">{money(totalSpent)} <UiText tone="muted" variant="amount">/ {money(totalPlanned)}</UiText></UiText>
+            <ProgressBar color={palette.primary} value={(category.spent / category.planned) * 100} />
           </View>
+        ))}
+        <View style={[styles.previewTotal, { borderTopColor: palette.border }]}>
+          <UiText variant="metaStrong">{t('budgets.total')}</UiText>
+          <UiText style={styles.semibold} variant="amount">{money(totalSpent)} <UiText tone="muted" variant="amount">/ {money(totalPlanned)}</UiText></UiText>
         </View>
-      </Card>
+      </PreviewCard>
     </View>
   )
 }
@@ -267,9 +261,8 @@ export function Action({ label, onPress, palette, primary = false, disabled = fa
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[6] },
-  listPage: { gap: themeTokens.spacing[10] },
+  listPage: { gap: themeTokens.layout.pageGap },
   leadBlock: { gap: themeTokens.spacing[4] },
   rowBody: { gap: 6, paddingTop: themeTokens.spacing[2] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
@@ -277,21 +270,16 @@ const styles = StyleSheet.create({
   progressShare: { minWidth: 48 },
   emptyHead: { gap: 2 },
   emptyAction: { flexDirection: 'row' },
-  previewCard: { padding: 0 },
-  previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
-  previewBody: { padding: themeTokens.spacing[6], gap: themeTokens.spacing[4] },
-  previewRow: { gap: 6 },
+  previewRow: { gap: themeTokens.spacing[2] },
   // A long currency (KWD, IDR) puts the amounts on a line of their own.
   previewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
   previewName: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flexShrink: 1 },
-  previewTrack: { height: 6, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
-  previewFill: { height: '100%', borderRadius: themeTokens.radius.pill },
   previewTotal: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[3], justifyContent: 'space-between', borderTopWidth: 1, paddingTop: themeTokens.spacing[3] },
   semibold: { fontWeight: '600' },
   header: { gap: themeTokens.spacing[4] },
   body: { ...textStyles.body },
   banner: { ...textStyles.body, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
-  loading: { flex: 1, ...paddedPageColumn, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[5] },
+  loading: { flex: 1, ...paddedPageColumn, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   skeleton: { height: 72, borderRadius: themeTokens.radius.lg },
   failure: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   failureMarker: { width: 42, height: 3 },

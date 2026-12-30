@@ -63,6 +63,13 @@ export default function MobilePairing() {
   const [now, setNow] = useState(() => Date.now());
   const [revoking, setRevoking] = useState<MobileDevice | null>(null);
 
+  // Security loads dynamically, so the browser may have looked for the anchor before it existed.
+  useEffect(() => {
+    if (window.location.hash === "#mobile-pairing") {
+      document.getElementById("mobile-pairing")?.scrollIntoView();
+    }
+  }, []);
+
   // One tick a second while a code is on screen; nothing runs otherwise.
   useEffect(() => {
     if (!pairingCode) return;
@@ -112,11 +119,15 @@ export default function MobilePairing() {
   return (
     <>
       <SettingsSection
-        title={t("mobile-pairing-title")}
+        title={
+          <span id="mobile-pairing" className="scroll-mt-24">
+            {t("mobile-pairing-title")}
+          </span>
+        }
         description={t("mobile-pairing-description")}
       >
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-totp`}>{t("mobile-pairing-totp")}</Label>
             <Input
               id={`${id}-totp`}

@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
@@ -680,8 +680,6 @@ describe('when the account\'s bank connection is removed', () => {
 });
 
 describe('any sequence of entries, answers, matches, syncs and disconnects', () => {
-  beforeEach(() => { vi.setConfig({ testTimeout: 120_000 }); });
-
   const pick = fc.nat({ max: 1000 });
   const step = fc.oneof(
     { arbitrary: fc.record({ amount: fc.integer({ max: 9000, min: -9000 }).filter((cents) => cents !== 0), kind: fc.constant('enter' as const), offset: fc.integer({ max: 2, min: -12 }) }), weight: 4 },
@@ -708,7 +706,7 @@ describe('any sequence of entries, answers, matches, syncs and disconnects', () 
           if (!connected) { await linkTo(world, await newConnection(world)); connected = true; }
           const { bankConnectionKey } = await db.em().findOneOrFail(Account, { accountKey: world.account.accountKey }, { filters: false });
           // The world's own connection is what its sync reads.
-          await db.em().nativeUpdate(Account, { accountKey: world.account.accountKey }, { enableBankingConnectionKey: world.account.enableBankingConnectionKey }, { filters: false });
+          await db.em().nativeUpdate(Account, { accountKey: world.account.accountKey }, { bankConnectionKey: null, enableBankingConnectionKey: world.account.enableBankingConnectionKey }, { filters: false });
           sent.push(bankRow(`b${index}`, action.amount / 100, action.offset));
           bankBalance = Number((bankBalance + (action.amount + action.drift) / 100).toFixed(2));
           await syncWithBalance(world, bankBalance, sent);
@@ -741,5 +739,5 @@ describe('any sequence of entries, answers, matches, syncs and disconnects', () 
         expect(connected ? [] : unanswered).toEqual([]);
       }
     }), { numRuns: 25 });
-  });
+  }, 120_000);
 });

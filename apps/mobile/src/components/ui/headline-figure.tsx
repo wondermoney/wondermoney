@@ -31,7 +31,7 @@ export type HeadlineFigureProps = {
   locale: string
   /** For a price per unit (`unitPriceDigits`): the figure's and its changes' decimals. */
   maximumFractionDigits?: number
-  /** `lg` 48pt (page lead, web `text-5xl`), `md` 36pt (object header, web `text-4xl`). */
+  /** Page leads (`lg`) and object headers (`md`) share web's 36pt phone scale. */
   size?: 'lg' | 'md'
   /**
    * Signed changes under the figure, each a semantic-coloured mono amount and
@@ -43,7 +43,7 @@ export type HeadlineFigureProps = {
   secondary?: { value: number | null; currency?: string | null } | null
   /**
    * Sets the cents smaller on the figure's baseline (€136,530 then ".67" at
-   * about 55%). On by default: every lead figure reads by its whole units.
+   * about 55%). Keep all digits the same size by default, as on web.
    */
   splitCents?: boolean
   /** The change lines' figure size: `amount` 14 (default, web `text-sm`) or `amountBase` 16 (home, web `text-base`). */
@@ -71,7 +71,7 @@ export function HeadlineFigure({
   labelAside,
   status,
   labelIsHeader = false,
-  splitCents = true,
+  splitCents = false,
   value,
   tone,
   currency,

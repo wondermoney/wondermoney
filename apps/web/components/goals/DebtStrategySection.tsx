@@ -106,7 +106,7 @@ export default function DebtStrategySection() {
     : 0;
 
   return (
-    <Card className="space-y-5 p-5">
+    <Card className="space-y-4 p-4">
       <div className="space-y-1">
         <h2 className="text-foreground text-lg font-semibold">
           {t("goals.debt-strategy-title")}

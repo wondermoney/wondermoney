@@ -2,8 +2,8 @@
 -- they reached, the people who created a certificate and how many of them activated it or let
 -- it lapse, and why activations failed.
 -- `started` and the `reached_*` steps come from the apps, only with the person's analytics
--- opt-in, and are not tied to an account: they count openings, for their trend. The rest come
--- from the server for everyone, keyed by the person: each person counts once, in the week of
+-- permission. They count openings, for their trend. The rest come from the server where
+-- service analytics are enabled. Each person counts once, in the week of
 -- their first certificate in the window, as activated if they activated a key afterwards, and
 -- as abandoned if a key lapsed and they never activated one. The failure columns count the
 -- person's own attempts, in the week they were made; `automatic_retries` counts the refusals of
@@ -16,6 +16,9 @@
 -- a key pasted in by hand instead (`method = 'pasted'`). `key_pasted` counts, in the week of their
 -- first one, the people who pasted a key, with or without a certificate before it; pasted keys
 -- recorded nothing before the `method` property existed.
+-- `activated_after_retry` counts the first certificate cohort when a manual refusal or unknown
+-- application precedes activation, before replacement or lapse. Includes automatic recoveries
+-- and switching to a pasted key. Success events cannot distinguish who retried or who saw help.
 WITH
   weeks AS (
     SELECT DISTINCT toStartOfWeek(timestamp, 1) AS week
@@ -47,16 +50,30 @@ WITH
       AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
     GROUP BY distinct_id
   ),
-  outcomes AS (
+  setup_events AS (
     SELECT
       certificates.distinct_id AS distinct_id,
-      countIf(events.event = 'bank_key_activated') > 0 AS activated,
-      countIf(events.event = 'bank_key_activation_failed') > 0 AS failed,
-      countIf(events.event = 'bank_key_setup_abandoned') > 0 AS abandoned
+      events.timestamp AS at_time,
+      events.event AS kind,
+      events.event = 'bank_key_activation_failed'
+        AND events.properties.reason IN ('credential_refused', 'application_not_found')
+        AND toString(events.properties.automatic) = 'false' AS actionable
     FROM certificates
     INNER JOIN events ON events.distinct_id = certificates.distinct_id
-    WHERE events.event IN ('bank_key_activated', 'bank_key_activation_failed', 'bank_key_setup_abandoned')
+    WHERE events.event IN ('bank_key_activated', 'bank_key_activation_failed', 'bank_key_setup_abandoned', 'bank_key_certificate_created')
       AND events.timestamp >= certificates.first_certificate_at
+      AND (events.event != 'bank_key_certificate_created' OR events.timestamp > certificates.first_certificate_at)
+  ),
+  outcomes AS (
+    SELECT
+      distinct_id,
+      countIf(kind = 'bank_key_activated') > 0 AS activated,
+      countIf(kind = 'bank_key_activation_failed') > 0 AS failed,
+      countIf(kind = 'bank_key_setup_abandoned') > 0 AS abandoned,
+      countIf(actionable) > 0
+        AND minIf(at_time, actionable) < minIf(at_time, kind != 'bank_key_activation_failed')
+        AND argMinIf(kind, at_time, kind != 'bank_key_activation_failed') = 'bank_key_activated' AS recovered
+    FROM setup_events
     GROUP BY distinct_id
   ),
   people AS (
@@ -66,6 +83,8 @@ WITH
       countIf(certificates.platform = 'mobile') AS certificate_created_mobile,
       countIf(outcomes.activated) AS activated,
       countIf(outcomes.activated AND certificates.platform = 'mobile') AS activated_mobile,
+      countIf(outcomes.recovered) AS activated_after_retry,
+      countIf(outcomes.recovered AND certificates.platform = 'mobile') AS activated_after_retry_mobile,
       countIf(outcomes.failed) AS failed_at_least_once,
       countIf(outcomes.abandoned AND NOT outcomes.activated) AS abandoned,
       countIf(outcomes.abandoned AND NOT outcomes.activated AND certificates.platform = 'mobile') AS abandoned_mobile
@@ -125,6 +144,8 @@ SELECT
   coalesce(people.certificate_created_mobile, 0) AS certificate_created_mobile,
   coalesce(people.activated, 0) AS activated,
   coalesce(people.activated_mobile, 0) AS activated_mobile,
+  coalesce(people.activated_after_retry, 0) AS activated_after_retry,
+  coalesce(people.activated_after_retry_mobile, 0) AS activated_after_retry_mobile,
   coalesce(people.failed_at_least_once, 0) AS failed_at_least_once,
   coalesce(people.abandoned, 0) AS abandoned,
   coalesce(people.abandoned_mobile, 0) AS abandoned_mobile,

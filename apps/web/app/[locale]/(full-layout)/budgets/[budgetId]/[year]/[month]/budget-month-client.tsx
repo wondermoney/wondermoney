@@ -4,6 +4,11 @@ import { addMonths, format, subMonths } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { FirstBudgetNotice } from "@/components/activation/MilestoneNotice";
+import {
+  BudgetIncomeSection,
+  OverIncomeWarning,
+} from "@/components/budget/BudgetIncomeSection";
 import { BudgetLead } from "@/components/budget/BudgetLead";
 import { BudgetMonthNavigator } from "@/components/budget/BudgetMonthNavigator";
 import BudgetTableMonth from "@/components/budget/BudgetTable";
@@ -147,6 +152,7 @@ export default function BudgetMonthClient({
           onPreviousMonth={navigateToPreviousMonth}
           onNextMonth={navigateToNextMonth}
         />
+        <FirstBudgetNotice key={budgetKey} budgetKeys={[budgetKey]} />
         <BudgetLead
           name={monthName}
           // Both are defined here: the early return above covers undefined.
@@ -157,6 +163,11 @@ export default function BudgetMonthClient({
           overPlanCount={overPlanCount}
           currency={currencyCode}
         >
+          <OverIncomeWarning
+            incomes={budgetCategoriesData.budget.incomes}
+            planned={totalPlanned ?? 0}
+            currency={currencyCode}
+          />
           <UnconvertedAmountsNotice
             completeness={budgetCategoriesData.completeness}
           />
@@ -177,6 +188,12 @@ export default function BudgetMonthClient({
           currency={currencyCode}
         />
       </Section>
+      <BudgetIncomeSection
+        budgetKey={budgetKey}
+        incomes={budgetCategoriesData.budget.incomes}
+        planned={totalPlanned ?? 0}
+        currency={currencyCode}
+      />
       <SectionRow>
         {totalYearlyPlanned !== undefined && totalYearlySpent !== undefined ? (
           <BudgetYearSummary

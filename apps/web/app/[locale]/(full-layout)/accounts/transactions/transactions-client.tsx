@@ -1,7 +1,8 @@
 "use client";
 
-import { Download, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { UNCATEGORIZED } from "@wondermoney/shared/first-spending";
+import { Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { DateRange } from "react-day-picker";
 
@@ -13,11 +14,15 @@ import AccountsTransactionsEmptyState from "@/components/account/AccountsTransac
 import AccountTransactionAddModal from "@/components/account/AccountTransactionAddModal";
 import AccountTransactionImportModal from "@/components/account/AccountTransactionImportModal";
 import TransactionsTable from "@/components/account/AccountTransactionsTable";
+import { FirstSpendingInsight } from "@/components/account/FirstSpendingInsight";
 import { TransactionsLead } from "@/components/account/TransactionsLead";
 import { TransactionsReportScope } from "@/components/account/TransactionsReportScope";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
+import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { AccountsTransactionsOnboarding } from "@/components/onboarding/AccountsTransactionsOnboarding";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/components/ui/Link";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import {
@@ -71,6 +76,8 @@ export default function AccountsTransactionsClient({
   reportScope = null,
 }: AccountsTransactionsClientProps) {
   const t = useTranslations();
+  const locale = useLocale();
+  const spendingReview = reportScope?.categoryKeys[0] === UNCATEGORIZED;
 
   // Add account modal (when no transactions)
   const [accountAddModalIsOpen, setAccountAddModalIsOpen] = useState(false);
@@ -101,18 +108,12 @@ export default function AccountsTransactionsClient({
   const openAddManualTransactionModal = () => {
     setIsAddManualTransactionOpen(true);
   };
-  const closeAddManualTransactionModal = () => {
-    setIsAddManualTransactionOpen(false);
-  };
 
   // Import transaction modal
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
   const openImportTransactionModal = () => {
     setIsImportTransactionModalOpen(true);
-  };
-  const closeImportTransactionModal = () => {
-    setIsImportTransactionModalOpen(false);
   };
 
   // Table stuff
@@ -246,6 +247,8 @@ export default function AccountsTransactionsClient({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingTransactions,
+    isError: listFailed,
+    refetch,
   } = useInfiniteTransactions(listFilter, {
     enabled: accountsData?.accounts && accountsData.accounts.length > 0,
     // Only seed the query key the server actually rendered.
@@ -367,25 +370,13 @@ export default function AccountsTransactionsClient({
           <>
             <AccountTransactionAddModal
               isOpen={isAddManualTransactionModalOpen}
-              setOpen={(open) => {
-                if (!open) {
-                  closeAddManualTransactionModal();
-                } else {
-                  openAddManualTransactionModal();
-                }
-              }}
+              setOpen={setIsAddManualTransactionOpen}
               accounts={editableAccounts}
               trigger={null}
             />
             <AccountTransactionImportModal
               isOpen={isImportTransactionModalOpen}
-              setOpen={(open) => {
-                if (!open) {
-                  closeImportTransactionModal();
-                } else {
-                  openImportTransactionModal();
-                }
-              }}
+              setOpen={setIsImportTransactionModalOpen}
               accounts={editableAccounts}
               trigger={null}
             />
@@ -396,63 +387,46 @@ export default function AccountsTransactionsClient({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="text-foreground truncate text-base font-medium">
-            {t("transactions")}
-          </h1>
+      <PageHeader
+        title={t("transactions")}
+        badge={
           <span className="hidden sm:inline-flex">
             <AccountsTransactionsOnboarding />
           </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
-          <MemberFilterControl />
-          {editableAccounts.length > 0 ? (
-            <>
-              <AccountTransactionImportModal
-                isOpen={isImportTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeImportTransactionModal();
-                  } else {
-                    openImportTransactionModal();
+        }
+        actions={
+          <>
+            {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
+            <MemberFilterControl />
+            {editableAccounts.length > 0 ? (
+              <>
+                <ImportTransactionsMenu onImport={openImportTransactionModal} />
+                <AccountTransactionImportModal
+                  isOpen={isImportTransactionModalOpen}
+                  setOpen={setIsImportTransactionModalOpen}
+                  accounts={editableAccounts}
+                  trigger={null}
+                />
+                <AccountTransactionAddModal
+                  isOpen={isAddManualTransactionModalOpen}
+                  setOpen={setIsAddManualTransactionOpen}
+                  accounts={editableAccounts}
+                  trigger={
+                    <ToolbarAction
+                      label={t("add-transaction")}
+                      icon={<Plus className="size-4" />}
+                    />
                   }
-                }}
-                accounts={editableAccounts}
-                trigger={
-                  <ToolbarAction
-                    variant="outline"
-                    label={t("import-transactions")}
-                    icon={<Download className="size-4" />}
-                  />
-                }
-              />
-              <AccountTransactionAddModal
-                isOpen={isAddManualTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeAddManualTransactionModal();
-                  } else {
-                    openAddManualTransactionModal();
-                  }
-                }}
-                accounts={editableAccounts}
-                trigger={
-                  <ToolbarAction
-                    label={t("add-transaction")}
-                    icon={<Plus className="size-4" />}
-                  />
-                }
-              />
-            </>
-          ) : null}
-        </div>
-      </div>
+                />
+              </>
+            ) : null}
+          </>
+        }
+      />
 
-      {reportScope ? (
+      {reportScope && !spendingReview ? (
         <TransactionsReportScope
           totalAmount={transactionsData?.totalAmount}
           completeness={transactionsData?.completeness}
@@ -466,8 +440,34 @@ export default function AccountsTransactionsClient({
         viewTotal={transactionsData?.total}
       />
 
+      {!reportScope && !memberKeys && !hasUsedDateFilter && !hasTableFilters && !showHiddenTransactions && hasAnyTransactions && !listFailed ? (
+        <FirstSpendingInsight writable={editableAccounts.length > 0} />
+      ) : null}
+      {spendingReview ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div>
+            <h2 className="font-medium">{t("transactionsPage.insight.review")}</h2>
+            {transactionDateRange?.from && transactionDateRange.to ? (
+              <p className="text-muted-foreground">
+                {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).formatRange(transactionDateRange.from, transactionDateRange.to)}
+              </p>
+            ) : null}
+          </div>
+          <Link href="/accounts/transactions" className="text-primary inline-flex min-h-11 items-center underline">
+            {t("transactionsPage.report-scope.show-all")}
+          </Link>
+        </div>
+      ) : null}
+
       {/* Transactions ledger */}
-      <TransactionsTable
+      {spendingReview && listFailed ? (
+        <div role="alert">
+          {t("transactionsPage.insight.error")}
+          <Button variant="link" onClick={() => void refetch()}>{t("retry")}</Button>
+        </div>
+      ) : <TransactionsTable
+        spendingReview={spendingReview}
+        withFilters={!spendingReview}
         layout="ledger"
         transactions={transactionsData?.transactions ?? []}
         serverTotal={transactionsData?.total}
@@ -501,10 +501,10 @@ export default function AccountsTransactionsClient({
         setTransactionDateRange={handleDateRangeChange}
         showHiddenTransactions={showHiddenTransactions}
         onShowHiddenTransactionsChange={setShowHiddenTransactions}
-        withSelectRow
-        withMultiSelectRow
+        withSelectRow={!spendingReview}
+        withMultiSelectRow={!spendingReview}
         readOnlyAccountKeys={viewOnlyAccountKeys}
-      />
+      />}
       <footer>
         <AccountsFreshness accounts={accountsData?.accounts} />
       </footer>

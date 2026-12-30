@@ -15,6 +15,7 @@ import { AuthField, AuthFooter, AuthLayout, AuthLink, AuthNotice, AuthTextInput,
 export type SignUpOutcomeView = 'accepted' | 'email-taken' | 'weak-password' | 'app-check-failed' | 'unavailable'
 
 export type SignUpScreenProps = {
+  onBack?: () => void
   onSubmit: (email: string, password: string) => Promise<SignUpOutcomeView>
   footer?: ReactNode
   /** Pre-fills the email field — used when a validated household invite names the invitee. */
@@ -36,6 +37,7 @@ export type SignUpScreenProps = {
 }
 
 export function SignUpScreen({
+  onBack,
   onSubmit,
   footer,
   initialEmail,
@@ -99,6 +101,7 @@ export function SignUpScreen({
 
   return (
     <AuthLayout
+      back={onBack ? { label: t('auth.intro.back'), onPress: onBack } : undefined}
       eyebrow={greeting}
       footer={footer ? <AuthFooter>{footer}</AuthFooter> : undefined}
       lead={lead ?? <Text tone="muted" variant="meta">{t('auth.signup.helper')}</Text>}

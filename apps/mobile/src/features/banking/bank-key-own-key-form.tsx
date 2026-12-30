@@ -1,3 +1,4 @@
+import { looksLikePem } from '@wondermoney/shared/enable-banking'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
@@ -78,7 +79,7 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
   const save = () => {
     const id = extractApplicationId(applicationId)
     if (!id) {
-      setProblem(t('banking.keySetup.applicationId.invalid'))
+      setProblem(t(looksLikePem(applicationId) ? 'banking.keySetup.applicationId.pem' : 'banking.keySetup.applicationId.invalid'))
       return
     }
     if (!isPrivateKeyPem(privateKey)) {

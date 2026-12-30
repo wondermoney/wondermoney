@@ -105,12 +105,7 @@ self.__WM_TRANSLATIONS__.en = {
       "view": "View",
       "feature": "Feature"
     },
-    "notABank": "WonderMoney is not a bank, brokerage, or financial advisor. We are a technology platform that uses read-only Open Banking to show your financial data in one place. We do not provide financial, investment, or tax advice.",
-    "pivotBanner": {
-      "message": "WonderMoney is now free and open source.",
-      "linkLabel": "What changed",
-      "dismissLabel": "Dismiss"
-    }
+    "notABank": "WonderMoney is not a bank, brokerage, or financial advisor. We are a technology platform that uses read-only Open Banking to show your financial data in one place. We do not provide financial, investment, or tax advice."
   },
   "nav": {
     "home": "Home",

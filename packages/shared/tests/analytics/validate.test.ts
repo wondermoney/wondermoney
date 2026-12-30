@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
+  ANALYTICS_EVENTS,
   type AnalyticsCaptureArgs,
   type AnalyticsCatalogue,
   analyticsEventProblems,
@@ -82,6 +83,59 @@ const FIXTURE = {
 } as const satisfies AnalyticsCatalogue;
 
 describe('analyticsEventProblems', () => {
+  it('allows the recurring review journey without any payment details', () => {
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
+        const properties = { nudge: 'recurring_review', action };
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', properties)).toEqual([]);
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', { ...properties, merchant: 'Example' })).not.toEqual([]);
+      }
+    }
+  });
+
+  it('refuses free-form campaign, push, nudge and demo attribution data', () => {
+    for (const [surface, event, properties] of [
+      ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'DE' }],
+      ['server', 'comms_push_sent', { category: 'bankSyncAlerts', locale: 'PT', amount: 10 }],
+      ['mobile', 'email_link_opened', { campaign: 'https://example.test' }],
+      ['mobile', 'push_category_toggled', { category: 'budgetAlerts', enabled: 'yes' }],
+      ['mobile', 'push_notification_opened', { category: 'personal category' }],
+      ['web', 'in_app_nudge_interacted', { nudge: 'home_insights', action: 'free text' }],
+      ['web', 'in_app_nudge_interacted', { nudge: 'personal name', action: 'shown' }],
+      ['mobile', 'in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'free text' }],
+      ['web', 'bank_key_setup_link_opened', { step: 'free text' }],
+      ['mobile', 'signup_started', { from_demo: '1' }],
+    ] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, properties)).not.toEqual([]);
+    }
+  });
+
+  it('accepts budget suggestion completion without any budget data', () => {
+    for (const surface of ['web', 'mobile'] as const) {
+      const event = 'budget_suggestions_completed';
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event)).toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { amount: 100 })).not.toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { categoryKey: 123 })).not.toEqual([]);
+    }
+  });
+
+  it('keeps household joins and review completions distinct without local visit details', () => {
+    const event = 'in_app_nudge_interacted';
+    const actions = ANALYTICS_EVENTS[event].properties.action.values;
+    expect(actions.filter(action => action === 'completed')).toHaveLength(1);
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const [nudge, action] of [
+        ['household_join', 'clicked'],
+        ['first_spending', 'completed'],
+        ['recurring_review', 'completed'],
+        ['return_review', 'completed'],
+      ]) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action })).toEqual([]);
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action, reviewScope: 'local' })).not.toEqual([]);
+      }
+    }
+  });
+
   it('accepts an event with exactly its properties', () => {
     expect(
       analyticsEventProblems(FIXTURE, 'web', 'report_viewed', {
@@ -263,6 +317,8 @@ describe('createCatalogueCapture', () => {
     const mobile = createCatalogueCapture(FIXTURE, 'mobile', () => undefined);
 
     web('report_viewed', { report: 'cashflow', filtered: false });
+    web('signup_completed');
+    web('signup_completed', { landing_source: 'toolMortgage' });
     mobile('onboarding_started');
 
     // @ts-expect-error an event that is not in the catalogue
@@ -298,16 +354,28 @@ describe('createCatalogueCapture', () => {
       | 'bank_connection_started'
       | 'bank_key_setup_started'
       | 'bank_key_setup_step_viewed'
+      | 'budget_suggestions_completed'
+      | 'email_link_opened'
       | 'example_data_opened'
       | 'feature_screen_viewed'
       | 'feedback_submitted'
+      | 'first_account_choice_selected'
+      | 'first_account_choices_viewed'
+      | 'import_cancelled'
       | 'import_failed'
       | 'import_mapped'
       | 'import_reviewed'
       | 'import_started'
+      | 'in_app_nudge_interacted'
       | 'onboarding_completed'
       | 'onboarding_goals_selected'
+      | 'onboarding_step_skipped'
+      | 'onboarding_step_viewed'
+      | 'push_category_toggled'
+      | 'push_notification_opened'
+      | 'push_offer_shown'
       | 'rating_prompt_requested'
+      | 'signup_started'
     >();
   });
 });

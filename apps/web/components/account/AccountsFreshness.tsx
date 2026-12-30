@@ -51,7 +51,7 @@ export default function AccountsFreshness({
     return (
       <span
         className={cn(
-          "text-destructive-text inline-flex items-center gap-1.5 text-xs font-medium",
+          "text-destructive-text inline-flex items-center gap-2 text-xs font-medium",
           className,
         )}
       >

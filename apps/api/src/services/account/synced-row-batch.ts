@@ -1,12 +1,13 @@
 import { type EntityClass, type EntityData, type EntityManager, helper, type Primary, Utils } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
-import type { Account } from '@entity/Account';
+import { Account } from '@entity/Account';
 import type { Currency } from '@entity/Currency';
 import { Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { loadRateTable, rateScope, type ResolvedRate, type ResolvingRateTable } from '@service/currency/exchange-rate';
 import { writeBankTransaction } from '@service/loan/loan-balance-guard';
+import { endRowsOnAccountBalance, isBankLinkedAccount } from '@service/transaction/balance-chain.service';
 import { createHouseholdMerchants, findHouseholdMerchants, merchantNamesOf } from '@service/transaction/household-merchant';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { type DedupCriteria, type ExistingTransactionMatch, matchedBranch } from '@service/transaction/transaction-dedup.service';
@@ -303,8 +304,19 @@ export class SyncedRowBatch<Outcome> {
       return entity;
     });
     await tx.flush();
+    if (stored.some(Boolean)) await endUnlinkedBankRows(tx, tenantKey, this.input.account.accountKey);
     return { apart, stored };
   }
+}
+
+/**
+ * A sync can outlive the account's bank link. Read again under the account lock, after the rows
+ * are flushed. A disconnected account must open on the new history before another writer can
+ * see it, even when the sync has no final rebuild. A new connection owns its own balances.
+ */
+export async function endUnlinkedBankRows(tx: EntityManager, tenantKey: number, accountKey: number): Promise<void> {
+  const account = await tx.findOne(Account, { accountKey, deletedAt: null, tenantKey: { tenantKey } }, { filters: false, refresh: true });
+  if (account && !isBankLinkedAccount(account)) await endRowsOnAccountBalance(tx, account, { $ne: null });
 }
 
 /** The household's merchant could not be created: fails the account, not the row. */

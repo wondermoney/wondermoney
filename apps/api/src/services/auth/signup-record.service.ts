@@ -28,6 +28,8 @@ export type SignupRecordInput = Readonly<{
   email: string;
   externalUserId: string;
   firstName?: string;
+  /** Whether the person reached sign-up from the shared demo account. */
+  fromDemo?: boolean;
   /** The landing tool or list route id the signup came from, sent only with analytics consent. */
   landingSource?: string;
   /** The website visitor's PostHog id, sent only with analytics consent on the website and the app. */
@@ -96,6 +98,7 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
       const eventId = `${SIGNUP_EVENT_ID_PREFIX}${externalUserId}`;
       const properties = isAnalyticsOutboxEnabled()
         ? signupEventProperties(externalUserId, eventId, {
+          from_demo: input.fromDemo ? true : undefined,
           landing_source: input.landingSource,
           locale: appuser.language,
           method: analyticsSignInMethod(input.method),

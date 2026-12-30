@@ -11,7 +11,7 @@ export function IconTile({ icon: Icon }: { icon: LucideIcon }) {
       aria-hidden="true"
       className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"
     >
-      <Icon className="size-4.5" />
+      <Icon className="icon-action" />
     </span>
   );
 }

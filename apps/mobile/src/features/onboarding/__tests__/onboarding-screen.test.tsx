@@ -13,6 +13,11 @@ jest.mock('@/features/example-data/example-data-option', () => {
   return { ExampleDataOption: ({ source }: { source: string }) => createElement(Text, null, `example option: ${source}`) }
 })
 
+let mockReadOnly = false
+let mockCredential = 'credential-required'
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: mockReadOnly }) }))
+jest.mock('@/features/banking/use-bank-link-credential', () => ({ useBankLinkCredential: () => ({ status: mockCredential }) }))
+
 const newUserView: OnboardingJourneyView = {
   cards: [
     { done: false, key: 'net_worth_value' },
@@ -281,25 +286,6 @@ describe('OnboardingScreen for a user who is no longer required', () => {
     expect(view.getByLabelText('Connect bank account')).toBeTruthy()
   })
 
-  it('opens on the account step alone after the signed-out intro covered the rest', async () => {
-    const view = await renderScreen({
-      state: { status: 'loaded', view: newUserView },
-      pending: false,
-      outcome: 'idle',
-      onSkip: jest.fn(),
-      onConnectBank: jest.fn(),
-      onCreateAccount: jest.fn(),
-      onImportStatement: jest.fn(),
-      onRetry: jest.fn(),
-      afterIntro: true,
-    })
-
-    expect(view.getByText('Connect one account to see real balances.')).toBeTruthy()
-    expect(view.getByLabelText('Connect bank account')).toBeTruthy()
-    expect(view.queryByRole('progressbar')).toBeNull()
-    expect(view.queryByLabelText('Back')).toBeNull()
-  })
-
   it('says why setup could not be finished instead of failing silently', async () => {
     const view = await renderScreen({
       state: { status: 'loaded', view: newUserView },
@@ -484,4 +470,117 @@ describe('OnboardingScreen after skipping the bank', () => {
     expect(view.getByLabelText('Add account manually')).toBeTruthy()
   })
 
+})
+
+describe('the first action after registration', () => {
+  async function activation(overrides: Partial<React.ComponentProps<typeof OnboardingScreen>> = {}) {
+    const props = {
+      state: { status: 'loaded', view: newUserView },
+      pending: false,
+      outcome: 'idle',
+      onSkip: jest.fn(),
+      onConnectBank: jest.fn(),
+      onCreateAccount: jest.fn(),
+      onCreate: jest.fn(),
+      onImportStatement: jest.fn(),
+      onGoalsChosen: jest.fn(),
+      onRetry: jest.fn(),
+      afterIntro: true,
+      importAvailable: true,
+      introGoals: ['all_in_one'],
+      ...overrides,
+    } as const
+    return { view: await renderScreen(props), props }
+  }
+
+  it('continues directly to bank setup with safety details and a manual alternative', async () => {
+    const { view, props } = await activation()
+    expect(view.getByText('Step 4 of 4')).toBeOnTheScreen()
+    expect(view.getByText('Connect your bank')).toBeOnTheScreen()
+    await fireEvent.press(view.getByText('How we protect your data'))
+    expect(view.queryByText('Finish later')).toBeNull()
+    await fireEvent.press(view.getByLabelText('Back'))
+    await fireEvent.press(view.getByText('Set up Enable Banking'))
+    expect(props.onConnectBank).toHaveBeenCalledTimes(1)
+    await fireEvent.press(view.getByText('Add an account manually'))
+    expect(props.onCreateAccount).toHaveBeenCalledWith('account')
+    await fireEvent.press(view.getByLabelText('Finish later'))
+    expect(props.onSkip).toHaveBeenCalledTimes(1)
+  })
+
+  it('omits key setup for households already covered by an active credential', async () => {
+    mockCredential = 'ready'
+    const { view, props } = await activation()
+    mockCredential = 'credential-required'
+    expect(view.queryByText('Set up Enable Banking once')).toBeNull()
+    await fireEvent.press(view.getByText('Choose your bank'))
+    expect(props.onConnectBank).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['budget', 'Create a budget', 'budget'],
+    ['investments_net_worth', 'Create a portfolio', 'portfolio'],
+    ['financial_freedom', 'Create a goal', 'goal'],
+  ])('opens the real form for a saved %s goal', async (goal, label, action) => {
+    const { view, props } = await activation({ accountGoals: [goal] })
+    await fireEvent.press(view.getByLabelText(label))
+    expect(props.onCreate).toHaveBeenCalledWith(action)
+    expect(props.onConnectBank).not.toHaveBeenCalled()
+  })
+
+  it('edits the goal without repeating registration and starts the card editor from its account', async () => {
+    const { view, props } = await activation()
+    await fireEvent.press(view.getByLabelText('Back'))
+    await fireEvent.press(view.getByText('Manage a credit card'))
+    expect(props.onGoalsChosen).toHaveBeenCalledWith(['credit_card'])
+    await fireEvent.press(view.getByText('Add a card account'))
+    expect(props.onCreateAccount).toHaveBeenCalledWith('account', 'card')
+  })
+
+  it('starts with an account for spending unless the member has one', async () => {
+    const { view, props } = await activation({ introGoals: ['spending'] })
+    await fireEvent.press(view.getByText('Add an account to import into'))
+    expect(props.onImportStatement).toHaveBeenCalledWith('account')
+    await view.unmount()
+    const member = await activation({ introGoals: ['spending'], hasWritableAccount: true })
+    await fireEvent.press(member.view.getByLabelText('Import a statement'))
+    expect(member.props.onImportStatement).toHaveBeenCalledWith('account')
+  })
+
+  it('offers only permitted starting points when a choice was deferred', async () => {
+    const { view } = await activation({
+      introGoals: [],
+      importAvailable: false,
+      state: { status: 'loaded', view: { ...newUserView, skipActionAvailable: false } },
+    })
+    expect(view.getByText('Choose a starting point')).toBeOnTheScreen()
+    expect(view.getByText('Add an account manually')).toBeOnTheScreen()
+    expect(view.queryByText('Import a statement')).toBeNull()
+    expect(view.queryByText('Add a portfolio')).toBeNull()
+    expect(view.queryByText('Finish later')).toBeNull()
+  })
+
+  it('routes a SimpleFIN-only household to its own provider and keeps manual entry', async () => {
+    const onSimplefin = jest.fn()
+    const { view } = await activation({ enableBanking: false, onSimplefin })
+    expect(view.queryByText('Set up Enable Banking once')).toBeNull()
+    await fireEvent.press(view.getByText('Connect with SimpleFIN'))
+    expect(onSimplefin).toHaveBeenCalledTimes(1)
+    expect(view.getByText('Add an account manually')).toBeOnTheScreen()
+  })
+
+  it('falls back to manual entry when the server has no bank provider', async () => {
+    const { view, props } = await activation({ enableBanking: false })
+    expect(view.queryByText('Connect your bank')).toBeNull()
+    await fireEvent.press(view.getByText('Add an account'))
+    expect(props.onCreateAccount).toHaveBeenCalledWith('account')
+  })
+
+  it('does not present write actions to viewers', async () => {
+    mockReadOnly = true
+    const { view } = await activation()
+    mockReadOnly = false
+    expect(view.queryByText('Connect your bank')).toBeNull()
+    expect(view.getByText('Go to Home')).toBeOnTheScreen()
+  })
 })

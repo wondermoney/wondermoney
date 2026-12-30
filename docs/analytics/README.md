@@ -1,7 +1,7 @@
 # Product analytics dashboard
 
 The four questions of the analytics epic (#628), answered from the events in
-[`docs/analytics-events.md`](../analytics-events.md). Each file here is one SQL insight on the
+[`docs/analytics-events.md`](../analytics-events.md). Each row below is one SQL insight on the
 dashboard in the hosted PostHog project, in the same order:
 
 | Insight | Question | Query |
@@ -19,12 +19,16 @@ dashboard in the hosted PostHog project, in the same order:
 | Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
-| Visits by email campaign | Per week and optional email: the visits to the web app from its links, and the people who made them | [`email-campaigns.sql`](email-campaigns.sql) |
+| Email campaigns | Per week and optional email: emails sent (`comms_email_sent`), app visits from its links (`email_link_opened` on web and mobile), and the share of recipients who followed a link later that week | [`email-campaigns.sql`](email-campaigns.sql) |
 
 The separate [durable first-activation report](activation-reporting.md) uses the read-only
 PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
 onboarding, first financial account and first actual transaction, with 24-hour age eligibility.
 It is an operator database report, not a PostHog insight.
+
+The standalone [bank key handoff report](bank-key-handoff.md) follows people from their first
+accepted mobile request through a signed-in web open and key activation over seven days.
+[`bank-key-handoff.sql`](bank-key-handoff.sql) is a read-only PostHog query outside the dashboard.
 
 The dashboard is **Product analytics** in the hosted PostHog project:
 <https://eu.posthog.com/project/3621/dashboard/1142647>. Its tiles are grouped by question.
@@ -55,7 +59,7 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   and `_disconnected`) come from the
   server for every account on the hosted instance that has not objected, keyed by the account's
   random external id. Behavioural events (`*_started`, `import_mapped`, `import_reviewed`,
-  `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`,
+  `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`, `bank_key_setup_link_opened`,
   `email_link_opened`) come from the apps
   unless the person turned **Usage analytics** off (on by default since 2026-11-29, opt-in on the
   web before), identified with the same external id while they are signed in
@@ -69,6 +73,11 @@ events WonderMoney never sent; they are kept for their history and nothing new l
 - **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day and
   client (from #785; before it, once per UTC day from whichever client came first, so the API
   almost never showed). Count people with `count(DISTINCT distinct_id)`, never events.
+- **Test and team accounts.** Server events set the person property `internal` for test accounts and
+  the team's own (`apps/api/src/config/internal-account.ts`). The project's test-user filter leaves
+  them out through a cohort of `internal = true`: a cohort reads the person as they are now, so it
+  also covers what the apps sent before the first server event. A SQL insight has no such filter
+  unless it adds one.
 - **Tags.** From #785 every event carries `app` (`wondermoney`), `surface` (`landing`, `docs`,
   `web`, `mobile`, `server`) and `environment` (`production`, `staging`, `development`). Filter
   on `properties.app = 'wondermoney'` and `properties.environment = 'production'` instead of
@@ -119,15 +128,18 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   `Uncommitted imports deleted`, one line per `format` and last `status` with a `count`, written
   by the daily sweep of expired imports and, for portfolio imports, the daily retention purge.
 
-- **Visits from emails (#1899).** Every app link of an optional email carries
+- **Visits from emails (#1899, #2184).** Every app link of an optional email carries
   `utm_source=wondermoney`, `utm_medium=email` and the email's name as `utm_campaign`
   (`packages/react-email/src/campaign-url.ts`); account and security emails, and the footer's
-  links, carry none. The web app counts a visit once as `email_link_opened`, then takes the three
-  out of the address. A signed-out person's campaign waits in the sign-in page's `next`, so the
-  visit counts when they reach the page, and not if they stop at sign-in. The links open the web
-  app in the browser, on phones too: the mobile app claims no web links, so it records none. From
-  the same release PostHog no longer adds the address's `utm_*` parameters to every web app event.
-  Emails sent before it name other sources and are not counted.
+  links, carry none. The API records every provider-accepted optional email send as the service
+  event `comms_email_sent` (`campaign`, `category`, `locale`), and both the web and mobile apps
+  count a visit once as `email_link_opened` (on web, removing the UTM parameters from the address;
+  a signed-out person's campaign waits in the sign-in page's `next` so the visit counts when they
+  reach the page). From the same release PostHog no longer adds the address's `utm_*` parameters to
+  every web app event. Emails sent before #1899 name other sources and are not counted; sends before
+  #2184 have no `comms_email_sent` rows. The weekly rate counts distinct recipients with a later
+  opening under the same identity and campaign that week. Visits after the week ends and anonymous
+  visits still count as visits. They cannot raise that week's rate.
 
 ## Changing it
 

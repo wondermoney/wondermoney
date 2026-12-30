@@ -318,7 +318,7 @@ function StatePage({ palette, title, onBack, progress = false, retrying = false,
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   note: { paddingHorizontal: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[3] },
   result: { minHeight: themeTokens.touchTarget.minimum + themeTokens.spacing[2], flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[2] },

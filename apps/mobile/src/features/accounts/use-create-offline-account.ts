@@ -34,7 +34,7 @@ export function classifyOfflineAccountCreateFailure(error: unknown): OfflineAcco
 // makes the create button interactive that early).
 const unauthenticatedEpochId = -1 as AuthEpochId
 
-export function useCreateOfflineAccount() {
+export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
   const { runtime, blockAccess } = useProductRuntime()
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
@@ -67,9 +67,10 @@ export function useCreateOfflineAccount() {
       inFlight.current = true
       let refresh: Promise<void> | undefined
       try {
+        let created
         try {
-          await runtime.apiClient.write(createOfflineAccountEndpoint, {
-            body: payload,
+          created = await runtime.apiClient.write(createOfflineAccountEndpoint, {
+            body: returnAccountKey ? Object.freeze({ ...payload, returnAccountKey }) : payload,
             commit: () => { refresh = refreshAuthoritativeAccounts() },
           })
         } catch (error) {
@@ -84,6 +85,7 @@ export function useCreateOfflineAccount() {
         await refresh?.catch(() => undefined)
         // `account_created` and `first_account_created` are recorded by the API
         // (`@wondermoney/shared/analytics`), so the app sends nothing here.
+        return created
       } finally {
         inFlight.current = false
       }

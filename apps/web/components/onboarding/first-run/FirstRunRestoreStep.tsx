@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import { useDataRestoreOverview } from "@/lib/api/user/useDataRestore";
 import { useUser } from "@/lib/auth/user-context";
-import { getFirstRunStepRoute } from "@/lib/onboarding/firstRunOnboarding";
+import { getFirstRunState, getFirstRunStepRoute } from "@/lib/onboarding/firstRunOnboarding";
 
 import { useFirstRunOnboardingFooter } from "./FirstRunOnboardingRouteShell";
 import { FirstRunCentered, FirstRunStepIntro } from "./FirstRunStepScaffold";
@@ -37,7 +37,7 @@ export default function FirstRunRestoreStep() {
           variant="ghost"
           className="min-h-11"
           onClick={() => {
-            router.push(getFirstRunStepRoute("welcome"));
+            router.push(getFirstRunStepRoute(getFirstRunState(user?.id).fromSignup ? "account" : "welcome"));
           }}
         >
           {tFirstRun("restore.back")}
@@ -45,7 +45,7 @@ export default function FirstRunRestoreStep() {
       ),
     );
     return () => setFooter(null);
-  }, [restored, router, setFooter, tFirstRun]);
+  }, [restored, router, setFooter, tFirstRun, user?.id]);
 
   // A restore completes onboarding as the completion step does, and is counted the same way.
   const userId = user?.id;
@@ -63,7 +63,7 @@ export default function FirstRunRestoreStep() {
 
   return (
     <FirstRunCentered>
-      <div className="space-y-7">
+      <div className="space-y-8">
         <FirstRunStepIntro
           headline={tFirstRun("restore.headline")}
           sub={tFirstRun("restore.description")}

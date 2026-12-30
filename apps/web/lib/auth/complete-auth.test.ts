@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
 import { ANALYTICS_CONSENT_KEY } from "@/lib/analytics/consent";
+import { consumeSignupGoal } from "@/lib/onboarding/signup-goal";
 
 import { completeAuthAndRedirect } from "./complete-auth";
 
@@ -11,6 +12,7 @@ const ACCOUNT_ID = "d429ca40-d20c-4c37-bfbd-f1dbaeced27a";
 
 const mocked = vi.hoisted(() => ({
   identified: [] as string[],
+  joinScope: undefined as string | undefined,
   outcome: "signup" as "login" | "signup",
   postError: null as unknown,
   requestBody: undefined as unknown,
@@ -22,7 +24,7 @@ vi.mock("@/lib/api/api", () => ({
     post: async (_path: string, body: unknown) => {
       mocked.requestBody = body;
       if (mocked.postError) throw mocked.postError;
-      return { data: { method: "email", outcome: mocked.outcome } };
+      return { data: { joinScope: mocked.joinScope, method: "email", outcome: mocked.outcome } };
     },
   },
 }));
@@ -48,6 +50,7 @@ const assign = vi.fn();
 
 beforeEach(() => {
   mocked.identified.length = 0;
+  mocked.joinScope = undefined;
   mocked.outcome = "signup";
   mocked.postError = null;
   mocked.signOutError = null;
@@ -110,4 +113,33 @@ test("an older account that needs email verification sees the next step and keep
   assert.equal(target.pathname, "/en/auth/check-email");
   assert.equal(target.searchParams.get("next"), "/en/settings?tab=connections");
   assert.equal(target.searchParams.has("email"), false);
+});
+
+test("only an invitation that actually joined during signup opens guidance", async () => {
+  const invite = { inviteToken: "synthetic" };
+  mocked.outcome = "login";
+  await completeAuthAndRedirect("en", invite, "login_form");
+  assert.equal(new URL(assign.mock.calls.at(-1)?.[0]).pathname, "/en");
+  mocked.outcome = "signup";
+  mocked.joinScope = "b".repeat(64);
+  await completeAuthAndRedirect("en", invite, "signup_form");
+  const url = new URL(assign.mock.calls.at(-1)?.[0]);
+  assert.equal(url.pathname, "/en/join");
+  assert.equal(url.searchParams.get("joined"), "1");
+  assert.equal(url.searchParams.get("signup_completed"), "1");
+  assert.ok(!url.href.includes("synthetic") && !url.href.includes(mocked.joinScope));
+});
+
+test("only a newly provisioned email account receives the selected signup goal", async () => {
+  const signup = () => completeAuthAndRedirect("en", {}, "signup_form", null, {
+    accountId: ACCOUNT_ID,
+    signupGoal: "budget",
+  });
+  await signup();
+  assert.equal(new URL(assign.mock.calls.at(-1)?.[0], window.location.origin).pathname, "/en/onboarding/account");
+  assert.equal(consumeSignupGoal(ACCOUNT_ID), "budget");
+  assert.deepEqual(mocked.requestBody, {locale:"en"});
+  mocked.outcome = "login";
+  await signup();
+  assert.equal(consumeSignupGoal(ACCOUNT_ID), null);
 });

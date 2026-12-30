@@ -141,7 +141,7 @@ function MonthRow({
   const t = useTranslations();
   return (
     <div className="flex items-baseline justify-between gap-4 py-3 first:pt-0">
-      <dt className="text-foreground flex items-center gap-1.5 text-sm">
+      <dt className="text-foreground flex items-center gap-2 text-sm">
         {label}
         {hint ? (
           <TooltipProvider>
@@ -242,9 +242,12 @@ function ThisMonthSummary({
  */
 export function CashflowSection({
   member = null,
+  hideEmpty = false,
 }: {
   /** One member's money in and out, or Shared's; null for the household's. */
   member?: MemberFilter;
+  /** Home already presents the ways to add a first account. */
+  hideEmpty?: boolean;
 } = {}) {
   const t = useTranslations("homeOverview.cashflow");
   const locale = useLocale();
@@ -280,6 +283,7 @@ export function CashflowSection({
   const currency = netWorthData?.netWorth.currencyCode;
 
   if (isPending) {
+    if (hideEmpty) return null;
     return (
       <Section id="cashflow-heading" title={t("title")} busy>
         <RowsSkeleton rows={MONTHS_SHOWN} />
@@ -296,6 +300,7 @@ export function CashflowSection({
   }
 
   if (data.cashflow.length === 0) {
+    if (hideEmpty && data.completeness?.isComplete !== false) return null;
     return (
       <Section id="cashflow-heading" title={t("title")}>
         {data.completeness?.isComplete === false ? (

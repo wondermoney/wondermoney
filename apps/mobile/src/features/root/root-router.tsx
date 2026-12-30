@@ -13,6 +13,7 @@ import { useOnboardingGoalsUpload } from '@/features/onboarding/use-onboarding-g
 import { useTelemetryPreferences } from '@/features/preferences/use-telemetry-preferences'
 
 import { useEarlyLink } from './use-early-link'
+import { useEmailLinkAnalytics } from './use-email-link-analytics'
 
 /**
  * Mounts the navigator only once the app knows whether someone is signed in. The guards redirect
@@ -49,12 +50,16 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
   useRecoveryDeepLink()
   useInviteDeepLink()
   useEarlyLink()
+  useEmailLinkAnalytics()
   // Mounted here, above every guard, so the signed-out and
   // authenticated trees share one screen-view observer. The gates below
   // `(app)` render null while they resolve, which would silently drop views
   // for any observer placed under them.
   useFeatureScreenAnalytics()
   const signedOut = status === 'signed-out'
+  // A fresh launch opens the protected app index. Expo Router’s default fallback follows
+  // filesystem discovery order, which can put sign-in before welcome in release builds.
+  const signedOutRedirect = signedOut ? '/welcome' : undefined
   const financial = status === 'authenticated' || status === 'deactivating'
   const access = status === 'mfa-required'
     || status === 'sign-out-failed'
@@ -64,7 +69,6 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
       <View accessibilityElementsHidden={checking} importantForAccessibility={checking ? 'no-hide-descendants' : 'auto'} style={styles.fill}>
         <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
           <Stack.Protected guard={signedOut}>
-            {/* First, so signing out or a fresh install lands here (#799); it sends returning people on to sign-in. */}
             <Stack.Screen name="welcome" />
             <Stack.Screen name="sign-in" />
             <Stack.Screen name="connect-server" />
@@ -72,13 +76,13 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
             <Stack.Screen name="forgot-password" />
             <Stack.Screen name="reset-password" />
           </Stack.Protected>
-          <Stack.Protected guard={financial}>
+          <Stack.Protected guard={financial} redirectTo={signedOutRedirect}>
             <Stack.Screen name="(app)" />
             <Stack.Screen name="onboarding" />
             {/* The example data stands outside the shell too, so nothing of the person's is around it. */}
             <Stack.Screen name="example" />
           </Stack.Protected>
-          <Stack.Protected guard={access}>
+          <Stack.Protected guard={access} redirectTo={signedOutRedirect}>
             <Stack.Screen name="access" />
           </Stack.Protected>
         </Stack>

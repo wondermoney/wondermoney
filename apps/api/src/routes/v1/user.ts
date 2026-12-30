@@ -13,11 +13,12 @@ import {
   getEnableBankingCredential,
   saveEnableBankingCredential,
 } from '@controller/enable-banking-credential';
-import { listMcpCalls, listMcpOAuthClients, revokeMcpOAuthClient } from '@controller/mcp';
-import { createPairingCodeController, listDevices, revokeDevice } from '@controller/mobile-pairing';
+import { getMcpDiscovery, listMcpCalls, listMcpOAuthClients, revokeMcpOAuthClient } from '@controller/mcp';
+import { createPairingCodeController, getMobileCompanion, listDevices, revokeDevice } from '@controller/mobile-pairing';
 import { completeOnboarding, getOnboardingBootstrap } from '@controller/onboarding';
 import { getPushPreferences, patchPushPreferences, registerPushDevice, sendTestPush, unregisterPushDevice } from '@controller/push';
 import { getServiceAnalytics, putServiceAnalytics } from '@controller/service-analytics';
+import { getUnfinishedImport } from '@controller/transaction-import';
 import {
   completeOnboardingStep,
   deleteCurrentUserAccount,
@@ -38,6 +39,7 @@ const router = express.Router();
 // household. Needs a fresh session and TOTP when two-factor authentication is enabled.
 router.delete('/me', requireSensitiveSession, deleteCurrentUserAccount);
 router.get('/me/profile', getCurrentUserProfile);
+router.get('/me/unfinished-import', getUnfinishedImport);
 // Personal API tokens. Registered before `/:userId` (single path segment, would otherwise
 // shadow it). Tokens themselves can never reach this mount: the API-token scope allowlist
 // excludes `/v1/user`, and `requireSensitiveSession` rejects a token bearer explicitly.
@@ -49,6 +51,7 @@ router.delete('/api-tokens/:id', revokeApiToken);
 router.get('/mcp-calls', listMcpCalls);
 // The OAuth clients (ChatGPT and the like) the member let into the MCP server, and revoking one.
 // The member's own grants only; like the rest of `/v1/user`, never reachable with a token.
+router.get('/me/mcp-discovery', getMcpDiscovery);
 router.get('/mcp-clients', listMcpOAuthClients);
 router.delete('/mcp-clients/:clientId', revokeMcpOAuthClient);
 // The calendar feed's own credential. Same mount and the same sensitive-session gate for the
@@ -60,6 +63,7 @@ router.delete('/calendar-feed-token', revokeCalendarFeedToken);
 // session and TOTP when the account has it — the phone then skips the second factor.
 router.post('/pairing-codes', requireSensitiveSession, createPairingCodeController);
 router.get('/devices', listDevices);
+router.get('/me/mobile-companion', getMobileCompanion);
 router.delete('/devices/:sessionId', revokeDevice);
 router.get('/me/email-notification-preferences', getEmailNotificationPreferences);
 router.patch('/me/email-notification-preferences', patchEmailNotificationPreferences);

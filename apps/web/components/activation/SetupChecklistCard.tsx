@@ -1,5 +1,6 @@
 "use client";
 
+import { planPaths, setupChecklist, type SetupStep } from "@wondermoney/shared/onboarding-goals";
 import {
   CheckCircle2,
   ChevronDown,
@@ -13,6 +14,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import { cn } from "@/lib/utils";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
@@ -24,19 +27,23 @@ interface SetupChecklistCardProps {
    * not one. "Add your transactions" stays open until there is one.
    */
   hasTransactions: boolean;
-  hasBudget: boolean;
-  hasPortfolio: boolean;
+  hasBudget?: boolean;
+  hasPortfolio?: boolean;
+  hasGoal?: boolean;
+  hasCard?: boolean;
+  onboardingGoals?: readonly string[];
   /** Left out while Home's no-accounts card offers the ways to add one. */
   hideAccountStep?: boolean;
 }
 
-const steps = [
-  { key: "account", href: "/accounts" },
-  // Bank sync, a statement or by hand: the transactions page's toolbar imports and adds.
-  { key: "transactions", href: "/accounts/transactions" },
-  { key: "budget", href: "/budgets" },
-  { key: "portfolio", href: "/portfolio" },
-] as const;
+const destinations: Record<SetupStep, string> = {
+  account: "/accounts",
+  transactions: "/accounts/transactions",
+  budget: "/budgets",
+  portfolio: "/portfolio",
+  card: "/accounts",
+  goal: "/goals",
+};
 
 const stepsListId = "activation-setup-steps";
 
@@ -45,22 +52,30 @@ export function SetupChecklistCard({
   hasTransactions,
   hasBudget,
   hasPortfolio,
+  hasGoal,
+  hasCard,
+  onboardingGoals,
   hideAccountStep = false,
 }: SetupChecklistCardProps) {
   const t = useTranslations();
   const isDemo = useIsDemoProfile({ fetch: false });
   const [isExpanded, setIsExpanded] = useState(false);
   const { isDismissed, dismiss } = useDismissibleActivation("setup-checklist");
-  const visibleSteps = hideAccountStep
-    ? steps.filter((step) => step.key !== "account")
-    : steps;
-
   const completed = {
     account: hasAccount,
     transactions: hasTransactions,
     budget: hasBudget,
     portfolio: hasPortfolio,
-  } as const;
+    goal: hasGoal,
+    card: hasCard,
+  };
+  const { steps, choices, next } = setupChecklist(onboardingGoals, completed, hideAccountStep);
+  const visibleSteps = steps.map((key) => ({
+    key,
+    href: key !== "transactions" && key !== "account" && choices.includes(key) && completed[key] === false
+      ? planPaths[key]
+      : destinations[key],
+  }));
 
   const completedStepsCount = visibleSteps.filter(
     (step) => completed[step.key],
@@ -68,10 +83,21 @@ export function SetupChecklistCard({
   const totalStepsCount = visibleSteps.length;
   const remainingStepsCount = totalStepsCount - completedStepsCount;
   const allStepsComplete = visibleSteps.every((step) => completed[step.key]);
+  const visible = !isDemo && !isDismissed && !allStepsComplete;
 
-  if (isDemo || isDismissed || allStepsComplete) {
+  useTrackNudgeShown("setup_checklist", visible);
+
+  if (!visible) {
     return null;
   }
+
+  const handleDismiss = () => {
+    track("in_app_nudge_interacted", {
+      action: "dismissed",
+      nudge: "setup_checklist",
+    });
+    dismiss();
+  };
 
   const progressPercent =
     totalStepsCount > 0 ? (completedStepsCount / totalStepsCount) * 100 : 0;
@@ -120,7 +146,7 @@ export function SetupChecklistCard({
           variant="ghost"
           size="icon"
           className="size-11 shrink-0"
-          onClick={dismiss}
+          onClick={handleDismiss}
           aria-label={t("activation-hide-for-now")}
         >
           <X className="size-4" />
@@ -148,21 +174,28 @@ export function SetupChecklistCard({
           </div>
         </div>
       ) : null}
-      {isExpanded && (
+      {(isExpanded || next) && (
         <ul
           id={stepsListId}
-          className="border-border/70 mt-4 flex flex-col gap-1 border-t pt-3"
+          className={cn("flex flex-col gap-1", isExpanded && "border-border/70 mt-4 border-t pt-3")}
         >
           {visibleSteps.map((step) => {
+            if (!isExpanded && step.key !== next) return null;
             const isComplete = completed[step.key];
 
             return (
               <li key={step.key}>
                 <Link
                   href={step.href}
+                  onClick={() =>
+                    track("in_app_nudge_interacted", {
+                      action: "clicked",
+                      nudge: "setup_checklist",
+                    })
+                  }
                   className={cn(
                     "group hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-ring focus-visible:ring-offset-background active:bg-muted/70 flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px",
-                    isComplete ? "text-muted-foreground" : "text-foreground/90",
+                    isComplete ? "text-muted-foreground" : step.key === next ? "text-primary" : "text-foreground/90",
                   )}
                 >
                   {isComplete ? (
@@ -177,7 +210,9 @@ export function SetupChecklistCard({
                     />
                   )}
                   <span className={cn("min-w-0", !isComplete && "font-medium")}>
-                    {t(`activation-step-${step.key}`)}
+                    {step.key === "budget" && choices.includes("budget") && isComplete === false
+                      ? t("activation-step-spending")
+                      : t(`activation-step-${step.key}`)}
                   </span>
                   {!isComplete && (
                     <MoveUpRight

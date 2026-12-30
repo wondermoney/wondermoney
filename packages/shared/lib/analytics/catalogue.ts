@@ -11,6 +11,13 @@ import type {
 /** The sign-in methods the API knows; `other` covers any provider added later. */
 const SIGN_IN_METHODS = ['email', 'google', 'apple', 'oidc', 'other'] as const;
 
+const FIRST_ACCOUNT_CHOICES = ['manual', 'import', 'bank'] as const;
+const presentation = {
+  type: 'enum',
+  values: ['suggested', 'list'],
+  description: 'A suggested task with an alternative, or an open list of starting points.',
+} as const;
+
 /** `Appuser.language`, as the API stores it. */
 const LOCALES = ['EN', 'PT', 'ES', 'IT', 'FR'] as const;
 
@@ -199,12 +206,92 @@ export const ANALYTICS_BANK_KEY_SETUP_ENTRIES = [
 
 export type AnalyticsBankKeySetupEntry = (typeof ANALYTICS_BANK_KEY_SETUP_ENTRIES)[number];
 
-/** The steps of web's first-run onboarding (`lib/onboarding/first-run/types.ts` in the web app). */
+/** The steps of web's first-run onboarding and mobile's intro + onboarding. */
+export const ANALYTICS_ONBOARDING_STEPS = [
+  'welcome',
+  'budget',
+  'goals',
+  'privacy',
+  'save',
+  'account',
+  'first_transaction',
+  'sync_value',
+  'completion',
+] as const;
+
+export type AnalyticsOnboardingStep = (typeof ANALYTICS_ONBOARDING_STEPS)[number];
+
 const onboardingStep = {
   type: 'enum',
-  values: ['welcome', 'goals', 'privacy', 'account', 'sync_value', 'completion'],
-  description: 'The onboarding step.',
+  values: ANALYTICS_ONBOARDING_STEPS,
+  description: 'The onboarding or intro step.',
 } as const;
+
+/**
+ * The optional email consent categories (`EmailCategory` in the API, lower-cased; an API test
+ * keeps the two equal).
+ */
+export const ANALYTICS_EMAIL_CATEGORIES = [
+  'account_recovery',
+  'bank_sync_alerts',
+  'budget_alerts',
+  'credit_card_due_reminders',
+  'growth',
+  'import_reminders',
+  'monthly_story',
+  'weekly_insights',
+] as const;
+
+export type AnalyticsEmailCategory = (typeof ANALYTICS_EMAIL_CATEGORIES)[number];
+
+/**
+ * The push notification categories (`PUSH_CATEGORIES` in the API; an API test keeps the two equal).
+ */
+export const ANALYTICS_PUSH_CATEGORIES = [
+  'budgetAlerts',
+  'bankSyncAlerts',
+  'creditCardDueReminders',
+] as const;
+
+export type AnalyticsPushCategory = (typeof ANALYTICS_PUSH_CATEGORIES)[number];
+
+/** The in-app nudges measured by `in_app_nudge_interacted`. */
+export const ANALYTICS_IN_APP_NUDGES = [
+  'ai_connections',
+  'recurring_review',
+  'first_budget',
+  'goal_reached',
+  'setup_checklist',
+  'mobile_companion',
+  'home_insights',
+  'first_spending',
+  'rule_suggestion',
+  'ready_made_rules',
+  'passkey_offer',
+  'bank_alert_banner',
+  'waiting_bank_key_card',
+  'import_resume',
+  'import_guidance',
+  'empty_account_actions',
+  'demo_banner',
+  'calculator_review',
+  'calculator_bridge',
+  'household_join',
+  'return_review',
+] as const;
+
+export type AnalyticsInAppNudge = (typeof ANALYTICS_IN_APP_NUDGES)[number];
+
+/** The interactions recorded on an in-app nudge. */
+export const ANALYTICS_IN_APP_NUDGE_ACTIONS = [
+  'shown',
+  'clicked',
+  'completed',
+  'dismissed',
+] as const;
+
+export type AnalyticsInAppNudgeAction =
+  (typeof ANALYTICS_IN_APP_NUDGE_ACTIONS)[number];
 
 /**
  * The goals onboarding offers (`ONBOARDING_GOAL_IDS` in `lib/onboarding-goals`; this entry is
@@ -378,6 +465,12 @@ export const ANALYTICS_EVENTS = {
           'Where the visitor came to the website from before signing up (an AI assistant, search, social, direct or other), sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`).',
         optional: true,
       },
+      from_demo: {
+        type: 'boolean',
+        description:
+          'Whether the person reached sign-up from the shared demo account.',
+        optional: true,
+      },
     },
   },
   login: {
@@ -437,6 +530,21 @@ export const ANALYTICS_EVENTS = {
       platform,
     },
   },
+  first_manual_transaction_created: {
+    description:
+      'The first transaction this person saved through the manual entry form. As for first_account_created, later saves repeat the event id. Opening balances are excluded.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {
+      entry_point: {
+        type: 'enum',
+        values: ['onboarding', 'other'],
+        description: 'Whether the entry followed the mobile save-and-add choice. Older clients count as other.',
+      },
+      platform,
+    },
+  },
   activation_email_sent: {
     description:
       'The first of the two activation reminders was sent (the last one records no event): an email, about an hour after sign-up (two days, before the release that moved it), to a person whose household had not started yet (no account, or only accounts added by hand with no transaction). Once per person, so activation can be compared for people who got it.',
@@ -456,6 +564,57 @@ export const ANALYTICS_EVENTS = {
           'What the email spoke of: `first_account`, the ways to add a first account; `bank_key_waiting`, the Enable Banking key the person generated and has not activated, with a link to the setup; `first_transactions`, the ways to add the first transactions to an account added by hand, when every account of the household was added by hand and none holds a transaction.',
       },
     },
+  },
+  comms_email_sent: {
+    description:
+      'An optional email was accepted by the email provider for delivery, across all optional email campaigns.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {
+      campaign: {
+        type: 'enum',
+        values: ANALYTICS_EMAIL_CAMPAIGNS,
+        description: 'Which optional email campaign was sent.',
+      },
+      category: {
+        type: 'enum',
+        values: ANALYTICS_EMAIL_CATEGORIES,
+        description: 'The optional email consent category the email belongs to.',
+      },
+      locale: {
+        type: 'enum',
+        values: LOCALES,
+        description: 'The language of the account, which the email was written in.',
+      },
+    },
+  },
+  comms_push_sent: {
+    description:
+      'A push notification was accepted by the push provider for at least one device of the person. Test notifications send nothing.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'The push category the notification belongs to.',
+      },
+      locale: {
+        type: 'enum',
+        values: LOCALES,
+        description: 'The language of the account, which the notification was written in.',
+      },
+    },
+  },
+  budget_suggestions_completed: {
+    description:
+      'Finished budget setup after successfully applying spending suggestions in the web wizard or saving the first-budget review on mobile.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {},
   },
   budget_created: {
     description: 'A budget was created.',
@@ -818,10 +977,17 @@ export const ANALYTICS_EVENTS = {
   // Behavioural events: sent by the apps, only with the person's analytics opt-in.
   signup_started: {
     description: 'The signup form was shown.',
-    surfaces: ['web'],
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
-    properties: {},
+    properties: {
+      from_demo: {
+        type: 'boolean',
+        description:
+          'Whether the signup form was opened from the shared demo account.',
+        optional: true,
+      },
+    },
   },
   signup_submitted: {
     description:
@@ -859,6 +1025,19 @@ export const ANALYTICS_EVENTS = {
       },
     },
   },
+  bank_key_setup_link_opened: {
+    description: 'The signed-in web app opened the setup from a link explicitly requested by email in the mobile app. The step actually shown is recorded by `bank_key_setup_step_viewed`.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'bank_connections',
+    properties: {
+      step: {
+        type: 'enum',
+        values: ['sign_in', 'create_application', 'activate', 'application_id'],
+        description: 'The step requested on the phone.',
+      },
+    },
+  },
   onboarding_started: {
     description:
       'The person began onboarding, once per browser (the progress is kept in browser storage).',
@@ -868,18 +1047,49 @@ export const ANALYTICS_EVENTS = {
     properties: {},
   },
   onboarding_step_viewed: {
-    description: 'A step of onboarding was shown, once per step and visit.',
-    surfaces: ['web'],
+    description: 'A step of onboarding or the mobile intro was shown, once per step and visit.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
     properties: { step: onboardingStep },
   },
   onboarding_step_skipped: {
-    description: 'The person skipped a step of onboarding.',
-    surfaces: ['web'],
+    description: 'The person skipped a step of onboarding or the mobile intro.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'activation',
     properties: { step: onboardingStep },
+  },
+  first_account_choices_viewed: {
+    description:
+      'An eligible person saw the first account choices on empty Home. Count once per exposure, even if the card renders again.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      presentation,
+      choices: {
+        type: 'enum_list',
+        values: FIRST_ACCOUNT_CHOICES,
+        maxItems: FIRST_ACCOUNT_CHOICES.length,
+        description: 'The account actions offered together on Home.',
+      },
+    },
+  },
+  first_account_choice_selected: {
+    description:
+      'The person chose a way to start on empty Home. A link opening a flow automatically and later steps inside that flow do not count.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      presentation,
+      choice: {
+        type: 'enum',
+        values: FIRST_ACCOUNT_CHOICES,
+        description: 'Add by hand, import a statement or connect a bank. See [first account measurement](analytics/activation-reporting.md#first-account-choices-on-empty-home) for comparison with outcomes.',
+      },
+    },
   },
   example_data_opened: {
     description:
@@ -999,6 +1209,13 @@ export const ANALYTICS_EVENTS = {
     question: 'imports',
     properties: importProperties,
   },
+  import_cancelled: {
+    description: 'The person discarded a selected portfolio file before committing it, or the session was cancelled. Closing a picker without choosing a file or leaving a review to resume later does not count.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'imports',
+    properties: importProperties,
+  },
   import_mapped: {
     description:
       "The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read. Sent once per import, and never for a file that could not be read. Before the release with #1698, statement imports sent it when the file was handed over, before the read.",
@@ -1069,8 +1286,8 @@ export const ANALYTICS_EVENTS = {
   },
   email_link_opened: {
     description:
-      'The person opened the web app from a link in one of the optional emails, once per opening. Someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
-    surfaces: ['web'],
+      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
     properties: {
@@ -1078,6 +1295,77 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ANALYTICS_EMAIL_CAMPAIGNS,
         description: 'Which email the link was in, never whose.',
+      },
+    },
+  },
+  push_offer_shown: {
+    description:
+      'The mobile app showed an in-app offer to turn on a push notification category, once per offer.',
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'Which push category was offered.',
+      },
+    },
+  },
+  push_category_toggled: {
+    description:
+      'The person turned a push notification category on or off in the mobile app (from notification settings or an in-app push offer), recorded once the server accepts the change.',
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'Which push category was changed.',
+      },
+      enabled: {
+        type: 'boolean',
+        description: 'Whether the category is now on or off.',
+      },
+    },
+  },
+  push_notification_opened: {
+    description:
+      'The person tapped a WonderMoney push notification to open the mobile app. Test notifications send nothing.',
+    surfaces: ['mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      category: {
+        type: 'enum',
+        values: ANALYTICS_PUSH_CATEGORIES,
+        description: 'Which push category the tapped notification belonged to.',
+      },
+    },
+  },
+  in_app_nudge_interacted: {
+    description:
+      'An in-app nudge, card, banner or offer was shown (once per mount/session), clicked, dismissed or completed.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      nudge: {
+        type: 'enum',
+        values: ANALYTICS_IN_APP_NUDGES,
+        description: 'Which in-app nudge was shown or acted on.',
+      },
+      action: {
+        type: 'enum',
+        values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review, it follows the first successful mark as reviewed in the inbox opened from the Home offer.',
+      },
+      choice: {
+        type: 'enum',
+        optional: true,
+        values: ['add', 'import', 'connect'],
+        description: 'The option clicked on an empty manual account.',
       },
     },
   },

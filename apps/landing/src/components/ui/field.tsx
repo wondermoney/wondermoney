@@ -44,7 +44,7 @@ export function Field({ id, label, help, error, className, children }: FieldProp
   const { errorId, helpId } = fieldDescribedBy(id, { error, help });
 
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("space-y-2", className)}>
       <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
       </label>

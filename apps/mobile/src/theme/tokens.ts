@@ -179,8 +179,12 @@ export const themeTokens = {
     sectionGap: 12,
     /** A list row. The reference sits at ~52; the app was at 64–104. */
     rowMinHeight: 52,
-    /** Inside a data card. Standalone units may still take `spacing[5]`. */
-    cardPadding: 12,
+    /** Between sections on an overview or detail page. */
+    pageGap: 32,
+    /** Inside a data card. A standalone card uses spacing[6]. */
+    cardPadding: 16,
+    /** From the control border to its value, matching web's px-4. */
+    fieldInset: 16,
     /**
      * The widest a screen's content draws, inside the screen padding. Wider
      * screens (iPad, landscape, split view) centre it on the background;
@@ -202,49 +206,40 @@ export const themeTokens = {
     pill: 9999,
   },
   typography: {
-    /**
-     * One scale, read off the web app's Tailwind classes at phone width (web
-     * `DESIGN.md` is upstream): body 16, data-surface text 14 (`text-sm`),
-     * helper text 12 (`text-xs`), page title 24/600, ruled section head
-     * 18/600, and Geist Mono figures at 48 lead, 36 object, 24 stat, 18 and
-     * 16 secondary, 14 row and 12 small. A screen that needs a size not listed here is telling you a role
-     * is missing, not that the scale is too small.
-     */
+    // At default text scale one point matches one CSS px on web's phone layout.
     scale: {
-      /** The page's lead figure (web `font-mono text-5xl font-medium tracking-tight`). Mono. */
-      display: { fontFamily: dataFontFamily, fontSize: 48, lineHeight: 60, letterSpacing: -1.2, fontWeight: '500' },
-      /** An object's key figure (web ObjectHeader `text-4xl`). Mono. */
-      figure: { fontFamily: dataFontFamily, fontSize: 36, lineHeight: 44, letterSpacing: -0.9, fontWeight: '500' },
+      /** Page and detail balances use the same headline scale and tracking. */
+      display: { fontFamily: dataFontFamily, fontSize: 36, lineHeight: 44, letterSpacing: -1.26, fontWeight: '500' },
+      figure: { fontFamily: dataFontFamily, fontSize: 36, lineHeight: 44, letterSpacing: -1.26, fontWeight: '500' },
       /** A stat cell's value (web StatCard `text-2xl font-medium`). Mono. */
       stat: { fontFamily: dataFontFamily, fontSize: 24, lineHeight: 32, letterSpacing: -0.6, fontWeight: '500' },
-      /** Page title (web `text-2xl font-semibold tracking-tight`). One per screen. */
-      title: { fontFamily: interfaceFontFamily, fontSize: 24, lineHeight: 32, letterSpacing: -0.6, fontWeight: '600' },
-      /**
-       * An open section's head (`Section variant="open"`): 20/600, full
-       * foreground. Space above it separates sections instead of a rule.
-       */
-      heading: { fontFamily: interfaceFontFamily, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, fontWeight: '600' },
-      /** Ruled section head (web Section `text-lg font-semibold`). */
+      /** Page and task titles share the same size, including in the form bar. */
+      title: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0, fontWeight: '500' },
+      /** Only the welcome, sign-in and onboarding headings use the larger scale. */
+      welcome: { fontFamily: interfaceFontFamily, fontSize: 24, lineHeight: 32, letterSpacing: -0.6, fontWeight: '600' },
+      /** Open headings and ruled sections differ only in spacing and borders. */
+      heading: { fontFamily: interfaceFontFamily, fontSize: 18, lineHeight: 28, letterSpacing: -0.45, fontWeight: '600' },
       section: { fontFamily: interfaceFontFamily, fontSize: 18, lineHeight: 28, letterSpacing: -0.45, fontWeight: '600' },
       /** A lead figure's name, a group title (web `text-base font-medium`). */
       subheading: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0, fontWeight: '500' },
-      /** Paragraphs and standalone copy (web body, 16px). */
-      body: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0, fontWeight: '400' },
-      bodyStrong: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0, fontWeight: '500' },
+      /** Form values and text input. */
+      input: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0, fontWeight: '400' },
+      /** Body copy, descriptions and emphasized rows. */
+      body: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '400' },
+      bodyStrong: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '500' },
       /** Data-surface text: stat labels, tab labels, descriptions (web `text-sm`). */
       meta: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '400' },
       /** A list row's name, a small heading (web `text-sm font-medium`). */
       metaStrong: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '500' },
-      /** Helper lines, row meta, comparisons (web `text-xs`). Sentence case, never tracked. */
+      /** Bottom tabs, row meta and comparisons (web `text-xs`). Sentence case, never tracked. */
       label: { fontFamily: interfaceFontFamily, fontSize: 12, lineHeight: 16, letterSpacing: 0, fontWeight: '400' },
       /** Control labels (web button `text-sm font-medium`). */
       action: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '500' },
       /**
        * A secondary figure (web `font-mono text-lg`): home's You own / You owe and
        * a budget's "left", a budget lead's Spent / Planned, portfolio metrics.
-       * Web's weight here runs 400–600 by page; mobile settles on 500. Mono.
        */
-      amountLarge: { fontFamily: dataFontFamily, fontSize: 18, lineHeight: 28, letterSpacing: 0, fontWeight: '500' },
+      amountLarge: { fontFamily: dataFontFamily, fontSize: 18, lineHeight: 28, letterSpacing: 0, fontWeight: '400' },
       /** A change line under a lead figure (web NetWorthHero `font-mono text-base`). Mono. */
       amountBase: { fontFamily: dataFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0, fontWeight: '400' },
       /** Figures inside a row (web `font-mono text-sm`). Mono. */
@@ -259,44 +254,31 @@ export const themeTokens = {
      * @deprecated use `typography.scale`
      */
     roles: {
-      interface: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
+      interface: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
       data: { fontFamily: dataFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
       caption: { fontFamily: interfaceFontFamily, fontSize: 12, lineHeight: 16, letterSpacing: 0 },
-      pageTitle: { fontFamily: interfaceFontFamily, fontSize: 24, lineHeight: 32, letterSpacing: -0.6 },
+      pageTitle: { fontFamily: interfaceFontFamily, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
       sectionTitle: { fontFamily: interfaceFontFamily, fontSize: 18, lineHeight: 28, letterSpacing: -0.45 },
       action: { fontFamily: interfaceFontFamily, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
     },
   },
-  /**
-   * Web's `DESIGN.md` is upstream: every mobile target is at least 44pt (WCAG
-   * 2.2 AA and the platforms' own floor). The 48pt house value the port
-   * started with is retired — the phone now matches the web app at phone
-   * width, where controls draw at 40 and the bottom bar at 64.
-   *
-   * A control drawn smaller than `minimum` (a 40pt button, a 32pt segment)
-   * makes up the difference with `hitSlop`; the tests assert drawn + slop.
-   */
+  /** Compact controls use hitSlop to reach this minimum target. */
   touchTarget: {
     minimum: 44,
     comfortable: 48,
     wcagFloor: 44,
   },
-  /**
-   * Drawn sizes taken from web's Tailwind classes at phone width.
-   *
-   * `control` is web's `h-10` (buttons, selects, inputs); `controlSmall` its
-   * `h-9`. The shell values are `TopBar.tsx` (`h-16`, tabs `h-11`) and
-   * `BottomNav.tsx` (`h-16`).
-   */
+  /** Safe-area insets sit outside these shell dimensions. */
   size: {
-    control: 40,
+    control: 44,
     controlSmall: 36,
-    topBar: 64,
+    topBar: 56,
     sectionTab: 44,
     bottomBar: 64,
     /** Web's `size-8` avatar in the person menu trigger. */
     avatar: 32,
-    /** lucide `size-4` / `size-5` equivalents for SF Symbols. */
+    /** Lucide in metadata, inline controls and standalone controls respectively. */
+    iconMeta: 14,
     iconSmall: 16,
     icon: 20,
   },

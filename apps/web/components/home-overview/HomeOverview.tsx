@@ -4,7 +4,9 @@ import {
   type DashboardSectionId,
   mergeDashboardLayout,
 } from "@wondermoney/shared/dashboard-layout";
-import { SlidersHorizontal } from "lucide-react";
+import { normalizeOnboardingGoals } from "@wondermoney/shared/onboarding-goals";
+import { Plus, SlidersHorizontal } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useState } from "react";
 
@@ -16,15 +18,22 @@ import {
 } from "@/components/activation/NoAccountsCard";
 import { SetupChecklistCard } from "@/components/activation/SetupChecklistCard";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
+import GoalCard from "@/components/goals/GoalCard";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { Button } from "@/components/ui/button";
 import { SectionRow } from "@/components/ui/RuledSection";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
+import useGoals from "@/lib/api/goals/useGoals";
+import useNetWorth from "@/lib/api/net-worth/useNetWorth";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
+import { balanceSheet } from "@/lib/home/month-overview";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
+import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { BalanceSheetSection } from "./BalanceSheetSection";
@@ -32,13 +41,41 @@ import { BankAlertsBanner } from "./BankAlertsBanner";
 import { CashflowSection } from "./CashflowSection";
 import { CreditCardsSection } from "./CreditCardsSection";
 import { CustomizeHomeSheet } from "./CustomizeHomeSheet";
+import { ImportResumeBanner } from "./ImportResumeBanner";
 import { InsightsSection } from "./InsightsSection";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
 import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
 import { LoansSection } from "./LoansSection";
+import { MobileCompanionCard } from "./MobileCompanionCard";
 import { NetWorthHero } from "./NetWorthHero";
+import { ReturnReview } from "./ReturnReview";
 import { ThisMonthSection } from "./ThisMonthSection";
 import { useChecklistTransactions } from "./useHomeTransactions";
+
+const PortfolioTransactionAddModal = dynamic(
+  () => import("@/components/portfolio/PortfolioTransactionAddModal"),
+);
+
+function FirstInvestment({ portfolioKey }: { portfolioKey: number }) {
+  const [adding, setAdding] = useState(false);
+  const t = useTranslations();
+  return (
+    <>
+      <Button className="self-start" onClick={() => setAdding(true)}>
+        <Plus aria-hidden />
+        {t("add-transaction")}
+      </Button>
+      {adding && (
+        <PortfolioTransactionAddModal
+          isOpen
+          setOpen={setAdding}
+          defaultPortfolioId={String(portfolioKey)}
+          trigger={null}
+        />
+      )}
+    </>
+  );
+}
 
 /**
  * The ways in for a household with no accounts, then the activation checklist. While the card
@@ -47,29 +84,45 @@ import { useChecklistTransactions } from "./useHomeTransactions";
 function HomeActivation({
   member,
   latestVisible,
+  onboardingGoals,
 }: {
+  onboardingGoals?: readonly string[];
   member: MemberFilter;
   latestVisible: boolean;
 }) {
   const noAccountsCard = useNoAccountsCardShown();
+  const readOnly = useIsHouseholdViewer();
   const { data: accountsData, isSuccess: accountsLoaded } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
   const { data: budgetsData } = useBudgetsFull();
   const hasTransactions = useChecklistTransactions(member, latestVisible);
 
+  const { data: goals } = useGoals(
+    { includeArchived: true },
+    {
+      enabled:
+        !readOnly &&
+        hasTransactions &&
+        !!onboardingGoals?.includes("financial_freedom"),
+    },
+  );
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
 
   return (
     <>
-      <NoAccountsCard />
-      {accountsLoaded ? (
+      {accountsLoaded && !readOnly ? (
         <SetupChecklistCard
           hasAccount={accountCount > 0}
           hideAccountStep={noAccountsCard}
           hasTransactions={hasTransactions}
-          hasBudget={Boolean(budgetsData?.budgets.length)}
-          hasPortfolio={portfolioCount > 0}
+          onboardingGoals={onboardingGoals}
+          hasCard={accountsData?.accounts.some(
+            (a) => !!a.creditCard && !a.closed,
+          )}
+          hasGoal={goals && goals.goals.length > 0}
+          hasBudget={budgetsData && budgetsData.budgets.length > 0}
+          hasPortfolio={portfoliosData && portfolioCount > 0}
         />
       ) : null}
     </>
@@ -109,13 +162,14 @@ function homeRows(ids: HomeSectionId[]): HomeSectionId[][] {
  * sections: they appear when they have something to say (the first two keep
  * their own dismissal; the waiting key goes once it is activated or lapses).
  */
-export function HomeOverview() {
+export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
   // The activation checklist reads the browser's query cache: render it once
   // hydrated.
   const hydrated = useHydrated();
   const { data: accountsData } = useAccounts();
   const t = useTranslations("homeOverview.customize");
   const preferences = useUserPreferences();
+  const returning = useReturnVisit();
   const [customizing, setCustomizing] = useState(false);
   const layout = mergeDashboardLayout(preferences.data?.dashboardLayout);
   // One member's (or Shared) home, from the URL's `member`. The budget month and loans stay the
@@ -124,80 +178,150 @@ export function HomeOverview() {
   const { filter: member } = useMemberFilter();
   // The no-accounts card offers the ways in, so the net worth's own "Add an account" steps aside.
   const noAccounts = useNoAccountsCardShown();
+  const firstGoal = normalizeOnboardingGoals(
+    preferences.data?.onboardingGoals,
+  )[0];
+  const worthQuery = useNetWorth({ enabled: noAccounts });
+  const portfolioQuery = usePortfolios();
+  const budgetQuery = useBudgetsFull();
+  const planQuery = useGoals({}, { enabled: noAccounts });
+  const { data: worth } = worthQuery;
+  const { data: portfolios } = portfolioQuery;
+  const { data: budgets } = budgetQuery;
+  const { data: plans } = planQuery;
+  // While these settle the fallback card can briefly precede a goal or disappear.
+  const homeReady = [preferences, worthQuery, portfolioQuery, budgetQuery, planQuery]
+    .every((query) => query.isSuccess);
+  const sheet = noAccounts && worth ? balanceSheet(worth.netWorth) : null;
+  const hasPortfolio = Boolean(portfolios?.portfolios.length);
+  const hasBudget = Boolean(budgets?.budgets.length);
+  const firstPlan = plans?.goals[0];
+  const onlyPortfolio =
+    portfolios?.portfolios.length === 1 ? portfolios.portfolios[0] : undefined;
+  // An empty account list alone says nothing about a portfolio, manual assets or loans.
+  const starting = hydrated && noAccounts && member === null;
+  const noBalances =
+    starting &&
+    portfolios &&
+    sheet?.isNetWorthKnown &&
+    !sheet.own.length &&
+    !sheet.owe.length;
+  const empty =
+    noBalances && budgets && plans && !hasPortfolio && !hasBudget && !firstPlan;
+  const goalsCopy = useTranslations("goals");
 
+  const latestVisible = layout.some(entry => entry.id === "latest-transactions" && !entry.hidden);
   const sections: Record<HomeSectionId, ReactNode> = {
     insights: <InsightsSection />,
     "this-month": <ThisMonthSection />,
     "credit-cards": <CreditCardsSection member={member} />,
     "balance-sheet": <BalanceSheetSection member={member} />,
-    cashflow: <CashflowSection member={member} />,
+    cashflow: <CashflowSection member={member} hideEmpty={noAccounts} />,
     loans: <LoansSection />,
-    "latest-transactions": <LatestTransactionsSection member={member} />,
+    "latest-transactions": (
+      <LatestTransactionsSection member={member} hideEmpty={noAccounts} />
+    ),
   };
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
       {hydrated ? <BankAlertsBanner /> : null}
+      {hydrated ? <ImportResumeBanner /> : null}
       {hydrated ? <BankKeyWaitingCard /> : null}
       {hydrated ? <ExistingAccountOffers /> : null}
       {hydrated ? <LegacyBankMigrationBanner /> : null}
 
       <div className="flex flex-col gap-2">
-        <NetWorthHero
-          member={member}
-          hideEmptyAction={hydrated && noAccounts}
-          actions={
-            <>
-              <MemberFilterControl iconOnly />
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t("action")}
-                title={t("action")}
-                className="size-11"
-                onClick={() => setCustomizing(true)}
-              >
-                <SlidersHorizontal className="size-4" aria-hidden="true" />
-              </Button>
-            </>
-          }
-        />
-        {hydrated ? (
-          <HomeActivation
+        {!noBalances && (
+          <NetWorthHero
             member={member}
-            latestVisible={layout.some(
-              (entry) => entry.id === "latest-transactions" && !entry.hidden,
-            )}
+            hideEmptyAction={hydrated && noAccounts}
+            actions={
+              <>
+                <MemberFilterControl iconOnly />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t("action")}
+                  title={t("action")}
+                  className="size-11"
+                  onClick={() => setCustomizing(true)}
+                >
+                  <SlidersHorizontal
+                    className="icon-action"
+                    aria-hidden="true"
+                  />
+                </Button>
+              </>
+            }
+          />
+        )}
+        {hydrated && returning?.offeredAt && !preferences.isPending ? (
+          <ReturnReview visit={returning.visit} hidden={!latestVisible || preferences.isError || member !== null || noAccounts} />
+        ) : null}
+        {starting && onlyPortfolio?.balance === 0 && (
+          <FirstInvestment portfolioKey={onlyPortfolio.portfolioKey} />
+        )}
+        {starting && firstPlan && (
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">{goalsCopy("title")}</h2>
+            <GoalCard goal={firstPlan} />
+          </section>
+        )}
+        {/* Keep the dialogs mounted when saving the first account starts an import or card setup. */}
+        {hydrated && (
+          <NoAccountsCard
+            homeReady={homeReady && !customizing}
+            goal={empty ? (firstGoal ?? "exploring") : undefined}
+            hideOptions={
+              hasPortfolio || Boolean(starting && (hasBudget || firstPlan))
+            }
+          />
+        )}
+        {hydrated && !noBalances && !(noAccounts && hasPortfolio) ? (
+          <HomeActivation
+            onboardingGoals={preferences.data?.onboardingGoals}
+            member={member}
+            latestVisible={latestVisible}
           />
         ) : null}
       </div>
 
-      {homeRows(
-        layout
-          .filter((entry) => entry.id !== "net-worth" && !entry.hidden)
-          .map((entry) => entry.id as HomeSectionId),
-      ).map((row) => {
-        const [first, second] = row;
-        if (second === undefined)
-          return <Fragment key={first}>{sections[first]}</Fragment>;
-        if (first === "latest-transactions")
-          return (
-            <LatestTransactionsSection
-              key={first}
-              member={member}
-              aside={sections["this-month"]}
-            />
-          );
-        return (
-          <SectionRow key={first}>
-            {sections[first]}
-            {sections[second]}
-          </SectionRow>
-        );
-      })}
+      {noBalances
+        ? hasBudget &&
+          layout.some(
+            (entry) => entry.id === "this-month" && !entry.hidden,
+          ) && <ThisMonthSection />
+        : homeRows(
+            layout
+              .filter((entry) => entry.id !== "net-worth" && !entry.hidden)
+              .map((entry) => entry.id as HomeSectionId),
+          ).map((row) => {
+            const [first, second] = row;
+            if (second === undefined)
+              return <Fragment key={first}>{sections[first]}</Fragment>;
+            if (first === "latest-transactions")
+              return (
+                <LatestTransactionsSection
+                  key={first}
+                  hideEmpty={noAccounts}
+                  member={member}
+                  aside={sections["this-month"]}
+                />
+              );
+            return (
+              <SectionRow key={first}>
+                {sections[first]}
+                {sections[second]}
+              </SectionRow>
+            );
+          })}
 
+      {hydrated && !noBalances && stores ? (
+        <MobileCompanionCard stores={stores} />
+      ) : null}
       <CustomizeHomeSheet open={customizing} onOpenChange={setCustomizing} />
-      {hydrated ? (
+      {hydrated && !noBalances ? (
         <footer>
           <AccountsFreshness accounts={accountsData?.accounts} />
         </footer>

@@ -1,3 +1,5 @@
+import { needsRecurringReview } from '@wondermoney/shared/recurring-review'
+
 import { localCalendarDay } from '@/lib/dates/transaction-date'
 
 import type { InstallmentOccurrenceDto, RecurringItemDto, RecurringOccurrenceDto, RecurringSummaryDto } from './recurring-contract'
@@ -73,7 +75,7 @@ export function mapRecurringItems(
     categoryId: item.category?.categoryKey ?? null,
     categoryMark: item.category ? { name: item.category.icon ?? null, bgColor: item.category.bgColor ?? null, textColor: item.category.textColor ?? null } : null,
     confidenceScore: item.confidenceScore,
-    needsReview: item.confidenceScore < 90,
+    needsReview: needsRecurringReview(item),
     includedInSummary: item.status === 'confirmed'
       || (item.status === 'candidate' && item.confidenceScore >= 90),
   })).sort((a, b) => {

@@ -34,6 +34,7 @@ export function BudgetDetailHeader({
   name,
   description,
   accountCount,
+  primaryAction,
   view,
   lead,
   figure,
@@ -48,6 +49,7 @@ export function BudgetDetailHeader({
   /** The person's own note on the budget, as web shows it. */
   description?: string | null
   accountCount: number
+  primaryAction?: React.ReactNode
   view: BudgetView
   /** The left of the control row: the month navigator, or the year. */
   lead?: React.ReactNode
@@ -76,11 +78,10 @@ export function BudgetDetailHeader({
       disabled={disabled}
       icon={single.icon}
       onPress={single.run}
-      style={styles.overflow}
       testID={single.value === 'accounts' ? 'budget-accounts-linked' : 'budget-edit'}
     />
   ) : actions.length > 1 ? (
-    <IconButton accessibilityLabel={t('common.moreActions')} disabled={disabled} icon="more-vertical" onPress={() => setMenuOpen(true)} style={styles.overflow} testID="budget-more" />
+    <IconButton accessibilityLabel={t('common.moreActions')} disabled={disabled} icon="more-horizontal" onPress={() => setMenuOpen(true)} testID="budget-more" />
   ) : undefined
   return (
     <View style={styles.header}>
@@ -89,7 +90,7 @@ export function BudgetDetailHeader({
         <View style={styles.titleRow}>
           <EntityMark glyph="pie-chart" />
           <View style={styles.titleMain}>
-            <PageHeader action={titleAction} badge={personal ? <Badge label={t('budgets.personal')} tone="outline" /> : undefined} title={name} />
+            <PageHeader primaryAction={primaryAction} action={titleAction} badge={personal ? <Badge label={t('budgets.personal')} tone="outline" /> : undefined} title={name} />
           </View>
         </View>
       </View>
@@ -411,7 +412,6 @@ const styles = StyleSheet.create({
   titleBlock: { gap: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   titleMain: { flex: 1, minWidth: 0 },
-  overflow: { marginRight: -11, marginVertical: -6 },
   controlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
   controlLead: { flexShrink: 1, minWidth: 0 },
   navigator: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },

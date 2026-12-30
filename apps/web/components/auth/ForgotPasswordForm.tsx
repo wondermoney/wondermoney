@@ -58,7 +58,7 @@ export default function ForgotPasswordForm() {
   };
 
   return (
-    <div className="mt-10 space-y-6">
+    <div className="mt-8 space-y-6">
       {arrivedFromInvalidResetLink && (
         <Alert variant="warning">
           <CircleAlert className="size-4" aria-hidden="true" />

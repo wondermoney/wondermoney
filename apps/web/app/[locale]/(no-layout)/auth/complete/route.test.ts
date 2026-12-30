@@ -221,6 +221,19 @@ test("a Google signup hands the signup page's PostHog id to the API beside the w
   );
 });
 
+test("a Google signup from the demo banner hands fromDemo to the API", async () => {
+  stubSession(true);
+  const bodies: unknown[] = [];
+  apiPost.mockImplementation(async (_url: string, body: unknown) => {
+    bodies.push(body);
+    return { data: { outcome: "signup", method: "google" } };
+  });
+
+  await completeWith("?from_demo=1");
+
+  assert.equal((bodies[0] as { fromDemo?: boolean }).fromDemo, true);
+});
+
 
 test("Google sign-in shows email verification instructions with a safe destination and clears the provisional cookie", async () => {
   stubSession(true);
@@ -235,4 +248,32 @@ test("Google sign-in shows email verification instructions with a safe destinati
   assert.equal(location.searchParams.get("next"), "/en/settings?tab=connections");
   assert.equal(apiPost.mock.calls.at(-1)?.[1]?.next, "/en/settings?tab=connections");
   assert.match(response.headers.get("set-cookie") ?? "", /better-auth\.session_token=;.*Max-Age=0/);
+});
+
+test("an invited single sign-on signup hands off only the confirmed scope outside the URL", async () => {
+  stubSession(true);
+  const scope = "a".repeat(64);
+  apiPost.mockResolvedValue({ data: { joinScope: scope, outcome: "signup", method: "oidc" } });
+  const response = await GET(new NextRequest(`${APP_ORIGIN}/en/auth/complete?invite=synthetic`));
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/en/join");
+  assert.equal(location.searchParams.get("joined"), "1");
+  assert.equal(location.searchParams.get("signup_completed"), "1");
+  assert.equal(response.cookies.get("wm-joined")?.value, scope);
+  assert.ok(!location.href.includes(scope) && !location.href.includes("synthetic"));
+});
+
+test("only a newly provisioned provider account receives the signup flow id", async () => {
+  stubSession(true);
+  const flow = "f84a2f14-65b4-40e5-bc50-4ae247574d07";
+  const next = encodeURIComponent("/en/home?signup_flow=injected&tab=first");
+  const query = `?signup_flow=${flow}&next=${next}`;
+  assert.equal((await completeWith(query)).searchParams.has("signup_flow"), false);
+  apiPost.mockResolvedValue({ data: { outcome: "signup", method: "google" } });
+  const result = await completeWith(query);
+  assert.equal((await completeWith(`?signup_flow=${flow}`)).pathname, "/en/onboarding/account");
+  assert.equal(result.searchParams.get("signup_flow"), flow);
+  assert.equal(result.searchParams.get("tab"), "first");
+  assert.equal((await completeWith(`?next=${next}`)).searchParams.has("signup_flow"), false);
+  assert.equal((await completeWith(`${query}&invite=token`)).searchParams.has("signup_flow"), false);
 });

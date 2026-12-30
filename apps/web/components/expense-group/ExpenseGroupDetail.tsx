@@ -1,16 +1,19 @@
 "use client";
 
 import {
-  ArrowLeft,
+  Archive,
+  ArchiveRestore,
   HandCoins,
-  MoreHorizontal,
   Pencil,
   Plus,
+  Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,14 +31,8 @@ import { CategoryTile } from "@/components/ui/CategoryTile";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DateBlock } from "@/components/ui/DateBlock";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Link } from "@/components/ui/Link";
 import { Colon } from "@/components/ui/Marks";
+import { ParentLink } from "@/components/ui/ObjectHeader";
 import { PageLeadSkeleton } from "@/components/ui/PageLead";
 import { PageHeaderSkeleton } from "@/components/ui/PageSkeleton";
 import {
@@ -166,7 +163,10 @@ function BalancesSection({
                           group.members,
                           payment.fromMemberKey,
                         );
-                        const to = memberName(group.members, payment.toMemberKey);
+                        const to = memberName(
+                          group.members,
+                          payment.toMemberKey,
+                        );
                         return (
                           <li
                             key={`${payment.fromMemberKey}-${payment.toMemberKey}`}
@@ -462,15 +462,7 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
   const [editing, setEditing] = useState(false);
   const [choosingExpense, setChoosingExpense] = useState(false);
 
-  const back = (
-    <Link
-      href="/groups"
-      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-    >
-      <ArrowLeft className="size-4" aria-hidden />
-      {t("detail.back")}
-    </Link>
-  );
+  const back = <ParentLink href="/groups">{t("detail.back")}</ParentLink>;
 
   if (query.isPending) {
     return (
@@ -528,73 +520,59 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
   };
 
   const actions = readOnly ? null : (
-    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-      <ToolbarAction
-        variant="outline"
-        label={t("edit.action")}
-        icon={<Pencil className="size-4" aria-hidden />}
-        onClick={() => setEditing(true)}
+    <>
+      <PageActionsMenu
+        actions={[
+          {
+            icon: Pencil,
+            label: t("edit.action"),
+            onSelect: () => setEditing(true),
+          },
+          {
+            icon: HandCoins,
+            label: t("settlement.action"),
+            onSelect: () => setRecording({ prefill: null }),
+          },
+          {
+            icon: group.archived ? ArchiveRestore : Archive,
+            label: group.archived ? t("detail.unarchive") : t("detail.archive"),
+            disabled: update.isPending,
+            onSelect: () => void setArchived(!group.archived),
+          },
+          {
+            icon: Trash2,
+            label: t("detail.delete"),
+            destructive: true,
+            onSelect: () => setDeleting("confirm"),
+          },
+        ]}
       />
-      <ToolbarAction
-        variant="outline"
-        label={t("settlement.action")}
-        icon={<HandCoins className="size-4" aria-hidden />}
-        onClick={() => setRecording({ prefill: null })}
-      />
-      {!group.archived ? (
+      {!group.archived && (
         <ToolbarAction
           label={t("chooseExpense.action")}
-          icon={<Plus className="size-4" aria-hidden />}
+          icon={<Plus aria-hidden />}
           onClick={() => setChoosingExpense(true)}
         />
-      ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 sm:size-10"
-            aria-label={tRoot("open-menu")}
-          >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            disabled={update.isPending}
-            onSelect={() => void setArchived(!group.archived)}
-          >
-            {group.archived ? t("detail.unarchive") : t("detail.archive")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="text-destructive-text"
-            onSelect={() => setDeleting("confirm")}
-          >
-            {t("detail.delete")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+      )}
+    </>
   );
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <div className="flex flex-col gap-4">
           {back}
-          <header className="flex min-h-11 items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="text-foreground truncate text-base font-medium">
-                {group.name}
-              </h1>
-              {group.archived ? (
+          <PageHeader
+            title={group.name}
+            actions={actions}
+            badge={
+              group.archived ? (
                 <Badge variant="muted" className="shrink-0 font-normal">
                   {t("archived-badge")}
                 </Badge>
-              ) : null}
-            </div>
-            {actions}
-          </header>
+              ) : null
+            }
+          />
           {group.archived ? (
             <p className="text-muted-foreground max-w-prose text-sm">
               {t("detail.archived-notice")}

@@ -1,5 +1,5 @@
 import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 
@@ -10,8 +10,11 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { ExampleDataOption } from '@/features/example-data/example-data-option'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
+import type { Creation } from './first-action'
+import { FirstActionScreen } from './first-action-screen'
 import { GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
 import type { OnboardingAccountOrigin } from './onboarding-account-origin'
 import type { OnboardingProgress, OnboardingStep } from './onboarding-progress'
@@ -21,9 +24,7 @@ import type { CompleteOnboardingFailure } from './use-complete-onboarding'
 export type OnboardingCompletionFailure = Exclude<CompleteOnboardingFailure, 'access' | 'cancelled'>
 
 type Step = OnboardingStep
-const ALL_STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
-// After the signed-out intro (#799) covered welcome, goals and privacy, only the account is left.
-const AFTER_INTRO: readonly Step[] = ['account']
+const STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
 
 export type OnboardingScreenProps = Readonly<{
   state: { status: 'loading' } | { status: 'invalid-id' } | { status: 'invalid-response' } | { status: 'error' } | { status: 'access-transition' } | { status: 'loaded'; view: OnboardingJourneyView }
@@ -34,7 +35,13 @@ export type OnboardingScreenProps = Readonly<{
   onSkip: () => void | Promise<void>
   onConnectBank: () => void | Promise<void>
   /** Opens the manual-account screen, saying which view its Back returns to. */
-  onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>
+  onCreateAccount: (from: OnboardingAccountOrigin, then?: 'card') => void | Promise<void>
+  /** These forms live behind the signed-in onboarding gate. */
+  onCreate?: (action: Creation) => void | Promise<void>
+  hasWritableAccount?: boolean
+  enableBanking?: boolean
+  onSimplefin?: () => void | Promise<void>
+  focused?: boolean
   /** "Import a statement" after skipping the bank: an account to import into, then the import. */
   onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>
   onRetry: () => void | Promise<void>
@@ -55,7 +62,8 @@ export type OnboardingScreenProps = Readonly<{
   onProgress?: (progress: OnboardingProgress) => void
 }>
 
-export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen, accountGoals, introGoals, progress, onProgress }: OnboardingScreenProps) {
+export function OnboardingScreen(props: OnboardingScreenProps) {
+  const { state, afterIntro, onRetry } = props
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -78,14 +86,15 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
         <OnboardingHeader />
         <View style={styles.centered}>
-          <Text accessibilityRole="header" variant="title">{t(invalid ? 'onboarding.invalidResponse.title' : 'onboarding.error.title')}</Text>
+          <Text accessibilityRole="header" variant="welcome">{t(invalid ? 'onboarding.invalidResponse.title' : 'onboarding.error.title')}</Text>
           <Text tone="muted" variant="meta">{t(invalid ? 'onboarding.invalidResponse.message' : 'onboarding.error.message')}</Text>
           <Button label={t('common.retry')} onPress={() => void onRetry()} />
         </View>
       </SafeAreaView>
     )
   }
-  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} accountGoals={accountGoals} introGoals={introGoals} progress={progress} onProgress={onProgress} />
+  if (afterIntro) return <FirstActionScreen {...props} view={state.view} />
+  return <OnboardingJourney {...props} palette={palette} view={state.view} />
 }
 
 /**
@@ -115,14 +124,23 @@ const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen, accountGoals, introGoals, progress, onProgress }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void; accountGoals?: readonly string[]; introGoals?: readonly OnboardingGoal[]; progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void }) {
+// Direct links and custom installations may skip the signed-out introduction.
+function OnboardingJourney({
+  palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount,
+  onImportStatement, resumeAt, importAvailable, onGoalsChosen, accountGoals, introGoals, progress, onProgress,
+}: OnboardingScreenProps & { palette: Palette; view: OnboardingJourneyView }) {
   const { t } = useTranslation()
-  const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
-  const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : progress?.step ?? 'welcome')
+  const [step, setStep] = useState<Step>(resumeAt ? 'account' : progress?.step ?? 'welcome')
+  const viewedStepsRef = useRef(new Set<Step>())
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.
   const [noBank, setNoBank] = useState(progress?.noBank ?? resumeAt === 'no-bank')
   const [goals, toggleGoal, ticks] = useGoalsDraft(accountGoals, introGoals, progress?.goals)
+  useEffect(() => {
+    if (viewedStepsRef.current.has(step)) return
+    viewedStepsRef.current.add(step)
+    captureAnalyticsEvent('onboarding_step_viewed', { step })
+  }, [step])
   useEffect(() => { onProgress?.({ step, noBank, goals: ticks }) }, [noBank, onProgress, step, ticks])
   const index = STEPS.indexOf(step)
 
@@ -133,6 +151,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   const back = () => { if (noBank) setNoBank(false); else if (index > 0) setStep(STEPS[index - 1]) }
   const finish = () => {
     if (pending) return
+    captureAnalyticsEvent('onboarding_step_skipped', { step })
     // The intro's answer kept on the phone is left to `useOnboardingGoalsUpload`, which claimed it
     // for this person and forgets it once the account holds goals (or on sign-out): skipping
     // before that upload ran would otherwise lose it. The ticks made here were never written to
@@ -173,7 +192,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
       </View> : null}
 
       <View style={styles.intro}>
-        <Text accessibilityRole="header" variant="title">{title}</Text>
+        <Text accessibilityRole="header" variant="welcome">{title}</Text>
         {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
       </View>
 

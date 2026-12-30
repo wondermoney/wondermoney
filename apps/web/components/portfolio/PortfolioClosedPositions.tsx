@@ -89,7 +89,7 @@ export default function PortfolioClosedPositions({
                 key={position.financialAssetKey}
                 className="border-border/70 border-t"
               >
-                <td className="py-2.5 pr-4">
+                <td className="py-3 pr-4">
                   <div className="flex items-center gap-2">
                     <FinancialAssetLogo
                       symbol={position.symbol}
@@ -105,24 +105,24 @@ export default function PortfolioClosedPositions({
                     </div>
                   </div>
                 </td>
-                <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                <td className="py-3 pr-4 text-right font-mono tabular-nums">
                   {formatQuantity(position.quantity, {
                     maximumFractionDigits: 6,
                   })}
                 </td>
-                <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                <td className="py-3 pr-4 text-right font-mono tabular-nums">
                   <Amount
                     value={position.proceeds}
                     currency={data.currencyCode}
                   />
                 </td>
-                <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                <td className="py-3 pr-4 text-right font-mono tabular-nums">
                   <Amount
                     value={position.costBasis}
                     currency={data.currencyCode}
                   />
                 </td>
-                <td className="py-2.5 pr-4 text-right font-mono whitespace-nowrap tabular-nums">
+                <td className="py-3 pr-4 text-right font-mono whitespace-nowrap tabular-nums">
                   <Amount
                     value={position.realizedGain}
                     currency={data.currencyCode}
@@ -130,7 +130,7 @@ export default function PortfolioClosedPositions({
                     signed
                   />
                 </td>
-                <td className="py-2.5 text-right font-mono whitespace-nowrap tabular-nums">
+                <td className="py-3 text-right font-mono whitespace-nowrap tabular-nums">
                   {dateFormatter.format(new Date(position.lastSaleDate))}
                 </td>
               </tr>

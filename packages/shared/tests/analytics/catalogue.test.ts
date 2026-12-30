@@ -138,7 +138,7 @@ describe('the analytics event catalogue', () => {
     },
   );
 
-  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, the onboarding goals and the rating prompt (#626, #737, #1640, #2089)", () => {
+  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, the onboarding goals, push, nudges, email links and the rating prompt (#626, #737, #1640, #2089, #2184)", () => {
     const mobile = entries.filter(([, spec]) =>
       spec.surfaces.includes('mobile'),
     );
@@ -151,34 +151,52 @@ describe('the analytics event catalogue', () => {
       bank_connection_started: ['provider'],
       bank_key_setup_started: ['entry'],
       bank_key_setup_step_viewed: ['step'],
+      budget_suggestions_completed: [],
+      email_link_opened: ['campaign'],
       example_data_opened: ['source'],
       feature_screen_viewed: ['screen'],
       feedback_submitted: ['category'],
+      first_account_choice_selected: ['presentation', 'choice'],
+      first_account_choices_viewed: ['presentation', 'choices'],
+      import_cancelled: ['kind', 'format'],
       import_failed: ['kind', 'format', 'step', 'phase', 'reason'],
       import_mapped: ['kind', 'format'],
       import_reviewed: ['kind', 'format'],
       import_started: ['kind', 'format'],
+      in_app_nudge_interacted: ['nudge', 'action', 'choice'],
       onboarding_completed: [],
       onboarding_goals_selected: ['goals'],
+      onboarding_step_skipped: ['step'],
+      onboarding_step_viewed: ['step'],
+      push_category_toggled: ['category', 'enabled'],
+      push_notification_opened: ['category'],
+      push_offer_shown: ['category'],
       rating_prompt_requested: [],
+      signup_started: ['from_demo'],
     });
   });
 
-  it("sends from web only the steps the server can't see, the onboarding goals, and visits from an email (#625, #1640, #1899)", () => {
+  it("sends from web only the steps the server can't see, the onboarding goals, nudges, and visits from an email (#625, #1640, #1899, #2184)", () => {
     const web = entries.filter(([, spec]) => spec.surfaces.includes('web'));
     expect(web.map(([name]) => name).sort()).toEqual([
       'bank_connection_started',
       'bank_key_setup_floating_guide_opened',
+      'bank_key_setup_link_opened',
       'bank_key_setup_started',
       'bank_key_setup_step_viewed',
+      'budget_suggestions_completed',
       'email_link_opened',
       'example_data_opened',
       'feature_screen_viewed',
       'feedback_submitted',
+      'first_account_choice_selected',
+      'first_account_choices_viewed',
+      'import_cancelled',
       'import_failed',
       'import_mapped',
       'import_reviewed',
       'import_started',
+      'in_app_nudge_interacted',
       'onboarding_completed',
       'onboarding_goals_selected',
       'onboarding_started',

@@ -73,3 +73,96 @@ export function onboardingGoalsToUpload(
   const goals = normalizeOnboardingGoals(storedGoals);
   return goals.length > 0 ? goals : null;
 }
+
+export type PlanStep = 'budget' | 'card' | 'goal' | 'portfolio';
+export type FirstAction = PlanStep | 'connect' | 'manual' | 'import';
+
+const firstActionForGoal: Record<OnboardingGoal, FirstAction | null> = {
+  all_in_one: 'connect',
+  spending: 'import',
+  budget: 'budget',
+  credit_card: 'card',
+  investments_net_worth: 'portfolio',
+  financial_freedom: 'goal',
+  exploring: null,
+};
+
+/** Earlier clients saved a list. Respect its order without replacing that list on the account. */
+export function firstAction(
+  goals: readonly string[] | null | undefined,
+  available: readonly FirstAction[],
+): FirstAction | null {
+  const [goal] = normalizeOnboardingGoals(goals);
+  if (!goal) return null;
+  const preferred = firstActionForGoal[goal];
+  if (preferred && available.includes(preferred)) return preferred;
+  // A server without file storage can still start tracking spending in a manual account.
+  return (preferred === 'import' || preferred === 'connect') && available.includes('manual') ? 'manual' : null;
+}
+
+/** Only offer starting points that the server permits and the app can currently open. */
+export function startingPoints({
+  connect = true, manual = true, fileStorage, canLeave = true,
+}: {
+  connect?: boolean;
+  manual?: boolean;
+  fileStorage: boolean;
+  canLeave?: boolean;
+}): FirstAction[] {
+  const actions: FirstAction[] = [];
+  if (connect) actions.push('connect');
+  if (manual) {
+    if (fileStorage) actions.push('import');
+    actions.push('manual');
+  }
+  if (canLeave) actions.push('portfolio');
+  if (manual) actions.push('card');
+  if (canLeave) actions.push('budget', 'goal');
+  return actions;
+}
+
+export type SetupStep = 'account' | 'transactions' | PlanStep;
+
+const planForGoal: Record<OnboardingGoal, PlanStep> = {
+  all_in_one: 'budget',
+  spending: 'budget',
+  budget: 'budget',
+  credit_card: 'card',
+  investments_net_worth: 'portfolio',
+  financial_freedom: 'goal',
+  exploring: 'budget',
+};
+
+/** Stored order decides the primary action in both Home and the email. */
+export function planSteps(goals: unknown): PlanStep[] {
+  const choices = normalizeOnboardingGoals(goals).map((goal) => planForGoal[goal]);
+  return choices.length ? [...new Set(choices)] : ['budget'];
+}
+
+/** Open the wizard at its required visibility choice. Suggestions need the budget it creates. */
+export const planPaths: Record<PlanStep, string> = {
+  budget: '/budgets/wizard/visibility?from=spending',
+  portfolio: '/portfolio?create=true',
+  goal: '/goals?create=true',
+  card: '/accounts?add=true',
+};
+
+/** Keep setup unchanged until data arrives. Only offer a shortcut for a known unfinished choice. */
+export function setupChecklist(
+  goals: readonly string[] | undefined,
+  done: Partial<Record<SetupStep, boolean>>,
+  hideAccount = false,
+) {
+  const choices = done.transactions ? planSteps(goals) : [];
+  const next = choices.find((step) => done[step] !== true);
+  const steps = new Set<SetupStep>(choices);
+  if (!hideAccount) steps.add('account');
+  steps.add('transactions');
+  steps.add('budget');
+  steps.add('portfolio');
+  return {
+    choices,
+    next: next && done[next] === false ? next : undefined,
+    steps: [...steps].sort((a, b) => choices.length ? Number(!!done[a]) - Number(!!done[b]) : 0),
+  };
+}

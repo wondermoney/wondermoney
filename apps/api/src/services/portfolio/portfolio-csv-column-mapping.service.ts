@@ -68,6 +68,8 @@ export interface SuggestPortfolioColumnMappingResult {
   /** Without a suggestion: what kept the model from being asked, when it would have been. */
   aiNotUsedReason?: AiNotUsedReason;
   columnMapping?: PortfolioColumnMappingSuggestion;
+  /** The source headers for checking a generic suggestion or mapping by hand. */
+  columns?: string[];
   importSessionId: number;
   mappingSource?: 'disabled' | 'llm' | 'local_heuristic' | 'saved_spec';
   status: PortfolioImportSessionStatus;
@@ -242,7 +244,7 @@ class PortfolioCsvColumnMappingService {
       if (heuristicSuggestion) {
         session.columnMappingJson = { source: 'spec', suggestion: heuristicSuggestion, version: 1 };
         await DI.em.persist(session).flush();
-        return { columnMapping: heuristicSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
+        return { columnMapping: heuristicSuggestion, columns: candidate.headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
       }
     }
 
@@ -250,7 +252,7 @@ class PortfolioCsvColumnMappingService {
       session.columnMappingJson = { source: 'error', version: 1, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       session.summaryJson = { ...(session.summaryJson ?? {}), columnMappingWarning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       await DI.em.persist(session).flush();
-      return { aiNotUsedReason, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
+      return { aiNotUsedReason, columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
     };
     if (input.allowModel === false) return leaveToUser(input.modelNotUsedReason);
     if (input.spendModelCall && !(await input.spendModelCall())) return leaveToUser(ERROR_CODE.AI_ALLOWANCE_EXHAUSTED);
@@ -261,7 +263,7 @@ class PortfolioCsvColumnMappingService {
       const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(suggestion, headers);
       session.columnMappingJson = { source: 'llm', suggestion: normalizedSuggestion, version: 1 };
       await DI.em.persist(session).flush();
-      return { columnMapping: normalizedSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'llm', status: session.status };
+      return { columnMapping: normalizedSuggestion, columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'llm', status: session.status };
     } catch (error) {
       logger.warn({ error, importSessionId: session.portfolioImportSessionKey }, 'Portfolio CSV column mapping LLM suggestion failed');
       return leaveToUser();
@@ -415,7 +417,7 @@ class PortfolioCsvColumnMappingService {
     }
     session.columnMappingJson = { source: 'error', version: 1, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
     await DI.em.persist(session).flush();
-    return { importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled', status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
+    return { columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled', status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
   }
 
   /**

@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney sur votre téléphone",
+      "alerts": "Choisissez les alertes à recevoir. Les montants et les noms des commerçants restent masqués sur l’écran verrouillé.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Masquer pendant 90 jours"
+    },
     "customize": {
       "action": "Personnaliser",
       "title": "Personnaliser l’accueil",
@@ -156,6 +163,8 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transaction à vérifier} other {# transactions à vérifier}} · {amount} au total",
+      "catch-up": "Reprenez là où vous en étiez. Commencez par vérifier une transaction en attente.",
+      "not-now": "Pas maintenant",
       "review-now": "Vérifier maintenant",
       "all": "Toutes les transactions",
       "empty-title": "Aucune transaction pour l’instant",

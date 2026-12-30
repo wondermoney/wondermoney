@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   // Space, not rules, between the figure, the position and the activity.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[4] },
   lead: { gap: themeTokens.spacing[6], marginTop: -themeTokens.spacing[4] },
   day: { width: 60 },

@@ -265,6 +265,7 @@ export function ManualTransactionScreen({
         onClose={onBack}
         onSave={frozen ? () => void onSubmit(frozen) : review}
         saveDisabled={frozen ? !confirmable : !formReady || pending}
+        next={!frozen}
         saveLabel={frozen ? (pending ? t('transactionCreate.submitting') : t('transactionCreate.confirm')) : t('transactionCreate.review')}
         saving={frozen !== null && pending}
         title={t('transactionCreate.title')}
@@ -428,7 +429,7 @@ function StatePage({ palette, title, onBack, progress = false, onRetry, retrying
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn },
   form: { gap: themeTokens.spacing[4] },
   note: { paddingHorizontal: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[3], alignItems: 'flex-start' },

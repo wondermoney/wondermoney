@@ -137,6 +137,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
     onClose={props.onBack}
     onSave={!shown ? stageReview : locked ? undefined : () => void props.onSubmit(shown)}
     saveDisabled={!shown ? !parsedCandidate.success || props.pending : !confirmable}
+    next={!shown}
     saveLabel={!shown ? t('categoryManage.review') : props.pending ? t('categoryManage.saving') : t('categoryManage.confirm')}
     saving={shown !== null && props.pending}
     title={title}
@@ -225,7 +226,7 @@ function Review({ label, value, leading, data = false, first = false }: { label:
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   form: { gap: themeTokens.spacing[4] },
   block: { gap: themeTokens.spacing[2] },

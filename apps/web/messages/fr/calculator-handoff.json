@@ -1,5 +1,12 @@
 {
   "calculatorHandoff": {
+    "bridge": {
+      "budget": "Comparez votre budget à vos dépenses réelles",
+      "goal": "Voyez combien vous pouvez épargner pour votre objectif",
+      "discarded": "Comparez votre estimation à vos dépenses réelles",
+      "description": "Commencez par un mois de transactions pour voir vos rentrées et sorties d’argent.",
+      "later": "Pas maintenant"
+    },
     "budgetTitle": "Vérifier les montants pour votre budget",
     "budgetDescription": "Source : {source}. Vérifiez les montants, catégories et fréquences proposés ci-dessous, puis choisissez ce que vous voulez enregistrer.",
     "goalTitle": "Vérifier l’objectif du calculateur",

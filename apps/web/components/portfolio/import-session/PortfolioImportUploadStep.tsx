@@ -211,7 +211,7 @@ export function PortfolioImportUploadStep({
               </p>
               <FormControl>
                 <FileUploader
-                  value={field.value}
+                  value={field.value ?? []}
                   onValueChange={(nextFiles) => {
                     field.onChange(nextFiles);
                     onFileChange(nextFiles);

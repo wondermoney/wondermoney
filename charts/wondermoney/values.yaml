@@ -7,7 +7,7 @@ fullnameOverride: ""
 
 image:
   # Every image's tag, unless a component sets its own. Empty: the chart's appVersion, which a
-  # published chart sets to its release (1.44.1 for chart 1.44.1).
+  # published chart sets to its release (1.45.0 for chart 1.45.0).
   tag: ""
   # Empty: Kubernetes' default, Always for `latest` and IfNotPresent for a release tag.
   pullPolicy: ""
@@ -178,6 +178,8 @@ config:
   NEXT_PUBLIC_GTM_ID: ""
   NEXT_PUBLIC_POSTHOG_KEY: ""
   ANALYTICS_OUTBOX_MODE: ""
+  # Your team's addresses or @domains, separated by commas, marked as `internal` in those events.
+  ANALYTICS_INTERNAL_EMAILS: ""
 
   # ─── Monitoring (optional) ───────────────────────────────────────────────────
   HEALTH_MAX_JOB_AGE_MINUTES: ""

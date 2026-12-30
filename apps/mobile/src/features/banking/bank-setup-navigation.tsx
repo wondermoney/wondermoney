@@ -1,0 +1,61 @@
+import { useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+
+import { BackControl } from '@/components/ui/back-control'
+import { Button } from '@/components/ui/button'
+import { Text } from '@/components/ui/text'
+import { mapOnboardingState } from '@/features/onboarding/onboarding-view-model'
+import { classifyCompleteOnboardingFailure, useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
+import { useOnboardingBootstrap } from '@/features/onboarding/use-onboarding-bootstrap'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { themeTokens } from '@/theme/tokens'
+
+type Props = { onBack: () => void; disabled?: boolean; onboardingVersion?: number | null }
+
+/** During first run only, leaving the provider setup can also take the person straight to Home. */
+export function BankSetupNavigation({ onBack, disabled, onboardingVersion }: Props) {
+  const { t } = useTranslation()
+  if (onboardingVersion == null) {
+    return <BackControl disabled={disabled} fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
+  }
+  return <FirstRunNavigation disabled={disabled} onBack={onBack} version={onboardingVersion} />
+}
+
+function FirstRunNavigation({ onBack, disabled, version }: Props & { version: number }) {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const bootstrap = useOnboardingBootstrap()
+  const completion = useCompleteOnboarding()
+  const failure = completion.error && classifyCompleteOnboardingFailure(completion.error)
+  const journey = bootstrap.data && mapOnboardingState(bootstrap.data.onboarding)
+  const canFinish = journey?.required && !journey.completed && journey.version === version && journey.skipActionAvailable
+
+  const finish = async () => {
+    if (!canFinish || disabled || completion.isPending) return
+    captureAnalyticsEvent('onboarding_step_skipped', { step: 'account' })
+    try {
+      await completion.mutateAsync({ version })
+      // Do not touch the pending credential. Home uses it to resume the same certificate.
+      router.replace('/')
+    } catch {
+      // Leave setup in place. The error appears below and auth failures belong to the gate.
+    }
+  }
+
+  return (
+    <View>
+      <View style={styles.row}>
+        <BackControl disabled={disabled || completion.isPending} fallback="/onboarding" label={t('auth.intro.back')} onPress={onBack} />
+        {canFinish ? <Button disabled={disabled} label={t('onboarding.firstAction.later')} loading={completion.isPending} onPress={finish} variant="ghost" /> : null}
+      </View>
+      {failure && failure !== 'access' && failure !== 'cancelled' ? (
+        <Text accessibilityRole="alert" tone="destructive" variant="meta">{t(`onboarding.completeFailure.${failure}`)}</Text>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
+})

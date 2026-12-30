@@ -35,9 +35,10 @@ ENV WM_VERSION=$WM_VERSION \
     NEXT_PUBLIC_PRIVACY_URL=__WM_RUNTIME_NEXT_PUBLIC_PRIVACY_URL__ \
     NEXT_PUBLIC_RECAPTCHA_SITE_KEY=__WM_RUNTIME_NEXT_PUBLIC_RECAPTCHA_SITE_KEY__ \
     NEXT_PUBLIC_SENTRY_DSN=__WM_RUNTIME_NEXT_PUBLIC_SENTRY_DSN__ \
-    NEXT_PUBLIC_SHOW_PIVOT_BANNER=__WM_RUNTIME_NEXT_PUBLIC_SHOW_PIVOT_BANNER__ \
     NEXT_PUBLIC_TERMS_URL=__WM_RUNTIME_NEXT_PUBLIC_TERMS_URL__
-RUN pnpm --filter @wondermoney/web run build
+# Only the hosted build supplies this secret. Upload maps from the same Next build that ships.
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    pnpm --filter @wondermoney/web run build
 
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app

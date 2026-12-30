@@ -70,6 +70,59 @@ const session = {
 describe('useTransactionImport', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset(); mockUpload.mockReset(); captured.mockReset() })
 
+  it('uploads a confirmed PDF to its own session then starts the read, without committing', async () => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    const pdf = { ...session, format: 'pdf' }
+    mockWrite.mockResolvedValueOnce({ session: { ...pdf, upload: { url: 'https://storage.example/put' } } }).mockResolvedValueOnce({ session: pdf })
+    hook.result.current.selectPdf(4096, 5000)
+    expect(mockWrite).not.toHaveBeenCalled()
+    await act(async () => { await hook.result.current.startPdf(7, { name: 'private.pdf', uri: 'file:///picked.pdf', size: 4096 }) })
+    expect(paths()).toEqual([`${SESSIONS_PATH}/pdf`, `${SESSIONS_PATH}/${pdf.id}/parse`])
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ accountId: 7, contentLength: 4096, fileName: 'private.pdf' })
+    expect(mockUpload).toHaveBeenCalledWith('file:///picked.pdf', 'https://storage.example/put', 'application/pdf')
+    expect(hook.result.current.state).toEqual({ phase: 'staged', session: pdf })
+    expect(captured.mock.calls).toEqual([['import_started', { kind: 'transactions', format: 'pdf' }]])
+  })
+
+  it.each([
+    ['email-verification-required', 'pdf-verify'],
+    ['ai-allowance-exhausted', 'pdf-allowance'],
+  ] as const)('explains the PDF gate %s without sending the file', async (code, reason) => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    mockWrite.mockRejectedValueOnce(new ApiError(code, 403))
+    hook.result.current.selectPdf(4096, 5000)
+    expect(mockWrite).not.toHaveBeenCalled()
+    await act(async () => { await hook.result.current.startPdf(7, { name: 'private.pdf', uri: 'file:///picked.pdf', size: 4096 }) })
+    expect(mockUpload).not.toHaveBeenCalled()
+    expect(hook.result.current.state).toEqual({ phase: 'error', reason })
+  })
+
+  it.each([[0, 'empty_file'], [5001, 'size_limit']] as const)('reports a local PDF refusal without a request or a filename (%s)', async (size, reason) => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    hook.result.current.selectPdf(size, 5000)
+    expect(mockWrite).not.toHaveBeenCalled()
+    expect(captured.mock.calls).toEqual([
+      ['import_started', { kind: 'transactions', format: 'pdf' }],
+      ['import_failed', { kind: 'transactions', format: 'pdf', step: 'upload', reason }],
+    ])
+  })
+
+  it('cancels the waiting PDF when storage refuses the upload', async () => {
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    mockWrite.mockResolvedValueOnce({ session: { ...session, upload: { url: 'https://storage.example/put' } } }).mockResolvedValueOnce({ session })
+    mockUpload.mockRejectedValueOnce(new ApiError('http', 403))
+    hook.result.current.selectPdf(4096, 5000)
+    expect(mockWrite).not.toHaveBeenCalled()
+    await act(async () => { await hook.result.current.startPdf(7, { name: 'private.pdf', uri: 'file:///picked.pdf', size: 4096 }) })
+    expect(paths()).toEqual([`${SESSIONS_PATH}/pdf`, `${SESSIONS_PATH}/${session.id}/cancel`])
+    expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'upload-failed' })
+    expect(captured.mock.calls.at(-1)).toEqual(['import_failed', { kind: 'transactions', format: 'pdf', phase: 'file_put', step: 'upload', reason: 'storage' }])
+  })
+
   describe('analytics', () => {
     const run = async () => {
       const { client, wrapper } = setup()
@@ -126,6 +179,20 @@ describe('useTransactionImport', () => {
         ['import_started', { kind: 'transactions', format: 'statement' }],
         ['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }],
       ])
+    })
+
+    it.each([
+      ['import_file_columns_not_found', 'no-columns'],
+      ['import_file_too_many_columns', 'too-many-columns'],
+      ['import_file_too_many_rows', 'too-many-rows'],
+    ])('explains %s without staging an unreadable file', async (serverCode, reason) => {
+      const { wrapper } = setup()
+      const hook = await renderHook(() => useTransactionImport(), { wrapper })
+      mockWrite.mockResolvedValueOnce(genericUpload).mockRejectedValueOnce(new ApiError('http', 400, { serverCode }))
+      mockUpload.mockResolvedValue(undefined)
+      await act(async () => { await hook.result.current.start(7, file) })
+      expect(hook.result.current.state).toEqual({ phase: 'error', reason })
+      expect(mockWrite).toHaveBeenCalledTimes(2)
     })
 
     it('does not count columns the person has to pick as a failure', async () => {
@@ -214,12 +281,19 @@ describe('useTransactionImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it.each(['statement.xls', 'statement.xlsx'])('imports %s, whose columns were not found, with the columns the person picks', async (name) => {
+  it.each([
+    { name: 'statement.xls' },
+    { name: 'statement.xlsx' },
+    { name: 'sample.XLSX', mimeType: 'application/zip', size: 3000 },
+  ])('imports $name, whose columns were not found, with the columns the person picks', async (picked) => {
+    const { name } = picked
     const read = { ...preview, source: 'person' as const }
     mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(notFound).mockResolvedValueOnce(read).mockResolvedValueOnce({ session })
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactionImport(), { wrapper })
-    await act(async () => { await hook.result.current.start(7, { uri: `file:///${name}`, name }) })
+    await act(async () => { await hook.result.current.start(7, { uri: `file:///${name}`, ...picked }) })
+    expect(mockUpload).toHaveBeenCalledWith(`file:///${name}`, genericUpload.presignedUrl)
+    expect(paths()).toEqual(['/v1/account/7/transaction/upload', PREVIEW_PATH])
     expect(hook.result.current.state).toMatchObject({ phase: 'columns', preview: { source: 'none' } })
 
     // Still missing the amount: nothing to read yet.
@@ -442,6 +516,9 @@ describe('useTransactionImport', () => {
   it.each([
     ['a PDF', { name: 'statement.pdf' }, 'pdf'],
     ['a picture', { name: 'photo.jpg' }, 'unsupported-type'],
+    ['a ZIP archive', { name: 'file.zip', mimeType: 'application/zip' }, 'unsupported-type'],
+    ['an archive labelled as text', { name: 'file.zip', mimeType: 'text/plain' }, 'unsupported-type'],
+    ['an empty statement', { name: 'file.csv', size: 0 }, 'empty'],
     ['a file over 5 MB', { name: 'statement.xlsx', size: 6 * 1024 * 1024 }, 'too-large'],
   ])('refuses %s before any request', async (_case, picked, reason) => {
     const { client, wrapper } = setup()
@@ -453,7 +530,7 @@ describe('useTransactionImport', () => {
     expect(mockUpload).not.toHaveBeenCalled()
     expect(captured.mock.calls).toEqual([
       ['import_started', { kind: 'transactions', format: 'statement' }],
-      ['import_failed', { kind: 'transactions', format: 'statement', step: 'upload', reason: reason === 'too-large' ? 'size_limit' : 'unsupported_file' }],
+      ['import_failed', { kind: 'transactions', format: 'statement', step: 'upload', reason: reason === 'too-large' ? 'size_limit' : reason === 'empty' ? 'empty_file' : 'unsupported_file' }],
     ])
     await hook.unmount(); client.clear()
   })

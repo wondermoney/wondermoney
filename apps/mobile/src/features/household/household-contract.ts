@@ -169,8 +169,16 @@ export const transferHouseholdOwnershipEndpoint = writeEndpoint({
   successStatuses: [200],
 })
 
+const joinScope = z.string().regex(/^[a-f0-9]{64}$/)
+
+export const joinGuideEndpoint = readEndpoint({
+  method: 'GET',
+  path: '/v1/household/join-guide',
+  schema: z.object({ joinScope, role: grantableRoleSchema, hasAccounts: z.boolean() }).nullable(),
+})
+
 /**
- * The signed-in person's explicit "Join" on an invite: no body, an empty 200. The token is the
+ * The signed-in person's explicit "Join" on an invite: older servers return an empty 200. The token is the
  * one from the invite link; it is URL-encoded into the path and never logged.
  */
 export function createAcceptHouseholdInviteEndpoint(token: string) {
@@ -178,8 +186,8 @@ export function createAcceptHouseholdInviteEndpoint(token: string) {
   if (!trimmed) throw new Error('An invite token is required.')
   return writeEndpoint({
     method: 'POST',
-    path: `/v1/household/invites/${encodeURIComponent(trimmed)}/accept`,
-    schema: z.undefined(),
+    path: `/v1/household/invites/${encodeURIComponent(trimmed)}/accept?guide=1`,
+    schema: z.object({ joinScope }).optional(),
     successStatuses: [200, 204],
   })
 }

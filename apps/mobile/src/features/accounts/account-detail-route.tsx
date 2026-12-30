@@ -1,6 +1,8 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { toBalancePoints } from '@/features/account-insights/balance-growth'
@@ -9,6 +11,7 @@ import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountMetrics } from '@/features/account-insights/use-account-metrics'
 import type { RecentTransactionsSectionState } from '@/features/transactions/recent-transactions-section'
 import { mapRecentTransactions } from '@/features/transactions/recent-transactions-view-model'
+import { transactionHref } from '@/features/transactions/transactions-link'
 import { useRecentTransactions } from '@/features/transactions/use-recent-transactions'
 import type { InstallmentPlansSectionState } from '@/features/installments/installment-plans-section'
 import { useInstallmentCommitments, useInstallmentPlans, useInstallmentSuggestions } from '@/features/installments/use-installment-plans'
@@ -52,6 +55,13 @@ export function AccountDetailRoute() {
   const query = useAccount(accountId)
   // A statement upload needs the server's file storage; without it no import is offered.
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
+  const readsPdf = useConfirmedFeature((features) => Boolean(features.statementImport))
+  const aiHidden = useAiHiddenPreference()
+  const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? true)
+  const { readOnly } = useHouseholdMembers()
+  const bankReviewAvailable = useConfirmedFeature((features) => features.bankSync && features.bankSyncProviders?.includes('enable_banking'))
+  const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
+  const bankHref = enableBanking ? connectBankHref('add_account') : simplefin ? '/more/banking/simplefin/connect' as Href : null
   // No fromDate, as web's account page: the API's default period and its
   // comparison. (A fresh `new Date()` here would also churn the query key.)
   const metrics = useAccountMetrics(accountId)
@@ -136,8 +146,14 @@ export function AccountDetailRoute() {
         pathname: '/accounts/[accountId]/transactions',
         params: { accountId: String(accountId) },
       })}
+      onOpenExpectedEntry={(entry) => router.push(transactionHref({ ...entry, accountKey: accountId }))}
       onCreateTransaction={() => router.push({ pathname: '/accounts/transactions/create', params: { accountId: String(accountId) } })}
-      onConnectBank={query.data?.account.source === 'manual' ? () => router.push(connectBankHref('add_account')) : undefined}
+      pdfAvailable={readsPdf && !aiHidden}
+      onConnectBank={query.data?.account.source === 'manual' && bankHref ? () => router.push(bankHref) : undefined}
+      onReviewBankConnection={state.status === 'loaded' && state.data.bankUnavailableSince
+        && query.data?.canReviewBankConnection === true && bankReviewAvailable && !readOnly
+        ? () => router.push('/more/banking' as Href)
+        : undefined}
       holdsPortfolio={holdsPortfolio !== false}
       onImportTransactions={importAvailable && query.data?.account.source === 'manual'
         ? () => router.push({ pathname: '/accounts/transactions/import', params: { accountId: String(accountId) } })

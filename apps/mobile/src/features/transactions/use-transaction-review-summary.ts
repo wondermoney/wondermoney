@@ -11,11 +11,12 @@ import { transactionReviewSummaryEndpoint } from './transactions-contract'
  * what their absolute amounts add up to in the reader's base currency. The API
  * counts the same rows as the list's `unreviewedOnly=true` with transfers left out.
  */
-export function useTransactionReviewSummary(enabled = true) {
+export function useTransactionReviewSummary(enabled = true, { refresh = false } = {}) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useTransactionReviewSummary requires an authenticated runtime')
   return useGuardedQuery(useQuery({
     queryKey: transactionReviewSummaryKey(runtime.epochId),
+    ...(refresh ? { refetchOnMount: 'always' as const } : {}),
     queryFn: () => runtime.apiClient.read(transactionReviewSummaryEndpoint),
     enabled,
     retry: false,

@@ -131,7 +131,7 @@ A near-monochrome violet-tinted neutral system with a single sparing accent, mat
 - **Input Stroke** (`oklch(64% 0.012 290)`, `--input`): the outline of a text field, select or the secondary button. Held to WCAG 1.4.11's 3:1, which a hairline is not.
 - **Secondary Text** (`oklch(37% 0 0)`, `--ink-2`, additive): a softer text step for long marketing/content pages. Muted foreground (`oklch(53% 0.012 290)`) is the helper/metadata step, 5:1 on the canvas.
 - **Lighter Divider** (`oklch(95% 0.006 290)`, `--border-2`, additive): internal table/prose dividers lighter than the hairline.
-- **Focus Ring Violet** (`oklch(54% 0.2 290)`): every focusable element, instant, 2px with a 2px offset (a global `:focus-visible` rule backs up components that draw no ring). On the violet pivot banner the ring switches to `primary-foreground`.
+- **Focus Ring Violet** (`oklch(54% 0.2 290)`): every focusable element, instant, 2px with a 2px offset (a global `:focus-visible` rule backs up components that draw no ring).
 - **Overlay** (`oklch(14.5% 0.012 290)`): scrims.
 
 ### Semantic
@@ -186,7 +186,7 @@ Three macrostructure families, chosen by page purpose rather than one shape stre
 
 The mobile drawer carries the same three sections as accordions. Closed panels stay in the server-rendered page, hidden, so every page links to every tool.
 
-**Layers:** one stacking order, top first: the cookie consent card, then the open mobile drawer and dialogs, then the sticky mobile CTA, then the header and its menus, then the announcement banner, then the page. The consent card stays answerable over everything, and the open drawer covers the banner and the header so its close button and rows take the tap. The z-index values live in `src/lib/layers.ts`; take a new floating layer's from there.
+**Layers:** one stacking order, top first: the cookie consent card, then the open mobile drawer and dialogs, then the sticky mobile CTA, then the header and its menus, then the page. The consent card stays answerable over everything, and the open drawer covers the header so its close button and rows take the tap. The z-index values live in `src/lib/layers.ts`; take a new floating layer's from there.
 
 **Footer:** index columns: four link columns (Features, Resources, Open source, Company) and the free guide form across the top on the 12-column grid; under them the most-used tools, one column per task group of the tools hub (its heading links the group's section on the hub; the tools are the catalog's `footer` entries, two to four a group, by their short name), aligned with the columns above; then a hairline, the wordmark with what WonderMoney is and the app's store links, and the legal row with the 6-language switcher. Sentence-case column heads in the body face. The legal links, the guide capture and the language switcher are functional elements that don't shrink for minimalism's sake.
 
@@ -229,6 +229,7 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - **Type:** the body face, also for a list of years — the component keeps Geist Mono out, since a choice is not a figure.
 
 ### Checkboxes, radio groups, toggle groups and disclosures
+- Keep 8px between a field label, control and help text. Use the same gap between an inline choice and its label, and between preset buttons. Below `sm`, give preset buttons, toggle chips and radio pills at least 44px of height and allow the group to wrap.
 - **Checkboxes:** every React checkbox uses `Checkbox`, `CheckboxField` (inline or card), or `ToggleChip` (`src/components/ui/checkbox.tsx`); `checkboxUsage.test.ts` fails on a raw `<input type="checkbox">` elsewhere in React components.
 - **Radio groups:** every React radio choice uses `RadioGroup` (`pills`, `segmented`, `cards`, or `list`) or `RadioInput` (`src/components/ui/radioGroup.tsx`); `radioUsage.test.ts` fails on a raw `<input type="radio">` elsewhere in React components.
 - **Toggle / preset groups:** use `ToggleGroup` (`src/components/ui/toggleGroup.tsx`) for `role="group"` + `aria-pressed` preset and scenario pill bars.

@@ -8,6 +8,18 @@ import {
 } from "./landing-attribution";
 
 /**
+ * The query parameter DemoBanner adds when sending someone from the shared demo account to
+ * sign-up (`/auth/signup?from_demo=1`). Carries no PII — only a boolean marker.
+ */
+export const FROM_DEMO_PARAM = "from_demo";
+
+export function isConsentedDemoSignup(searchParams: {
+  get(name: string): null | string;
+}): boolean {
+  return searchParams.get(FROM_DEMO_PARAM) === "1" && getAnalyticsConsent() === "granted";
+}
+
+/**
  * The query parameter the wonder.money website adds to its signup links on a landing tool or
  * curated list page (`/auth/signup?landing_source=toolMortgage`), only with the website's
  * analytics consent. Its value is that page's route id.

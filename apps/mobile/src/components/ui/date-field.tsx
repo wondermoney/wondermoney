@@ -4,8 +4,8 @@ import { Platform, Pressable, StyleSheet, TextInput, useColorScheme, View } from
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
 import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
+import { fieldFrame, rowFocus } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
-import { SymbolGlyph } from '@/components/ui/symbol-glyph'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -28,7 +28,7 @@ export type DateFieldProps = {
   testID?: string
   disabled?: boolean
   /**
-   * `field` (default): the label above a 40pt box. `row`: a 56pt form row,
+   * `field` (default): the label above a 44pt box. `row`: a 56pt form row,
    * the label left and the date right, for a `FormGroup` (calm-structure flows).
    */
   appearance?: 'field' | 'row'
@@ -127,8 +127,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
   const min = parseIsoDate(minimumDate)
   const max = parseIsoDate(maximumDate)
   const active = open || focused
-  const borderColor = error ? palette.destructiveText : active ? palette.ring : palette.input
-  const boxStyle = [styles.box, { borderColor, backgroundColor: palette.card }, (error || active) && styles.boxEmphasis, disabled && styles.disabled]
+  const boxStyle = [styles.box, { backgroundColor: palette.card }, fieldFrame(palette, active, Boolean(error)), disabled && styles.disabled]
 
   const footer = error ? (
     <Text accessibilityLiveRegion="polite" tone="destructive" variant="meta">
@@ -153,7 +152,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
     ) : null
 
   const row = appearance === 'row'
-  const rowStyle = [styles.row, active && [styles.rowFocused, { borderColor: palette.ring }], disabled && styles.disabled]
+  const rowStyle = [styles.row, active && rowFocus(palette, Boolean(error)), disabled && styles.disabled]
   const rowFooter = error ? (
     <Text accessibilityLiveRegion="polite" style={styles.rowNote} tone="destructive" variant="meta">
       {error}
@@ -258,7 +257,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
         <Text style={styles.rowLabel} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        <Text numberOfLines={1} style={styles.rowValue} tone={shown ? 'default' : 'muted'} variant="body">
+        <Text numberOfLines={1} style={styles.rowValue} tone={shown ? 'default' : 'muted'} variant="input">
           {shown ?? t('common.selectDate')}
         </Text>
       </Pressable>
@@ -357,41 +356,35 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
 function ClearButton({ label, onPress, palette }: { label: string; onPress: () => void; palette: Palette }) {
   return (
     <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.clear, pressed && styles.pressed]}>
-      <SymbolGlyph android="cancel" color={palette.mutedForeground} ios="xmark.circle.fill" size={18} />
+      <Icon color={palette.mutedForeground} name="circle-x" />
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
   field: { gap: themeTokens.spacing[2] },
-  // Web's Input: 40pt drawn (`h-10`), like every other field (transactions/form-field);
-  // the trigger's hitSlop takes the finger to 44.
   box: {
     minHeight: themeTokens.size.control,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
     borderRadius: themeTokens.radius.md,
   },
-  // Focus and error both take the 2px boundary (DESIGN.md state contract).
-  boxEmphasis: { borderWidth: 2 },
   trigger: {
     flex: 1,
     minHeight: themeTokens.size.control - 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: themeTokens.spacing[2],
-    paddingHorizontal: themeTokens.spacing[3],
+    paddingHorizontal: themeTokens.layout.fieldInset,
   },
-  text: { ...textStyles.body, flexShrink: 1 },
-  input: { flex: 1, minHeight: themeTokens.size.control - 2, paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
+  text: { ...textStyles.input, flexShrink: 1 },
+  input: { flex: 1, minHeight: themeTokens.size.control - 2, paddingHorizontal: themeTokens.layout.fieldInset, paddingVertical: themeTokens.spacing[2] },
   clear: { width: themeTokens.touchTarget.minimum, minHeight: themeTokens.size.control - 2, alignItems: 'center', justifyContent: 'center' },
   inlinePicker: { gap: themeTokens.spacing[2] },
   done: { alignSelf: 'flex-end', minHeight: themeTokens.touchTarget.minimum, minWidth: themeTokens.touchTarget.minimum, justifyContent: 'center', paddingHorizontal: themeTokens.spacing[3] },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.5 },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: themeTokens.spacing[4] },
-  rowFocused: { borderWidth: 2, borderRadius: themeTokens.radius.xl },
   rowTrigger: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[4] },
   rowLabel: { flexShrink: 0 },
   rowValue: { flex: 1, minWidth: 0, textAlign: 'right' },

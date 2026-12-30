@@ -1,5 +1,7 @@
+import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@service/transaction/new-transaction-categorization', () => ({ categorizeNewTransactions: vi.fn().mockResolvedValue(0) }));
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/transaction/transaction-deterministic-categorization.service', () => ({ default: { categorizeTransactionDeterministically: vi.fn().mockResolvedValue({ assigned: false, reason: 'none' }) } }));
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
@@ -14,6 +16,8 @@ import type { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ExchangeRate } from '@entity/ExchangeRate';
+import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import accountInitialSyncAccountService from '@service/account/account-initial-sync-account.service';
@@ -23,6 +27,8 @@ import { setAccountShares } from '@service/account/account-share.service';
 import { settleStatementImport } from '@service/account/account-statement-transaction';
 import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
 import { runBankSyncPhases } from '@service/bank-sync-run/bank-sync-run';
+import { reconvertFx, reconvertFxForOverride } from '@service/currency/fx-reconvert.service';
+import { categorizeNewTransactions } from '@service/transaction/new-transaction-categorization';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 import { lockAccounts } from '@service/transaction/transaction-lock';
@@ -80,6 +86,10 @@ describe('an account that lost its bank link', () => {
     accountService: accountInitialSyncAccountService, connection: refOf(household, from), correlationId: 'correlation', fetchWindowDays: 90, provider, queueJobId: 'job', transactionService: accountInitialSyncTransactionService,
   });
 
+  const syncRows = (joint: Joint, staleBalanceAccountIds: string[] = []) => accountInitialSyncTransactionService.syncTransactionsForRequisition({
+    connection: refOf(joint.household, joint.theirs), fetchWindowDays: 90, staleBalanceAccountIds,
+  }, { em: db.em(), provider });
+
   const stored = (accountKey: number) => db.em().findOneOrFail(Account, { accountKey }, { filters: false });
   const balanceOf = async (accountKey: number) => (await stored(accountKey)).balance ?? null;
 
@@ -133,6 +143,7 @@ describe('an account that lost its bank link', () => {
 
   /** Imports one row, as a statement's commit settles it. */
   const importRow = ({ accountKey, household }: Joint, amount: number, date: Date) => db.em().transactional(async (em) => {
+    await lockAccounts(em, household.tenant.tenantKey, [accountKey]);
     const account = await em.findOneOrFail(Account, { accountKey }, { filters: false, populate: ['accountOwnerAppuserKey', 'currencyKey'] });
     const existing = await em.find(Transaction, { accountKey: account, deletedAt: null, transactionStatusKey: { name: 'BOOKED' } }, { filters: false });
     const row = await addTransaction(em, household, { account, amount, date, status: 'BOOKED' });
@@ -244,13 +255,157 @@ describe('an account that lost its bank link', () => {
     // The account loses the connection while the bank is being asked.
     bank.onFetch = async () => { bank.onFetch = undefined; await stopSharing(joint); };
 
-    await accountInitialSyncTransactionService.syncTransactionsForRequisition({ connection: refOf(joint.household, joint.theirs), fetchWindowDays: 90 }, { em: db.em(), provider });
+    await syncRows(joint);
 
     const rows = await db.em().find(Transaction, { accountKey: { accountKey: joint.accountKey } }, { filters: false, orderBy: { transactionDate: 'asc' } });
     expect(rows.map((row) => row.settlementAmount)).toEqual([-50, -30]);
     await expectSettledAt(joint, 1000);
     await type(joint, -20, new Date());
     await expectSettledAt(joint, 980);
+  });
+
+  it('counts the same answer once when two syncs are in flight as the link is lost', async () => {
+    const joint = await jointAccount({ rows: [paid('A', 10, '50.00')] });
+    bank.rows = [paid('B', 5, '30.00')];
+    bank.onFetch = async () => {
+      bank.onFetch = () => stopSharing(joint);
+      await syncRows(joint);
+      await type(joint, -20, noonDaysAgo(2));
+    };
+
+    expect(await syncRows(joint)).toMatchObject({ accountsFailed: 0, transactionsCreated: 0 });
+    expect(await db.em().count(Transaction, { accountKey: { accountKey: joint.accountKey } }, { filters: false })).toBe(3);
+    await expectSettledAt(joint, 980);
+  });
+
+  it('lets a second writer see the right balance as soon as the bank rows commit', async () => {
+    const joint = await jointAccount({ rows: [paid('A', 10, '50.00')] });
+    bank.rows = [paid('B', 5, '30.00'), paid('C', 4, '10.00')];
+    bank.onFetch = () => stopSharing(joint);
+    // Categorization runs after the batch commits and before the sync rebuilds. Read and
+    // write from other sessions while the sync waits here.
+    let atCommit: Account | undefined;
+    vi.mocked(categorizeNewTransactions).mockImplementationOnce(async () => {
+      atCommit = await stored(joint.accountKey);
+      await type(joint, -20, noonDaysAgo(2));
+      await importRow(joint, -7, noonDaysAgo(1));
+      await recalculateAccount(db.em(), joint.accountKey);
+      return 0;
+    });
+
+    expect(await syncRows(joint)).toMatchObject({ accountsFailed: 0, transactionsCreated: 2 });
+
+    expect(atCommit).toMatchObject({ balance: 1000, openingBalance: 1090 });
+    await expectSettledAt(joint, 973);
+  });
+
+  it('commits the opening with a single late row even when a migrated account gets no balance or final rebuild', async () => {
+    const joint = await jointAccount({ rows: [paid('A', 10, '50.00')] });
+    await db.em().nativeUpdate(Account, { accountKey: joint.accountKey }, { legacyBankHistoryThrough: daysAgo(7) }, { filters: false });
+    bank.rows = [paid('B', 2, '30.00')];
+    bank.onFetch = () => stopSharing(joint);
+
+    await syncRows(joint, ['uid-partner']);
+
+    expect(await stored(joint.accountKey)).toMatchObject({ balance: 1000, openingBalance: 1080 });
+    await expectSettledAt(joint, 1000);
+  });
+
+  it('keeps the balance when the last bank answer retracts a booking and gives no new balance', async () => {
+    const joint = await jointAccount({ rows: [paid('A', 3, '50.00')] });
+    await db.em().nativeUpdate(Account, { accountKey: joint.accountKey }, { legacyBankHistoryThrough: daysAgo(7) }, { filters: false });
+    bank.rows = [paid('A', 3, '50.00', { status: 'CNCL' })];
+    bank.onFetch = () => stopSharing(joint);
+
+    await syncRows(joint, ['uid-partner']);
+
+    expect(await db.em().count(Transaction, { accountKey: { accountKey: joint.accountKey }, transactionStatusKey: { name: 'EXPIRED' } }, { filters: false })).toBe(1);
+    await expectSettledAt(joint, 1000);
+  });
+
+  const actions = ['disconnect', 'store', 'type', 'import', 'recalculate'] as const;
+  const orders = fc.sample(fc.shuffledSubarray([...actions], { minLength: actions.length }), { numRuns: 12, seed: 4632 });
+  it.each(orders.map((order) => ({ order })))('counts only entries made after losing the link in $order', async ({ order }) => {
+    const joint = await jointAccount({ rows: [paid('A', 10, '50.00')] });
+    bank.rows = [paid('B', 5, '30.00')];
+    const play = async (steps: typeof order) => {
+      for (const step of steps) {
+        if (step === 'disconnect') await stopSharing(joint);
+        if (step === 'type') await type(joint, -20, noonDaysAgo(2));
+        if (step === 'import') await importRow(joint, -7, noonDaysAgo(1));
+        if (step === 'recalculate') await recalculateAccount(db.em(), joint.accountKey);
+      }
+    };
+    const store = order.indexOf('store');
+    bank.onFetch = () => play(order.slice(0, store));
+    vi.mocked(categorizeNewTransactions).mockImplementationOnce(async () => { await play(order.slice(store + 1)); return 0; });
+
+    const result = await syncRows(joint);
+
+    expect(result).toMatchObject({ accountsFailed: 0, transactionsCreated: 1 });
+    const after = order.slice(order.indexOf('disconnect') + 1);
+    const expected = 1000 - (after.includes('type') ? 20 : 0) - (after.includes('import') ? 7 : 0);
+    expect(await balanceOf(joint.accountKey)).toBe(expected);
+    await expectSettledAt(joint, expected);
+  });
+
+  it.each(['Recalculate', 'rate job'])('absorbs a late rate through %s and a changed override only for booked bank rows', async (pass) => {
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    const joint = await jointAccount({ rows: [paid('A', 10, '50.00'), paid('U', 8, '80.00', { currency: 'USD' }), paid('P', 2, '40.00', { currency: 'USD', status: 'PDNG' })] });
+    await stopSharing(joint);
+    await type(joint, -20, noonDaysAgo(1));
+    const rate = { date: new Date(daysAgo(8)), fromCurrency: usd, toCurrency: joint.household.currency };
+    em.create(ExchangeRate, { ...rate, rate: 0.9 }, { partial: true });
+    await em.flush();
+
+    if (pass === 'Recalculate') await recalculateAccount(db.em(), joint.accountKey);
+    else await reconvertFx(db.em());
+    expect(await stored(joint.accountKey)).toMatchObject({ balance: 980, openingBalance: 1122 });
+
+    em.create(ExchangeRateOverride, { ...rate, rate: 0.8, tenantKey: joint.household.tenant }, { partial: true });
+    await em.flush();
+    const pair = { fromCurrency: 'USD', tenantKey: joint.household.tenant.tenantKey, toCurrency: 'EUR' };
+    expect(await reconvertFxForOverride(db.em(), pair)).toMatchObject({ accountsFailed: 0 });
+    expect(await stored(joint.accountKey)).toMatchObject({ balance: 980, openingBalance: 1114 });
+    expect(await recalculateAccount(db.em(), joint.accountKey)).toMatchObject({ balanceAfter: 980, rowsChanged: 0 });
+  });
+
+  it('repairs an older disconnection before Recalculate and honours a later stated opening', async () => {
+    const joint = await jointAccount({ rows: [paid('A', 10, '50.00')] });
+    await stopSharing(joint);
+    await type(joint, -20, noonDaysAgo(1));
+    // Older disconnects left the first bank figure in place even though it included A.
+    await db.em().nativeUpdate(Account, { accountKey: joint.accountKey }, { openingBalance: 1000 }, { filters: false });
+
+    await expectSettledAt(joint, 980);
+    expect((await stored(joint.accountKey)).openingBalance).toBe(1050);
+    await db.em().nativeUpdate(Account, { accountKey: joint.accountKey }, { openingBalance: 800, openingBalanceStatedAt: new Date() }, { filters: false });
+    expect(await recalculateAccount(db.em(), joint.accountKey)).toMatchObject({ balanceAfter: 730 });
+    await expectSettledAt(joint, 730);
+  });
+
+  it.each(['session id', 'bank row'])('leaves the opening alone without a retained %s', async (missing) => {
+    const joint = await jointAccount({ rows: missing === 'bank row' ? [] : [paid('A', 10, '50.00')] });
+    await stopSharing(joint);
+    await type(joint, -20, noonDaysAgo(1));
+    await db.em().nativeUpdate(Account, { accountKey: joint.accountKey }, { ...(missing === 'session id' ? { accountId: null } : {}), openingBalance: 800 }, { filters: false });
+
+    expect(await recalculateAccount(db.em(), joint.accountKey)).toMatchObject({ balanceAfter: missing === 'bank row' ? 780 : 730 });
+    expect((await stored(joint.accountKey)).openingBalance).toBe(800);
+  });
+
+  it('respects a stated opening even when Recalculate finds a rate for a bank payment', async () => {
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    const joint = await jointAccount({ rows: [paid('U', 8, '80.00', { currency: 'USD' })] });
+    await stopSharing(joint);
+    await em.nativeUpdate(Account, { accountKey: joint.accountKey }, { openingBalance: 800, openingBalanceStatedAt: new Date() }, { filters: false });
+    em.create(ExchangeRate, { date: new Date(daysAgo(8)), fromCurrency: usd, rate: 0.9, toCurrency: joint.household.currency }, { partial: true });
+    await em.flush();
+
+    expect(await recalculateAccount(db.em(), joint.accountKey)).toMatchObject({ balanceAfter: 728 });
+    expect((await stored(joint.accountKey)).openingBalance).toBe(800);
   });
 
   it.runIf(process.env['TEST_POSTGRES_URL'])('waits for whoever holds the account, and counts what they wrote', async () => {

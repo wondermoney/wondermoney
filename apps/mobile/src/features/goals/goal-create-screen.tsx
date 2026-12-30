@@ -105,6 +105,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
         onClose={props.onBack}
         onSave={!effectiveReviewed ? stageReview : confirming ? () => void props.onSubmit(effectiveReviewed) : undefined}
         saveDisabled={!effectiveReviewed ? !ready : props.pending}
+        next={!effectiveReviewed}
         saveLabel={!effectiveReviewed ? t('goalCreate.review') : props.pending ? t('goalCreate.creating') : t('goalCreate.confirm')}
         saving={confirming && props.pending}
         title={t('goalCreate.title')}
@@ -197,7 +198,7 @@ function ReviewRow({ label, value, data = false, first = false }: { label: strin
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn },
   form: { gap: themeTokens.spacing[4] },
   reviewHead: { gap: themeTokens.spacing[2], paddingTop: themeTokens.spacing[4] },

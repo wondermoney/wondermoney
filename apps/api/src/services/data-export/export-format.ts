@@ -144,12 +144,14 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * did, else null. A restored account has no bank connection to wait for, so a restore makes an unanswered
  * entry one of its account's balance, as removing the connection does.
  *
+ * 1.30 adds the optional `mcpDiscoveryDismissed` flag to app preferences in `data/preferences.json`.
+ *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.29';
+export const EXPORT_FORMAT_VERSION = '1.30';
 
 export interface ExportManifest {
   appVersion: string;

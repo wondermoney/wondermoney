@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import {
   type RulePresetInstallResult,
   useRulePresets,
@@ -69,14 +71,20 @@ export function RulePresetOffer({
   const [dismissed, setDismissed] = useState(readDismissed);
   const [previewing, setPreviewing] = useState(false);
 
-  if (
-    !suggested ||
-    suggested.installedCount > 0 ||
-    dismissed.includes(suggested.code)
-  )
-    return null;
+  const visible = Boolean(
+    suggested &&
+      suggested.installedCount === 0 &&
+      !dismissed.includes(suggested.code),
+  );
+  useTrackNudgeShown("ready_made_rules", visible);
+
+  if (!visible || !suggested) return null;
 
   const dismiss = () => {
+    track("in_app_nudge_interacted", {
+      action: "dismissed",
+      nudge: "ready_made_rules",
+    });
     const next = [...dismissed, suggested.code];
     setDismissed(next);
     writeDismissed(next);
@@ -105,7 +113,13 @@ export function RulePresetOffer({
         <Button
           variant="secondary"
           className="min-h-11"
-          onClick={() => setPreviewing(true)}
+          onClick={() => {
+            track("in_app_nudge_interacted", {
+              action: "clicked",
+              nudge: "ready_made_rules",
+            });
+            setPreviewing(true);
+          }}
         >
           {t("offer.preview")}
         </Button>

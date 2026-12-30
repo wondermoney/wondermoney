@@ -18,8 +18,8 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   // jest-expo's environment with a hook that lets a test run in a given time zone (src/test/time-zone.ts).
   testEnvironment: '<rootDir>/jest.environment.js',
-  testPathIgnorePatterns: ['<rootDir>/.slim/', '<rootDir>/.worktrees/', '<rootDir>/.claude/worktrees/'],
-  modulePathIgnorePatterns: ['<rootDir>/.slim/', '<rootDir>/.worktrees/', '<rootDir>/.claude/worktrees/'],
+  testPathIgnorePatterns: ['<rootDir>/\\.worktrees/', '<rootDir>/\\.[^/]+/worktrees/'],
+  modulePathIgnorePatterns: ['<rootDir>/\\.worktrees/', '<rootDir>/\\.[^/]+/worktrees/'],
   moduleNameMapper: {
     // Mirrors tsconfig.json's paths: '@/assets/*' resolves to the repo-root assets
     // folder and must be matched before the general '@/*' -> src/* mapping below.
@@ -47,10 +47,9 @@ module.exports = {
       },
     ],
   },
-  // jest-expo's default transformIgnorePatterns doesn't cover victory-native/react-native-skia
-  // (they ship untranspiled ESM), so the chart feature's imports fail to parse without this.
+  // The chart libraries and Lucide's per-icon entry points ship untranspiled ESM.
   transformIgnorePatterns: [
-    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|victory-native|@shopify/react-native-skia|@better-auth|@better-fetch|@better-call|better-auth|jose|nanostores|d3-.*|internmap))',
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|lucide-react-native|victory-native|@shopify/react-native-skia|@better-auth|@better-fetch|@better-call|better-auth|jose|nanostores|d3-.*|internmap))',
     '/node_modules/react-native-reanimated/plugin/',
     '/node_modules/@react-native/babel-preset/',
   ],

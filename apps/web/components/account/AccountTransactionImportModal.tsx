@@ -14,6 +14,7 @@ import EmailVerificationNotice from "@/components/auth/EmailVerificationNotice";
 import ColumnMatchNotice, {
   type ColumnMatchProblem,
 } from "@/components/import/ColumnMatchNotice";
+import { ImportGuidance } from "@/components/import/ImportGuidance";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { FileUploader } from "@/components/ui/FileUploader";
 import { Form, FormField, FormItem } from "@/components/ui/Form";
@@ -52,6 +53,7 @@ import {
   useCreateTransactionImport,
   useStartTransactionImportRead,
 } from "@/lib/api/transaction-import/useTransactionImport";
+import type { UnfinishedImport } from "@/lib/api/transaction-import/useUnfinishedImport";
 import useStatementImportProvider from "@/lib/api/user/useStatementImportProvider";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
@@ -105,6 +107,7 @@ const isAppSource = (source: ImportSource): source is AppSource =>
   source === "ynab" || source === "actual";
 
 interface AccountTransactionImportModalProps {
+  resume?: Extract<UnfinishedImport, { kind: "transactions" }>;
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   accounts: Account[];
@@ -122,6 +125,7 @@ const AccountTransactionImportModal: React.FC<
   AccountTransactionImportModalProps
 > = ({
   isOpen,
+  resume,
   setOpen,
   accounts: givenAccounts,
   trigger,
@@ -147,7 +151,11 @@ const AccountTransactionImportModal: React.FC<
   // The staged import under review, with what analytics was told of it so far.
   const [staged, setStaged] = useState<
     { funnel: ImportFunnel; id: string } | undefined
-  >();
+  >(() => resume && ({
+    id: resume.id,
+    funnel: new ImportFunnel({ format: resume.format, kind: "transactions", mapped: true, send: track }),
+  }));
+  const [unsupported, setUnsupported] = useState(false);
   // What analytics was told of the chosen file's import: kept while the file is, however often it is tried.
   const funnelRef = useRef<{ file: File; funnel: ImportFunnel } | null>(null);
   const methods = useForm<FormProps>({
@@ -162,7 +170,7 @@ const AccountTransactionImportModal: React.FC<
     name: "accountId",
   });
   const [files, setFiles] = useState<File[]>([]);
-  const [source, setSource] = useState<ImportSource>("statement");
+  const [source, setSource] = useState<ImportSource>(resume?.format === "pdf" ? "pdf" : "statement");
   // Who the pages go to, from the signed-in profile: the public instance description never names it.
   const pdfProvider = useStatementImportProvider(
     source === "pdf" && !!pdfStatement,
@@ -218,6 +226,7 @@ const AccountTransactionImportModal: React.FC<
   const clearFile = () => {
     readSequenceRef.current += 1;
     funnelRef.current = null;
+    setUnsupported(false);
     setFiles([]);
     setUploadedKey(undefined);
     setFileFormat(null);
@@ -253,6 +262,18 @@ const AccountTransactionImportModal: React.FC<
     const funnel = newFunnel(format);
     funnelRef.current = { file, funnel };
     return funnel;
+  };
+
+  const rejectFile = (reason: "empty_file" | "size_limit" | "unsupported_file") => {
+    clearFile();
+    const messages = {
+      empty_file: "import-statement-empty",
+      size_limit: source === "pdf" ? "import-pdf-too-large" : "import-statement-too-large",
+      unsupported_file: source === "pdf" ? "import-pdf-unsupported" : "import-statement-unsupported",
+    } as const;
+    setUnsupported(reason === "unsupported_file");
+    setReadError(t(messages[reason]));
+    newFunnel(source).failed({ reason, step: "upload" });
   };
 
   /** Reads the uploaded file, as found or with the person's columns, and shows the result. */
@@ -304,10 +325,8 @@ const AccountTransactionImportModal: React.FC<
       }
     } catch (error) {
       if (sequence !== readSequenceRef.current) return;
-      funnel?.failed({
-        reason: importFailureReason(error, "read"),
-        step: "read",
-      });
+      const reason = importFailureReason(error, "read");
+      funnel?.failed({ reason, step: "read" });
       const rateLimited = notifyIfRateLimited(error);
       if (nextMapping) {
         // The file was read before, so this is not about the file: keep the columns.
@@ -326,7 +345,11 @@ const AccountTransactionImportModal: React.FC<
         );
         return;
       }
-      if (!rateLimited) setReadError(t("import-statement-unreadable"));
+      if (!rateLimited) {
+        const message = previewErrorMessage(reason);
+        setUnsupported(message === "import-statement-unreadable" || message === "import-statement-unsupported");
+        setReadError(t(message));
+      }
       setPreview(undefined);
     } finally {
       if (sequence === readSequenceRef.current) setIsReading(false);
@@ -615,6 +638,7 @@ const AccountTransactionImportModal: React.FC<
 
   return (
     <DrawerDialog
+      mobileForm="multiple-actions"
       open={isOpen}
       onOpenChange={(open) => {
         // A commit already started carries on in the background; the dialog only lets go of it.
@@ -649,7 +673,7 @@ const AccountTransactionImportModal: React.FC<
             disabled={isLoading || !canImport}
             form="import-account-transactions-form"
           >
-            {t("import-review-start")}
+            {t(source === "pdf" ? "import-pdf-read" : "import-review-start")}
           </Button>
         )
       }
@@ -660,6 +684,11 @@ const AccountTransactionImportModal: React.FC<
           funnel={staged.funnel}
           importId={staged.id}
           onCancelled={resetAll}
+          onSwitch={(next) => {
+            setStaged(undefined);
+            chooseSource(next);
+          }}
+          pdfAvailable={!!pdfStatement}
           onFinished={onImportFinished}
         />
       ) : (
@@ -765,20 +794,24 @@ const AccountTransactionImportModal: React.FC<
                     <FileUploader
                       value={files}
                       onValueChange={(nextFiles) => {
+                        const file = nextFiles[0];
+                        if (file && !file.size) return rejectFile("empty_file");
+                        // The browser may accept a ZIP or PDF by its generic MIME type alone.
+                        if (file && source === "statement" && !isStatementFile(file))
+                          return rejectFile("unsupported_file");
                         field.onChange(nextFiles);
-                        if (!nextFiles[0]) {
+                        if (!file) {
                           clearFile();
                           return;
                         }
+                        setUnsupported(false);
                         setFiles(nextFiles);
                         clearErrors("files");
                         setReadError(undefined);
-                        if (source !== "pdf")
-                          uploadAndRead(nextFiles[0], selectedAccountId);
+                        if (source === "pdf") funnelFor(file, "pdf");
+                        else uploadAndRead(file, selectedAccountId);
                       }}
-                      onReject={(reason) =>
-                        newFunnel(source).failed({ reason, step: "upload" })
-                      }
+                      onReject={rejectFile}
                       accept={
                         isAppSource(source)
                           ? APP_EXPORT_ACCEPT
@@ -870,6 +903,12 @@ const AccountTransactionImportModal: React.FC<
               {readError}
             </p>
           ) : null}
+          {unsupported || readFailed || preview?.source === "none" ? (
+            <ImportGuidance
+              format={source === "pdf" ? "pdf" : "statement"}
+              onSwitch={source === "pdf" ? () => chooseSource("statement") : pdfStatement ? () => chooseSource("pdf") : undefined}
+            />
+          ) : null}
           {preview && readFailed && isStatementMappingComplete(mapping) ? (
             <ColumnMatchNotice
               problem="read_failed"
@@ -899,6 +938,20 @@ const AccountTransactionImportModal: React.FC<
   );
 };
 
+function previewErrorMessage(reason: ReturnType<typeof importFailureReason>) {
+  switch (reason) {
+    case "columns_not_found": return "import-statement-no-columns";
+    case "too_many_rows": return "import-statement-too-many-rows";
+    case "too_many_columns": return "import-statement-too-many-columns";
+    case "size_limit": return "import-statement-too-large";
+    case "unsupported_file": return "import-statement-unsupported";
+    case "storage":
+    case "network":
+    case "server_error": return "toast-import-transactions-error";
+    default: return "import-statement-unreadable";
+  }
+}
+
 /** A bank statement: CSV, Excel, OFX/QFX, QIF or CAMT.053 XML. */
 const STATEMENT_ACCEPT = {
   "text/csv": [".csv"],
@@ -914,6 +967,15 @@ const STATEMENT_ACCEPT = {
   "text/xml": [".ofx", ".qfx", ".xml"],
   "application/octet-stream": [".ofx", ".qfx", ".qif", ".xml"],
 };
+
+function isStatementFile(file: File) {
+  const mimeType = file.type.split(";")[0]?.trim() ?? "";
+  if (mimeType === "application/pdf" || /^(image|audio|video)\//.test(mimeType)) return false;
+  const extension = /\.[a-z0-9]+$/i.exec(file.name.trim())?.[0].toLowerCase();
+  // Some browsers report the XLSX container. The preview validates the workbook bytes.
+  if (mimeType === "application/zip") return extension === ".xlsx";
+  return !extension || Object.values(STATEMENT_ACCEPT).flat().includes(extension);
+}
 
 /** A PDF bank statement, read by the vision model. */
 const PDF_ACCEPT = { "application/pdf": [".pdf"] };

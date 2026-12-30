@@ -153,7 +153,7 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 sm:min-w-[220px]">
+          <div className="flex flex-col gap-2 sm:min-w-[220px]">
             {action ? (
               <div className="flex items-center sm:justify-end">{action}</div>
             ) : null}

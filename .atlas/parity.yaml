@@ -1,0 +1,111 @@
+sign-in:
+  checks:
+    - label: Continue with email
+      any: [Continue]
+  notes:
+    - Compare signed-out English builds with password sign-in enabled and an existing account on the server.
+    - The password field appears after the email step. Provider buttons depend on server settings.
+sign-up-welcome:
+  checks:
+    - label: Start
+      any: [Get started]
+    - label: Sign in directly
+      any: [I already have an account]
+  notes:
+    - Start on the default server with a clean signed-out client. The net worth card is an example.
+sign-up-goals:
+  checks:
+    - label: Choose a goal
+      any: [See everything in one place]
+    - label: Proceed without choosing
+      any: [Decide later]
+  notes:
+    - One tap opens registration. No account is created at this point.
+sign-up-registration:
+  checks:
+    - label: View security details
+      any: [How we protect your data]
+    - label: Use email
+      any: [Continue with email]
+    - label: Return to sign-in
+      any: ['Already a member? Sign in']
+  notes:
+    - The selected goal is repeated here. Social providers depend on server credentials and platform availability.
+sign-up-security:
+  checks:
+    - label: Return to registration
+      any: [Got it]
+  notes:
+    - Expect the same read-only access explanation in a desktop dialog, phone web drawer or native screen.
+sign-up:
+  checks:
+    - label: Register with email
+      any: [Join now]
+  notes:
+    - Use a signed-out English client on an initialized server with open registration and passwords enabled.
+    - Stop before entering credentials. Native registration includes password confirmation.
+manual-account-review:
+  checks:
+    - label: Continue to the first transaction
+      any: [Save and add a transaction]
+    - label: Finish with just the account
+      any: [Save account only]
+    - label: Return to editing
+      any: [Edit details]
+  notes:
+    - Use an English build signed in to a fresh local account with onboarding required. Stop before writing.
+household-joined:
+  checks:
+    - label: View members
+      any: [View members]
+    - label: Skip
+      any: [Skip]
+  notes:
+    - Start with a freshly joined English viewer and no accounts visible. Use a fresh handoff per profile.
+first-spending:
+  checks:
+    - label: Review expenses without a category
+      any: [Review uncategorized spending]
+    - label: Dismiss
+      any: [dismiss-first-spending, Dismiss spending insight]
+  notes:
+    - Use an authenticated English fixture with one month of spending, including a writable uncategorized expense. Show amounts and leave the insight undismissed.
+uncategorized-spending:
+  checks:
+    - label: Exit review
+      any: [Show all transactions]
+  notes:
+    - Check that the list contains only missing categories for the same dates. Choose a category, check the review and cancel without saving.
+budget-review-link:
+  checks:
+    - label: Review detected recurring payments
+      any: [Review detected recurring payments]
+    - label: Hide for now
+      any: [Hide for now]
+  notes:
+    - Use an English signed-in household with a budget and an editable candidate below 90 confidence. Show amounts and select Everyone.
+recurring-queue:
+  checks:
+    - label: Needs review
+      any: [Needs review]
+    - label: Confirm
+      any: [Confirm]
+    - label: Not recurring
+      any: [Not recurring]
+  notes:
+    - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
+return-review:
+  checks:
+    - label: Review waiting transactions
+      any: [Review now]
+    - label: Dismiss for this visit
+      any: [Not now]
+  notes:
+    - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
+    - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+unavailable-account:
+  checks:
+    - label: Review bank connections
+      any: [Review bank connections]
+  notes:
+    - Use an English synthetic account with a valid unavailable date and a manageable connection. Check the date and both possible causes. Only the text guidance should appear for a viewer.

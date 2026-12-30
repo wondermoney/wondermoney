@@ -113,7 +113,7 @@ export default function RepaymentCandidateList({
                 className="mt-2"
                 onClick={() => onSelect(candidate.transaction.transactionKey)}
               >
-                <Link2 className="mr-2 size-4" />
+                <Link2 className="size-4" />
                 {t("actions.linkRepayment")}
               </Button>
             </div>

@@ -1,19 +1,18 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderLastActivationNudgeEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
-import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The last reminder's `sent_email` key: one row per person, so it goes once. */
 export const LAST_ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge-last:v1';
@@ -39,7 +38,6 @@ export const LAST_ACTIVATION_NUDGE_BATCH_SIZE = 300;
 
 export interface LastActivationNudgeDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
   env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   limit?: number;
@@ -49,19 +47,17 @@ export interface LastActivationNudgeDeps {
   spacingMs?: number;
 }
 
-export interface LastActivationNudgeEmailInput {
-  appuserKey: number;
-  emailAddress: string;
-  firstName?: string;
+export interface LastActivationNudgeEmailInput extends LifecycleAddress {
   /** Whether the server can import files (file storage is configured); without it the import is left out. */
   importAvailable: boolean;
-  language: AccountLanguage;
   start: LastActivationNudgeStart;
 }
 
 export interface LastActivationNudgeRecipient {
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
   /** Their own open account to put transactions into, one added by hand before a bank-linked one. */
@@ -122,22 +118,24 @@ function nothingArrived(now: Date): { params: unknown[]; sql: string } {
  * The people due the last reminder at `now`: created at least three days earlier, sent the first
  * reminder between two and five days earlier (the provider took it: a send that was refused, or whose
  * answer never came, does not count), active and not deleted, not the demo account, not opted out of
- * tips to get started (nor of every optional email), with a confirmed address where the server asks
- * for one, a member who can add an account (not a household viewer), with no setup step or import
- * worked on in the last hour, never sent it before, and with no data ({@link nothingArrived}).
+ * tips to get started (nor of every optional email), a member who can add an account (not a household
+ * viewer), with no setup step or import worked on in the last hour, never sent it before, and with no
+ * data ({@link nothingArrived}).
  *
  * First reminders that said they were the only one have a key of their own, and lead to none.
  *
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * the account a link opens, and what decides the links, to what the person sees in their own.
  */
-export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<LastActivationNudgeRecipient[]> {
+export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE): Promise<LastActivationNudgeRecipient[]> {
   const ago = (ms: number) => new Date(now.getTime() - ms);
   const noData = nothingArrived(now);
   const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, quietSince, now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   return em.getConnection().execute<LastActivationNudgeRecipient[]>(
-    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
             "own"."account_key" as "ownAccountKey",
             exists (
               select 1 from "account" "v"
@@ -158,10 +156,11 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
       where "a"."created_at" <= ?
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
-        ${confirmedAddressSql(env)}
+        and "a"."last_activation_email_at" is null
         and coalesce("p"."growth_emails_enabled", true)
         and "home"."tenant_key" is not null
         and ${noRecentSetupStep.sql}
+        and ${withinCap.sql}
         and not exists (
           select 1 from "transaction_import_session" "i" where "i"."appuser_key" = "a"."appuser_key" and "i"."updated_at" > ? and "i"."updated_at" <= ?)
         and not exists (
@@ -174,7 +173,7 @@ export async function findLastActivationNudgeRecipients(em: EntityManager, now: 
     [
       ACTIVATION_NUDGE_EMAIL_TYPE, ago(LAST_ACTIVATION_NUDGE_GAP_MS), ago(LAST_ACTIVATION_NUDGE_UNTIL_MS),
       ago(LAST_ACTIVATION_NUDGE_AFTER_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ...withinCap.params, quietSince, now, quietSince, now, ...noData.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -206,30 +205,58 @@ function startLinks(start: LastActivationNudgeStart, home: string, importAvailab
  */
 export async function sendLastActivationNudgeEmail(
   input: LastActivationNudgeEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const rendered = await renderLastActivationNudgeEmail({
-    ...startLinks(input.start, home, input.importAvailable),
-    brandName: instanceName(),
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per person: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'activation_last_reminder',
     idempotencyKey: `${LAST_ACTIVATION_NUDGE_EMAIL_TYPE}:${input.appuserKey}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => renderLastActivationNudgeEmail({ ...shared, ...startLinks(input.start, home, input.importAvailable) }),
+    unsubscribeFor,
   });
+}
+
+/**
+ * Claims the person's one last activation reminder: stamps `appuser.last_activation_email_at` and
+ * writes the `sent_email` row in one statement, checking again that nothing has arrived, that no
+ * last-email promise is already recorded, and that the weekly optional-email cap has room. Giving
+ * the claim back on a transient failure clears `last_activation_email_at` and deletes the row so a
+ * later run can try again.
+ */
+async function claimLastActivationNudge(em: EntityManager, appuserKey: number, now: Date): Promise<EmailClaim | null> {
+  const connection = em.getConnection();
+  const noData = nothingArrived(now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
+  const claimed = await connection.execute<{ sentEmailKey: number }>(
+    `with "taken" as (
+       update "appuser" "a" set "last_activation_email_at" = ?
+        where "a"."appuser_key" = ? and "a"."last_activation_email_at" is null
+          and "a"."deleted_at" is null and "a"."record_active" = true
+          and not exists (
+            select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+          and ${noData.sql}
+          and ${withinCap.sql}
+        returning "a"."appuser_key")
+     insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
+     select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
+     on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
+    [now, appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, ...noData.params, ...withinCap.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE],
+    'get',
+    em.getTransactionContext(),
+  ) as undefined | { sentEmailKey: number };
+  if (!claimed) return null;
+  return {
+    onRecipientRefusal: () => connection.execute(
+      'update "appuser" set "last_activation_email_at" = null where "appuser_key" = ? and "last_activation_email_at" = ?',
+      [appuserKey, now],
+    ),
+    release: () => connection.execute(
+      `with "returned" as (delete from "sent_email" where "sent_email_key" = ? returning "appuser_appuser_key")
+       update "appuser" set "last_activation_email_at" = null from "returned"
+        where "appuser"."appuser_key" = "returned"."appuser_appuser_key" and "appuser"."last_activation_email_at" = ?`,
+      [claimed.sentEmailKey, now],
+    ),
+    sentEmailKey: claimed.sentEmailKey,
+  };
 }
 
 /**
@@ -240,13 +267,22 @@ export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): P
   const { em } = deps;
   const send = deps.send ?? sendLastActivationNudgeEmail;
   return sendClaimedEmails({
-    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, nothingArrived(deps.now)),
+    claim: (recipient, tx) => claimLastActivationNudge(tx, recipient.appuserKey, deps.now),
     em,
     label: 'Last activation nudge',
-    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit, deps.env),
-    send: (recipient) => send({
+    onAccepted: async (recipient) => {
+      await recordCommsEmailSent(
+        em,
+        { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
+        { campaign: 'activation_last_reminder', category: EmailCategory.GROWTH, locale: recipient.language },
+        { env: deps.env },
+      );
+    },
+    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit),
+    send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
       importAvailable: deps.importAvailable,
       language: recipient.language,

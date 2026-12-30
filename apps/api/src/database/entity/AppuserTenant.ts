@@ -43,6 +43,10 @@ export class AppuserTenant extends Base {
   @Enum(() => HouseholdRole)
   role: HouseholdRole = HouseholdRole.OWNER;
 
+  /** A statement can fail or be left at column selection before a session exists. */
+  @Property({ columnType: 'timestamptz', hidden: true, nullable: true })
+  statementPreviewAt?: Date | null;
+
   @ManyToOne({ cascade: [], entity: () => Tenant, fieldName: 'tenant_key' })
   tenantKey: Rel<Tenant>;
 }

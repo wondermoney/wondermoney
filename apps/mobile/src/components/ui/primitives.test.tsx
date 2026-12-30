@@ -8,8 +8,10 @@ import { themeTokens } from '@/theme/tokens'
 import { Amount } from './amount'
 import { Badge } from './badge'
 import { Banner } from './banner'
-import { StatCard } from './card'
+import { Card, StatCard } from './card'
+import { fieldFrame, rowFocus } from './field-frame'
 import { List, ListRow } from './list-row'
+import { PreviewCard } from './preview-card'
 import { SegmentedControl } from './segmented-control'
 import { EmptyState, Section } from './section'
 
@@ -19,6 +21,34 @@ async function renderLocalised(node: React.ReactElement) {
   const i18n = await initMobileI18n('en')
   return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>)
 }
+
+describe('Shared layout', () => {
+  it('uses the section hairline and leaves open sections unruled', async () => {
+    const view = await render(
+      <>
+        <Section testID="ruled" title="Accounts" variant="ruled">{null}</Section>
+        <Section testID="open" title="Transactions" variant="open">{null}</Section>
+        <Card testID="data">{null}</Card>
+        <Card testID="standalone" density="standalone">{null}</Card>
+      </>,
+    )
+    const style = (id: string) => StyleSheet.flatten(view.getByTestId(id).props.style)
+    expect(style('ruled')).toMatchObject({ borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 24, gap: 24 })
+    expect(style('open').borderTopWidth).toBeUndefined()
+    expect(style('data')).toMatchObject({ borderWidth: 1, borderColor: palette.border, padding: 16 })
+    expect(style('standalone').padding).toBe(24)
+  })
+
+  it('draws focus outside the field without changing its size or hiding validation', () => {
+    for (const colors of Object.values(themeTokens.colors)) {
+      expect(fieldFrame(colors, false, false)).toMatchObject({ borderWidth: 1, borderColor: colors.input, outlineWidth: 0 })
+      expect(fieldFrame(colors, true, false)).toMatchObject({ borderWidth: 1, outlineWidth: 1, outlineColor: colors.ring })
+      expect(rowFocus(colors)).toMatchObject({ outlineColor: colors.ring, outlineOffset: -2, outlineWidth: 2 })
+      expect(rowFocus(colors, true).outlineColor).toBe(colors.destructiveText)
+      expect(fieldFrame(colors, true, true)).toMatchObject({ borderWidth: 1, outlineColor: colors.destructiveText, borderColor: colors.destructiveText })
+    }
+  })
+})
 
 describe('StatCard', () => {
   it('leaves the headline figure in foreground ink', async () => {
@@ -190,10 +220,17 @@ describe('Section and EmptyState', () => {
     const view = await renderLocalised(
       <EmptyState
         message="Add one to get started."
-        preview={<Amount currency="EUR" locale="en" value={3280.5} />}
+        testID="empty"
+        preview={
+          <PreviewCard title="Total balance" accessibilityLabel="Sample">
+            <Amount currency="EUR" locale="en" value={3280.5} />
+          </PreviewCard>
+        }
         title="No accounts yet"
       />,
     )
+    expect(StyleSheet.flatten(view.getByTestId('empty').props.style).borderWidth).toBeUndefined()
+    expect(StyleSheet.flatten(view.getByLabelText('Sample').props.style).borderWidth).toBe(1)
     expect(view.getByRole('header', { name: 'No accounts yet' })).toBeTruthy()
     expect(view.getByLabelText(/3[.,]280/)).toBeTruthy()
   })

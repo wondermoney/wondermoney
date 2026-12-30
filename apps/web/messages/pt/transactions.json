@@ -1,5 +1,13 @@
 {
   "transactionsPage": {
+    "insight": {
+      "top": "Categoria com mais despesas em {period}",
+      "review": "Rever despesas sem categoria",
+      "dismiss": "Dispensar resumo de despesas",
+      "confirm": "Atribuir a categoria {category} a {description} e marcar a transação como revista?",
+      "edit": "Escolher uma categoria para {description}",
+      "error": "Não foi possível carregar as despesas sem categoria."
+    },
     "in-view": "Transações nesta vista",
     "money-in": "Entradas",
     "money-out": "Saídas",

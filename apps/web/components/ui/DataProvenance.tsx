@@ -47,11 +47,11 @@ export function DataProvenance({
     return (
       <p
         className={cn(
-          "text-destructive-text inline-flex items-center gap-1.5 text-xs font-medium",
+          "text-destructive-text inline-flex items-center gap-2 text-xs font-medium",
           className,
         )}
       >
-        <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+        <AlertCircle className="icon-meta" aria-hidden="true" />
         {errorLabel}
       </p>
     );
@@ -80,14 +80,14 @@ export function DataProvenance({
   return (
     <p
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs",
+        "inline-flex items-center gap-2 text-xs",
         isStale ? "text-warning-text font-medium" : "text-muted-foreground",
         className,
       )}
     >
       {relative ? (
         <>
-          <RefreshCw className="size-3 shrink-0" aria-hidden="true" />
+          <RefreshCw className="icon-meta" aria-hidden="true" />
           <span>{label ? label(relative) : relative}</span>
         </>
       ) : null}

@@ -17,7 +17,7 @@ import { ExchangeRate } from '@entity/ExchangeRate';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
-import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 
 import accountService, { type BankBalance } from '../account-initial-sync-account.service';
 import service, { type BankSyncTransaction } from '../account-initial-sync-transaction.service';
@@ -54,6 +54,7 @@ describe('an amount edited between the balance and the transactions of a bank sy
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${appuserKey}`, appuserKey: household.appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: household.tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: `session-${tenantKey}`, state: `state-${tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     const account = await addAccount(em, household, { currency, name: 'Synced' });
     const accountId = `acc-${tenantKey}`;
     Object.assign(account, { accountId, balance: undefined, enableBankingConnectionKey: connection, legacyBankHistoryThrough });

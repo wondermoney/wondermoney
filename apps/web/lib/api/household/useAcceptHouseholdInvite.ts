@@ -1,5 +1,7 @@
 import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
 
+import { rememberJoin } from "@/lib/household/join-guide";
+
 import api from "../api";
 import type { HouseholdApiError } from "./types";
 
@@ -14,31 +16,32 @@ export interface HouseholdAcceptClient {
 export async function acceptHouseholdInvite(
   token: string,
   apiClient: HouseholdAcceptClient = api,
-): Promise<void> {
-  await apiClient.post<void>(
-    `/v1/household/invites/${encodeURIComponent(token)}/accept`,
+): Promise<string | undefined> {
+  const { data } = await apiClient.post<{ joinScope?: string } | undefined>(
+    `/v1/household/invites/${encodeURIComponent(token)}/accept?guide=1`,
   );
+  return data?.joinScope;
 }
 
-/** Opens the app home with a full page load, so no cache from the old household survives. */
-export function reloadIntoApp(locale: string): void {
+/** Opens the guide or the app home with a full page load, so no cache from the old household survives. */
+export function reloadIntoApp(locale: string, scope?: string): void {
   // A full load on purpose, not a router push: the shell and its providers
   // must start over in the new household.
-  window.location.assign(
-    new URL(`/${locale}`, window.location.origin).toString(),
+  window.location.replace(
+    new URL(rememberJoin(locale, scope) ?? `/${locale}`, window.location.origin).toString(),
   );
 }
 
 export function getAcceptHouseholdInviteMutationOptions(
   locale: string,
   apiClient: HouseholdAcceptClient = api,
-  onJoined: (locale: string) => void = reloadIntoApp,
-): UseMutationOptions<void, HouseholdApiError, string> {
+  onJoined: (locale: string, scope?: string) => void = reloadIntoApp,
+): UseMutationOptions<string | undefined, HouseholdApiError, string> {
   return {
     mutationFn: (token) => acceptHouseholdInvite(token, apiClient),
     scope: { id: "household" },
     // Every cached query belongs to the household the user just left.
-    onSuccess: () => onJoined(locale),
+    onSuccess: (scope) => onJoined(locale, scope),
   };
 }
 

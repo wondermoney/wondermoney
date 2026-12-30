@@ -88,10 +88,10 @@ export function RadioGroup<T extends string = string>({
         : "grid gap-3 sm:grid-cols-2";
 
   return (
-    <fieldset className={cn("space-y-1.5", className)} aria-describedby={describedBy}>
+    <fieldset className={cn("space-y-2", className)} aria-describedby={describedBy}>
       <legend
         className={cn(
-          hideLegend ? "sr-only" : "mb-1.5 block text-sm font-medium text-foreground",
+          hideLegend ? "sr-only" : "mb-2 block text-sm font-medium text-foreground",
           legendClassName,
         )}
       >
@@ -109,7 +109,7 @@ export function RadioGroup<T extends string = string>({
               <label
                 key={option.value}
                 className={cn(
-                  "flex min-h-9 items-center justify-center rounded-[4px] px-2 py-1.5 text-center text-sm font-medium leading-tight transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                  "flex min-h-11 items-center sm:min-h-9 justify-center rounded-[4px] px-2 py-2 text-center text-sm font-medium leading-tight transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                   option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                   selected ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
@@ -149,7 +149,7 @@ export function RadioGroup<T extends string = string>({
                 />
                 <span
                   className={cn(
-                    "inline-flex min-h-9 items-center rounded-md border px-3 py-1 text-sm font-medium transition-colors",
+                    "inline-flex min-h-11 items-center sm:min-h-9 rounded-md border px-3 py-1 text-sm font-medium transition-colors",
                     "peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2",
                     option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                     selected
@@ -207,7 +207,7 @@ export function RadioGroup<T extends string = string>({
               <label
                 key={option.value}
                 className={cn(
-                  "flex items-start gap-2.5 text-sm text-foreground",
+                  "flex items-start gap-2 text-sm text-foreground",
                   option.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                 )}
               >
@@ -223,7 +223,7 @@ export function RadioGroup<T extends string = string>({
                 <span className="min-w-0">
                   <span className={cn("block", option.description && "font-medium")}>{option.label}</span>
                   {option.description && (
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{option.description}</span>
                   )}
                 </span>
               </label>

@@ -87,6 +87,7 @@ describe('personal budgets', () => {
         'DELETE /:budgetKey': await as.delete(`/v1/budget/${key}`),
         'DELETE /:budgetKey/:year/:month/:categoryKey': await as.delete(`/v1/budget/${key}/${year}/${month}/${category.categoryKey}`),
         'DELETE /:budgetKey/category/:categoryKey': await as.delete(`/v1/budget/${key}/category/${category.categoryKey}?deletePreviousMonths=true`),
+        'DELETE /:budgetKey/incomes/:incomeKey': await as.delete(`/v1/budget/${key}/incomes/1`),
         'GET /:budgetKey': await as.get(`/v1/budget/${key}`),
         'GET /:budgetKey/:year': await as.get(`/v1/budget/${key}/${year}`),
         'GET /:budgetKey/:year/:month': await as.get(`/v1/budget/${key}/${year}/${month}`),
@@ -98,6 +99,7 @@ describe('personal budgets', () => {
         'PATCH /:budgetKey/:budgetTemplateCategoryKey': await as.patch(`/v1/budget/${key}/${template!.budgetTemplateCategoryKey}`).send({ accountKeys: [setup.home.account.accountKey] }),
         'PATCH /:budgetKey/:year/:month/:categoryKey': await as.patch(`/v1/budget/${key}/${year}/${month}/${category.categoryKey}`).send({ amount: 999 }),
         'PATCH /:budgetKey/accounts': await as.patch(`/v1/budget/${key}/accounts`).send({ accountKeys: [setup.home.account.accountKey] }),
+        'PATCH /:budgetKey/incomes/:incomeKey': await as.patch(`/v1/budget/${key}/incomes/1`).send({ amount: 10, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY' }),
         'POST /:budgetKey/category': await as.post(`/v1/budget/${key}/category`).send({ amountBudgeted: 10, categoryKey: anotherCategory.categoryKey }),
         'POST /:budgetKey/incomes': await as.post(`/v1/budget/${key}/incomes`).send({ incomes: [{ amount: 10, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY' }] }),
       };
@@ -177,6 +179,8 @@ describe('personal budgets', () => {
     const shared = await http.as(setup.otherMember).post('/v1/budget').send({ dependentsNum: 0, houseHoldSize: 2 });
 
     expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ firstBudget: true });
+    expect(shared.body).toMatchObject({ firstBudget: false });
     const personalKey = (created.body as { budgetKey: number }).budgetKey;
     const sharedKey = (shared.body as { budgetKey: number }).budgetKey;
     await expect(stored(personalKey)).resolves.toMatchObject({ ownerAppuserKey: { appuserKey: setup.otherMember.appuserKey } });

@@ -141,6 +141,9 @@ function parseFirstRunState(rawState: unknown): FirstRunOnboardingState {
   if (isOneOf(FIRST_RUN_HANDOFFS, state.activeHandoff)) {
     parsed.activeHandoff = state.activeHandoff;
   }
+  if (state.fromSignup === true && parsed.selectedGoals.length) {
+    parsed.fromSignup = true;
+  }
 
   if (
     typeof state.manualAccountKey === "number" &&

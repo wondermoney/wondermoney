@@ -1,5 +1,12 @@
 {
   "calculatorHandoff": {
+    "bridge": {
+      "budget": "Compare your budget with what you spend",
+      "goal": "See how much you can put toward your goal",
+      "discarded": "Check your estimate against your spending",
+      "description": "Start with a month of transactions to see what comes in and what goes out.",
+      "later": "Not now"
+    },
     "budgetTitle": "Review amounts for your budget",
     "budgetDescription": "From the {source}. Review the proposed amounts, categories, and frequencies below, then choose what to save.",
     "goalTitle": "Review goal from calculator",

@@ -1,5 +1,12 @@
 {
   "homeOverview": {
+    "mobileCompanion": {
+      "title": "WonderMoney on your phone",
+      "alerts": "Choose which alerts to receive. Amounts and merchant names stay off your lock screen.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "dismiss": "Hide for 90 days"
+    },
     "customize": {
       "action": "Customize",
       "title": "Customize home",
@@ -156,6 +163,8 @@
     },
     "latest": {
       "review-summary": "{count, plural, one {# transaction to review} other {# transactions to review}} · {amount} in total",
+      "catch-up": "Pick up where you left off. Start with one transaction waiting for review.",
+      "not-now": "Not now",
       "review-now": "Review now",
       "all": "All transactions",
       "empty-title": "No transactions yet",

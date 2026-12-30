@@ -95,6 +95,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
       onClose={onBack}
       onSave={last ? () => void onSubmit(payload) : forward}
       saveDisabled={locked || !stepValid}
+      next={!last}
       saveLabel={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
       saving={last && pending}
       title={t('budgetCreate.title')}
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
   progressBar: { alignItems: 'flex-end', paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[3] },
   progressTrack: { width: 160, height: 8, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: themeTokens.radius.pill },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[6] },
   step: { gap: themeTokens.spacing[6] },
   stepHeading: { gap: themeTokens.spacing[2] },

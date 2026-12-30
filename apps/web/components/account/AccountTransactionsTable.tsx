@@ -49,6 +49,7 @@ import {
   isTransferType,
   transferDestinationName,
 } from "@/lib/account/transaction-transfer";
+import { track } from "@/lib/analytics/track";
 import { useEditTransactionCategory } from "@/lib/api/account/useEditTransaction";
 import { useSetOpeningBalance } from "@/lib/api/account/useSetOpeningBalance";
 import {
@@ -127,6 +128,7 @@ import {
 } from "./BankWait";
 import { LedgerDateCell, LedgerMonthLabel } from "./LedgerCells";
 import { OpeningBalanceDetails } from "./OpeningBalanceDetails";
+import { ReviewCategoryPicker } from "./ReviewCategoryPicker";
 import { TransactionAmount, transactionDisplayAmount } from "./TransactionAmount";
 import { TransactionLoanRepaymentInfo } from "./TransactionLoanRepaymentInfo";
 import { TransactionMatchBadge } from "./TransactionMatchBadge";
@@ -162,6 +164,7 @@ interface AccountTransactionTableProps {
   /** False where every row is of the one account the page is about. */
   withAccountName?: boolean;
   withFilters?: boolean;
+  spendingReview?: boolean;
   withPagination?: boolean;
   paginationBoundsKnown?: boolean;
   paginationDataReady?: boolean;
@@ -253,6 +256,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       accountChoices,
       transactionTypeChoices,
       withFilters = true,
+      spendingReview = false,
       withPagination = true,
       paginationBoundsKnown = true,
       paginationDataReady = true,
@@ -608,7 +612,10 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             {
               // The hook refetches the lists (the row may leave a category
               // filter) and every total the category moves.
-              onSuccess: (response) => offerRuleSuggestion(response.data),
+              onSuccess: (response) => {
+                if (spendingReview) track("in_app_nudge_interacted", { nudge: "first_spending", action: "completed" });
+                offerRuleSuggestion(response.data);
+              },
               onError: (error) => {
                 if (notifyIfRateLimited(error)) return;
                 if (isDemoReadOnlyError(error)) {
@@ -625,7 +632,19 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             },
           );
         },
-        [editTransactionMutation, notifyIfRateLimited, offerRuleSuggestion, t],
+        [editTransactionMutation, notifyIfRateLimited, offerRuleSuggestion, spendingReview, t],
+      );
+
+      const reviewPicker = useCallback(
+        (row: Transaction) => (
+          <ReviewCategoryPicker
+            categories={categories}
+            description={row.transactionMerchantKey?.name || row.description || t("transaction")}
+            loading={isPendingEditTransaction}
+            onApply={(value) => onChangeCategory(row.transactionKey, value)}
+          />
+        ),
+        [categories, isPendingEditTransaction, onChangeCategory, t],
       );
 
       const TransactionActionsMenu = useCallback(
@@ -831,6 +850,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                                 : null}
                             </span>
                           </p>
+                          {spendingReview && canEditRow(transaction) && !isSplitTransaction(transaction)
+                            ? reviewPicker(transaction)
+                            : null}
                           {categoryLabel ? (
                             <p className="text-muted-foreground truncate text-xs">
                               {categoryLabel}
@@ -1045,7 +1067,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                 <div className="flex min-w-36 items-center justify-between gap-2">
                   {/* Who was paid, at a glance: the merchant's logo or initial.
                       A row with no merchant keeps the plain title. */}
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     {merchantRecord?.name.trim() ? (
                       <MerchantAvatar merchant={merchantRecord} />
                     ) : null}
@@ -1275,7 +1297,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               ) : info.row.original.transactionKey > 0 &&
                 canEditRow(info.row.original) ? (
                 <div className="flex min-w-0 flex-col gap-1">
-                  <CategorySelect
+                  {spendingReview ? reviewPicker(info.row.original) : <CategorySelect
                     categories={categories}
                     initialValue={info
                       .getValue()
@@ -1289,7 +1311,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       editTransactionVariables?.transactionKey ===
                         info.row.original.transactionKey
                     }
-                  />
+                  />}
                   {/* Tags sit small, after the category they qualify. */}
                   <TagChipList tags={info.row.original.tags} />
                 </div>
@@ -1412,6 +1434,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           t,
           categories,
           onChangeCategory,
+          spendingReview,
+          reviewPicker,
           isPendingEditTransaction,
           editTransactionVariables,
           isDesktop,
@@ -2132,7 +2156,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             }
             subtitle={
               inspectedTransaction?.transactionMerchantKey?.name.trim() ? (
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <MerchantAvatar
                     merchant={inspectedTransaction.transactionMerchantKey}
                     size="md"
@@ -2157,7 +2181,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       setInspectedTransaction(null);
                     }}
                   >
-                    <Pencil className="mr-2 size-3.5" />
+                    <Pencil className="icon-control" />
                     {t("edit")}
                   </Button>
                   {inspectedTransaction.bankMatchable ? (
@@ -2169,7 +2193,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         setInspectedTransaction(null);
                       }}
                     >
-                      <Copy className="mr-2 size-3.5" />
+                      <Copy className="icon-control" />
                       {t("transactionMatch.action")}
                     </Button>
                   ) : null}
@@ -2185,7 +2209,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         )
                       }
                     >
-                      <Landmark className="mr-2 size-3.5" />
+                      <Landmark className="icon-control" />
                       {t(
                         `bankWait.${bankWaitAnswerKey(inspectedBankWaitAnswer)}`,
                       )}

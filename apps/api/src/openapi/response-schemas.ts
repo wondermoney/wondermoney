@@ -772,6 +772,7 @@ export const budgetSuggestionListSchema = open('BudgetSuggestionList', {
 });
 
 export const budgetCreatedSchema = open('BudgetCreated', {
+  firstBudget: z.boolean().describe('Whether this is the first budget this member created in the household.'),
   budgetKey: id.describe('The new budget. Read it with `GET /v1/budget/{budgetKey}`.'),
 });
 

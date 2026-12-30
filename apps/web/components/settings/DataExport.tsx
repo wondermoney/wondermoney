@@ -216,7 +216,7 @@ export default function DataExport() {
               </div>
               {protect ? (
                 <div className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-password`}>
                       {t("privacy-data-export-password")}
                     </Label>
@@ -229,7 +229,7 @@ export default function DataExport() {
                       onChange={(event) => setPassword(event.target.value)}
                     />
                   </div>
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-confirm`}>
                       {t("privacy-data-export-password-confirm")}
                     </Label>

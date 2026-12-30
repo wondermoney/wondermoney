@@ -86,11 +86,28 @@ export class Appuser extends Base {
   @Property({ length: 255, nullable: true })
   firstName?: string;
 
+  /** Keeps the first-plan tip to one ever after sent_email retention or a change of household. */
+  @Property({ default: false, hidden: true })
+  goalFirstPlanClaimed = false;
+
+  /** Taken before dispatch. The delivery log expires, this one-time guard does not. */
+  @Property({ default: false, hidden: true })
+  importRecoveryClaimed = false;
+
   @Property({ columnType: 'timestamptz', nullable: true })
   isObfuscated?: Date;
 
   @Enum()
   language: SupportedLanguages = SupportedLanguages.EN;
+
+  /**
+   * When the person was sent a "this is the last email" message — either the automated last
+   * activation reminder (`services/email/last-activation-nudge.service.ts`) or a manual email
+   * carrying that promise. Kept on the account so the 30-day `sent_email` retention purge never
+   * forgets the promise and neither automated activation reminders nor manual emails reach them again.
+   */
+  @Property({ columnType: 'timestamptz', hidden: true, nullable: true })
+  lastActivationEmailAt?: Date | null;
 
   @Property({ length: 255, nullable: true })
   lastName?: string;

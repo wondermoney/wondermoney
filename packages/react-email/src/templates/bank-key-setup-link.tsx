@@ -95,7 +95,7 @@ export default function BankKeySetupLinkEmail(props: BankKeySetupLinkEmailProps)
       brandName={brand}
     >
       <Text className="m-0 font-sans text-[14px] leading-[22px] text-[#4b5563]">{t.either}</Text>
-      <Text className="m-0 mt-[10px] font-sans text-[14px] leading-[22px] text-[#4b5563]">{t.ignore}</Text>
+      <Text className="m-0 mt-[12px] font-sans text-[14px] leading-[22px] text-[#4b5563]">{t.ignore}</Text>
     </TransactionalEmailLayout>
   );
 }

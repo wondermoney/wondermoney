@@ -32,3 +32,18 @@ describe('creating a budget', () => {
     expect(await db.em().count(Budget, { tenantKey: household.tenant })).toBe(1);
   });
 });
+
+describe.runIf(process.env['TEST_POSTGRES_URL'])('simultaneous budget creation', () => {
+  const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
+  useRequestContextEm(db);
+  const http = tenantHttp('/v1/budget', budgetRoutes);
+
+  it('confirms just one first save for the same member', async () => {
+    const { appuser } = await seedHousehold(db.em());
+    const create = () => http.as(appuser).post('/v1/budget').send({ houseHoldSize: 1 }).expect(201);
+    const saves = await Promise.all([create(), create()]);
+    expect(saves.map(({ body }) => (body as { firstBudget: boolean }).firstBudget)).toEqual(
+      expect.arrayContaining([true, false]),
+    );
+  });
+});

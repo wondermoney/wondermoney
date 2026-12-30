@@ -1,17 +1,28 @@
-import { fireEvent, render, within } from '@testing-library/react-native'
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { formatCurrency } from '@/lib/formatters/financial'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { AccountDetailScreen, type AccountDetailData } from './account-detail-screen'
 import { touchHeight } from '@/test/touch-target'
+
+jest.mock('@/features/notifications/push-offer', () => ({
+  PushOffer: ({ category }: { category: string }) => {
+    const Native = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Native.Text>{category}</Native.Text>
+  },
+}))
 
 const mockStatementDetail = jest.fn()
 jest.mock('./use-credit-card-statement-detail', () => ({
   useCreditCardStatementDetail: () => mockStatementDetail(),
 }))
+
+const mockCapture = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 
 const openBanking: AccountDetailData = {
   accountId: 42,
@@ -28,7 +39,7 @@ const openBanking: AccountDetailData = {
   csvImportFormat: null,
 }
 
-async function renderScreen(state: React.ComponentProps<typeof AccountDetailScreen>['state'], extra: Partial<React.ComponentProps<typeof AccountDetailScreen>> = {}) {
+async function renderScreen(state: React.ComponentProps<typeof AccountDetailScreen>['state'], extra: Partial<React.ComponentProps<typeof AccountDetailScreen>> = {}, hidden = false) {
   const i18n = await initMobileI18n('en')
   const back = jest.fn()
   const retry = jest.fn()
@@ -48,6 +59,7 @@ async function renderScreen(state: React.ComponentProps<typeof AccountDetailScre
         {...extra}
       />
     </I18nextProvider>,
+    hidden ? { wrapper: PrivacyModeProvider } : undefined,
   )
   return { view, back, retry, logout, edit }
 }
@@ -60,6 +72,21 @@ jest.mock('victory-native', () => ({
 }))
 
 describe('AccountDetailScreen', () => {
+  it('shows the expected balance right under the bank\u2019s, in the same currency, and opens its entries', async () => {
+    const entry = { amount: -20, description: 'Lunch', merchantName: null, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 9 }
+    const onOpenExpectedEntry = jest.fn()
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, expectedBalance: { appuserCurrencyBalance: 72.2, balance: 80, entries: [entry] } } }, { onOpenExpectedEntry })
+    expect(view.getByTestId('account-balance')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: `Expected balance, ${formatCurrency(72.2, { locale: 'en', currency: 'EUR' })}` }))
+    await fireEvent.press(view.getByTestId('expected-balance-entry'))
+    expect(onOpenExpectedEntry).toHaveBeenCalledWith(entry)
+  })
+
+  it('shows no expected balance when there is none', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, expectedBalance: null } })
+    expect(view.queryByTestId('account-expected-balance')).toBeNull()
+  })
+
   it('shows a card’s remaining installment commitment and its plans', async () => {
     const onOpenInstallmentPlan = jest.fn()
     const plan = { installmentPlanKey: 11, accountKey: 42, currency: 'USD', description: 'Laptop', purchaseDate: '2026-08-20', totalAmount: 100, installmentCount: 4, paidCount: 2, paidAmount: 50, remainingCount: 2, remainingAmount: 50 }
@@ -109,14 +136,49 @@ describe('AccountDetailScreen', () => {
     expect(hint).not.toHaveTextContent(/Jul 20/)
   })
 
-  it('says on the account that its bank no longer gives access to it, and since when', async () => {
-    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, bankUnavailableSince: new Date(2026, 11, 1, 6).toISOString() } })
-    expect(view.getByTestId('account-bank-unavailable')).toHaveTextContent(/has not been available at your bank since Dec 1, 2026/)
+  const unavailable = { ...openBanking, bankUnavailableSince: new Date(2026, 11, 1, 12).toISOString() }
+
+  it('dates the notice and offers a labelled review only on request', async () => {
+    const onReviewBankConnection = jest.fn()
+    const { view } = await renderScreen({ status: 'loaded', data: unavailable }, { onReviewBankConnection })
+    expect(view.getByTestId('account-bank-unavailable')).toHaveTextContent(/Dec 1, 2026.*stopped sharing.*closed/)
+    const review = view.getByRole('button', { name: 'Review bank connections' })
+    expect(touchHeight(review)).toBeGreaterThanOrEqual(44)
+    expect(onReviewBankConnection).not.toHaveBeenCalled()
+    await fireEvent.press(review)
+    expect(onReviewBankConnection).toHaveBeenCalledTimes(1)
   })
 
-  it('says nothing of the kind while the bank gives access to the account', async () => {
-    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, bankUnavailableSince: null } })
+  it.each([
+    { myAccess: 'write', isOwnedByViewer: false },
+    { myAccess: 'read', isOwnedByViewer: true },
+    { myAccess: 'owner', isOwnedByViewer: true },
+  ] as const)('gives anonymous guidance without a usable action for %j', async (access) => {
+    const data = { ...unavailable, ...access, ownerFirstName: 'Example', isPrivate: true }
+    const { view } = await renderScreen({ status: 'loaded', data })
+    const notice = view.getByTestId('account-bank-unavailable')
+    expect(notice).toHaveTextContent(/Check with the bank/)
+    expect(notice).not.toHaveTextContent(/Example|100|Wonder Bank/)
+    expect(view.queryByRole('button', { name: /bank connections/i })).toBeNull()
+  })
+
+  it('allows a member to review their own connection while their account share stays read-only', async () => {
+    const data = { ...unavailable, isOwnedByViewer: false, myAccess: 'read' as const }
+    const { view } = await renderScreen({ status: 'loaded', data }, { onReviewBankConnection: jest.fn(), onCreateTransaction: jest.fn() })
+    expect(view.getByRole('button', { name: 'Review bank connections' })).toBeOnTheScreen()
+    expect(view.queryByTestId('account-add-transaction')).toBeNull()
+  })
+
+  it('keeps the review action accessible without revealing masked amounts', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: unavailable }, { onReviewBankConnection: jest.fn() }, true)
+    await waitFor(() => expect(renderedText(view.toJSON())).not.toMatch(/90[.,]25|100[.,]00/))
+    expect(view.getByRole('button', { name: 'Review bank connections' })).toBeOnTheScreen()
+  })
+
+  it.each([null, undefined, 'garbage'])('hides the notice and action without a valid date (%s)', async (bankUnavailableSince) => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, bankUnavailableSince } }, { onReviewBankConnection: jest.fn() })
     expect(view.queryByTestId('account-bank-unavailable')).toBeNull()
+    expect(view.queryByRole('button', { name: /bank connections/i })).toBeNull()
   })
 
   it('shows no as-of line while the balance is the bank\u2019s own', async () => {
@@ -142,7 +204,7 @@ describe('AccountDetailScreen', () => {
     expect(view.queryByTestId('account-balance-fx-status')).not.toBeOnTheScreen()
   })
 
-  it('adds a transaction from the floating "+" and keeps edit and import behind the overflow menu', async () => {
+  it('adds a transaction from the title row and keeps edit and import behind the overflow menu', async () => {
     const onCreateTransaction = jest.fn()
     const onImportTransactions = jest.fn()
     const { view, edit } = await renderScreen({ status: 'loaded', data: openBanking }, { onCreateTransaction, onImportTransactions })
@@ -162,13 +224,51 @@ describe('AccountDetailScreen', () => {
 
   it('a manual account with no transactions lists the ways to fill it: a statement to import, one to add, or the bank instead', async () => {
     const handlers = { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onConnectBank: jest.fn() }
-    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, source: 'manual' } }, handlers)
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: {
+        ...openBanking,
+        source: 'manual',
+        balance: { status: 'loaded', data: [] },
+        metrics: { status: 'loaded', summary: null },
+        forecast: { status: 'unavailable' },
+      },
+    }, handlers)
+    expect(view.getByText('This fills in once there are transactions.')).toBeOnTheScreen()
+    expect(view.queryByTestId('account-metrics')).toBeNull()
+    expect(view.queryByTestId('account-forecast')).toBeNull()
     await fireEvent.press(view.getByTestId('no-account-option-import'))
     expect(handlers.onImportTransactions).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByTestId('no-account-option-add'))
     expect(handlers.onCreateTransaction).toHaveBeenCalledTimes(1)
-    await fireEvent.press(view.getByRole('button', { name: 'Connect your bank instead, New transactions arrive on their own' }))
+    await fireEvent.press(view.getByTestId('no-account-option-connect'))
+    expect(mockCapture.mock.calls.slice(-4)).toEqual([
+      ['in_app_nudge_interacted', { action: 'shown', nudge: 'empty_account_actions' }],
+      ['in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'import' }],
+      ['in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'add' }],
+      ['in_app_nudge_interacted', { nudge: 'empty_account_actions', action: 'clicked', choice: 'connect' }],
+    ])
     expect(handlers.onConnectBank).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps section failures visible while a manual account is waiting for its first transaction', async () => {
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: {
+        ...openBanking,
+        source: 'manual',
+        balance: { status: 'loaded', data: [] },
+        metrics: { status: 'error' },
+        forecast: { status: 'error' },
+      },
+    })
+    expect(view.getByTestId('account-metrics')).toBeOnTheScreen()
+    expect(view.getByTestId('account-forecast')).toHaveTextContent('Could not load this section. Pull down to try again.')
+  })
+
+  it('names PDF alongside CSV when the import can read both', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, source: 'manual' } }, { onImportTransactions: jest.fn(), pdfAvailable: true })
+    expect(view.getByTestId('no-account-option-import').props.accessibilityLabel).toMatch(/PDF.*CSV/)
   })
 
   it('without a statement import, the empty manual account leaves importing out', async () => {
@@ -190,12 +290,11 @@ describe('AccountDetailScreen', () => {
     const handlers = { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onConnectBank: jest.fn() }
     const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, source: 'manual' } }, { ...handlers, recentTransactions: { status: 'loaded', rows: [opening], stale: false } })
     const section = view.getByTestId('account-first-transactions')
-    expect(within(section).getByRole('header')).toHaveTextContent("Add this account's transactions")
-    expect(within(section).getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
-      'Import a statement, A file exported from your bank',
-      'Add a transaction, Type one in by hand',
-      'Connect your bank instead, New transactions arrive on their own',
+    expect(within(section).getAllByRole('button').map((button) => button.props.testID)).toEqual([
+      'no-account-option-add', 'no-account-option-import', 'no-account-option-connect',
     ])
+    expect(view.getByTestId('no-account-option-import').props.accessibilityLabel).toMatch(/CSV/)
+    expect(view.getByTestId('no-account-option-import').props.accessibilityLabel).not.toMatch(/PDF/)
     await fireEvent.press(view.getByTestId('no-account-option-import'))
     expect(handlers.onImportTransactions).toHaveBeenCalledTimes(1)
   })
@@ -435,6 +534,15 @@ describe('credit card statement', () => {
     expect(retry).not.toHaveBeenCalled()
   })
 
+  it('keeps the offer for the card owner when a household member views a statement', async () => {
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: { ...openBanking, isOwnedByViewer: false, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: null } },
+    })
+    expect(view.getByTestId('credit-card-statement')).toBeOnTheScreen()
+    expect(view.queryByText('creditCardDueReminders')).toBeNull()
+  })
+
   it('labels previously loaded statements after a refresh fails and retries the statement list', async () => {
     const onRetryStatements = jest.fn()
     const { view, retry } = await renderScreen(
@@ -452,6 +560,7 @@ describe('credit card statement', () => {
     const { view } = await renderScreen(
       { status: 'loaded', data: { ...openBanking, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null }, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: 1000 } } },
     )
+    expect(view.getByText('creditCardDueReminders')).toBeOnTheScreen()
     expect(view.getByTestId('credit-card-statement')).toBeOnTheScreen()
     expect(view.getByText('Statement balance')).toBeOnTheScreen()
     expect(view.getAllByText(formatCurrency(200, { locale: 'en', currency: 'USD' })).length).toBeGreaterThan(0)

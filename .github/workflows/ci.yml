@@ -744,12 +744,8 @@ jobs:
         continue-on-error: true
         run: pnpm audit --prod --audit-level high
 
-  # The API suite (~9,100 tests across ~900 files) split by Vitest project:
-  # - `unit` (~470 files, no Postgres container needed) across 2 shards
-  # - `db` (~430 files, with Postgres) across 4 shards
-  # Splitting by project eliminates the ~2x shard skew caused when heavy DB suites cluster in one
-  # shard, keeps total runner usage at 6, and skips booting Postgres on the unit shards. Each
-  # shard records its results and coverage in a blob report; "API coverage" merges all 6 blobs
+  # Split the API suite by Vitest project so the slower DB tests can run on more runners
+  # and the unit tests can skip Postgres. "API coverage" merges every shard's blob report
   # and enforces the thresholds once on the whole suite.
   api-unit-tests:
     name: API unit tests (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -793,16 +789,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     defaults:
       run:
         working-directory: apps/api
     # The server on which tests of concurrent sessions create (and drop) their own throwaway
-    # database (pg-test-db.ts). Shard 1 runs Postgres 16, which existing self-hosted installs
-    # keep by default; the others run 18.
+    # database (pg-test-db.ts). Keep a quarter of the shards on Postgres 16 for existing
+    # self-hosted installs. The rest run Postgres 18.
     services:
       postgres:
-        image: ${{ matrix.shard == 1 && 'postgres:16' || 'postgres:18' }}
+        image: ${{ matrix.shard <= 2 && 'postgres:16' || 'postgres:18' }}
         env:
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: wmdb

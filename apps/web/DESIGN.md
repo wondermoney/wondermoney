@@ -179,7 +179,7 @@ The palette is a near-monochrome violet-tinted neutral system with a single spar
 
 ### Hierarchy
 On every page behind the navigation the *figure* is the largest thing, never the title:
-- **Main figure** (Geist Mono 500, 36px on a phone, 48px, 60px from `lg`): one per page, at the same place under the page title (`LeadFigure` in `components/ui/PageLead.tsx`).
+- **Main figure** (Geist Mono 500, size/line 36/44px on a phone, 48/56px from `sm`, 60/68px from `lg`, tracking -0.035em): one per page, at the same place under the page title (`LeadFigure` in `components/ui/PageLead.tsx`).
 - **Page title** (500, 16px): the page's `h1`, in the same words as its navigation item. It names the page; the figure under it is what the page is for.
 - **Section title** (600, 18px): every `h2` (`Section` in `components/ui/RuledSection.tsx`).
 - **Supporting figure** (Geist Mono 400, 18px) under a 14px muted label: `LeadStat`, `StatCard`, `Stats`.
@@ -195,7 +195,9 @@ Use sentence case, one `h1` per page, unskipped heading levels, and locale-aware
 
 ## Layout
 
-Mobile is a one-column document with a slim top bar, bottom navigation and at least 16px page padding. Desktop puts a 248px sidebar beside one capped content column; below the `lg` breakpoint its destinations move to the bottom bar, so the 44px touch-target floor applies to the bottom bar.
+The signed-in shell, demo banner and example pages use `pageColumn` from `components/layout/page-column.ts`. Its 85rem cap includes both gutters. Below `lg`, leave 16px on either side and 16px above the content. At `lg`, the 248px sidebar replaces bottom navigation and the gutters and top inset grow to 32px. The shell owns these insets. Start the page title, lead and first ledger column on the same edge.
+
+Use 32px between distinct sections on a phone and 48px for the wider detail layout. A ruled section has a single neutral hairline, then 24px to its heading (32px from `sm`) and 24px from the heading to the content. Keep controls with their heading and let actions wrap before text clips. Loading states use the same column, figure line height and chart height as the result.
 
 Route families carry distinct shapes: **Overview** (dashboard) is stat-led — a headline figure and its trend lead, cards follow. **Ledger** routes (accounts, transactions, budgets, portfolio, goals, reports) are a workbench — the table or chart *is* the content, filters sit adjacent to it. **Flow** routes (auth, onboarding, the budget wizard) are single-column, one decision per screen, with progress stated rather than implied. **Settings** is a long constrained document (`max-w-4xl`), not a grid of cards.
 
@@ -219,9 +221,21 @@ Radius base is 8px (`0.5rem`), with a small/medium/large/extra-large scale of 4/
 
 ## Components
 
+### Shared icons
+
+Use the Lucide roles in `theme/globals.css`. The control owns its hit area and accessible name. Keep a single 8px gap between a label and its icon. `Button` supplies this gap and sizes its direct Lucide children, including the spinner.
+
+| Placement | Utility | Size | Stroke |
+| --- | --- | ---: | ---: |
+| Small metadata and inline help | `icon-meta` | 14px | 2 |
+| Labeled button, field, menu option | `icon-control` | 16px | 2 |
+| Standalone action and navigation | `icon-action` | 20px | 1.75 |
+
+Use `size="icon"` for a standalone button. The selected bottom tab has a 2 stroke. Each tab fills its fifth of the bar. Brand marks, category artwork and initials have their own geometry.
+
 ### Buttons
 - **Shape:** `rounded-md` (6px) on every size variant.
-- **Primary:** solid Restrained Violet fill with its paired foreground; 40px height at default size (`xs`/`sm`/`lg`/`icon` scale around it); 16px horizontal padding.
+- **Primary:** solid Restrained Violet fill with its paired foreground; 44px height at default and icon sizes below `lg`, 40px from `lg`; 16px horizontal padding.
 - **Outline:** primary-tinted, not neutral — a violet border and violet text on the plain background. This is the "wants attention without being the one action" variant; it is the wrong choice for a form control (use Input) and the wrong choice for a tertiary or third-party action (use Secondary or Ghost).
 - **Secondary:** filled with Quiet Violet Surface — and because that fill is byte-identical to the app's muted surface in places, Secondary always carries an explicit Input Stroke border too, or the button becomes an invisible shape on a matching background.
 - **Ghost / Link:** no fill; text-only, using foreground or primary respectively.
@@ -237,14 +251,21 @@ Radius base is 8px (`0.5rem`), with a small/medium/large/extra-large scale of 4/
 - **Internal Padding:** 24px for standalone units; 16px on data-surface cards.
 
 ### Inputs / Fields
-- **Style:** Input Stroke border, transparent/plain background, 6px radius, visible label above the field (placeholders are supplemental, never the only label).
-- **Focus:** a 2px Focus Ring Violet with a ring offset, applied directly via `focus-visible:ring-2` on the control itself.
-- **Error:** the border and focus ring switch to `destructive-text` via `aria-invalid`; validation copy appears immediately below the field.
-- **Disabled:** reduced opacity, hover suppressed.
+
+Use `fieldControl` for a plain input, select or textarea. When a prefix or action shares the box, `fieldGroup` puts the border and focus ring on the wrapper. Keep the visible label above the field and the hint or validation message below. Onboarding helper copy uses the existing 14px body role.
+
+- Draw one 1px Input Stroke border with a 6px radius. Single-line fields use a 44px height and 16/24px type below `lg`. Desktop uses 40px fields and 14/20px type. Inset the value 16px horizontally and leave 8px between it and an adornment.
+- On hover use the ring color for the border. Keyboard focus adds a 2px ring with a 2px offset without moving the value.
+- `aria-invalid` keeps the border and focus ring in `destructive-text` through hover. Disabled controls stay dimmed and retain their border.
+- Select and command options have a 44px minimum height below `sm` and 36px above it. Measure virtualized items after layout so longer labels and larger targets fit.
+
+### Empty states
+
+Explain what is missing and put the next action before example data. Use `PreviewCard` for a sample, with a single outer border, 16px horizontal inset, 12px vertical header padding and a visible preview label. Keep supporting labels at 12px. A divider separates the header from the rows. Use `PreviewTable` for transaction samples so the phone layout pairs each value with its column name and keeps amounts visible.
 
 ### Page anatomy
 Every page behind the navigation is built from the same parts, in this order. Use the shared component; a page-local version of one of them is drift.
-- **Header:** the title on the left; on the right the filter (period, member), then secondary actions, then at most one primary action, last. An action that belongs to one section goes in that section's head as a text link.
+- **Header:** a 16/24px medium title on the left. Keep a visible label on the main action. Put secondary tools and timeframe choices in the overflow menu before the action. Allow a second line for long translations. An action that belongs to one section goes in that section's head as a text link.
 - **Lead** (`PageLead`): the main figure, what it covers and how it moved, up to three supporting figures, and the one chart or bar that explains it beside them.
 - **Sections** (`Section`): a 1px hairline, the section title, an optional text link or muted note opposite it. Never a black rule, never a box around the section. Two sections side by side share one hairline (`SectionRow`).
 - **Rows:** a 36px mark, a name over a muted detail, and the figure on the right, separated by hairlines. A dated row starts with `DateBlock` (the day large, the short month under it).
@@ -254,7 +275,13 @@ Every page behind the navigation is built from the same parts, in this order. Us
 - **Bars** that show a share or progress are violet on the muted track. A category's colour belongs to its tile, not to its bar.
 
 ### Navigation
-Desktop: a 248px sidebar (`components/layout/Sidebar.tsx`), the destinations defined once in `components/layout/navigation.ts`. Home sits above three groups named by what the person is doing: day-to-day (Accounts, Loans, Budgets), investments (Portfolio, Financial Markets) and planning (Goals, Reports); group names are the body face, a step smaller, muted and untracked. Every row is 36px with a 20px icon. The current destination gets violet text on a 10% violet fill. A section with pages of its own (Accounts, Portfolio, Financial Markets) lists them under itself while you are inside it; the section then reads as their heading in foreground text, and the current page carries the violet. Settings, Help and the person's menu (name, email; what's new, feedback, the theme, log out, the version, the demo-mode note) sit at the foot. Content runs in one capped column (`max-w-[85rem]`) on the canvas, with no surrounding card. Mobile: a slim top bar (`TopBar.tsx`) keeps the wordmark, the person's menu and the current section's pages as tabs, and a bottom tab bar carries the destinations, sized to the 44px touch-target floor.
+Web and the mobile app use the same brand bar, Geist fonts and Lucide paths. At default text size, match CSS pixels on web to points on iOS. System status areas and the home indicator sit outside the shell.
+
+- Under `lg`, the 56px sticky header holds a 96 × 32 wordmark, Search, amount visibility and the 32px avatar. Leave 4px between the 44px controls. A section with sibling pages has 44px tabs below, a 24px gap and a 2px active underline. On detail pages, show a named parent link in place of sibling tabs.
+- The 64px bottom bar keeps Home, Accounts, Budgets, Portfolio and More in that order. Use 12/16px labels with weight 400, or 500 when selected. Keep the parent selected on a detail screen. More opens its own page, and the same feature checks apply as in the sidebar.
+- From `lg`, the 248px sidebar keeps those five destinations first. Use the extra room for grouped shortcuts to secondary modules, with Settings, Help, Search, privacy and the account menu at the foot. A section expands its active child links. The current row uses violet text on a 10% violet fill.
+- Focused create and edit forms on phones use `DrawerDialog` with `mobileForm`. Keep Cancel, the title and a single submit in the 56px task bar, above the scrolling form. For multiple actions, keep them together in the footer. Confirmations and pickers remain sheets.
+
 
 ## Do's and Don'ts
 

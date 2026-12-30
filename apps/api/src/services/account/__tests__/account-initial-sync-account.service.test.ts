@@ -17,7 +17,16 @@ type Em = NonNullable<SyncDeps['em']>;
 type SyncDeps = NonNullable<Parameters<typeof service.syncAccountsForRequisition>[1]>;
 // The tests drive a hand-rolled fake `em` whose methods are `vi.fn()`s; expose it through the
 // service's structural `em` type at the boundary.
-const asEm = (emMock: object): Em => emMock as Em;
+// An account is written in a database transaction that locks and re-reads it: here, on the same fake.
+const asEm = (emMock: object): Em => {
+  const em = emMock as Record<string, unknown>;
+  em['getConnection'] ??= () => ({ execute: () => Promise.resolve([]) });
+  em['getTransactionContext'] ??= () => undefined;
+  em['isInTransaction'] ??= () => true;
+  em['refresh'] ??= (entity: unknown) => Promise.resolve(entity);
+  em['transactional'] ??= (work: (tx: unknown) => Promise<unknown>) => work(em);
+  return em as unknown as Em;
+};
 
 // `account.balance` is the anchor the whole running-balance chain is rebuilt from, so which
 // of the provider's balance types it comes from has to be deterministic. Taking whichever entry came
@@ -88,6 +97,7 @@ const isOtherHouseholdLookup = (where: Record<string, unknown>) => (where['tenan
 
 const createEm = (overrides: Partial<{ accountType: unknown; currency: Currency | null; deletedAccount: unknown; exchangeRate: unknown; existingAccount: unknown; heldElsewhere: unknown; institution: unknown; tenant: null | Tenant }> = {}) => ({
   create: vi.fn((_entity: unknown, data: unknown) => data),
+  find: vi.fn().mockResolvedValue([]),
   findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
     const name = (entity as { name?: string }).name;
     if (name === 'AppuserTenant') return Object.hasOwn(overrides, 'tenant') ? overrides.tenant : tenant();
@@ -109,6 +119,7 @@ const createEm = (overrides: Partial<{ accountType: unknown; currency: Currency 
 /** An em whose active-account lookup finds `account`, as a re-sync of a linked account does. */
 const emWithActiveAccount = (account: Record<string, unknown>) => {
   const em = createEm({ institution: { accountFinancialInstitutionKey: 1 } });
+  account['accountOwnerAppuserKey'] ??= tenant().appuserKey;
   const findOne = em.findOne.getMockImplementation()!;
   em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
     if ((entity as { name?: string }).name !== 'Account') return findOne(entity, where);
@@ -377,7 +388,7 @@ describe('account initial sync account service', () => {
   });
 
   it('copies appuserCurrencyBalance into duplicate fallback reloads', async () => {
-    const reloaded = { accountKey: 9, appuserCurrencyBalance: undefined };
+    const reloaded = { accountKey: 9, accountOwnerAppuserKey: { appuserKey: 9 }, appuserCurrencyBalance: undefined };
     const em = createEm({ currency: { code: 'EUR' }, institution: { accountFinancialInstitutionKey: 1 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'EUR' } }, tenantKey: { tenantKey: 3 } } });
     let reloadCount = 0;
     em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
@@ -386,20 +397,19 @@ describe('account initial sync account service', () => {
       if (name === 'Currency') return { code: 'EUR' };
       if (name === 'AccountFinancialInstitution') return { accountFinancialInstitutionKey: 1 };
       if (name === 'Account' && isOtherHouseholdLookup(where)) return null;
-      if (name === 'Account') return reloadCount++ < 2 ? null : reloaded;
+      if (name === 'Account') return reloadCount++ < 4 ? null : reloaded;
       return null;
     });
-    em.flush.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('unique'))).mockResolvedValue(undefined);
+    em.flush.mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('unique'))).mockResolvedValue(undefined);
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client()) });
-    const createdAccount = em.persist.mock.calls[0]?.[0] as undefined | { appuserCurrencyBalance?: number };
-    expect(createdAccount?.appuserCurrencyBalance).toBe(10);
+    expect(reloaded.appuserCurrencyBalance).toBe(10);
   });
 
   it.each([
     ['had a derived balance', new Date('2026-11-20T00:00:00Z'), ['acc-1']],
     ['had the bank\u2019s own balance', undefined, undefined],
   ] as const)('on a duplicate create, says a derived balance was replaced when the reloaded row %s', async (_case, balanceDerivedAt, replaced) => {
-    const reloaded: Record<string, unknown> = { accountKey: 9, balanceDerivedAt };
+    const reloaded: Record<string, unknown> = { accountKey: 9, accountOwnerAppuserKey: { appuserKey: 9 }, balanceDerivedAt };
     const em = createEm({ currency: { code: 'EUR' }, institution: { accountFinancialInstitutionKey: 1 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'EUR' } }, tenantKey: { tenantKey: 3 } } });
     let reloadCount = 0;
     em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
@@ -408,10 +418,10 @@ describe('account initial sync account service', () => {
       if (name === 'Currency') return { code: 'EUR' };
       if (name === 'AccountFinancialInstitution') return { accountFinancialInstitutionKey: 1 };
       if (name === 'Account' && isOtherHouseholdLookup(where)) return null;
-      if (name === 'Account') return reloadCount++ < 2 ? null : reloaded;
+      if (name === 'Account') return reloadCount++ < 4 ? null : reloaded;
       return null;
     });
-    em.flush.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('unique'))).mockResolvedValue(undefined);
+    em.flush.mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('unique'))).mockResolvedValue(undefined);
 
     const result = await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client()) });
 
@@ -703,6 +713,7 @@ describe('duplicate-requisition account dedup', () => {
 
     const em = {
       create: vi.fn((entityClass: unknown, data: unknown) => ({ ...(data as object), __entity: (entityClass as { name: string }).name })),
+      find: vi.fn().mockResolvedValue([]),
       findOne: vi.fn((entityClass: unknown, where: Record<string, unknown>) => {
         const name = (entityClass as { name: string }).name;
         if (name === 'AppuserTenant') return Promise.resolve(tenantRecord);
@@ -799,6 +810,7 @@ describe('account initial sync account service — Enable Banking', () => {
 
   const createEbEm = (overrides: Partial<{ existingAccount: unknown; institution: unknown; tenant: null | Tenant }> = {}) => ({
     create: vi.fn((_entity: unknown, data: unknown) => data),
+    find: vi.fn().mockResolvedValue([]),
     findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
       const name = (entity as { name?: string }).name;
       if (name === 'AppuserTenant') return Object.hasOwn(overrides, 'tenant') ? overrides.tenant : tenant();

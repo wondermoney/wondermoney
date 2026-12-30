@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
-import { BackControl } from '@/components/ui/back-control'
+import { BackBar } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark, portfolioMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { Icon } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
 import { List, ListRow } from '@/components/ui/list-row'
@@ -59,7 +58,7 @@ export type PortfolioDetailScreenProps = {
  * Web's portfolio page (`[portfolioId]/portfolio-client.tsx`), laid out for a phone: the
  * portfolio's mark and name with the period and a ⋮ (Portfolio settings, Import transactions),
  * then the same lead, Holdings, benchmark, Return and Dividends as the overview, for this
- * portfolio alone, and its activity as a row at the end. Adding a transaction is the floating "+".
+ * portfolio alone, and its activity as a row at the end. Adding a transaction is a title action.
  */
 export function PortfolioDetailScreen({ state, performance, dividendIncome = { status: 'idle' }, allocation, onBack, onOpenActivity, onOpenSettings = () => undefined, onOpenImport = () => undefined, onOpenAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout }: PortfolioDetailScreenProps) {
   const { t, i18n } = useTranslation()
@@ -79,20 +78,20 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
   const noHoldings = data.holdings.length === 0
   const runMenu = (value: 'settings' | 'import') => (value === 'settings' ? onOpenSettings() : onOpenImport())
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <BackBar fallback="/portfolio" onPress={onBack} label={t('portfolioDetail.back')} />
+      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <View style={styles.header}>
-            <BackControl fallback="/portfolio" onPress={onBack} label={t('portfolioDetail.back')} />
             <ObjectHeader
+              primaryAction={<Button icon="plus" label={t('portfolioDetail.addTransaction')} onPress={onOpenAddTransaction} testID="portfolio-detail-add" />}
               title={data.name}
               descriptor={data.description ?? undefined}
               leading={<EntityMark {...portfolioMark()} />}
               action={(
                 <View style={styles.headerActions}>
                   {noHoldings ? null : <IconButton accessibilityLabel={`${t('portfolios.period')}, ${periodLabel}`} icon="calendar" onPress={() => setPeriodOpen(true)} testID="portfolio-period" />}
-                  <IconButton accessibilityLabel={t('portfolioSections.more')} icon="more-vertical" onPress={() => setMenuOpen(true)} testID="portfolio-detail-more" />
+                  <IconButton accessibilityLabel={t('portfolioSections.more')} icon="more-horizontal" onPress={() => setMenuOpen(true)} testID="portfolio-detail-more" />
                 </View>
               )}
             />
@@ -135,7 +134,7 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
         value={performance.period}
         visible={periodOpen}
       />
-      {/* Settings and import sit behind the title row's overflow; adding is the floating "+". */}
+      {/* Settings and import sit behind the title row's overflow; add is labelled beside the menu. */}
       <OptionSheet
         mode="menu"
         onClose={() => setMenuOpen(false)}
@@ -148,19 +147,15 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
         visible={menuOpen}
       />
     </SafeAreaView>
-    <FloatingActionButton accessibilityLabel={t('portfolioDetail.addTransaction')} onPress={onOpenAddTransaction} testID="portfolio-detail-add" />
-    </View>
   )
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  // Space, not rules, between the sections: 40pt and a 20/600 heading.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  header: { gap: themeTokens.spacing[6] },
-  headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -11 },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
+  header: { gap: themeTokens.layout.blockGap },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
   banner: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3], alignItems: 'flex-start' },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: themeTokens.radius.lg, paddingVertical: themeTokens.spacing[12], paddingHorizontal: themeTokens.spacing[6], alignItems: 'center', gap: themeTokens.spacing[4] },
   centeredText: { textAlign: 'center' },

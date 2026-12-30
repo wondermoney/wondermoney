@@ -39,14 +39,14 @@ export default function FirstRunPrivacyStep() {
 
   return (
     <FirstRunCentered>
-      <div className="space-y-7">
+      <div className="space-y-8">
         <FirstRunStepIntro
           headline={t("privacy.headline")}
           sub={t("privacy.description")}
         />
-        <div className="space-y-5">
+        <div className="space-y-6">
           {privacyPoints.map(({ key, icon, tone }) => (
-            <div key={key} className="flex items-start gap-3.5">
+            <div key={key} className="flex items-start gap-4">
               <FirstRunIconTile icon={icon} tone={tone} />
               <div className="min-w-0 flex-1">
                 <p className="text-foreground text-sm leading-6 font-medium">

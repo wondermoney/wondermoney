@@ -6,6 +6,7 @@ import { FIRST_DATA_EMAIL_QUEUE } from '@app/jobs/first-data-email.queue';
 import type { ClaimedEmailRun } from '@service/email/claimed-email-run';
 import { isEmailConfigured } from '@service/email/email-transport';
 import { type FirstDataEmailDeps, sendFirstDataEmails } from '@service/email/first-data-email.service';
+import { type sendGoalFirstPlan, sendGoalFirstPlans } from '@service/email/goal-first-plan.service';
 import logger from '@utils/logger';
 
 /**
@@ -19,6 +20,7 @@ export async function handleFirstDataEmailJob(deps: {
   logger?: Pick<Logger, 'info'>;
   now?: Date;
   send?: FirstDataEmailDeps['send'];
+  sendPlan?: typeof sendGoalFirstPlan;
   spacingMs?: number;
 } = {}): Promise<ClaimedEmailRun | null> {
   const log = deps.logger ?? logger;
@@ -29,5 +31,8 @@ export async function handleFirstDataEmailJob(deps: {
   const run = await sendFirstDataEmails({ em: deps.em ?? DI.em, env: deps.env, now: deps.now ?? new Date(), send: deps.send, spacingMs: deps.spacingMs });
   log.info({ ...run, queue: FIRST_DATA_EMAIL_QUEUE }, 'First data email run finished');
   if (run.stopped) throw new Error('First data email run stopped at a sign of a provider or setup problem');
+  const plans = await sendGoalFirstPlans({ em: deps.em ?? DI.em, env: deps.env, now: deps.now ?? new Date(), send: deps.sendPlan, spacingMs: deps.spacingMs });
+  log.info({ ...plans, queue: FIRST_DATA_EMAIL_QUEUE }, 'First plan email run finished');
+  if (plans.stopped) throw new Error('First plan email run stopped at a sign of a provider or setup problem');
   return run;
 }

@@ -2,6 +2,7 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import * as analytics from '@/lib/telemetry/analytics'
 import { initMobileI18n } from '@/lib/i18n'
 import { localCalendarDay } from '@/lib/dates/transaction-date'
 import { inTimeZone } from '@/test/time-zone'
@@ -348,7 +349,7 @@ describe('TransactionsScreen', () => {
     const onImport = jest.fn()
     const onScanReceipt = jest.fn()
     const view = await render(<I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} filters={{}} onBack={jest.fn()} onCreate={onCreate} onImport={onImport} onScanReceipt={onScanReceipt} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} /></I18nextProvider>)
-    // Adding is the floating button; import and scan sit behind the title row's overflow menu.
+    // Adding is the title action; import and scan sit behind the title row's overflow menu.
     expect(view.getByTestId('transactions-create')).toHaveProp('accessibilityLabel', 'Add transaction')
     await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
     expect(onCreate).toHaveBeenCalled()
@@ -1293,4 +1294,29 @@ describe('TransactionsScreen bulk tag and delete', () => {
     expect(view.getByText('This transaction came from your bank')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Delete 1 transaction' })).not.toBeOnTheScreen()
   })
+})
+
+it('reviews one missing category, keeps a failed draft, and only counts a successful confirmation', async () => {
+  const capture = jest.spyOn(analytics, 'captureAnalyticsEvent').mockImplementation(() => undefined)
+  const expense = { ...transactionFixture, appuserTransactionCategories: [], settlementAmount: -12, appuserSettlementAmount: -12 }
+  const { view, assignCategory, changeFilters } = await renderLoaded([expense], { uncategorized: true, direction: 'out' })
+  const pick = async () => {
+    await fireEvent.press(view.getByRole('button', { name: 'Choose a category for Corner shop' }))
+    await choose(view, 'Category', 'Cafes')
+    expect(view.getByText(/Assign Cafes to Corner shop/)).toBeOnTheScreen()
+  }
+  await pick()
+  await fireEvent.press(view.getAllByRole('button', { name: 'Cancel' })[0])
+  expect(assignCategory).not.toHaveBeenCalled()
+  await pick()
+  assignCategory.mockResolvedValueOnce('network')
+  await fireEvent.press(view.getByRole('button', { name: 'Assign category' }))
+  expect(view.getByRole('alert')).toBeOnTheScreen()
+  expect(capture).not.toHaveBeenCalled()
+  await fireEvent.press(view.getByRole('button', { name: 'Assign category' }))
+  expect(assignCategory).toHaveBeenLastCalledWith([41], 8)
+  expect(capture).toHaveBeenCalledWith('in_app_nudge_interacted', { action: 'completed', nudge: 'first_spending' })
+  await fireEvent.press(view.getByRole('button', { name: 'Show all transactions' }))
+  expect(changeFilters.mock.calls[0][0].uncategorized).toBeUndefined()
+  capture.mockRestore()
 })

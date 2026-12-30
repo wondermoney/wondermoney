@@ -1,5 +1,71 @@
 {
   "onboarding": {
+    "firstAction": {
+      "step": "Primeiro passo",
+      "saveError": "Não foi possível guardar o objetivo. Tenta novamente.",
+      "later": "Terminar mais tarde",
+      "change": "Alterar objetivo",
+      "other": "Outras formas de começar",
+      "all": "Todas as opções",
+      "choose": {
+        "title": "Escolhe por onde começar",
+        "description": "Experimenta uma opção ou volta mais tarde."
+      },
+      "viewer": {
+        "title": "O teu agregado",
+        "description": "Podes consultar as finanças do teu agregado. Um membro com permissão de edição pode adicionar contas.",
+        "cta": "Ir para o início"
+      },
+      "connect": {
+        "title": "Liga o teu banco",
+        "description": "Vê os saldos e movimentos mais recentes num só lugar.",
+        "readOnly": "Open Banking só de leitura",
+        "consent": "O WonderMoney não pode movimentar dinheiro. Inicias sessão no teu banco e podes desligá-lo quando quiseres.",
+        "setup": "Configura o Enable Banking uma vez",
+        "setupHint": "Configura a ligação num novo separador e volta aqui para terminar.",
+        "approve": "Autoriza o acesso no teu banco",
+        "approveHint": "Escolhe o banco e confirma as contas que queres partilhar.",
+        "setupCta": "Configurar o Enable Banking",
+        "cta": "Escolher banco"
+      },
+      "import": {
+        "title": "Importar um extrato",
+        "description": "Dá um nome à conta e escolhe um extrato do teu banco.",
+        "ready": "Escolhe um extrato bancário para veres onde gastas o dinheiro.",
+        "hint": "Podes rever os movimentos antes de os importares, sem ligar o banco.",
+        "cta": "Adicionar uma conta para a importação"
+      },
+      "manual": {
+        "title": "Adicionar uma conta manualmente",
+        "description": "Dá um nome à tua conta e escolhe a moeda.",
+        "hint": "Adiciona movimentos à mão para começares a acompanhar as despesas.",
+        "cta": "Adicionar uma conta"
+      },
+      "budget": {
+        "title": "Define um orçamento mensal",
+        "description": "Indica a dimensão do teu agregado e os rendimentos para planeares as despesas do mês.",
+        "hint": "À medida que adicionas compras, vês quanto ainda podes gastar.",
+        "cta": "Criar um orçamento"
+      },
+      "portfolio": {
+        "title": "Adicionar um portefólio",
+        "description": "Escolhe um nome e uma moeda para os teus investimentos.",
+        "hint": "Depois de criares o portefólio, podes adicionar o primeiro investimento sem ligar o banco.",
+        "cta": "Criar um portefólio"
+      },
+      "card": {
+        "title": "Adicionar um cartão de crédito",
+        "description": "Adiciona uma conta para o cartão e define as datas de fecho do extrato e de pagamento.",
+        "hint": "Define as datas do extrato para acompanhar os pagamentos. Não precisas do número do cartão.",
+        "cta": "Adicionar conta do cartão"
+      },
+      "goal": {
+        "title": "Define um objetivo de poupança",
+        "description": "Dá um nome ao teu objetivo e define o montante a atingir.",
+        "hint": "Podes acompanhar o progresso. Não há transferência de dinheiro nem abertura de conta.",
+        "cta": "Criar um objetivo"
+      }
+    },
     "firstRun": {
       "progress": "Passo {current} de {total}",
       "recommended": "Recomendado",

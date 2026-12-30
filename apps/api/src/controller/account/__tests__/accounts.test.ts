@@ -187,6 +187,7 @@ describe('getAccount', () => {
         source: 'open_banking',
         syncStatus: { hasOpenIncident: false, lastError: null, lastSyncedAt: '2026-07-18T10:15:00.000Z', staleness: 'very_stale' },
       },
+      canReviewBankConnection: false,
     });
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { account: Record<string, unknown> };
     expect(payload.account).not.toHaveProperty('accountNumber');

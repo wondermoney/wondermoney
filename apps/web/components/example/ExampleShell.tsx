@@ -12,6 +12,7 @@ import {
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
+import { pageColumn } from "@/components/layout/page-column";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -114,7 +115,7 @@ function ExampleFrame({
       >
         <section
           aria-label={t("exampleData.label")}
-          className="text-example-foreground flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-1.5 sm:gap-4 sm:px-4"
+          className="text-example-foreground flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-2 sm:gap-4 sm:px-4"
         >
           {/* Read out again on every screen, as the name of the screen in it changes. */}
           <p
@@ -145,7 +146,7 @@ function ExampleFrame({
             key={pathname}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto"
           >
-            <div className="mx-auto w-full max-w-[85rem] px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
+            <div className={`${pageColumn} pt-4 pb-16 lg:pt-8`}>
               {children}
             </div>
           </main>
@@ -179,7 +180,7 @@ function ExampleNavigation({ current }: { current: string }) {
                   prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center gap-3 text-sm whitespace-nowrap lg:h-9 lg:px-2.5",
+                    "flex h-11 items-center gap-3 text-sm whitespace-nowrap lg:h-9 lg:px-3",
                     active
                       ? "text-foreground lg:bg-primary/10 lg:text-primary font-medium max-lg:rounded-none max-lg:shadow-[inset_0_-2px_0_var(--primary)]"
                       : "text-muted-foreground hover:text-foreground lg:hover:bg-foreground/5",
@@ -197,7 +198,7 @@ function ExampleNavigation({ current }: { current: string }) {
           })}
         </ul>
       </nav>
-      <p className="lg:border-border flex min-w-0 items-baseline gap-x-2 px-4 pt-3 lg:flex-col lg:border-t lg:p-5">
+      <p className="lg:border-border flex min-w-0 items-baseline gap-x-2 px-4 pt-3 lg:flex-col lg:border-t lg:p-6">
         <span className="text-foreground truncate text-sm font-medium lg:max-w-full">
           {household?.name}
         </span>

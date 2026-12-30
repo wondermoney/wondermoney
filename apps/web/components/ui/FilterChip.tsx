@@ -43,7 +43,7 @@ export function FilterChip({
   return (
     <span
       className={cn(
-        "border-border bg-card text-foreground inline-flex max-w-full items-center gap-1.5 rounded-full border py-1 pr-1 pl-2.5 text-xs",
+        "border-border bg-card text-foreground inline-flex max-w-full items-center gap-2 rounded-full border py-1 pr-1 pl-3 text-xs",
         className,
       )}
     >
@@ -60,7 +60,7 @@ export function FilterChip({
           "motion-reduce:transition-none",
         )}
       >
-        <X className="size-3" aria-hidden="true" />
+        <X className="icon-control" aria-hidden="true" />
       </button>
     </span>
   );

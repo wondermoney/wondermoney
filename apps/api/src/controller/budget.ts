@@ -1,4 +1,4 @@
-import { PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { LockMode, PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
@@ -17,7 +17,7 @@ import { authedContext } from '@middleware/authed-context';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { recordBudgetCreated, requestPlatform } from '@service/analytics/service-events.service';
 import { getBudgetForecast as forecastBudget } from '@service/budget/budget-forecast.service';
-import { addIncomesToBudget, newBudgetIncome } from '@service/budget/budget-incomes';
+import { addIncomesToBudget, deleteBudgetIncome, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
 import { budgetMonthOf, budgetPeriodDays, budgetPeriodRange, shiftBudgetMonth } from '@service/budget/budget-period';
 import { getMonthRollover, rolloverRowsOf, withRollover } from '@service/budget/budget-rollover.service';
 import { suggestBudgetAmounts } from '@service/budget/budget-suggestions.service';
@@ -32,6 +32,7 @@ import {
   addBudgetIncomesRequestSchema,
   createBudgetRequestSchema,
   deleteBudgetCategoryRequestSchema,
+  deleteBudgetIncomeRequestSchema,
   deleteBudgetRequestSchema,
   getBudgetForecastRequestSchema,
   getBudgetRequestSchema,
@@ -43,6 +44,7 @@ import {
   removeCategoryFromBudgetRequestSchema,
   updateBudgetAccountsRequestSchema,
   updateBudgetCategoryAmountRequestSchema,
+  updateBudgetIncomeRequestSchema,
   updateBudgetRequestSchema,
   updateBudgetTemplateRequestSchema,
 } from '@validators/budget';
@@ -140,15 +142,7 @@ export async function addBudgetIncomes(req: Request, res: Response) {
     params: { budgetKey },
   } = await zParse(addBudgetIncomesRequestSchema, req);
   const stored = await addIncomesToBudget(DI.em, { budgetKey, incomes, tenant });
-  if (!stored) throw new NotFoundError('Budget not found');
-  return res.json({
-    incomes: stored.map((income) => ({
-      amount: income.amount,
-      budgetTemplateIncomeKey: income.budgetTemplateIncomeKey,
-      name: income.name,
-      recurrency: income.recurrency,
-    })),
-  });
+  return sendBudgetIncomes(res, stored);
 }
 
 export async function createBudget(req: Request, res: Response, next: NextFunction) {
@@ -221,10 +215,17 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
     return categoriesTemplates;
   });
   budget.budgetTemplatesCategory.add(budgetTemplateCategories);
-  await DI.em.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
+  // Serialize creates by this member, so even concurrent saves have just one first budget.
+  // A deleted budget still counts. A shared budget somebody else created does not.
+  const firstBudget = await DI.em.transactional(async (tx) => {
+    await tx.lock(user, LockMode.PESSIMISTIC_WRITE);
+    const previous = await tx.findOne(Budget, { appuserKey: user, tenantKey: budget.tenantKey }, { fields: ['budgetKey'] });
+    await tx.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
+    return !previous;
+  });
   await recordBudgetCreated(DI.em, user, { platform: requestPlatform(req) });
 
-  return res.status(StatusCodes.CREATED).json({ budgetKey: budget.budgetKey });
+  return res.status(StatusCodes.CREATED).json({ budgetKey: budget.budgetKey, firstBudget });
 }
 
 export async function deleteBudget(req: Request, res: Response) {
@@ -353,6 +354,37 @@ export async function getBudgetAccounts(req: Request, res: Response, next: NextF
   const accounts = lastMonthBudgetTemplate.accounts.getItems().map((account) => ({ accountKey: account.accountKey, accountName: accountNameOrNull(account.accountName) }));
 
   return res.json({ accounts });
+}
+
+/** Changes one of a budget's incomes. Answers as `addBudgetIncomes` does. */
+export async function editBudgetIncome(req: Request, res: Response) {
+  const { tenant } = authedContext(req);
+  const {
+    body: income,
+    params: { budgetKey, incomeKey },
+  } = await zParse(updateBudgetIncomeRequestSchema, req);
+  return sendBudgetIncomes(res, await updateBudgetIncome(DI.em, { budgetKey, income, incomeKey, tenant }));
+}
+
+/** Removes one of a budget's incomes. Answers as `addBudgetIncomes` does. */
+export async function removeBudgetIncome(req: Request, res: Response) {
+  const { tenant } = authedContext(req);
+  const {
+    params: { budgetKey, incomeKey },
+  } = await zParse(deleteBudgetIncomeRequestSchema, req);
+  return sendBudgetIncomes(res, await deleteBudgetIncome(DI.em, { budgetKey, incomeKey, tenant }));
+}
+
+function sendBudgetIncomes(res: Response, incomes: BudgetTemplateIncome[] | null) {
+  if (!incomes) throw new NotFoundError('Budget not found');
+  return res.json({
+    incomes: incomes.map((income) => ({
+      amount: income.amount,
+      budgetTemplateIncomeKey: income.budgetTemplateIncomeKey,
+      name: income.name,
+      recurrency: income.recurrency,
+    })),
+  });
 }
 
 /**
@@ -586,9 +618,7 @@ export async function getBudgetTemplateByYear(req: Request, res: Response, next:
     next(new NotFoundError('Budget not found')); return;
   }
 
-  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, {
-    budgetKey: { budgetKey },
-  });
+  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, { budgetKey: { budgetKey } }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
 
   const budgetTemplates = budget.budgetTemplatesCategory.getItems();
   if (!budgetTemplates.length) {
@@ -639,9 +669,7 @@ export async function getBudgetTemplateByYearAndMonth(req: Request, res: Respons
     next(new NotFoundError('Budget not found')); return;
   }
 
-  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, {
-    budgetKey: { budgetKey },
-  });
+  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, { budgetKey: { budgetKey } }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
 
   const budgetTemplates = budget.budgetTemplatesCategory.getItems();
   if (!budgetTemplates.length) {
@@ -733,9 +761,7 @@ export async function getBudgetTemplateByYearUntilMonth(req: Request, res: Respo
     next(new NotFoundError('Budget not found')); return;
   }
 
-  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, {
-    budgetKey: { budgetKey },
-  });
+  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, { budgetKey: { budgetKey } }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
 
   const budgetTemplates = budget.budgetTemplatesCategory.getItems();
   if (!budgetTemplates.length) {

@@ -8,7 +8,6 @@ import { themeTokens } from '@/theme/tokens'
 
 import { Amount } from './amount'
 import { AmountEntry } from './amount-entry'
-import { FloatingActionButton, FLOATING_ACTION_SIZE } from './floating-action-button'
 import { FormBar } from './form-bar'
 import { FORM_ROW_HEIGHT, FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from './form-row'
 import { HeadlineFigure } from './headline-figure'
@@ -43,25 +42,21 @@ describe('FormBar', () => {
     expect(save).toHaveBeenCalledTimes(1)
   })
 
-  it('gives every glyph a 44pt target', async () => {
+  it('distinguishes a review step from a save action', async () => {
+    const view = await renderLocalised(
+      <FormBar closeLabel="Close" next onClose={jest.fn()} onSave={jest.fn()} saveLabel="Review account" title="New account" />,
+    )
+    expect(view.getByRole('button', { name: 'Close' })).toHaveTextContent('Cancel')
+    expect(view.getByRole('button', { name: 'Review account' })).toHaveTextContent('Next')
+  })
+
+  it('gives each labelled action a 44pt target', async () => {
     const view = await render(<FormBar closeLabel="Close" onClose={jest.fn()} onSave={jest.fn()} saveLabel="Save" />)
     for (const name of ['Close', 'Save']) {
       const style = StyleSheet.flatten(view.getByRole('button', { name }).props.style)
-      expect(style.width).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
-      expect(style.height).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
+      expect(style.minWidth).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
+      expect(style.minHeight).toBeGreaterThanOrEqual(themeTokens.touchTarget.minimum)
     }
-  })
-})
-
-describe('FloatingActionButton', () => {
-  it('is a 56pt violet circle with its own name', async () => {
-    const add = jest.fn()
-    const view = await render(<FloatingActionButton accessibilityLabel="Add transaction" onPress={add} />)
-    const button = view.getByRole('button', { name: 'Add transaction' })
-    const style = StyleSheet.flatten(button.props.style)
-    expect(style).toMatchObject({ position: 'absolute', width: FLOATING_ACTION_SIZE, height: FLOATING_ACTION_SIZE, backgroundColor: palette.primary })
-    await fireEvent.press(button)
-    expect(add).toHaveBeenCalled()
   })
 })
 
@@ -136,9 +131,10 @@ describe('FormSwitchRow', () => {
     const style = () => rowStyle(view.getByText('Include ETFs'))
     // Driven through the prop, as for Button: RNTL's focus event does not reach it.
     await act(async () => view.getByRole('switch').props.onFocus({ nativeEvent: {} }))
-    expect(style().borderColor).toBe(palette.ring)
+    expect(style()).toMatchObject({ outlineColor: palette.ring, outlineWidth: 2, outlineOffset: -2 })
+    expect(style().borderWidth).toBeUndefined()
     await act(async () => view.getByRole('switch').props.onBlur({ nativeEvent: {} }))
-    expect(style().borderColor).toBeUndefined()
+    expect(style().outlineColor).toBeUndefined()
   })
 })
 
@@ -232,16 +228,15 @@ describe('AmountEntry', () => {
 })
 
 describe('HeadlineFigure', () => {
-  it('sets the cents smaller on the same line, and puts a status after the label', async () => {
+  it('keeps cents the same size as the balance and puts a status after the label', async () => {
     const view = await renderLocalised(
       <HeadlineFigure currency="EUR" label="Net worth" labelIsHeader locale="en" status={{ label: 'Balances updated 2 days ago' }} value={136530.67} />,
     )
     expect(view.getByRole('header', { name: 'Net worth' })).toBeOnTheScreen()
     expect(view.getByText('Balances updated 2 days ago')).toBeOnTheScreen()
-    const cents = view.getByText('.67')
-    expect(StyleSheet.flatten(cents.props.style)).toMatchObject({ fontSize: Math.round(scale.display.fontSize * 0.55), lineHeight: scale.display.lineHeight })
-    // The reading stays the whole figure.
-    expect(view.getByLabelText('€136,530.67')).toBeOnTheScreen()
+    const balance = view.getByLabelText('€136,530.67')
+    expect(StyleSheet.flatten(balance.props.style)).toMatchObject({ fontFamily: 'GeistMono', fontSize: 36, lineHeight: 44, fontWeight: '500' })
+    expect(view.queryByText('.67')).toBeNull()
   })
 
   it('splits on the locale’s decimal separator', async () => {
@@ -251,9 +246,9 @@ describe('HeadlineFigure', () => {
 })
 
 describe('Section variant open', () => {
-  it('has no rule and a 20/600 heading', async () => {
+  it('has no rule and an 18/600 heading', async () => {
     const view = await render(<Section testID="open" title="This month" variant="open"><></></Section>)
-    expect(StyleSheet.flatten(view.getByRole('header', { name: 'This month' }).props.style)).toMatchObject({ fontSize: 20, fontWeight: '600', color: palette.foreground })
+    expect(StyleSheet.flatten(view.getByRole('header', { name: 'This month' }).props.style)).toMatchObject({ fontSize: 18, fontWeight: '600', color: palette.foreground })
     expect(StyleSheet.flatten(view.getByTestId('open').props.style).borderTopWidth).toBeUndefined()
   })
 })
@@ -288,15 +283,15 @@ describe('SegmentedControl', () => {
 })
 
 describe('ObjectHeader', () => {
-  it('keeps the action at the end of the title row: the row never wraps and the title shrinks', async () => {
+  it('allows a labelled action to wrap below a long object name', async () => {
     const view = await render(
       <ObjectHeader action={<View testID="action" />} leading={<View />} title="Millennium Conta Ordenado with a long name" />,
     )
     const action = view.getByTestId('action')
     const row = action.parent?.parent
     expect(StyleSheet.flatten(row?.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' })
-    expect(StyleSheet.flatten(row?.props.style).flexWrap).toBeUndefined()
-    expect(StyleSheet.flatten(action.parent?.props.style)).toMatchObject({ flexShrink: 0 })
+    expect(StyleSheet.flatten(row?.props.style).flexWrap).toBe('wrap')
+    expect(StyleSheet.flatten(action.parent?.props.style)).toMatchObject({ maxWidth: '100%', flexWrap: 'wrap' })
   })
 })
 

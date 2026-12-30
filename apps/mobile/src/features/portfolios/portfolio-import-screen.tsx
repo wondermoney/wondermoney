@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
+import { FormGroup, FormSelectRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -14,7 +16,7 @@ import { textStyles } from '@/theme/typography'
 import { PortfolioImportAssetReviewStep } from './portfolio-import-asset-review-step'
 import { groupsNeedingReview, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
 import { PortfolioButton, type PortfolioPalette } from './portfolio-form-parts'
-import type { PortfolioImportAssetMappingDecision, PortfolioImportPreviewDto } from './portfolio-import-contract'
+import type { PortfolioImportAssetMappingDecision, PortfolioImportColumnMappingWrite, PortfolioImportPreviewDto } from './portfolio-import-contract'
 import type { PortfolioImportPhase } from './use-portfolio-import'
 
 export type PortfolioImportScreenProps = Readonly<{
@@ -22,6 +24,8 @@ export type PortfolioImportScreenProps = Readonly<{
   onPickFile: () => void | Promise<void>
   onConfirm: () => void | Promise<void>
   onReset: () => void
+  onRetryPreview: () => void | Promise<void>
+  onSubmitColumns: (columns: PortfolioImportColumnMappingWrite['columnMapping']) => void | Promise<void>
   /** Asks for the columns again on the same upload. */
   onRetryMatch: () => void | Promise<void>
   onBack: () => void
@@ -34,10 +38,10 @@ export type PortfolioImportScreenProps = Readonly<{
 
 const IN_PROGRESS_PHASES: ReadonlySet<PortfolioImportPhase['phase']> = new Set(['uploading', 'parsing', 'mapping', 'confirming'])
 
-export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
+export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryPreview, onSubmitColumns, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
   const { t } = useTranslation()
   // Two consecutive retries can fail with the same message. Announce each answer.
-  const failedMatch = state.phase === 'failed' && state.matchProblem === 'match_failed' ? state : null
+  const failedMatch = (state.phase === 'failed' || state.phase === 'columns') && state.matchProblem === 'match_failed' ? state : null
   useEffect(() => {
     if (failedMatch) AccessibilityInfo.announceForAccessibility(t('columnMatch.failed'))
   }, [failedMatch, t])
@@ -62,9 +66,17 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
           ) : null}
 
           {busy ? (
-            <Text accessibilityRole="progressbar" accessibilityLabel={t(`portfolioImport.phases.${state.phase}`)} style={[styles.helper, { color: palette.mutedForeground }]}>
+            <Text accessibilityLiveRegion="polite" accessibilityRole="progressbar" accessibilityLabel={t(`portfolioImport.phases.${state.phase}`)} style={[styles.helper, { color: palette.mutedForeground }]}>
               {t(`portfolioImport.phases.${state.phase}`)}
             </Text>
+          ) : null}
+
+          {busy && state.phase !== 'confirming' ? (
+            <PortfolioButton label={t('common.cancel')} onPress={onReset} secondary palette={palette} />
+          ) : null}
+
+          {state.phase === 'columns' ? (
+            <ManualColumns state={state} onSubmit={onSubmitColumns} onRetryMatch={onRetryMatch} onReset={onReset} palette={palette} />
           ) : null}
 
           {state.phase === 'review' ? (
@@ -110,7 +122,15 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   {state.failureReason ?? t(`portfolioImport.failures.${state.reason}`)}
                 </Text>
               )}
-              {state.matchProblem ? (
+              {['unmapped-columns', 'processing-failed', 'general'].includes(state.reason) ? <ImportGuidance format="broker" /> : null}
+              {state.reason === 'commitPending' ? (
+                <PortfolioButton label={t('portfolioImport.done')} onPress={onBack} palette={palette} />
+              ) : ['timeout', 'preview-recover', 'parse-error-description'].includes(state.reason) ? (
+                <>
+                  <PortfolioButton label={t('portfolioImport.recheck')} onPress={onRetryPreview} palette={palette} />
+                  <PortfolioButton label={t('portfolioImport.startOver')} onPress={onReset} palette={palette} secondary />
+                </>
+              ) : state.matchProblem ? (
                 <>
                   <ColumnMatchNotice
                     reason={state.matchProblem}
@@ -127,6 +147,59 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
         </View>
       </FormScrollView>
     </SafeAreaView>
+  )
+}
+
+const fields = [
+  'transactionDate', 'transactionType', 'quantity', 'currency', 'unitPrice', 'totalAmount',
+  'isin', 'ticker', 'assetName', 'brokerExchange', 'feeAmount', 'externalTransactionId',
+] as const
+
+function ManualColumns({ state, onSubmit, onRetryMatch, onReset, palette }: {
+  state: Extract<PortfolioImportPhase, { phase: 'columns' }>
+  onSubmit: PortfolioImportScreenProps['onSubmitColumns']
+} & Pick<PortfolioImportScreenProps, 'onReset' | 'onRetryMatch' | 'palette'>) {
+  const { t } = useTranslation()
+  const [values, setValues] = useState<PortfolioImportColumnMappingWrite['columnMapping']>(state.initial?.columnMapping ?? {})
+  const selected = new Set(Object.values(values).filter(Boolean))
+  const valid = values.transactionDate && values.quantity && values.currency && values.transactionType &&
+    (values.unitPrice || values.totalAmount) && (values.isin || values.ticker || values.assetName) &&
+    selected.size === Object.values(values).filter(Boolean).length
+  const none = t('portfolioImport.not-mapped')
+  return (
+    <View style={styles.form}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.foreground }]}>{t('portfolioImport.mapping-title')}</Text>
+      {state.matchProblem && selected.size === 0 ? (
+        <ColumnMatchNotice reason={state.matchProblem} onRetry={onRetryMatch} stillUnverified={state.matchRetried} />
+      ) : state.canAskAi && selected.size === 0 ? (
+        <>
+          <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioImport.ai-hint')}</Text>
+          <PortfolioButton label={t('portfolioImport.ai-action')} onPress={onRetryMatch} palette={palette} secondary />
+        </>
+      ) : null}
+      {state.invalid ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>{t('portfolioImport.mapping-error-description')}</Text> : null}
+      {state.columns.length ? (
+        <>
+          <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioImport.manualHint')}</Text>
+          <FormGroup>
+            {fields.map((key) => (
+              <FormSelectRow
+                key={key}
+                label={t(`portfolioImport.columns.${key}`)}
+                value={values[key] ?? ''}
+                placeholder={none}
+                options={[{ value: '', label: none }, ...state.columns
+                  .filter((name) => name && (name === values[key] || !selected.has(name)))
+                  .map((name) => ({ value: name, label: name }))]}
+                onChange={(value) => setValues({ ...values, [key]: value || undefined })}
+              />
+            ))}
+          </FormGroup>
+          <PortfolioButton label={t('portfolioImport.mapping-save')} onPress={() => onSubmit(values)} disabled={!valid} palette={palette} />
+        </>
+      ) : <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioImport.failures.unmapped-columns')}</Text>}
+      <PortfolioButton label={t('portfolioImport.startOver')} onPress={onReset} secondary palette={palette} />
+    </View>
   )
 }
 

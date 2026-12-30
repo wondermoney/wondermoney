@@ -172,3 +172,13 @@ test("supports finalized detail payloads", async () => {
     closed: false,
   });
 });
+
+test("only an explicit permission in the detail response enables connection review", () => {
+  for (const value of [undefined, false, "true", true]) {
+    const response = normalizeAccountResponse({
+      account: requiredAccountFields,
+      canReviewBankConnection: value,
+    });
+    assert.equal(response.canReviewBankConnection, value === true);
+  }
+});

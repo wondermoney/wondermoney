@@ -1,4 +1,8 @@
-import { type ReactNode } from 'react'
+import { type Href, usePathname, useRouter } from 'expo-router'
+import { type ReactNode, useEffect, useState } from 'react'
+
+import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { HouseholdJoinGuide } from '@/features/household/household-join-guide'
 
 import { useOnboardingGate } from './onboarding-gate.hook'
 
@@ -11,6 +15,31 @@ import { useOnboardingGate } from './onboarding-gate.hook'
  * underlying hook navigates to `/onboarding`.
  */
 export function OnboardingGate({ children }: { children: ReactNode }) {
-  useOnboardingGate()
-  return <>{children}</>
+  const { runtime, joinScope, setJoinScope } = useProductRuntime()
+  const router = useRouter()
+  const pathname = usePathname()
+  // Let the selected page open before first run. Moving on resumes the normal gate.
+  const [destination, setDestination] = useState<string>()
+  useEffect(() => {
+    if (destination && pathname === destination && joinScope) setJoinScope(undefined)
+  }, [destination, joinScope, pathname, setJoinScope])
+  if (destination && !joinScope && pathname !== destination) setDestination(undefined)
+  useOnboardingGate(!!joinScope || !!destination)
+  return (
+    <>
+      {children}
+      {runtime && joinScope && !destination ? (
+        <HouseholdJoinGuide
+          key={joinScope}
+          runtime={runtime}
+          scope={joinScope}
+          onDismiss={() => setJoinScope(undefined)}
+          onFollow={(path) => {
+            setDestination(path)
+            router.replace(path as Href)
+          }}
+        />
+      ) : null}
+    </>
+  )
 }

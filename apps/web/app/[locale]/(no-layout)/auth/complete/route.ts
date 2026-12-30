@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { NextRequest, NextResponse } from "next/server";
 
 import {
+  FROM_DEMO_PARAM,
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
   REFERRER_CLASS_PARAM,
@@ -19,8 +20,11 @@ import {
 } from "@/lib/auth/auth-error-redirect";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { expireBetterAuthCookies } from "@/lib/auth/stale-session";
+import { isJoinScope, JOIN_COOKIE, joinCookiePath, joinGuidePath } from "@/lib/household/join-guide";
+import { SIGNUP_FLOW_PARAM } from "@/lib/onboarding/signup-goal";
 
 type AuthCallbackResponse = {
+  joinScope?: string;
   outcome?: "demo" | "login" | "signup";
   method?: string;
 };
@@ -97,6 +101,7 @@ async function completeAuth(request: NextRequest) {
   );
   const mfaUrl = new URL(withNextParam(`/${locale}/auth/mfa`, next), safeOrigin);
   const successUrl = new URL(next ?? `/${locale}`, safeOrigin);
+  successUrl.searchParams.delete(SIGNUP_FLOW_PARAM);
   // Markers on `next` itself would let a crafted link fake a signup event.
   for (const param of SIGNUP_COMPLETION_QUERY_PARAMS) {
     successUrl.searchParams.delete(param);
@@ -121,6 +126,10 @@ async function completeAuth(request: NextRequest) {
   // `signup_started` joins the new account; the API keeps only an anonymous visitor's id.
   const signupVisitorId =
     request.nextUrl.searchParams.get(SIGNUP_VISITOR_PARAM) || undefined;
+  const fromDemo =
+    request.nextUrl.searchParams.get(FROM_DEMO_PARAM) === "1"
+      ? true
+      : undefined;
 
   let session: BetterAuthSession | null;
   try {
@@ -145,6 +154,7 @@ async function completeAuth(request: NextRequest) {
     const { data: callbackResult } = await api.post<AuthCallbackResponse>(
       "/v1/auth/callback",
       {
+        ...(fromDemo ? { fromDemo } : {}),
         inviteToken,
         landingSource,
         landingVisitorId,
@@ -162,15 +172,33 @@ async function completeAuth(request: NextRequest) {
       },
     );
 
+    const flow = request.nextUrl.searchParams.get(SIGNUP_FLOW_PARAM);
+    if (
+      callbackResult?.outcome === "signup" &&
+      !inviteToken &&
+      flow &&
+      /^[a-f0-9-]{36}$/u.test(flow)
+    ) {
+      if (!next) successUrl.pathname = `/${locale}/onboarding/account`;
+      successUrl.searchParams.set(SIGNUP_FLOW_PARAM, flow);
+    }
     if (shouldMarkAuthCompleteSignup(callbackResult)) {
       successUrl.searchParams.set("signup_completed", "1");
       successUrl.searchParams.set(
         "signup_method",
-        callbackResult.method ?? "oauth",
+        callbackResult?.method ?? "oauth",
       );
       successUrl.searchParams.set("signup_source", "auth_complete");
     }
 
+    if (isJoinScope(callbackResult?.joinScope)) {
+      const guide = new URL(joinGuidePath(locale), safeOrigin);
+      for (const param of SIGNUP_COMPLETION_QUERY_PARAMS) {
+        const value = successUrl.searchParams.get(param);
+        if (value) guide.searchParams.set(param, value);
+      }
+      return { cookiePath: joinCookiePath(locale), errorUrl, ok: true as const, scope: callbackResult.joinScope, successUrl: guide };
+    }
     return { errorUrl, ok: true as const, successUrl };
   } catch (error) { // no-excuse-ok: catch -- HTTP boundary normalizes callback failures
     if (getApiErrorCode(error) === API_ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED) {
@@ -187,6 +215,9 @@ export async function GET(request: NextRequest) {
   const result = await completeAuth(request);
 
   const response = NextResponse.redirect(result.ok ? result.successUrl : result.errorUrl);
+  if (result.scope) {
+    response.cookies.set(JOIN_COOKIE, result.scope, { maxAge: 60, path: result.cookiePath, sameSite: "lax" });
+  }
   if (result.clearProvisionalCookies) expireBetterAuthCookies(request, response);
   return response;
 }

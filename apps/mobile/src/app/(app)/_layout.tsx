@@ -5,11 +5,12 @@ import { View } from 'react-native'
 import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
 import { showsTopBar } from '@/components/shell/navigation'
-import { UnderTopBarProvider } from '@/components/ui/screen-safe-area'
 import { DemoBanner, useProfileDemoFlag } from '@/features/navigation/demo-banner'
+import { ReturnVisitProvider } from '@/features/net-worth/return-visit-provider'
 import { usePushNotificationNavigation, usePushRegistrationRefresh } from '@/features/notifications/use-push-lifecycle'
 import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { installForegroundNotificationHandler } from '@/lib/push/push-device'
+import { ProductNavigation } from '@/features/navigation/product-navigation'
 import { ShellTopBar } from '@/features/navigation/shell-top-bar'
 import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
 import { useOpenedDays } from '@/features/rating/use-opened-days'
@@ -47,7 +48,7 @@ function SignedInShell() {
   // The shared demo account doesn't count; someone trying it is still new.
   useEffect(() => { if (demo === false) rememberSignedIn() }, [demo])
   useOpenedDays(demo === false)
-  return <Shell demo={demo === true} />
+  return <ReturnVisitProvider><Shell demo={demo === true} /></ReturnVisitProvider>
 }
 
 function Shell({ demo }: { demo: boolean }) {
@@ -61,7 +62,7 @@ function Shell({ demo }: { demo: boolean }) {
     <View style={{ flex: 1 }}>
       <ShellTopBar />
       {demo ? <DemoBanner ownsTopInset={!topBar} /> : null}
-      <UnderTopBarProvider active={topBar || demo}>
+      <ProductNavigation pathname={pathname} visible={topBar} demo={demo}>
         <Stack screenOptions={{ animation: 'none', headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="home/customize" />
@@ -77,6 +78,7 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="budgets/[budgetId]/[year]/[month]" />
           <Stack.Screen name="budgets/[budgetId]/edit" />
           <Stack.Screen name="budgets/[budgetId]/categories/add" />
+          <Stack.Screen name="budgets/[budgetId]/income" />
           <Stack.Screen name="loans/index" />
           <Stack.Screen name="loans/[loanId]" />
           <Stack.Screen name="loans/[loanId]/edit" />
@@ -107,7 +109,7 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="settings/notifications" />
           <Stack.Screen name="settings/security" />
         </Stack>
-      </UnderTopBarProvider>
+      </ProductNavigation>
     </View>
   )
 }

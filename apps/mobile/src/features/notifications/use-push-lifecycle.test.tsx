@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { usePushNotificationNavigation, usePushRegistrationRefresh, useRenewPushRegistration } from './use-push-lifecycle'
 
 const mockPush = jest.fn()
+const mockCapture = jest.fn()
 type Listener = (response: unknown) => void
 const mockListeners: Listener[] = []
 let mockLastResponse: unknown = null
@@ -11,6 +12,7 @@ let mockPushOn = false
 const mockRefresh = jest.fn()
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime }) }))
 jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => mockPushOn }))
 jest.mock('./push-registration', () => ({ refreshPushRegistration: (deps: unknown) => mockRefresh(deps) }))
@@ -32,17 +34,29 @@ const tap = (url: unknown, actionIdentifier = 'expo.modules.notifications.action
 describe('usePushNotificationNavigation', () => {
   beforeEach(() => {
     mockPush.mockReset()
+    mockCapture.mockReset()
     mockListeners.length = 0
     mockLastResponse = null
   })
 
-  it('opens the screen of a notification tapped while the app runs', async () => {
+  it('opens the screen of a notification tapped while the app runs and tracks push_notification_opened', async () => {
     renderHook(() => usePushNotificationNavigation())
     await waitFor(() => expect(mockListeners).toHaveLength(1))
 
     mockListeners[0]?.(tap('/budgets/3/2026/11'))
 
     expect(mockPush).toHaveBeenCalledWith('/budgets/3/2026/11')
+    expect(mockCapture).toHaveBeenCalledWith('push_notification_opened', { category: 'budgetAlerts' })
+  })
+
+  it('does not track push_notification_opened for test notifications', async () => {
+    renderHook(() => usePushNotificationNavigation())
+    await waitFor(() => expect(mockListeners).toHaveLength(1))
+
+    mockListeners[0]?.(tap('/settings/notifications'))
+
+    expect(mockPush).toHaveBeenCalledWith('/settings/notifications')
+    expect(mockCapture).not.toHaveBeenCalled()
   })
 
   it('opens the screen of the notification that launched the app', async () => {

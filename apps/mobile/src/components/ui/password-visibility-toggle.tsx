@@ -10,7 +10,7 @@ import { usePalette } from '@/theme/use-palette'
  * The eye at the right edge of a password field. It shows what was typed,
  * then masks it again. The label names the action the tap performs ("Show
  * password" / "Hide password"), the same convention as `PrivacyToggle`. It's
- * 44pt wide with a muted 20pt glyph, so it reads as part of the field rather
+ * 44pt wide with a muted 16pt glyph, so it reads as part of the field rather
  * than as a separate action. `AuthTextInput` and `FormTextRow` draw it on
  * their own whenever they get `secureTextEntry`.
  */
@@ -41,7 +41,7 @@ export function PasswordVisibilityToggle({ visible, onToggle, disabled = false, 
       ]}
       testID="password-visibility-toggle"
     >
-      <Icon color={palette.mutedForeground} name={visible ? 'eye-off' : 'eye'} size={themeTokens.size.icon} />
+      <Icon color={palette.mutedForeground} name={visible ? 'eye-off' : 'eye'} size={themeTokens.size.iconSmall} />
     </Pressable>
   )
 }

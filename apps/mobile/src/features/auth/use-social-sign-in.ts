@@ -5,6 +5,7 @@ import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import type { NativeIdentityProviderId, NativeIdentityProviders } from '@/lib/auth/native-identity'
 import { nativeIdentityProviders } from '@/lib/auth/native-identity-providers'
+import { takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 
 export type SocialSignInFailure = 'unavailable'
 
@@ -48,7 +49,7 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
     if (pending) return
     setPending(provider)
     setFailure(null)
-    let keepInvite = false
+    let keepSignupContext = false
     dropOverdueCheck()
     try {
       const identity = await providers[provider].requestIdentity()
@@ -59,7 +60,7 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
       }
       const outcome = await signInWithIdToken(provider, identity.idToken, identity.nonce)
       if (outcome.status === 'mfa-pending') {
-        keepInvite = true
+        keepSignupContext = true
         // The signed-in shell, which remembers a sign-in, mounts only after the code; remember it
         // now so cancelling lands on sign-in, not the intro (as app/sign-in.tsx does).
         rememberSignedIn()
@@ -70,13 +71,16 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
         setFailure('unavailable')
         return
       }
-      keepInvite = true
+      keepSignupContext = true
     } catch {
       setFailure('unavailable')
     } finally {
       // The sign-up route saved its invite for this sign-in, code step included; it must not wait
       // for a later one.
-      if (!keepInvite) takePendingInviteToken()
+      if (!keepSignupContext) {
+        takePendingInviteToken()
+        takePendingFromDemoSignup()
+      }
       setPending(null)
     }
   }

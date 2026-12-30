@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
@@ -16,12 +15,13 @@ import { CaptionFigure, LeadProgress } from '@/components/ui/lead-progress'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
-import { PreviewLabel } from '@/components/ui/preview-label'
+import { PreviewCard } from '@/components/ui/preview-card'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { MilestoneNotice } from '@/features/milestones/milestone-notice'
 import { useSampleMoney } from '@/features/accounts/use-sample-money'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -54,7 +54,7 @@ export type GoalsScreenProps = {
  * Web's Goals page (`app/[locale]/(full-layout)/goals/goals-client.tsx`) at phone width: the money
  * set aside against the targets together, then the goals as flat rows and the debt payoff
  * strategy. Achieved and archived goals are hidden until the title row's filters ask for them.
- * Creating a goal is the floating "+".
+ * Creating a goal is a title action.
  */
 export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
   const { t, i18n } = useTranslation()
@@ -91,7 +91,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, !empty && styles.contentUnderButton]}
+        contentContainerStyle={styles.content}
         refreshControl={(
           <RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />
         )}
@@ -99,6 +99,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
         <View style={styles.page}>
           <View style={styles.lead}>
             <PageHeader
+              primaryAction={!empty ? <Button icon="plus" label={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
               action={empty ? undefined : <IconButton accessibilityLabel={t('transactions.filtersTitle')} icon="filter" onPress={() => setFiltersOpen(true)} testID="goals-filters" />}
               title={t('goals.title')}
             />
@@ -117,6 +118,7 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
                 <View key={goal.goalId}>
                   {index > 0 ? <Divider /> : null}
                   <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
+                  {state.status === 'loaded' && goal.lifecycleStatus === 'active' && goal.displayProgress === 100 ? <MilestoneNotice milestone="goal_reached" /> : null}
                 </View>
               ))}
             </View>
@@ -168,7 +170,6 @@ export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGo
         </View>
       </ScrollView>
     </SafeAreaView>
-    {!empty ? <FloatingActionButton accessibilityLabel={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
     <Sheet closeLabel={t('transactions.close')} onClose={() => setFiltersOpen(false)} title={t('transactions.filtersTitle')} visible={filtersOpen}>
       <FormGroup>
         <FormSwitchRow label={t('goals.showAchieved')} onValueChange={setShowAchieved} value={showAchieved} />
@@ -231,7 +232,7 @@ export function formatGoalDate(value: string, locale: string, timeZone?: string)
  * how far along it is. Active is what a goal in the list is, so only the exceptions carry a chip.
  * The whole row opens the goal.
  */
-function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale: string; onView: () => void }) {
+export function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale: string; onView: () => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -291,7 +292,7 @@ function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale
   )
 }
 
-/** Web `GoalsEmptyState`: what a goal is, a preview of the list, and the one create button. */
+/** Web `GoalsEmptyState`: what a goal is, the one create button, then a preview of the list. */
 function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocked: boolean; locale: string; onCreateGoal: () => void }) {
   const { t } = useTranslation()
   const money = useSampleMoney(locale)
@@ -306,31 +307,25 @@ function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocke
         <Text accessibilityRole="header" variant="title">{t('goals.emptyTitle')}</Text>
         <Text tone="muted" variant="meta">{t('goals.empty')}</Text>
       </View>
-      <Card>
-        <View style={styles.preview}>
-          <View style={styles.previewHead}>
-            <Text variant="metaStrong">{t('goals.title')}</Text>
-            <PreviewLabel />
-          </View>
-          {samples.map((goal) => (
-            <View key={goal.name} style={styles.previewGoal}>
-              <View style={styles.previewTop}>
-                <View style={styles.previewIdentity}>
-                  <Text variant="metaStrong">{goal.name}</Text>
-                  <Text tone="muted" variant="label">{t('goals.available')} / {t('goals.target')}</Text>
-                </View>
-                <View style={[styles.rowFigure, styles.shrink]}>
-                  <Text variant="amount">{money(goal.available)}</Text>
-                  <Text tone="muted" variant="amountSmall">{money(goal.target)}</Text>
-                </View>
-              </View>
-              <ProgressBar track="border" value={goal.progress} />
-              <Text tone="muted" variant="amountSmall">{formatPercent(goal.progress, locale)}</Text>
-            </View>
-          ))}
-        </View>
-      </Card>
       <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.hug} />
+      <PreviewCard title={t('goals.title')}>
+        {samples.map((goal) => (
+          <View key={goal.name} style={styles.previewGoal}>
+            <View style={styles.previewTop}>
+              <View style={styles.previewIdentity}>
+                <Text variant="metaStrong">{goal.name}</Text>
+                <Text tone="muted" variant="label">{t('goals.available')} / {t('goals.target')}</Text>
+              </View>
+              <View style={[styles.rowFigure, styles.shrink]}>
+                <Text variant="amount">{money(goal.available)}</Text>
+                <Text tone="muted" variant="amountSmall">{money(goal.target)}</Text>
+              </View>
+            </View>
+            <ProgressBar track="border" value={goal.progress} />
+            <Text tone="muted" variant="amountSmall">{formatPercent(goal.progress, locale)}</Text>
+          </View>
+        ))}
+      </PreviewCard>
     </View>
   )
 }
@@ -370,9 +365,8 @@ function FailureState({ title, message, onRefresh, onLogout }: { title: string; 
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[4] },
   figure: { gap: themeTokens.spacing[1] },
   hug: { alignSelf: 'flex-start' },
@@ -382,7 +376,7 @@ const styles = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   rowFigure: { alignItems: 'flex-end', gap: 2 },
   rowProgress: { gap: themeTokens.spacing[2] },
-  summary: { gap: themeTokens.spacing[5] },
+  summary: { gap: themeTokens.spacing[4] },
   rowFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   shrink: { flexShrink: 1 },
   strategy: { gap: themeTokens.spacing[3] },
@@ -391,8 +385,6 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   empty: { gap: themeTokens.spacing[6] },
   emptyCopy: { gap: themeTokens.spacing[2] },
-  preview: { gap: themeTokens.spacing[4] },
-  previewHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   previewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
   previewIdentity: { flexShrink: 1, gap: 2 },
   previewGoal: { gap: themeTokens.spacing[2] },

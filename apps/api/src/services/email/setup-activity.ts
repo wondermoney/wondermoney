@@ -11,12 +11,12 @@ const IN_PROGRESS_MS = 24 * 60 * 60 * 1000;
 const ARRIVAL_OPERATIONS = [ACCOUNT_INITIAL_SYNC_QUEUE, ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE, 'transaction-import'];
 
 /** SQL: no sync or import of the person `a`'s is queued or running at `now`. */
-export function noArrivalInProgress(now: Date): { params: unknown[]; sql: string } {
+export function noArrivalInProgress(now: Date, scope?: 'membership'): { params: unknown[]; sql: string } {
   return {
     params: [...ARRIVAL_OPERATIONS, BackgroundOperationStatus.QUEUED, BackgroundOperationStatus.RUNNING, new Date(now.getTime() - IN_PROGRESS_MS)],
     sql: `not exists (
           select 1 from "background_operation" "o"
-           where "o"."appuser_key" = "a"."appuser_key" and "o"."operation_type" in (${ARRIVAL_OPERATIONS.map(() => '?').join(', ')})
+           where "o"."appuser_key" = "a"."appuser_key" ${scope === 'membership' ? 'and "o"."tenant_key" = "m"."tenant_key"' : ''} and "o"."operation_type" in (${ARRIVAL_OPERATIONS.map(() => '?').join(', ')})
              and "o"."status" in (?, ?) and "o"."updated_at" > ?)`,
   };
 }

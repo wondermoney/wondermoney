@@ -19,6 +19,7 @@ import useCreditCardSummaries from "@/lib/api/account/useCreditCardSummaries";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useLoans from "@/lib/api/loan/useLoans";
 import useRecurringOccurrences from "@/lib/api/recurring/useRecurringOccurrences";
+import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import {
   dayKey,
   DAYS_AHEAD,
@@ -47,10 +48,11 @@ function ReviewStatusRow() {
   const t = useTranslations("homeOverview.latest");
   const formatCurrency = useFormatCurrency();
   const summary = useTransactionReviewSummary();
+  const returning = useReturnVisit();
   const review = summary.data;
 
   // Loading, failed or nothing waiting: the section's rows stand on their own.
-  if (!review || review.count === 0) return null;
+  if (returning?.offeredAt || !review || review.count === 0) return null;
 
   return (
     <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-4">
@@ -83,10 +85,13 @@ const addDaysTo = (date: Date, days: number) =>
  */
 export function LatestTransactionsSection({
   member = null,
+  hideEmpty = false,
   aside,
 }: {
   /** One member's transactions, or Shared's; null for everyone's. */
   member?: MemberFilter;
+  /** Home already presents the ways to add a first account. */
+  hideEmpty?: boolean;
   aside?: ReactNode;
 } = {}) {
   const t = useTranslations("homeOverview.latest");
@@ -112,6 +117,7 @@ export function LatestTransactionsSection({
   const cards = useCreditCardSummaries(null, { enabled: household });
 
   if (latest.isPending) {
+    if (hideEmpty) return aside ?? null;
     return (
       <>
         <Section id="latest-heading" title={tTimeline("title")} busy>
@@ -161,9 +167,10 @@ export function LatestTransactionsSection({
   if (
     transactions.length === 0 &&
     payments.length === 0 &&
-    !upcomingBusy &&
+    (!upcomingBusy || hideEmpty) &&
     !upcomingFailed
   ) {
+    if (hideEmpty) return aside ?? null;
     return (
       <>
         <Section id="latest-heading" title={tTimeline("title")}>

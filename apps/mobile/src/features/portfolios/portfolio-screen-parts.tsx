@@ -132,7 +132,7 @@ const sharedStyles = StyleSheet.create({
   failure: { width: '100%', maxWidth: 480, alignSelf: 'center', alignItems: 'flex-start', gap: themeTokens.spacing[4] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
   loadingBack: { paddingHorizontal: themeTokens.layout.screenPadding, paddingTop: themeTokens.layout.screenPadding, alignItems: 'flex-start' },
-  loading: { flex: 1, ...paddedPageColumn, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[5] },
+  loading: { flex: 1, ...paddedPageColumn, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   skeleton: { maxWidth: '100%', borderRadius: themeTokens.radius.md },
   metric: { flex: 1, minWidth: 128, gap: themeTokens.spacing[1] },
 })

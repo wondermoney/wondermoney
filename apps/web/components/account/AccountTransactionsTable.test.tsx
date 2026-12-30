@@ -21,7 +21,8 @@ import commonMessages from "../../messages/en/common.json";
 import transactionsMessages from "../../messages/en/transactions.json";
 import AccountTransactionsTable from "./AccountTransactionsTable";
 
-const { editMerchant } = vi.hoisted(() => ({ editMerchant: vi.fn() }));
+const { editMerchant, patch, track } = vi.hoisted(() => ({ editMerchant: vi.fn(), patch: vi.fn(), track: vi.fn() }));
+vi.mock("@/lib/analytics/track", () => ({ track }));
 vi.mock("@/lib/api/account/useEditTransactionMerchant", () => ({
   default: () => ({ mutateAsync: editMerchant }),
 }));
@@ -44,7 +45,7 @@ vi.mock("@/lib/api/api", () => {
       get: pending,
       post: pending,
       put: pending,
-      patch: pending,
+      patch,
       delete: pending,
     },
     getApiUrl: () => "http://api.test",
@@ -104,6 +105,7 @@ const row = (
 function renderTable(
   readOnlyAccountKeys?: ReadonlySet<number>,
   transactions = [row(1, 3, "Groceries"), row(2, 4, "Rent")],
+  spendingReview = false,
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, enabled: false } },
@@ -116,7 +118,8 @@ function renderTable(
       >
         <AccountTransactionsTable
           transactions={transactions}
-          categories={[]}
+          spendingReview={spendingReview}
+          categories={spendingReview ? [{ categoryKey: 5, name: "Dining", icon: "coffee", isSystemCategory: false, bgColor: "#111111", textColor: "#ffffff" }] : []}
           withFilters={false}
           withPagination={false}
           withSelectRow
@@ -305,4 +308,24 @@ describe("filter choices", () => {
     await user.click(screen.getByText("Select account"));
     assert.ok(await screen.findByText("Savings"));
   });
+});
+
+test("the spending review confirms the category before saving and never offers to change a read-only row", async () => {
+  const user = userEvent.setup();
+  patch.mockResolvedValue({ data: {} });
+  renderTable(new Set([4]), undefined, true);
+  assert.equal(screen.queryByRole("combobox", { name: /category for Rent/ }), null);
+  const choose = async () => {
+    await user.click(within(tableRow("Groceries")).getByRole("combobox", { name: /category for Groceries/ }));
+    await user.click(await screen.findByRole("option", { name: "Dining" }));
+    return within(await screen.findByRole("alertdialog"));
+  };
+  const draft = await choose();
+  draft.getByText(/Assign Dining to Groceries/);
+  await user.click(draft.getByRole("button", { name: "Cancel" }));
+  assert.equal(patch.mock.calls.length, 0);
+  const confirmed = await choose();
+  await user.click(confirmed.getByRole("button", { name: "Save" }));
+  assert.deepEqual(patch.mock.calls, [["/v1/account/transaction/1", { categoryKey: "5" }]]);
+  assert.deepEqual(track.mock.calls.at(-1), ["in_app_nudge_interacted", { nudge: "first_spending", action: "completed" }]);
 });

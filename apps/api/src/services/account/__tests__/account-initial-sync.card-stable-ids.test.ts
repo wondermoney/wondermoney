@@ -15,7 +15,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import service, { type BankSyncTransaction, buildStableId, enableBankingTransactionIdFor, stableIdentityOf, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
-import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef as conn, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 
 /*
  * A row the bank sends with neither an `entry_reference` nor a `transaction_id` is identified by a
@@ -82,6 +82,7 @@ describe('syncing id-less rows on a card account', () => {
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${household.appuser.appuserKey}`, appuserKey: household.appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: household.tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: 'session-1', state: 'state-1', status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     household.account.accountId = ACCOUNT_ID;
     household.account.enableBankingConnectionKey = await em.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey });
     await em.persist(household.account).flush();

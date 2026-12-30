@@ -31,6 +31,11 @@ export type TransactionChange =
   | 'group-share'
   /** Linked to a loan as a repayment, the link edited, or removed. */
   | 'loan-repayment'
+  /**
+   * Entries count, or no longer count, in the bank's balance: a person said so, or their bank was
+   * disconnected. They join or leave the running balances; what the account holds today stays.
+   */
+  | 'bank-balance'
   /** Rows added or imported, or an account's rows rebuilt. */
   | 'added'
   /** Rows deleted, or an amount or a date changed. */
@@ -88,6 +93,12 @@ const accounts: Affects = (key, epochId) => (key[0] === 'accounts' || key[0] ===
 /** The accounts list and each account, with the available balance. */
 const availableBalances: Affects = (key, epochId) => (key[0] === 'accounts' || (key[0] === 'account' && key.length === 3)) && key[1] === epochId
 
+/** Each account by itself, whose expected balance names the entries it counts. */
+const accountDetails: Affects = (key, epochId) => key[0] === 'account' && key[1] === epochId && key.length === 3
+
+/** The balance charts, which follow the running balances. */
+const balanceCharts: Affects = (key, epochId) => key[0] === 'account-insights' && key[1] === epochId && (key[2] === 'balance-series' || key[4] === 'balance-series')
+
 /** The goals the account balances fund. */
 const goals: Affects = isGoalProgressQueryForEpoch
 
@@ -116,7 +127,7 @@ const retyped = [rows, spending, insights, bills, linkChoices, groups]
 const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   reviewed: [rows],
   labels: [rows],
-  description: [rows, statementRows, bills, installments, loans, groups],
+  description: [rows, accountDetails, statementRows, bills, installments, loans, groups],
   category: retyped,
   type: retyped,
   split: [rows, spending, insights, bills, linkChoices],
@@ -125,6 +136,7 @@ const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   visibility: [rows, spending, insights, flows, availableBalances, netWorthHistory, installments, linkChoices],
   'group-share': [rows, spending, insights, linkChoices, groups],
   'loan-repayment': [rows, spending, insights, netWorth, loans, securedAssets, linkChoices],
+  'bank-balance': [rows, accountDetails, balanceCharts, netWorthHistory],
   added,
   money: [...added, loans, securedAssets, groups],
   'account-owner': [rows, spending, accounts, netWorth],

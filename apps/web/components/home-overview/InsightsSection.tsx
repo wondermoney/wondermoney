@@ -13,6 +13,8 @@ import {
   Section,
 } from "@/components/ui/RuledSection";
 import { transactionReportScopeHref } from "@/lib/account/transaction-report-scope";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import useCategories, {
   type GetCategoriesResponse,
 } from "@/lib/api/category/useCategories";
@@ -55,6 +57,11 @@ export function InsightsSection() {
   const aiHidden = useAiHidden();
   const canAsk = assistantAvailable && !aiHidden;
 
+  useTrackNudgeShown(
+    "home_insights",
+    !query.isPending && !query.error && insights.length > 0,
+  );
+
   if (query.isPending) {
     return (
       <Section id="insights-heading" title={t("title")} busy>
@@ -80,12 +87,12 @@ export function InsightsSection() {
   return (
     <section
       aria-labelledby="insights-heading"
-      className="bg-primary/5 rounded-lg p-5"
+      className="bg-primary/5 rounded-lg p-4"
     >
       <h2 id="insights-heading" className="sr-only">
         {t("title")}
       </h2>
-      <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+      <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
         {insights.map((insight, index) => (
           <InsightCard
             key={insight.id}
@@ -197,7 +204,13 @@ function AskAssistantButton({
   return (
     <button
       type="button"
-      onClick={() => openAssistant({ prompt })}
+      onClick={() => {
+        track("in_app_nudge_interacted", {
+          action: "clicked",
+          nudge: "home_insights",
+        });
+        openAssistant({ prompt });
+      }}
       className="text-muted-foreground hover:text-foreground self-start focus-visible:ring-ring rounded-md text-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
       data-testid={`insight-ask-${insightId}`}
     >
@@ -234,6 +247,12 @@ function InsightCardShell({
         <h3 className="truncate text-sm font-medium">
           <Link
             href={href}
+            onClick={() =>
+              track("in_app_nudge_interacted", {
+                action: "clicked",
+                nudge: "home_insights",
+              })
+            }
             className="text-foreground underline-offset-4 hover:underline"
           >
             {name}

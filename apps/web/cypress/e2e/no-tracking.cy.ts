@@ -16,6 +16,9 @@ describe("Self-hosted defaults", () => {
     cy.visit("/en/auth/login");
     cy.get('form input[type="email"]').should("be.visible");
     cy.visit("/en/auth/signup");
+    cy.get('[data-testid="signup-start"]').click();
+    cy.get('[data-testid="signup-goal-all_in_one"]').click();
+    cy.get('[data-testid="signup-email"]').click();
     cy.get('form input[type="email"]').should("be.visible");
 
     cy.get("script[src*='googletagmanager.com'], script[src*='posthog.com']").should(

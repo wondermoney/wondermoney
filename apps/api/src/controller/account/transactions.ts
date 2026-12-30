@@ -16,6 +16,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
 import { type AuthedContext, authedContext, authedUser } from '@middleware/authed-context';
 import { accountActor, assertTransactionsWritable, assertTransactionWritable, loadSharedAccountKeys, onlyWritableTransactions } from '@service/account/account-access';
+import { recordFirstManualTransaction, requestPlatform } from '@service/analytics/service-events.service';
 import { convertWithStatus, type FxConversion, rateScope } from '@service/currency/exchange-rate';
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
@@ -101,6 +102,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
     body: {
       categoryId,
       description,
+      entryPoint,
       exchangeRate,
       notes,
       originalAmount,
@@ -142,6 +144,10 @@ export async function createTransaction(req: Request, res: Response, next: NextF
       transactionMerchantId,
       transactionMerchantName,
       transactionTypeId,
+    });
+    await recordFirstManualTransaction(DI.em, authenticatedUser, {
+      entry_point: entryPoint ?? 'other',
+      platform: requestPlatform(req),
     });
     if (duplicateMatch) {
       // Record that the fingerprint flagged a possible duplicate but we still created the

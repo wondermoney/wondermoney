@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { Text } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 
 import { BudgetAddCategoryRoute } from './budget-add-category-route'
 import { BudgetCreateRoute } from './budget-create-route'
 import type { BudgetAddCategoryWrite, BudgetCreateWrite } from './budgets-contract'
+import { FirstBudgetPushOffer } from './first-budget-push-offer'
 import { budgetFixture } from './test-fixtures'
 
 const mockCreatePayload: BudgetCreateWrite = { houseHoldSize: 2, dependentsNum: 0, incomes: [] }
@@ -14,15 +16,25 @@ const mockCategoryPayload: BudgetAddCategoryWrite = { categoryKey: 12, amountBud
 const mockCreate = { isPending: false, mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
+let mockReadOnly = false
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: mockReadOnly }) }))
+jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => false }))
 let mockAccounts: { data?: { accounts: object[]; currencyCode?: string }; isPending: boolean } = { isPending: true }
 const mockUseBudgets = jest.fn()
 const mockUseBudgetMonth = jest.fn()
 const mockRead = jest.fn()
 const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
-let mockParams: { budgetId: string; year?: string; month?: string } = { budgetId: '7' }
+let mockParams: { firstBudget?: string; budgetId: string; year?: string; month?: string } = { budgetId: '7' }
 
+jest.mock('@/features/notifications/push-offer', () => ({
+  PushOffer: ({ category, confirmation }: { category: string; confirmation?: string }) => {
+    const Native = jest.requireActual<typeof import('react-native')>('react-native')
+    return <><Native.Text>{confirmation}</Native.Text><Native.Text>{category}</Native.Text></>
+  },
+}))
 jest.mock('expo-router', () => ({
+  useRoute: () => ({ key: 'create-visit' }),
   useLocalSearchParams: () => mockParams,
   usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented),
   useRouter: () => ({ replace: mockReplace }),
@@ -66,12 +78,21 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 describe('cancelled budget creation reconciliation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockReadOnly = false
     mockCreate.isPending = false
     mockCreate.mutateAsync.mockRejectedValue(new ApiError('cancelled'))
     mockInventory.mockReturnValue({ data: { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }] }, isLoading: false, isError: false })
     mockRead.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/budget/full'
       ? { budgets: [budgetFixture] }
       : { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }, { budgetKey: 9, name: 'Candidate', budgetTemplates: [] }] })
+  })
+
+  it('keeps a viewer out of setup even on direct navigation', async () => {
+    mockReadOnly = true
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    expect(view.getByText('budgetCreate.failures.read-only')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Submit create' })).toBeNull()
+    expect(mockCreate.mutateAsync).not.toHaveBeenCalled()
   })
 
   // The API creates a budget in its creator's own currency, the one the accounts answer names.
@@ -86,6 +107,61 @@ describe('cancelled budget creation reconciliation', () => {
     mockAccounts = accounts
     const view = await render(<BudgetCreateRoute />, { wrapper })
     expect(view.getByText(`currency:${currency}`)).toBeOnTheScreen()
+  })
+
+  it.each([true, false])('marks only a confirmed first creation on the destination (first = %s)', async (first) => {
+    if (first) mockInventory.mockReturnValue({ data: { budgets: [] } })
+    mockCreate.mutateAsync.mockResolvedValueOnce({ budgetKey: 7 })
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/budgets/[budgetId]/[year]/[month]',
+      params: { budgetId: '7', year: '2026', month: '7', ...(first ? { firstBudget: 'create-visit' } : {}) },
+    }))
+  })
+
+  it('shows the offer after creation, never from a link to a budget alone', async () => {
+    const client = new QueryClient()
+    const wrap = (children: ReactNode) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    mockParams = { budgetId: '7', firstBudget: 'create-visit' }
+    const view = await render(wrap(<FirstBudgetPushOffer />))
+    expect(view.queryByText('budgetAlerts')).toBeNull()
+    mockInventory.mockReturnValue({ data: { budgets: [] } })
+    mockCreate.mutateAsync.mockResolvedValueOnce({ budgetKey: 7 })
+    await view.rerender(wrap(<BudgetCreateRoute />))
+    await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    const review = <FirstBudgetPushOffer budgetId={7}><Text>review</Text></FirstBudgetPushOffer>
+    await view.rerender(wrap(review))
+    expect(view.getByText('review')).toBeOnTheScreen()
+    expect(view.getByText('budgetAlerts')).toBeOnTheScreen()
+    expect(view.getByText('milestones.first_budget')).toBeOnTheScreen()
+    await view.unmount()
+    const replay = await render(wrap(review))
+    expect(replay.queryByText('review')).toBeNull()
+    expect(replay.queryByText('milestones.first_budget')).toBeNull()
+  })
+
+  it.each([true, false])('uses the creator’s first save even when the visible list suggests otherwise (first = %s)', async (firstBudget) => {
+    const client = new QueryClient()
+    const wrap = (children: ReactNode) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    mockParams = { budgetId: '9', firstBudget: 'create-visit' }
+    if (!firstBudget) mockInventory.mockReturnValue({ data: { budgets: [] } })
+    mockCreate.mutateAsync.mockResolvedValueOnce({ budgetKey: 9, firstBudget })
+    const view = await render(wrap(<BudgetCreateRoute />))
+    await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(firstBudget ? { pathname: '/budgets', params: { firstBudget: 'create-visit' } } : '/budgets'))
+    await view.rerender(wrap(<FirstBudgetPushOffer />))
+    expect(Boolean(view.queryByText('milestones.first_budget'))).toBe(firstBudget)
+    expect(view.queryByText('budgetAlerts')).toBeNull()
+  })
+
+  it('keeps the first creation marker when falling back to the list', async () => {
+    mockInventory.mockReturnValue({ data: { budgets: [] } })
+    mockCreate.mutateAsync.mockResolvedValueOnce({ budgetKey: 9 })
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/budgets', params: { firstBudget: 'create-visit' } }))
   })
 
   it('refreshes inventory and full list, retains the payload, and blocks resubmit until Create another', async () => {

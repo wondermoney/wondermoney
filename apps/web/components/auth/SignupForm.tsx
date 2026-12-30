@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { OnboardingGoal } from "@wondermoney/shared/onboarding-goals";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -34,12 +35,16 @@ import {
   getSignupProviderErrorKey,
   getSignupProviderRecaptchaFailure,
 } from "@/lib/auth/signup-error";
+import { rememberSignupGoal } from "@/lib/onboarding/signup-goal";
+import { rememberAiSignup } from "@/lib/reports/mcp-discovery";
 import {
   captureSignupFunnelEvent,
   consentedLandingVisitorId,
+  FROM_DEMO_PARAM,
   getConsentedLandingSource,
   getConsentedReferrerClass,
   getSignupFailureCategory,
+  isConsentedDemoSignup,
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
   readLandingVisitorId,
@@ -67,8 +72,11 @@ import {
   type SignupFormSchema,
 } from "./signup-form-contract";
 import { SignupFormView } from "./SignupFormView";
+import type { SignupIntro } from "./SignupRegistration";
 
 interface SignupFormProps {
+  /** Only the public signup route starts with the welcome and goals. */
+  journey?: SignupIntro;
   /** Household invite: rides through signup so the API links the new user into the owner's tenant. */
   inviteToken?: string;
   /** When set, the email is fixed to the invited address and the field is locked. */
@@ -78,11 +86,13 @@ interface SignupFormProps {
 }
 
 export default function SignupForm({
+  journey,
   inviteToken,
   lockedEmail,
   submitLabel,
 }: SignupFormProps) {
   const t = useTranslations();
+  const [goal, setGoal] = useState<OnboardingGoal | null>(null);
   const form = useForm<SignupFormSchema>({
     resolver: zodResolver(createSignupFormSchema(t)),
     defaultValues: {
@@ -105,14 +115,17 @@ export default function SignupForm({
     (features) => features.passwordSignIn !== false,
   );
 
+  const searchParams = useSearchParams();
+  const fromDemo = isConsentedDemoSignup(searchParams);
+
   useEffect(() => {
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started, {
+      ...(fromDemo ? { from_demo: true } : {}),
       locale,
       method: "email",
     });
-  }, [locale]);
+  }, [fromDemo, locale]);
 
-  const searchParams = useSearchParams();
   const nextParam = searchParams.get("next");
   const getNext = () => getSafeNextPath(nextParam, window.location.origin);
   // The website visitor's PostHog id is kept here and taken out of the address bar, so the
@@ -204,7 +217,10 @@ export default function SignupForm({
     };
     const next = getNext();
     const verificationCallback = next
-      ? new URL(withNextParam(buildLocalizedLoginPath(locale), next), window.location.origin).toString()
+      ? new URL(
+          withNextParam(buildLocalizedLoginPath(locale), next),
+          window.location.origin,
+        ).toString()
       : getEmailVerificationCallbackURL(locale);
     const { data, error } = await authClient.signUp.email({
       email: values.email,
@@ -231,19 +247,22 @@ export default function SignupForm({
       return;
     }
 
+    const referrerClass = getConsentedReferrerClass(searchParams);
+    rememberAiSignup(referrerClass === "ai_assistant");
     const completed = await completeAuthAndRedirect(
       locale,
       {
+        ...(isConsentedDemoSignup(searchParams) ? { fromDemo: true } : {}),
         inviteToken: values.inviteToken || undefined,
         landingSource: getConsentedLandingSource(searchParams),
         landingVisitorId: consentedLandingVisitorId(landingVisitorId),
         locale,
-        referrerClass: getConsentedReferrerClass(searchParams),
+        referrerClass,
         signupVisitorId: getConsentedSignupVisitorId(),
       },
       "signup_form",
       next,
-      { accountId: data.user.id },
+      { accountId: data.user.id, ...(goal ? { signupGoal: goal } : {}) },
     );
 
     if (!completed.ok) {
@@ -276,11 +295,13 @@ export default function SignupForm({
       locale,
       method,
     });
+    if (goal) rememberSignupGoal(goal, { callbackURL });
     const landingSource = getConsentedLandingSource(searchParams);
     if (landingSource) {
       callbackURL.searchParams.set(LANDING_SOURCE_PARAM, landingSource);
     }
     const referrerClass = getConsentedReferrerClass(searchParams);
+    rememberAiSignup(referrerClass === "ai_assistant");
     if (referrerClass) {
       callbackURL.searchParams.set(REFERRER_CLASS_PARAM, referrerClass);
     }
@@ -291,6 +312,9 @@ export default function SignupForm({
     const signupVisitorId = getConsentedSignupVisitorId();
     if (signupVisitorId) {
       callbackURL.searchParams.set(SIGNUP_VISITOR_PARAM, signupVisitorId);
+    }
+    if (isConsentedDemoSignup(searchParams)) {
+      callbackURL.searchParams.set(FROM_DEMO_PARAM, "1");
     }
   };
 
@@ -314,6 +338,8 @@ export default function SignupForm({
   return (
     <SignupFormView
       form={form}
+      journey={journey ? { ...journey, goal, onGoal: setGoal } : undefined}
+      nextParam={nextParam}
       hideGoogle={Boolean(inviteToken) || !googleSignIn}
       hydrated={hydrated}
       inviteToken={inviteToken}

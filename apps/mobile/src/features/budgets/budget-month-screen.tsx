@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -17,6 +17,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { BudgetCategoryEditor } from './budget-category-editor'
 import { BudgetDetailHeader, BudgetLine, MeasureKey, MonthNavigator, UnplannedCategories, type BudgetView } from './budget-parts'
+import { BudgetIncomeSection, OverIncomeWarning } from './budget-income-section'
 import { BudgetLead } from './budget-lead'
 import { BudgetGoalsSection, BudgetYearSummary } from './budget-sections'
 import type { BudgetCategoryWrite, BudgetRecurrence, BudgetSuggestionDto } from './budgets-contract'
@@ -35,6 +36,7 @@ export type BudgetMonthViewState =
   | { status: 'refresh-error'; budget: BudgetViewModel; hasPrevious: boolean; hasNext: boolean; refreshing?: boolean }
 
 export type BudgetMonthScreenProps = {
+  pushOffer?: React.ReactNode
   state: BudgetMonthViewState
   onBack: () => void
   onRetry: () => void | Promise<void>
@@ -46,6 +48,8 @@ export type BudgetMonthScreenProps = {
   onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>
   onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void>
   onManageAccounts?: () => void
+  /** Opens one of the budget's incomes, or a new one with null. */
+  onOpenIncome?: (incomeId: number | null) => void
   onViewYear?: () => void
   /** The budget's full-year totals, for web's "All of 2026" section. Omitted until loaded. */
   yearTotals?: Pick<BudgetPlanTotals, 'budgeted' | 'spent'> | null
@@ -60,7 +64,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [showUnplanned, setShowUnplanned] = useState(false)
@@ -87,11 +91,11 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
   const hasOver = budget.categories.some((category) => category.overspent || category.children.some((child) => child.overspent))
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView contentContainerStyle={[styles.content, onAddCategory && styles.contentUnderButton]} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <BudgetDetailHeader
+            primaryAction={onAddCategory ? <Button icon="plus" label={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
             accountCount={budget.accounts.length}
             disabled={categoryPending}
             description={budget.description}
@@ -108,6 +112,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
                   planned={budget.totals.budgeted}
                   spent={budget.totals.spent}
                 >
+                  <OverIncomeWarning currency={budget.currencyCode} incomes={budget.incomes} locale={locale} planned={budget.totals.budgeted} />
                   <UnconvertedAmountsNote completeness={completeness} />
                   {budget.rolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
                 </BudgetLead>
@@ -122,6 +127,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
             personal={budget.visibility === 'personal'}
             view="month"
           />
+          {pushOffer}
           <Section title={t('budgetMonth.categories')} variant="open">
             <View>
               {budget.categories.length === 0 ? (
@@ -136,6 +142,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
               {unplanned.length > 0 ? <UnplannedCategories categories={unplanned} onToggle={() => setShowUnplanned((shown) => !shown)} shown={showUnplanned} /> : null}
             </View>
           </Section>
+          <BudgetIncomeSection currency={budget.currencyCode} disabled={categoryPending} incomes={budget.incomes} locale={locale} onOpenIncome={onOpenIncome} planned={budget.totals.budgeted} />
           {yearTotals ? (
             <BudgetYearSummary currency={budget.currencyCode} locale={locale} planned={yearTotals.budgeted} spent={yearTotals.spent} year={budget.year}>
               <UnconvertedAmountsNote completeness={yearCompleteness} testID="budget-year-unconverted" />
@@ -145,8 +152,6 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
         </View>
       </FormScrollView>
     </SafeAreaView>
-    {onAddCategory ? <FloatingActionButton accessibilityLabel={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
-    </View>
   )
 }
 
@@ -244,8 +249,7 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   key: { paddingTop: themeTokens.spacing[3] },
   empty: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },
   more: { width: 32, height: 32, marginTop: -4, alignItems: 'center', justifyContent: 'center', borderRadius: themeTokens.radius.md },

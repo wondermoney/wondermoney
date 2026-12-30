@@ -153,7 +153,7 @@ export function RateLimitedState({
     return (
       <div
         className={cn(
-          "flex flex-col items-center justify-center gap-3 px-6 py-10 text-center",
+          "flex flex-col items-center justify-center gap-3 px-6 py-8 text-center",
           className,
         )}
       >

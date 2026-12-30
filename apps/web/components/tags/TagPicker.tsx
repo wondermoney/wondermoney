@@ -149,7 +149,7 @@ export function TagPicker({
           }
           disabled={disabled}
           className={cn(
-            "h-auto min-h-10 w-full justify-between py-1.5",
+            "h-auto min-h-10 w-full justify-between py-2",
             className,
           )}
         >
@@ -158,7 +158,7 @@ export function TagPicker({
           ) : (
             <span className="text-muted-foreground">{t("placeholder")}</span>
           )}
-          <ChevronsUpDown className="text-muted-foreground ml-2 size-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="text-muted-foreground icon-control opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -206,7 +206,7 @@ export function TagPicker({
                     >
                       <Check
                         className={cn(
-                          "mr-2 size-4",
+                          "mr-2 icon-control",
                           checked ? "opacity-100" : "opacity-0",
                         )}
                         aria-hidden="true"

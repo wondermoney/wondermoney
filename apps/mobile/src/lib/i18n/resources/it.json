@@ -1,4 +1,19 @@
 {
+  "milestones": {
+    "first_budget": "Primo budget salvato. Puoi modificare il piano quando vuoi.",
+    "goal_reached": "Obiettivo raggiunto — archivialo o fissa il prossimo traguardo."
+  },
+  "importRecovery": {
+    "bankGuide": "Usa un CSV con una riga di intestazioni e colonne per data, descrizione e importo. Usa sempre lo stesso separatore decimale.",
+    "tradesGuide": "Includi la data dell’operazione, il simbolo o ISIN, l’acquisto o la vendita, la quantità e il prezzo unitario o totale. Usa sempre lo stesso separatore decimale.",
+    "statement": "CSV della banca",
+    "pdf": "Estratto conto PDF",
+    "broker": "CSV del broker",
+    "subject": "Assistenza per l’importazione – {{format}}",
+    "feedback": "Chiedi aiuto",
+    "useCsv": "Prova con un CSV",
+    "mailError": "Non è stato possibile aprire l’app di posta."
+  },
   "loading": "Caricamento",
   "error": "Impossibile caricare l'app",
   "retry": "Riprova",
@@ -11,6 +26,8 @@
     "home": "Vai alla home"
   },
   "common": {
+    "next": "Avanti",
+    "save": "Salva",
     "back": "Indietro",
     "selectDate": "Seleziona una data",
     "clearDate": "Cancella data",
@@ -63,6 +80,9 @@
     "accountReadOnly": "Puoi vedere questo conto ma non modificarlo."
   },
   "navigation": {
+    "search": "Cerca",
+    "findPage": "Trova una pagina",
+    "noMatches": "Nessuna pagina trovata",
     "home": "Home",
     "accounts": "Conti",
     "budgets": "Budget",
@@ -240,47 +260,66 @@
     },
     "intro": {
       "progress": "Passaggio {{current}} di {{total}}",
-      "skip": "Salta",
       "back": "Indietro",
-      "continue": "Continua",
       "welcome": {
-        "headline": "Tutti i tuoi soldi in un unico posto.",
-        "description": "Conti, budget e investimenti insieme. Gratuito e open source.",
+        "headline": "I tuoi soldi in un solo posto",
+        "description": "Riunisci conti e investimenti per vedere cosa possiedi e quanto devi.",
         "start": "Inizia",
         "haveAccount": "Ho già un account",
         "example": "Esempio",
         "netWorth": "Patrimonio netto",
-        "thisMonth": "{{amount}} questo mese",
         "accounts": {
-          "everyday": "Conto corrente",
-          "savings": "Risparmi",
-          "etf": "Portafoglio ETF"
+          "everyday": "Spese quotidiane",
+          "portfolio": "Portafoglio"
         }
       },
-      "budget": {
-        "headline": "Scopri dove vanno i tuoi soldi.",
-        "description": "I budget si compilano dalle tue transazioni, così sai quanto ti resta prima della fine del mese.",
-        "title": "Budget di questo mese",
-        "of": "{{spent}} su {{planned}}",
-        "categories": {
-          "groceries": "Spesa",
-          "eatingOut": "Mangiare fuori",
-          "transport": "Trasporti",
-          "subscriptions": "Abbonamenti"
+      "goals": {
+        "headline": "Qual è il tuo obiettivo principale?",
+        "description": "Scegline uno per iniziare. Puoi cambiarlo in seguito.",
+        "selected": "Il tuo obiettivo",
+        "later": "Decidi più tardi",
+        "options": {
+          "all_in_one": "Vedere tutto in un solo posto",
+          "spending": "Capire come spendo",
+          "budget": "Creare un budget",
+          "credit_card": "Gestire una carta di credito",
+          "investments_net_worth": "Monitorare i miei investimenti",
+          "financial_freedom": "Risparmiare per un obiettivo",
+          "exploring": "Decidi più tardi"
         }
-      },
-      "privacy": {
-        "openSource": "Open source. Leggi il codice o eseguilo sul tuo server."
       },
       "save": {
-        "headline": "Salva la tua configurazione",
-        "description": "Crea un account gratuito per conservare i tuoi obiettivi e vedere i tuoi soldi su qualsiasi dispositivo.",
         "email": "Continua con l'email",
+        "or": "o",
+        "signIn": "Hai già un account? Accedi",
+        "next": {
+          "all_in_one": "Salva il tuo obiettivo e collega la tua banca.",
+          "spending": "Salva il tuo obiettivo e inizia a monitorare le tue spese.",
+          "budget": "Salva il tuo obiettivo e crea un budget.",
+          "credit_card": "Salva il tuo obiettivo e aggiungi una carta di credito.",
+          "investments_net_worth": "Salva il tuo obiettivo e crea un portafoglio.",
+          "financial_freedom": "Salva il tuo obiettivo e decidi quanto risparmiare.",
+          "exploring": "Esplora WonderMoney e scegli un obiettivo in seguito."
+        },
         "termsBefore": "Continuando accetti i",
         "termsBetween": "e",
         "termsAfter": ".",
         "notReady": "Non ancora?",
         "sampleData": "Esplora con dati di esempio"
+      },
+      "security": {
+        "title": "Come proteggiamo i tuoi dati",
+        "reassurance": "WonderMoney non può spostare i tuoi soldi",
+        "optional": "Collegare una banca è sempre facoltativo.",
+        "readOnlyTitle": "Open Banking in sola lettura",
+        "readOnly": "In Europa, Enable Banking usa l’Open Banking ai sensi della direttiva PSD2 per leggere saldi e movimenti. WonderMoney non può effettuare pagamenti.",
+        "bankLoginTitle": "Accedi alla tua banca",
+        "bankLogin": "La tua banca verifica la tua identità e ti chiede di autorizzare l’accesso. WonderMoney non vede mai la tua password bancaria.",
+        "encryptionTitle": "Quali dati sono cifrati",
+        "encryption": "HTTPS cifra i dati in transito. La chiave privata di connessione a Enable Banking viene salvata in forma cifrata.",
+        "disconnectTitle": "Puoi scollegare la banca quando vuoi",
+        "disconnect": "Quando la scolleghi, le importazioni si interrompono. I dati già importati restano in WonderMoney.",
+        "done": "Ho capito"
       }
     },
     "signInSteps": {
@@ -459,6 +498,9 @@
         "account": "Collega o aggiungi i tuoi conti",
         "transactions": "Aggiungi le tue transazioni",
         "budget": "Crea il tuo primo budget",
+        "spending": "Crea un budget dalle tue spese",
+        "goal": "Crea il tuo primo obiettivo",
+        "card": "Aggiungi una carta di credito",
         "portfolio": "Segui i tuoi investimenti"
       }
     },
@@ -556,6 +598,8 @@
     "latest": {
       "reviewSummary_one": "{{count}} transazione da controllare · {{amount}} in totale",
       "reviewSummary_other": "{{count}} transazioni da controllare · {{amount}} in totale",
+      "catchUp": "Riprendi da dove avevi lasciato. Inizia controllando una transazione in sospeso.",
+      "notNow": "Non ora",
       "reviewNow": "Controlla ora",
       "all": "Tutte le transazioni",
       "uncategorised": "Senza categoria",
@@ -697,6 +741,8 @@
     "manualContext": "Sei tu a dover tenere aggiornato il saldo di questo conto. Il saldo non è una transazione reale e WonderMoney non può effettuare operazioni con questo conto.",
     "conversionContext": "Se questa non è la tua valuta principale, il saldo convertito potrebbe non essere disponibile finché non c'è un tasso di cambio.",
     "edit": "Modifica i dettagli",
+    "saveAndAdd": "Salva e aggiungi una transazione",
+    "saveOnly": "Salva solo il conto",
     "confirm": "Crea il conto manuale",
     "creating": "Creazione del conto",
     "unknownTitle": "L'esito è sconosciuto",
@@ -726,13 +772,14 @@
   },
   "accountDetail": {
     "emptyManual": {
-      "title": "Aggiungi le transazioni di questo conto",
-      "import": "Importa un estratto conto",
-      "importHint": "Un file esportato dalla tua banca",
+      "title": "La tua prima transazione",
       "add": "Aggiungi una transazione",
-      "addHint": "Inseriscine una a mano",
+      "addHint": "Registra una spesa recente su questo conto",
+      "import": "Importa un estratto conto",
+      "importHint": "Scegli un file CSV o Excel da questo dispositivo",
+      "importPdfHint": "Scegli un file PDF, CSV o Excel da questo dispositivo",
       "connect": "Collega invece la tua banca",
-      "connectHint": "Le nuove transazioni arrivano da sole"
+      "connectHint": "Sincronizza le transazioni in un conto collegato separato"
     },
     "back": "Indietro",
     "loading": "Caricamento del conto",
@@ -741,7 +788,9 @@
     "lastUpdated": "Ultimo aggiornamento {{date}}",
     "updateUnavailable": "Data e ora dell'aggiornamento non disponibili",
     "stale": "Impossibile aggiornare. Sono mostrati i dettagli del conto caricati in precedenza",
-    "bankUnavailable": "Questo conto non è più disponibile presso la tua banca dal {{date}}, ad esempio perché è stato chiuso.",
+    "bankUnavailable": "Questo conto non è disponibile dal {{date}}. La banca potrebbe aver smesso di condividerlo o il conto potrebbe essere stato chiuso.",
+    "reviewBankConnections": "Controlla le connessioni bancarie",
+    "bankUnavailableHelp": "Chiedi conferma alla banca o a chi ha collegato questo conto.",
     "viewTransactions": "Vedi le transazioni del conto",
     "edit": "Modifica il conto",
     "sharing": "Condivisione",
@@ -760,6 +809,11 @@
     "invalidResponse": {
       "title": "Impossibile verificare i dati del conto",
       "message": "Non è stato possibile verificare i dati del conto ricevuti"
+    },
+    "expectedBalance": {
+      "title": "Saldo atteso",
+      "description": "Il saldo della banca più ciò che hai aggiunto e che la banca non ha ancora inviato.",
+      "bankBalance": "Saldo della banca"
     }
   },
   "accountForecast": {
@@ -898,6 +952,14 @@
     "optional": "Facoltativo"
   },
   "transactions": {
+    "insight": {
+      "edit": "Scegli una categoria per {{description}}",
+      "top": "Categoria con la spesa più alta a {{period}}",
+      "review": "Rivedi le spese senza categoria",
+      "dismiss": "Nascondi il riepilogo delle spese",
+      "confirm": "Assegnare la categoria {{category}} a {{description}} e contrassegnare la transazione come verificata?",
+      "showAll": "Mostra tutte le transazioni"
+    },
     "title": "Transazioni",
     "helper": "Attività recenti in tutti i tuoi conti",
     "accountHelper": "Attività recenti di {{account}}",
@@ -1042,6 +1104,7 @@
       "in-group": "Questa transazione è condivisa in un gruppo, quindi la sua divisione appartiene al gruppo. Cambiala con Modifica quote.",
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
+      "not-waiting": "La transazione è cambiata, quindi la tua risposta non è stata salvata.",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"
     },
     "moreFilters_zero": "Filtri",
@@ -1222,6 +1285,16 @@
         "pending": "La banca non ha ancora contabilizzato questo pagamento, e quello inserito da te paga una rata. Abbinali quando sarà contabilizzato.",
         "loan-repayment": "La data o l’importo della banca non è compatibile con la rata del prestito collegata alla tua transazione. Modifica prima quella rata, poi abbinale."
       }
+    },
+    "bankWait": {
+      "waiting": "In attesa della banca",
+      "notSent": "Non inviato dalla banca",
+      "inBalance": "Già nel saldo della banca",
+      "notInBalance": "Non ancora nel saldo della banca",
+      "waitingNote": "Conta nel saldo atteso per 7 giorni dalla sua data, o finché la banca non lo invia.",
+      "notSentNote": "La banca non l’ha inviato entro 7 giorni, quindi non conta più nel saldo atteso.",
+      "notSentAnswerNote": "Abbinalo alla transazione della banca o indica che è già nel saldo della banca.",
+      "upcomingNote": "Conta nel saldo atteso a partire dalla sua data."
     },
     "transfer": {
       "mark": "Segna come trasferimento",
@@ -1468,6 +1541,13 @@
       "unsupported-bank": "Il formato di questa banca non è ancora supportato.",
       "general": "Impossibile completare l'importazione. Controlla la connessione e riprova.",
       "unknown-format": "Questa versione dell'app non può importare in questo conto. Aggiorna l'app o importa dal web.",
+      "pdf-verify": "Verifica la tua email per leggere un PDF con IA o scegli un file CSV.",
+      "pdf-allowance": "Hai raggiunto il limite giornaliero di PDF. Riprova domani o scegli un file CSV.",
+      "empty": "Questo file è vuoto. Esporta un periodo con transazioni e riprova.",
+      "no-columns": "Nessuna riga di transazioni trovata. Esporta un file con colonne separate per data, descrizione e importo.",
+      "too-many-rows": "Questo file ha troppe righe. Esporta un periodo più breve e riprova.",
+      "too-many-columns": "Questo file ha troppe colonne. Esporta solo i dati delle transazioni e riprova.",
+      "pdf-size": "Questo estratto conto è troppo grande. Esporta un periodo più breve e riprova.",
       "pdf": "L'app non può importare un estratto conto in PDF. Scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
       "unsupported-type": "L'app non può importare questo tipo di file. Scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
       "too-large": "Questo file supera i 5 MB. Esporta un periodo più breve e riprova.",
@@ -1475,7 +1555,23 @@
       "rate-limited": "Troppi tentativi. Riprova tra qualche minuto.",
       "conflict": "Questa importazione è cambiata nel frattempo. Controllala e riprova."
     },
-    "pdfOnWeb": "L'app non può importare un estratto conto in PDF. Importalo dal web o scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+    "pdfHint": "Puoi anche scegliere un estratto conto in PDF.",
+    "pdfConsent": "Ogni pagina dell'estratto conto viene inviata al fornitore di IA configurato su questo server per leggerne le transazioni. Nulla viene importato finché non rivedi le righe e confermi.",
+    "readPdf": "Leggi PDF con IA",
+    "pdfLimits": "Fino a {{pages}} pagine e {{size}} MB.",
+    "balance": {
+      "title": "Verifica del saldo",
+      "opening": "Saldo iniziale",
+      "rows": "Transazioni lette",
+      "closing": "Saldo finale",
+      "difference": "Differenza",
+      "matched": "Il saldo iniziale più le transazioni lette corrisponde al saldo finale.",
+      "mismatch": "I saldi non tornano: potrebbe mancare una transazione o essere stata letta male. Confronta le righe con il tuo estratto conto prima di importarle.",
+      "acknowledge": "Ho controllato le righe e voglio importarle comunque",
+      "mixed-currencies": "L'estratto conto usa più di una valuta, quindi non è stato possibile verificare le transazioni rispetto ai saldi. Confronta gli importi con il tuo estratto conto.",
+      "unavailable": "L'estratto conto non riporta sia il saldo iniziale sia quello finale, quindi non è stato possibile verificare le transazioni lette. Confronta le righe con il tuo estratto conto.",
+      "currency": "Alcune transazioni sono in {{currency}}, non nella valuta del conto."
+    },
     "columns": {
       "found_one": "{{count}} transazione",
       "found_other": "{{count}} transazioni",
@@ -1491,6 +1587,8 @@
       "nothingRead": "Nessuna transazione leggibile con queste colonne. Controlla le colonne e i formati.",
       "invalidRows_one": "{{count}} riga non è leggibile e verrà saltata.",
       "invalidRows_other": "{{count}} righe non sono leggibili e verranno saltate.",
+      "decimalComma": "Gli importi ammettono due formati. Usiamo la virgola decimale. Controlla l’anteprima e, se necessario, cambia il formato dei numeri qui sotto.",
+      "decimalPoint": "Gli importi ammettono due formati. Usiamo il punto decimale. Controlla l’anteprima e, se necessario, cambia il formato dei numeri qui sotto.",
       "ambiguousDates": {
         "DMY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il giorno per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
         "MDY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il mese per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
@@ -1529,7 +1627,7 @@
       "expired": "Questa importazione è scaduta prima di essere completata. Ricomincia con il file.",
       "unsupported": "Questa versione dell'app non può mostrare questa importazione. Aggiorna l'app o completala dal web.",
       "needsWeb": "Questo file ha categorie proprie da abbinare, cosa che l'app non sa ancora fare. Non è stato importato nulla: annulla questa importazione e importa il file dal web.",
-      "needsWebPdf": "Questo è un estratto conto in PDF, di cui l'app non può ancora controllare i saldi. Non è stato importato nulla: annulla questa importazione e rivedi l'estratto conto dal web.",
+      "needsWebPdf": "Questo estratto conto in PDF non ha una verifica del saldo. Annulla l’importazione e scegli un file CSV.",
       "loadFailed": "Impossibile caricare questa importazione. Controlla la connessione e riprova.",
       "unnamed": "Importazione del {{date}}",
       "summary": "Nulla viene importato finché non confermi. Le nuove transazioni sono incluse; quelle già presenti nel conto vengono saltate.",
@@ -1610,11 +1708,12 @@
     },
     "verifyEmail": {
       "title": "Verifica la tua email per scansionare le ricevute",
-      "body": "La scansione delle ricevute richiede un indirizzo email verificato. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi riprova.",
-      "resend": "Invia di nuovo l'email di verifica",
+      "body": "La scansione delle ricevute richiede un indirizzo email verificato. Invia un link di conferma alla tua email, aprilo e riprova.",
+      "send": "Invia email di conferma",
+      "resend": "Invia di nuovo l'email di conferma",
       "sending": "Invio…",
-      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
-      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco."
+      "sent": "Email di conferma inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di conferma. Riprova tra poco."
     },
     "failures": {
       "demo": "La scansione delle ricevute non è disponibile in modalità demo.",
@@ -2981,6 +3080,19 @@
     "inPercentage": "(in %)",
     "categoryActions": "Azioni per {{name}}"
   },
+  "budgetSuggestions": {
+    "title": "Suggerisci in base alle mie spese",
+    "description": "Usa il valore mediano degli ultimi {{months}} mesi completi di spesa. Una categoria richiede almeno due mesi di storico.",
+    "current": "Attuale",
+    "applied": "Gli importi suggeriti sono stati salvati.",
+    "all": "Seleziona tutto",
+    "clear": "Cancella selezione",
+    "total": "Piano mensile",
+    "scope": "Scegli gli importi da cambiare solo per questo mese. Puoi modificare ogni importo prima di salvare.",
+    "unavailable": "Impossibile caricare i suggerimenti.",
+    "changed": "Il budget è cambiato. Chiudi e riapri il riepilogo per vedere gli importi aggiornati.",
+    "saved": "Salvato"
+  },
   "budgetCategory": {
     "edit": "Modifica il budget di {{name}}",
     "editorLabel": "Editor del budget per {{name}}",
@@ -3022,6 +3134,31 @@
     },
     "scopeForward": "Il mese selezionato e tutti quelli successivi",
     "confirmMessage": "Applicare questo importo e questa ricorrenza da {{start}} in poi, anche negli anni seguenti? I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno."
+  },
+  "budgetIncome": {
+    "title": "Entrate",
+    "empty": "Aggiungi le tue entrate per vedere quanto resta da pianificare.",
+    "over": "Hai pianificato {{amount}} al mese in più delle tue entrate.",
+    "aMonth": "{{amount}} al mese",
+    "monthly": "Entrate al mese",
+    "left": "Da pianificare",
+    "editTitle": "Modifica entrata",
+    "helper": "Conta in tutti i mesi di questo budget. Gli importi delle categorie non cambiano.",
+    "amountError": "Inserisci un importo superiore a 0.",
+    "save": "Salva entrata",
+    "delete": "Elimina entrata",
+    "deleteTitle": "Eliminare {{name}}?",
+    "deleteMessage": "Gli importi delle categorie e le tue transazioni non cambiano.",
+    "loadError": "Impossibile caricare le entrate di questo budget.",
+    "failures": {
+      "demo": "La modalità demo è in sola lettura. L'entrata non è stata modificata.",
+      "read-only": "$t(common.householdReadOnly)",
+      "access": "Non hai più l'accesso per modificare questo budget.",
+      "not-found": "Questa entrata non è più nel budget.",
+      "unknown": "Non è stato possibile confermare la modifica. Controlla le entrate del budget prima di riprovare.",
+      "invalid": "Inserisci un nome e un importo superiore a 0.",
+      "general": "Impossibile salvare l'entrata. Riprova."
+    }
   },
   "budgetCreate": {
     "title": "Crea budget",
@@ -4010,6 +4147,18 @@
     }
   },
   "household": {
+    "guide": {
+      "title": "Ora fai parte della famiglia",
+      "location": "In Impostazioni, apri Famiglia per vedere chi ne fa parte.",
+      "admin": "Puoi gestire membri e osservatori. Alcuni conti possono essere di sola lettura.",
+      "member": "Puoi modificare i budget e gli obiettivi condivisi. Alcuni conti possono essere di sola lettura.",
+      "viewer": "Puoi vedere le finanze condivise, ma non puoi apportare modifiche.",
+      "empty": "Non ci sono ancora conti visibili per te.",
+      "accounts": "Vedi conti",
+      "members": "Vedi membri",
+      "skip": "Salta",
+      "checking": "Verifica del tuo accesso…"
+    },
     "title": "Famiglia",
     "helper": "Condividi il tuo piano WonderMoney con le persone della tua famiglia",
     "loading": "Caricamento della tua famiglia…",
@@ -4323,7 +4472,7 @@
     },
     "accountRecovery": {
       "title": "Email di ripristino dei conti",
-      "description": "Un'email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati.",
+      "description": "Una sola email circa un’ora dopo una prima importazione rimasta in sospeso o una prima sincronizzazione bancaria non riuscita o incompleta.",
       "detail": "Non include gli avvisi di sicurezza sul tuo accesso, che vengono sempre inviati."
     },
     "bankSyncAlerts": {
@@ -4379,18 +4528,24 @@
     "saveError": "Non è stato possibile confermare questa modifica. Le tue preferenze vengono aggiornate dal server.",
     "push": {
       "title": "Notifiche push",
-      "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso.",
+      "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso. Se attivi sia le email sia le notifiche push, ricevi entrambe.",
       "budgetAlerts": {
         "title": "Avvisi sul budget",
-        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese."
+        "description": "Quando una categoria del budget raggiunge l'80% o il 100% di quanto ha per il mese.",
+        "offerTitle": "Vuoi ricevere avvisi sul budget su questo telefono?",
+        "enabledTitle": "Gli avvisi sul budget sono attivi"
       },
       "creditCardDueReminders": {
         "title": "Promemoria di pagamento della carta",
-        "description": "Qualche giorno prima della scadenza di un estratto conto chiuso della carta."
+        "description": "Qualche giorno prima della scadenza di un estratto conto chiuso della carta.",
+        "offerTitle": "Vuoi ricevere promemoria di pagamento della carta su questo telefono?",
+        "enabledTitle": "I promemoria di pagamento della carta sono attivi"
       },
       "bankSyncAlerts": {
         "title": "Avvisi sulle connessioni bancarie",
-        "description": "Quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi."
+        "description": "Quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
+        "offerTitle": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
+        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi"
       },
       "privacy": "Le notifiche non mostrano mai importi né commercianti. Apri l'app per vedere le cifre.",
       "denied": "Le notifiche di WonderMoney sono disattivate nelle impostazioni del telefono. Attivale lì, poi riprova.",
@@ -4403,17 +4558,85 @@
       "testNoDevice": "Attiva prima una notifica push, così questo telefono viene registrato.",
       "testError": "Non è stato possibile inviare la notifica di prova. Riprova.",
       "offer": {
-        "title": "Vuoi ricevere avvisi sulle connessioni bancarie su questo telefono?",
-        "message": "WonderMoney può avvisarti quando una connessione bancaria sta per scadere, è stata chiusa dalla banca o continua a non sincronizzarsi.",
         "turnOn": "Attiva",
         "notNow": "Non ora",
         "settings": "Altre notifiche",
-        "enabledTitle": "Gli avvisi sulle connessioni bancarie sono attivi",
-        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche."
+        "enabledMessage": "Puoi disattivarli quando vuoi nelle impostazioni delle notifiche.",
+        "privacy": "Nella schermata di blocco non compaiono importi."
+      },
+      "email": {
+        "active": "Le email restano attive.",
+        "paused": "Le email restano in pausa.",
+        "off": "Le email restano disattivate.",
+        "unknown": "Stato delle email non disponibile."
       }
     }
   },
   "onboarding": {
+    "firstAction": {
+      "later": "Completa più tardi",
+      "change": "Cambia obiettivo",
+      "other": "Altri modi per iniziare",
+      "all": "Tutte le opzioni",
+      "choose": {
+        "title": "Scegli da dove iniziare",
+        "description": "Prova un’opzione o torna più tardi."
+      },
+      "viewer": {
+        "title": "Il tuo nucleo familiare",
+        "description": "Puoi vedere le finanze del tuo nucleo familiare. Un membro con permessi di modifica può aggiungere conti.",
+        "cta": "Vai alla Home"
+      },
+      "connect": {
+        "title": "Collega la tua banca",
+        "description": "Vedi saldi e movimenti recenti in un unico posto.",
+        "readOnly": "Open Banking in sola lettura",
+        "consent": "WonderMoney non può spostare denaro. Accedi presso la tua banca e puoi scollegarla in qualsiasi momento.",
+        "setup": "Configura Enable Banking una sola volta",
+        "setupHint": "Segui i passaggi nel browser, poi torna nell’app per completare la configurazione.",
+        "approve": "Autorizza l’accesso presso la tua banca",
+        "approveHint": "Scegli la tua banca e conferma i conti da condividere.",
+        "setupCta": "Configura Enable Banking",
+        "cta": "Scegli la banca"
+      },
+      "import": {
+        "title": "Importa un estratto conto",
+        "description": "Dai un nome al conto, poi scegli un estratto conto della tua banca.",
+        "ready": "Scegli un estratto conto per vedere dove vanno i tuoi soldi.",
+        "hint": "Puoi controllare i movimenti prima di importarli, senza collegare la banca.",
+        "cta": "Aggiungi un conto per l’importazione"
+      },
+      "manual": {
+        "title": "Aggiungi un conto manualmente",
+        "description": "Dai un nome al conto e scegli la valuta.",
+        "hint": "Aggiungi i movimenti a mano per tenere traccia delle spese.",
+        "cta": "Aggiungi un conto"
+      },
+      "budget": {
+        "title": "Imposta un budget mensile",
+        "description": "Indica il numero di persone in famiglia e le entrate per pianificare le spese del mese.",
+        "hint": "Man mano che aggiungi acquisti, vedi quanto puoi ancora spendere.",
+        "cta": "Crea un budget"
+      },
+      "portfolio": {
+        "title": "Aggiungi un portafoglio",
+        "description": "Scegli un nome e una valuta per i tuoi investimenti.",
+        "hint": "Dopo aver creato il portafoglio, puoi aggiungere il tuo primo investimento senza collegare la banca.",
+        "cta": "Crea un portafoglio"
+      },
+      "card": {
+        "title": "Aggiungi una carta di credito",
+        "description": "Aggiungi un conto per la carta, poi attiva Carta di credito nelle impostazioni.",
+        "hint": "Imposta le date dell’estratto conto per seguire i pagamenti. Non serve il numero della carta.",
+        "cta": "Aggiungi un conto per la carta"
+      },
+      "goal": {
+        "title": "Imposta un obiettivo di risparmio",
+        "description": "Dai un nome all’obiettivo e indica la somma da raggiungere.",
+        "hint": "Puoi seguire i tuoi progressi. Non verrà trasferito denaro né aperto un conto.",
+        "cta": "Crea un obiettivo"
+      }
+    },
     "firstRun": {
       "progress": "Passaggio {{current}} di {{total}}",
       "back": "Indietro",
@@ -4788,8 +5011,16 @@
           "unfinished": "L'attivazione non è ancora completata.",
           "requested": "È stato scelto “Request activation” invece di “Activate by linking accounts”.",
           "linking": "Il collegamento del tuo conto bancario è ancora in corso presso la banca.",
-          "then": "Quando l'applicazione è attiva su Enable Banking, continua e incolla di nuovo l'ID."
+          "then": "Completa il collegamento del conto in Enable Banking. L’ID è ancora qui. Puoi controllarlo e riprovare."
         }
+      },
+      "troubleshooting": {
+        "title": "La chiave è ancora in attesa di attivazione",
+        "delay": "Enable Banking può impiegare qualche minuto per riconoscere una nuova chiave. Riprova tra poco.",
+        "environment": "Copia l’ID dell’applicazione in Production. Un ID Sandbox serve solo per i test.",
+        "link": "Verifica di aver finito di collegare un conto a quell’applicazione in Enable Banking.",
+        "paste": "Incolla una chiave esistente",
+        "import": "Importa invece un estratto conto"
       },
       "applicationId": {
         "body": "Copia l'ID dell'applicazione dalla sua pagina su Enable Banking, poi incollalo qui.",
@@ -4810,7 +5041,10 @@
         "submit": "Attiva",
         "submitting": "Attivazione…",
         "retrying": "Enable Banking sta ancora preparando la tua applicazione. Nuovo tentativo in corso…",
-        "stopRetrying": "Annulla"
+        "stopRetrying": "Annulla",
+        "pem": "Sembra una chiave o un certificato. Copia l’ID dell’applicazione dalla parte superiore della sua pagina in Enable Banking.",
+        "review": "Verifica ID",
+        "retry": "Riprova"
       },
       "ownKey": {
         "action": "Ho già una chiave",
@@ -4820,7 +5054,7 @@
         "keyLabel": "Chiave privata",
         "submit": "Verifica e salva",
         "fileFailed": "Impossibile leggere quel file. Incolla invece il suo contenuto.",
-        "invalid": "Non sembra una chiave privata. Usa il file .pem scaricato da Enable Banking.",
+        "invalid": "Questa non sembra una chiave privata. Incolla tutto il contenuto del file .pem di Enable Banking, comprese le righe BEGIN e END.",
         "notFound": "Enable Banking non riconosce questo ID dell'applicazione con questa chiave. Controlla che il file .pem sia quello di questa applicazione."
       },
       "totpLabel": "Codice dell'autenticatore",
@@ -4874,7 +5108,7 @@
         "failed": "Impossibile aprire la condivisione. Puoi continuare qui, oppure aprire WonderMoney in un browser e proseguire dalla Home.",
         "emailAction": "Inviami un link per completare da computer",
         "emailHint": "Solo se preferisci: puoi fare tutti i passaggi su questo telefono.",
-        "sent": "Inviato a {{email}}. Il link apre questo passaggio in qualsiasi browser. Puoi anche continuare qui.",
+        "sent": "Inviato a {{email}}. Accedi con lo stesso account per riprendere da questo passaggio o continua qui.",
         "emailRateLimited": "Hai già chiesto questa email più volte. Riprova più tardi, condividi il link o continua qui.",
         "emailFailed": "Impossibile inviare l'email. Riprova, condividi il link o continua qui.",
         "shareInstead": "Condividi il link"
@@ -5096,16 +5330,39 @@
     },
     "verifyEmail": {
       "title": "Verifica la tua email per individuare queste colonne con l'IA",
-      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi individua di nuovo le colonne. Non serve caricare di nuovo il file.",
-      "notYet": "La tua email non è ancora verificata. Apri il link e riprova.",
-      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
-      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco.",
+      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Invia un link di conferma alla tua email, aprilo e individua di nuovo le colonne. Non serve caricare di nuovo il file.",
+      "notYet": "La tua email non è ancora verificata. Conferma il tuo indirizzo email e riprova.",
+      "sent": "Email di conferma inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di conferma. Riprova tra poco.",
       "retry": "Individua di nuovo le colonne",
-      "resend": "Invia di nuovo l'email di verifica",
+      "send": "Invia email di conferma",
+      "resend": "Invia di nuovo l'email di conferma",
       "sending": "Invio…"
     }
   },
   "portfolioImport": {
+    "manualHint": "Scegli data, tipo, quantità e valuta, prezzo o totale e ISIN, simbolo o nome dello strumento.",
+    "recheck": "Ricarica anteprima",
+    "ai-hint": "Se scegli l’IA, il fornitore riceve i nomi delle colonne e i modelli dei dati senza i valori delle celle.",
+    "ai-action": "Associa con IA",
+    "mapping-title": "Associa le colonne ai campi del portafoglio",
+    "mapping-save": "Salva mappatura",
+    "not-mapped": "Non mappata",
+    "mapping-error-description": "Controlla la mappatura e riprova.",
+    "columns": {
+      "transactionDate": "Data della transazione",
+      "transactionType": "Tipo di transazione",
+      "quantity": "Quantità",
+      "currency": "Valuta",
+      "unitPrice": "Prezzo unitario",
+      "totalAmount": "Importo totale",
+      "isin": "ISIN",
+      "ticker": "Ticker",
+      "assetName": "Nome del titolo",
+      "brokerExchange": "Borsa del broker",
+      "feeAmount": "Importo commissione",
+      "externalTransactionId": "ID transazione esterno"
+    },
     "back": "Torna al portafoglio",
     "title": "Importa transazioni",
     "helper": "Carica un estratto conto del broker (CSV) per aggiungere transazioni a questo portafoglio.",
@@ -5146,6 +5403,14 @@
     "done": "Fatto",
     "tryAgain": "Riprova",
     "failures": {
+      "picker": "Impossibile aprire il file. Scegli una copia locale del file esportato.",
+      "commitPending": "Controlla il portafoglio prima di riprovare. L’importazione potrebbe essere già terminata.",
+      "empty": "Il file è vuoto. Esporta un file con intestazioni e almeno un’operazione.",
+      "large": "Il file supera il limite di importazione. Esporta un periodo più breve.",
+      "unsupported": "Scegli un file CSV, XLS o XLSX con le intestazioni delle colonne.",
+      "timeout": "L’anteprima sta richiedendo più tempo del previsto.",
+      "preview-recover": "Controlla la connessione e riprova a visualizzare l’anteprima. Non è stata aggiunta alcuna operazione.",
+      "parse-error-description": "Il file è stato caricato. Riprova a leggerlo o scegline un altro.",
       "demo": "L'importazione delle transazioni non è disponibile in modalità demo.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Il tuo accesso è cambiato. Riprova.",

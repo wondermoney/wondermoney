@@ -83,10 +83,25 @@ describe('provisionAppUser', () => {
     expect(result).toBe('provisioned')
   })
 
+  it('only carries a guide into the session when the server confirms the join', async () => {
+    const joinScope = 'a'.repeat(64)
+    const write = jest.fn().mockResolvedValueOnce({ outcome: 'login' }).mockResolvedValue({ joinScope })
+    const client = clientWith(write)
+    await expect(provisionAppUser(client, 'en', 'synthetic')).resolves.toBe('provisioned')
+    await expect(provisionAppUser(client, 'en', 'synthetic')).resolves.toEqual({ joinScope })
+    await expect(provisionAppUser(client, 'en')).resolves.toBe('provisioned')
+  })
+
   it('omits the invite token when not provided', async () => {
     const write = jest.fn().mockImplementation(async (_endpoint, opts) => { opts.commit({}); return {} })
     await provisionAppUser(clientWith(write), 'en', undefined)
     expect(write).toHaveBeenCalledWith(authCallbackEndpoint, expect.objectContaining({ body: { locale: 'en' } }))
+  })
+
+  it('includes fromDemo when signing up from the demo banner', async () => {
+    const write = jest.fn().mockImplementation(async (_endpoint, opts) => { opts.commit({}); return {} })
+    await provisionAppUser(clientWith(write), 'en', undefined, true)
+    expect(write).toHaveBeenCalledWith(authCallbackEndpoint, expect.objectContaining({ body: { fromDemo: true, locale: 'en' } }))
   })
 
   it('targets POST /v1/auth/callback', () => {

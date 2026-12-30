@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
+import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { FormNotice } from './form-field'
 import { SelectField } from './select-field'
-import type { TransactionImportDecision } from './transaction-import-contract'
+import type { StatementReconciliation, TransactionImportDecision } from './transaction-import-contract'
 import { formatImportDay } from './transaction-import-day'
 import {
   isDecidableFilter,
@@ -41,8 +42,10 @@ export type TransactionImportReviewScreenProps = Readonly<{
   locale: string
   /** The name the file had; `null` for an import started without one (it is named by its day). */
   fileName: string | null
+  pdf?: boolean
   createdAt: string | null
   /** `null` until the session is first read. */
+  pushOffer?: React.ReactNode
   stage: TransactionImportStage | null
   loadFailed: boolean
   rows: readonly ReviewRowModel[]
@@ -54,6 +57,12 @@ export type TransactionImportReviewScreenProps = Readonly<{
   /** Rows the commit will write. */
   toImport: number
   canCommit: boolean
+  balanceCheck?: {
+    reconciliation: StatementReconciliation
+    acknowledged: boolean
+    onChange: (checked: boolean) => void
+    currencies: string[]
+  }
   /** The current rows are loading or a write is in flight. */
   busy: boolean
   committing: boolean
@@ -139,6 +148,8 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
 
           {stage?.kind === 'done' ? <Outcome stage={stage} onDone={props.onDone} onImportAnother={props.onImportAnother} /> : null}
 
+          {props.pushOffer}
+
           {stage?.kind === 'read-failed' || stage?.kind === 'expired' || stage?.kind === 'unsupported' ? (
             <View style={styles.block}>
               <FormNotice tone={stage.kind === 'read-failed' ? 'destructive' : 'default'}>
@@ -146,6 +157,9 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
                   ? READ_FAILURE_MESSAGES[stage.reason ?? 'unreadable']
                   : stage.kind === 'expired' ? 'transactionImport.review.expired' : 'transactionImport.review.unsupported')}
               </FormNotice>
+              {stage.kind === 'read-failed' && stage.reason !== 'access' && stage.reason !== 'reader-busy' ? (
+                <ImportGuidance format={props.pdf ? 'pdf' : 'statement'} />
+              ) : null}
               <View style={styles.actions}>
                 {stage.kind === 'unsupported' ? null : <Button block label={t('transactionImport.importAnother')} onPress={props.onImportAnother} />}
                 <Button block label={t('transactionImport.done')} onPress={props.onDone} variant={stage.kind === 'unsupported' ? 'primary' : 'outline'} />
@@ -166,6 +180,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
                 <FormNotice>{t('transactionImport.review.duplicateReviewChanged')}</FormNotice>
               ) : <Text tone="muted" variant="meta">{t('transactionImport.review.summary')}</Text>}
 
+              {props.balanceCheck ? <BalanceCheck {...props.balanceCheck} disabled={writesOff} locale={locale} /> : null}
               {props.mapping ? <AccountMapping disabled={writesOff} mapping={props.mapping} onSave={props.onSaveMapping} /> : null}
 
               {props.dateOrder ? (
@@ -315,6 +330,47 @@ function ReviewRow({ row, locale, disabled, onDecide }: { row: ReviewRowModel; l
   )
 }
 
+function BalanceCheck({ reconciliation, acknowledged, onChange, currencies, disabled, locale }: NonNullable<TransactionImportReviewScreenProps['balanceCheck']> & { disabled: boolean; locale: string }) {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  const mismatch = reconciliation.status === 'mismatch'
+  const message = reconciliation.unavailableReason === 'mixed_currencies' ? 'mixed-currencies' : reconciliation.status
+  const lines = [
+    ['opening', reconciliation.openingBalance],
+    ['rows', reconciliation.rowsTotal],
+    ['closing', reconciliation.closingBalance],
+    ['difference', reconciliation.difference],
+  ] as const
+  return (
+    <View style={[styles.panel, { backgroundColor: palette.muted }]}>
+      <Text accessibilityRole="header" variant="metaStrong">{t('transactionImport.balance.title')}</Text>
+      <Text variant="meta">{t(`transactionImport.balance.${message}`)}</Text>
+      {lines.map(([label, value]) => value === null || (label === 'difference' && !mismatch) ? null : (
+        <View key={label} style={styles.pager}>
+          <Text variant="meta">{t(`transactionImport.balance.${label}`)}</Text>
+          <Amount currency={reconciliation.currency} locale={locale} maximumFractionDigits={4} value={value} />
+        </View>
+      ))}
+      {currencies.map((currency) => <Text key={currency} variant="meta">{t('transactionImport.balance.currency', { currency })}</Text>)}
+      {mismatch ? (
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={t('transactionImport.balance.acknowledge')}
+          accessibilityState={{ checked: acknowledged, disabled }}
+          disabled={disabled}
+          onPress={() => onChange(!acknowledged)}
+          style={({ pressed }) => [styles.acknowledge, (pressed || disabled) && styles.dimmed]}
+        >
+          <View style={[styles.checkbox, { borderColor: palette.input }]}>
+            {acknowledged ? <Icon color={palette.foreground} name="check" size={14} /> : null}
+          </View>
+          <Text style={{ flex: 1 }} variant="meta">{t('transactionImport.balance.acknowledge')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  )
+}
+
 /** Web's mapping fieldset: an account for each account in the file, saved together. */
 function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImportMappingModel; disabled: boolean; onSave: (mapping: Record<string, number>) => void }) {
   const { t } = useTranslation()
@@ -356,6 +412,7 @@ const styles = StyleSheet.create({
   panel: { gap: themeTokens.spacing[3], borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4] },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
   footer: { gap: themeTokens.spacing[2], borderTopWidth: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingVertical: themeTokens.spacing[3] },
+  acknowledge: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], minHeight: themeTokens.touchTarget.minimum },
   checkbox: { width: 20, height: 20, borderWidth: 1, borderRadius: themeTokens.radius.sm, alignItems: 'center', justifyContent: 'center' },
   checkboxSpace: { width: 20 },
   dimmed: { opacity: 0.5 },

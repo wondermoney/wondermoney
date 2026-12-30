@@ -112,7 +112,7 @@ export function ComboBox({
                 ? (selected.shortLabel ?? selected.label)
                 : computedPlaceholder}
             </span>
-            <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="icon-control opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="z-110 p-0" align="start">
@@ -239,7 +239,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
                   <>{placeholder ?? "Select option"}</>
                 )}
                 <ChevronsUpDown
-                  className={cn("ml-2 size-4 shrink-0 opacity-50", {
+                  className={cn("icon-control opacity-50", {
                     "opacity-0": isLoadingOptions,
                   })}
                 />
@@ -291,7 +291,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
               <>{placeholder ?? "Select option"}</>
             )}
             <ChevronsUpDown
-              className={cn("ml-2 size-4 shrink-0 opacity-50", {
+              className={cn("icon-control opacity-50", {
                 "opacity-0": isLoadingOptions,
               })}
             />
@@ -354,7 +354,7 @@ function OptionsList({
             >
               <Check
                 className={cn(
-                  "mr-2 h-4 w-4",
+                  "mr-2 icon-control",
                   option.value === field?.value ? "opacity-100" : "opacity-0",
                 )}
               />

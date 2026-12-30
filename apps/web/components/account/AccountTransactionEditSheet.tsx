@@ -416,7 +416,7 @@ export function AccountTransactionEditSheet({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 md:px-0">
           <Form {...form}>
             <form
-              className="my-4 w-full space-y-5 md:my-8 md:space-y-6"
+              className="my-4 w-full space-y-4 md:my-8 md:space-y-6"
               // The date's limits are explained in the app's language, not by the browser.
               noValidate
               onSubmit={handleSubmit(onSubmit)}

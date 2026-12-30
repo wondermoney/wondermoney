@@ -26,6 +26,15 @@ function funnel(options: { format?: AnalyticsImportFormat; kind?: 'portfolio' | 
 const session = (status: string, overrides: Record<string, unknown> = {}) => ({ canRetry: false, errorCode: null, format: 'statement', status, ...overrides });
 
 describe('ImportFunnel', () => {
+  it('counts an explicit cancellation once, ignoring a late preview', () => {
+    const { subject, events } = funnel({ kind: 'portfolio', format: 'broker_csv' });
+    subject.started();
+    subject.cancelled();
+    recordPortfolioImportState(subject, { status: 'cancelled', summary: {} });
+    recordPortfolioImportState(subject, { status: 'ready_to_import', summary: {} });
+    expect(events).toEqual(['import_started', 'import_cancelled'].map((name) => [name, { kind: 'portfolio', format: 'broker_csv' }]));
+  });
+
   it('sends the four events with the kind and format', () => {
     const { events, subject } = funnel({ format: 'ofx' });
     subject.started();

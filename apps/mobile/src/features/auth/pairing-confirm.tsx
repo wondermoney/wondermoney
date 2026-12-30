@@ -47,7 +47,7 @@ export function PairingConfirm({ pairing }: Props) {
 
 const styles = StyleSheet.create({
   actions: { gap: themeTokens.spacing[2] },
-  container: { flex: 1, gap: themeTokens.spacing[4], padding: themeTokens.spacing[5] },
+  container: { flex: 1, gap: themeTokens.spacing[4], padding: themeTokens.layout.screenPadding },
   origin: { borderRadius: themeTokens.radius.lg, borderWidth: 1, padding: themeTokens.spacing[4] },
   spacer: { flex: 1 },
 })

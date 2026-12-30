@@ -182,6 +182,7 @@ export function PortfolioSettingsScreen({
         onClose={onBack}
         onSave={blocked ? undefined : reviewed ? () => void onSave(reviewed) : buildReview}
         saveDisabled={reviewed ? pending : !parsed.success || pending}
+        next={!reviewed}
         saveLabel={reviewed ? (pending ? t('portfolioSettings.saving') : t('portfolioSettings.confirm')) : t('portfolioSettings.review')}
         saving={reviewed !== null && pending}
         title={t('portfolioSettings.title')}
@@ -321,7 +322,7 @@ function ReviewChanges({ payload, accounts, linkedAccountName }: { payload: Read
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[6], paddingTop: themeTokens.spacing[2] },
   identity: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   identityText: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },

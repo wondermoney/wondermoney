@@ -26,7 +26,7 @@ export function FaqContent() {
 
   return (
     <main className="bg-muted/40 flex min-h-dvh justify-center px-4 py-12 sm:px-6">
-      <div className="w-full max-w-2xl space-y-10">
+      <div className="w-full max-w-2xl space-y-8">
         <div className="flex flex-col items-center space-y-6 text-center">
           <Logo />
           <div className="space-y-2">

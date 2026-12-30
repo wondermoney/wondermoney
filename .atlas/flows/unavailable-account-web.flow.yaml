@@ -1,0 +1,7 @@
+name: unavailable-account-web
+title: Review an unavailable account's bank connection
+steps:
+  - on: app
+    open: /en/accounts/42
+    screen: unavailable-account
+    landmarks: [Review bank connections]

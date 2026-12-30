@@ -41,7 +41,7 @@ export function ToggleGroup<T extends string | number = string>({
       role="group"
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={cn("flex flex-wrap gap-2", size === "sm" && "gap-1.5", className)}
+      className={cn("flex flex-wrap gap-2", className)}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -55,7 +55,7 @@ export function ToggleGroup<T extends string | number = string>({
             onClick={() => onChange(option.value)}
             className={cn(
               "inline-flex items-center justify-center rounded-md border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-              size === "sm" ? "h-8 px-2.5 text-xs" : "min-h-9 px-3 py-1.5 text-sm",
+              size === "sm" ? "min-h-11 px-2 text-xs sm:min-h-8" : "min-h-11 px-3 py-2 text-sm sm:min-h-9 sm:py-1",
               mono && "font-mono",
               active
                 ? "border-primary bg-primary/10 text-primary"

@@ -427,7 +427,22 @@ html {
   }
 }
 
-/* Typography plugin */
+/* Lucide roles. Hit areas belong to the control around the glyph. */
+@utility icon-meta {
+  @apply size-3.5 shrink-0;
+  stroke-width: 2;
+}
+
+@utility icon-control {
+  @apply size-4 shrink-0;
+  stroke-width: 2;
+}
+
+@utility icon-action {
+  @apply size-5 shrink-0;
+  stroke-width: 1.75;
+}
+
 /* A category's icon on its own colour. The stored colours are pastel fills: solid
  * under their own ink in light mode; in dark mode a pastel block would glare, so the
  * fill sinks into the canvas and the icon carries the hue. */

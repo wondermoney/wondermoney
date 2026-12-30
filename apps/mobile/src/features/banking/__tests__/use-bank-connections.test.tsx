@@ -37,6 +37,21 @@ describe('useBankConnections polling', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('reads the accounts and the rows again once a sync settles, and not before', async () => {
+    const connection = { connectionId: 7, provider: 'EnableBanking', status: 'processing' }
+    mockRead.mockResolvedValueOnce({ connections: [connection] }).mockResolvedValue({ connections: [{ ...connection, status: 'connected' }] })
+    const { client, wrapper } = setup()
+    const synced = [['account', 8, 3], ['transactions', 8, 'aggregate']]
+    synced.forEach((key) => { client.setQueryDefaults(key, { gcTime: Infinity }); client.setQueryData(key, {}) })
+    const refreshed = () => synced.map((key) => client.getQueryState(key)?.isInvalidated)
+    const hook = await renderHook(() => useBankConnections(), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toBeDefined())
+    expect(refreshed()).toEqual([false, false])
+    await act(async () => { await jest.advanceTimersByTimeAsync(PROCESSING_POLL_INTERVAL_MS) })
+    await waitFor(() => expect(refreshed()).toEqual([true, true]))
+    await hook.unmount(); client.clear()
+  })
+
   it('does not poll again once every connection reads a settled status', async () => {
     mockRead.mockResolvedValue({ connections: [{ accessType: 'open_banking', dataFreshAsOf: null, expiresAt: null, institutionName: 'Bank', provider: 'GoCardless', status: 'connected' }] })
     const { client, wrapper } = setup()

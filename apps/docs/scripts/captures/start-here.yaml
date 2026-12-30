@@ -27,11 +27,15 @@ pages:
     step: signup-form
     url: '{web}/en/auth/signup'
     actions:
+      - type: click-ref
+        selector: '[data-testid="signup-start"]'
+      - type: click-ref
+        selector: '[data-testid="signup-goal-all_in_one"]'
       - type: wait-text
-        text: Create your WonderMoney account
+        text: Continue with email
         locales:
-          pt: Cria a tua conta em WonderMoney
-          es: Crea tu cuenta en WonderMoney
+          pt: Continuar com email
+          es: Continuar con correo electrónico
     login: false
   - slug: sign-in-password-recovery
     step: login

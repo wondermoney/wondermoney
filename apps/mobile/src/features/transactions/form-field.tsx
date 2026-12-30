@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
 
+import { fieldFrame } from '@/components/ui/field-frame'
 import { Text } from '@/components/ui/text'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { themeTokens } from '@/theme/tokens'
@@ -9,9 +10,9 @@ import { usePalette } from '@/theme/use-palette'
 
 /**
  * Web's form field (`FormItem` + `FormLabel` + `Input`): the label above the
- * control at 14/500, a 40pt control with the input stroke and a 6pt radius,
+ * control at 14/500, a 44pt control with the input stroke and a 6pt radius,
  * the violet focus ring, and a destructive border when invalid. A multiline
- * field grows from 80pt (web `Textarea` `min-h-16`, rounded up to the scale).
+ * field grows from 80pt, like web Textarea.
  */
 export function TextField({
   label,
@@ -42,8 +43,7 @@ export function TextField({
           {
             color: palette.foreground,
             backgroundColor: palette.background,
-            borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
-            borderWidth: focused ? 2 : 1,
+            ...fieldFrame(palette, focused, invalid),
           },
           !editable && styles.disabled,
           style,
@@ -79,10 +79,10 @@ export function FormNotice({ children, tone = 'default', testID }: { children: s
 const styles = StyleSheet.create({
   field: { gap: themeTokens.spacing[2] },
   input: {
-    ...textStyles.body,
+    ...textStyles.input,
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,
-    paddingHorizontal: themeTokens.spacing[3],
+    paddingHorizontal: themeTokens.layout.fieldInset,
     paddingVertical: themeTokens.spacing[2],
   },
   multiline: { minHeight: 80, textAlignVertical: 'top' },

@@ -64,7 +64,7 @@ function ColorField({
         >
           <span
             aria-hidden="true"
-            className="ring-foreground/20 mr-2 size-4 shrink-0 rounded-full ring-1"
+            className="ring-foreground/20 size-4 shrink-0 rounded-full ring-1"
             style={{
               backgroundColor: HEX_COLOR.test(value) ? value : undefined,
             }}

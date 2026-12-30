@@ -551,7 +551,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 )
               );
             return (
-              <CellNumeric className="flex items-center justify-end gap-1.5 text-right font-medium whitespace-nowrap">
+              <CellNumeric className="flex items-center justify-end gap-2 text-right font-medium whitespace-nowrap">
                 {holding.priceStale ? <StalePriceMarker /> : null}
                 <Amount value={value} currency={holding.currency} />
               </CellNumeric>

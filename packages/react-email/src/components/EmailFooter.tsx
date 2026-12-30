@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Hr, Link, Section, Text } from "react-email";
 
+import { emailStyles } from "./email-styles.js";
 import { BrandFooterLine } from "./Brand.js";
 import type { TransactionalEmailLanguage } from "../types";
 
@@ -81,10 +82,10 @@ export function EmailFooter({
         : [];
 
   return (
-    <Section className="px-[20px] pb-[8px] pt-[20px] text-center">
+    <Section className={emailStyles.footer}>
       <Text className={TEXT}>{content.reason}</Text>
       {links.length > 0 ? (
-        <Text className={`${TEXT} mt-[5px]`}>
+        <Text className={`${TEXT} mt-[4px]`}>
           {links.map((link, index) => (
             <Fragment key={index}>
               {index > 0 ? " · " : null}
@@ -95,7 +96,7 @@ export function EmailFooter({
           ))}
         </Text>
       ) : null}
-      <Hr className="my-[15px] border-[#e5e7eb]" />
+      <Hr className="my-[16px] border-[#e5e7eb]" />
       <BrandFooterLine brandName={brandName} />
     </Section>
   );

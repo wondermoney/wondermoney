@@ -2,7 +2,7 @@ import { LockMode } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
-import { Appuser } from '@entity/Appuser';
+import { Appuser, AppuserAccountType } from '@entity/Appuser';
 
 import {
   AcknowledgedPostHogClient,
@@ -20,9 +20,9 @@ function liveEnv() {
   return { ANALYTICS_OUTBOX_MODE: 'live', POSTHOG_API_KEY: 'test-key' } as NodeJS.ProcessEnv;
 }
 
-function makeHarness(options: { analyticsObjectedAt?: Date; row?: AnalyticsOutbox; signupCountry?: string } = {}) {
+function makeHarness(options: { accountType?: AppuserAccountType; analyticsObjectedAt?: Date; emailAddress?: string; row?: AnalyticsOutbox; signupCountry?: string } = {}) {
   const row = options.row ?? makeRow();
-  const appuser = { analyticsObjectedAt: options.analyticsObjectedAt, appuserKey: 42, externalUserId: EXTERNAL_USER_ID, signupCountry: options.signupCountry ?? null };
+  const appuser = { accountType: options.accountType ?? AppuserAccountType.REGULAR, analyticsObjectedAt: options.analyticsObjectedAt, appuserKey: 42, emailAddress: options.emailAddress ?? 'ana@example.com', externalUserId: EXTERNAL_USER_ID, signupCountry: options.signupCountry ?? null };
   const execute = vi.fn().mockResolvedValue([{ analyticsOutboxKey: row.analyticsOutboxKey }]);
   const tx = {
     find: vi.fn().mockResolvedValue([row]),
@@ -154,7 +154,7 @@ describe('analytics outbox worker', () => {
 
     expect(harness.posthog.captureBatch).toHaveBeenCalledWith([
       expect.objectContaining({
-        properties: { $insert_id: `signup.v1:${EXTERNAL_USER_ID}`, app: 'wondermoney', environment: 'staging', locale: 'EN', method: 'email', surface: 'server' },
+        properties: { $insert_id: `signup.v1:${EXTERNAL_USER_ID}`, $unset: ['internal'], app: 'wondermoney', environment: 'staging', locale: 'EN', method: 'email', surface: 'server' },
       }),
     ]);
     expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
@@ -187,6 +187,63 @@ describe('analytics outbox worker', () => {
     });
 
     expect(harness.posthog.captureBatch.mock.calls[0]?.[0]?.[0]?.properties).not.toHaveProperty('$set');
+  });
+
+  it.each([
+    ['a test address', 'test+0b8f7c1e@example.invalid', {}],
+    ['an address on the team list', 'rui@team.example', { ANALYTICS_INTERNAL_EMAILS: '@team.example' }],
+  ])('marks the person of %s as internal, and sends no address', async (_case, emailAddress, env) => {
+    const harness = makeHarness({ emailAddress, signupCountry: 'PT' });
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: { ...liveEnv(), ...env },
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    const sent = harness.posthog.captureBatch.mock.calls[0]?.[0]?.[0];
+    expect(sent.properties.$set).toEqual({ country: 'PT', internal: true });
+    expect(sent.properties).not.toHaveProperty('$unset');
+    expect(JSON.stringify(sent)).not.toContain(emailAddress);
+    expect(JSON.stringify(sent)).not.toContain(emailAddress.split('@')[1]);
+    expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
+  });
+
+  it('never marks the public demo, even at a listed domain', async () => {
+    const harness = makeHarness({ accountType: AppuserAccountType.DEMO, emailAddress: 'demo@team.example' });
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: { ...liveEnv(), ANALYTICS_INTERNAL_EMAILS: '@team.example' },
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    const sent = harness.posthog.captureBatch.mock.calls[0]?.[0]?.[0];
+    expect(sent.properties).not.toHaveProperty('$set');
+    expect(sent.properties.$unset).toEqual(['internal']);
+  });
+
+  it('clears the mark once the address is no longer internal', async () => {
+    const harness = makeHarness({ emailAddress: 'test+a@example.invalid' });
+    const deliver = () => deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    await deliver();
+    harness.appuser.emailAddress = 'ana@example.com';
+    await deliver();
+
+    const sent = harness.posthog.captureBatch.mock.calls
+      .map((call) => (call[0] as { properties: Record<string, unknown> }[])[0]?.properties);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toHaveProperty('$set', { internal: true });
+    expect(sent[1]).not.toHaveProperty('$set');
+    expect(sent[1]).toHaveProperty('$unset', ['internal']);
   });
 
   it('delivers an account_deleted although the account no longer answers to its id', async () => {

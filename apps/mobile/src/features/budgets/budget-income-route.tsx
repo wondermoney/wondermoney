@@ -1,0 +1,63 @@
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { BudgetIncomeScreen, type BudgetIncomeViewState } from './budget-income-screen'
+import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
+import { mapBudget } from './budgets-view-model'
+import { useBudgetIncomeMutation } from './use-budget-income-mutation'
+import { useBudgetMonth } from './use-budget-month'
+
+/** `year` and `month` are the budget month it was opened from; without `incomeId` it adds an income. */
+export function BudgetIncomeRoute() {
+  const params = useLocalSearchParams<{ budgetId?: string | string[]; year?: string; month?: string; incomeId?: string }>()
+  const budgetId = parseBudgetId(params.budgetId)
+  const year = parseBudgetPeriodPart(params.year)
+  const month = parseBudgetPeriodPart(params.month)
+  const adding = params.incomeId === undefined
+  const incomeId = parseBudgetId(params.incomeId)
+  const query = useBudgetMonth(budgetId, year, month)
+  const mutation = useBudgetIncomeMutation()
+  const { t } = useTranslation()
+  const router = useRouter()
+  // `isPending` ends a moment after the write resolves, so leaving releases the guard itself.
+  const [saved, setSaved] = useState(false)
+  const disablePrevention = usePreventRemove(mutation.isPending && !saved)
+  if (query.isAccessTransition) return null
+
+  const budget = query.data ? mapBudget(query.data.budget, t) : null
+  const income = budget?.incomes.find(({ id }) => id !== null && id === incomeId) ?? null
+  const state: BudgetIncomeViewState = query.isInvalidRoute || query.isNotFound ? { status: 'not-found' }
+    : budget ? (adding || income ? { status: 'ready', income, currency: budget.currencyCode } : { status: 'not-found' })
+    : query.isLoading ? { status: 'loading' }
+    : { status: 'error' }
+  const back = () => {
+    if (router.canGoBack()) router.back()
+    else router.replace('/budgets')
+  }
+
+  const leaveSaved = () => {
+    setSaved(true)
+    disablePrevention()
+    back()
+  }
+
+  return (
+    <BudgetIncomeScreen
+      state={state}
+      pending={mutation.isPending || saved}
+      onBack={back}
+      onRetry={async () => { await query.refetch() }}
+      onSave={async (value) => {
+        if (budgetId === null) return
+        await mutation.mutateAsync({ budgetId, incomeId, income: value })
+        leaveSaved()
+      }}
+      onDelete={async () => {
+        if (budgetId === null || incomeId === null) return
+        await mutation.mutateAsync({ budgetId, incomeId, income: null })
+        leaveSaved()
+      }}
+    />
+  )
+}

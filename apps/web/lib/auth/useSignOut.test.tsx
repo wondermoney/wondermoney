@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook } from "@testing-library/react";
+import { VISIT_KEY } from "@wondermoney/shared/return-visit";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, test, vi } from "vitest";
@@ -60,7 +61,9 @@ test("signing out drops the cache and loads the destination page afresh", async 
   const queryClient = new QueryClient();
   queryClient.setQueryData(["/v1/account"], { accounts: [] });
 
+  localStorage.setItem(VISIT_KEY, "old visit");
   await renderSignOut(queryClient).current("/auth/signup");
+  assert.equal(localStorage.getItem(VISIT_KEY), null);
 
   assert.equal(queryClient.getQueryCache().getAll().length, 0);
   assert.equal(hasSignedOut(), true);

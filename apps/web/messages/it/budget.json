@@ -44,6 +44,22 @@
     "of-amount": "su {amount}",
     "categories": "Categorie"
   },
+  "budgetIncome": {
+    "title": "Entrate",
+    "add": "Aggiungi entrata",
+    "monthly": "Entrate al mese",
+    "left": "Da pianificare",
+    "over": "Hai pianificato <money></money> al mese in più delle tue entrate.",
+    "review": "Controlla le entrate",
+    "empty": "Aggiungi le tue entrate per vedere quanto resta da pianificare.",
+    "payment": "<money></money>, {times}",
+    "edit": "Modifica {name}",
+    "delete": "Elimina {name}",
+    "delete-title": "Eliminare {name}?",
+    "delete-description": "Gli importi delle categorie e le tue transazioni non cambiano.",
+    "saved": "Entrata salvata",
+    "deleted": "Entrata eliminata"
+  },
   "budgetForecast": {
     "title": "Previsione",
     "months-label": "Mesi da mostrare",

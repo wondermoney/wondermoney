@@ -25,13 +25,13 @@ export function ColumnToggle<TData extends RowData>({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
           size="sm"
           className="ml-auto hidden h-8 lg:flex"
         >
-          <SlidersHorizontal className="mr-2 size-4" />
+          <SlidersHorizontal className="icon-control" />
           {t("view-by")}
         </Button>
       </DropdownMenuTrigger>

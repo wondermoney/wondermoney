@@ -1,0 +1,12 @@
+name: recurring-review
+title: Review recurring payments from Budgets
+steps:
+  - on: app
+    open: /budgets
+    screen: budget-review-link
+    landmarks: [Review detected recurring payments]
+  - on: app
+    do:
+      - tap: Review detected recurring payments
+    screen: recurring-queue
+    landmarks: [Needs review]

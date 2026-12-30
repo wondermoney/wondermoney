@@ -154,6 +154,7 @@ const SettingsPage = () => {
   const createQueryString = useCallback(
     (name: string, value: string) => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("connect");
       params.set(name, value);
 
       return params.toString();
@@ -181,7 +182,7 @@ const SettingsPage = () => {
             <div key={group.label}>
               <p
                 id={`settings-${group.label}`}
-                className="text-muted-foreground px-2.5 pb-1.5 text-xs"
+                className="text-muted-foreground px-3 pb-2 text-xs"
               >
                 {t(group.label)}
               </p>
@@ -203,7 +204,7 @@ const SettingsPage = () => {
                         }
                         aria-current={current ? "page" : undefined}
                         className={cn(
-                          "focus-visible:ring-ring flex min-h-9 items-center rounded-md px-2.5 py-1.5 text-sm focus-visible:ring-2 focus-visible:outline-none",
+                          "focus-visible:ring-ring flex min-h-9 items-center rounded-md px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none",
                           current
                             ? "bg-primary/10 text-primary font-medium"
                             : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -252,10 +253,17 @@ const SettingsPage = () => {
         >
           {SelectedComponent ? (
             selectedTab === "api-tokens" ? (
-              <>
-                <SelectedComponent />
-                <ConnectAiClient />
-              </>
+              searchParams.get("connect") === "oauth" && !aiHidden ? (
+                <>
+                  <ConnectAiClient oauthFirst />
+                  <SelectedComponent />
+                </>
+              ) : (
+                <>
+                  <SelectedComponent />
+                  <ConnectAiClient />
+                </>
+              )
             ) : (
               <SelectedComponent />
             )

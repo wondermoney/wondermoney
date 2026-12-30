@@ -18,7 +18,9 @@ export function useSignOut() {
   const posthog = usePostHog();
   const locale = useLocale();
 
-  return async (destination: "/auth/login" | "/auth/signup") => {
+  return async (
+    destination: "/auth/login" | "/auth/signup" | "/auth/signup?from_demo=1",
+  ) => {
     await queryClient.cancelQueries();
     queryClient.removeQueries();
     await signOutOnPurpose().catch((signOutError: unknown) => {

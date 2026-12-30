@@ -5,6 +5,8 @@ import { ApiError } from '@/lib/api/errors'
 import { transactionFixture } from './test-fixtures'
 import { TransactionsRoute } from './transactions-route'
 
+const mockComplete = jest.fn()
+jest.mock('@/features/net-worth/return-visit-provider', () => ({ useReturnVisit: () => ({ visit: { complete: mockComplete } }) }))
 const mockUseTransactions = jest.fn()
 const mockMutateAsync = jest.fn()
 const mockMutateAmountAsync = jest.fn()
@@ -47,6 +49,8 @@ jest.mock('./use-delete-transactions', () => ({
 jest.mock('@/features/accounts/use-opening-balance', () => ({ useOpeningBalance: () => jest.fn() }))
 jest.mock('./use-edit-transaction-amount', () => ({ useEditTransactionAmount: () => ({ mutateAsync: mockMutateAmountAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-transfer', () => ({ useEditTransactionTransfer: () => ({ mutateAsync: mockMutateTransferAsync, isPending: false }) }))
+const mockAnswerAsync = jest.fn()
+jest.mock('./use-answer-bank-wait', () => ({ useAnswerBankWait: () => ({ mutateAsync: mockAnswerAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-attribution', () => ({ useEditTransactionAttribution: () => ({ mutateAsync: jest.fn(), isPending: false }) }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-transaction-splits', () => ({ useSetTransactionSplits: () => ({ mutateAsync: mockSetSplitsAsync, isPending: false }), useRemoveTransactionSplits: () => ({ mutateAsync: mockRemoveSplitsAsync, isPending: false }) }))
@@ -210,6 +214,17 @@ describe('TransactionsRoute', () => {
     // No date range: an unreviewed row older than the list's 60-day default must still show.
     // No transfers: Home's count leaves them out, so the list it opens does too.
     expect(mockUseTransactions).toHaveBeenCalledWith({ excludeTransfers: true, limit: 100, needsReview: true }, null)
+  })
+  it('only completes the return offer when the inbox review succeeds', async () => {
+    mockParams = { filter: 'unreviewed' }
+    mockUseTransactions.mockReturnValue({ isLoading: false, data: { transactions: [transactionFixture] }, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    const review = mockCapturedProps.onMarkReviewed as (id: number) => Promise<string>
+    mockMutateAsync.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({})
+    await act(async () => { await review(1) })
+    expect(mockComplete).not.toHaveBeenCalled()
+    await act(async () => { await review(1) })
+    expect(mockComplete).toHaveBeenCalledTimes(1)
   })
   it('passes the validated nested account id and maps not found', async () => {
     mockParams = { accountId: '7' }
@@ -441,6 +456,17 @@ describe('TransactionsRoute', () => {
     expect(view.queryByText('reimburse 90')).not.toBeOnTheScreen()
     await act(async () => { (mockCapturedProps.onMarkReimbursement as (row: { id: number }) => void)({ id: 90 }) })
     expect(view.getByText('reimburse 90')).toBeOnTheScreen()
+  })
+
+  it('answers whether the bank\u2019s balance has an entry, and tells a refused answer apart', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    const answer = mockCapturedProps.onAnswerBankWait as (id: number, included: boolean) => Promise<string>
+    mockAnswerAsync.mockResolvedValueOnce(undefined)
+    expect(await answer(41, false)).toBe('success')
+    expect(mockAnswerAsync).toHaveBeenCalledWith({ transactionId: 41, included: false })
+    mockAnswerAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transaction_not_waiting' }))
+    expect(await answer(41, true)).toBe('not-waiting')
   })
 
   it('follows a link to a row that is not loaded into its account’s ledger, on its own day', async () => {

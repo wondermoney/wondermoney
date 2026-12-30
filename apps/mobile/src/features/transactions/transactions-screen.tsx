@@ -13,7 +13,6 @@ import { DateField } from '@/components/ui/date-field'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { expressionKeyboard } from '@/components/ui/expression-keyboard'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { renderFormScrollView } from '@/components/ui/form-scroll-view'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
 import { Icon } from '@/components/ui/icon'
@@ -68,12 +67,14 @@ import { TransactionSplitScreen } from './transaction-split-screen'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { REVIEW_FILTERS, withNeedsReview } from './transactions-link'
+import { ReviewCategoryPicker } from './review-category-picker'
+import { FirstSpendingInsight } from './first-spending-insight'
 import { TransactionsLead } from './transactions-lead'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'error'
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -176,6 +177,8 @@ type Props = Readonly<{
   onOpenInstallmentPlan?: (transaction: TransactionViewModel) => void
   /** Compare an entry with the bank's transaction, or choose one. Omitted, the action is not offered. */
   onMatchBank?: (transaction: TransactionViewModel) => void
+  /** Say whether the bank's balance already has an entry that waits for the bank. Omitted, the action is not offered. */
+  onAnswerBankWait?: (transactionId: number, included: boolean) => Promise<ReviewResult>
   /** Open "Mark as reimbursement" for an incoming row. Omitted, the action is not offered. */
   onMarkReimbursement?: (transaction: TransactionViewModel) => void
   /**
@@ -213,7 +216,7 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 export function TransactionsScreen(props: Props) {
   const { filters } = props
   // The merchant text is left out: remounting while someone types would drop the keyboard.
-  const serverScope = `${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
+  const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
   // Held above the keyed content so changing a server filter from inside the
   // sheet (which remounts the content) does not snap the sheet shut.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -277,6 +280,7 @@ function TransactionsContent({
   onSaveSplit,
   onRemoveSplit,
   onMatchBank,
+  onAnswerBankWait,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -321,6 +325,8 @@ function TransactionsContent({
     return () => clearTimeout(timer)
   }, [filters, merchantDraft, merchantFilter, onFiltersChange])
   const period = presetFor(filters)
+  const spendingReview = filters.uncategorized === true
+  const exitReview = () => onFiltersChange(presetRange(DEFAULT_RANGE_DAYS))
   /** How many filters in the sheet are doing something. The date range has its own control. */
   const tagFilter = filters.tagIds ?? []
   // One member or Shared; only the all-accounts ledger filters by member.
@@ -337,6 +343,7 @@ function TransactionsContent({
   // was a second control per transaction that most visits never use.
   const [selecting, setSelecting] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const [categoryReviewId, setCategoryReviewId] = useState<number | null>(null)
   const [rowMenuId, setRowMenuId] = useState<number | null>(null)
   const [visibleCount, setVisibleCount] = useState(50)
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(new Set())
@@ -458,6 +465,14 @@ function TransactionsContent({
       }
     })()
   }, [onEditAmount, amountWire, amountDraft, cancelEditAmount, descriptionDraft, dateDraft])
+  const answerBankWait = useCallback((id: number, included: boolean) => {
+    if (!onAnswerBankWait) return
+    void (async () => {
+      setRowRefusal(null)
+      const result = await onAnswerBankWait(id, included)
+      setRowRefusal(result === 'success' ? null : { transactionId: id, result })
+    })()
+  }, [onAnswerBankWait])
   const openRowMenu = useCallback((id: number) => setRowMenuId(id), [])
   const openTagEditor = useCallback((id: number) => { setTagNotice(null); setTagEditId(id) }, [])
   const openSpentBy = useCallback((id: number) => setSpentById(id), [])
@@ -471,6 +486,7 @@ function TransactionsContent({
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <View style={styles.failure}>
+          {spendingReview ? <UiButton label={t('transactions.insight.showAll')} variant="link" onPress={exitReview} /> : null}
           {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : null}
           <Text accessibilityRole="header" variant="section">{t(`transactions.${key}.title`)}</Text>
           <Text tone="muted" variant="meta">{t(`transactions.${key}.message`)}</Text>
@@ -810,11 +826,13 @@ function TransactionsContent({
       onMarkReviewed={markReviewed}
       onStartEditAmount={startEditAmount}
       onOpenMenu={openRowMenu}
+      onChooseCategory={spendingReview && onAssignCategory && !members.readOnly ? setCategoryReviewId : undefined}
       onCreateRule={onCreateRule}
       onOpenInstallmentPlan={onOpenInstallmentPlan}
       onSplit={openSplit}
       canSplit={Boolean(onSaveSplit) && categories.status === 'loaded'}
       onMatchBank={onMatchBank}
+      onAnswerBankWait={onAnswerBankWait ? answerBankWait : undefined}
       onMarkReimbursement={onMarkReimbursement}
       onSplitWithGroup={onSplitWithGroup}
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
@@ -872,6 +890,7 @@ function TransactionsContent({
   const allValue = ''
 
   const menuRow = rowMenuId === null ? null : loaded.find((row) => row.id === rowMenuId) ?? null
+  const reviewRow = spendingReview ? loaded.find((row) => row.id === categoryReviewId && !row.isSplit && isWritable(row)) : undefined
   const menuEditable = menuRow ? isWritable(menuRow) : false
   type RowAction = 'details' | 'review' | 'edit' | 'tags' | 'spentBy' | 'transfer' | 'notTransfer' | 'destination' | 'select' | 'delete'
   const canRetype = Boolean(onSetTransfer) && menuRow !== null && menuEditable && menuRow.direction !== 'unknown' && !mutationPending
@@ -884,7 +903,7 @@ function TransactionsContent({
     ...(canRetype && !menuRow.isTransfer ? [{ value: 'transfer' as const, label: t('transactions.transfer.mark') }] : []),
     ...(canRetype && menuRow.isTransfer && menuRow.direction === 'debit' ? [{ value: 'destination' as const, label: t('transactions.transfer.chooseDestination') }] : []),
     ...(canRetype && menuRow.isTransfer ? [{ value: 'notTransfer' as const, label: t('transactions.transfer.unmark') }] : []),
-    ...(menuEditable && bulkAvailable && !scopeLocked ? [{ value: 'select' as const, label: t('transactions.select') }] : []),
+    ...(!spendingReview && menuEditable && bulkAvailable && !scopeLocked ? [{ value: 'select' as const, label: t('transactions.select') }] : []),
     ...(menuEditable && onDeleteOne && !mutationPending ? [{ value: 'delete' as const, label: t('transactions.bulk.deleteOne') }] : []),
   ] : []
   const runRowAction = (action: RowAction) => {
@@ -913,11 +932,10 @@ function TransactionsContent({
     <View style={styles.headerGroup}>
       <View style={styles.titleBlock}>
         {perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} /> : null}
-        {/* Title row: the title and one overflow menu (import or scan).
-            Adding a transaction is the floating button, always in the same place. */}
         <PageHeader
+          primaryAction={showCreate && onCreate ? <UiButton icon="plus" label={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" /> : null}
           action={secondaryActions.length > 0 ? (
-            <IconButton accessibilityLabel={t('transactions.importOrScan')} icon="more-vertical" onPress={() => setActionsOpen(true)} style={styles.overflow} />
+            <IconButton accessibilityLabel={t('transactions.importOrScan')} icon="more-horizontal" onPress={() => setActionsOpen(true)} />
           ) : undefined}
           title={t('transactions.title')}
         />
@@ -941,8 +959,19 @@ function TransactionsContent({
         />
       ) : null}
 
+      {lead && !perAccount && hasAnyTransactions && state.status === 'loaded' && !spendingReview && !selecting && !scopeLocked &&
+        period === DEFAULT_RANGE_DAYS && advancedFilterCount === 0 && !filters.excludeNonSpending && !focusTransactionId ? (
+          <FirstSpendingInsight writable={!!accountCount && !!onCreate && !!onAssignCategory && !members.readOnly} onReview={onFiltersChange} />
+        ) : null}
+
       <View style={styles.ledgerControls}>
-        <View accessibilityLabel={t('transactions.filters')} style={styles.controlRow}>
+        {spendingReview ? (
+          <View>
+            <Text accessibilityRole="header" variant="metaStrong">{t('transactions.insight.review')}</Text>
+            <Text variant="meta" tone="muted">{rangeLabel}</Text>
+            <UiButton variant="link" disabled={scopeLocked || selecting} label={t('transactions.insight.showAll')} onPress={exitReview} />
+          </View>
+        ) : <View accessibilityLabel={t('transactions.filters')} style={styles.controlRow}>
           <UiButton
             accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
             disabled={scopeLocked}
@@ -963,7 +992,7 @@ function TransactionsContent({
             size="sm"
             variant="secondary"
           />
-        </View>
+        </View>}
         {state.status === 'refresh-error' ? (
           <View accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]}>
             <Text variant="meta">{t('transactions.stale')}</Text>
@@ -1147,7 +1176,7 @@ function TransactionsContent({
   // "Nothing recorded yet" only when there is nothing at all, as on web: a filter or a date range
   // that matches nothing (rows older than the 60 days shown, say) keeps the filters and says so,
   // and so does a filter set on a ledger whose only rows are opening balances.
-  const narrowed = advancedFilterCount > 0 || (period !== DEFAULT_RANGE_DAYS && period !== 'all')
+  const narrowed = spendingReview || advancedFilterCount > 0 || (period !== DEFAULT_RANGE_DAYS && period !== 'all')
   const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 && hasAnyTransactions !== true && !narrowed ? 'domain' : 'filtered'
   // Only the date range left to widen: the hint says so, and there is no filter to clear.
   const emptyMessage = emptyKind === 'filtered' && advancedFilterCount === 0 ? 'transactions.empty.filtered.dateRangeMessage' : `transactions.empty.${emptyKind}.message`
@@ -1172,20 +1201,31 @@ function TransactionsContent({
         keyExtractor={(item) => String(item.id)}
         renderItem={renderRow}
         initialNumToRender={50}
-        contentContainerStyle={[styles.content, showCreate && styles.contentUnderButton]}
+        contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
         ListEmptyComponent={filtered.length === 0 ? (
           <View style={styles.empty}>
             <Text accessibilityRole="header" variant="bodyStrong">{t(`transactions.empty.${emptyKind}.title`)}</Text>
-            <Text tone="muted" variant="meta">{t(emptyMessage)}</Text>
+            {!spendingReview ? <Text tone="muted" variant="meta">{t(emptyMessage)}</Text> : null}
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
             {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />
+
+      {reviewRow && onAssignCategory && !members.readOnly ? (
+        <ReviewCategoryPicker
+          key={reviewRow.id}
+          description={reviewRow.title ?? t('transactions.unnamed')}
+          categories={categoryChoices}
+          status={categories.status}
+          onApply={(id) => onAssignCategory([reviewRow.id], id)}
+          onClose={() => setCategoryReviewId(null)}
+        />
+      ) : null}
 
       {bulkOpen ? (
         // Web's TransactionReviewControl: a bar pinned under the list while rows are selected.
@@ -1286,7 +1326,6 @@ function TransactionsContent({
         </View>
       </Sheet>
     ) : null}
-    {showCreate && onCreate ? <FloatingActionButton accessibilityLabel={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" /> : null}
     {splitRow ? (
       <TransactionSplitScreen
         categories={categoryChoices}
@@ -1366,6 +1405,7 @@ type TransactionRowProps = Readonly<{
   onMarkReviewed: (id: number) => void
   onStartEditAmount: (item: TransactionViewModel) => void
   onOpenMenu: (id: number) => void
+  onChooseCategory?: (id: number) => void
   onCreateRule?: (item: TransactionViewModel) => void
   onOpenInstallmentPlan?: (item: TransactionViewModel) => void
   /** Opens the full-screen split editor for this row. */
@@ -1374,6 +1414,8 @@ type TransactionRowProps = Readonly<{
   canSplit: boolean
   /** Compares an entry with the bank's transaction; offered only on `bankMatchable` rows. */
   onMatchBank?: (item: TransactionViewModel) => void
+  /** Says whether the bank's balance already has the entry; offered only on `bankWaitAnswerable` rows. */
+  onAnswerBankWait?: (id: number, included: boolean) => void
   /** Opens "Mark as reimbursement"; offered only on ordinary money in. */
   onMarkReimbursement?: (item: TransactionViewModel) => void
   /** Opens "Split with group", or a shared row's shares. */
@@ -1425,11 +1467,13 @@ const TransactionRow = memo(function TransactionRow({
   onMarkReviewed,
   onStartEditAmount,
   onOpenMenu,
+  onChooseCategory,
   onCreateRule,
   onOpenInstallmentPlan,
   onSplit,
   canSplit,
   onMatchBank,
+  onAnswerBankWait,
   onMarkReimbursement,
   onSplitWithGroup,
   onUnlinkReimbursement,
@@ -1479,6 +1523,8 @@ const TransactionRow = memo(function TransactionRow({
   const installment = item.installment ? installmentLabel(item.installment) : null
   const categoryLabel = item.category ? translateCategoryName(item.category, t, item.categoryIsSystem) : null
   const matchLabel = item.matchSuggestion ? t('transactions.match.badge') : null
+  const bankWait = bankWaitCopy(item)
+  const bankWaitMark = bankWait?.mark ? t(bankWait.mark) : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const hasExpiredLink = item.reimbursements.some((link) => link.expired)
@@ -1495,7 +1541,7 @@ const TransactionRow = memo(function TransactionRow({
     <View style={[!monthStart && { borderTopWidth: 1, borderTopColor: palette.border }, item.hidden && styles.hiddenRow]}>
       {monthStart ? <ListGroupHeading first={isFirst} title={formatMonth(item.date, locale)} variant="heading" /> : null}
       <ListRow
-        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, matchLabel, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, installment, account, signedAmount, direction, fullDate, splitLabel, matchLabel, bankWaitMark, badgeLabel, memberName ? `${t('memberAttribution.spentBy')}: ${memberName}` : null, fxCopy ? `${fxCopy.label}. ${fxCopy.hint}` : null].filter(Boolean).join(', ')}
         badge={(
           <>
             <InstallmentBadge installment={item.installment} />
@@ -1541,17 +1587,21 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         ) : null}
         {splitLabel ?? categoryLabel ? <Text numberOfLines={1} tone="muted" variant="meta">{splitLabel ?? categoryLabel}</Text> : null}
-        {matchLabel || !item.reviewed || item.hidden || fxCopy ? (
+        {matchLabel || bankWaitMark || !item.reviewed || item.hidden || fxCopy ? (
           <View style={styles.statusLine}>
             {/* Here and not beside the title, where it would leave a few letters of the merchant's name. */}
             {matchLabel ? <Text style={styles.statusText} testID="transaction-match" tone="warning" variant="meta">{matchLabel}</Text> : null}
             {!item.reviewed ? <Text style={styles.statusText} tone="warning" variant="meta">{t('transactions.needsReview')}</Text> : null}
+            {bankWaitMark ? <Text style={styles.statusText} testID="transaction-bank-wait" tone="muted" variant="meta">{bankWaitMark}</Text> : null}
             {item.hidden ? <Text style={styles.statusText} tone="muted" variant="meta">{t('transactions.hidden')}</Text> : null}
             <FxStatusLabel locale={locale} state={item.fx} testID="transaction-fx-status" />
           </View>
         ) : null}
         <TagChips tags={item.tags} />
       </ListRow>
+      {onChooseCategory && editable && !item.isSplit ? (
+        <UiButton label={t('transactions.chooseCategory')} accessibilityLabel={t('transactions.insight.edit', { description: title })} variant="link" disabled={mutationPending} onPress={() => onChooseCategory(item.id)} />
+      ) : null}
       {expanded && item.synthetic ? (
         <View style={[styles.details, { backgroundColor: palette.muted }]}>
           <OpeningBalanceDetails item={item} locale={locale} onSave={item.openingBalanceEditable && !readOnly ? onSaveOpeningBalance : undefined} />
@@ -1567,8 +1617,19 @@ const TransactionRow = memo(function TransactionRow({
           ) : null}
           <Detail label={t('transactions.rawDescription')} value={item.rawDescription ?? t('transactions.unavailable')} />
           <Detail label={t('transactions.settlement')} value={formatAvailableMoney(item.settlementAmount, item.settlementCurrency, locale, t, amountsHidden)} data />
-          <Detail label={t('transactions.balanceAfter')} value={formatAvailableMoney(item.balance, item.balanceCurrency, locale, t, amountsHidden)} data />
-          <Detail label={t('transactions.convertedBalanceAfter')} value={formatAvailableMoney(item.convertedBalance, item.convertedBalanceCurrency, locale, t, amountsHidden)} data />
+          {/* An entry the bank's balance does not have is in no running balance; its state says why. */}
+          {bankWait && item.bankWait !== 'in_balance' ? null : (
+            <>
+              <Detail label={t('transactions.balanceAfter')} value={formatAvailableMoney(item.balance, item.balanceCurrency, locale, t, amountsHidden)} data />
+              <Detail label={t('transactions.convertedBalanceAfter')} value={formatAvailableMoney(item.convertedBalance, item.convertedBalanceCurrency, locale, t, amountsHidden)} data />
+            </>
+          )}
+          {bankWait ? (
+            <View style={styles.detail} testID="transaction-bank-wait-state">
+              {bankWait.state ? <Text variant="metaStrong">{t(bankWait.state)}</Text> : null}
+              {bankWait.notes ? <Text tone="muted" variant="meta">{bankWait.notes.map((note) => t(note)).join(' ')}</Text> : null}
+            </View>
+          ) : null}
           {memberName ? <Detail label={t('memberAttribution.spentBy')} value={memberName} /> : null}
           {item.isTransfer ? <Detail label={t('transactions.transfer.label')} value={transferDetail(item, t)} /> : null}
           {!item.isTransfer && !item.categoryCountsAsSpending ? <Detail label={t('transactions.transfer.spendingLabel')} value={t('transactions.transfer.notSpending')} /> : null}
@@ -1728,6 +1789,15 @@ const TransactionRow = memo(function TransactionRow({
                   variant={item.matchSuggestion ? undefined : 'secondary'}
                 />
               ) : null}
+              {editable && onAnswerBankWait && bankWait && item.bankWaitAnswerable ? (
+                <UiButton
+                  disabled={mutationPending}
+                  label={t(item.bankWait === 'in_balance' ? 'transactions.bankWait.notInBalance' : 'transactions.bankWait.inBalance')}
+                  onPress={() => onAnswerBankWait(item.id, item.bankWait !== 'in_balance')}
+                  size="sm"
+                  variant="secondary"
+                />
+              ) : null}
               {editable && !item.reviewed ? (
                 <UiButton
                   disabled={mutationPending || reviewing}
@@ -1769,6 +1839,27 @@ const TransactionRow = memo(function TransactionRow({
     </View>
   )
 })
+
+/**
+ * What an entry on a bank-connected account says about the bank's balance (`BankWait`): the quiet
+ * mark on its row, and the state and note in its details. An entry still to come says only from when
+ * it counts, and one no expected balance counts, hidden or with no rate, does not say that it does.
+ * What to do about one the bank did not send is said only to who can answer.
+ */
+function bankWaitCopy({ bankWait, bankWaitAnswerable, chargedCurrency, hidden }: TransactionViewModel): Readonly<{ mark?: string; notes?: readonly string[]; state?: string }> | null {
+  const counts = !hidden && chargedCurrency === null
+  switch (bankWait) {
+    case 'waiting': return { mark: 'transactions.bankWait.waiting', state: 'transactions.bankWait.waiting', ...(counts ? { notes: ['transactions.bankWait.waitingNote'] } : {}) }
+    case 'not_sent': return {
+      mark: 'transactions.bankWait.notSent',
+      notes: ['transactions.bankWait.notSentNote', ...(bankWaitAnswerable ? ['transactions.bankWait.notSentAnswerNote'] : [])],
+      state: 'transactions.bankWait.notSent',
+    }
+    case 'upcoming': return counts ? { notes: ['transactions.bankWait.upcomingNote'] } : {}
+    case 'in_balance': return { state: 'transactions.bankWait.inBalance' }
+    default: return null
+  }
+}
 
 function formatAvailableMoney(
   value: number | null,
@@ -1834,11 +1925,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8], ...paddedPageColumn },
-  headerGroup: { width: '100%', gap: themeTokens.spacing[5], paddingBottom: themeTokens.spacing[2] },
+  headerGroup: { width: '100%', gap: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[2] },
   titleBlock: { gap: themeTokens.spacing[3] },
   // The glyph's 44pt target overhangs the title row so the drawn glyph sits on the gutter.
-  overflow: { marginRight: -11, marginVertical: -6 },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   ledgerControls: { gap: themeTokens.spacing[3] },
   controlRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] },

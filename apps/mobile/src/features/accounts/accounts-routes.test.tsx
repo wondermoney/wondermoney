@@ -13,7 +13,10 @@ const mockUseAccount = jest.fn()
 const mockUseInsights = jest.fn()
 const mockUseAccountMetrics = jest.fn()
 const mockUseRecentTransactions = jest.fn()
+let mockReadOnly = false
 let mockFileStorage = true
+let mockProviders: string[] | undefined
+jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => false }))
 const mockUseTransactions = jest.fn()
 const mockUseBalanceSeries = jest.fn()
 let mockAccountsState: unknown
@@ -27,8 +30,8 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))
 jest.mock('./use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { fileStorage: boolean }) => boolean) => select({ fileStorage: mockFileStorage }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { bankSync: boolean; fileStorage: boolean; bankSyncProviders?: string[] }) => boolean) => select({ bankSync: true, fileStorage: mockFileStorage, bankSyncProviders: mockProviders }) }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, readOnly: mockReadOnly }) }))
 jest.mock('./use-reorder-accounts', () => ({ useReorderAccounts: () => ({ mutateAsync: jest.fn() }) }))
 jest.mock('./use-account', () => ({ useAccount: (id: number | null) => mockUseAccount(id) }))
 const mockHoldsPortfolio = jest.fn((_id: number | null, _enabled: boolean): boolean | null => false)
@@ -60,15 +63,17 @@ jest.mock('./accounts-screen', () => ({
   },
 }))
 jest.mock('./account-detail-screen', () => ({
-  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, holdsPortfolio }: { state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; holdsPortfolio?: boolean }) => {
+  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, onReviewBankConnection, onOpenExpectedEntry, holdsPortfolio }: { onOpenExpectedEntry?: (entry: object) => void; state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; onReviewBankConnection?: () => void; holdsPortfolio?: boolean }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const commitment = state.data?.installmentPlans?.commitment
     return <><Native.Text>{state.status}</Native.Text>
+      <Native.Pressable accessibilityRole="button" accessibilityLabel="Open entry" onPress={() => onOpenExpectedEntry?.({ amount: -20, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 90 })}><Native.Text>Open entry</Native.Text></Native.Pressable>
       {commitment ? <Native.Text>{`commitment ${commitment.status} ${commitment.data?.remainingAmount ?? 'none'}`}</Native.Text> : null}
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => onOpenInstallmentPlan?.(5)}><Native.Text>Open plan</Native.Text></Native.Pressable>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Accept suggestion" onPress={() => onAcceptInstallmentSuggestion?.('s-1')}><Native.Text>Accept suggestion</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Account transactions" onPress={onViewTransactions}><Native.Text>Account transactions</Native.Text></Native.Pressable>
       {onImportTransactions ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Import" onPress={onImportTransactions}><Native.Text>Import</Native.Text></Native.Pressable> : null}
       <Native.Text>{holdsPortfolio ? 'holds portfolio' : 'holds no portfolio'}</Native.Text>
+      {onReviewBankConnection ? <Native.Pressable accessibilityRole="button" onPress={onReviewBankConnection}><Native.Text>Review</Native.Text></Native.Pressable> : null}
       {onConnectBank ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Connect instead" onPress={onConnectBank}><Native.Text>Connect instead</Native.Text></Native.Pressable> : null}</>
   },
 }))
@@ -90,6 +95,8 @@ describe('accounts route adapters', () => {
     mockHoldsPortfolio.mockReturnValue(false)
     mockParams = {}
     mockFileStorage = true
+    mockReadOnly = false
+    mockProviders = undefined
     mockUseTransactions.mockReset()
     mockUseTransactions.mockReturnValue(resource({ transactions: [] }))
     mockUseBalanceSeries.mockReset()
@@ -276,6 +283,34 @@ describe('accounts route adapters', () => {
     expect(without.queryByRole('button', { name: 'Import' })).not.toBeOnTheScreen()
   })
 
+  it('only opens the connection list for an eligible account and drops the action after a refresh', async () => {
+    mockParams = { accountId: '42' }
+    mockProviders = ['enable_banking']
+    const account = { accountKey: 42, accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, currencyKey: { code: 'EUR' }, source: 'open_banking', bankUnavailableSince: '2026-12-01T12:00:00Z' }
+    const data = { account, canReviewBankConnection: true }
+    mockUseAccount.mockReturnValue({ data })
+    const view = await render(<AccountDetailRoute />)
+    expect(mockPush).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Review' }))
+    expect(mockPush).toHaveBeenCalledWith('/more/banking')
+
+    mockReadOnly = true
+    await view.rerender(<AccountDetailRoute />)
+    expect(view.queryByText('Review')).toBeNull()
+    mockReadOnly = false
+    mockProviders = ['simplefin']
+    await view.rerender(<AccountDetailRoute />)
+    expect(view.queryByText('Review')).toBeNull()
+    mockProviders = ['enable_banking']
+    for (const result of [{ data: { account } }, { data, isRefreshFailure: true }, { isNotFound: true }, { data: { ...data, account: { ...account, bankUnavailableSince: null } } }]) {
+      mockUseAccount.mockReturnValue(result)
+      await view.rerender(<AccountDetailRoute />)
+      expect(view.queryByText('Review')).toBeNull()
+    }
+    expect(mockPush).toHaveBeenCalledTimes(1)
+    mockProviders = undefined
+  })
+
   it('offers a manual account the bank instead, through the bank picker, and a bank-linked one no such offer', async () => {
     mockParams = { accountId: '42' }
     const account = { accountFinancialInstitutionKey: null, accountKey: 42, accountName: 'Cash', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 10, balance: 10, currencyKey: { code: 'EUR' }, isOwnedByViewer: true, isPrivate: false, refreshedAt: null, source: 'manual' }
@@ -286,6 +321,17 @@ describe('accounts route adapters', () => {
     expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=add_account')
     await view.unmount()
 
+    mockProviders = ['simplefin']
+    const simplefin = await render(<AccountDetailRoute />)
+    await fireEvent.press(simplefin.getByRole('button', { name: 'Connect instead' }))
+    expect(mockPush).toHaveBeenLastCalledWith('/more/banking/simplefin/connect')
+    await simplefin.unmount()
+
+    mockProviders = []
+    const disabled = await render(<AccountDetailRoute />)
+    expect(disabled.queryByRole('button', { name: 'Connect instead' })).toBeNull()
+    await disabled.unmount()
+    mockProviders = undefined
     mockUseAccount.mockReturnValue(loaded('open_banking'))
     const linked = await render(<AccountDetailRoute />)
     expect(linked.queryByRole('button', { name: 'Connect instead' })).not.toBeOnTheScreen()
@@ -336,6 +382,17 @@ describe('accounts route adapters', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]/installments/[planId]', params: { accountId: '42', planId: '5' } })
     await fireEvent.press(view.getByRole('button', { name: 'Accept suggestion' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]/installments/create', params: { accountId: '42', suggestion: 's-1' } })
+  })
+
+  it('opens an entry of the expected balance on its own day in the account\u2019s ledger', async () => {
+    mockParams = { accountId: '42' }
+    mockUseAccount.mockReturnValue({ isInvalidId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    const view = await render(<AccountDetailRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Open entry' }))
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/accounts/[accountId]/transactions',
+      params: { accountId: '42', focus: '90', fromDate: expect.any(String), toDate: expect.any(String) },
+    })
   })
 
   it('uses router history when Back has a previous route', async () => {

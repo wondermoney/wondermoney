@@ -43,6 +43,8 @@ type Props = {
   dismissible?: boolean;
   contentClassName?: string;
   footer?: React.ReactNode;
+  /** Focused tasks on phones. A single submit can sit opposite Cancel. */
+  mobileForm?: "single-action" | "multiple-actions";
   /**
    * Which page this shows, for a dialog that goes through several: each new one opens at its top,
    * with focus on its title.
@@ -63,6 +65,7 @@ export function DrawerDialog({
   title,
   description,
   footer,
+  mobileForm,
   page,
   closable,
   dismissible = true,
@@ -169,8 +172,16 @@ export function DrawerDialog({
     );
   }
 
+  const focused = Boolean(mobileForm && title && !visuallyHiddenHeader);
+  const headerAction = focused && mobileForm === "single-action";
   return (
-    <Drawer open={open} onOpenChange={setOpen} dismissible={dismissible}>
+    <Drawer
+      open={open}
+      onOpenChange={setOpen}
+      dismissible={dismissible}
+      handleOnly={focused}
+      shouldScaleBackground={!focused}
+    >
       {trigger ? (
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
       ) : triggerLabel ? (
@@ -180,24 +191,65 @@ export function DrawerDialog({
           </Button>
         </DrawerTrigger>
       ) : null}
-      <DrawerContent className={contentClassName}>
-        {hasHeader && (
-          <DrawerHeader
-            className={visuallyHiddenHeader ? "sr-only" : "mb-4 text-left"}
-          >
-            {title && <DrawerTitle {...titleProps}>{title}</DrawerTitle>}
-            {description && (
-              <DrawerDescription>{description}</DrawerDescription>
+      <DrawerContent
+        showHandle={!focused}
+        className={cn(
+          contentClassName,
+          focused &&
+            "mt-0 h-dvh max-h-dvh rounded-none border-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+        )}
+      >
+        {focused ? (
+          <DrawerHeader className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] sm:text-center">
+            <DrawerClose asChild>
+              <Button
+                type="button"
+                variant="link"
+                disabled={!dismissible}
+                className="text-foreground h-auto min-h-11 min-w-11 justify-self-start p-0"
+              >
+                {t("cancel")}
+              </Button>
+            </DrawerClose>
+            <DrawerTitle
+              {...titleProps}
+              className="text-base font-medium [overflow-wrap:anywhere]"
+            >
+              {title}
+            </DrawerTitle>
+            {headerAction && (
+              <div className="[&>button]:text-primary min-w-0 justify-self-end [&>button]:h-auto [&>button]:min-h-11 [&>button]:max-w-full [&>button]:min-w-11 [&>button]:bg-transparent [&>button]:p-0 [&>button]:[overflow-wrap:anywhere] [&>button]:whitespace-normal">
+                {footer}
+              </div>
             )}
           </DrawerHeader>
+        ) : (
+          hasHeader && (
+            <DrawerHeader
+              className={visuallyHiddenHeader ? "sr-only" : "mb-4 text-left"}
+            >
+              {title && <DrawerTitle {...titleProps}>{title}</DrawerTitle>}
+              {description && (
+                <DrawerDescription>{description}</DrawerDescription>
+              )}
+            </DrawerHeader>
+          )
         )}
         <div
           ref={contentRef}
-          className="min-h-0 overflow-y-auto px-4 pb-4 md:px-0"
+          className={cn(
+            "min-h-0 overflow-y-auto px-4 pb-4 md:px-0",
+            focused && "flex-1 pt-4",
+          )}
         >
+          {focused && description && (
+            <DrawerDescription className="mb-4">
+              {description}
+            </DrawerDescription>
+          )}
           {children}
         </div>
-        {footer ? (
+        {footer && !headerAction ? (
           <>
             <DrawerFooter>{footer}</DrawerFooter>
           </>

@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import type { IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -51,7 +50,7 @@ export function currencyList(currencies: readonly string[], locale: string): str
  * Web's Assets page (`assets/assets-client.tsx`) at phone width: the total in the viewer's
  * currency (with what it leaves out for want of a rate), how many assets it counts and what each
  * kind is worth; the assets that count today, then the archived ones. Adding an asset is the
- * floating "+"; "Add crypto wallet" is the title row's glyph, only on a server that reads wallets
+ * labelled title action; "Add crypto wallet" is the title row's glyph, only on a server that reads wallets
  * (`onCreateWallet` given).
  */
 export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet, onRefresh }: {
@@ -77,7 +76,7 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
   return (
     <View style={styles.safeArea}>
       <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-        <ScrollView contentContainerStyle={[styles.content, !empty && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+        <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
           <View style={styles.page}>
             {state.status === 'refresh-error' ? <Alert label={t('manualAssets.stale')} /> : null}
             {empty ? (
@@ -91,6 +90,7 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
               <>
                 <View style={styles.lead}>
                   <PageHeader
+                    primaryAction={<Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" />}
                     action={onCreateWallet ? <IconButton accessibilityLabel={t('cryptoWallet.add')} icon="coins" onPress={onCreateWallet} testID="assets-add-wallet" /> : undefined}
                     title={t('manualAssets.title')}
                   />
@@ -129,7 +129,6 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
         </ScrollView>
       </SafeAreaView>
       {/* The empty state's own "Add asset" is the one add there. */}
-      {!empty ? <FloatingActionButton accessibilityLabel={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" /> : null}
     </View>
   )
 }
@@ -198,11 +197,10 @@ function AssetRow({ asset, locale, userCurrency, separated, onPress }: { asset: 
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   lead: { gap: themeTokens.spacing[4] },
-  summary: { gap: themeTokens.spacing[5] },
+  summary: { gap: themeTokens.spacing[4] },
   figure: { gap: themeTokens.spacing[1] },
   kinds: { gap: themeTokens.spacing[4] },
   kind: { gap: themeTokens.spacing[2] },

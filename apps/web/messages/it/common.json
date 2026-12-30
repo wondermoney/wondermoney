@@ -1,4 +1,85 @@
 {
+  "signupJourney": {
+    "progress": {
+      "welcome": "Benvenuto",
+      "goals": "Obiettivi",
+      "register": "Registrazione"
+    },
+    "step": "Passaggio {step} di 4",
+    "welcomeTitle": "I tuoi soldi in un solo posto",
+    "welcomeDescription": "Riunisci conti e investimenti per vedere cosa possiedi e quanto devi.",
+    "start": "Inizia",
+    "haveAccount": "Ho già un account",
+    "example": "Esempio",
+    "everyday": "Spese quotidiane",
+    "goalTitle": "Qual è il tuo obiettivo principale?",
+    "goalDescription": "Scegline uno per iniziare. Puoi cambiarlo in seguito.",
+    "registerTitle": "Crea il tuo account",
+    "yourGoal": "Il tuo obiettivo",
+    "emailTitle": "Inserisci il tuo indirizzo email e scegli una password.",
+    "google": "Continua con Google",
+    "email": "Continua con email",
+    "member": "Hai già un account? Accedi",
+    "goals": {
+      "all_in_one": "Vedere tutto in un solo posto",
+      "spending": "Capire come spendo",
+      "budget": "Creare un budget",
+      "credit_card": "Gestire una carta di credito",
+      "investments_net_worth": "Monitorare i miei investimenti",
+      "financial_freedom": "Risparmiare per un obiettivo",
+      "exploring": "Decidi più tardi"
+    },
+    "actions": {
+      "all_in_one": "Salva il tuo obiettivo e collega la tua banca.",
+      "spending": "Salva il tuo obiettivo e inizia a monitorare le tue spese.",
+      "budget": "Salva il tuo obiettivo e crea un budget.",
+      "credit_card": "Salva il tuo obiettivo e aggiungi una carta di credito.",
+      "investments_net_worth": "Salva il tuo obiettivo e crea un portafoglio.",
+      "financial_freedom": "Salva il tuo obiettivo e decidi quanto risparmiare.",
+      "exploring": "Esplora {instanceName} e scegli un obiettivo in seguito.",
+      "manual": "Salva il tuo obiettivo e aggiungi un conto manualmente."
+    },
+    "security": {
+      "title": "Come proteggiamo i tuoi dati",
+      "description": "Collegare una banca è sempre facoltativo.",
+      "reassurance": "{instanceName} non può spostare i tuoi soldi",
+      "access": {
+        "title": "Open Banking in sola lettura",
+        "body": "In Europa, Enable Banking usa l’Open Banking ai sensi della direttiva PSD2 per leggere saldi e movimenti. {instanceName} non può effettuare pagamenti."
+      },
+      "approval": {
+        "title": "Accedi alla tua banca",
+        "body": "La tua banca verifica la tua identità e ti chiede di autorizzare l’accesso. {instanceName} non vede mai la tua password bancaria."
+      },
+      "encryption": {
+        "title": "Quali dati sono cifrati",
+        "body": "HTTPS cifra i dati in transito. La chiave privata di connessione a Enable Banking viene salvata in forma cifrata."
+      },
+      "disconnect": {
+        "title": "Puoi scollegare la banca quando vuoi",
+        "body": "Quando la scolleghi, le importazioni si interrompono. I dati già importati restano in {instanceName}."
+      }
+    }
+  },
+  "milestones": {
+    "first_budget": "Primo budget salvato. Puoi modificare il piano quando vuoi.",
+    "goal_reached": "Obiettivo raggiunto — archivialo o fissa il prossimo traguardo."
+  },
+  "importRecovery": {
+    "unfinished": "Hai un’importazione in sospeso.",
+    "resume": "Riprendi importazione",
+    "bankGuide": "Usa un CSV con una riga di intestazioni e colonne per data, descrizione e importo. Usa sempre lo stesso separatore decimale.",
+    "tradesGuide": "Includi la data dell’operazione, il simbolo o ISIN, l’acquisto o la vendita, la quantità e il prezzo unitario o totale. Usa sempre lo stesso separatore decimale.",
+    "positionsGuide": "Includi il simbolo o ISIN, la quantità, il costo medio e la valuta. Usa sempre lo stesso separatore decimale.",
+    "statement": "CSV della banca",
+    "pdf": "Estratto conto PDF",
+    "broker": "CSV del broker",
+    "positions": "CSV delle posizioni",
+    "subject": "Assistenza per l’importazione – {format}",
+    "feedback": "Chiedi aiuto",
+    "useCsv": "Prova con un CSV",
+    "usePdf": "Prova con un estratto conto PDF"
+  },
   "legacy-bank-migration": {
     "access-approved": "L’accesso alla banca è stato autorizzato. Gli eventuali conti ancora da rivedere appariranno qui.",
     "title": "Ricollega la tua banca",
@@ -159,7 +240,9 @@
   "account-sync-reconnect": "Riconnessione necessaria",
   "account-sync-never": "Non ancora sincronizzato",
   "account-bank-unavailable-short": "Non disponibile presso la tua banca",
-  "account-bank-unavailable": "Questo conto non è più disponibile presso la tua banca dal {date}, ad esempio perché è stato chiuso.",
+  "account-bank-unavailable": "Questo conto non è disponibile dal {date}. La banca potrebbe aver smesso di condividerlo o il conto potrebbe essere stato chiuso.",
+  "review-bank-connections": "Controlla le connessioni bancarie",
+  "account-bank-unavailable-help": "Chiedi conferma alla banca o a chi ha collegato questo conto.",
   "transaction-activity-title": "Attività",
   "transaction-activity-empty": "Ancora nessuna attività",
   "transaction-activity-created": "Creata",
@@ -450,6 +533,9 @@
   "activation-step-account": "Collega o aggiungi i tuoi conti",
   "activation-step-transactions": "Aggiungi le tue transazioni",
   "activation-step-budget": "Crea il tuo primo budget",
+  "activation-step-spending": "Crea un budget dalle tue spese",
+  "activation-step-goal": "Crea il tuo primo obiettivo",
+  "activation-step-card": "Aggiungi una carta di credito",
   "activation-step-portfolio": "Segui i tuoi investimenti",
   "dashboard-insights-title": "Approfondimenti",
   "dashboard-insights-empty-description": "Gli approfondimenti sulle spese appariranno quando avremo almeno 30 giorni di transazioni.",
@@ -616,12 +702,24 @@
   "portfolio-import-ledger-mapping-source-local-heuristic": "Suggerimenti locali",
   "portfolio-import-ledger-mapping-source-llm": "Suggerimento IA",
   "portfolio-import-ledger-mapping-source-disabled": "Suggerimenti disattivati",
+  "portfolio-import-uploading": "Caricamento del file…",
+  "portfolio-import-before-review": "Puoi controllare il file prima di aggiungere le operazioni.",
+  "portfolio-import-empty": "Il file è vuoto. Esporta un file con intestazioni e almeno un’operazione.",
+  "portfolio-import-large": "Il file supera il limite di importazione. Esporta un periodo più breve.",
+  "portfolio-import-unsupported": "Scegli un file CSV, XLS o XLSX con le intestazioni delle colonne.",
+  "portfolio-import-timeout": "L’anteprima sta richiedendo più tempo del previsto.",
+  "portfolio-import-preview-recover": "Controlla la connessione e riprova a visualizzare l’anteprima. Non è stata aggiunta alcuna operazione.",
+  "portfolio-import-recheck": "Ricarica anteprima",
+  "portfolio-import-matching": "Associazione delle colonne…",
+  "portfolio-import-ai-hint": "Se scegli l’IA, il fornitore riceve i nomi delle colonne e i modelli dei dati senza i valori delle celle.",
+  "portfolio-import-ai-action": "Associa con IA",
+  "portfolio-import-preview-error": "Impossibile caricare l’anteprima",
   "portfolio-import-upload-error-title": "Impossibile caricare il file",
   "portfolio-import-upload-error-description": "Riprova con lo stesso file o scegline un altro.",
   "portfolio-import-upload-error-retry": "Riprova il caricamento",
   "portfolio-import-upload-error-discard": "Annulla e ricomincia",
-  "portfolio-import-parse-error-title": "Impossibile caricare l'anteprima",
-  "portfolio-import-parse-error-description": "Prova a caricare di nuovo il file.",
+  "portfolio-import-parse-error-title": "Impossibile avviare la lettura del file",
+  "portfolio-import-parse-error-description": "Il file è stato caricato. Riprova a leggerlo o scegline un altro.",
   "portfolio-import-parse-error-retry": "Riprova l'analisi",
   "portfolio-import-parse-error-discard": "Annulla importazione",
   "portfolio-import-asset-review-error-title": "Impossibile salvare la revisione dei titoli",
@@ -1217,13 +1315,14 @@
   "import-transactions": "Importa transazioni",
   "import-statement-action": "Importa un estratto conto",
   "emptyManualAccount": {
-    "title": "Aggiungi le transazioni di questo conto",
-    "import": "Importa un estratto conto",
-    "importHint": "Un file esportato dalla tua banca",
+    "title": "La tua prima transazione",
     "add": "Aggiungi una transazione",
-    "addHint": "Inseriscine una a mano",
+    "addHint": "Registra una spesa recente su questo conto",
+    "import": "Importa un estratto conto",
+    "importHint": "Scegli un file CSV o Excel da questo dispositivo",
+    "importPdfHint": "Scegli un file PDF, CSV o Excel da questo dispositivo",
     "connect": "Collega invece la tua banca",
-    "connectHint": "Le nuove transazioni arrivano da sole"
+    "connectHint": "Sincronizza le transazioni in un conto collegato separato"
   },
   "add-portfolio": "Aggiungi portafoglio",
   "fee-amount": "Importo commissione",
@@ -2522,7 +2621,7 @@
     },
     "accountRecovery": {
       "title": "Email per il ripristino dei conti",
-      "description": "Un'email, circa un'ora dopo che la prima sincronizzazione di una banca che hai collegato non è riuscita o ha portato solo una parte dei dati.",
+      "description": "Una sola email circa un’ora dopo una prima importazione rimasta in sospeso o una prima sincronizzazione bancaria non riuscita o incompleta.",
       "detail": "Non include gli avvisi di sicurezza sul tuo accesso, che vengono sempre inviati."
     },
     "bankSyncAlerts": {
@@ -2776,11 +2875,6 @@
     "banner-sign-up-compact": "Crea un account",
     "not-ready": "Non ancora?"
   },
-  "pivotBanner": {
-    "message": "WonderMoney ora è gratuito e open source. Le connessioni bancarie usano la tua chiave Enable Banking.",
-    "cta": "Leggi le domande frequenti",
-    "dismiss": "Chiudi"
-  },
   "bankProvider": {
     "title": "Fornitore bancario",
     "description": "Collega la tua applicazione Enable Banking gratuita, così WonderMoney può collegare in modo sicuro i tuoi conti bancari. Questa chiave è solo tua: WonderMoney non la condivide mai.",
@@ -2816,7 +2910,7 @@
       "privateKeyHint": "Incolla la chiave PEM completa scaricata dalla tua applicazione Enable Banking. Conserva il file originale come backup: non verrà più mostrata.",
       "applicationIdRequired": "Inserisci l'ID applicazione di Enable Banking.",
       "privateKeyRequired": "Incolla la tua chiave privata.",
-      "privateKeyInvalidFormat": "Non sembra una chiave privata. Dovrebbe iniziare con \"-----BEGIN\".",
+      "privateKeyInvalidFormat": "Questa non sembra una chiave privata. Incolla tutto il contenuto del file .pem di Enable Banking, comprese le righe BEGIN e END.",
       "submit": "Verifica e salva",
       "genericError": "Impossibile verificare questa chiave. Controllala e riprova."
     },
@@ -2846,7 +2940,7 @@
       "copied": "Copiato.",
       "copiedShort": "Copiato",
       "copyFailed": "Impossibile copiare. Seleziona il testo e copialo.",
-      "errorApplicationNotFound": "Enable Banking non riconosce questo ID dell'applicazione con questa chiave. Controlla l'ID, che l'applicazione sia stata registrata con questo certificato e che l'orologio di questo server sia corretto.",
+      "errorApplicationNotFound": "Enable Banking non riconosce questo ID dell'applicazione con questa chiave. Controlla che il file .pem sia quello di questa applicazione.",
       "errorRefused": "Enable Banking ha rifiutato questa chiave. Controlla che l'applicazione sia attivata con \"Activate by linking accounts\", poi riprova.",
       "errorSandbox": "Questa è un'applicazione Sandbox, che non raggiunge nessuna banca reale. Registra una nuova applicazione con l'ambiente Production.",
       "errorNotActivated": "Questa applicazione non è ancora attiva. Nel Control Panel, scegli \"Activate by linking accounts\", collega uno dei tuoi conti bancari e riprova.",
@@ -2854,7 +2948,8 @@
       "errorTotpRequired": "Inserisci il codice dell'autenticatore per continuare.",
       "errorInvalidTotp": "Questo codice dell'autenticatore non è valido.",
       "errorSessionNotFresh": "Per sicurezza, accedi di nuovo prima di configurare la tua chiave.",
-      "errorGeneric": "Qualcosa è andato storto. Riprova."
+      "errorGeneric": "Qualcosa è andato storto. Riprova.",
+      "errorUnavailable": "Impossibile raggiungere Enable Banking o questo server. Riprova tra poco."
     },
     "wizard": {
       "title": "Configura la sincronizzazione bancaria",
@@ -2898,8 +2993,16 @@
           "unfinished": "L'attivazione non è ancora completata.",
           "requested": "È stato scelto \"Request activation\" invece di \"Activate by linking accounts\".",
           "linking": "Il collegamento del tuo conto bancario è ancora in corso presso la banca.",
-          "then": "Quando l'applicazione è attiva su Enable Banking, continua e incolla di nuovo l'ID."
+          "then": "Completa il collegamento del conto in Enable Banking. L’ID è ancora qui. Puoi controllarlo e riprovare."
         }
+      },
+      "troubleshooting": {
+        "title": "La chiave è ancora in attesa di attivazione",
+        "delay": "Enable Banking può impiegare qualche minuto per riconoscere una nuova chiave. Riprova tra poco.",
+        "environment": "Copia l’ID dell’applicazione in Production. Un ID Sandbox serve solo per i test.",
+        "link": "Verifica di aver finito di collegare un conto a quell’applicazione in Enable Banking.",
+        "paste": "Incolla una chiave esistente",
+        "import": "Importa invece un estratto conto"
       },
       "applicationId": {
         "title": "Incolla l'ID dell'applicazione",
@@ -2918,7 +3021,10 @@
         "checking": "Verifica con Enable Banking in corso…",
         "retrying": "Enable Banking sta ancora preparando la tua applicazione. Nuovo tentativo in corso…",
         "stopRetrying": "Annulla",
-        "revisit": "Vai al passaggio {step}: {title}"
+        "revisit": "Vai al passaggio {step}: {title}",
+        "pem": "Sembra una chiave o un certificato. Copia l’ID dell’applicazione dalla parte superiore della sua pagina in Enable Banking.",
+        "review": "Verifica ID",
+        "retry": "Riprova"
       },
       "done": {
         "title": "La sincronizzazione bancaria è pronta",
@@ -2959,13 +3065,14 @@
     "reconnectMessage": "Apri il link di verifica che ti abbiamo inviato e accedi di nuovo per ritrovare il tuo account. Se ti serve un altro link, inserisci lo stesso indirizzo email qui sotto.",
     "reconnectResendRequested": "Se questo indirizzo deve ancora essere verificato, ti invieremo un altro link. Controlla la posta in arrivo.",
     "reconnectSignIn": "Torna alla pagina di accesso",
-    "message": "Verifica la tua email per usare questa funzione. Abbiamo inviato un link a {email}.",
-    "messageNoEmail": "Verifica la tua email per usare questa funzione. Ti abbiamo inviato un link al momento della registrazione.",
-    "columnsMessage": "Verifica la tua email e l'IA potrà individuare queste colonne per te. Abbiamo inviato un link a {email}. Puoi anche sceglierle tu.",
-    "columnsMessageNoEmail": "Verifica la tua email e l'IA potrà individuare queste colonne per te. Ti abbiamo inviato un link al momento della registrazione. Puoi anche sceglierle tu.",
+    "message": "Verifica la tua email per usare questa funzione. Possiamo inviare un link di conferma a {email}.",
+    "messageNoEmail": "Verifica la tua email per usare questa funzione. Richiedi un link di conferma qui sotto, poi riprova.",
+    "columnsMessage": "Verifica la tua email e l'IA potrà individuare queste colonne per te. Possiamo inviare un link di conferma a {email}. Puoi anche sceglierle tu.",
+    "columnsMessageNoEmail": "Verifica la tua email e l'IA potrà individuare queste colonne per te. Richiedi un link di conferma qui sotto, poi riprova. Puoi anche sceglierle tu.",
     "retryColumns": "Individua di nuovo le colonne",
-    "notVerifiedYet": "La tua email non è ancora verificata. Apri il link che ti abbiamo inviato e riprova.",
-    "resend": "Invia di nuovo l'email di verifica",
+    "notVerifiedYet": "La tua email non è ancora verificata. Conferma il tuo indirizzo email e riprova.",
+    "send": "Invia email di conferma",
+    "resend": "Invia di nuovo l'email di conferma",
     "sent": "Inviata. Controlla la posta in arrivo, apri il link e riprova.",
     "failed": "Non è stato possibile inviare l'email. Riprova tra un momento."
   },
@@ -3026,6 +3133,17 @@
   "import-columns-match-failed": "Non siamo riusciti a individuare le colonne. Riprova tra poco o sceglile tu.",
   "import-columns-read-failed": "Le colonne sono impostate, ma non siamo riusciti a leggere il file. Riprova tra poco.",
   "import-columns-read-again": "Leggi di nuovo il file",
+  "import-statement-decimal-comma": "Gli importi ammettono due formati. Usiamo la virgola decimale. Controlla l’anteprima e, se necessario, cambia il formato dei numeri qui sotto.",
+  "import-statement-decimal-point": "Gli importi ammettono due formati. Usiamo il punto decimale. Controlla l’anteprima e, se necessario, cambia il formato dei numeri qui sotto.",
+  "import-statement-no-columns": "Nessuna riga di transazioni trovata. Esporta un file con colonne separate per data, descrizione e importo.",
+  "import-statement-empty": "Questo file è vuoto. Esporta un periodo con transazioni e riprova.",
+  "import-statement-unsupported": "Questo tipo di file non è supportato qui. Scegli un estratto conto in formato CSV, Excel, OFX, QFX, QIF o XML CAMT.053.",
+  "import-statement-too-large": "Questo file supera i 5 MB. Esporta un periodo più breve e riprova.",
+  "import-statement-too-many-rows": "Questo file ha troppe righe. Esporta un periodo più breve e riprova.",
+  "import-statement-too-many-columns": "Questo file ha troppe colonne. Esporta solo i dati delle transazioni e riprova.",
+  "import-statement-nothing-read": "Nessuna transazione leggibile con queste colonne. Controlla le colonne e i formati.",
+  "import-pdf-read": "Leggi PDF con IA",
+  "import-pdf-unsupported": "Scegli un estratto conto in PDF o torna indietro per importare un CSV.",
   "import-statement-unreadable": "Non siamo riusciti ad aprire questo file. Scegli un'esportazione dell'estratto conto in CSV o Excel.",
   "import-statement-rows-failed": "Non è stato possibile importare {failed} righe su {total}.",
   "import-review-start": "Rivedi transazioni",
@@ -3043,7 +3161,7 @@
   "import-pdf-consent-configured": "Ogni pagina dell'estratto conto viene inviata al fornitore di IA configurato su questo server per leggerne le transazioni. Nulla viene importato finché non rivedi le righe e confermi.",
   "import-pdf-limits": "Fino a {pages, plural, one {# pagina} other {# pagine}} e {size}.",
   "import-pdf-upload-failed": "Non siamo riusciti a caricare l'estratto conto. Riprova.",
-  "import-pdf-too-large": "Questo estratto conto supera la dimensione accettata da questo server.",
+  "import-pdf-too-large": "Questo estratto conto è troppo grande. Esporta un periodo più breve e riprova.",
   "import-review-pdf-opening": "Apertura dell'estratto conto…",
   "import-review-pdf-progress": "Lette {read} di {pages, plural, one {# pagina} other {# pagine}}…",
   "import-review-reconcile-title": "Verifica del saldo",

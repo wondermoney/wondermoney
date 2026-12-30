@@ -40,11 +40,12 @@ import { Account } from '@entity/Account';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { conversionAt, convertWithStatus, type FxConversion, loadRateTable, type RateScope, rateScope } from '@service/currency/exchange-rate';
-import { awaitsAccountAmount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { awaitsAccountAmount, chainAccountAmount, isBankLinkedAccount, isForeignToAccount, loadChainRows, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import logger from '@utils/logger';
+import { subtractMoney, sumMoney } from '@utils/money';
 
 export const FX_RECONVERT_AUDIT_SOURCE = 'fx-reconvert';
 export const FX_OVERRIDE_AUDIT_SOURCE = 'fx-override';
@@ -188,11 +189,29 @@ export async function reconvertAccountRows(em: EntityManager, account: Account, 
     populate: ['settlementCurrencyKey', 'appuserCurrencyKey'],
   });
   const candidates = loaded.filter(isRetryCandidate);
+  const adjustOpening = await bankRowAdjustment(em, account, candidates);
   let reconverted = 0;
   for (const row of candidates) {
     if (await reconvertRow(em, account, row, scope, source)) reconverted += 1;
   }
+  adjustOpening?.();
   return { reconverted, scanned: candidates.length };
+}
+
+/**
+ * A disconnected account already counted the bank's foreign payments in its last balance.
+ * Take the change in their contribution out of the opening, unless someone stated it. Only
+ * chain members count, so e.g. a pending payment getting its first rate moves nothing.
+ */
+async function bankRowAdjustment(em: EntityManager, account: Account, candidates: Transaction[]) {
+  const opening = account.openingBalance;
+  if (opening == null || account.openingBalanceStatedAt != null || isBankLinkedAccount(account)) return;
+  const keys = candidates.filter((row) => isForeignToAccount(row) && isBankSyncedTransaction(row)).map((row) => row.transactionKey);
+  if (keys.length === 0) return;
+  const rows = await loadChainRows(em, account, { transactionKey: { $in: keys } });
+  const total = () => sumMoney(rows.map(chainAccountAmount));
+  const before = total();
+  return () => { account.openingBalance = subtractMoney(opening, subtractMoney(total(), before)); };
 }
 
 /** Convert a retry candidate again; true when it was upgraded. */
@@ -287,6 +306,7 @@ async function reconvertAccountPair(em: EntityManager, accountKey: number, pair:
   outcome.scanned = settled + rows.length;
   const dated = rows.flatMap((row) => (row.transactionDate && row.settlementAmount != null ? [{ date: row.transactionDate, row, settlementAmount: row.settlementAmount }] : []));
   if (dated.length > 0) {
+    const adjustOpening = await bankRowAdjustment(em, account, rows);
     const times = dated.map(({ date }) => date.getTime());
     const rates = await loadRateTable(em, [{ from: pair.fromCurrency, to: pair.toCurrency }], { from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) }, scope);
     for (const { date, row, settlementAmount } of dated) {
@@ -298,6 +318,7 @@ async function reconvertAccountPair(em: EntityManager, accountKey: number, pair:
       await writeConversion(em, account, row, converted, FX_OVERRIDE_AUDIT_SOURCE);
       outcome.reconverted += 1;
     }
+    adjustOpening?.();
   }
 
   if (outcome.revalued || outcome.reconverted > 0) {

@@ -73,9 +73,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const locales = [
-  { locale: "en", messages: { ...enCommon, ...enNavigation, ...enCommandPalette } },
-  { locale: "pt", messages: { ...ptCommon, ...ptNavigation, ...ptCommandPalette } },
-  { locale: "es", messages: { ...esCommon, ...esNavigation, ...esCommandPalette } },
+  {
+    locale: "en",
+    messages: { ...enCommon, ...enNavigation, ...enCommandPalette },
+  },
+  {
+    locale: "pt",
+    messages: { ...ptCommon, ...ptNavigation, ...ptCommandPalette },
+  },
+  {
+    locale: "es",
+    messages: { ...esCommon, ...esNavigation, ...esCommandPalette },
+  },
 ] as const;
 
 function renderSidebar(
@@ -142,19 +151,25 @@ test("an ordinary account reaches Loans, Goals and Financial Markets from the si
   );
 });
 
-test("the destinations sit in the day-to-day, investments and planning groups", () => {
+test("the five phone tabs lead the rail, followed by direct shortcuts to More destinations", () => {
   const { main } = renderSidebar();
 
   const dayToDay = within(main).getByRole("list", {
     name: nav["group-day-to-day"],
   });
-  within(dayToDay).getByRole("link", { name: nav.accounts });
+  assert.deepEqual(
+    within(main)
+      .getAllByRole("link")
+      .slice(0, 5)
+      .map((link) => link.getAttribute("href")),
+    ["/", "/accounts", "/budgets", "/portfolio", "/more"],
+  );
   within(dayToDay).getByRole("link", { name: nav.loans });
-  within(dayToDay).getByRole("link", { name: nav.budgets });
+  within(dayToDay).getByRole("link", { name: nav.groups });
   const investments = within(main).getByRole("list", {
     name: nav["group-investments"],
   });
-  within(investments).getByRole("link", { name: nav.portfolio });
+  within(investments).getByRole("link", { name: nav["financial-markets"] });
   assert.equal(
     within(investments)
       .getByRole("link", { name: nav.assets })
@@ -225,15 +240,12 @@ test("outside a section, its pages stay folded away", () => {
   assert.equal(within(main).queryByRole("list", { name: nav.portfolio }), null);
 });
 
-test("Help opens in a new tab and the sidebar has no privacy toggle", () => {
+test("Help opens in a new tab and the sidebar includes the shared privacy toggle", () => {
   renderSidebar();
   const rail = within(screen.getByRole("complementary"));
   const help = rail.getByRole("link", { name: enCommon.help });
   assert.equal(help.getAttribute("target"), "_blank");
-  assert.equal(
-    rail.queryByRole("button", { name: /^(hide|show) amounts$/i }),
-    null,
-  );
+  rail.getByRole("button", { name: /^(hide|show) amounts$/i });
 });
 
 test("Settings and the person's menu sit at the foot, under their name", () => {

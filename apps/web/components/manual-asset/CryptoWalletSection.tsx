@@ -234,6 +234,7 @@ function AddAddressDrawer({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={open}
       onOpenChange={onOpenChange}
       title={t("wallet.actions.addAddress")}
@@ -301,6 +302,7 @@ function EditLabelDrawer({
 
   return (
     <DrawerDialog
+      mobileForm="single-action"
       open={address !== null}
       onOpenChange={(open) => {
         if (!open) onClose();

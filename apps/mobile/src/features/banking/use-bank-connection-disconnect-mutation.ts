@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 
 import { type BankConnectionTarget, createDisconnectBankConnectionEndpoint, isValidBankConnectionId } from './connection-status-contract'
@@ -40,6 +41,8 @@ export function useBankConnectionDisconnectMutation() {
       return runtime.apiClient.write(createDisconnectBankConnectionEndpoint(connectionId, provider), {
         commit: () => {
           void queryClient.invalidateQueries({ queryKey: bankConnectionsKey(runtime.epochId), exact: true })
+          // What its accounts' entries waited for will not come, so they wait no more.
+          refreshAfterTransactionChange(queryClient, runtime.epochId, 'bank-balance')
         },
       })
     },

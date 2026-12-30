@@ -1,4 +1,85 @@
 {
+  "signupJourney": {
+    "progress": {
+      "welcome": "Welcome",
+      "goals": "Goals",
+      "register": "Registration"
+    },
+    "step": "Step {step} of 4",
+    "welcomeTitle": "Your money in one place",
+    "welcomeDescription": "Bring your accounts and investments together to see what you own and what you owe.",
+    "start": "Get started",
+    "haveAccount": "I already have an account",
+    "example": "Example",
+    "everyday": "Everyday",
+    "goalTitle": "What’s your main goal?",
+    "goalDescription": "Choose one to get started. You can change it later.",
+    "registerTitle": "Create your account",
+    "yourGoal": "Your goal",
+    "emailTitle": "Enter your email and choose a password.",
+    "google": "Continue with Google",
+    "email": "Continue with email",
+    "member": "Already a member? Sign in",
+    "goals": {
+      "all_in_one": "See everything in one place",
+      "spending": "Understand my spending",
+      "budget": "Build a budget",
+      "credit_card": "Manage a credit card",
+      "investments_net_worth": "Track my investments",
+      "financial_freedom": "Save for a goal",
+      "exploring": "Decide later"
+    },
+    "actions": {
+      "all_in_one": "Save your goal and connect your bank.",
+      "spending": "Save your goal and start tracking your spending.",
+      "budget": "Save your goal and create a budget.",
+      "credit_card": "Save your goal and add a credit card.",
+      "investments_net_worth": "Save your goal and create a portfolio.",
+      "financial_freedom": "Save your goal and set a savings target.",
+      "exploring": "Explore {instanceName} and choose a goal later.",
+      "manual": "Save your goal and add an account by hand."
+    },
+    "security": {
+      "title": "How we protect your data",
+      "description": "Connecting a bank is always optional.",
+      "reassurance": "{instanceName} can’t move your money",
+      "access": {
+        "title": "Read-only Open Banking",
+        "body": "In Europe, Enable Banking uses Open Banking under PSD2 to read balances and transactions. {instanceName} can’t make payments."
+      },
+      "approval": {
+        "title": "You sign in at your bank",
+        "body": "Your bank checks your identity and asks you to approve access. {instanceName} never sees your bank password."
+      },
+      "encryption": {
+        "title": "What’s encrypted",
+        "body": "HTTPS encrypts data in transit. Your private Enable Banking connection key is encrypted when stored."
+      },
+      "disconnect": {
+        "title": "Disconnect anytime",
+        "body": "Disconnecting stops future imports. Data already imported stays in {instanceName}."
+      }
+    }
+  },
+  "milestones": {
+    "first_budget": "First budget saved. You can adjust your plan as you go.",
+    "goal_reached": "Goal reached — archive it or set your next target."
+  },
+  "importRecovery": {
+    "unfinished": "You have an unfinished import.",
+    "resume": "Resume import",
+    "bankGuide": "Use a CSV with a header row and columns for date, description and amount. Use the same decimal separator throughout.",
+    "tradesGuide": "Include the trade date, ticker or ISIN, buy or sell, quantity and unit price or total. Use the same decimal separator throughout.",
+    "positionsGuide": "Include the ticker or ISIN, quantity, average cost and currency. Use the same decimal separator throughout.",
+    "statement": "Bank CSV",
+    "pdf": "PDF statement",
+    "broker": "Broker CSV",
+    "positions": "Positions CSV",
+    "subject": "Import help – {format}",
+    "feedback": "Ask for help",
+    "useCsv": "Try a CSV",
+    "usePdf": "Try a PDF statement"
+  },
   "legacy-bank-migration": {
     "access-approved": "Bank access is approved. Any remaining account choices will appear here.",
     "title": "Reconnect your bank",
@@ -159,7 +240,9 @@
   "account-sync-reconnect": "Reconnect needed",
   "account-sync-never": "Not synced yet",
   "account-bank-unavailable-short": "Not available at your bank",
-  "account-bank-unavailable": "This account has not been available at your bank since {date}, for example because it was closed.",
+  "account-bank-unavailable": "This account has been unavailable since {date}. The bank may have stopped sharing it, or the account may have closed.",
+  "review-bank-connections": "Review bank connections",
+  "account-bank-unavailable-help": "Check with the bank or the person who linked this account.",
   "transaction-activity-title": "Activity",
   "transaction-activity-empty": "No activity yet",
   "transaction-activity-created": "Created",
@@ -450,6 +533,9 @@
   "activation-step-account": "Connect or add your accounts",
   "activation-step-transactions": "Add your transactions",
   "activation-step-budget": "Build your first budget",
+  "activation-step-spending": "Build a budget from your spending",
+  "activation-step-goal": "Create your first goal",
+  "activation-step-card": "Add a credit card",
   "activation-step-portfolio": "Track your investments",
   "dashboard-insights-title": "Insights",
   "dashboard-insights-empty-description": "Spending insights will appear once we have at least 30 days of transactions.",
@@ -616,12 +702,24 @@
   "portfolio-import-ledger-mapping-source-local-heuristic": "Local suggestions",
   "portfolio-import-ledger-mapping-source-llm": "AI suggestion",
   "portfolio-import-ledger-mapping-source-disabled": "Suggestions disabled",
+  "portfolio-import-uploading": "Uploading file…",
+  "portfolio-import-before-review": "You can review the file before any trades are added.",
+  "portfolio-import-empty": "The file is empty. Export a file with headers and at least one trade.",
+  "portfolio-import-large": "The file exceeds the import limit. Export a shorter date range.",
+  "portfolio-import-unsupported": "Choose a CSV, XLS or XLSX export with column headers.",
+  "portfolio-import-timeout": "The preview is taking longer than expected.",
+  "portfolio-import-preview-recover": "Check your connection and try the same preview again. No trades have been added.",
+  "portfolio-import-recheck": "Check preview again",
+  "portfolio-import-matching": "Matching columns…",
+  "portfolio-import-ai-hint": "If you choose AI, the provider receives column names and data patterns, without cell values.",
+  "portfolio-import-ai-action": "Match with AI",
+  "portfolio-import-preview-error": "Could not load the preview",
   "portfolio-import-upload-error-title": "Could not upload the file",
   "portfolio-import-upload-error-description": "Try the same file again or choose another one.",
   "portfolio-import-upload-error-retry": "Retry upload",
   "portfolio-import-upload-error-discard": "Discard and start over",
-  "portfolio-import-parse-error-title": "Could not load the preview",
-  "portfolio-import-parse-error-description": "Try uploading the file again.",
+  "portfolio-import-parse-error-title": "Could not start reading the file",
+  "portfolio-import-parse-error-description": "The file was uploaded. Try reading it again or choose another file.",
   "portfolio-import-parse-error-retry": "Retry parsing",
   "portfolio-import-parse-error-discard": "Discard import",
   "portfolio-import-asset-review-error-title": "Could not save the asset review",
@@ -1217,13 +1315,14 @@
   "import-transactions": "Import transactions",
   "import-statement-action": "Import a statement",
   "emptyManualAccount": {
-    "title": "Add this account's transactions",
-    "import": "Import a statement",
-    "importHint": "A file exported from your bank",
+    "title": "Your first transaction",
     "add": "Add a transaction",
-    "addHint": "Type one in by hand",
+    "addHint": "Enter a recent expense in this account",
+    "import": "Import a statement",
+    "importHint": "Choose a CSV or Excel file from this device",
+    "importPdfHint": "Choose a PDF, CSV or Excel file from this device",
     "connect": "Connect your bank instead",
-    "connectHint": "New transactions arrive on their own"
+    "connectHint": "Sync transactions in a separate linked account"
   },
   "add-portfolio": "Add Portfolio",
   "fee-amount": "Fee amount",
@@ -2522,7 +2621,7 @@
     },
     "accountRecovery": {
       "title": "Account recovery emails",
-      "description": "One email, about an hour after the first sync of a bank you connected fails or brings only part of your data.",
+      "description": "One email about an hour after an unfinished first import or a failed or incomplete first bank sync.",
       "detail": "This does not include security alerts about your login, which are always sent."
     },
     "bankSyncAlerts": {
@@ -2776,11 +2875,6 @@
     "banner-sign-up-compact": "Create account",
     "not-ready": "Not ready?"
   },
-  "pivotBanner": {
-    "message": "WonderMoney is now free and open source. Bank connections use your own Enable Banking key.",
-    "cta": "Read the FAQ",
-    "dismiss": "Dismiss"
-  },
   "bankProvider": {
     "title": "Bank Provider",
     "description": "Connect your own free Enable Banking application so WonderMoney can securely link your bank accounts. This key is yours alone — WonderMoney never shares it.",
@@ -2816,7 +2910,7 @@
       "privateKeyHint": "Paste the full PEM key downloaded from your Enable Banking application. Keep the original file as a backup: it won't be shown again.",
       "applicationIdRequired": "Enter your Enable Banking Application ID.",
       "privateKeyRequired": "Paste your private key.",
-      "privateKeyInvalidFormat": "This doesn't look like a private key. It should start with \"-----BEGIN\".",
+      "privateKeyInvalidFormat": "This doesn't look like a private key. Paste the entire .pem file from Enable Banking, including the BEGIN and END lines.",
       "submit": "Test & Save",
       "genericError": "Couldn't verify this key. Please check it and try again."
     },
@@ -2846,7 +2940,7 @@
       "copied": "Copied.",
       "copiedShort": "Copied",
       "copyFailed": "Couldn't copy. Select the text and copy it instead.",
-      "errorApplicationNotFound": "Enable Banking doesn't recognise this application ID with this key. Check the ID, that the application was registered with this certificate, and that this server's clock is right.",
+      "errorApplicationNotFound": "Enable Banking doesn't recognise this application ID with this key. Check that the .pem file is the one for this application.",
       "errorRefused": "Enable Banking refused this key. Check that the application is activated with \"Activate by linking accounts\", then try again.",
       "errorSandbox": "This is a Sandbox application, which can't reach a real bank. Register a new application with Environment set to Production.",
       "errorNotActivated": "This application isn't activated yet. In the Control Panel, choose \"Activate by linking accounts\", link one of your own bank accounts, then try again.",
@@ -2854,7 +2948,8 @@
       "errorTotpRequired": "Enter your authenticator code to continue.",
       "errorInvalidTotp": "That authenticator code is not valid.",
       "errorSessionNotFresh": "For your security, sign in again before setting up your key.",
-      "errorGeneric": "Something went wrong. Please try again."
+      "errorGeneric": "Something went wrong. Please try again.",
+      "errorUnavailable": "Enable Banking or this server couldn't be reached. Try again in a moment."
     },
     "wizard": {
       "title": "Set up bank sync",
@@ -2898,8 +2993,16 @@
           "unfinished": "The activation isn't finished yet.",
           "requested": "\"Request activation\" was chosen instead of \"Activate by linking accounts\".",
           "linking": "Linking your bank account is still in progress at the bank.",
-          "then": "Once the application is active in Enable Banking, go on and paste its ID again."
+          "then": "Finish linking your account in Enable Banking. Your ID is still here, so you can check it and try again."
         }
+      },
+      "troubleshooting": {
+        "title": "The key is still waiting for activation",
+        "delay": "Enable Banking can take a few minutes to recognise a new key. Try again shortly.",
+        "environment": "Copy the ID of the Production application. A Sandbox ID only works for testing.",
+        "link": "Check that you’ve finished linking an account to that application in Enable Banking.",
+        "paste": "Paste an existing key",
+        "import": "Import a bank statement instead"
       },
       "applicationId": {
         "title": "Paste the application ID",
@@ -2918,7 +3021,10 @@
         "checking": "Checking with Enable Banking…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",
         "stopRetrying": "Cancel",
-        "revisit": "Go to step {step}: {title}"
+        "revisit": "Go to step {step}: {title}",
+        "pem": "This looks like a key or certificate. Copy the application ID from the top of the application’s page in Enable Banking.",
+        "review": "Review ID",
+        "retry": "Try again"
       },
       "done": {
         "title": "Bank sync is ready",
@@ -2959,13 +3065,14 @@
     "reconnectMessage": "Open the verification link we sent, then sign in again to continue to your existing account. Enter the same email address below if you need another link.",
     "reconnectResendRequested": "If this address still needs verification, we’ll send another link. Check your inbox.",
     "reconnectSignIn": "Back to sign in",
-    "message": "Verify your email to use this feature. We sent a link to {email}.",
-    "messageNoEmail": "Verify your email to use this feature. We sent you a link when you signed up.",
-    "columnsMessage": "Verify your email and AI can match these columns for you. We sent a link to {email}. You can also pick them yourself.",
-    "columnsMessageNoEmail": "Verify your email and AI can match these columns for you. We sent you a link when you signed up. You can also pick them yourself.",
+    "message": "Verify your email to use this feature. We can send a confirmation link to {email}.",
+    "messageNoEmail": "Verify your email to use this feature. Request a confirmation link below, then try again.",
+    "columnsMessage": "Verify your email and AI can match these columns for you. We can send a confirmation link to {email}. You can also pick them yourself.",
+    "columnsMessageNoEmail": "Verify your email and AI can match these columns for you. Request a confirmation link below, then try again. You can also pick them yourself.",
     "retryColumns": "Try matching again",
-    "notVerifiedYet": "Your email isn't verified yet. Open the link we sent, then try again.",
-    "resend": "Resend verification email",
+    "notVerifiedYet": "Your email isn't verified yet. Confirm your email address, then try again.",
+    "send": "Send confirmation email",
+    "resend": "Resend confirmation email",
     "sent": "Sent. Check your inbox and follow the link, then try again.",
     "failed": "The email could not be sent. Try again in a moment."
   },
@@ -3026,6 +3133,17 @@
   "import-columns-match-failed": "We couldn't match the columns just now. Try again in a moment, or pick them yourself.",
   "import-columns-read-failed": "Your columns are set, but we couldn't read the file with them. Try again in a moment.",
   "import-columns-read-again": "Read the file again",
+  "import-statement-decimal-comma": "The amounts could use either number format. We’re using a decimal comma. Check the preview and change the number format below if needed.",
+  "import-statement-decimal-point": "The amounts could use either number format. We’re using a decimal point. Check the preview and change the number format below if needed.",
+  "import-statement-no-columns": "No transaction rows found. Export a file with separate columns for date, description and amount.",
+  "import-statement-empty": "This file is empty. Export a period with transactions and try again.",
+  "import-statement-unsupported": "This file type isn’t supported here. Choose a bank statement in CSV, Excel, OFX, QFX, QIF or CAMT.053 XML format.",
+  "import-statement-too-large": "This file is over 5 MB. Export a shorter period and try again.",
+  "import-statement-too-many-rows": "This file has too many rows. Export a shorter period and try again.",
+  "import-statement-too-many-columns": "This file has too many columns. Export only the transaction details and try again.",
+  "import-statement-nothing-read": "No transactions could be read with these columns. Check the columns and the formats.",
+  "import-pdf-read": "Read PDF with AI",
+  "import-pdf-unsupported": "Choose a PDF statement or go back to import a CSV.",
   "import-statement-unreadable": "We couldn't open this file. Choose a CSV or Excel export of your statement.",
   "import-statement-rows-failed": "{failed} of {total} rows couldn't be imported.",
   "import-review-start": "Review transactions",
@@ -3043,7 +3161,7 @@
   "import-pdf-consent-configured": "Each page of the statement is sent to the AI provider this server is set up with, to read its transactions. Nothing is imported until you review the rows and confirm.",
   "import-pdf-limits": "Up to {pages, plural, one {# page} other {# pages}} and {size}.",
   "import-pdf-upload-failed": "We couldn't upload the statement. Try again.",
-  "import-pdf-too-large": "This statement is larger than this server accepts.",
+  "import-pdf-too-large": "This statement is too large. Export a shorter period and try again.",
   "import-review-pdf-opening": "Opening the statement…",
   "import-review-pdf-progress": "Read {read} of {pages, plural, one {# page} other {# pages}}…",
   "import-review-reconcile-title": "Balance check",

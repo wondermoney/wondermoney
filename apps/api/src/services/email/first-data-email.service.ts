@@ -1,20 +1,19 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderFirstDataEmail } from '@wondermoney/react-email';
 
-import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
+import { recordCommsEmailSent } from '@service/analytics/service-events.service';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
-import { confirmedAddressSql } from '@service/email/confirmed-address';
-import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import type { RenderedEmailOutcome } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
-import { supportInbox } from '@service/email/email-transport';
-import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type LifecycleAddress, sendLifecycleEmail, type UnsubscribeFor, verifiedLifecycleAddress } from '@service/email/lifecycle-email';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { withinOptionalEmailWeeklyCap } from '@service/email/recent-optional-email';
 import { noArrivalInProgress, noSetupStepSince } from '@service/email/setup-activity';
-import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { FRONTEND_URL } from '@utils/constants';
+import type { AccountLanguage } from '@utils/account-language';
 
 /** The email's `sent_email` key. `appuser.first_data_email_from` is what keeps it to one ever. */
 export const FIRST_DATA_EMAIL_TYPE = 'first-data:v1';
@@ -51,7 +50,6 @@ export interface FirstDataArrival {
 
 export interface FirstDataEmailDeps {
   em: EntityManager;
-  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
   env?: NodeJS.ProcessEnv;
   limit?: number;
   now: Date;
@@ -60,19 +58,17 @@ export interface FirstDataEmailDeps {
   spacingMs?: number;
 }
 
-export interface FirstDataEmailInput {
-  appuserKey: number;
+export interface FirstDataEmailInput extends LifecycleAddress {
   arrival: FirstDataArrival;
-  emailAddress: string;
-  firstName?: string;
-  language: AccountLanguage;
   now: Date;
 }
 
 export interface FirstDataRecipient {
+  analyticsObjectedAt: Date | null;
   appuserKey: number;
   arrival: FirstDataArrival;
   emailAddress: string;
+  externalUserId: string;
   firstName: null | string;
   /** `appuser.first_data_email_from`, put back when a send is to be tried again. */
   from: Date;
@@ -121,9 +117,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The people due the first-data email at `now`: active, not the demo account, not opted out of tips
  * to get started (nor of every optional email), never sent it, and whose first bank sync or import
  * brought transactions in the last days ({@link closePassedFirstDataEmails} runs first and leaves
- * only those). On a server that asks people to confirm their address ({@link confirmedAddressSql}),
- * only to a confirmed one: a name, counts and dates should not reach somebody else's mailbox. Someone
- * who confirms before {@link FIRST_DATA_UNTIL_MS} is up still gets it.
+ * only those).
  *
  * What counts as their own data is the activation measure's rule (`docs/analytics/activation-reporting.md`):
  * booked transactions on accounts they own, and transactions in portfolios they own, in a regular
@@ -145,12 +139,14 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The worker has no tenant context, so this reads every household; ownership and membership keep
  * each person's counts to their own.
  */
-export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<FirstDataRecipient[]> {
+export async function findFirstDataRecipients(em: EntityManager, now: Date, limit = FIRST_DATA_BATCH_SIZE): Promise<FirstDataRecipient[]> {
   const quietSince = new Date(now.getTime() - FIRST_DATA_QUIET_MS);
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"mine"."tenant_key"' }, quietSince, now);
   const nothingInProgress = noArrivalInProgress(now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   const rows = await em.getConnection().execute<RecipientRow[]>(
-    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
             "a"."first_data_email_from" as "from",
             "arrival"."arrived_in" as "arrivedIn", "arrival"."transactions", "arrival"."places", "arrival"."since", "arrival"."newest", "arrival"."newest_key" as "newestPlaceKey"
        from "appuser" "a"
@@ -193,8 +189,8 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
       where "a"."first_data_email_from" is not null
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
-        ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
+        and ${withinCap.sql}
         and greatest("cash"."arrived_at", "trades"."arrived_at") <= ?
         and ${nothingInProgress.sql}
         and not exists (
@@ -219,19 +215,21 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
     [
       now, TenantType.REGULAR, TransactionImportSessionStatus.SUCCEEDED, TransactionImportSessionStatus.PARTIAL,
       now, TenantType.REGULAR, PortfolioImportSessionStatus.SUCCEEDED, PortfolioImportSessionStatus.PARTIAL,
-      AppuserAccountType.DEMO, quietSince,
+      AppuserAccountType.DEMO, ...withinCap.params, quietSince,
       ...nothingInProgress.params,
       ...noRecentSetupStep.params, quietSince, now,
       quietSince, now, quietSince, now, quietSince, now, quietSince, now, quietSince, now, limit,
     ],
   );
   return rows.map((row) => ({
+    analyticsObjectedAt: row.analyticsObjectedAt,
     appuserKey: row.appuserKey,
     arrival: {
       arrivedIn: row.arrivedIn, newest: new Date(row.newest), newestPlaceKey: row.newestPlaceKey,
       places: row.places, since: new Date(row.since), transactions: row.transactions,
     },
     emailAddress: row.emailAddress,
+    externalUserId: row.externalUserId,
     firstName: row.firstName,
     from: new Date(row.from),
     language: row.language,
@@ -260,36 +258,25 @@ export function firstDataPage({ arrivedIn, newest, newestPlaceKey, places }: Fir
  */
 export async function sendFirstDataEmail(
   input: FirstDataEmailInput,
-  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+  unsubscribeFor: UnsubscribeFor = notificationUnsubscribe,
 ): Promise<RenderedEmailOutcome> {
-  const { arrival } = input;
-  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
-  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
-  const inbox = supportInbox();
-  const page = firstDataPage(arrival, input.now);
-  const rendered = await renderFirstDataEmail({
-    arrivedIn: arrival.arrivedIn,
-    brandName: instanceName(),
-    ctaShows: page.shows,
-    ctaUrl: `${home}/${page.path}`,
-    ...(input.firstName ? { firstName: input.firstName } : {}),
-    language: copyLocale(input.language),
-    places: arrival.places,
-    replyEnabled: Boolean(inbox),
-    settingsUrl: `${home}/settings?tab=notifications`,
-    since: arrival.since,
-    transactions: arrival.transactions,
-    unsubscribeUrl: unsubscribe.url,
-  });
-  return sendRenderedEmail({
-    headers: unsubscribe.headers,
-    html: rendered.html,
-    // One per person: a send the provider accepted but answered with an error is not repeated.
+  return sendLifecycleEmail(input, {
+    campaign: 'first_data',
     idempotencyKey: `${FIRST_DATA_EMAIL_TYPE}:${input.appuserKey}`,
-    ...(inbox ? { replyTo: { email: inbox } } : {}),
-    subject: rendered.subject,
-    text: rendered.text,
-    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+    renderDetailed: (home, shared) => {
+      const { arrival } = input;
+      const page = firstDataPage(arrival, input.now);
+      return renderFirstDataEmail({
+        ...shared,
+        arrivedIn: arrival.arrivedIn,
+        ctaShows: page.shows,
+        ctaUrl: `${home}/${page.path}`,
+        places: arrival.places,
+        since: arrival.since,
+        transactions: arrival.transactions,
+      });
+    },
+    unsubscribeFor,
   });
 }
 
@@ -298,16 +285,18 @@ export async function sendFirstDataEmail(
  * `sent_email` row in one statement, so two runs at once never both get it. Null when it was already
  * taken. Giving it back undoes both.
  */
-async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick<FirstDataRecipient, 'appuserKey' | 'from'>): Promise<EmailClaim | null> {
+async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick<FirstDataRecipient, 'appuserKey' | 'from'>, now: Date): Promise<EmailClaim | null> {
   const connection = em.getConnection();
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   const claimed = await connection.execute<{ sentEmailKey: number }>(
     `with "taken" as (
-       update "appuser" set "first_data_email_from" = null where "appuser_key" = ? and "first_data_email_from" is not null returning "appuser_key")
+       update "appuser" "a" set "first_data_email_from" = null where "a"."appuser_key" = ? and "a"."first_data_email_from" is not null and ${withinCap.sql} returning "a"."appuser_key")
      insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
-    [appuserKey, FIRST_DATA_EMAIL_TYPE],
+    [appuserKey, ...withinCap.params, FIRST_DATA_EMAIL_TYPE],
     'get',
+    em.getTransactionContext(),
   ) as undefined | { sentEmailKey: number };
   if (!claimed) return null;
   return {
@@ -326,15 +315,24 @@ export async function sendFirstDataEmails(deps: FirstDataEmailDeps): Promise<Cla
   const send = deps.send ?? sendFirstDataEmail;
   await closePassedFirstDataEmails(em, now);
   return sendClaimedEmails({
-    claim: (recipient) => claimFirstDataEmail(em, recipient),
+    claim: (recipient, tx) => claimFirstDataEmail(tx, recipient, now),
     em,
     label: 'First data email',
-    recipients: await findFirstDataRecipients(em, now, deps.limit, deps.env),
-    send: (recipient) => send({
+    onAccepted: async (recipient) => {
+      await recordCommsEmailSent(
+        em,
+        { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId },
+        { campaign: 'first_data', category: EmailCategory.GROWTH, locale: recipient.language },
+        { env: deps.env },
+      );
+    },
+    recipients: await findFirstDataRecipients(em, now, deps.limit),
+    send: async (recipient) => send({
       appuserKey: recipient.appuserKey,
-      arrival: recipient.arrival,
       emailAddress: recipient.emailAddress,
+      emailVerified: await verifiedLifecycleAddress(em, recipient),
       ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
+      arrival: recipient.arrival,
       language: recipient.language,
       now,
     }),

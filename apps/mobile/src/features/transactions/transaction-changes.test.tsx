@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Text } from 'react-native'
 
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
+import { useAccountBalanceSeries } from '@/features/account-insights/use-balance-series'
 import { useAccount } from '@/features/accounts/use-account'
 import { useAccountDeleteMutation } from '@/features/accounts/use-account-delete-mutation'
 import { useAccountForecast } from '@/features/accounts/use-account-forecast'
@@ -43,6 +44,7 @@ import { useSetTransactionTags } from '@/features/tags/use-tags'
 import { initMobileI18n } from '@/lib/i18n'
 import { createQueryClient } from '@/lib/query/query-client'
 
+import { useAnswerBankWait } from './use-answer-bank-wait'
 import { useCreateManualTransaction } from './use-create-manual-transaction'
 import { useDeleteTransactions } from './use-delete-transactions'
 import { useEditTransactionAmount } from './use-edit-transaction-amount'
@@ -109,6 +111,7 @@ function useFigures() {
     forecast: useAccountForecast(3),
     accounts: useAccounts(),
     account: useAccount(3),
+    balanceChart: useAccountBalanceSeries(3),
     netWorth: useNetWorth(),
     goals: useGoals(),
     installments: useInstallmentPlans(3),
@@ -135,7 +138,7 @@ function Figures() {
 const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
 const everything: Figure[] = [
-  'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'netWorth', 'goals',
+  'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'balanceChart', 'netWorth', 'goals',
   'installments', 'loans', 'loanCandidates', 'settlementChoices', 'assets', 'groups',
 ]
 
@@ -145,6 +148,7 @@ const useChanges = () => ({
   tags: useSetTransactionTags(),
   transfer: useEditTransactionTransfer(),
   attribution: useEditTransactionAttribution(),
+  answer: useAnswerBankWait(),
   amount: useEditTransactionAmount(),
   setSplits: useSetTransactionSplits(),
   removeSplits: useRemoveTransactionSplits(),
@@ -202,11 +206,12 @@ const cases: { name: string; change: (changes: Changes) => Promise<unknown>; mov
   { name: 'linking a loan repayment', change: ({ repayment }) => repayment.mutateAsync({ type: 'link', loanId: 2, transactionKey: 9, allocation }), moves: ['toReview', ...spending, 'netWorthReport', 'netWorth', 'loans', 'loanCandidates', 'settlementChoices', 'assets'] },
   { name: 'changing the amount', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, updatedAmount: '-5' }), moves: everything },
   { name: 'changing the date', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, transactionDate: '2026-11-30' }), moves: everything },
-  { name: 'changing only the description', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, description: 'Lunch' }), moves: ['toReview', 'recurring', 'forecast', 'statement', 'installments', 'loans', 'loanCandidates', 'settlementChoices', 'groups'] },
+  { name: 'changing only the description', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, description: 'Lunch' }), moves: ['toReview', 'account', 'recurring', 'forecast', 'statement', 'installments', 'loans', 'loanCandidates', 'settlementChoices', 'groups'] },
+  { name: 'saying the bank\u2019s balance has it', change: ({ answer }) => answer.mutateAsync({ transactionId: 9, included: true }), moves: ['toReview', 'account', 'balanceChart', 'netWorthReport'] },
   { name: 'deleting one', change: ({ remove }) => remove.single.mutateAsync(9), moves: everything },
   { name: 'deleting many', change: ({ remove }) => remove.bulk.mutateAsync({ transactionIds: [9] }), moves: everything },
   { name: 'adding one', change: ({ add }) => add.mutateAsync({ accountId: 3, payload: {} } as never), moves: everything.filter((figure) => !['loans', 'assets', 'groups'].includes(figure)) },
-  { name: 'making its account joint', change: ({ account }) => account.mutateAsync({ accountId: 3, value: { isJoint: true } }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights'), 'moneyInOut', 'cards', 'statement', 'forecast', 'accounts', 'account', 'netWorth', 'netWorthReport'] },
+  { name: 'making its account joint', change: ({ account }) => account.mutateAsync({ accountId: 3, value: { isJoint: true } }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights'), 'moneyInOut', 'cards', 'statement', 'forecast', 'accounts', 'account', 'balanceChart', 'netWorth', 'netWorthReport'] },
   { name: 'deleting another account', change: ({ removeAccount }) => removeAccount.mutateAsync(4), moves: everything },
   { name: 'applying a categorisation proposal', answer: applied('categorize_transactions'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: retyped },
   { name: 'applying a review proposal', answer: applied('mark_transactions_reviewed'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: ['toReview'] },

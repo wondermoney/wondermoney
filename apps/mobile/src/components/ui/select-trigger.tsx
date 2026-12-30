@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 
+import { fieldFrame } from '@/components/ui/field-frame'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -14,6 +15,7 @@ export type SelectTriggerProps = {
   onPress: () => void
   /** Names the control for screen readers ("Period"); the value is appended. */
   accessibilityLabel: string
+  expanded?: boolean
   disabled?: boolean
   /** Fills the available width (web `w-full`). Default hugs content, min 180pt like web's timeframe select. */
   block?: boolean
@@ -29,7 +31,7 @@ export type SelectTriggerProps = {
 
 /**
  * The closed state of a select — web's `SelectTrigger` (`components/ui/Select.tsx`):
- * 40pt, `input` border, 6pt radius, `px-3`, 14px foreground value, a muted
+ * 44pt, `input` border, 6pt radius, `px-4`, 16px foreground value, a muted
  * chevron at the end. It only draws the trigger; the screen opens its own picker.
  */
 export function SelectTrigger({
@@ -37,6 +39,7 @@ export function SelectTrigger({
   placeholder,
   onPress,
   accessibilityLabel,
+  expanded = false,
   disabled = false,
   block = false,
   invalid = false,
@@ -55,7 +58,7 @@ export function SelectTrigger({
     <Pressable
       accessibilityLabel={hasValue ? `${accessibilityLabel}, ${value}` : accessibilityLabel}
       accessibilityRole="button"
-      accessibilityState={{ disabled, expanded: false }}
+      accessibilityState={{ disabled, expanded }}
       disabled={disabled}
       hitSlop={{ top: slop, bottom: slop }}
       onBlur={() => setFocused(false)}
@@ -66,8 +69,7 @@ export function SelectTrigger({
         block ? styles.block : small ? styles.hugSmall : styles.hug,
         small && styles.small,
         {
-          borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
-          borderWidth: focused ? 2 : 1,
+          ...fieldFrame(palette, focused, invalid),
           backgroundColor: palette.background,
         },
         pressed && styles.pressed,
@@ -77,7 +79,7 @@ export function SelectTrigger({
       testID={testID}
     >
       {icon ? <Icon color={palette.mutedForeground} name={icon} /> : null}
-      <Text numberOfLines={1} style={[styles.value, small && !block && styles.valueHug]} tone={hasValue ? 'default' : 'muted'} variant="meta">
+      <Text numberOfLines={1} style={[styles.value, small && !block && styles.valueHug]} tone={hasValue ? 'default' : 'muted'} variant={small ? 'meta' : 'input'}>
         {hasValue ? value : placeholder ?? ''}
       </Text>
       <Icon color={palette.mutedForeground} name="chevron-down" />
@@ -92,12 +94,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: themeTokens.spacing[2],
-    paddingHorizontal: themeTokens.spacing[3],
+    paddingHorizontal: themeTokens.layout.fieldInset,
     borderRadius: themeTokens.radius.md,
   },
   hug: { alignSelf: 'flex-start', minWidth: 180 },
   hugSmall: { alignSelf: 'flex-start' },
-  small: { minHeight: themeTokens.size.controlSmall },
+  small: { minHeight: themeTokens.size.controlSmall, paddingHorizontal: themeTokens.spacing[3] },
   block: { alignSelf: 'stretch' },
   value: { flexShrink: 1, flexGrow: 1 },
   // A growing label would stretch a hugging trigger to the row's width.

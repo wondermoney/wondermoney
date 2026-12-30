@@ -136,12 +136,15 @@ export function TransactionOcrScreen({
 
 /**
  * The API refuses receipt scanning for an email/password account whose address isn't verified
- * yet. Informational rather than an error: the user can resend the link (it opens the web app)
- * and retry once verified; leaving via Back still reaches manual entry as for any failure.
+ * yet. Informational rather than an error: the user can request a confirmation link (it opens the
+ * web app) and retry once verified; leaving via Back still reaches manual entry as for any failure.
  */
 function VerifyEmailPanel({ status, onResend, onReset }: { status: VerificationResendStatus; onResend: () => void | Promise<void>; onReset: () => void }) {
   const { t } = useTranslation()
   const sending = status === 'sending'
+  const sendLabel = sending
+    ? t('transactionOcr.verifyEmail.sending')
+    : t(status === 'sent' ? 'transactionOcr.verifyEmail.resend' : 'transactionOcr.verifyEmail.send')
   return (
     <View style={styles.form} testID="transaction-ocr-verify-email">
       <Text accessibilityRole="header" variant="section">{t('transactionOcr.verifyEmail.title')}</Text>
@@ -149,7 +152,7 @@ function VerifyEmailPanel({ status, onResend, onReset }: { status: VerificationR
       {status === 'sent' ? <FormNotice testID="transaction-ocr-verify-email-sent">{t('transactionOcr.verifyEmail.sent')}</FormNotice> : null}
       {status === 'failed' ? <FormNotice testID="transaction-ocr-verify-email-failed" tone="destructive">{t('transactionOcr.verifyEmail.failed')}</FormNotice> : null}
       <View style={styles.actions}>
-        <Button block label={sending ? t('transactionOcr.verifyEmail.sending') : t('transactionOcr.verifyEmail.resend')} onPress={onResend} loading={sending} />
+        <Button block label={sendLabel} onPress={onResend} loading={sending} />
         <Button block label={t('transactionOcr.tryAgain')} onPress={onReset} disabled={sending} variant="outline" />
       </View>
     </View>

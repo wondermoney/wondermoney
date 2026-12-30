@@ -59,6 +59,7 @@ export type RecurringActionResult = 'success' | 'unknown' | 'demo' | 'read-only'
 export type RecurringScanResult = RecurringActionResult | { status: 'success'; counts: RecurringDetectionResult }
 type CategoryOption = Readonly<{ id: number; isSystemCategory?: boolean; name: string }>
 type Props = Readonly<{
+  openReview?: boolean
   state: RecurringViewState
   /** Kept for callers; the section tabs carry navigation back to Accounts. */
   onBack: () => void
@@ -86,7 +87,7 @@ const isCurrency = (value: string | null | undefined): value is string => typeof
  * review, the next payments by date, the month's calendar and every recurring payment. "Scan
  * again" is the title row's one glyph.
  */
-export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onAgendaMonthChange }: Props) {
+export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onAgendaMonthChange }: Props) {
   const { hidden } = usePrivacyMode()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -104,6 +105,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
   const [selectedDay, setSelectedDay] = useState(today)
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const reviewY = useRef(0)
+  const openedReview = useRef(false)
   const run = async (action: (() => Promise<RecurringActionResult>) | undefined) => {
     if (!action) return
     setResult(null)
@@ -251,7 +253,13 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
         ) : (
           <>
             {reviewRows.length > 0 ? (
-              <View onLayout={(event) => { reviewY.current = event.nativeEvent.layout.y }}>
+              <View onLayout={(event) => {
+                reviewY.current = event.nativeEvent.layout.y
+                if (openReview && !openedReview.current && !state.summaryLoading) {
+                  openedReview.current = true
+                  scrollRef.current?.scrollTo({ y: reviewY.current, animated: false })
+                }
+              }}>
                 <Section aside={new Intl.NumberFormat(locale).format(reviewRows.length)} title={t('recurring.needsReviewTitle')} variant="open">
                   <List>
                     {reviewRows.map((row, index) => {
@@ -694,12 +702,12 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   overflow: { marginRight: -11, marginVertical: -6 },
   notices: { gap: themeTokens.spacing[2] },
   quiet: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4] },
   lead: { gap: themeTokens.spacing[4] },
-  summary: { gap: themeTokens.spacing[5] },
+  summary: { gap: themeTokens.spacing[4] },
   figure: { gap: themeTokens.spacing[1] },
   underline: { textDecorationLine: 'underline' },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

@@ -12,11 +12,13 @@ import {
 } from './offline-account-contract'
 
 describe('manual account contracts', () => {
-  it('uses the two narrow reads and a 201-only undefined write response', () => {
+  it('uses the two narrow reads and a 201-only response with an optional confirmed account key', () => {
     expect(accountCurrenciesEndpoint).toMatchObject({ method: 'GET', path: '/v1/account/currencies' })
     expect(accountFinancialInstitutionsEndpoint).toMatchObject({ method: 'GET', path: '/v1/account/financial-institutions' })
     expect(createOfflineAccountEndpoint).toMatchObject({ method: 'POST', path: '/v1/account/offline', successStatuses: [201] })
     expect(createOfflineAccountEndpoint.schema.parse(undefined)).toBeUndefined()
+    expect(createOfflineAccountEndpoint.schema.parse({ accountKey: 12 })).toEqual({ accountKey: 12 })
+    expect(createOfflineAccountEndpoint.schema.safeParse({ accountKey: -1 }).success).toBe(false)
     expect(createOfflineAccountEndpoint.schema.safeParse({ accountId: 12 }).success).toBe(false)
   })
 

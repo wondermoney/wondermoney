@@ -26,9 +26,9 @@ colors:
 typography:
   display:
     fontFamily: "GeistMono"
-    fontSize: "48px"
+    fontSize: "36px"
     fontWeight: 500
-    lineHeight: "60px"
+    lineHeight: "44px"
   figure:
     fontFamily: "GeistMono"
     fontSize: "36px"
@@ -41,6 +41,11 @@ typography:
     lineHeight: "32px"
   title:
     fontFamily: "Geist"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: "24px"
+  welcome:
+    fontFamily: "Geist"
     fontSize: "24px"
     fontWeight: 600
     lineHeight: "32px"
@@ -50,6 +55,11 @@ typography:
     fontWeight: 600
     lineHeight: "28px"
   body:
+    fontFamily: "Geist"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: "20px"
+  input:
     fontFamily: "Geist"
     fontSize: "16px"
     fontWeight: 400
@@ -72,7 +82,7 @@ typography:
   amountLarge:
     fontFamily: "GeistMono"
     fontSize: "18px"
-    fontWeight: 500
+    fontWeight: 400
     lineHeight: "28px"
   amountBase:
     fontFamily: "GeistMono"
@@ -99,7 +109,7 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
     rounded: "{rounded.md}"
-    height: "40px"
+    height: "44px"
   card:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
@@ -126,30 +136,40 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
 
 ## What the phone adds
 
-- **Shell, as web's phone layout.** A top bar with the Wonder wordmark (goes Home) and the person
-  avatar menu (Settings, Appearance & Language, Help, Dark/Light mode, Sign out); section tabs
-  under it inside Accounts, Portfolio and Financial Markets; a plain bottom bar (Home, Accounts,
-  Budgets, Portfolio, More; outline icons, 12px labels, current item at weight 500). Detail pages
-  open with a "← Parent" back link above the title. The top bar owns the top safe area; screens use
-  `SafeAreaView` from `components/ui/screen-safe-area` and add no top padding, so every title sits
-  16pt under the shell. Flow routes (create, edit, import, scan, connect) hide the bar.
-- **Wide screens (iPad).** The phone layout, in a centred column. A screen's content is at most
-  `layout.contentMaxWidth` (760pt) wide inside the 16pt screen padding, centred on the page
-  background; every phone in portrait is narrower, so nothing changes there. It follows the
-  window, so rotation and split view need nothing more. Take it from `components/ui/content-column`,
-  never as a number: `pageColumn` for the page inside padded scroll content, `paddedPageColumn` for
-  a block that carries the padding itself. The scroll view stays full width, so it scrolls from the
-  gutters too. The floating action button keeps to the column's corner (`useContentGutter`), and
-  bottom sheets (`Sheet`, `OptionSheet`, `useSheetPanelStyle`) are no wider than the column and sit
-  under it; both account for the tab rail. The top bar, its section tabs, the rail and the bottom
-  bar stay full width.
-  Narrow state blocks (a centred error or empty message) may be narrower than the column. A screen
-  that needs two panes is a new layout, not a wider column.
-- **Type.** Web's scale at phone width (frontmatter): 16px body, 14px data text, 12px helper,
-  24/600 page title, Mono 48/36/24/18/16/14/12 figures. All sizes come from `textStyles` /
-  `<Text variant>`; a size that isn't listed is a missing role, not a reason to hand-roll one.
-- **Targets.** Controls draw at web's sizes (40pt, 36pt small) and reach the **44pt minimum**
-  through `hitSlop`. Rows are at least 44pt. Nothing a finger can press is smaller.
+- **Page spacing.** Take the 16pt screen inset from `layout.screenPadding` and the 32pt gap
+  between overview or detail sections from `layout.pageGap`. Use 16pt between related blocks
+  and 12pt inside a group. A ruled section uses a single 1pt `border` line and 24pt on each
+  side of its heading. An open heading leads its content by 16pt.
+- **Cards and fields.** Data cards use `layout.cardPadding` (16pt), standalone cards 24pt.
+  Keep the action before any `PreviewCard`. Its header and body share the same left edge.
+  Standard fields use `layout.fieldInset` (16pt). Use `fieldFrame` for a fixed 1pt border
+  with an extra outline on focus. In a clipped form group, `rowFocus` draws the focus
+  indication inside the row. Both preserve the value's position and error colour.
+- **Header and navigation.** Use the same 56pt header on every browsing screen, with the
+  96 × 32 wordmark linking home, search, amount visibility and avatar in that order. Section
+  tabs sit below it with a 44pt row, 24pt gap and a 2pt active underline. On detail pages,
+  use a back link to the parent in place of tabs. Keep the 64pt bottom bar with Home, Accounts,
+  Budgets, Portfolio and More. More opens a full page. Keep the parent selected on details.
+  The shell owns the system insets, which sit outside these dimensions.
+- **Page actions.** Place a labelled primary action beside the title. Keep secondary tools
+  in an overflow menu. Let the controls wrap under the title for long translations and large
+  text. Focused tasks such as creating, editing and importing hide the main navigation.
+  Use `FormBar` for exit, title and the next step. Keep actions accessible as the keyboard opens.
+- **Wide screens.** At 1,024pt, move the same destinations to a 248pt rail. Centre phone
+  content inside `layout.contentMaxWidth` (760pt) and account for the rail when positioning
+  sheets. Use `pageColumn` in a padded scroll view or `paddedPageColumn` for a block with its
+  own padding. Let the scroll view extend into the gutters.
+- **Type.** Use the same Geist files as web. Page titles use 16/24 at 500, section headings
+  18/28 at 600, and welcome and sign-in titles 24/32 at 600. Body and help copy use 14/20,
+  with weight 500 for actions, rows and section tabs. Inputs use 16/24. Metadata and bottom
+  tabs use 12/16 with 500 for the selected tab. Use Geist Mono for amounts, including cents,
+  at 36/44 and 500 for the main balance, 18/28 and 400 for summaries and 14/20 and 500 for
+  the ledger. Preserve system text scaling. Use `textStyles` or `<Text variant>`.
+- **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
+  uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
+  navigation use 20pt with stroke 1.75, raised to 2 on the selected tab. Preserve brand marks,
+  category artwork and system UI. Controls have a **44pt minimum** target. Compact controls
+  can use `hitSlop` to reach it.
 - **Appearance.** System (default), Light or Dark, chosen in Appearance & Language or the person
   menu. A non-System choice is stored on the device and applied with `Appearance.setColorScheme`,
   so screens read only `useColorScheme()` / `usePalette()`.
@@ -164,7 +184,7 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   page, so a screen without the frame cannot be reached. A new one takes its data as props, holds no
   control that writes, and links nowhere but "Add my own data".
 - **Native pieces.** Selects and menus open as bottom sheets (`OptionSheet`), web dialogs as
-  `Sheet`; icons are web's lucide names mapped to SF Symbols / Material (`Icon`); relative times
+  `Sheet`. Relative times
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
   them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
 

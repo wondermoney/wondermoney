@@ -39,9 +39,10 @@ export type OfflineAccountCreateScreenProps = {
   institutions: readonly AccountFinancialInstitutionDto[]
   pending: boolean
   quickAdd?: boolean
+  allowAddTransaction?: boolean
   unknownGuard: OfflineAccountUnknownGuard | null
   onBack: () => void
-  onConfirm: (payload: OfflineAccountPayload) => Promise<OfflineAccountCreateFailure | null>
+  onConfirm: (payload: OfflineAccountPayload, next?: 'transaction') => Promise<OfflineAccountCreateFailure | null>
   onCheckAccounts: () => Promise<void>
   onCreateAnother: () => void
 }
@@ -53,6 +54,7 @@ export function OfflineAccountCreateScreen({
   institutions,
   pending,
   quickAdd = false,
+  allowAddTransaction = false,
   unknownGuard,
   onBack,
   onConfirm,
@@ -72,6 +74,7 @@ export function OfflineAccountCreateScreen({
   const [institutionId, setInstitutionId] = useState<number | null>(initial?.financialInstitutionId ?? null)
   const [reviewed, setReviewed] = useState<OfflineAccountPayload | null>(initial ?? null)
   const [phase, setPhase] = useState<'form' | 'review' | 'unknown'>(initial ? 'unknown' : 'form')
+  const [addingTransaction, setAddingTransaction] = useState(false)
   const [failure, setFailure] = useState<OfflineAccountCreateFailure | null>(null)
   const [institutionQuery, setInstitutionQuery] = useState('')
   const [institutionOpen, setInstitutionOpen] = useState(false)
@@ -112,10 +115,11 @@ export function OfflineAccountCreateScreen({
     setPhase('review')
   }
 
-  const confirm = async () => {
+  const confirm = async (addTransaction = false) => {
     if (!reviewed || pending || phase === 'unknown') return
     setFailure(null)
-    const result = await onConfirm(reviewed)
+    setAddingTransaction(addTransaction)
+    const result = await (addTransaction ? onConfirm(reviewed, 'transaction') : onConfirm(reviewed))
     if (result === 'unknown') setPhase('unknown')
     setFailure(result)
   }
@@ -146,8 +150,9 @@ export function OfflineAccountCreateScreen({
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={editing ? stageReview : phase === 'review' ? () => void confirm() : undefined}
+        onSave={editing ? stageReview : phase === 'review' && !allowAddTransaction ? () => void confirm() : undefined}
         saveDisabled={editing ? !formReady || pending : pending}
+        next={editing}
         saveLabel={editing ? t('offlineAccount.review') : pending ? t('offlineAccount.creating') : t('offlineAccount.confirm')}
         saving={!editing && pending}
         title={t('offlineAccount.title')}
@@ -240,10 +245,16 @@ export function OfflineAccountCreateScreen({
                 <FormNotice tone="destructive">{t('offlineAccount.unknownMessage')}</FormNotice>
               </View>
               <View style={styles.actions}>
-                <Button label={t('offlineAccount.checkAccounts')} onPress={onCheckAccounts} />
-                <Button label={t('offlineAccount.createAnother')} onPress={createAnother} variant="secondary" />
+                <Button disabled={pending} label={t('offlineAccount.checkAccounts')} onPress={onCheckAccounts} />
+                <Button disabled={pending} label={t('offlineAccount.createAnother')} onPress={createAnother} variant="secondary" />
               </View>
-            </> : <View style={styles.actions}>
+            </> : allowAddTransaction ? (
+              <View style={styles.context}>
+                <Button block disabled={pending} loading={pending && addingTransaction} label={t('offlineAccount.saveAndAdd')} onPress={() => void confirm(true)} />
+                <Button block disabled={pending} loading={pending && !addingTransaction} label={t('offlineAccount.saveOnly')} onPress={() => void confirm()} variant="secondary" />
+                <Button block disabled={pending} label={t('offlineAccount.edit')} onPress={() => { setPhase('form'); setFailure(null) }} variant="ghost" />
+              </View>
+            ) : <View style={styles.actions}>
               <Button disabled={pending} label={t('offlineAccount.edit')} onPress={() => { setPhase('form'); setFailure(null) }} variant="secondary" />
             </View>}
           </> : null}
@@ -327,9 +338,9 @@ function InstitutionSheet({ visible, institutions, query, selected, onQuery, onS
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
+  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
-  input: { ...textStyles.body, minHeight: themeTokens.size.control, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
+  input: { ...textStyles.input, minHeight: themeTokens.size.control, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
   sheet: { maxHeight: '80%', borderTopWidth: 1, borderTopLeftRadius: themeTokens.radius.xl, borderTopRightRadius: themeTokens.radius.xl, paddingTop: themeTokens.spacing[4], paddingHorizontal: themeTokens.layout.screenPadding, gap: themeTokens.spacing[3] },
   sheetList: { flexGrow: 0 },
   sheetNote: { paddingVertical: themeTokens.spacing[3] },

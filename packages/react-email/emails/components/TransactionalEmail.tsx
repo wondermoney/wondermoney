@@ -13,6 +13,7 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
+import { emailStyles } from "../../src/components/email-styles";
 import { BrandHeader, resolveBrandName } from "../../src/components/Brand";
 import { EmailFooter, type EmailFooterContent } from "../../src/components/EmailFooter";
 
@@ -79,14 +80,14 @@ export function TransactionalEmailLayout({
           },
         }}
       >
-        <Body className="m-0 bg-[#f7f8fa] px-[12px] py-[28px] font-sans text-[#111111]">
+        <Body className={emailStyles.body}>
           <Container className="mx-auto w-full max-w-[600px]">
-            <Section className="border-t-[3px] border-solid border-x-0 border-b-0 border-[#7c3aed] bg-white px-[26px] pb-[28px] pt-[22px]">
+            <Section className={emailStyles.brandedFrame}>
               <BrandHeader brandName={brand} />
               <Text className="m-0 mt-[24px] font-sans text-[15px] leading-[23px] text-[#374151]">
                 {greetingFor(language, firstName)}
               </Text>
-              <Heading as="h1" className="m-0 mt-[9px] font-sans text-[28px] font-semibold leading-[35px] text-[#111111]">
+              <Heading as="h1" className="m-0 mt-[8px] font-sans text-[28px] font-semibold leading-[35px] text-[#111111]">
                 {heading}
               </Heading>
               <Text className="m-0 mt-[12px] font-sans text-[16px] leading-[25px] text-[#374151]">
@@ -96,14 +97,14 @@ export function TransactionalEmailLayout({
               {ctaLabel && ctaUrl ? (
                 <Button
                   href={ctaUrl}
-                  className="mt-[22px] box-border rounded-[8px] bg-[#7c3aed] px-[22px] py-[13px] text-center font-sans text-[15px] font-semibold leading-[20px] text-white no-underline"
+                  className={emailStyles.action}
                 >
                   {ctaLabel}
                 </Button>
               ) : null}
 
               {children ? (
-                <Section className="mt-[22px] font-sans text-[14px] leading-[22px] text-[#4b5563]">
+                <Section className="mt-[24px] font-sans text-[14px] leading-[22px] text-[#4b5563]">
                   {children}
                 </Section>
               ) : null}

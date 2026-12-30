@@ -10,14 +10,11 @@ async function renderIntro(props: Partial<IntroScreenProps> = {}) {
   const i18n = await initMobileI18n('en')
   const handlers = {
     onSignIn: jest.fn(),
-    onReachSave: jest.fn(),
-    onToggleGoal: jest.fn(),
+    saveActions: jest.fn(() => <Text>sign-up-buttons</Text>),
   }
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <IntroScreen
-        goals={[]}
-        saveActions={<Text>sign-up-buttons</Text>}
         {...handlers}
         {...props}
       />
@@ -27,54 +24,75 @@ async function renderIntro(props: Partial<IntroScreenProps> = {}) {
 }
 
 describe('IntroScreen', () => {
-  it('opens on the app, with two things to press and an example marked as one', async () => {
+  it('identifies example data and gives members direct access to sign-in', async () => {
     const { view, onSignIn } = await renderIntro()
-
-    expect(view.getByRole('header', { name: 'All your money in one calm place.' })).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Your money in one place' })).toBeOnTheScreen()
+    expect(view.getByRole('progressbar', { name: 'Step 1 of 4' })).toBeOnTheScreen()
     expect(view.getByText('Example')).toBeOnTheScreen()
-    expect(view.getAllByRole('button')).toHaveLength(2)
-    expect(view.queryByLabelText('Email')).toBeNull()
+    expect(view.getByText('Net worth')).toBeOnTheScreen()
     expect(view.queryByText('sign-up-buttons')).toBeNull()
 
     await fireEvent.press(view.getByRole('button', { name: 'I already have an account' }))
     expect(onSignIn).toHaveBeenCalled()
   })
 
-  it('walks what it does, privacy and goals, then asks for the account', async () => {
-    const { view, onReachSave } = await renderIntro({ goals: ['budget'] })
-
+  it.each([
+    ['See everything in one place', 'all_in_one', 'connect your bank'],
+    ['Understand my spending', 'spending', 'start tracking your spending'],
+    ['Build a budget', 'budget', 'create a budget'],
+    ['Manage a credit card', 'credit_card', 'add a credit card'],
+    ['Track my investments', 'investments_net_worth', 'create a portfolio'],
+    ['Save for a goal', 'financial_freedom', 'set a savings target'],
+  ])('moves from %s to personalized registration in one tap', async (label, goal, next) => {
+    const { view, saveActions } = await renderIntro()
     await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
-    expect(view.getByRole('header', { name: 'See where your money goes.' })).toBeOnTheScreen()
-    expect(view.getByRole('progressbar', { name: 'Step 1 of 3' })).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'What’s your main goal?' })).toBeOnTheScreen()
+    expect(view.getByRole('progressbar', { name: 'Step 2 of 4' })).toBeOnTheScreen()
+    expect(saveActions).not.toHaveBeenCalled()
 
-    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
-    expect(view.getByRole('header', { name: 'Read-only means read-only.' })).toBeOnTheScreen()
-    expect(view.getByText('Open source. Read the code, or run it on your own server.')).toBeOnTheScreen()
-
-    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
-    expect(view.getByRole('header', { name: 'What do you want to improve first?' })).toBeOnTheScreen()
-    expect(view.getByRole('checkbox', { name: 'Build a better budget' })).toBeChecked()
-    expect(onReachSave).not.toHaveBeenCalled()
-
-    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
-    expect(view.getByRole('header', { name: 'Save your setup' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: label }))
+    expect(view.getByRole('header', { name: 'Create your account' })).toBeOnTheScreen()
+    expect(view.getByRole('progressbar', { name: 'Step 3 of 4' })).toBeOnTheScreen()
+    expect(view.getByText(`Save your goal and ${next}.`)).toBeOnTheScreen()
+    expect(view.getByText(label)).toBeOnTheScreen()
     expect(view.getByText('sign-up-buttons')).toBeOnTheScreen()
-    // The goals chosen a step ago, as what the account keeps.
-    expect(view.getByText('Build a better budget')).toBeOnTheScreen()
     expect(view.getByRole('link', { name: 'Terms' })).toBeOnTheScreen()
-    expect(onReachSave).toHaveBeenCalledTimes(1)
+    expect(saveActions).toHaveBeenCalledWith(goal)
   })
 
-  it('skips the tour straight to the account, and goes back a step at a time', async () => {
+  it('replaces the choice on Back, including deciding later', async () => {
+    const { view, saveActions, onSignIn } = await renderIntro()
+    const press = (name: string) => fireEvent.press(view.getByRole('button', { name }))
+    await press('Get started')
+    await press('Build a budget')
+    await press('Back')
+    await press('Track my investments')
+    expect(saveActions).toHaveBeenLastCalledWith('investments_net_worth')
+    expect(view.queryByText('Build a budget')).toBeNull()
+    await press('Back')
+    await press('Decide later')
+    expect(saveActions).toHaveBeenLastCalledWith(null)
+    expect(view.queryByText('Your goal')).toBeNull()
+    expect(view.getByText('Explore WonderMoney and choose a goal later.')).toBeOnTheScreen()
+    await press('Already a member? Sign in')
+    expect(onSignIn).toHaveBeenCalled()
+  })
+
+  it('explains bank access on demand and returns to the same step and selection', async () => {
     const { view } = await renderIntro()
-
-    await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
-    await fireEvent.press(view.getByRole('button', { name: 'Skip' }))
-    expect(view.getByRole('header', { name: 'Save your setup' })).toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Skip' })).toBeNull()
-
-    await fireEvent.press(view.getByRole('button', { name: 'Back' }))
-    expect(view.getByRole('header', { name: 'What do you want to improve first?' })).toBeOnTheScreen()
+    const press = (name: string) => fireEvent.press(view.getByRole('button', { name }))
+    await press('WonderMoney can’t move your money')
+    expect(view.getByRole('header', { name: 'How we protect your data' })).toBeOnTheScreen()
+    expect(view.getByText(/Open Banking under PSD2/)).toBeOnTheScreen()
+    expect(view.getByText(/private Enable Banking connection key/)).toBeOnTheScreen()
+    expect(view.getByText(/Data already imported/)).toBeOnTheScreen()
+    await press('Got it')
+    await press('Get started')
+    await press('Build a budget')
+    await press('How we protect your data')
+    await press('Back')
+    expect(view.getByText('Build a budget')).toBeOnTheScreen()
+    expect(view.getByText('sign-up-buttons')).toBeOnTheScreen()
   })
 
   it('walks back with Android\'s back button only while it is the screen showing', async () => {
@@ -87,15 +105,15 @@ describe('IntroScreen', () => {
       const i18n = await initMobileI18n('en')
       const tree = (focused: boolean) => (
         <I18nextProvider i18n={i18n}>
-          <IntroScreen focused={focused} goals={[]} onSignIn={jest.fn()} onToggleGoal={jest.fn()} saveActions={null} />
+          <IntroScreen focused={focused} onSignIn={jest.fn()} saveActions={() => null} />
         </I18nextProvider>
       )
       const view = await render(tree(true))
       await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
-      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      await fireEvent.press(view.getByRole('button', { name: 'Decide later' }))
       expect(listeners).toHaveLength(1)
       await act(async () => { expect(listeners[0]()).toBe(true) })
-      expect(view.getByRole('header', { name: 'See where your money goes.' })).toBeOnTheScreen()
+      expect(view.getByRole('header', { name: 'What’s your main goal?' })).toBeOnTheScreen()
 
       // Sign-up pushed over the intro: the press is the router's.
       await view.rerender(tree(false))
@@ -105,20 +123,10 @@ describe('IntroScreen', () => {
     }
   })
 
-  it('passes goal choices up', async () => {
-    const { view, onToggleGoal } = await renderIntro()
-    await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
-    await fireEvent.press(view.getByRole('button', { name: 'Skip' }))
-    await fireEvent.press(view.getByRole('button', { name: 'Back' }))
-
-    await fireEvent.press(view.getByRole('checkbox', { name: 'Track investments and net worth' }))
-    expect(onToggleGoal).toHaveBeenCalledWith('investments_net_worth')
-  })
-
   it('shows the demo line only when the route passes one', async () => {
     const { view } = await renderIntro({ demoAction: <Text>demo-line</Text> })
     await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
-    await fireEvent.press(view.getByRole('button', { name: 'Skip' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Decide later' }))
     expect(view.getByText('demo-line')).toBeOnTheScreen()
   })
 })

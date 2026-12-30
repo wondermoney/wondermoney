@@ -258,10 +258,10 @@ function NotificationPreferenceControl({
 
   return (
     <section
-      className={cn("py-5", !isFirst && "border-border border-t")}
+      className={cn("py-4", !isFirst && "border-border border-t")}
       aria-labelledby={`${switchId}-title`}
     >
-      <div className="flex items-start justify-between gap-5">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <h3
@@ -272,7 +272,7 @@ function NotificationPreferenceControl({
             </h3>
             {/* The switch already says it is on: only another state is named. */}
             {viewState.status !== "active" ? (
-            <span className="border-border bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium">
+            <span className="border-border bg-muted text-foreground inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs font-medium">
               <StatusIcon status={viewState.status} />
               {t(`status.${viewState.status}`)}
             </span>
@@ -372,7 +372,7 @@ function MarketingOptOutControl({
       className="py-1"
       aria-labelledby={`${switchId}-title`}
     >
-      <div className="flex items-start justify-between gap-5">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <BellOff
             className="text-muted-foreground mt-0.5 size-4 shrink-0"
@@ -471,7 +471,7 @@ function NotificationPreferencesLoadError({
   const t = useTranslations("notificationPreferences");
 
   return (
-    <div className="border-border bg-card rounded-lg border p-5" role="alert">
+    <div className="border-border bg-card rounded-lg border p-4" role="alert">
       <h3 className="text-foreground text-base font-medium">{t("loadError.title")}</h3>
       <Text className="text-muted-foreground mt-2 text-sm">
         {t("loadError.description")}
@@ -537,8 +537,8 @@ function NotificationPreferencesSkeleton({
     >
       <span className="sr-only">{loadingLabel}</span>
 
-      <div className="border-border bg-muted/40 rounded-lg border px-5 py-5">
-        <div className="flex items-start justify-between gap-5">
+      <div className="border-border bg-muted/40 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4">
           <div className="w-full max-w-lg space-y-3">
             <Skeleton className="h-5 w-56" />
             <Skeleton className="h-4 w-full" />
@@ -551,9 +551,9 @@ function NotificationPreferencesSkeleton({
         {NOTIFICATION_STREAMS.map((stream, index) => (
           <div
             key={stream}
-            className={cn("py-5", index > 0 && "border-border border-t")}
+            className={cn("py-4", index > 0 && "border-border border-t")}
           >
-            <div className="flex items-start justify-between gap-5">
+            <div className="flex items-start justify-between gap-4">
               <div className="w-full max-w-lg space-y-3">
                 <Skeleton className="h-5 w-36" />
                 <Skeleton className="h-4 w-full" />

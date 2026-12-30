@@ -25,7 +25,7 @@ import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionType } from '@entity/TransactionType';
-import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { connectionRef, giveBankConnection, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { createHouseholdMerchants, findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { lockAccounts, lockTransactionRows } from '@service/transaction/transaction-lock';
@@ -51,6 +51,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('an edit while a bank sync is
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${appuser.appuserKey}`, appuserKey: appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 1e9), appuserKey: appuser, aspspCountry: 'PT', aspspName: 'Bank', enableBankingCredentialKey: credential, sessionId: `s-${tenant.tenantKey}`, state: `s-${tenant.tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: tenant }, { partial: true });
     await em.flush();
+    await giveBankConnection(em, connection);
     const account = await addAccount(em, household, { appuserCurrencyBalance: 1000, balance: 1000, name: 'Synced' });
     Object.assign(account, { accountId: `acc-${tenant.tenantKey}`, enableBankingConnectionKey: connection });
     const [groceries, travel] = [await addCategory(em, household, 'Groceries'), await addCategory(em, household, 'Travel')];

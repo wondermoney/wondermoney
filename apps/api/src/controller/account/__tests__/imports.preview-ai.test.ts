@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   validateCsvObjectKey: vi.fn(),
 }));
 
-vi.mock('../../../app.js', () => ({ DI: { em: { findOne: mocks.findOne } } }));
+vi.mock('../../../app.js', () => ({ DI: { em: { findOne: mocks.findOne, nativeUpdate: vi.fn() } } }));
 vi.mock('@service/account/account-statement-detection.service', () => ({
   detectStatement: mocks.detectStatement,
   toStatementPreview: mocks.toStatementPreview,
@@ -131,8 +131,8 @@ describe('account CSV preview with AI hidden', () => {
       mocks.detectStatement.mockRejectedValue(thrown);
       const { error, logged } = await preview();
 
-      // The status and message older clients read stay as they were.
-      expect(error).toMatchObject({ code, message: thrown.message, status: 400 });
+      expect(error).toMatchObject({ code, status: 400 });
+      expect(error.message).not.toContain('PRIVATE');
       expect(logged).toEqual([{ correlationId: undefined, failureClass, format: 'statement', importSessionId: undefined, kind: 'transactions' }]);
     });
 
@@ -142,7 +142,7 @@ describe('account CSV preview with AI hidden', () => {
 
       expect(error).toMatchObject({ code: 'import_file_unavailable', status: 400 });
       expect(logged).toEqual([expect.objectContaining({ failureClass: 'storage' })]);
-      expect(JSON.stringify(logged)).not.toContain('account-41');
+      expect(JSON.stringify({ error, logged })).not.toContain('account-41');
     });
 
     it('uses only codes the clients can turn into a reason', () => {

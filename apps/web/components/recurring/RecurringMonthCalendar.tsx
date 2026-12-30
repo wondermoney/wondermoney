@@ -255,7 +255,7 @@ export function RecurringMonthCalendar({
             {selectedItems.map((item) => (
               <li
                 key={item.key}
-                className="flex items-center justify-between gap-3 py-2.5"
+                className="flex items-center justify-between gap-3 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="truncate text-sm">{item.name}</span>

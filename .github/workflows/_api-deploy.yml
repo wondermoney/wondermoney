@@ -199,14 +199,16 @@ jobs:
             DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=${{ inputs.environment }}
             DEPLOY_ENV=${{ inputs.environment }}
-      - name: Create Sentry release
+      - name: Prepare Sentry release and upload source maps
         uses: getsentry/action-release@v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: api
         with:
-          environment: ${{ inputs.environment }}
+          release: ${{ github.sha }}
+          finalize: false
+          set_commits: skip
           sourcemaps: './apps/api/dist'
       - name: Deploy API via Coolify
         id: deploy-api
@@ -220,6 +222,7 @@ jobs:
       # serving the new commit. In production `/v1/health` deliberately hides gitCommitHash unless
       # PUBLIC_DIAGNOSTICS_ENABLED=true, so fall back to admin-gated /v1/health/details.
       - name: Verify API is serving the new commit
+        id: verify-api
         if: inputs.require_deploy_flag == false || vars.COOLIFY_PRD_DEPLOY_ENABLED == 'true'
         env:
           ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
@@ -237,6 +240,7 @@ jobs:
               seen="$hash"
               if [ "$hash" = "$TARGET_SHA" ]; then
                 echo "API is serving ${hash}"
+                echo 'commit-verified=true' >> "$GITHUB_OUTPUT"
                 exit 0
               fi
             fi
@@ -259,3 +263,16 @@ jobs:
           APP_UUID: ${{ inputs.environment == 'production' && secrets.COOLIFY_PRD_WORKER_UUID || secrets.COOLIFY_STAGING_WORKER_UUID }}
           IMAGE_TAG: ${{ steps.image.outputs.tag }}
         run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" worker
+      # The health check may fall back to Coolify status. Only a matching SHA and a completed
+      # worker deployment are enough to associate commits and report this deploy to Sentry.
+      - name: Finalize Sentry release and record deployment
+        if: steps.verify-api.outputs.commit-verified == 'true' && steps.deploy-worker.outcome == 'success'
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: api
+        with:
+          release: ${{ github.sha }}
+          environment: ${{ inputs.environment }}
+          set_commits: auto

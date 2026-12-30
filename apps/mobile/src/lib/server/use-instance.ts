@@ -31,6 +31,10 @@ function useInstance() {
   })
 }
 
+export function useInstanceKnown(): boolean {
+  return useInstance().isSuccess
+}
+
 /** The instance query's key, for a screen that knows the description has changed. */
 export function instanceQueryKey(apiBaseUrl: string | null): readonly unknown[] {
   return ['instance', apiBaseUrl]
@@ -46,6 +50,11 @@ export function instanceQueryKey(apiBaseUrl: string | null): readonly unknown[] 
 export function useConfirmedFeature(select: (features: Features) => boolean | undefined): boolean {
   const { data } = useInstance()
   return data ? select(data.features) === true : false
+}
+
+export function useStatementImportLimits() {
+  const { data } = useInstance()
+  return data?.features.fileStorage ? data.features.statementImport ?? null : null
 }
 
 /** The server's single sign-on provider, once it has said it has one. */
@@ -68,6 +77,10 @@ export function usePasskeyAvailable(): boolean {
     appDomains: appPasskeyDomains(),
     deviceSupported: nativePasskeyAuthenticator.isSupported(),
   })
+}
+
+export function useSupportEmail(): string | null {
+  return useInstance().data?.supportEmail ?? null
 }
 
 /**

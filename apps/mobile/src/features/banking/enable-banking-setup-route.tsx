@@ -44,6 +44,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
   sharedUnavailable: boolean
   /** The bank picker as it was opened, to come back to after signing in again. */
   returnHref: ReturnAfterSignInHref
+  onboardingVersion?: number | null
   onBack: () => void
   onChooseManual?: () => void
   onChooseImport?: () => void
@@ -60,7 +61,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
  * credential, sends the authenticator code when the server asks for it, and on a stale session
  * signs out and comes back here afterwards.
  */
-export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack, onChooseManual, onChooseImport, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
+export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, returnHref, onBack, onChooseManual, onChooseImport, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
   const { t, i18n } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
   const webAppUrl = useWebAppUrl()
@@ -78,6 +79,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const emailLink = useEmailBankKeySetupLink()
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
+  const [manualFailures, setManualFailures] = useState(0)
   const [ownKeyFailure, setOwnKeyFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
   // A refusal of a just-created key, retried on its own for a few minutes (#1591): the run, and
@@ -174,7 +176,10 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       retrying={retrying}
       onStopRetrying={() => retries.current?.stop()}
       failure={failure}
+      manualFailures={manualFailures}
+      onEditApplicationId={() => setFailure(null)}
       askForCode={askForCode}
+      onboardingVersion={onboardingVersion}
       onBack={onBack}
       onChooseManual={onChooseManual}
       onChooseImport={onChooseImport}
@@ -182,17 +187,20 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       onOpenUrl={openControlPanel}
       onCreateCertificate={(totpCode) => {
         setFailure(null)
-        createCertificate.mutate({ totpCode }, { onError: fail })
+        createCertificate.mutate({ totpCode }, { onSuccess: () => setManualFailures(0), onError: fail })
       }}
       onActivate={(applicationId, totpCode) => {
-        if (retrying) return
+        if (activate.isPending || retrying) return
         setFailure(null)
         // When the key was created, as the server said before this attempt.
         const createdAt = createCertificate.data?.createdAt ?? pendingCertificateCreatedAt(credential.data ?? undefined)
         activate.mutate({ applicationId, totpCode }, {
           onSuccess: onActivated,
           onError: (error) => {
-            if (retriesRefusedActivation(classifyEnableBankingSetupFailure(error).reason, createdAt, Boolean(totpCode))) {
+            // Automatic attempts run through mutateAsync and never increment this count.
+            const { reason } = classifyEnableBankingSetupFailure(error)
+            if (reason === 'refused' || reason === 'application-not-found') setManualFailures((count) => count + 1)
+            if (retriesRefusedActivation(reason, createdAt, Boolean(totpCode))) {
               retryRefusedActivation(applicationId, error)
               return
             }

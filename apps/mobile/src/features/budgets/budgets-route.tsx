@@ -10,6 +10,8 @@ import { ApiError } from '@/lib/api/errors'
 
 import { BudgetsScreen, type BudgetsViewState } from './budgets-screen'
 import { mapBudgets } from './budgets-view-model'
+import { FirstBudgetPushOffer } from './first-budget-push-offer'
+import { RecurringReviewLink } from './recurring-review-link'
 import { useBudgets } from './use-budgets'
 
 export function BudgetsRoute() {
@@ -34,5 +36,5 @@ export function BudgetsRoute() {
   } else if (query.error instanceof ApiError && query.error.code === 'invalid-response') state = { status: 'invalid-response' }
   else state = { status: 'error' }
 
-  return <BudgetsScreen state={state} memberFilter={members.multiMember ? { model: members, value: memberFilter, onChange: setMemberChoice } : undefined} onBack={() => router.replace('/more')} onCreateBudget={() => router.push('/budgets/create')} onRefresh={async () => { await Promise.all([query.refetch(), goals.refetch()]) }} goals={goals.data ? mapGoals(goals.data) : undefined} onOpenGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })} onOpenGoals={() => router.push('/goals')} onEditBudget={(budgetId) => router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } })} onOpenBudget={(budgetId, year, month) => router.push({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })} />
+  return <BudgetsScreen state={state} reviewLink={state.status === 'loaded' && memberFilter === null && !query.isPlaceholderData ? <RecurringReviewLink /> : null} pushOffer={<FirstBudgetPushOffer />} memberFilter={members.multiMember ? { model: members, value: memberFilter, onChange: setMemberChoice } : undefined} onBack={() => router.replace('/more')} onCreateBudget={() => router.push('/budgets/create')} onRefresh={async () => { await Promise.all([query.refetch(), goals.refetch()]) }} goals={goals.data ? mapGoals(goals.data) : undefined} onOpenGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })} onOpenGoals={() => router.push('/goals')} onEditBudget={(budgetId) => router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } })} onOpenBudget={(budgetId, year, month) => router.push({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })} />
 }

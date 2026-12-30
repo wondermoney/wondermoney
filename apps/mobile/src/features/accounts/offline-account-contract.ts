@@ -53,7 +53,8 @@ export const accountFinancialInstitutionsEndpoint = readEndpoint({
 export const createOfflineAccountEndpoint = writeEndpoint({
   method: 'POST',
   path: '/v1/account/offline',
-  schema: z.undefined(),
+  // The key is opt-in. Older servers acknowledge the write without returning it.
+  schema: z.object({ accountKey: positiveSafeId }).optional(),
   successStatuses: [201],
 })
 

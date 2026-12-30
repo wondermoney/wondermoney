@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/Alert";
 import { Link } from "@/i18n/navigation";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import useBankingAlerts, {
   type BankingAlert,
 } from "@/lib/api/banking/useBankingAlerts";
@@ -99,9 +101,20 @@ export function BankAlertsBanner() {
   );
 
   const [first, ...rest] = visible;
+  useTrackNudgeShown("bank_alert_banner", Boolean(first));
   if (!first) return null;
 
+  const trackClick = () =>
+    track("in_app_nudge_interacted", {
+      action: "clicked",
+      nudge: "bank_alert_banner",
+    });
+
   const dismiss = () => {
+    track("in_app_nudge_interacted", {
+      action: "dismissed",
+      nudge: "bank_alert_banner",
+    });
     const ids = visible.map((alert) => alert.id);
     setDismissedThisVisit((previous) => [...previous, ...ids]);
     try {
@@ -141,6 +154,7 @@ export function BankAlertsBanner() {
           <>
             <Link
               href="/settings?tab=bank-provider"
+              onClick={trackClick}
               className="text-primary font-medium underline-offset-4 hover:underline focus-visible:underline"
             >
               {t("open-bank-provider")}
@@ -148,6 +162,7 @@ export function BankAlertsBanner() {
             {/* A new key serves only new links: after one, each bank is reconnected. */}
             <Link
               href="/settings?tab=connections"
+              onClick={trackClick}
               className="text-primary font-medium underline-offset-4 hover:underline focus-visible:underline"
             >
               {t("reconnect")}
@@ -156,6 +171,7 @@ export function BankAlertsBanner() {
               href={enableBankingSetupDocsUrl(locale)}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={trackClick}
               className="text-primary font-medium underline-offset-4 hover:underline focus-visible:underline"
             >
               {t("setup-guide")}
@@ -164,6 +180,7 @@ export function BankAlertsBanner() {
         ) : (
           <Link
             href="/settings?tab=connections"
+            onClick={trackClick}
             className="text-primary font-medium underline-offset-4 hover:underline focus-visible:underline"
           >
             {t("reconnect")}

@@ -4,7 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Amount } from "@/components/ui/Amount";
-import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
 import { LeadFigure, PageLead } from "@/components/ui/PageLead";
 import { cn } from "@/lib/utils";
@@ -49,8 +48,6 @@ export interface ObjectHeaderProps {
   secondaryCurrency?: string;
   /** Right-hand actions. */
   actions?: ReactNode;
-  /** On phones, keep actions beside the back link and the title full width. */
-  mobileActionsWithBack?: boolean;
   /** As-of line — pass a <DataProvenance />. */
   provenance?: ReactNode;
   /** Lines under the figure's label that explain it, such as "Estimated". */
@@ -63,6 +60,26 @@ export interface ObjectHeaderProps {
   aside?: ReactNode;
   children?: ReactNode;
   className?: string;
+}
+
+export function ParentLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="border-border -mx-4 -mt-4 border-b px-4 lg:mx-0 lg:mt-0 lg:border-0 lg:px-0">
+      <Link
+        href={href}
+        className="hover:text-primary lg:text-muted-foreground inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium lg:min-h-9"
+      >
+        <ArrowLeft className="icon-control" aria-hidden />
+        <span className="truncate">{children}</span>
+      </Link>
+    </div>
+  );
 }
 
 export function ObjectHeader({
@@ -78,7 +95,6 @@ export function ObjectHeader({
   secondaryValue,
   secondaryCurrency,
   actions,
-  mobileActionsWithBack = false,
   provenance,
   note,
   stats,
@@ -90,90 +106,35 @@ export function ObjectHeader({
   const hasValue = value !== undefined;
 
   return (
-    <div
-      className={cn(
-        // Direction A: the object's name and its figure on the canvas, not boxed.
-        "flex flex-col gap-6",
-        mobileActionsWithBack && "max-sm:gap-4",
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between",
-          mobileActionsWithBack &&
-            "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-2",
-        )}
-      >
-        <div
-          className={cn(
-            "min-w-0 space-y-1",
-            mobileActionsWithBack && "max-sm:contents",
-          )}
-        >
-          {backHref && backLabel ? (
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className={cn(
-                "text-muted-foreground hover:text-foreground -ml-2 w-fit max-sm:min-h-11",
-                mobileActionsWithBack &&
-                  "max-sm:col-start-1 max-sm:row-start-1",
-              )}
-            >
-              <Link href={backHref}>
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                {backLabel}
-              </Link>
-            </Button>
-          ) : null}
-
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-2",
-              mobileActionsWithBack && "max-sm:col-span-2 max-sm:row-start-2",
-            )}
-          >
+    <div className={cn("flex min-w-0 flex-col gap-4", className)}>
+      {backHref && backLabel ? (
+        <ParentLink href={backHref}>{backLabel}</ParentLink>
+      ) : null}
+      <header className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex min-w-0 items-center gap-3">
               {icon ? (
                 <div className="shrink-0" aria-hidden="true">
                   {icon}
                 </div>
               ) : null}
-              <h1 className="text-foreground text-base font-medium">
+              <h1 className="text-foreground min-w-0 text-base font-medium [overflow-wrap:anywhere]">
                 {title}
               </h1>
             </div>
             {badges}
           </div>
-
           {subtitle ? (
-            <p
-              className={cn(
-                "text-muted-foreground text-sm",
-                mobileActionsWithBack && "max-sm:col-span-2 max-sm:row-start-3",
-              )}
-            >
-              {subtitle}
-            </p>
+            <p className="text-muted-foreground text-sm">{subtitle}</p>
           ) : null}
         </div>
-
-        {/* The row owns the spacing so callers can pass bare buttons: a
-            fragment of two buttons otherwise renders them edge to edge. */}
         {actions ? (
-          <div
-            className={cn(
-              "flex shrink-0 flex-wrap items-center gap-2",
-              mobileActionsWithBack &&
-                "max-sm:col-start-2 max-sm:row-start-1 max-sm:gap-1",
-            )}
-          >
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">
             {actions}
           </div>
         ) : null}
-      </div>
+      </header>
 
       {hasValue ? (
         <PageLead

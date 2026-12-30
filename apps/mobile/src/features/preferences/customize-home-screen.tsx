@@ -156,7 +156,7 @@ export function CustomizeHomeScreen({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   head: { gap: themeTokens.spacing[4] },
   row: {
     flexDirection: 'row',

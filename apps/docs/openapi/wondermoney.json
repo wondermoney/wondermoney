@@ -698,10 +698,15 @@
         "properties": {
           "account": {
             "$ref": "#/components/schemas/Account"
+          },
+          "canReviewBankConnection": {
+            "type": "boolean",
+            "description": "The caller can review the connection serving this unavailable account. Clients also check that the server supports the provider."
           }
         },
         "required": [
-          "account"
+          "account",
+          "canReviewBankConnection"
         ],
         "additionalProperties": {}
       },
@@ -1511,12 +1516,17 @@
       "BudgetCreated": {
         "type": "object",
         "properties": {
+          "firstBudget": {
+            "type": "boolean",
+            "description": "Whether this is the first budget this member created in the household."
+          },
           "budgetKey": {
             "type": "integer",
             "description": "The new budget. Read it with `GET /v1/budget/{budgetKey}`."
           }
         },
         "required": [
+          "firstBudget",
           "budgetKey"
         ],
         "additionalProperties": {}
@@ -10202,7 +10212,7 @@
     },
     "/v1/account/offline": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAnswers 201 with no JSON body. Read the new account from `GET /v1/account`.",
+        "description": "**Required scope:** `write`.\n\nSet `returnAccountKey` to true to receive the new account key. Otherwise the response has no JSON body.",
         "security": [
           {
             "bearerAuth": []
@@ -10263,6 +10273,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "returnAccountKey": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -10276,7 +10289,23 @@
         },
         "responses": {
           "201": {
-            "description": "Success. The response has no body."
+            "description": "Successful response. It has this body only when returnAccountKey is true, and no body otherwise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accountKey": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "accountKey"
+                  ]
+                }
+              }
+            }
           },
           "401": {
             "description": "The token is missing, malformed or revoked.",
@@ -14289,6 +14318,12 @@
                     "type": "string",
                     "maxLength": 500
                   },
+                  "entryPoint": {
+                    "type": "string",
+                    "enum": [
+                      "onboarding"
+                    ]
+                  },
                   "exchangeRate": {
                     "type": "string"
                   },
@@ -15625,6 +15660,137 @@
                 },
                 "required": [
                   "incomes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetIncomeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/budget/{budgetKey}/incomes/{incomeKey}": {
+      "patch": {
+        "description": "**Required scope:** `write`.\n\nChanges one of a budget's incomes, named by its `budgetTemplateIncomeKey`. Send every field, with `amount` as the income's monthly equivalent, as when adding one. Category amounts stay as they are. An income that is not one of this budget's answers 404. Answers with all of the budget's incomes.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a budget's income",
+        "tags": [
+          "Budgets"
+        ],
+        "x-required-scopes": [
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "budgetKey",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "incomeKey",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 999999999,
+                    "description": "The income's monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                  },
+                  "isRecurrent": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "recurrency": {
+                    "type": "string",
+                    "enum": [
+                      "ANNUALLY",
+                      "BI_ANNUALLY",
+                      "MONTHLY",
+                      "MONTHLY_14",
+                      "QUARTERLY"
+                    ],
+                    "description": "The frequency the income is paid at, kept beside its monthly equivalent. Required when `isRecurrent` is true."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "isRecurrent",
+                  "name"
                 ]
               }
             }

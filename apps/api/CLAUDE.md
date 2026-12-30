@@ -183,7 +183,10 @@ The suite is split into vitest projects (`vitest.config.ts`); `pnpm test` (`vite
   connection then stands by for the account (`AccountStandbyConnection`,
   `account-standby.service.ts`): the account syncs through one connection, and moves onto the
   member's when its own is not live (at the choice, or at the scheduled scan) until its owner
-  reconnects; every move is conditional on the connection it was read on. A member who stops seeing
+  reconnects; every move is conditional on the connection it was read on. A sync looks an account up
+  on its connection first and by the connection's owner only then, and what it stores is in the
+  account owner's name and currency (`services/bank-sync/account-holder.ts`), so use the account's
+  holder, never the connection's member, for a row's person or currency. A member who stops seeing
   the account (shares changed, they leave) stops serving it, and it moves back to its owner's.
 - **Member attribution** (`services/household/member-attribution.ts`) is who money belongs to for
   reporting, never who sees it: a transaction's own "Spent by" (`attributedAppuserKey`,
@@ -354,7 +357,10 @@ Every integration is optional and fails closed: unconfigured, its feature report
   with `ANALYTICS_OUTBOX_MODE=live` (`isAnalyticsOutboxEnabled`); the worker purges undelivered
   rows older than 30 days, and delivered ones 30 days after delivery (below). Under the same
   switch, a new signup that brought a website visitor id queues `analytics.visitor-alias`, which
-  links that visitor to the account in PostHog (`docs/landing-attribution.md`).
+  links that visitor to the account in PostHog (`docs/landing-attribution.md`). The worker marks
+  test accounts (`test+<uuid>@example.invalid`, the `test-accounts` skill) and the addresses in
+  `ANALYTICS_INTERNAL_EMAILS` with the person property `internal` (`config/internal-account.ts`);
+  it sends no address, and nothing but analytics may depend on the mark.
 - **Retention.** The daily `privacy.retention-purge` job (`services/privacy/retention-purge.service.ts`)
   deletes the personal data the privacy policy keeps for `PERSONAL_DATA_RETENTION_DAYS` (30): a
   household its owner's account deletion dissolved and the anonymised account record

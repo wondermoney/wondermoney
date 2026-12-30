@@ -2,27 +2,26 @@
 
 import { AlertCircle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { z } from "zod";
 
+import { Link } from "@/components/ui/Link";
 import { cn } from "@/lib/utils";
 
-/**
- * "This account has not been available at your bank since 1 Dec 2026", on a bank-linked account the
- * bank no longer gives access to (`bankUnavailableSince`): closed there, or left out of the consent.
- * The connection's own error only says one of its accounts is gone; this names the account. Renders
- * nothing while the bank still gives access, or when there is no valid date.
- */
+const unavailableDate = z.iso.datetime();
+
 export function AccountBankUnavailable({
   bankUnavailableSince,
+  canReview = false,
   className,
 }: {
+  canReview?: boolean;
   bankUnavailableSince?: string | null;
   className?: string;
 }) {
   const t = useTranslations();
   const format = useFormatter();
-  if (!bankUnavailableSince) return null;
-  const since = new Date(bankUnavailableSince);
-  if (Number.isNaN(since.getTime())) return null;
+  const since = unavailableDate.safeParse(bankUnavailableSince);
+  if (!since.success) return null;
   return (
     <p
       className={cn(
@@ -32,10 +31,21 @@ export function AccountBankUnavailable({
       data-testid="account-bank-unavailable"
     >
       <AlertCircle className="mt-px size-3 shrink-0" aria-hidden />
-      <span>
+      <span className="flex min-w-0 flex-col items-start gap-1">
         {t("account-bank-unavailable", {
-          date: format.dateTime(since, { dateStyle: "medium" }),
+          date: format.dateTime(new Date(since.data), { dateStyle: "medium" }),
         })}
+        {canReview ? (
+          <Link
+            href="/settings?tab=connections"
+            prefetch={false}
+            className="text-primary inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline"
+          >
+            {t("review-bank-connections")}
+          </Link>
+        ) : (
+          <span>{t("account-bank-unavailable-help")}</span>
+        )}
       </span>
     </p>
   );

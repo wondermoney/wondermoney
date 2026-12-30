@@ -255,10 +255,10 @@ export default function PortfolioRealizedGains({
                         data-transaction-key={disposal.transactionKey}
                         className="border-border/70 border-t"
                       >
-                        <td className="py-2.5 pr-4 font-mono whitespace-nowrap tabular-nums">
+                        <td className="py-3 pr-4 font-mono whitespace-nowrap tabular-nums">
                           {dateFormatter.format(new Date(disposal.date))}
                         </td>
-                        <td className="py-2.5 pr-4">
+                        <td className="py-3 pr-4">
                           <div className="flex items-center gap-2">
                             <span className="text-foreground font-mono">
                               {disposal.symbol}
@@ -272,28 +272,28 @@ export default function PortfolioRealizedGains({
                           </span>
                         </td>
                         {showPortfolio ? (
-                          <td className="text-muted-foreground py-2.5 pr-4">
+                          <td className="text-muted-foreground py-3 pr-4">
                             {disposal.portfolioName}
                           </td>
                         ) : null}
-                        <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                        <td className="py-3 pr-4 text-right font-mono tabular-nums">
                           {formatQuantity(disposal.quantity, {
                             maximumFractionDigits: 6,
                           })}
                         </td>
-                        <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                        <td className="py-3 pr-4 text-right font-mono tabular-nums">
                           <Amount
                             value={disposal.proceeds}
                             currency={rowCurrency}
                           />
                         </td>
-                        <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
+                        <td className="py-3 pr-4 text-right font-mono tabular-nums">
                           <Amount
                             value={disposal.costBasis}
                             currency={rowCurrency}
                           />
                         </td>
-                        <td className="py-2.5 pr-4 text-right font-mono whitespace-nowrap tabular-nums">
+                        <td className="py-3 pr-4 text-right font-mono whitespace-nowrap tabular-nums">
                           <Amount
                             value={disposal.realizedGain}
                             currency={rowCurrency}
@@ -301,7 +301,7 @@ export default function PortfolioRealizedGains({
                             signed
                           />
                         </td>
-                        <td className="py-2.5 text-right font-mono whitespace-nowrap tabular-nums">
+                        <td className="py-3 text-right font-mono whitespace-nowrap tabular-nums">
                           {disposal.holdingPeriodStart
                             ? dateFormatter.format(
                                 new Date(disposal.holdingPeriodStart),

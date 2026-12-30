@@ -30,8 +30,7 @@ import { useCompleteOnboarding } from './use-complete-onboarding'
  * than losing their work.
  *
  * `then=import` is onboarding's "Import a statement": a statement goes into an account, so this
- * screen comes first and the import opens on the new account instead of Home. Otherwise the new
- * account opens on its own page, which offers its first transactions (`afterAccountCreated`).
+ * screen comes first. Manual setup also offers to open the transaction form after saving.
  */
 function parseVersion(raw: string | string[] | undefined): number | null {
   const value = Array.isArray(raw) ? raw[0] : raw
@@ -48,11 +47,8 @@ export function OnboardingCreateAccountRoute() {
   const from = parseAccountOrigin(params.from)
   const backTo = (from ? `/onboarding?resume=${from}` : '/onboarding') as Href
   const options = useOfflineAccountOptions()
-  // The activation path: reaching this screen means onboarding is
-  // still required, so a successful creation here is a first account by
-  // construction rather than by guessing at a cached list.
-  const create = useCreateOfflineAccount()
-  // The new account opens on its first transactions when the list shows which one it is.
+  const manual = params.then === undefined
+  const create = useCreateOfflineAccount({ returnAccountKey: manual })
   const created = useCreatedAccount()
   const completion = useCompleteOnboarding()
   const router = useRouter()
@@ -76,6 +72,7 @@ export function OnboardingCreateAccountRoute() {
 
   return <OfflineAccountCreateScreen
     quickAdd
+    allowAddTransaction={manual}
     currencies={options.currencies.data?.currencies ?? []}
     institutionStatus={options.institutionStatus}
     onRetryInstitutions={async () => { await options.institutions.refetch() }}
@@ -83,32 +80,39 @@ export function OnboardingCreateAccountRoute() {
     pending={pending}
     unknownGuard={create.unknownGuard}
     onBack={goBack}
-    onConfirm={async (payload) => {
+    onConfirm={async (payload, next) => {
       if (creating.current || pending) return null
       creating.current = true
       setHandingOff(true)
+      const add = manual && next === 'transaction'
+      const before = add ? undefined : created.snapshot()
+      let saved
       try {
-        const before = created.snapshot()
-        try {
-          await create.mutateAsync(payload)
-        } catch (error) {
-          return classifyOfflineAccountCreateFailure(error)
-        }
-        const accountKey = await created.find(before)
-        try {
-          await completion.mutateAsync({ version })
-        } catch {
-          // See file header: the account was created, so we still proceed.
-        }
-        unlockNavigation()
-        router.replace(afterAccountCreated(params.then, '/', accountKey))
-        return null
-      } finally {
+        saved = await create.mutateAsync(payload)
+      } catch (error) {
         creating.current = false
         setHandingOff(false)
+        return classifyOfflineAccountCreateFailure(error)
       }
+      // A list diff cannot prove which account to write to. Keep the existing read-only
+      // landing and import paths for older servers, but never guess a transaction target.
+      const accountKey = saved?.accountKey ?? (add ? null : await created.find(before))
+      try {
+        await completion.mutateAsync({ version })
+      } catch {
+        // A confirmed account stays saved even if completing onboarding failed.
+      }
+      // Keep both submit actions locked until this route is replaced.
+      unlockNavigation()
+      router.replace(add && accountKey !== null
+        ? `/accounts/transactions/create?accountId=${accountKey}&from=onboarding` as Href
+        : afterAccountCreated(params.then, '/', accountKey))
+      return null
     }}
     onCheckAccounts={async () => {
+      if (creating.current || pending) return
+      creating.current = true
+      setHandingOff(true)
       await create.reconcile()
       unlockNavigation()
       router.replace(destination)
@@ -143,4 +147,4 @@ function OptionsState({ loading, invalid, onBack, onRetry }: { loading: boolean;
   </View></SafeAreaView>
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1 }, center: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', gap: themeTokens.spacing[4], padding: themeTokens.layout.screenPadding }, title: { ...textStyles.title }, helper: { ...textStyles.body }, button: { minHeight: themeTokens.touchTarget.minimum, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[4] }, buttonText: { ...textStyles.action } })
+const styles = StyleSheet.create({ safe: { flex: 1 }, center: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', gap: themeTokens.spacing[4], padding: themeTokens.layout.screenPadding }, title: { ...textStyles.welcome }, helper: { ...textStyles.body }, button: { minHeight: themeTokens.touchTarget.minimum, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[4] }, buttonText: { ...textStyles.action } })

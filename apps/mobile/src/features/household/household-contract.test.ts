@@ -135,7 +135,7 @@ describe('household write endpoints', () => {
   it('pins POST /v1/household/invites/:token/accept with the token encoded', () => {
     const endpoint = createAcceptHouseholdInviteEndpoint(' a/b c ')
     expect(endpoint.method).toBe('POST')
-    expect(endpoint.path).toBe('/v1/household/invites/a%2Fb%20c/accept')
+    expect(endpoint.path).toBe('/v1/household/invites/a%2Fb%20c/accept?guide=1')
     expect(() => createAcceptHouseholdInviteEndpoint('  ')).toThrow()
   })
 

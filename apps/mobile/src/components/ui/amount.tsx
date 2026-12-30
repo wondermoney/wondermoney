@@ -19,7 +19,7 @@ export type AmountProps = {
   /** More decimals than the currency has, for a price per unit (`unitPriceDigits`). */
   maximumFractionDigits?: number
   /**
-   * A mono role from the scale: `display` 48 (page lead), `figure` 36 (object
+   * A mono role from the scale: `display` 36 (page lead), `figure` 36 (object
    * header), `stat` 24 (stat cell), `amount` 14 (row), `amountSmall` 12.
    */
   size?: 'display' | 'figure' | 'stat' | 'amountLarge' | 'amountBase' | 'amount' | 'amountSmall'
@@ -41,7 +41,7 @@ export type AmountProps = {
   /**
    * Sets the fraction (".67") smaller on the same baseline, about 55% of the
    * figure: the whole units carry the reading, the cents stay legible. Meant
-   * for lead figures (`HeadlineFigure` turns it on); a row amount stays whole.
+   * for an explicitly compact presentation. Ledger and headline amounts stay whole.
    */
   split?: boolean
   /**
@@ -164,7 +164,7 @@ export function Amount({
 type Part = { kind: 'currency' | 'value'; value: string }
 type RenderedPart = { kind: 'currency' | 'value' | 'fraction'; value: string }
 
-/** The fraction's size against the whole units (48 → 26, 36 → 20). */
+/** The fraction's size against the whole units (36 → 20). */
 const SPLIT_RATIO = 0.55
 
 /**

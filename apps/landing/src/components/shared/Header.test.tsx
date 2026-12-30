@@ -11,7 +11,6 @@ import { TOOLS_CATALOG, buildHeaderToolMenus, type ToolCatalogEntry } from "@/li
 import { getTranslations } from "@/lib/translations";
 import { AnalyticsSettings } from "./AnalyticsSettings";
 import Header from "./Header";
-import PivotAnnouncementBanner from "./PivotAnnouncementBanner";
 import StickyMobileCta from "./StickyMobileCta";
 import { HOVER_CLOSE_DELAY_MS, HOVER_OPEN_DELAY_MS } from "./useNavMenus";
 
@@ -668,20 +667,17 @@ describe("Header drawer stacking", () => {
     return level;
   }
 
-  it.each(SUPPORTED_LANGS)("keeps the drawer, banner and analytics settings controls usable in %s", async (locale) => {
+  it.each(SUPPORTED_LANGS)("keeps the drawer and analytics settings controls usable in %s", async (locale) => {
     const user = userEvent.setup();
     const t = getTranslations(locale);
     window.history.replaceState(null, "", "/#analytics-settings");
     render(
       <>
-        <PivotAnnouncementBanner locale={locale} />
         <Header locale={locale} />
         <AnalyticsSettings locale={locale} />
         <StickyMobileCta locale={locale} />
       </>,
     );
-    const dismissLabel = t("global.pivotBanner.dismissLabel");
-    const dismiss = await screen.findByRole("button", { name: dismissLabel });
     const consent = screen.getByRole("dialog", { name: t("global.analyticsSettings.title") });
     const stickyCta = screen.getByText(t("global.mainCtaMicrocopy"));
 
@@ -689,22 +685,17 @@ describe("Header drawer stacking", () => {
     const close = screen.getByRole("button", { name: t("header.closeMenu") });
     const firstRow = screen.getByRole("button", { name: t("header.features") });
 
-    const banner = rootLayer(dismiss);
     const header = rootLayer(document.querySelector("header")!);
     for (const control of [close, firstRow]) {
       expect(rootLayer(control)).toBeGreaterThan(header);
-      expect(rootLayer(control)).toBeGreaterThan(banner);
       expect(rootLayer(control)).toBeGreaterThan(rootLayer(stickyCta));
       expect(rootLayer(control)).toBeLessThan(rootLayer(consent));
     }
-    expect(header).toBeGreaterThan(banner);
 
     await user.click(firstRow);
     expect(firstRow.getAttribute("aria-expanded")).toBe("true");
     await user.click(close);
     expect(screen.getAllByRole("dialog")).toEqual([consent]);
-    await user.click(dismiss);
-    expect(screen.queryByRole("button", { name: dismissLabel })).toBeNull();
   });
 
   it("raises the drawer backdrop with its panel", async () => {

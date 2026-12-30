@@ -98,6 +98,7 @@ export function ConnectBankRoute() {
   if (credential.status === 'credential-required') {
     return (
       <EnableBankingSetupRoute
+        onboardingVersion={onboardingVersion}
         sharedUnavailable={credential.sharedUnavailable}
         returnHref={onboardingVersion === null
           ? `/more/banking/connect?entry=${entry}`
@@ -118,7 +119,7 @@ export function ConnectBankRoute() {
       await completion.mutateAsync({ version })
       return true
     } catch {
-      // Still required: the journey's bank step, where "Skip setup" remains.
+      // Still required: the journey's bank step, where "Finish later" remains.
       return false
     }
   }
@@ -130,6 +131,7 @@ export function ConnectBankRoute() {
 
   return (
     <ConnectBankScreen
+      onboardingVersion={onboardingVersion}
       state={resolveViewState(credential, institutions)}
       keyActivated={activated}
       guidance={resolveBankLinkGuidance(credential, activated)}

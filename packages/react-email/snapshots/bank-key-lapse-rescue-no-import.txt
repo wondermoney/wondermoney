@@ -1,0 +1,106 @@
+# bank-key-lapse-rescue-no-import: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your pending bank key expired
+Preheader: Generate a new certificate when you’re ready to connect your bank.
+
+Hi Marta,
+
+
+YOUR PENDING BANK KEY EXPIRED
+
+The Enable Banking key you created in WonderMoney expired after 7 days without activation. You can generate a new certificate whenever you’re ready to connect your bank.
+
+Start a fresh bank key https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+You're receiving this because a pending bank key in your WonderMoney account expired before any transactions were added.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A tua chave bancária pendente expirou
+Preheader: Cria uma nova chave bancária quando quiseres ligar o banco.
+
+Olá Marta,
+
+
+A TUA CHAVE BANCÁRIA PENDENTE EXPIROU
+
+A chave da Enable Banking que criaste no WonderMoney expirou ao fim de 7 dias sem ativação. Podes gerar um novo certificado quando quiseres ligar o teu banco.
+
+Criar uma nova chave bancária https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Recebes este email porque uma chave bancária pendente na tua conta WonderMoney expirou antes de serem adicionadas transações.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu clave bancaria pendiente ha caducado
+Preheader: Genera una nueva clave bancaria cuando quieras conectar tu banco.
+
+Hola Marta,
+
+
+TU CLAVE BANCARIA PENDIENTE HA CADUCADO
+
+La clave de Enable Banking que creaste en WonderMoney ha caducado tras 7 días sin activarse. Puedes generar un certificado nuevo cuando quieras conectar tu banco.
+
+Crear una clave bancaria nueva https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Recibes este correo porque una clave bancaria pendiente de tu cuenta de WonderMoney caducó antes de añadir transacciones.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: La tua chiave bancaria in attesa è scaduta
+Preheader: Genera una nuova chiave bancaria quando vuoi collegare la tua banca.
+
+Ciao Marta,
+
+
+LA TUA CHIAVE BANCARIA IN ATTESA È SCADUTA
+
+La chiave Enable Banking che hai creato su WonderMoney è scaduta dopo 7 giorni senza attivazione. Puoi generare un nuovo certificato quando vuoi collegare la tua banca.
+
+Crea una nuova chiave bancaria https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Ricevi questa email perché una chiave bancaria in attesa sul tuo account WonderMoney è scaduta prima che venissero aggiunte transazioni.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## fr
+Subject: Votre clé Enable Banking en attente a expiré
+Preheader: Générez une nouvelle clé Enable Banking quand vous souhaitez connecter votre banque.
+
+Bonjour Marta,
+
+
+VOTRE CLÉ ENABLE BANKING EN ATTENTE A EXPIRÉ
+
+La clé Enable Banking que vous avez créée dans WonderMoney a expiré après 7 jours sans activation. Vous pouvez générer un nouveau certificat quand vous souhaitez connecter votre banque.
+
+Créer une nouvelle clé Enable Banking https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Vous recevez cet e-mail car une clé Enable Banking en attente sur votre compte WonderMoney a expiré avant l’ajout de transactions.
+
+Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Réglages des notifications https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

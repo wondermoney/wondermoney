@@ -51,7 +51,7 @@ describe('the first-data email', () => {
     if (row?.['key'] === undefined) throw new Error('The insert returned no key');
     return row['key'];
   };
-  const run = (send: Send, now = NOW, env: NodeJS.ProcessEnv = {}) => sendFirstDataEmails({ em: db.em(), env, now, send, spacingMs: 0 });
+  const run = (send: Send, now = NOW) => sendFirstDataEmails({ em: db.em(), now, send, spacingMs: 0 });
 
   /** The email may go to `appuser` for data that arrived since `from` (two days before {@link NOW}, unless told). */
   const openFrom = (appuser: Appuser, from = ago(2 * DAY_MS)) => sql('update "appuser" set "first_data_email_from" = ? where "appuser_key" = ?', [from, appuser.appuserKey]);
@@ -155,7 +155,7 @@ describe('the first-data email', () => {
     expect(provider.sent).toEqual([{
       appuserKey: home.appuser.appuserKey,
       arrival: { arrivedIn: 'accounts', newest: ago(2 * DAY_MS), newestPlaceKey: savings.accountKey, places: 2, since: ago(300 * DAY_MS), transactions: 3 },
-      emailAddress: home.appuser.emailAddress, firstName: 'Owner', language: SupportedLanguages.EN, now: NOW,
+      emailAddress: home.appuser.emailAddress, emailVerified: false, firstName: 'Owner', language: SupportedLanguages.EN, now: NOW,
     }]);
     expect(await sentRow(home.appuser)).toMatchObject({ providerMessageIds: ['message-1'], status: 'sent' });
   });
@@ -388,50 +388,54 @@ describe('the first-data email', () => {
     expect(provider.recipients()).toEqual([otherOff.appuser.appuserKey]);
   });
 
-  describe('on a server that asks people to confirm their address', () => {
-    const ASKS = { AI_REQUIRES_VERIFIED_EMAIL: 'true' };
-    /** The login behind `appuser`, its address confirmed or not. */
+  it('reaches an unconfirmed address even when AI requires a verified email', async () => {
+    const em = db.em();
     const login = ({ emailAddress, externalUserId }: Appuser, confirmed: boolean) =>
       sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [externalUserId, 'Owner', emailAddress, confirmed]);
+    const unconfirmed = await firstSync(em);
+    await login(unconfirmed.appuser, false);
+    const confirmed = await firstSync(em);
+    await login(confirmed.appuser, true);
+    const provider = acceptingProvider();
 
-    it('waits for the address to be confirmed, and goes once it is, within the four days', async () => {
-      const em = db.em();
-      const unconfirmed = await firstSync(em);
-      await login(unconfirmed.appuser, false);
-      const confirmed = await firstSync(em);
-      await login(confirmed.appuser, true);
-      await firstSync(em); // No login: nothing confirmed.
-      const provider = acceptingProvider();
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    try {
+      await run(provider.send, NOW);
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
-      await run(provider.send, NOW, ASKS);
-      expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey]);
+    expect(provider.recipients()).toEqual([unconfirmed.appuser.appuserKey, confirmed.appuser.appuserKey]);
+  });
 
-      await sql('update "better_auth"."user" set "emailVerified" = true');
-      await run(provider.send, after(2 * DAY_MS), ASKS);
-      expect(provider.recipients()).toEqual([confirmed.appuser.appuserKey, unconfirmed.appuser.appuserKey]);
-    });
+  it('only personalizes mail for the login that verified the delivery address', async () => {
+    const em = db.em();
+    const unverified = await firstSync(em);
+    const missing = await firstSync(em);
+    const mismatch = await firstSync(em);
+    const verified = await firstSync(em);
+    // A verified address on a different login does not authenticate either destination.
+    for (const [user, address, confirmed] of [
+      [unverified.appuser, unverified.appuser.emailAddress, false],
+      [mismatch.appuser, missing.appuser.emailAddress, true],
+      [verified.appuser, verified.appuser.emailAddress, true],
+    ] as const) {
+      await sql('insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)', [user.externalUserId, 'Owner', address, confirmed]);
+    }
+    const transport = vi.mocked(sendRenderedEmail).mockReset().mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
 
-    it('does not go to an address confirmed only after the four days', async () => {
-      const home = await firstSync(db.em());
-      await login(home.appuser, false);
-      const provider = acceptingProvider();
-      await run(provider.send, NOW, ASKS);
+    const result = await run((input) => sendFirstDataEmail(input, () => ({ headers: {}, url: 'https://app.example.test/unsubscribe' })));
 
-      await sql('update "better_auth"."user" set "emailVerified" = true');
-      await run(provider.send, after(5 * DAY_MS), ASKS);
-
-      expect(provider.sent).toEqual([]);
-    });
-
-    it('goes to an unconfirmed address on a server that does not ask', async () => {
-      const home = await firstSync(db.em());
-      await login(home.appuser, false);
-      const provider = acceptingProvider();
-
-      await run(provider.send);
-
-      expect(provider.recipients()).toEqual([home.appuser.appuserKey]);
-    });
+    expect(result.sent).toBe(4);
+    const delivered = new Map(transport.mock.calls.map(([message]) => [message.to.email, message]));
+    for (const { appuser } of [unverified, missing, mismatch]) {
+      const message = delivered.get(appuser.emailAddress);
+      expect(message?.to).toEqual({ email: appuser.emailAddress });
+      expect(message?.text).not.toMatch(/Owner|accounts\/\d+/);
+    }
+    const detailed = delivered.get(verified.appuser.emailAddress);
+    expect(detailed?.to.name).toBe('Owner');
+    expect(detailed?.text).toContain(`/accounts/${verified.account.accountKey}?`);
   });
 
   describe('waits', () => {
@@ -537,7 +541,7 @@ describe('what the first-data email sends', () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
     const unsubscribeFor = vi.fn((_appuserKey: number, category: EmailCategory) => ({ headers: { 'List-Unsubscribe': `<https://app.example.test/${category}>` }, url: `https://app.example.test/${category}` }));
 
-    await sendFirstDataEmail({ appuserKey: 7, arrival, emailAddress: 'ada@example.test', language: SupportedLanguages.PT, now: NOW }, unsubscribeFor);
+    await sendFirstDataEmail({ appuserKey: 7, arrival, emailAddress: 'ada@example.test', emailVerified: true, language: SupportedLanguages.PT, now: NOW }, unsubscribeFor);
 
     const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
     expect(message?.headers).toEqual({ 'List-Unsubscribe': `<https://app.example.test/${EmailCategory.GROWTH}>` });
@@ -563,7 +567,7 @@ describe('what the first-data email sends', () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['id'], type: 'accepted' });
 
     await sendFirstDataEmail({
-      appuserKey: 7, arrival: { ...arrival, arrivedIn: 'portfolios', newest: ago(61 * DAY_MS) }, emailAddress: 'ada@example.test', language: SupportedLanguages.EN, now: NOW,
+      appuserKey: 7, arrival: { ...arrival, arrivedIn: 'portfolios', newest: ago(61 * DAY_MS) }, emailAddress: 'ada@example.test', emailVerified: true, language: SupportedLanguages.EN, now: NOW,
     }, (() => ({ headers: {}, url: 'https://app.example.test/unsubscribe' })));
 
     const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];

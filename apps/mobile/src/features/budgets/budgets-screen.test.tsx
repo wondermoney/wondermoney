@@ -264,7 +264,7 @@ describe('budget screens', () => {
     expect(manage).toHaveBeenCalledTimes(1)
   })
 
-  it('lists editing and the linked accounts behind one overflow menu when both are offered, and adds a category from the floating "+"', async () => {
+  it('lists editing and the linked accounts behind one overflow menu when both are offered, and adds a category from the title row', async () => {
     const edit = jest.fn()
     const manage = jest.fn()
     const add = jest.fn()

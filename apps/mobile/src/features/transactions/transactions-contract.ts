@@ -1,3 +1,4 @@
+import { UNCATEGORIZED } from '@wondermoney/shared/first-spending'
 import { z } from 'zod'
 
 import { parseRuleSuggestion } from '@/features/rules/rules-contract'
@@ -29,6 +30,14 @@ const category = z.object({
 
 export const TRANSFER_DESTINATION_TYPES = ['account', 'portfolio', 'goal'] as const
 export type TransferDestinationType = (typeof TRANSFER_DESTINATION_TYPES)[number]
+
+/**
+ * How an entry typed on a bank-connected account stands with the bank's balance: `waiting` for the
+ * bank to send it and counted in the account's expected balance, `upcoming` when it counts from its
+ * date on, `not_sent` in time and counted no more, or `in_balance`, as a person said.
+ */
+const BANK_WAITS = ['in_balance', 'not_sent', 'upcoming', 'waiting'] as const
+export type BankWait = (typeof BANK_WAITS)[number]
 
 /** Where an outgoing transfer went: another household account, a portfolio or a goal. */
 const transferDestination = z.object({
@@ -140,6 +149,11 @@ const transactionBaseShape = {
   // and the one the API suggests. Optional: an older API omits both; a malformed value reads as none.
   bankMatchable: z.boolean().optional().catch(false),
   matchSuggestion: matchTransactionSchema.nullable().optional().catch(null),
+  // Null for a row that waits for no bank. Optional: an older API omits both, and a state this build
+  // does not know, or a malformed value, reads as none.
+  bankWait: tolerantEnum(BANK_WAITS, null).nullable().optional().catch(null),
+  // The reader may say whether the bank's balance has the entry, or take that back.
+  bankWaitAnswerable: z.boolean().optional().catch(false),
   // Who the money is attributed to ("Spent by"). Optional: an older API omits it, and a malformed
   // value reads as none rather than failing the ledger.
   attribution: transactionAttributionSchema.nullable().optional().catch(null),
@@ -211,6 +225,7 @@ export type TransactionFilters = Readonly<{
   tagIds?: readonly number[]
   /** Category keys; the server returns rows assigned to any of them. */
   categoryIds?: readonly number[]
+  uncategorized?: boolean
   /** Account keys; the server returns rows on any of them (the all-accounts ledger only). */
   accountIds?: readonly number[]
   /** `TransactionType.name` values; the server returns rows of any of them. */
@@ -249,7 +264,8 @@ export const transactionFilterParams = (filters: TransactionFilters, timeZone: s
   if (filters.needsReview) values.unreviewedOnly = 'true'
   if (filters.includeHidden) values.includeHidden = 'true'
   if (filters.tagIds && filters.tagIds.length > 0) values.tagKeys = filters.tagIds.join(',')
-  if (filters.categoryIds && filters.categoryIds.length > 0) values.categoryKeys = filters.categoryIds.join(',')
+  if (filters.uncategorized) values.categoryKeys = UNCATEGORIZED
+  else if (filters.categoryIds && filters.categoryIds.length > 0) values.categoryKeys = filters.categoryIds.join(',')
   if (filters.accountIds && filters.accountIds.length > 0) values.accountKeys = filters.accountIds.join(',')
   if (filters.transactionTypes && filters.transactionTypes.length > 0) values.transactionTypes = filters.transactionTypes.join(',')
   if (filters.merchantSearch?.trim()) values.merchantSearch = filters.merchantSearch.trim()
@@ -262,7 +278,9 @@ export const transactionFilterParams = (filters: TransactionFilters, timeZone: s
 }
 
 const encodeFilters = (filters: TransactionFilters, timeZone: string | undefined, cursor?: string): string => {
-  const values = Object.entries(transactionFilterParams(filters, timeZone)).map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+  // A list names the time zone with no dates too: it also decides the days an entry waits for the bank.
+  const params = { ...transactionFilterParams(filters, timeZone), ...(timeZone ? { timezone: timeZone } : {}) }
+  const values = Object.entries(params).map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
   if (filters.limit) values.push(`limit=${filters.limit}`)
   if (cursor) values.push(`cursor=${encodeURIComponent(cursor)}`)
   return values.length ? `?${values.join('&')}` : ''
@@ -327,6 +345,15 @@ export const deleteTransactionsEndpoint = writeEndpoint({
 export function createDeleteTransactionEndpoint(transactionId: number) {
   if (!Number.isSafeInteger(transactionId) || transactionId <= 0) throw new Error('A positive safe transaction id is required.')
   return writeEndpoint({ method: 'DELETE', path: `/v1/account/transaction/${transactionId}`, schema: z.undefined(), successStatuses: [204] })
+}
+
+/** `PUT .../bank-balance`: whether the bank's balance already has an entry; 409 `transaction_not_waiting` when that no longer applies. */
+export function createAnswerBankWaitEndpoint(transactionId: number) {
+  return writeEndpoint({
+    method: 'PUT',
+    path: `/v1/account/transaction/${positiveId.parse(transactionId)}/bank-balance`,
+    schema: z.object({ transactionKey: positiveId }),
+  })
 }
 
 export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string | null }>

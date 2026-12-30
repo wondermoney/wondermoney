@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
-import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -11,6 +10,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
+import { BankSetupNavigation } from './bank-setup-navigation'
 import type { BankLinkGuidance } from './bank-link-credential-policy'
 import { ENABLE_BANKING_SETUP_STEP, ENABLE_BANKING_SETUP_STEPS, enableBankingSetupStepNumber } from './enable-banking-setup-view-model'
 import type { BankInstitutionRow } from './institutions-view-model'
@@ -42,12 +42,13 @@ export type ConnectBankScreenProps = {
   openFailed?: boolean
   /** Opens Enable Banking's applications page, for “Link accounts”. */
   onOpenEnableBanking?: () => void
+  onboardingVersion?: number | null
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSelectBank: (row: BankInstitutionRow) => void
 }
 
-export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActivated = false, guidance = null, openFailed = false, onOpenEnableBanking, onBack, onRetry, onSelectBank }: ConnectBankScreenProps) {
+export function ConnectBankScreen({ onboardingVersion, state, pendingBankId, startFailure, keyActivated = false, guidance = null, openFailed = false, onOpenEnableBanking, onBack, onRetry, onSelectBank }: ConnectBankScreenProps) {
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const [query, setQuery] = useState('')
@@ -61,7 +62,7 @@ export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActiv
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          <BackControl fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
+          <BankSetupNavigation disabled={starting} onBack={onBack} onboardingVersion={onboardingVersion} />
           <PageHeader palette={palette} title={t('banking.connect.heading')} instruction={t('banking.connect.helper')} />
 
           {keyActivated ? (
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
   heading: { gap: themeTokens.spacing[2] },
   title: { ...textStyles.title },
   helper: { ...textStyles.body },
-  search: { ...textStyles.body, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[4] },
+  search: { ...textStyles.input, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[4] },
   loading: { gap: themeTokens.spacing[3] },
   skeleton: { borderRadius: themeTokens.radius.sm },
   notice: {

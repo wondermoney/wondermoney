@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { fieldFrame } from '@/components/ui/field-frame'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
@@ -27,7 +28,7 @@ import { usePalette } from '@/theme/use-palette'
  */
 
 /** WonderMoney wordmark, one asset per theme as web's `Logo` (each matches that mode's primary). */
-export function AuthLogo() {
+export function AuthLogo({ compact = false }: { compact?: boolean }) {
   const dark = useColorScheme() === 'dark'
   return (
     <Image
@@ -36,7 +37,7 @@ export function AuthLogo() {
       source={dark
         ? require('@/assets/images/wondermoney-logo-dark.png')
         : require('@/assets/images/wondermoney-logo.png')}
-      style={authFormStyles.logo}
+      style={compact ? authFormStyles.compactLogo : authFormStyles.logo}
     />
   )
 }
@@ -74,7 +75,7 @@ export function AuthLayout({ title, lead, eyebrow, notice, children, footer, bac
           <AuthLogo />
           <View style={authFormStyles.headingGroup}>
             {eyebrow ? <Text tone="primary" variant="metaStrong">{eyebrow}</Text> : null}
-            <Text accessibilityRole="header" style={authFormStyles.title} variant="title">{title}</Text>
+            <Text accessibilityRole="header" variant="welcome">{title}</Text>
             {lead ? <View>{lead}</View> : null}
           </View>
           {notice}
@@ -145,7 +146,7 @@ export function AuthField({ label, error, required = false, children }: {
 }
 
 /**
- * Web's auth `Input` (`className="bg-card"`): 40pt, input border, 6pt radius, `px-4`, 14px,
+ * Web's auth `Input` (`className="bg-card"`): 44pt, input border, 6pt radius, `px-4`, 16px,
  * placeholder in muted ink, a 2pt ring when focused, a destructive border when invalid.
  */
 export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editable, secureTextEntry, ...rest }: TextInputProps & { invalid?: boolean }) {
@@ -154,7 +155,6 @@ export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editabl
   // A password field (`secureTextEntry`) gets the eye on its right edge; the
   // input keeps 44pt clear on that side so the text never runs under it.
   const [revealed, setRevealed] = useState(false)
-  const inset = focused ? themeTokens.spacing[4] - 1 : themeTokens.spacing[4]
   const input = (
     <TextInput
       allowFontScaling
@@ -169,9 +169,8 @@ export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editabl
         {
           color: palette.foreground,
           backgroundColor: editable === false ? palette.muted : palette.card,
-          borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
-          borderWidth: focused ? 2 : 1,
-          paddingHorizontal: inset,
+          ...fieldFrame(palette, focused, invalid),
+          paddingHorizontal: themeTokens.layout.fieldInset,
         },
         secureTextEntry ? { paddingRight: themeTokens.touchTarget.minimum } : null,
         style,
@@ -253,17 +252,17 @@ export const authFormStyles = StyleSheet.create({
     paddingVertical: themeTokens.spacing[6],
   },
   panel: { width: '100%', maxWidth: 512, alignSelf: 'center', gap: themeTokens.spacing[8] },
+  compactLogo: { width: 96, height: 32 },
   logo: { width: 146, height: 54 },
   headingGroup: { gap: themeTokens.spacing[2] },
-  title: { fontWeight: '700', lineHeight: 36 },
-    subtitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1] },
+  subtitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1] },
   form: { gap: themeTokens.spacing[6], marginTop: themeTokens.spacing[2] },
   footer: { gap: themeTokens.spacing[4] },
   field: { gap: themeTokens.spacing[2] },
   helper: { ...textStyles.meta },
   label: { ...textStyles.metaStrong },
   input: {
-    ...textStyles.meta,
+    ...textStyles.input,
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,
     paddingVertical: themeTokens.spacing[2],
@@ -279,7 +278,7 @@ export const authFormStyles = StyleSheet.create({
     paddingHorizontal: themeTokens.spacing[4],
   },
   buttonPressed: { opacity: 0.72 },
-  buttonLabel: { ...textStyles.action, fontWeight: '600' },
+  buttonLabel: { ...textStyles.action },
   link: { alignSelf: 'flex-start', borderRadius: themeTokens.radius.sm, borderWidth: 2, borderColor: 'transparent' },
   linkText: { textDecorationLine: 'underline' },
   linkStrong: { fontWeight: '600' },

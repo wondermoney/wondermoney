@@ -14,6 +14,8 @@ const mockCategoryMutation = { isPending: false, mutateAsync: jest.fn() }
 const mockCategoryDeleteMutation = { isPending: false, mutateAsync: jest.fn() }
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented), useLocalSearchParams: () => mockParams }))
 jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: undefined, refetch: jest.fn() }) }))
+let mockRole: 'member' | 'viewer' = 'member'
+jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({ data: { viewerAppuserKey: 2, members: [{ appuserKey: 2, role: mockRole }] } }) }))
 jest.mock('./use-budgets', () => ({ useBudgets: () => mockUseBudgets() }))
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS,
@@ -30,14 +32,14 @@ jest.mock('./budgets-screen', () => ({
   },
 }))
 jest.mock('./budget-month-screen', () => ({
-  BudgetMonthScreen: ({ state, onPrevious, onNext, onAddCategory, onSaveCategory, onRemoveCategory }: { state: { status: string; budget?: { year: number; month: number } }; onPrevious: () => void; onNext: () => void; onAddCategory: () => void; onSaveCategory: (id: number, value: { amount: number; recurrency: 'MONTHLY'; applyToFollowingMonths: boolean }) => Promise<void>; onRemoveCategory: (id: number, scope: 'month' | 'forward') => Promise<void> }) => {
+  BudgetMonthScreen: ({ state, onPrevious, onNext, onAddCategory, onSaveCategory, onRemoveCategory, onOpenIncome }: { onOpenIncome?: (id: number | null) => void; state: { status: string; budget?: { year: number; month: number } }; onPrevious: () => void; onNext: () => void; onAddCategory: () => void; onSaveCategory: (id: number, value: { amount: number; recurrency: 'MONTHLY'; applyToFollowingMonths: boolean }) => Promise<void>; onRemoveCategory: (id: number, scope: 'month' | 'forward') => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`${state.status}:${state.budget?.year ?? '-'}:${state.budget?.month ?? '-'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Previous" onPress={onPrevious}><Native.Text>Previous</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={onNext}><Native.Text>Next</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Add category" onPress={onAddCategory} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Save child route" onPress={() => void onSaveCategory(11, { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false })} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Remove child route" onPress={() => void onRemoveCategory(11, 'forward')} /></>
+    return <><Native.Text>{`${state.status}:${state.budget?.year ?? '-'}:${state.budget?.month ?? '-'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Previous" onPress={onPrevious}><Native.Text>Previous</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={onNext}><Native.Text>Next</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Add category" onPress={onAddCategory} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Save child route" onPress={() => void onSaveCategory(11, { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false })} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Remove child route" onPress={() => void onRemoveCategory(11, 'forward')} />{onOpenIncome ? <><Native.Pressable accessibilityRole="button" accessibilityLabel="Open income" onPress={() => onOpenIncome(4)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Add income" onPress={() => onOpenIncome(null)} /></> : null}</>
   },
 }))
 
 describe('budget routes', () => {
-  beforeEach(() => { mockPush.mockReset(); mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockUseBudgets.mockReset(); mockUseBudgetMonth.mockReset(); mockCategoryMutation.isPending = false; mockCategoryMutation.mutateAsync.mockReset().mockResolvedValue(undefined); mockCategoryDeleteMutation.isPending = false; mockCategoryDeleteMutation.mutateAsync.mockReset().mockResolvedValue(undefined); mockParams = {} })
+  beforeEach(() => { mockPush.mockReset(); mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockUseBudgets.mockReset(); mockUseBudgetMonth.mockReset(); mockCategoryMutation.isPending = false; mockCategoryMutation.mutateAsync.mockReset().mockResolvedValue(undefined); mockCategoryDeleteMutation.isPending = false; mockCategoryDeleteMutation.mutateAsync.mockReset().mockResolvedValue(undefined); mockParams = {}; mockRole = 'member' })
 
   it('opens a nested month route from the list', async () => {
     mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isAccessTransition: false, isRefreshFailure: false, refetch: jest.fn() })
@@ -65,6 +67,23 @@ describe('budget routes', () => {
     await view.rerender(<BudgetMonthRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'Next' }))
     expect(mockReplace).toHaveBeenLastCalledWith({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: '7', year: '2027', month: '1' } })
+  })
+
+  it('opens the income editor for the month, except for a household viewer', async () => {
+    mockParams = { budgetId: '7', year: '2026', month: '4' }
+    mockUseBudgetMonth.mockReturnValue({ isInvalidRoute: false, isAccessTransition: false, isLoading: false, data: { budget: budgetFixture, hasPreviousMonth: true, hasNextMonth: true }, isRefreshFailure: false, refetch: jest.fn() })
+    const view = await render(<BudgetMonthRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Open income' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Add income' }))
+    const params = { budgetId: '7', year: '2026', month: '4' }
+    expect(mockPush.mock.calls).toEqual([
+      [{ pathname: '/budgets/[budgetId]/income', params: { ...params, incomeId: '4' } }],
+      [{ pathname: '/budgets/[budgetId]/income', params }],
+    ])
+
+    mockRole = 'viewer'
+    await view.rerender(<BudgetMonthRoute />)
+    expect(view.queryByRole('button', { name: 'Open income' })).toBeNull()
   })
 
   it('uses validated route period, not response metadata, for child category writes', async () => {

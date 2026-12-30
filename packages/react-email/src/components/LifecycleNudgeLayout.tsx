@@ -6,6 +6,7 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
   Section,
   Tailwind,
@@ -13,6 +14,7 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
+import { emailStyles } from "./email-styles.js";
 import { BrandHeader, resolveBrandName } from "./Brand.js";
 import { EmailFooter, type EmailFooterContent } from "./EmailFooter.js";
 import { StepFlow, type StepItem } from "./LifecycleVisuals.js";
@@ -39,6 +41,7 @@ export interface LifecycleNudgeLayoutProps {
   body: string[];
   /** Optional step-by-step visual rendered after the first body paragraph. */
   steps?: StepItem[];
+  alternative?: { label: string; href: string };
   ctaLabel?: string;
   ctaUrl?: string;
   /** The footer: an account email's reason and settings link, or a notification's unsubscribe. */
@@ -57,6 +60,7 @@ export function LifecycleNudgeLayout({
   heading,
   body,
   steps,
+  alternative,
   ctaLabel,
   ctaUrl,
   footer,
@@ -74,20 +78,20 @@ export function LifecycleNudgeLayout({
           theme: { extend: { fontFamily: { sans: ["Geist", "Helvetica Neue", "Arial", "sans-serif"], mono: ["Geist Mono", "SFMono-Regular", "Consolas", "monospace"] } } },
         }}
       >
-        <Body className="m-0 bg-[#f7f8fa] px-[12px] py-[28px] font-sans text-[#111111]">
+        <Body className={emailStyles.body}>
           <Container className="mx-auto w-full max-w-[600px]">
-            <Section className="border-t-[3px] border-solid border-x-0 border-b-0 border-[#7c3aed] bg-white px-[26px] pb-[28px] pt-[22px]">
+            <Section className={emailStyles.brandedFrame}>
               <BrandHeader brandName={brand} />
               <Text className="m-0 mt-[24px] font-sans text-[15px] leading-[23px] text-[#374151]">
                 {greetingFor(language, firstName)}
               </Text>
-              <Heading as="h1" className="m-0 mt-[9px] font-sans text-[26px] font-semibold leading-[33px] text-[#111111]">
+              <Heading as="h1" className="m-0 mt-[8px] font-sans text-[26px] font-semibold leading-[33px] text-[#111111]">
                 {heading}
               </Heading>
 
               {body.map((paragraph, index) => (
                 <Fragment key={index}>
-                  <Text className="m-0 mt-[13px] font-sans text-[16px] leading-[25px] text-[#374151]">
+                  <Text className="m-0 mt-[12px] font-sans text-[16px] leading-[25px] text-[#374151]">
                     {paragraph}
                   </Text>
                   {steps && index === 0 ? (
@@ -101,10 +105,17 @@ export function LifecycleNudgeLayout({
               {ctaLabel && ctaUrl ? (
                 <Button
                   href={ctaUrl}
-                  className="mt-[22px] box-border rounded-[8px] bg-[#7c3aed] px-[22px] py-[13px] text-center font-sans text-[15px] font-semibold leading-[20px] text-white no-underline"
+                  className={emailStyles.action}
                 >
                   {ctaLabel}
                 </Button>
+              ) : null}
+              {alternative ? (
+                <Text className="m-0 mt-[16px] font-sans text-[14px] leading-[20px]">
+                  <Link href={alternative.href} className="text-[#6d28d9] underline">
+                    {alternative.label}
+                  </Link>
+                </Text>
               ) : null}
             </Section>
 

@@ -68,7 +68,7 @@ export default function VersionInfo({
         onClick={() => void copyVersionInfo()}
         className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs underline-offset-2 hover:underline"
       >
-        <Copy className="size-3" aria-hidden="true" />
+        <Copy className="icon-meta" aria-hidden="true" />
         {t("version.copy")}
       </button>
     </div>

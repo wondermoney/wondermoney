@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { SupportedLanguages } from '@entity/Appuser';
+import { sendActivationNudges } from '@service/email/activation-nudge.service';
 import { budgetCrossingKey, budgetEnvelopeKey, type CrossingReservation, FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
@@ -11,6 +12,34 @@ import { FinancialEmailRenderingService } from '@service/email/financial-email-r
 describe.runIf(process.env['TEST_POSTGRES_URL'])('financial email delivery across workers', () => {
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   afterEach(async () => { await db.em().getConnection().execute('drop function if exists pause_budget_handoff() cascade'); });
+
+  it('does not let a nudge use the last weekly slot while a digest is reserving it', async () => {
+    const { appuser: { appuserKey }, tenant } = await seedHousehold(db.em());
+    const connection = db.em().getConnection();
+    await connection.execute('delete from account where tenant_key = ?', [tenant.tenantKey]);
+    await connection.execute(`update appuser set created_at = now() - interval '2 days' where appuser_key = ?`, [appuserKey]);
+    const digest = { appuserKey, isoWeekYear: 2026, snapshot: {} };
+    for (const isoWeek of [1, 2]) {
+      await new FinancialEmailReservationService(db.em()).reserveWeekly({ ...digest, isoWeek });
+    }
+
+    // Hold the third reservation open while a separate connection selects the same person.
+    const worker = db.em();
+    await worker.begin();
+    await expect(new FinancialEmailReservationService(worker).reserveWeekly({ ...digest, isoWeek: 3 })).resolves.toMatchObject({ result: 'reserved' });
+    const send = vi.fn().mockResolvedValue({ providerMessageIds: ['nudge'], type: 'accepted' });
+    const nudge = sendActivationNudges({ em: db.em(), env: {}, importAvailable: true, mayUseSharedKey: () => Promise.resolve(false), now: new Date(), send, spacingMs: 0 });
+    try {
+      await vi.waitFor(async () => {
+        const waiting = await connection.execute<unknown[]>(`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`);
+        expect(waiting.length > 0 || send.mock.calls.length > 0).toBe(true);
+      }, { interval: 10, timeout: 5000 });
+    } finally {
+      await worker.commit();
+    }
+    await expect(nudge).resolves.toMatchObject({ due: 1, sent: 0 });
+    expect(send).not.toHaveBeenCalled();
+  });
 
   const staleBudget = async (crossingCount = 1) => {
     const { appuser, tenant } = await seedHousehold(db.em());

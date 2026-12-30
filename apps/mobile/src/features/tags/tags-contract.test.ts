@@ -28,9 +28,9 @@ describe('tag contracts', () => {
   })
 
   it('asks the server to filter by tag, and keys the query by the set of tags', () => {
-    expect(createAggregateTransactionsEndpoint({ tagIds: [3, 8] }).path).toBe('/v1/account/transaction?tagKeys=3%2C8')
-    expect(createAggregateTransactionsEndpoint({ tagIds: [] }).path).toBe('/v1/account/transaction')
-    expect(createAccountTransactionsEndpoint(7, { tagIds: [3] }).path).toBe('/v1/account/7/transaction?tagKeys=3&accountId=7')
+    expect(createAggregateTransactionsEndpoint({ tagIds: [3, 8] }, 'Europe/Lisbon').path).toBe('/v1/account/transaction?tagKeys=3%2C8&timezone=Europe%2FLisbon')
+    expect(createAggregateTransactionsEndpoint({ tagIds: [] }, 'Europe/Lisbon').path).toBe('/v1/account/transaction?timezone=Europe%2FLisbon')
+    expect(createAccountTransactionsEndpoint(7, { tagIds: [3] }, 'Europe/Lisbon').path).toBe('/v1/account/7/transaction?tagKeys=3&timezone=Europe%2FLisbon&accountId=7')
     expect(transactionsKey(1, { tagIds: [8, 3] })).toEqual(transactionsKey(1, { tagIds: [3, 8] }))
     expect(transactionsKey(1, { tagIds: [3] })).not.toEqual(transactionsKey(1, {}))
   })

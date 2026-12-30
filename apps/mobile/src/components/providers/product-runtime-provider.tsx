@@ -1,3 +1,5 @@
+import { VISIT_KEY } from '@wondermoney/shared/return-visit'
+import * as SecureStore from 'expo-secure-store'
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import {
   createContext,
@@ -16,6 +18,7 @@ import { createImageAuthorization } from '@/lib/api/image-authorization'
 import { createAuthRecoveryCoordinator } from '@/lib/auth/auth-recovery'
 import { validateHouseholdInviteToken, type ValidateInviteOutcome } from '@/lib/auth/household-invite-validation'
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { DeadlineExceededError, withDeadline } from '@/lib/async/with-deadline'
 import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/auth/resolve-signup-locale'
@@ -81,6 +84,8 @@ export type ProductRouteState =
 export type ProductRuntimeContextValue = Readonly<{
   routeState: ProductRouteState
   runtime: ProductRuntime | null
+  joinScope?: string
+  setJoinScope: (scope?: string) => void
   signInWithPassword: (email: string, password: string) => Promise<SignInOutcome>
   /**
    * Native Apple/Google sign-in. Same admission rules as password sign-in:
@@ -154,11 +159,13 @@ export type ProductRuntimeContextValue = Readonly<{
 type TerminalTransitionReason = 'session-revoked' | 'logout' | 'mfa-required'
 
 /**
- * The sign-up route saves its invite right before it submits, for the activation that follows. A
- * way in that was refused has no activation, and the invite would wait for a later sign-in.
+ * A refused attempt has no activation to consume its invite or demo attribution.
  */
-function dropInviteUnlessSignedIn<Outcome extends { status: string }>(outcome: Outcome): Outcome {
-  if (outcome.status !== 'accepted' && outcome.status !== 'mfa-pending') takePendingInviteToken()
+function clearSignupContextUnlessSignedIn<Outcome extends { status: string }>(outcome: Outcome): Outcome {
+  if (outcome.status !== 'accepted' && outcome.status !== 'mfa-pending') {
+    takePendingInviteToken()
+    takePendingFromDemoSignup()
+  }
   return outcome
 }
 
@@ -233,6 +240,19 @@ export const createDefaultProductRuntime: NonNullable<ProductRuntimeProviderProp
 /** Signing out removes this phone's push token from the account first (`lib/push/push-sign-out.ts`). */
 const defaultBeforeSignOut = (runtime: ProductRuntime) => unregisterPushDevice({ api: runtime.apiClient, device: expoPushDevice, store: securePushTokenStore })
 
+function forgetLocalProgress() {
+  forgetRatingProgress()
+  forgetReturnVisit()
+}
+
+function forgetReturnVisit() {
+  try {
+    SecureStore.setItem(VISIT_KEY, '')
+  } catch {
+    // Locked storage cannot prevent a sign-out or a household change.
+  }
+}
+
 export function ProductRuntimeProvider({
   auth,
   transport,
@@ -248,6 +268,7 @@ export function ProductRuntimeProvider({
   // the app to the signed-out screens before the account check ends (RootRouter).
   const [routeState, setRouteState] = useState<ProductRouteState>(() => ({ status: session ? 'activating' : 'signed-out' }))
   const [runtime, setRuntime] = useState<ProductRuntime | null>(null)
+  const [joinScope, setJoinScope] = useState<string>()
   const [activationError, setActivationError] = useState<'provision-failed' | null>(null)
   // Until the account check of a stored session has an outcome, a server that can't be reached is
   // a start to try again (`unreachable`), not someone signed out.
@@ -277,6 +298,7 @@ export function ProductRuntimeProvider({
   const deactivate = useCallback((reason: AuthenticatedContextTransitionReason) => {
     runtimeRef.current = null
     setRuntime(null)
+    setJoinScope(undefined)
     setRouteState({ status: 'deactivating' })
     // A committed boundary remains present until its passive unmount cleanup.
     // Its layout cleanup may already have run, so active layout registrations
@@ -300,10 +322,13 @@ export function ProductRuntimeProvider({
     terminalLocked.current = true
     overdueCheck.current = null
     // A sign-up left at its second factor: its invite is not for whoever signs in next.
-    if (reason === 'logout') takePendingInviteToken()
+    if (reason === 'logout') {
+      takePendingInviteToken()
+      takePendingFromDemoSignup()
+    }
     // The next person to sign in here has not used the app for days yet. Someone who still owes
     // their second factor is the same person.
-    if (reason !== 'mfa-required') forgetRatingProgress()
+    if (reason !== 'mfa-required') forgetLocalProgress()
     let resolveFlight!: () => void
     const flight = new Promise<void>((resolve) => { resolveFlight = resolve })
     // Publish before transition invalidation/deactivation, which may synchronously
@@ -361,7 +386,8 @@ export function ProductRuntimeProvider({
     // immediately before calling signUp, so it survives exactly one activation and is never
     // resent on a later, unrelated login.
     const pendingInviteToken = takePendingInviteToken() ?? undefined
-    const provisioning = provisionAppUser(next.apiClient, signupLocale.current, pendingInviteToken)
+    const pendingFromDemo = takePendingFromDemoSignup() || undefined
+    const provisioning = provisionAppUser(next.apiClient, signupLocale.current, pendingInviteToken, pendingFromDemo)
     let overdue = false
     const outcome = await withDeadline(provisioning).catch((error: unknown) => {
       if (!(error instanceof DeadlineExceededError)) throw error
@@ -376,7 +402,11 @@ export function ProductRuntimeProvider({
     // a sign-out/clear, or clobber a fresher run.
     const superseded = () => startVersion !== activationVersion.current || epoch !== epochCounter.current
     if (superseded()) return
-    const open = () => {
+    const open = (result: typeof outcome) => {
+      // Rejoining the same household can reuse its scope. The guide owns this arrival,
+      // even if the new profile isn't available before the person closes the app.
+      if (typeof result === 'object') forgetReturnVisit()
+      setJoinScope(typeof result === 'object' ? result.joinScope : undefined)
       starting.current = false
       runtimeRef.current = next
       setRuntime(next)
@@ -390,7 +420,7 @@ export function ProductRuntimeProvider({
         const check = Symbol('overdue account check')
         overdueCheck.current = check
         void provisioning.then((late) => {
-          if (late === 'provisioned' && overdueCheck.current === check && !superseded()) open()
+          if (late !== 'failed' && late !== 'unavailable' && overdueCheck.current === check && !superseded()) open(late)
         }).catch(() => undefined)
       }
       // Transient (offline, server down): the stored session is still valid, so it is
@@ -408,7 +438,7 @@ export function ProductRuntimeProvider({
     }
     if (outcome === 'failed') {
       starting.current = false
-      forgetRatingProgress()
+      forgetLocalProgress()
       await auth.signOutLocal().catch(() => undefined)
       // Re-check staleness across the async signOutLocal boundary so a newer activation
       // started while signing out is never clobbered.
@@ -419,7 +449,7 @@ export function ProductRuntimeProvider({
       setRouteState({ status: 'signed-out' })
       return
     }
-    open()
+    open(outcome)
   }, [auth, beginTerminalTransition, createRuntime, scope, transport])
 
   useEffect(() => () => {
@@ -436,7 +466,7 @@ export function ProductRuntimeProvider({
     if (session && current?.principalId === session.user.id) return
     if (terminalLocked.current) return
     // The session is gone (it expired, say), or it is another account's.
-    if (!session || current) forgetRatingProgress()
+    if (!session || current) forgetLocalProgress()
 
     const replace = async () => {
       if (current) {
@@ -487,7 +517,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
+    return clearSignupContextUnlessSignedIn(await auth.signInWithIdToken(provider, token, nonce))
   }, [auth])
 
   const signInWithSso = useCallback(async () => {
@@ -495,7 +525,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signInWithBrowser(OIDC_PROVIDER_ID))
+    return clearSignupContextUnlessSignedIn(await auth.signInWithBrowser(OIDC_PROVIDER_ID))
   }, [auth])
 
   const signInWithPasskey = useCallback(async () => {
@@ -511,7 +541,7 @@ export function ProductRuntimeProvider({
     terminalLocked.current = false
     overdueCheck.current = null
     setActivationError(null)
-    return dropInviteUnlessSignedIn(await auth.signUp(email, password, signupLocale.current, inviteToken))
+    return clearSignupContextUnlessSignedIn(await auth.signUp(email, password, signupLocale.current, inviteToken))
   }, [auth])
 
   const clearActivationError = useCallback(() => setActivationError(null), [])
@@ -589,6 +619,12 @@ export function ProductRuntimeProvider({
   const value = useMemo<ProductRuntimeContextValue>(() => ({
     routeState,
     runtime,
+    joinScope,
+    setJoinScope: (scope) => {
+      if (!runtime || runtime !== runtimeRef.current) return
+      if (scope) forgetReturnVisit()
+      setJoinScope(scope)
+    },
     signInWithPassword,
     signInWithIdToken,
     signInWithSso,
@@ -640,6 +676,7 @@ export function ProductRuntimeProvider({
     registerAuthenticatedBoundary,
     retryActivation,
     dropOverdueCheck,
+    joinScope,
     routeState,
     runSignOut,
     runtime,

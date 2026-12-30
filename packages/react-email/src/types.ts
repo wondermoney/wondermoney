@@ -375,6 +375,38 @@ export interface HouseholdInviteEmailProps {
   language: TransactionalEmailLanguage;
 }
 
+/**
+ * Someone accepted a household invitation. Sent once to the inviter, in their account language,
+ * with a single CTA to choose which accounts to share. Account mail: always sent, no unsubscribe.
+ */
+export interface HouseholdInviteAcceptedEmailProps {
+  /** Absolute link to Accounts, where the inviter chooses which accounts to share. */
+  accountsUrl: string;
+  /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
+  brandName?: string;
+  /** The recipient: the member who sent the invitation. */
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** The person who joined, by their first name or email; without one the copy uses a neutral phrase. */
+  memberName?: string;
+  /** Absolute link to the settings. */
+  settingsUrl: string;
+}
+
+/**
+ * A household owner or admin removed this member from the household. Sent once to the removed
+ * member, in their account language. Account mail: always sent, no unsubscribe, no CTA.
+ */
+export interface HouseholdMemberRemovedEmailProps {
+  /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
+  brandName?: string;
+  /** The recipient: the removed member. */
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** True only when the server confirmed that all of this member's sessions ended. */
+  signedOut: boolean;
+}
+
 /** The security change a security alert reports (`security-alert` template). */
 export type SecurityAlertEvent =
   | "new_sign_in"

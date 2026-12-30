@@ -13,7 +13,7 @@ import { translateCategoryName } from '@/lib/formatters/category-name'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { Icon, type IconName } from '@/components/ui/icon'
+import { Icon, IconIllustration, type IconName } from '@/components/ui/icon'
 
 import type { ReportCategoryMarks } from './report-filter-options'
 
@@ -71,17 +71,17 @@ export function ReportSectionLoading({ label }: { label: string; palette?: Palet
 }
 
 /**
- * Web's `ReportEmptyState`: centred, a 40pt muted glyph, a 16/500 title, a
- * 14 muted line, an optional action. No box around it.
+ * Web's `ReportEmptyState` pairs a decorative illustration with a title,
+ * muted supporting text and an optional action.
  */
 export function ReportEmptyState({ icon, title, description, action }: { icon: IconName; title: string; description: string; action?: React.ReactNode }) {
   const palette = usePalette()
   return (
     <View style={styles.state}>
-      <Icon color={palette.mutedForeground} name={icon} size={40} />
+      <IconIllustration color={palette.mutedForeground} name={icon} />
       <View style={styles.stateText}>
         <Text accessibilityRole="header" align="center" variant="bodyStrong">{title}</Text>
-        <Text align="center" tone="muted" variant="meta">{description}</Text>
+        <Text align="center" tone="muted" variant="label">{description}</Text>
       </View>
       {action}
     </View>
@@ -94,10 +94,10 @@ export function ReportSectionFailure({ invalid = false, onRetry }: { invalid?: b
   const palette = usePalette()
   return (
     <View style={styles.state}>
-      <Icon color={palette.mutedForeground} name="alert-circle" size={40} />
+      <IconIllustration color={palette.mutedForeground} name="alert-circle" />
       <View style={styles.stateText}>
         <Text align="center" variant="bodyStrong">{t(invalid ? 'reports.invalidTitle' : 'reports.errorTitle')}</Text>
-        <Text accessibilityRole="alert" align="center" tone="muted" variant="meta">
+        <Text accessibilityRole="alert" align="center" tone="muted" variant="label">
           {t(invalid ? 'reports.invalidMessage' : 'reports.errorMessage')}
         </Text>
       </View>
@@ -136,7 +136,7 @@ export function ReportIconButton({ icon, label, onPress, loading = false, testID
       ]}
       testID={testID}
     >
-      {loading ? <ActivityIndicator color={palette.mutedForeground} size="small" /> : <Icon color={tone === 'foreground' ? palette.foreground : palette.mutedForeground} name={icon} weight={tone === 'foreground' ? 'medium' : 'regular'} />}
+      {loading ? <ActivityIndicator color={palette.mutedForeground} size="small" /> : <Icon color={tone === 'foreground' ? palette.foreground : palette.mutedForeground} name={icon} size={themeTokens.size.icon} />}
     </Pressable>
   )
 }
@@ -321,15 +321,15 @@ export function ReportStandalonePage({ title, onBack, refreshing, onRefresh, con
 export const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   reports: { gap: themeTokens.spacing[8] },
-  section: { gap: themeTokens.spacing[5], borderTopWidth: 1, paddingTop: themeTokens.spacing[6] },
+  section: { gap: themeTokens.spacing[6], borderTopWidth: 1, paddingTop: themeTokens.spacing[6] },
   sectionHead: { gap: themeTokens.spacing[2] },
   sectionTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[3] },
   sectionSummary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
   sectionLoading: { width: '100%', gap: themeTokens.spacing[3] },
   skeleton: { height: 72, borderRadius: themeTokens.radius.lg },
-  state: { alignItems: 'center', justifyContent: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[10] },
+  state: { alignItems: 'center', justifyContent: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[8] },
   stateText: { maxWidth: 320, gap: themeTokens.spacing[1], alignItems: 'center' },
   iconButton: { width: 32, height: 32, borderRadius: themeTokens.radius.md, alignItems: 'center', justifyContent: 'center' },
   inert: { opacity: 0.5 },

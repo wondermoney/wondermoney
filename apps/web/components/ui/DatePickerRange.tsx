@@ -180,7 +180,7 @@ const DatePickerWithRange: React.FC<DatePickerWithRangeProps> = ({
             triggerClassName,
           )}
         >
-          <CalendarIcon className="size-4" />
+          <CalendarIcon className="icon-control" />
           <span
             className={cn(
               "truncate",
@@ -193,13 +193,13 @@ const DatePickerWithRange: React.FC<DatePickerWithRangeProps> = ({
             <span className="sm:hidden">{compactLabel}</span>
           ) : null}
           {showChevron ? (
-            <ChevronDown className="ml-auto size-4 opacity-50" />
+            <ChevronDown className="ml-auto icon-control opacity-50" />
           ) : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <div className="flex flex-col sm:flex-row">
-          <div className="border-border flex shrink-0 flex-col gap-0.5 border-b p-2 sm:border-r sm:border-b-0">
+          <div className="border-border flex shrink-0 flex-col gap-1 border-b p-2 sm:border-r sm:border-b-0">
             {presetHeading ? (
               <span className="text-muted-foreground px-2 py-1 text-xs font-medium">
                 {presetHeading}

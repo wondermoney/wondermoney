@@ -1,7 +1,7 @@
 "use client";
 
 import { startOfDay, subDays } from "date-fns";
-import { Eye, Lock, Plus, Upload, Users } from "lucide-react";
+import { Eye, Lock, Plus, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
@@ -24,13 +24,18 @@ import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import CardInstallments from "@/components/installments/CardInstallments";
+import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { FxStatusBadge } from "@/components/ui/FxStatusBadge";
 import { Link } from "@/components/ui/Link";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
-import { LEAD_CHART_CLASS, LeadStat, PageLeadSkeleton } from "@/components/ui/PageLead";
+import {
+  LEAD_CHART_CLASS,
+  LeadStat,
+  PageLeadSkeleton,
+} from "@/components/ui/PageLead";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -56,9 +61,14 @@ import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
-import { useInstanceKnown } from "@/lib/api/instance/useInstance";
+import {
+  useConfirmedFeature,
+  useInstanceKnown,
+} from "@/lib/api/instance/useInstance";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
+import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { serverSeed } from "@/lib/query/server-seed";
 
 // Code-split heavy chart component
@@ -104,12 +114,17 @@ export default function AccountClient({
 }: AccountClientProps) {
   const t = useTranslations();
 
-  const { data: accountsData, isLoading: isLoadingAccountsData } = useAccount(
-    accountId,
-    serverSeed(initialAccountData, serverRenderedAt),
-  );
-  const { data: accountsListData, isLoading: isLoadingAccountsList } =
-    useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
+  const {
+    data: accountsData,
+    error: accountError,
+    isLoading: isLoadingAccountsData,
+    refetch: refetchAccount,
+  } = useAccount(accountId, serverSeed(initialAccountData, serverRenderedAt));
+  const {
+    data: accountsListData,
+    isLoading: isLoadingAccountsList,
+    refetch: refetchAccounts,
+  } = useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
 
   const { data: transactionsData, isLoading: isLoadingTransactionsData } =
     useAccountTransactions(
@@ -151,6 +166,12 @@ export default function AccountClient({
   );
   const importAvailable = useStatementImportAvailable();
   const instanceKnown = useInstanceKnown();
+  const householdViewer = useIsHouseholdViewer();
+  const bankReviewAvailable = useConfirmedFeature(
+    (features) =>
+      features.bankSync &&
+      features.bankSyncProviders?.includes("enable_banking") === true,
+  );
 
   const {
     data: accountMetricsData,
@@ -194,18 +215,12 @@ export default function AccountClient({
   const openAddManualTransactionModal = () => {
     setIsAddManualTransactionOpen(true);
   };
-  const closeAddManualTransactionModal = () => {
-    setIsAddManualTransactionOpen(false);
-  };
 
   // Import transaction modal
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
   const openImportTransactionModal = () => {
     setIsImportTransactionModalOpen(true);
-  };
-  const closeImportTransactionModal = () => {
-    setIsImportTransactionModalOpen(false);
   };
 
   const loadedAccount = accountsData?.account;
@@ -231,6 +246,7 @@ export default function AccountClient({
   const emptyManualCandidate =
     writableOpenAccount &&
     listedAccount?.source === "manual" &&
+    Boolean(transactionsData) &&
     !hasRealTransactions;
   const portfolios = usePortfolios({ enabled: emptyManualCandidate });
   const holdsPortfolio = portfolios.data?.portfolios.some(
@@ -245,7 +261,12 @@ export default function AccountClient({
   // has loaded and only where the viewer may change it and it is open; the parameter then leaves
   // the address, so a reload does not open it again.
   const [startHandled, setStartHandled] = useState(!initialStart);
-  if (!startHandled && loadedAccount && accountsListData && instanceKnown) {
+  if (
+    !startHandled &&
+    loadedAccount &&
+    accountsListData &&
+    (initialStart !== "import" || instanceKnown)
+  ) {
     setStartHandled(true);
     if (writableOpenAccount) {
       if (initialStart === "add") setIsAddManualTransactionOpen(true);
@@ -258,14 +279,29 @@ export default function AccountClient({
     const url = new URL(window.location.href);
     if (!url.searchParams.has("start")) return;
     url.searchParams.delete("start");
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
   }, [startHandled, initialStart]);
 
   if (isLoadingAccountsData || isLoadingAccountsList) {
     return <PageLeadSkeleton />;
   }
 
-  const account = accountsData!.account;
+  // A refetch can revoke access while React Query still holds the old detail.
+  const failure = classifyAppError(accountError);
+  if (
+    !accountsData ||
+    failure === "auth" ||
+    failure === "not-found" ||
+    (accountsListData && !listedAccount)
+  ) {
+    return (
+      <DataLoadError
+        error={accountError}
+        onRetry={() => void Promise.all([refetchAccount(), refetchAccounts()])}
+      />
+    );
+  }
+  const account = accountsData.account;
   const transactionAccount = accountsListData?.accounts.find(
     (candidate) => candidate.accountKey === account.accountKey,
   );
@@ -363,24 +399,13 @@ export default function AccountClient({
                   setTransactionDateRange(dataRange)
                 }
               />
-              {emptyManualAccount ? (
-                <EmptyAccountActions
-                  onAdd={openAddManualTransactionModal}
-                  onImport={openImportTransactionModal}
-                />
-              ) : null}
             </div>
           ) : (
             <div className="flex flex-col items-start gap-4">
               <p className="text-muted-foreground text-sm">
                 {t("empty-transactions-description")}
               </p>
-              {emptyManualAccount ? (
-                <EmptyAccountActions
-                  onAdd={openAddManualTransactionModal}
-                  onImport={openImportTransactionModal}
-                />
-              ) : canEdit && transactionAccount ? (
+              {!emptyManualAccount && canEdit && transactionAccount ? (
                 <FirstTransactionsActions
                   onAdd={openAddManualTransactionModal}
                   onImport={openImportTransactionModal}
@@ -396,22 +421,16 @@ export default function AccountClient({
   const isCreditCard = Boolean(account.creditCard);
 
   return (
-    <div className="flex flex-col gap-10 lg:gap-12">
+    <div className="flex flex-col gap-8 sm:gap-12">
       {/* One header for the object, replacing a name-only header plus a
           separate "Account balance" card below it — the figure a person opens
           this page to see was the third thing on it, boxed on its own.
           § 9 ObjectHeader. */}
       <ObjectHeader
-        mobileActionsWithBack
         backHref="/accounts"
         backLabel={t("accounts")}
         title={accountName}
-        icon={
-          <AccountMark
-            logoUrl={account.accountFinancialInstitutionKey?.logoUrl}
-            label={institutionName ?? accountName}
-          />
-        }
+        icon={<AccountMark account={account} label={accountName} />}
         subtitle={institutionName}
         badges={
           <>
@@ -448,7 +467,20 @@ export default function AccountClient({
           account.balanceDerivedAt || account.bankUnavailableSince ? (
             <div className="flex flex-col gap-1">
               <AccountBankUnavailable
-                bankUnavailableSince={account.bankUnavailableSince}
+                bankUnavailableSince={
+                  account.source === "open_banking"
+                    ? account.bankUnavailableSince
+                    : null
+                }
+                canReview={
+                  accountsData.canReviewBankConnection === true &&
+                  !accountError &&
+                  bankReviewAvailable &&
+                  !householdViewer &&
+                  !!listedAccount &&
+                  !listedAccount.closed &&
+                  !account.closed
+                }
               />
               <BalanceAsOf
                 balanceDerivedAt={account.balanceDerivedAt}
@@ -458,16 +490,24 @@ export default function AccountClient({
           ) : undefined
         }
         note={
-          <ExpectedBalance
-            account={account}
-            inOwnerCurrency={isMultiCurrency}
-            canOpenEntry={(key) => loadedEntry(key) !== undefined}
-            onOpenEntry={(key) => {
-              // The list, with the details it opens, is on a card's first tab.
-              setActiveTab("overview");
-              setInspectedTransaction(loadedEntry(key) ?? null);
-            }}
-          />
+          <>
+            <ExpectedBalance
+              account={account}
+              inOwnerCurrency={isMultiCurrency}
+              canOpenEntry={(key) => loadedEntry(key) !== undefined}
+              onOpenEntry={(key) => {
+                // The list, with the details it opens, is on a card's first tab.
+                setActiveTab("overview");
+                setInspectedTransaction(loadedEntry(key) ?? null);
+              }}
+            />
+            {emptyManualAccount && (!isCreditCard || activeTab === "overview") ? (
+              <EmptyAccountActions
+                onAdd={openAddManualTransactionModal}
+                onImport={openImportTransactionModal}
+              />
+            ) : null}
+          </>
         }
         stats={
           loadingMetrics ? (
@@ -561,33 +601,16 @@ export default function AccountClient({
         actions={
           transactionAccount && canEdit ? (
             <>
+              <ImportTransactionsMenu onImport={openImportTransactionModal} />
               <AccountTransactionImportModal
                 isOpen={isImportTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeImportTransactionModal();
-                  } else {
-                    openImportTransactionModal();
-                  }
-                }}
+                setOpen={setIsImportTransactionModalOpen}
                 accounts={[transactionAccount]}
-                trigger={
-                  <ToolbarAction
-                    variant="outline"
-                    label={t("import-transactions")}
-                    icon={<Upload className="size-4" />}
-                  />
-                }
+                trigger={null}
               />
               <AccountTransactionAddModal
                 isOpen={isAddManualTransactionModalOpen}
-                setOpen={(open) => {
-                  if (!open) {
-                    closeAddManualTransactionModal();
-                  } else {
-                    openAddManualTransactionModal();
-                  }
-                }}
+                setOpen={setIsAddManualTransactionOpen}
                 accounts={[transactionAccount]}
                 trigger={
                   <ToolbarAction
@@ -612,7 +635,7 @@ export default function AccountClient({
             </TabsTrigger>
           </TabsList>
           <TabsContent value="overview">
-            <div className="flex flex-col gap-10 lg:gap-12">
+            <div className="flex flex-col gap-8 sm:gap-12">
               {overviewSections}
             </div>
           </TabsContent>

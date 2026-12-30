@@ -14,6 +14,8 @@ import {
 import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableBankingSetupWizard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics/track";
+import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import useEnableBankingCredential, {
@@ -32,6 +34,22 @@ function parseSetupStep(value: string | null): EnableBankingSetupStep | null {
   return ENABLE_BANKING_SETUP_STEPS.find((step) => step === value) ?? null;
 }
 
+export function useBankKeyWaiting() {
+  const enableBanking = useFeature(
+    (features) =>
+      features.bankSyncProviders?.includes("enable_banking") ?? true,
+  );
+  const { data: credential, isSuccess } = useEnableBankingCredential({
+    enabled: enableBanking,
+  });
+  // The server's shared key covers the household: a personal key waiting is not needed to link.
+  const { credentialRequired, loading } = useBankLinkCredential({ enabled: enableBanking });
+  const viewer = useIsHouseholdViewer();
+  const waiting =
+    isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
+  return { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess };
+}
+
 /**
  * Home's notice for a bank key that waits for activation: while the person's generated Enable
  * Banking key is pending and none of theirs is active, it says so, with the day it lapses, and
@@ -48,18 +66,8 @@ function parseSetupStep(value: string | null): EnableBankingSetupStep | null {
 export function BankKeyWaitingCard() {
   const t = useTranslations("homeOverview.bankKeyWaiting");
   const format = useFormatter();
-  const enableBanking = useFeature(
-    (features) =>
-      features.bankSyncProviders?.includes("enable_banking") ?? true,
-  );
-  const { data: credential, isSuccess } = useEnableBankingCredential({
-    enabled: enableBanking,
-  });
-  // The server's shared key covers the household: a personal key waiting is not needed to link.
-  const { credentialRequired } = useBankLinkCredential({ enabled: enableBanking });
-  const viewer = useIsHouseholdViewer();
-  const waiting =
-    isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
+  const { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess } = useBankKeyWaiting();
+  useTrackNudgeShown("waiting_bank_key_card", waiting);
   const [wizardOpen, setWizardOpen] = useState(false);
   // Once opened, the setup stays mounted: closing it can hand over to the manual form or the import.
   const [wizardUsed, setWizardUsed] = useState(false);
@@ -69,10 +77,12 @@ export function BankKeyWaitingCard() {
 
   const linkStep = useSearchParams().get(BANK_KEY_STEP_PARAM);
   const [linkHandled, setLinkHandled] = useState(false);
-  if (linkStep !== null && !linkHandled && isSuccess) {
+  if (linkStep !== null && !linkHandled && isSuccess && !loading) {
     setLinkHandled(true);
-    if (credential?.status !== "active") {
-      setRequestedStep(parseSetupStep(linkStep));
+    const step = parseSetupStep(linkStep);
+    if (enableBanking && !viewer && credentialRequired && credential?.status !== "active" &&
+        (linkStep === "resume" || (step && step !== "done"))) {
+      setRequestedStep(step);
       setWizardOpen(true);
       setWizardUsed(true);
     }
@@ -80,11 +90,19 @@ export function BankKeyWaitingCard() {
   useEffect(() => {
     if (!linkHandled) return;
     const url = new URL(window.location.href);
+    if (!url.searchParams.has(BANK_KEY_STEP_PARAM)) return;
+    // A shared link, a reminder and signing in again also use bankKeyStep.
+    // Only an explicitly requested email carries this fixed marker.
+    if (url.searchParams.get("bankKeyHandoff") === "email" &&
+        requestedStep && requestedStep !== "done") {
+      track("bank_key_setup_link_opened", { step: requestedStep });
+    }
+    url.searchParams.delete("bankKeyHandoff");
     url.searchParams.delete(BANK_KEY_STEP_PARAM);
     // `null`, so Next updates `useSearchParams` too: a write with its own state leaves the parameter
     // there, and the member filter would write it back.
     window.history.replaceState(null, "", url);
-  }, [linkHandled]);
+  }, [linkHandled, requestedStep]);
 
   if (!waiting && !wizardUsed) return null;
 
@@ -114,6 +132,10 @@ export function BankKeyWaitingCard() {
               variant="outline"
               className="self-start sm:self-center"
               onClick={() => {
+                track("in_app_nudge_interacted", {
+                  action: "clicked",
+                  nudge: "waiting_bank_key_card",
+                });
                 setWizardOpen(true);
                 setWizardUsed(true);
               }}

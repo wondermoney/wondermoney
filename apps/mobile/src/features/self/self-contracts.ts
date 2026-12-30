@@ -12,6 +12,7 @@ export const profileSchema = z.object({
   mfaEnabled: z.boolean(),
   // The server's shared read-only demo account. Absent on an older server: not the demo.
   demo: z.boolean().optional(),
+  reviewScope: z.string().optional(),
 })
 
 export const profileResponseSchema = z.object({ profile: profileSchema })

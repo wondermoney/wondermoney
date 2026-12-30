@@ -13,6 +13,13 @@ import { budgetFixture } from './test-fixtures'
  * personal budget stays in the list whoever they filter by, and shows that member's part of it.
  */
 
+jest.mock('./recurring-review-link', () => ({
+  RecurringReviewLink: () => {
+    const { Text } = jest.requireActual('react-native')
+    return <Text>Review recurring</Text>
+  },
+}))
+jest.mock('./first-budget-push-offer', () => ({ FirstBudgetPushOffer: () => null }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' }, isPending: false }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }))
 
@@ -64,6 +71,7 @@ describe('the budgets list member filter', () => {
   it('offers no member filter in a household of one, and asks for the household\'s budgets', async () => {
     const view = await renderRoute()
     expect(view.queryByTestId('member-filter')).toBeNull()
+    expect(view.getByText('Review recurring')).toBeOnTheScreen()
     expect(lastMember()).toBeUndefined()
   })
 
@@ -75,6 +83,7 @@ describe('the budgets list member filter', () => {
     await fireEvent.press(view.getByTestId('member-filter'))
     await fireEvent.press(view.getByRole('radio', { name: 'Bruno' }))
     expect(lastMember()).toBe('12')
+    expect(view.queryByText('Review recurring')).toBeNull()
     expect(view.getByRole('button', { name: 'Member: Bruno' })).toBeOnTheScreen()
 
     await fireEvent.press(view.getByTestId('member-filter'))

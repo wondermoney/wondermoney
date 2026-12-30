@@ -28,6 +28,7 @@ import { StatCard, StatCardGrid } from "@/components/ui/StatCard";
 import { Heading } from "@/components/ui/Typography";
 import Text from "@/components/ui/Typography/Text";
 import { useRouter } from "@/i18n/navigation";
+import { track } from "@/lib/analytics/track";
 import useBudget from "@/lib/api/budget/useBudget";
 import useBudgetTemplateByDate from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
@@ -73,6 +74,7 @@ export default function CategoriesPage() {
   const formatCurrency = useFormatCurrency();
   const {
     budgetId,
+    spendingFirst,
     household,
     dependents,
     starterProfileKey,
@@ -81,6 +83,7 @@ export default function CategoriesPage() {
   } = useBudgetWizardStore(
     useShallow((state) => ({
       budgetId: state.budgetId,
+      spendingFirst: state.spendingFirst,
       household: state.household,
       dependents: state.dependents,
       starterProfileKey: state.starterProfileKey,
@@ -331,6 +334,8 @@ export default function CategoriesPage() {
     currencyCode,
   );
 
+  const [appliedTo, setAppliedTo] = useState<number>();
+  const [savingSuggestions, setSavingSuggestions] = useState(false);
   const onApplySuggestions = async (
     updates: { amount: number; categoryKey: number }[],
   ) => {
@@ -338,6 +343,7 @@ export default function CategoriesPage() {
     const year = new Date().getFullYear();
     const month = new Date().getMonth() + 1;
     const budgetKey = Number(budgetId);
+    setSavingSuggestions(true);
     try {
       await Promise.all(
         updates.map(({ amount, categoryKey }) =>
@@ -354,6 +360,7 @@ export default function CategoriesPage() {
         applyBudgetAmountSuggestionsToBudgetRows(currentBudgetRows, updates),
       );
       void invalidateBudgets(queryClient).catch(() => undefined);
+      setAppliedTo(budgetKey);
       toast.success(t("budget-suggestions-applied"));
     } catch (error) {
       if (isDemoReadOnlyError(error)) {
@@ -364,6 +371,8 @@ export default function CategoriesPage() {
         return;
       }
       toast.error(t("server-error"));
+    } finally {
+      setSavingSuggestions(false);
     }
   };
 
@@ -376,6 +385,9 @@ export default function CategoriesPage() {
     // in-progress, resuming/duplicating it instead of starting clean.
     // Capture the id the redirect below needs before clearing state.
     const completedBudgetId = budgetId;
+    if (completedBudgetId && appliedTo === completedBudgetId) {
+      track("budget_suggestions_completed");
+    }
     // The table saves each amount without a refresh, so the screens already
     // open elsewhere (the budgets list, Home's insights) learn of them here.
     void invalidateBudgets(queryClient).catch(() => undefined);
@@ -421,6 +433,17 @@ export default function CategoriesPage() {
     );
   }
 
+  const suggestionsCard = (
+    <BudgetSuggestionsCard
+      budgetKey={Number(budgetId)}
+      currency={budgetTemplateData.budget.currencyCode}
+      month={new Date().getMonth() + 1}
+      onApply={onApplySuggestions}
+      rows={currentBudgetRows ?? []}
+      year={new Date().getFullYear()}
+    />
+  );
+
   return (
     <div className="mb-8 flex flex-col justify-center gap-8">
       <div className="flex flex-col gap-8">
@@ -432,6 +455,7 @@ export default function CategoriesPage() {
         </div>
 
         <div className="mx-auto flex min-h-64 w-full max-w-5xl min-w-0 flex-col gap-8">
+          {spendingFirst && suggestionsCard}
           {/* Budget Summary Cards — the shared StatCard grid the rest of the
               app uses. */}
           <StatCardGrid>
@@ -620,14 +644,7 @@ export default function CategoriesPage() {
             </CardContent>
           </Card>
 
-          <BudgetSuggestionsCard
-            budgetKey={Number(budgetId)}
-            currency={budgetTemplateData.budget.currencyCode}
-            month={new Date().getMonth() + 1}
-            onApply={onApplySuggestions}
-            rows={currentBudgetRows ?? []}
-            year={new Date().getFullYear()}
-          />
+          {!spendingFirst && suggestionsCard}
 
           {/* One banner on this screen, not two. "Click any amount to edit…"
               was a second full-width outlined `Alert` carrying a tooltip's
@@ -725,7 +742,7 @@ export default function CategoriesPage() {
         </div>
       </div>
       <div className="flex justify-center">
-        <Button type="button" onClick={onBudgetComplete}>
+        <Button type="button" disabled={savingSuggestions} onClick={onBudgetComplete}>
           {t("finish")}
         </Button>
       </div>

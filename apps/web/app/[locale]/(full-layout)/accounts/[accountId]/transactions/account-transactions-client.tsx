@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { DateRange } from "react-day-picker";
@@ -10,6 +10,8 @@ import AccountTransactionImportModal from "@/components/account/AccountTransacti
 import TransactionsTable from "@/components/account/AccountTransactionsTable";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
 import ProjectedTransactions from "@/components/account/ProjectedTransactions";
+import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
@@ -72,17 +74,11 @@ export default function AccountTransactionsClient({
   const openAddManualTransactionModal = () => {
     setIsAddManualTransactionOpen(true);
   };
-  const closeAddManualTransactionModal = () => {
-    setIsAddManualTransactionOpen(false);
-  };
 
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
   const openImportTransactionModal = () => {
     setIsImportTransactionModalOpen(true);
-  };
-  const closeImportTransactionModal = () => {
-    setIsImportTransactionModalOpen(false);
   };
 
   const [hasUsedDateFilter, setHasUsedDateFilter] = useState(false);
@@ -201,34 +197,17 @@ export default function AccountTransactionsClient({
     addVariant,
   }: { addVariant?: "default" | "outline" } = {}) =>
     transactionAccount && canEdit ? (
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <>
+        <ImportTransactionsMenu onImport={openImportTransactionModal} />
         <AccountTransactionImportModal
           isOpen={isImportTransactionModalOpen}
-          setOpen={(open) => {
-            if (!open) {
-              closeImportTransactionModal();
-            } else {
-              openImportTransactionModal();
-            }
-          }}
+          setOpen={setIsImportTransactionModalOpen}
           accounts={[transactionAccount]}
-          trigger={
-            <ToolbarAction
-              variant="outline"
-              label={t("import-transactions")}
-              icon={<Download className="size-4" />}
-            />
-          }
+          trigger={null}
         />
         <AccountTransactionAddModal
           isOpen={isAddManualTransactionModalOpen}
-          setOpen={(open) => {
-            if (!open) {
-              closeAddManualTransactionModal();
-            } else {
-              openAddManualTransactionModal();
-            }
-          }}
+          setOpen={setIsAddManualTransactionOpen}
           accounts={[transactionAccount]}
           trigger={
             <ToolbarAction
@@ -238,7 +217,7 @@ export default function AccountTransactionsClient({
             />
           }
         />
-      </div>
+      </>
     ) : null;
 
   if (!hydrated || isLoading) {
@@ -257,21 +236,12 @@ export default function AccountTransactionsClient({
 
   if (showTransactionsEmptyState) {
     return (
-      <div className="flex flex-col gap-6">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h1 className="text-foreground text-base font-medium">
-              {t("transactions")}
-            </h1>
-            {accountName && (
-              <p className="text-muted-foreground mt-0.5 text-sm">
-                {accountName}
-              </p>
-            )}
-          </div>
-          {renderTransactionActions({ addVariant: "outline" })}
-        </div>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <PageHeader
+          title={t("transactions")}
+          description={accountName}
+          actions={renderTransactionActions({ addVariant: "outline" })}
+        />
 
         {/* Empty content */}
         <div className="border-border bg-card rounded-lg border px-6 py-16 text-center">
@@ -295,20 +265,11 @@ export default function AccountTransactionsClient({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-foreground text-base font-medium">
-            {t("transactions")}
-          </h1>
-          {accountName && (
-            <p className="text-muted-foreground mt-0.5 text-sm">
-              {accountName}
-            </p>
-          )}
-        </div>
-        {renderTransactionActions()}
-      </div>
+      <PageHeader
+        title={t("transactions")}
+        description={accountName}
+        actions={renderTransactionActions()}
+      />
 
       {/* Transactions ledger, as on the all-accounts page */}
       <section aria-label={t("all-transactions")}>

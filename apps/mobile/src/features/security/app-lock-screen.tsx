@@ -44,7 +44,7 @@ export function AppLockScreen({ pending, failed, onUnlock }: AppLockScreenProps)
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
-  title: { ...textStyles.title, fontWeight: '700' as const, textAlign: 'center' },
+  title: { ...textStyles.welcome, textAlign: 'center' },
   helper: { ...textStyles.body, textAlign: 'center' },
   error: { ...textStyles.body, textAlign: 'center' },
 })

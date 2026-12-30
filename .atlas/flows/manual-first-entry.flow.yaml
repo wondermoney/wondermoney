@@ -1,0 +1,14 @@
+name: manual-first-entry
+title: Review a manual account during mobile setup
+steps:
+  - on: app
+    only: [ios, android]
+    open: /onboarding/create-account?version=1&from=account
+    screen: manual-account
+    landmarks: [Review account]
+  - on: app
+    only: [ios, android]
+    do:
+      - tap: Review account
+    screen: manual-account-review
+    landmarks: [Save and add a transaction, Save account only]

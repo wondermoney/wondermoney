@@ -123,7 +123,7 @@ export function MultiSelect({
           variant="input"
           role="combobox"
           aria-expanded={isOpen}
-          className={cn("w-full justify-between px-3 text-left", className)}
+          className={cn("w-full justify-between text-left", className)}
           aria-label={label}
         >
           <span
@@ -139,7 +139,7 @@ export function MultiSelect({
                 ? selectedLabels.join(", ")
                 : formatSelectedCount(selected.length)}
           </span>
-          <ChevronDown className="size-4 opacity-50" />
+          <ChevronDown className="icon-control opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -164,7 +164,7 @@ export function MultiSelect({
                 className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm"
               >
                 <Loader2
-                  className="size-4 animate-spin motion-reduce:animate-none"
+                  className="icon-control animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
                 {serverSearch.loadingText}
@@ -187,7 +187,7 @@ export function MultiSelect({
             )}
             <CommandGroup>
               {selected.length > 0 && (
-                <div className="flex items-center justify-between px-2 py-1.5">
+                <div className="flex items-center justify-between px-2 py-2">
                   <span className="text-muted-foreground text-xs">
                     {formatSelectedCount(selected.length)}
                   </span>
@@ -197,7 +197,7 @@ export function MultiSelect({
                     className="h-auto px-2 py-1 text-xs"
                     onClick={clear}
                   >
-                    <X className="mr-1 size-3" />
+                    <X className="icon-control" />
                     {clearText}
                   </Button>
                 </div>
@@ -215,7 +215,7 @@ export function MultiSelect({
                       className="flex cursor-pointer items-center justify-between"
                     >
                       <span className="truncate">{option.label}</span>
-                      {isSelected && <Check className="size-4" />}
+                      {isSelected && <Check className="icon-control" />}
                     </CommandItem>
                   );
                 })}

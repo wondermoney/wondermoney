@@ -11,6 +11,13 @@ import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { forgetTransactionImportFunnel } from './transaction-import-funnel'
 import { TransactionImportReviewRoute, type TransactionImportReviewRouteProps } from './transaction-import-review-route'
 
+jest.mock('@/features/notifications/push-offer', () => ({
+  PushOffer: ({ category }: { category: string }) => {
+    const Native = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Native.Text>{category}</Native.Text>
+  },
+}))
+
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -30,7 +37,7 @@ const emptyCounts = { new: 0, duplicate: 0, possible_duplicate: 0, invalid: 0, s
 type Row = { id: number; sourceRow: number; status: string; decision: 'import' | 'skip' | null; normalized: { amount: number; currency: string; date: string; description: string; merchant?: string } | null; error: string | null }
 
 /** The API's session, held in memory: reads page it, writes change it, as the service does. */
-function fakeServer(overrides: { status?: string; canRetry?: boolean; format?: string } = {}) {
+function fakeServer(overrides: { status?: string; canRetry?: boolean; format?: string; reconciliation?: object } = {}) {
   const state = {
     format: overrides.format ?? 'statement',
     status: overrides.status ?? 'ready',
@@ -53,7 +60,7 @@ function fakeServer(overrides: { status?: string; canRetry?: boolean; format?: s
     return {
       accountId: 7, accountMapping: {}, canCommit: state.status === 'ready', canRetry: state.canRetry, committedAt: null, correlationId: 'c', counts,
       createdAt: '2026-11-10T10:00:00.000Z', decisions, detailsDeletedAt: null, errorCode: state.errorCode, expiresAt: '2026-11-17T10:00:00.000Z',
-      fileName: 'statement.csv', format: state.format, id: SESSION_ID, sourceAccounts: [], status: state.status, upload: null, warnings: [],
+      statementExtraction: { reconciliation: overrides.reconciliation }, fileName: 'statement.csv', format: state.format, id: SESSION_ID, sourceAccounts: [], status: state.status, upload: null, warnings: [],
     }
   }
   /** What a commit job does: write the rows decided `import`, skip the rest. */
@@ -113,8 +120,49 @@ const transactionInvalidations = (invalidate: jest.SpyInstance) => invalidate.mo
 
 const failures = () => captured.mock.calls.flatMap(([event, properties]) => (event === 'import_failed' ? [[properties.step, properties.reason]] : []))
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('TransactionImportReviewRoute', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel(); jest.mocked(rememberImportedData).mockReset(); resetFailures() })
+
+  it('lets a checked PDF commit without a mismatch acknowledgement when balances match', async () => {
+    const reconciliation = { status: 'matched', openingBalance: 0, closingBalance: 687.5, rowsTotal: 687.5, difference: 0, currency: 'EUR' }
+    const server = fakeServer({ format: 'pdf', reconciliation })
+    const { view } = await renderReview()
+    const commit = await view.findByRole('button', { name: 'Import 2 transactions' })
+    expect(view.queryByRole('checkbox', { name: /checked the rows/ })).toBeNull()
+    await fireEvent.press(commit)
+    await waitFor(() => expect(server.writes()).toEqual(['POST commit']))
+    expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
+  })
+
+  it('requires an explicit acknowledgement before importing PDF rows whose balances differ', async () => {
+    const reconciliation = { status: 'mismatch', openingBalance: 0, closingBalance: 700, rowsTotal: 687.5, difference: 12.5, currency: 'EUR' }
+    const server = fakeServer({ format: 'pdf', reconciliation })
+    const { view } = await renderReview()
+    const commit = await view.findByRole('button', { name: 'Import 2 transactions' })
+    expect(commit).toBeDisabled()
+    expect(view.getByText('Difference')).toBeOnTheScreen()
+    expect(server.writes()).toEqual([])
+    await fireEvent.press(view.getByRole('checkbox', { name: /checked the rows/ }))
+    await fireEvent.press(commit)
+    await waitFor(() => expect(server.writes()).toEqual(['POST commit']))
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ acknowledgeMismatch: true })
+  })
+
+  it('offers an on-device retry after PDF extraction fails without committing or offering card reminders', async () => {
+    const server = fakeServer({ status: 'failed', format: 'pdf' })
+    server.state.errorCode = 'extraction_failed'
+    server.state.rows = []
+
+    const { view, props } = await renderReview({ accounts: [{ id: 7, name: 'Account', ownCard: true }] })
+    expect(await view.findByText(/decimal separator/)).toBeOnTheScreen()
+    expect(view.queryByText(/on the web/)).toBeNull()
+    expect(view.queryByText('creditCardDueReminders')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Import another file' }))
+    expect(props.onImportAnother).toHaveBeenCalledTimes(1)
+    expect(mockWrite).not.toHaveBeenCalled()
+  })
 
   it('asks for another try later when the spreadsheet reader stayed busy', async () => {
     const server = fakeServer({ status: 'failed' })
@@ -123,6 +171,18 @@ describe('TransactionImportReviewRoute', () => {
 
     const { view } = await renderReview()
     expect(await view.findByText(/try again later/i)).toBeOnTheScreen()
+  })
+
+  it.each([
+    { card: true, committed: false, shown: false },
+    { card: false, committed: true, shown: false },
+    { card: true, committed: true, shown: true },
+  ])('offers reminders only after importing into a card (card = $card, committed = $committed)', async ({ card, committed, shown }) => {
+    const server = fakeServer()
+    if (committed) server.finishCommit()
+    const { view } = await renderReview({ accounts: [{ id: 7, name: 'Account', ownCard: card }, { id: 8, name: 'Other', ownCard: true }] })
+    await view.findByTestId('transaction-import-name')
+    expect(Boolean(view.queryByText('creditCardDueReminders'))).toBe(shown)
   })
 
   it('explains why a YNAB register with conflicting number formats failed', async () => {
@@ -469,9 +529,12 @@ describe('TransactionImportReviewRoute', () => {
       const server = fakeServer({ status: 'failed' })
       server.state.errorCode = errorCode
       const { client } = await renderReview({ mapped: false })
-      await waitFor(() => expect(captured.mock.calls).toEqual([['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }]]))
+      await waitFor(() => expect(captured.mock.calls).toEqual(expect.arrayContaining([
+        ['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }],
+        ['in_app_nudge_interacted', { nudge: 'import_guidance', action: 'shown' }],
+      ])))
       await act(async () => { await client.invalidateQueries() })
-      expect(captured).toHaveBeenCalledTimes(1)
+      expect(captured).toHaveBeenCalledTimes(2)
       client.clear()
     })
 

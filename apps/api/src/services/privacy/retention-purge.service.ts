@@ -7,8 +7,10 @@ import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert, endedAccessEmailTiming } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS, BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE } from '@service/email/bank-key-lapse-rescue-window';
 import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder-window';
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
+import { RECOVERY_WINDOW_MS } from '@service/transaction-import/import-recovery';
 import { importedAtSql } from '@service/transaction-import/reached-accounts';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
@@ -30,6 +32,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
  * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
+ * | `statementPreviews` | the last pre-session CSV preview time | once the 48-hour recovery window ends |
  * | `importReminders` | which accounts an import reminder named, and when | (not 30 days) it can no longer decide one: three months |
  * | `reachedAccounts` | which accounts a statement import reached, and the newest day in each | (not 30 days) an import reminder no longer reads it: three months after the import, or the 9th after a file was reviewed and not imported; at once for a deleted account |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
@@ -112,6 +115,9 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
     ['quietPeople', () => clearQuietEmailDates(em, now)],
+    ['statementPreviews', async () => affected(await em.getConnection().execute(
+      'update appuser_tenant set statement_preview_at = null where statement_preview_at <= ?', [new Date(now.getTime() - RECOVERY_WINDOW_MS)], 'run',
+    ))],
     ['importReminders', () => purgeImportReminders(em, now, limits)],
     ['reachedAccounts', () => purgeReachedAccounts(em, now, limits)],
     ['signInDevices', () => purgeSignInDevices(em, now, limits)],
@@ -226,17 +232,43 @@ const crossingMonthOver = (column: string) => `coalesce(
 /**
  * Sent email records (`sent_email`), 30 days after the last attempt. They are the dedupe of the
  * budget, weekly and monthly emails, each keyed to its day, week or month, which is over by then,
- * except a budget crossing still in its month (see {@link crossingMonthOver}). That row keeps only
- * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
+ * except a budget crossing still in its month (see {@link crossingMonthOver}) and the bank key
+ * lapse rescue email (`bank-key-lapse-rescue:v1`), which is kept for its 90-day cooldown. That row
+ * keeps only the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
  * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
- * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
+ * The last reminder's (`activation-nudge-last:v1`) too: `appuser.last_activation_email_at` keeps its
+ * "this is the last email" promise past the 30-day purge.
  * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
  * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
+ * Import recovery remains one-time through `appuser.import_recovery_claimed`.
  * An import reminder's (`import-reminder:<yyyy-mm>`) names its month, which goes on for days, not weeks.
  */
-export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
-  return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
+export async function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+  // Both the original one-off nudge and the later last reminder promised silence. Preserve
+  // older sends without overwriting a manual promise or restoring data to an erased account.
+  await em.getConnection().execute(
+    `update appuser a set last_activation_email_at = s.sent_at
+       from sent_email s
+      where s.email_type in ('activation-nudge:v1', 'activation-nudge-last:v1') and s.status <> 'failed'
+        and a.appuser_key = s.appuser_appuser_key and a.deleted_at is null and a.last_activation_email_at is null`,
+  );
+  // The cooldown needs only a claim. Provider identifiers and delivery diagnostics expire as usual.
+  await em.getConnection().execute(
+    `update "sent_email" set "provider_message_ids" = null, "provider_outcome" = null, "terminal_reason" = null
+      where "email_type" = ? and "updated_at" < ?
+        and ("provider_message_ids" is not null or "provider_outcome" is not null or "terminal_reason" is not null)`,
+    [BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE, retentionCutoff(now)],
+  );
+  return deleteInBatches(
+    em,
+    'sent_email',
+    'sent_email_key',
+    `t.updated_at < ? and ${crossingMonthOver('email_type')} and (t.email_type <> ? or t.sent_at <= ?
+      or exists (select 1 from appuser a where a.appuser_key = t.appuser_appuser_key and a.deleted_at is not null))`,
+    [retentionCutoff(now), now, BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE, new Date(now.getTime() - BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS)],
+    limits,
+  );
 }
 
 /**

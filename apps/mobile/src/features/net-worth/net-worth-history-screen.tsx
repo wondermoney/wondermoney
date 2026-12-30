@@ -207,7 +207,7 @@ function TrendRow({ point, label, money, locale, currency }: {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   // Space, not rules, between the figure, the chart, the stats and the months.
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   head: { gap: themeTokens.spacing[2] },
   chart: { gap: themeTokens.spacing[3] },
   netChange: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },

@@ -33,7 +33,7 @@ export const MCP_TOKEN_EXPIRY_DAYS = 90;
  * can never apply itself. The panel shows the endpoint, a one-click token, copy-paste client config,
  * the OAuth clients the member allowed when the server offers OAuth, and the recent calls.
  */
-export default function ConnectAiClient() {
+export default function ConnectAiClient({ oauthFirst = false }: { oauthFirst?: boolean }) {
   const t = useTranslations("connectAiClient");
   const locale = useLocale();
   const id = useId();
@@ -113,14 +113,16 @@ export default function ConnectAiClient() {
     }
   };
 
+  const oauth = <McpOAuthClients endpoint={endpoint} oauthEnabled={mcpOAuthEnabled} />;
   return (
     <>
+      {oauthFirst ? oauth : null}
       <SettingsSection
         title={t("title")}
         description={t("description")}
       >
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-endpoint`}>{t("endpoint")}</Label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
@@ -158,7 +160,7 @@ export default function ConnectAiClient() {
             >
               {t("create-token")}
             </Button>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={`${id}-totp`}>{t("totp")}</Label>
               <Input
                 id={`${id}-totp`}
@@ -205,7 +207,7 @@ export default function ConnectAiClient() {
               <Text className="font-medium">{t("config-title")}</Text>
               <Text variant="mutedText">{t("config-description")}</Text>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Text className="font-medium">{t("config-claude")}</Text>
               <div className="flex flex-col gap-2">
                 <pre
@@ -225,7 +227,7 @@ export default function ConnectAiClient() {
                 </Button>
               </div>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Text className="font-medium">{t("config-http")}</Text>
               <div className="flex flex-col gap-2">
                 <pre
@@ -249,7 +251,7 @@ export default function ConnectAiClient() {
         </div>
       </SettingsSection>
 
-      <McpOAuthClients endpoint={endpoint} oauthEnabled={mcpOAuthEnabled} />
+      {oauthFirst ? null : oauth}
 
       <SettingsSection
         title={t("calls-title")}

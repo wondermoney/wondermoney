@@ -33,18 +33,23 @@ const isTransient = (error: unknown): boolean => (
  * `failed`: the server refused to provision this user (the session should not be used).
  * `unavailable`: a transient failure; the stored session is still valid and must survive it.
  */
-export type ProvisionOutcome = 'provisioned' | 'failed' | 'unavailable'
+export type ProvisionOutcome = 'provisioned' | 'failed' | 'unavailable' | { joinScope: string }
 
 export async function provisionAppUser(
   apiClient: ApiClient,
   locale: SignupLocale,
   inviteToken?: string,
+  fromDemo?: boolean,
 ): Promise<ProvisionOutcome> {
   try {
-    await postCallback(apiClient, locale, inviteToken)
+    const result = await postCallback(apiClient, locale, inviteToken, fromDemo)
+    // Sign-in can succeed with an unused invite. Only a committed join returns a scope.
+    if (inviteToken && typeof result?.joinScope === 'string' && /^[a-f0-9]{64}$/.test(result.joinScope)) {
+      return { joinScope: result.joinScope }
+    }
     return 'provisioned'
   } catch (error) {
-    if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken)
+    if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken, fromDemo)
     return isTransient(error) ? 'unavailable' : 'failed'
   }
 }
@@ -61,7 +66,11 @@ export async function provisionAppUser(
  */
 const NEWER_LOCALES: ReadonlySet<SignupLocale> = new Set(['it', 'fr'])
 
-function postCallback(apiClient: ApiClient, locale: SignupLocale, inviteToken?: string) {
-  const body = inviteToken ? { inviteToken, locale } : { locale }
+function postCallback(apiClient: ApiClient, locale: SignupLocale, inviteToken?: string, fromDemo?: boolean) {
+  const body = {
+    ...(fromDemo ? { fromDemo: true } : {}),
+    ...(inviteToken ? { inviteToken } : {}),
+    locale,
+  }
   return apiClient.write(authCallbackEndpoint, { body, commit: () => undefined })
 }

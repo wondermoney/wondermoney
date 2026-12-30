@@ -216,6 +216,11 @@ describe('API token scope policy', () => {
     expect(apiTokenScopesForRequest('/v1/something-new', 'POST', '/')).toEqual([]);
   });
 
+  it('lets a write token correct a budget income but never delete one', () => {
+    expect(apiTokenScopesForRequest('/v1/budget', 'PATCH', '/7/incomes/4')).toEqual(['write']);
+    expect(apiTokenScopesForRequest('/v1/budget', 'DELETE', '/7/incomes/4')).toEqual([]);
+  });
+
   it('keeps the read allowlist disjoint from the forbidden list', () => {
     for (const mount of API_TOKEN_READ_MOUNTS) {
       expect(API_TOKEN_FORBIDDEN_MOUNTS.has(mount)).toBe(false);

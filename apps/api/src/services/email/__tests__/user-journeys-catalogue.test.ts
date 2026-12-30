@@ -63,6 +63,14 @@ describe('the catalogue of messages in docs/user-journeys.md', () => {
     expect(differences(Object.values(EmailCategory), namesIn(entries, 'Consent', /email category `([^`]+)`/gi), { field: 'Consent', label: 'optional email category', written: (name) => `Email category \`${name}\`` })).toEqual([]);
   });
 
+  it('places each recovery campaign under the switch that stops it', () => {
+    for (const kind of ['bank', 'import']) {
+      const entry = entries.find(({ fields }) => fields.get('Code')?.includes(`Template \`${kind}-recovery\``));
+      expect(entry?.fields.get('Consent')).toContain(`Email category \`${EmailCategory.ACCOUNT_RECOVERY}\``);
+      expect(entry?.fields.get('How we know it works')).toContain(`campaign \`${kind}_recovery\``);
+    }
+  });
+
   it('has every push category', () => {
     expect(differences(PUSH_CATEGORIES, namesIn(entries, 'Consent', /push category `([^`]+)`/gi), { field: 'Consent', label: 'push category', written: (name) => `Push category \`${name}\`` })).toEqual([]);
   });
@@ -71,6 +79,31 @@ describe('the catalogue of messages in docs/user-journeys.md', () => {
     // An entry with several campaigns lists them after the word: campaign `a`, `b` or `c`.
     const named = namesIn(entries, 'How we know it works', /campaign ((?:`[^`]+`(?:, | or | and )?)+)/gi).flatMap((list) => [...list.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ''));
     expect(differences(EMAIL_CAMPAIGNS, named, { field: 'How we know it works', label: 'email campaign', written: (name) => `campaign \`${name}\`` })).toEqual([]);
+  });
+
+  it('documents the first plan campaign under the tips unsubscribe category', () => {
+    const plan = entries.find(({ fields }) => fields.get('Code')?.includes('Template `goal-first-plan`'));
+    expect(plan?.fields.get('Consent')).toContain('Email category `GROWTH`');
+    expect(plan?.fields.get('How we know it works')).toContain('campaign `goal_first_plan`');
+  });
+
+  it('documents the consent and campaign alongside the bank key lapse template', () => {
+    const rescue = entries.find(({ fields }) => fields.get('Code')?.includes('`bank-key-lapse-rescue`'));
+    expect(rescue?.fields.get('Consent')).toContain(`Email category \`${EmailCategory.GROWTH}\``);
+    expect(rescue?.fields.get('How we know it works')).toContain('campaign `bank_key_lapse_rescue`');
+  });
+
+  it('distinguishes opening the first manual form from a confirmed entry under usage analytics', () => {
+    const entry = entries.find(({ fields }) => fields.get('Code')?.includes('onboarding-create-account-route.tsx'));
+    expect(entry?.fields.get('Consent')).toMatch(/usage analytics/i);
+    expect(entry?.fields.get('How we know it works')).toContain('`onboarding_step_viewed`');
+    expect(entry?.fields.get('How we know it works')).toContain('`first_manual_transaction_created`');
+  });
+
+  it('documents the optional first step alongside the existing invitation acceptance', () => {
+    const guide = entries.find(({ fields }) => fields.get('Code')?.includes('HouseholdJoinGuide.tsx'));
+    expect(guide?.fields.get('How we know it works')).toContain('`household_invite_accepted`');
+    expect(guide?.fields.get('How we know it works')).toContain('nudge `household_join`');
   });
 
   it('fills every field of every entry', () => {

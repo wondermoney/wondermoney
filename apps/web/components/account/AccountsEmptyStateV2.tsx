@@ -21,14 +21,15 @@ import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   useCategoryName,
   useRoundSampleMoney,
   useSampleTransactions,
 } from "@/components/onboarding/tour-parts";
+import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { HelpHint } from "@/components/ui/help-hint";
-import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { useRouter } from "@/i18n/navigation";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { Account } from "@/lib/api/account/useAccounts";
@@ -123,16 +124,11 @@ export default function AccountsEmptyStateV2({
   const docsHref = getDocsLink("accountsTransactions", locale);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-foreground text-xl font-semibold tracking-tight">
-          {t("activation-source-of-truth-title")}
-        </h1>
-        <p className="text-muted-foreground mt-0.5 text-sm">
-          {t("activation-source-of-truth-description")}
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader
+        title={t("activation-source-of-truth-title")}
+        description={t("activation-source-of-truth-description")}
+      />
 
       {recoveryState}
 
@@ -172,7 +168,7 @@ export default function AccountsEmptyStateV2({
             </Button>
           }
         />
-        <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+        <div className="text-muted-foreground flex items-center gap-2 text-xs">
           <Lock className="h-3.5 w-3.5 shrink-0" />
           <span>{t("accounts-security-description")}</span>
         </div>
@@ -180,17 +176,7 @@ export default function AccountsEmptyStateV2({
       </div>
 
       {/* Data-forward preview */}
-      <div className="border-border bg-card rounded-xl border">
-        <div className="border-border flex items-center justify-between border-b px-4 py-3 sm:px-6">
-          {/* BRAND_GUIDELINES.md §8 forbids "What you'll get"-style feature-list
-              framing on empty states; reuse the existing functional
-              "Accounts overview" label instead. */}
-          <span className="text-foreground text-sm font-medium">
-            {t("accounts-overview")}
-          </span>
-          <PreviewBadge />
-        </div>
-
+      <PreviewCard title={t("accounts-overview")}>
         {/* DESIGN.md §9, observation 4: "the card is reserved for things that
             are genuinely a unit". The balance and the three metrics are one
             unit, so they sit on the canvas separated by hairlines instead of
@@ -199,7 +185,7 @@ export default function AccountsEmptyStateV2({
             16 + 24 + 20px of padding before the first digit. */}
         <div className="divide-border flex flex-col divide-y">
           {/* Total balance hero */}
-          <div className="p-4 sm:p-6">
+          <div className="p-4">
             <p className="text-muted-foreground text-sm">
               {t("total-balance")}
             </p>
@@ -210,7 +196,7 @@ export default function AccountsEmptyStateV2({
               <span className="text-foreground min-w-0 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">
                 {formatSample(PREVIEW_TOTAL_BALANCE)}
               </span>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2">
                 <TrendingUp className="text-success-text h-3.5 w-3.5 shrink-0" />
                 <span className="text-success-text font-mono text-sm font-medium whitespace-nowrap tabular-nums">
                   {money(PREVIEW_MONTH.saved, { signDisplay: "exceptZero" })}
@@ -224,7 +210,7 @@ export default function AccountsEmptyStateV2({
 
           {/* Metrics — hairline-separated, three columns once an amount of many digits fits in one. */}
           <div className="divide-border grid grid-cols-1 divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
-            <div className="p-4 sm:p-6">
+            <div className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ArrowDownLeft className="text-muted-foreground h-3.5 w-3.5" />
@@ -243,7 +229,7 @@ export default function AccountsEmptyStateV2({
                 {money(PREVIEW_MONTH.income)}
               </p>
             </div>
-            <div className="p-4 sm:p-6">
+            <div className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ArrowUpRight className="text-muted-foreground h-3.5 w-3.5" />
@@ -262,7 +248,7 @@ export default function AccountsEmptyStateV2({
                 {money(PREVIEW_MONTH.spent)}
               </p>
             </div>
-            <div className="p-4 sm:p-6">
+            <div className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <PiggyBank className="text-muted-foreground h-3.5 w-3.5" />
@@ -280,7 +266,7 @@ export default function AccountsEmptyStateV2({
               <p className="text-foreground mt-2 font-mono text-xl font-semibold tracking-tight">
                 {money(PREVIEW_MONTH.saved)}
               </p>
-              <p className="text-muted-foreground mt-0.5 text-xs">
+              <p className="text-muted-foreground mt-1 text-xs">
                 {t("net-savings")}
               </p>
             </div>
@@ -288,7 +274,7 @@ export default function AccountsEmptyStateV2({
 
           {/* Spending by category */}
           <div>
-            <div className="border-border border-b px-4 py-3 sm:px-6">
+            <div className="border-border border-b px-4 py-3">
               <h2 className="text-foreground text-sm font-medium">
                 {t("spending-by-category")}
               </h2>
@@ -301,7 +287,7 @@ export default function AccountsEmptyStateV2({
               })).map((cat) => (
                 <div
                   key={cat.category}
-                  className="flex items-center gap-3 px-4 py-3 sm:px-6"
+                  className="flex items-center gap-3 px-4 py-3"
                 >
                   <div
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -320,7 +306,7 @@ export default function AccountsEmptyStateV2({
                         {money(cat.amount)}
                       </span>
                     </div>
-                    <div className="mt-1.5 flex items-center gap-2">
+                    <div className="mt-2 flex items-center gap-2">
                       <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
                         <div
                           className="h-full rounded-full"
@@ -342,12 +328,12 @@ export default function AccountsEmptyStateV2({
 
           {/* Balance growth chart placeholder */}
           <div>
-            <div className="border-border border-b px-4 py-3 sm:px-6">
+            <div className="border-border border-b px-4 py-3">
               <h2 className="text-foreground text-sm font-medium">
                 {t("balance-growth")}
               </h2>
             </div>
-            <div className="px-4 py-4 sm:px-6">
+            <div className="p-4">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 400 100"
@@ -393,7 +379,7 @@ export default function AccountsEmptyStateV2({
           <div className="grid gap-4 lg:grid-cols-5">
             <div className="lg:col-span-2">
               <div>
-                <div className="border-border border-b px-4 py-3 sm:px-6">
+                <div className="border-border border-b px-4 py-3">
                   <h2 className="text-foreground text-sm font-medium">
                     {t("accounts")}
                   </h2>
@@ -402,7 +388,7 @@ export default function AccountsEmptyStateV2({
                   {PREVIEW_ACCOUNTS.map((account) => (
                     <div
                       key={account.institution}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:px-6"
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
@@ -432,7 +418,7 @@ export default function AccountsEmptyStateV2({
 
             <div className="lg:col-span-3">
               <div>
-                <div className="border-border flex items-center justify-between border-b px-4 py-3 sm:px-6">
+                <div className="border-border flex items-center justify-between border-b px-4 py-3">
                   <h2 className="text-foreground text-sm font-medium">
                     {t("last-transactions")}
                   </h2>
@@ -448,7 +434,7 @@ export default function AccountsEmptyStateV2({
                   {sampleTransactions.map((tx) => (
                     <div
                       key={tx.key}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-6"
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3"
                     >
                       {/* The amount never breaks: one too long to fit beside the
                           text takes a line of its own. */}
@@ -460,7 +446,7 @@ export default function AccountsEmptyStateV2({
                           <p className="text-foreground truncate text-sm">
                             {tx.merchant}
                           </p>
-                          <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                          <div className="text-muted-foreground flex items-center gap-2 text-xs">
                             <span className="shrink-0">{tx.date}</span>
                             <span className="shrink-0">·</span>
                             <span className="truncate">{tx.category}</span>
@@ -484,7 +470,7 @@ export default function AccountsEmptyStateV2({
             </div>
           </div>
         </div>
-      </div>
+      </PreviewCard>
 
       {/* Modals */}
       <AccountAddSyncModal

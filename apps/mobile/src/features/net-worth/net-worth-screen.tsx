@@ -8,11 +8,12 @@ import {
   type DashboardSectionId,
 } from '@wondermoney/shared/dashboard-layout'
 
+import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
+
 import { Amount } from '@/components/ui/amount'
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { DataProvenance } from '@/components/ui/data-provenance'
 import type { EntityMarkSource } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
@@ -25,11 +26,11 @@ import { useLargeText } from '@/components/ui/use-large-text'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
-import { PrivacyToggle } from '@/features/preferences/privacy-toggle'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { BankAlertBannerModel } from '@/features/banking/bank-alerts-view-model'
+import { GoalRow } from '@/features/goals/goals-screen'
 import type { HouseholdMembersModel, MemberFilter } from '@/features/household/member-attribution'
 import { MemberFilterButton } from '@/features/household/member-filter-control'
 
@@ -52,8 +53,10 @@ import {
 import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel, type UnvaluedCounts } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
+import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
+import { useCardViewport } from './use-first-account-choices'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
@@ -96,8 +99,11 @@ export type HomeSections = {
   setup: SetupSteps | null
   /** Home's no-accounts card (web `NoAccountsCard`); null or absent shows none. */
   noAccounts?: NoAccountsCardModel | null
+  homeFocused?: boolean
+  measureChoices?: boolean
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
+  catchUp?: Omit<Parameters<typeof ReturnReview>[0], 'onNavigate'>
   /** The waiting bank key (web `BankKeyWaitingCard`); null or absent shows none. */
   bankKeyWaiting?: BankKeyWaitingCardModel | null
   month: SectionState<readonly BudgetMonthRow[]>
@@ -139,6 +145,7 @@ export type NetWorthScreenProps = {
   onRetryLatest: () => void
   onRetryTimeline?: () => void
   onDismissSetup: () => void
+  onChangeGoal?: (goals: readonly OnboardingGoal[]) => void
   onDismissBankAlert?: () => void
   onDismissPortfolioLink?: () => void
   onLinkPortfolio?: (portfolioId: number, accountLink: PortfolioAccountLinkInput) => Promise<PortfolioLinkSaveResult>
@@ -160,8 +167,8 @@ export type NetWorthScreenProps = {
  * one section, not the page.
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
-  const { state, sections, today, onRefresh, layout = defaultDashboardLayout(), onCustomize, memberFilter } = props
-  const { t, i18n } = useTranslation()
+  const { state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
+  const { i18n, t } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // The spinner belongs to the pull gesture, not to every background refetch:
@@ -177,12 +184,30 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     }
   }, [onRefresh])
 
+  const viewport = useCardViewport()
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
   // Null until the net worth names it: the sections below load on their own, and an amount without
   // a currency beats one in the wrong currency.
   const currency = loaded?.primaryCurrency ?? null
   const sheet = loaded ? balanceSheet(loaded.rows, unvaluedIn(loaded)) : null
   const hasSheet = sheet !== null && (sheet.own.length > 0 || sheet.owe.length > 0)
+
+  // The account list is household-wide, so a filter with no results never starts setup.
+  const { noAccounts } = sections
+  const emptyHero = noAccounts && state.status === 'loaded' && !hasSheet && !state.data.rows.length
+    && state.data.total === 0 && state.data.completeness !== 'partial'
+  const starting = emptyHero && !noAccounts.budget && !noAccounts.savingsGoal && !noAccounts.hasPortfolio
+    && !noAccounts.pending && !sections.bankKeyWaiting && !sections.bankAlert
+    && !(sections.loans.status === 'loaded' && sections.loans.data.hasLoans)
+    && !sections.upcoming?.payments.length
+  const hasContent = (id: DashboardLayoutEntry['id']) => {
+    if (!noAccounts) return true
+    if (id === 'balance-sheet') return hasSheet
+    if (id === 'this-month') return noAccounts.budget
+    if (id === 'loans') return sections.loans.status === 'loaded' && sections.loans.data.hasLoans
+    if (id === 'latest-transactions') return Boolean(sections.upcoming?.payments.length)
+    return false
+  }
 
   // One node per configurable section; the layout decides which render, and in
   // what order. Net worth is rendered above, pinned first.
@@ -229,33 +254,14 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     <SafeAreaView edges={['left', 'right']} onTouchStart={props.onTouch} style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
+        onLayout={viewport.onLayout}
+        onScroll={starting ? viewport.onScroll : undefined}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
-          <View style={styles.lead}>
-            <PageHeader
-              action={(
-                <View style={styles.headerActions}>
-                  {onCustomize ? (
-                    <IconButton
-                      accessibilityLabel={t('home.customize.action')}
-                      icon="sliders-horizontal"
-                      onPress={onCustomize}
-                      testID="home-customize"
-                    />
-                  ) : null}
-                  <PrivacyToggle />
-                </View>
-              )}
-              title={t('navigation.home')}
-            />
-            {memberFilter ? (
-              <View style={styles.memberFilter}>
-                <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} />
-              </View>
-            ) : null}
-            <NetWorthHero {...props} locale={locale} />
-          </View>
+          {emptyHero ? (
+            starting ? null : <PageHeader title={t('navigation.home')} />
+          ) : <NetWorthHero {...props} locale={locale} />}
 
           {sections.bankAlert ? (
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
@@ -263,13 +269,35 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 
           {sections.bankKeyWaiting ? <BankKeyWaitingCard locale={locale} model={sections.bankKeyWaiting} onNavigate={props.onNavigate} /> : null}
 
-          {sections.noAccounts ? <NoAccountsCard importAvailable={sections.noAccounts.importAvailable} onNavigate={props.onNavigate} /> : null}
+          {sections.catchUp ? <ReturnReview {...sections.catchUp} onNavigate={props.onNavigate} /> : null}
 
-          {/* While the card asks for the account, the checklist does not ask again. */}
-          {sections.setup ? <SetupChecklist hideAccount={Boolean(sections.noAccounts)} onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null}
+          {starting ? (
+            <NoAccountsCard
+              {...noAccounts}
+              focused={!!sections.homeFocused}
+              ready={!!sections.measureChoices}
+              inView={viewport.inView}
+              onLayout={viewport.onCardLayout}
+              onChangeGoal={props.onChangeGoal}
+              onNavigate={props.onNavigate}
+            />
+          ) : null}
+          {noAccounts?.unvaluedPortfolioId ? (
+            <Button icon="plus" label={t('portfolios.addTransaction')} onPress={() => props.onNavigate(`/portfolio/${noAccounts.unvaluedPortfolioId}/transaction-create`)} />
+          ) : noAccounts?.hasPortfolio && !hasSheet ? (
+            <Button icon="line-chart" label={t('navigation.portfolio')} onPress={() => props.onNavigate('/portfolio')} variant="secondary" />
+          ) : null}
+          {noAccounts?.savingsGoal ? (
+            <View>
+              <PageHeader title={t('navigation.goals')} />
+              <GoalRow goal={noAccounts.savingsGoal} locale={locale} onView={() => props.onNavigate(`/goals/${noAccounts.savingsGoal?.goalId}`)} />
+            </View>
+          ) : null}
+
+          {!noAccounts && sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null}
 
           {layout
-            .filter((entry) => entry.id !== 'net-worth' && !entry.hidden)
+            .filter((entry) => entry.id !== 'net-worth' && !entry.hidden && hasContent(entry.id))
             .map((entry) => (
               <View key={entry.id}>{sectionNodes[entry.id as Exclude<DashboardSectionId, 'net-worth'>]}</View>
             ))}
@@ -280,7 +308,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 }
 
 export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'onRefresh' | 'onRetryHistory'>
-  & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate'>>
+  & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate' | 'onCustomize' | 'memberFilter'>>
   & { sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
 
 /**
@@ -288,7 +316,7 @@ export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'o
  * way on (sign out, add an account, the month-by-month table) shows only with its callback; the
  * example data passes none.
  */
-export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory }: NetWorthHeroProps) {
+export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory, onCustomize, memberFilter }: NetWorthHeroProps) {
   // Every figure formatted here is an accessibility reading; the visible ones are `Amount`s.
   const moneyLabel = useMoneyLabel()
   const { hidden } = usePrivacyMode()
@@ -298,17 +326,27 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
   const title = t('home.netWorth.title')
   const [range, setRange] = useState<ChartRange>('1y')
   const freshness = formatRelativeTime(sections.freshness, t)
-  // The status line: the figure's name, then a dot and how fresh it is.
-  const status = freshness ? { label: t('home.balancesUpdated', { time: freshness }) } : undefined
   const historyPoints = sections.history.status === 'loaded' ? sections.history.data : null
   const ranged = useMemo(() => (historyPoints ? pointsInRange(historyPoints, range) : []), [historyPoints, range])
 
   const header = (
-    <View style={styles.heroHeader}>
-      <Text accessibilityRole="header" style={styles.shrink} variant="subheading">{title}</Text>
-      {/* Web AccountsFreshness: plain muted text, no glyph. */}
-      <DataProvenance icon={false} label={(time) => t('home.balancesUpdated', { time })} updatedAt={sections.freshness} />
-    </View>
+    <PageHeader
+      action={onCustomize ? (
+        <IconButton
+          accessibilityLabel={t('home.customize.action')}
+          icon="sliders-horizontal"
+          onPress={onCustomize}
+          testID="home-customize"
+        />
+      ) : null}
+      actions={memberFilter ? (
+        <View style={styles.memberFilter}>
+          <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} />
+        </View>
+      ) : null}
+      provenance={freshness ? t('home.balancesUpdated', { time: freshness }) : undefined}
+      title={title}
+    />
   )
 
   if (state.status === 'loading') {
@@ -387,6 +425,7 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           tone="destructive"
         />
       ) : null}
+      {header}
       <View style={styles.figureBlock}>
         {/* One reading for the figure and its changes; the deltas' colour never carries the sign alone. */}
         <HeadlineFigure
@@ -394,10 +433,7 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           currency={data.primaryCurrency}
           deltaSize="amountBase"
           deltas={deltas}
-          label={title}
-          labelIsHeader
           locale={locale}
-          status={status}
           testID="net-worth-total"
           value={total}
         />
@@ -504,14 +540,9 @@ const styles = StyleSheet.create({
   // The member filter sits under the title, at the start of the row, sized to its label.
   memberFilter: { flexDirection: 'row' },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  // Space, not rules, between Home's sections: 40pt and a strong heading.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  lead: { gap: themeTokens.spacing[6] },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   chartBlock: { gap: themeTokens.spacing[3] },
   hero: { gap: themeTokens.spacing[4] },
-  heroHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: themeTokens.spacing[8], rowGap: themeTokens.spacing[2] },
-  shrink: { flexShrink: 1 },
   figureBlock: { gap: themeTokens.spacing[2], marginBottom: themeTokens.spacing[4] },
   // You own / You owe as two equal columns.
   ownOwe: { flexDirection: 'row', gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[4] },

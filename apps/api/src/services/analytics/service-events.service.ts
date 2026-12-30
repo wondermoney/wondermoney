@@ -4,6 +4,8 @@ import type { EntityManager } from '@mikro-orm/core';
 import {
   ANALYTICS_PORTFOLIO_TRANSACTION_TYPES,
   type AnalyticsAiClient,
+  type AnalyticsEmailCampaign,
+  type AnalyticsEmailCategory,
   type AnalyticsEventNameFor,
   type AnalyticsEventProperties,
   type AnalyticsPortfolioTransactionType,
@@ -17,6 +19,7 @@ import {
   isCanonicalExternalUserId,
   recordAnalyticsOutboxEvent,
 } from '@service/analytics/analytics-outbox.service';
+import type { EmailCategory } from '@service/email/email-preferences';
 import logger from '@utils/logger';
 
 /**
@@ -112,6 +115,16 @@ export async function recordBudgetCreated(
   await recordServiceEvent(em, subject, 'first_budget_created', properties, {
     env,
     eventId: firstEventId('first_budget_created', subject),
+  });
+}
+
+export async function recordFirstManualTransaction(
+  em: EventEm,
+  subject: Subject,
+  properties: AnalyticsEventProperties<'first_manual_transaction_created'>,
+): Promise<void> {
+  await recordServiceEvent(em, subject, 'first_manual_transaction_created', properties, {
+    eventId: firstEventId('first_manual_transaction_created', subject),
   });
 }
 
@@ -259,6 +272,32 @@ export async function recordUserActive(
     env,
     eventId: `user_active.v2:${subject.externalUserId}:${day}:${platform}`,
   });
+}
+
+/** Maps an `EmailCategory` enum value to the catalogue's lowercase `category` enum. */
+export function analyticsEmailCategory(category: EmailCategory): AnalyticsEmailCategory {
+  return category.toLowerCase() as AnalyticsEmailCategory;
+}
+
+/**
+ * Records `comms_email_sent` once the email provider accepts an optional email. Skips the demo
+ * account, missing canonical identities, and accounts that objected to service analytics.
+ */
+export async function recordCommsEmailSent(
+  em: EventEm,
+  subject: Subject,
+  properties: Readonly<{ campaign: AnalyticsEmailCampaign; category: EmailCategory; locale: AnalyticsEventProperties<'comms_email_sent'>['locale'] }>,
+  options: { deliveryKey?: number | string; env?: NodeJS.ProcessEnv } = {},
+): Promise<void> {
+  if (!subject || subject.accountType === AppuserAccountType.DEMO) return;
+  // One per recipient and campaign unless the sender has a recurring delivery. Only the digest
+  // becomes the outbox's $insert_id, never a delivery row key or a person's last active day.
+  const digest = createHash('sha256').update(`${subject.externalUserId}:${properties.campaign}:${options.deliveryKey ?? ''}`).digest('hex');
+  await recordServiceEvent(em, subject, 'comms_email_sent', {
+    campaign: properties.campaign,
+    category: analyticsEmailCategory(properties.category),
+    locale: properties.locale,
+  }, { env: options.env, eventId: `comms_email_sent.v1:${digest}` });
 }
 
 /** Test seam: forgets the days this process recorded. */

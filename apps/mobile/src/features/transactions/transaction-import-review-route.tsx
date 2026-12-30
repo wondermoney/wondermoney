@@ -6,6 +6,7 @@ import { importReviewReason, recordTransactionImportState } from '@wondermoney/s
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
+import { PushOffer } from '@/features/notifications/push-offer'
 import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 
@@ -38,7 +39,7 @@ export type TransactionImportReviewRouteProps = Readonly<{
   /** The file was read, and analytics told. */
   onMapped?: () => void
   /** The accounts a file with several accounts can map to: the person's own. */
-  accounts: readonly Readonly<{ id: number; name: string }>[]
+  accounts: readonly Readonly<{ id: number; name: string; ownCard?: boolean }>[]
   /** The person has seen how the import ended: it is not resumed again. */
   onFinished: () => void
   /** The session is gone (not found, and not expired): forget it and pick a file. */
@@ -101,6 +102,10 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   const wroteRows = stage?.kind === 'done' && stage.outcome !== 'failed'
   // The rating prompt's rule: an import has brought data, and nobody is asked after one that failed.
   const importedRows = stage?.kind === 'done' ? stage.imported : 0
+  // A resumed import can belong to a different account from the one in the picker.
+  const destinations = Object.values(session?.accountMapping ?? {})
+  const importedCard = wroteRows && importedRows > 0 && accounts.some((account) =>
+    account.ownCard && (destinations.length ? destinations.includes(account.id) : account.id === session?.accountId))
   const stopped = stage?.kind === 'read-failed' || stage?.kind === 'needs-web' || stage?.kind === 'unsupported' || (stage?.kind === 'done' && stage.outcome !== 'succeeded')
   const finishedRef = useRef(false)
   useEffect(() => {
@@ -123,10 +128,14 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
     // Past the upload a refusal is about the staged import, not about the file.
     else if (outcome.failure !== 'cancelled') funnel.failed({ step, reason: importReviewReason(importFailureReason(outcome.error, step === 'commit' ? 'commit' : 'review'), session?.expiresAt, now()) })
   }
+  const reconciliation = session?.format === 'pdf' ? session.statementExtraction?.reconciliation : null
+  const mismatch = stage?.kind === 'review' && reconciliation?.status === 'mismatch'
+  const [acknowledged, setAcknowledged] = useState(false)
   const commit = async () => {
+    if (mismatch && !acknowledged) return
     // Carrying on a commit that stopped is not a second review.
     if (session?.status !== 'importing') funnel.reviewed()
-    await attempt({ type: 'commit' }, 'commit')
+    await attempt({ type: 'commit', acknowledgeMismatch: mismatch && acknowledged }, 'commit')
   }
   const decideAll = (decision: TransactionImportDecision) => {
     if (isDecidableFilter(filter)) void attempt({ type: 'decide-status', decision, status: filter }, 'review')
@@ -137,13 +146,20 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   return (
     <TransactionImportReviewScreen
       busy={actions.pending || query.isPlaceholderData || query.isError}
-      canCommit={session?.canCommit ?? false}
+      canCommit={Boolean(session?.canCommit && (!mismatch || acknowledged))}
+      balanceCheck={reconciliation ? {
+        reconciliation,
+        acknowledged,
+        onChange: setAcknowledged,
+        currencies: session?.warnings.flatMap(({ code, detail }) => code === 'pdf_currency_differs' && detail ? [detail] : []) ?? [],
+      } : undefined}
       committing={actions.pendingAction === 'commit'}
       createdAt={session?.createdAt ?? null}
       duplicateReviewChanged={session?.errorCode === 'duplicate_review_changed'}
       dateOrder={session ? dateOrderPrompt(session) : null}
       failure={finished || gone ? null : actions.failure}
       fileName={session?.fileName ?? null}
+      pdf={session?.format === 'pdf'}
       filter={filter}
       filters={session ? filterOptions(session.counts, filter) : []}
       loadFailed={query.isError && !query.isNotFound}
@@ -167,6 +183,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
       onSaveMapping={(mapping) => { void attempt({ type: 'map', mapping }, 'review') }}
       page={page}
       pages={pages}
+      pushOffer={importedCard ? <PushOffer category="creditCardDueReminders" contextKey={sessionId} /> : undefined}
       rows={rows && !query.isPlaceholderData ? rows.items.map(toReviewRow) : []}
       rowsLoading={query.isPlaceholderData}
       stage={gone ? null : stage}

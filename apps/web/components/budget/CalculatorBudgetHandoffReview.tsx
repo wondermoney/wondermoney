@@ -5,6 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  CalculatorAccountBridge,
+  useCalculatorHandoffReview,
+} from "@/components/calculator-handoff/CalculatorAccountBridge";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { Amount } from "@/components/ui/Amount";
@@ -22,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/Select";
-import { useRouter } from "@/i18n/navigation";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useAddBudgetCategory from "@/lib/api/budget/useAddBudgetCategory";
 import useAddBudgetIncomes, {
@@ -45,7 +48,6 @@ import {
   proposeReplacedIncomes,
   replaceableBudgetIncomes,
 } from "@/lib/calculator-handoff/budget-incomes";
-import { clearCalculatorHandoffCookie } from "@/lib/calculator-handoff/client";
 import {
   CALCULATOR_HANDOFF_RECURRENCIES,
   type CalculatorBudgetHandoffPayload,
@@ -123,7 +125,7 @@ export function CalculatorBudgetHandoffReview({
 }: CalculatorBudgetHandoffReviewProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
+  const { finish, result } = useCalculatorHandoffReview();
   const queryClient = useQueryClient();
   const formatCurrency = useFormatCurrency();
   const accounts = useAccounts();
@@ -400,8 +402,7 @@ export function CalculatorBudgetHandoffReview({
 
   const handleDiscard = async () => {
     setIsDiscarding(true);
-    await clearCalculatorHandoffCookie();
-    router.replace("/budgets");
+    await finish("discarded", "/budgets");
   };
 
   // A budget stores each income as its monthly equivalent beside its frequency, as the wizard
@@ -533,9 +534,8 @@ export function CalculatorBudgetHandoffReview({
         wroteChanges = true;
       }
 
-      await clearCalculatorHandoffCookie();
+      await finish("budget", `/budgets/${budgetKey}/${year}/${month}`);
       toast.success(t("calculatorHandoff.budgetSaved"));
-      router.replace(`/budgets/${budgetKey}/${year}/${month}`);
       finished = true;
     } catch (error) {
       if (wroteChanges) setPartialSave(progress);
@@ -556,6 +556,8 @@ export function CalculatorBudgetHandoffReview({
       }
     }
   };
+
+  if (result) return <CalculatorAccountBridge {...result} />;
 
   const sourceLabel = t(`calculatorHandoff.sources.${handoff.source}`);
 
@@ -678,7 +680,7 @@ export function CalculatorBudgetHandoffReview({
                     }
                   >
                     {canReplace ? (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <Label htmlFor={`handoff-income-target-${row.id}`}>
                           {t("calculatorHandoff.incomeTargetLabel")}
                         </Label>
@@ -725,7 +727,7 @@ export function CalculatorBudgetHandoffReview({
                         ) : null}
                       </div>
                     ) : null}
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-income-amount-${row.id}`}>
                         {t("calculatorHandoff.amountLabel")}
                       </Label>
@@ -754,7 +756,7 @@ export function CalculatorBudgetHandoffReview({
                         </p>
                       ) : null}
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-income-recurrency-${row.id}`}>
                         {t("calculatorHandoff.frequencyLabel")}
                       </Label>
@@ -835,7 +837,7 @@ export function CalculatorBudgetHandoffReview({
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-category-${row.id}`}>
                         {t("calculatorHandoff.categoryLabel")}
                       </Label>
@@ -904,7 +906,7 @@ export function CalculatorBudgetHandoffReview({
                       ) : null}
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-amount-${row.id}`}>
                         {t("calculatorHandoff.amountLabel")}
                       </Label>
@@ -934,7 +936,7 @@ export function CalculatorBudgetHandoffReview({
                       ) : null}
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <Label htmlFor={`handoff-recurrency-${row.id}`}>
                         {t("calculatorHandoff.frequencyLabel")}
                       </Label>

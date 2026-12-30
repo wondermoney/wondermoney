@@ -9,8 +9,9 @@ import { PostHog } from 'posthog-node';
 import type { EventMessage } from 'posthog-node';
 
 import { DI } from '@app/database/di';
+import { isInternalAccountEmail } from '@config/internal-account';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
-import { Appuser } from '@entity/Appuser';
+import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import {
   EVENTS_DELIVERED_AFTER_DELETION,
   hasSensitiveAnalyticsProperties,
@@ -99,7 +100,7 @@ export async function deliverAnalyticsOutboxBatch(
         orderBy: { analyticsOutboxKey: QueryOrder.ASC },
       },
     );
-    const deliverable: { country: null | string; row: AnalyticsOutbox }[] = [];
+    const deliverable: { person: Record<string, unknown>; row: AnalyticsOutbox }[] = [];
     let blocked = 0;
     let dirty = false;
 
@@ -114,7 +115,7 @@ export async function deliverAnalyticsOutboxBatch(
 
       // An account's last event outlives its identity: the deletion that recorded it, after the
       // objection check, also took the account's external id away.
-      let country: null | string = null;
+      let person: Record<string, unknown> = {};
       if (!EVENTS_DELIVERED_AFTER_DELETION.has(row.eventName)) {
         const appuser = await tx.findOne(
           Appuser,
@@ -134,7 +135,7 @@ export async function deliverAnalyticsOutboxBatch(
           log.info({ analyticsOutboxKey: row.analyticsOutboxKey, reason: 'objected' }, 'Analytics outbox row blocked');
           continue;
         }
-        country = appuser.signupCountry ?? null;
+        person = personUpdate(appuser, env);
       }
 
       if (hasSensitiveAnalyticsProperties(row.properties)) {
@@ -155,16 +156,16 @@ export async function deliverAnalyticsOutboxBatch(
         continue;
       }
 
-      deliverable.push({ country, row });
+      deliverable.push({ person, row });
     }
 
     if (deliverable.length > 0) {
       const tags = serverSuperProperties(env);
-      // The sign-up's country is a person property (`$set`), never part of the stored row.
-      await posthogClient.captureBatch(deliverable.map(({ country, row }) => ({
+      // What is said about the person is never part of the stored row.
+      await posthogClient.captureBatch(deliverable.map(({ person, row }) => ({
         distinctId: row.distinctId,
         event: row.eventName,
-        properties: { ...tags, ...row.properties, $insert_id: row.eventId, ...(country ? { $set: { country } } : {}) },
+        properties: { ...tags, ...row.properties, $insert_id: row.eventId, ...person },
       })));
       const sentAt = now();
       for (const { row } of deliverable) row.sentAt = sentAt;
@@ -185,6 +186,28 @@ export async function purgeStaleAnalyticsOutboxRows(
   // opt-in, or rows the worker could never deliver (their user is gone). Delivered rows go 30 days
   // after delivery, in the daily retention purge (`services/privacy/retention-purge.service.ts`).
   return em.nativeDelete(AnalyticsOutbox, { createdAt: { $lt: retentionCutoff(now()) }, sentAt: null });
+}
+
+/**
+ * The person properties an event sets: the sign-up's `country` when it is known, and `internal`
+ * for the team's and test accounts (`internal-account.ts`). Nobody else has the property: it is
+ * unset for them, which also clears it from an account whose address changed. The public demo is
+ * never internal, even at a listed domain: its sessions are visitors'.
+ */
+function personUpdate(
+  appuser: Pick<Appuser, 'accountType' | 'emailAddress' | 'signupCountry'>,
+  env: NodeJS.ProcessEnv,
+): Record<string, unknown> {
+  const internal = appuser.accountType !== AppuserAccountType.DEMO
+    && isInternalAccountEmail(appuser.emailAddress, env);
+  const set = {
+    ...(appuser.signupCountry ? { country: appuser.signupCountry } : {}),
+    ...(internal ? { internal: true } : {}),
+  };
+  return {
+    ...(Object.keys(set).length > 0 ? { $set: set } : {}),
+    ...(internal ? {} : { $unset: ['internal'] }),
+  };
 }
 
 // Purges on every run, whatever the mode, so an instance with delivery off drains old rows.

@@ -3,12 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
-import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { IconButton } from '@/components/ui/icon-button'
 import { PageHeader } from '@/components/ui/page-header'
-import { PreviewLabel } from '@/components/ui/preview-label'
+import { PreviewCard } from '@/components/ui/preview-card'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -82,7 +80,7 @@ const previewHoldings = [
  * Web's Portfolio overview (`app/[locale]/(full-layout)/portfolio/page.tsx`), laid out for a phone:
  * what the investments are worth, what they have made and the value over the period, then
  * Holdings, Portfolios, Dividends (when there are any), the benchmark, and Return and risk. The member filter and
- * the period sit on the title row; the floating "+" holds Add transaction and Create portfolio.
+ * the Add transaction action sit with the title. The menu holds the period and Create portfolio.
  * Web's calendar and realized gains are not built here.
  */
 export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD', onSelectPeriod = () => undefined, onCreatePortfolio = () => undefined, onAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout, onSelectPortfolio, memberFilter }: PortfoliosScreenProps) {
@@ -90,7 +88,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const [picker, setPicker] = useState<'period' | 'add' | null>(null)
+  const [picker, setPicker] = useState<'period' | 'add' | 'more' | null>(null)
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <PortfolioLoading label={t('portfolios.loading')} palette={palette} />
   if (state.status === 'error' || state.status === 'invalid-response') {
@@ -110,17 +108,13 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
         <ScrollView contentContainerStyle={styles.content} refreshControl={refresh}>
           <View style={styles.page}>
             <PageHeader title={t('navigation.portfolio')} />
-            <Card density="standalone" style={styles.empty}>
-              <View style={styles.emptyHeader}>
-                <View style={styles.emptyCopy}>
-                  <Text variant="subheading">{t('portfolios.emptyTitle')}</Text>
-                  <Text tone="muted" variant="meta">{t('portfolios.empty')}</Text>
-                </View>
-                <PreviewLabel />
+            <View style={styles.empty}>
+              <View style={styles.emptyCopy}>
+                <Text variant="subheading">{t('portfolios.emptyTitle')}</Text>
+                <Text tone="muted" variant="meta">{t('portfolios.empty')}</Text>
               </View>
-              {/* Background-step, not a second border — the card already has one (No-Nesting rule). */}
-              <View style={[styles.preview, { backgroundColor: palette.muted }]}>
-                <Text tone="muted" variant="meta">{t('portfolios.previewValue')}</Text>
+              <Button block icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} variant="primary" />
+              <PreviewCard title={t('portfolios.previewValue')}>
                 <Text variant="figure">{money(24680.5)}</Text>
                 <View style={styles.previewMetrics}>
                   <Metric label={t('portfolios.gainLoss')} value={money(1840)} palette={palette} tone="positive" />
@@ -131,9 +125,8 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
                   {previewHoldings.map((holding) => <View key={holding.symbol} style={[styles.allocationSegment, { flex: holding.allocation, backgroundColor: palette.primary }]} />)}
                 </View>
                 <View style={styles.previewRows}>{previewHoldings.slice(0, 3).map((holding) => <View key={holding.symbol} style={styles.previewRow}><Text variant="metaStrong">{holding.symbol}</Text><Text tone="muted" variant="amount">{percent(holding.allocation)}</Text></View>)}</View>
-              </View>
-              <Button block icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} variant="primary" />
-            </Card>
+              </PreviewCard>
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -142,36 +135,23 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
 
   const periodLabel = t(`portfolios.periods.${period}`)
   const periodOptions = PORTFOLIO_PERFORMANCE_PERIODS.map((value) => ({ value, label: t(`portfolios.periods.${value}`) }))
-  // The one "+" lists both add actions. With several portfolios, "Add transaction" heads a
-  // run of portfolio names, so the choice takes one sheet (a second sheet would open over
-  // the first while it is still closing).
-  // Every household portfolio takes a transaction, whoever the member filter names.
+  // The member filter changes which balances are shown, never where a transaction can go.
   const targets = data.transactionTargets ?? data.portfolios
-  const addGroups = [
-    targets.length === 1
-      ? { options: [{ value: `transaction:${targets[0]!.id}`, label: t('portfolios.addTransaction') }] }
-      : { label: t('portfolios.addTransaction'), options: targets.map((portfolio) => ({ value: `transaction:${portfolio.id}`, label: portfolio.name })) },
-    { options: [{ value: 'create', label: t('portfolios.create') }] },
-  ]
-  const chooseAdd = (value: string) => {
-    if (value === 'create') onCreatePortfolio()
-    else onAddTransaction(Number(value.slice('transaction:'.length)))
+  const addTransaction = () => {
+    if (targets.length === 1) onAddTransaction(targets[0]!.id)
+    else setPicker('add')
   }
-
   return (
-    <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, styles.contentUnderButton]} refreshControl={refresh}>
+      <ScrollView contentContainerStyle={styles.content} refreshControl={refresh}>
         <View style={styles.page}>
           <View style={styles.lead}>
             <PageHeader
-              action={(
-                <View style={styles.headerActions}>
-                  {memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : null}
-                  {/* What the chart and the returns cover. */}
-                  <IconButton accessibilityLabel={`${t('portfolios.period')}, ${periodLabel}`} icon="calendar" onPress={() => setPicker('period')} testID="portfolio-period" />
-                </View>
-              )}
+              action={<IconButton accessibilityLabel={t('common.moreActions')} icon="more-horizontal" onPress={() => setPicker('more')} testID="portfolio-more" />}
+              primaryAction={targets.length > 0
+                ? <Button icon="plus" label={t('portfolios.addTransaction')} onPress={addTransaction} testID="portfolio-add" />
+                : <Button icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} />}
+              actions={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : null}
               title={t('navigation.portfolio')}
             />
             {state.status === 'refresh-error' ? <Text accessibilityRole="alert" style={[styles.banner, { borderColor: palette.border, backgroundColor: palette.muted }]} variant="meta">{t('portfolios.stale')}</Text> : null}
@@ -192,28 +172,42 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
           <PortfolioReturnsSection figures={data} locale={locale} metrics={sections.metrics} periodLabel={periodLabel} />
         </View>
       </ScrollView>
-      <OptionSheet onClose={() => setPicker(null)} onSelect={onSelectPeriod} options={periodOptions} title={t('portfolios.period')} value={period} visible={picker === 'period'} />
-      <OptionSheet groups={addGroups} mode="menu" onClose={() => setPicker(null)} onSelect={chooseAdd} title={t('portfolios.add')} visible={picker === 'add'} />
+      <OptionSheet
+        mode={picker === 'period' ? 'choice' : 'menu'}
+        onClose={() => setPicker(null)}
+        onSelect={(value) => {
+          if (value === 'create') onCreatePortfolio()
+          else if (value === 'period') setPicker('period')
+          else onSelectPeriod(value)
+        }}
+        options={picker === 'period' ? periodOptions : [
+          { value: 'period' as const, label: `${t('portfolios.period')}, ${periodLabel}` },
+          ...(targets.length > 0 ? [{ value: 'create' as const, label: t('portfolios.create') }] : []),
+        ]}
+        title={picker === 'period' ? t('portfolios.period') : t('common.moreActions')}
+        value={picker === 'period' ? period : undefined}
+        visible={picker === 'period' || picker === 'more'}
+      />
+      <OptionSheet
+        mode="menu"
+        onClose={() => setPicker(null)}
+        onSelect={onAddTransaction}
+        options={targets.map(({ id, name }) => ({ value: id, label: name }))}
+        title={t('portfolios.addTransaction')}
+        visible={picker === 'add'}
+      />
     </SafeAreaView>
-    {/* The one "+" lists both add actions (Add transaction, Create portfolio). */}
-    <FloatingActionButton aboveTabBar accessibilityLabel={t('portfolios.add')} onPress={() => setPicker('add')} testID="portfolio-add" />
-    </View>
   )
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  // Space, not rules, between the page's sections: 40pt and a 20/600 heading.
-  page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  lead: { gap: themeTokens.spacing[6] },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], marginRight: -11 },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.layout.pageGap },
+  lead: { gap: themeTokens.layout.blockGap },
   banner: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
-  empty: { gap: themeTokens.spacing[4] },
-  emptyHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  emptyCopy: { flex: 1, gap: themeTokens.spacing[2] },
-  preview: { borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] },
+  empty: { gap: themeTokens.spacing[6] },
+  emptyCopy: { gap: themeTokens.spacing[2] },
   previewMetrics: { flexDirection: 'row', gap: themeTokens.spacing[4] },
   allocationBar: { height: 8, flexDirection: 'row', overflow: 'hidden', borderRadius: themeTokens.radius.sm, gap: 1 },
   allocationSegment: { height: '100%' },

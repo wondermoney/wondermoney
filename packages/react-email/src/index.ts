@@ -14,6 +14,11 @@ import ApiTokenExpiryEmail, {
   getApiTokenExpiryPreheader,
   getApiTokenExpirySubject,
 } from "./templates/api-token-expiry.js";
+import BankKeyLapseRescueEmail, {
+  type BankKeyLapseRescueEmailProps,
+  getBankKeyLapseRescuePreheader,
+  getBankKeyLapseRescueSubject,
+} from "./templates/bank-key-lapse-rescue.js";
 import BankKeySetupLinkEmail, {
   getBankKeySetupLinkPreheader,
   getBankKeySetupLinkSubject,
@@ -23,6 +28,12 @@ import BankKeyWaitingNudgeEmail, {
   getBankKeyWaitingNudgePreheader,
   getBankKeyWaitingNudgeSubject,
 } from "./templates/bank-key-waiting-nudge.js";
+import ImportRecoveryEmail, {
+  type ImportRecoveryEmailProps,
+  getImportRecoveryPreheader,
+  getImportRecoverySubject,
+} from "./templates/import-recovery.js";
+export type { ImportRecoveryEmailProps } from "./templates/import-recovery.js";
 import BankRecoveryEmail, {
   getBankRecoveryPreheader,
   getBankRecoverySubject,
@@ -43,6 +54,7 @@ import EmailVerificationEmail, {
   getEmailVerificationPreheader,
   getEmailVerificationSubject,
 } from "./templates/email-verification.js";
+import GoalFirstPlanEmail, { COPY as planCopy, type GoalFirstPlanEmailProps } from "./templates/goal-first-plan.js";
 import FirstDataEmail, {
   type FirstDataEmailProps,
   getFirstDataPreheader,
@@ -57,6 +69,14 @@ import HouseholdInviteEmail, {
   getHouseholdInvitePreheader,
   getHouseholdInviteSubject,
 } from "./templates/household-invite.js";
+import HouseholdInviteAcceptedEmail, {
+  getHouseholdInviteAcceptedPreheader,
+  getHouseholdInviteAcceptedSubject,
+} from "./templates/household-invite-accepted.js";
+import HouseholdMemberRemovedEmail, {
+  getHouseholdMemberRemovedPreheader,
+  getHouseholdMemberRemovedSubject,
+} from "./templates/household-member-removed.js";
 import ImportReminderEmail, {
   type ImportReminderEmailProps,
   getImportReminderPreheader,
@@ -90,6 +110,8 @@ import WelcomeEmail, {
   getWelcomePreheader,
   getWelcomeSubject,
 } from "./templates/welcome.js";
+import LifecycleTipEmail, { COPY as LIFECYCLE_TIPS, type LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
+import QuietCheckInEmail, { COPY as checkInCopy, type QuietCheckInEmailProps } from "./templates/quiet-check-in.js";
 import QuietEmail, {
   type QuietEmailProps,
   getQuietPreheader,
@@ -109,7 +131,9 @@ import type {
   CreditCardDueReminderEmailProps,
   DataExportReadyEmailProps,
   EmailVerificationEmailProps,
+  HouseholdInviteAcceptedEmailProps,
   HouseholdInviteEmailProps,
+  HouseholdMemberRemovedEmailProps,
   InternalAlertEmailProps,
   MonthlyStoryProps,
   PasswordResetEmailProps,
@@ -124,13 +148,17 @@ import AccountDeletedEmail, {
 } from "./templates/account-deleted.js";
 import type { AccountDeletedEmailProps } from "./types.js";
 
-export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankKeySetupLinkEmailProps, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
+export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankKeySetupLinkEmailProps, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteAcceptedEmailProps, HouseholdInviteEmailProps, HouseholdMemberRemovedEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
+export type { BankKeyLapseRescueEmailProps } from "./templates/bank-key-lapse-rescue.js";
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
+export type { GoalFirstPlanEmailProps } from "./templates/goal-first-plan.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { ImportReminderEmailProps } from "./templates/import-reminder.js";
 export type { LastActivationNudgeEmailProps } from "./templates/last-activation-nudge.js";
+export type { LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
+export type { QuietCheckInEmailProps } from "./templates/quiet-check-in.js";
 export type { QuietEmailProps } from "./templates/quiet.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
@@ -188,6 +216,15 @@ async function renderElement(element: ReactElement): Promise<Pick<RenderedEmail,
   return { html, text };
 }
 
+export async function renderLifecycleTipEmail(props: LifecycleTipEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const [subject, preheader] = LIFECYCLE_TIPS[props.language][props.campaign];
+  const output = await renderElement(createElement(LifecycleTipEmail, props));
+  return { subject, preheader, ...output };
+}
+
 export async function renderActivationNudgeEmail(
   props: ActivationNudgeEmailProps,
 ): Promise<RenderedEmail> {
@@ -198,6 +235,19 @@ export async function renderActivationNudgeEmail(
   const output = await renderElement(createElement(ActivationNudgeEmail, props));
 
   return { subject: getActivationNudgeSubject(props), preheader: getActivationNudgePreheader(props), ...output };
+}
+
+/** Rescue email sent when a pending Enable Banking key lapses at Day 7 with no data yet. */
+export async function renderBankKeyLapseRescueEmail(
+  props: BankKeyLapseRescueEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["freshKeyUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  if (props.importUrl !== undefined) assertWebUrl("importUrl", props.importUrl);
+  const output = await renderElement(createElement(BankKeyLapseRescueEmail, props));
+
+  return { subject: getBankKeyLapseRescueSubject(props), preheader: getBankKeyLapseRescuePreheader(props), ...output };
 }
 
 /** The activation nudge's variant for an Enable Banking key that waits for activation. */
@@ -216,7 +266,7 @@ export async function renderBankKeyWaitingNudgeEmail(
 export async function renderFirstTransactionsNudgeEmail(
   props: FirstTransactionsNudgeEmailProps,
 ): Promise<RenderedEmail> {
-  for (const field of ["addUrl", "ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+  for (const field of ["addUrl", "settingsUrl", "unsubscribeUrl"] as const) {
     assertWebUrl(field, props[field]);
   }
   if (props.importUrl !== undefined) assertWebUrl("importUrl", props.importUrl);
@@ -253,6 +303,24 @@ export async function renderFirstDataEmail(
   const output = await renderElement(createElement(FirstDataEmail, props));
 
   return { subject: getFirstDataSubject(props), preheader: getFirstDataPreheader(props), ...output };
+}
+
+export async function renderGoalFirstPlanEmail(props: GoalFirstPlanEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const plan = planCopy[props.language][props.step];
+  const output = await renderElement(createElement(GoalFirstPlanEmail, props));
+  return { subject: plan.heading, preheader: plan.body, ...output };
+}
+
+export async function renderQuietCheckInEmail(props: QuietCheckInEmailProps): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const { subject, preheader } = checkInCopy[props.language];
+  const output = await renderElement(createElement(QuietCheckInEmail, props));
+  return { subject, preheader, ...output };
 }
 
 /** What is new in the accounts of someone who has not used the app for some weeks: counts, never an amount. */
@@ -399,6 +467,17 @@ export async function renderDataExportReadyEmail(
   return { subject: getDataExportReadySubject(props), preheader: getDataExportReadyPreheader(props), ...output };
 }
 
+export async function renderImportRecoveryEmail(
+  props: ImportRecoveryEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("recoveryUrl", props.recoveryUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
+  const output = await renderElement(createElement(ImportRecoveryEmail, props));
+
+  return { subject: getImportRecoverySubject(props), preheader: getImportRecoveryPreheader(props), ...output };
+}
+
 export async function renderBankRecoveryEmail(
   props: BankRecoveryEmailProps,
 ): Promise<RenderedEmail> {
@@ -456,6 +535,24 @@ export async function renderHouseholdInviteEmail(
   const output = await renderElement(createElement(HouseholdInviteEmail, props));
 
   return { subject: getHouseholdInviteSubject(props), preheader: getHouseholdInvitePreheader(props), ...output };
+}
+
+export async function renderHouseholdInviteAcceptedEmail(
+  props: HouseholdInviteAcceptedEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("accountsUrl", props.accountsUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  const output = await renderElement(createElement(HouseholdInviteAcceptedEmail, props));
+
+  return { subject: getHouseholdInviteAcceptedSubject(props), preheader: getHouseholdInviteAcceptedPreheader(props), ...output };
+}
+
+export async function renderHouseholdMemberRemovedEmail(
+  props: HouseholdMemberRemovedEmailProps,
+): Promise<RenderedEmail> {
+  const output = await renderElement(createElement(HouseholdMemberRemovedEmail, props));
+
+  return { subject: getHouseholdMemberRemovedSubject(props), preheader: getHouseholdMemberRemovedPreheader(props), ...output };
 }
 
 export async function renderSecurityAlertEmail(

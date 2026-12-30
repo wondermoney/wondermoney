@@ -1,75 +1,54 @@
 # WM mobile system
 
-Two layers. **Calm structure** (below, first) is the direction the app is moving to: the same
-anatomy on every screen, actions in fixed places, rows as the unit, four text levels with real
-contrast, and space instead of lines. Home, Transactions and Add transaction are its pilots;
-other screens keep the web-parity rules further down until they move over.
+## Screen structure
 
-## Calm structure
-
-### The anatomy
-
-- **Tab and section screens**: the shell top bar and section tabs (already mounted), then the
-  page title row (`PageHeader`: title, help glyph, at most one overflow `IconButton`), the
-  figure block (`HeadlineFigure`), at most one control, then the list.
-- **Flow screens** (create, edit): a `FormBar` instead of a back link and a bottom submit.
-- **Adding** on a list screen is a `FloatingActionButton`. Secondary actions (import, scan) sit
-  behind the title row's overflow glyph, which opens an `OptionSheet` in `menu` mode. No icon
-  buttons on the title row besides that one.
-- **Sections** are separated by 32–40pt of space and a 20/600 heading (`Section variant="open"`),
-  not by rules or cards. A checklist may stay one quiet bordered block.
+- Use the common header and bottom navigation for browsing. Section tabs stay visible at the
+  section root. A detail page links back to its parent and keeps it selected below.
+- Place the title and the labelled primary action in `PageHeader` or `ObjectHeader`.
+  Put less frequent tools such as import and scan behind a horizontal ellipsis.
+- Give create and edit screens a focused `FormBar` and hide navigation for the task.
+- Separate sections with `layout.pageGap` (32pt). Use `Section variant="ruled"` for
+  a single neutral hairline and 24pt on both sides of the heading. Use `variant="open"`
+  for a heading with 16pt before its content.
 
 ### Text levels
 
 | Level | Role | Use |
 |---|---|---|
-| Headline figure | `display` / `figure` Mono, cents at 55% | `HeadlineFigure` (on by default), `Amount split` |
-| Section heading | `heading` 20/28 600, foreground | `Section variant="open"`, `ListGroupHeading variant="heading"` |
-| Row title | `bodyStrong` 16/500 | `ListRow density="comfortable"`, form row labels use `body` |
-| Meta | `meta` 14, muted | row meta, status lines, notes under rows |
+| Headline figure | `display` / `figure` Mono 36/44 at 500 | `HeadlineFigure`, including cents |
+| Section heading | `heading` / `section` 18/28 at 600 | `Section`, `ListGroupHeading variant="heading"` |
+| Page title | `title` 16/24 at 500 | `PageHeader`, `ObjectHeader`, `FormBar` |
+| Row title | `metaStrong` 14/20 at 500 | `ListRow` |
+| Metadata | `label` 12/16, muted | Row metadata, comparison labels |
 
 Colour only where it means something: violet for actions and selection, green and red for
 change, amber for attention. Everything else is neutral ink.
 
 ### `FormBar` (`form-bar`)
-`FormBar({ title?, onClose, closeLabel, closeDisabled?, onSave?, saveLabel?, saveDisabled?,
-saving?, testID? })`. ✕ left (close the flow), ✓ right in violet. `saveDisabled` until the form is
-valid; `saving` shows a spinner and announces busy. Put it first inside the screen's
+`FormBar({ title?, onClose, closeLabel, closeDisabled?, onSave?, next?, saveLabel?, saveDisabled?,
+saving?, testID? })`. Use Cancel on the left. Set `next` to show Next when a review
+follows. Otherwise the action reads Save. Set `saveDisabled` until the form is valid. Use `saving` to show
+a spinner and announce busy. Put it first inside the screen's
 `SafeAreaView`, outside the `ScrollView`. Without `onSave` it shows close only (loading, error).
 ```tsx
 <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
-  <FormBar title={t('x.title')} closeLabel={t('common.close')} onClose={() => router.back()}
-    onSave={save} saveLabel={t('x.save')} saveDisabled={!valid} saving={mutation.isPending} />
+  <FormBar title={title} closeLabel={t('common.cancel')} onClose={() => router.back()}
+    onSave={save} saveDisabled={!valid} saving={mutation.isPending} />
   <ScrollView contentContainerStyle={{ paddingHorizontal: 16 }}>…</ScrollView>
 </SafeAreaView>
 ```
 
 ### `IconButton` (`icon-button`)
 `IconButton({ icon, accessibilityLabel, onPress, tone?: default | primary, disabled?, loading? })`:
-a bare 44pt glyph control (FormBar's ✕ and ✓, the title row's overflow).
+a bare 44pt control with a 20pt Lucide glyph.
 ```tsx
-<PageHeader title={t('transactions.title')} helpText={t('transactions.help')} helpLabel={false}
-  action={<IconButton icon="more-vertical" accessibilityLabel={t('transactions.importOrScan')} onPress={openMenu} />} />
-```
-`more-vertical` is Material's ⋮ on Android and the horizontal ellipsis on iOS (each platform's
-own overflow glyph).
-
-### `FloatingActionButton` (`floating-action-button`)
-`FloatingActionButton({ accessibilityLabel, onPress, icon? = plus, disabled?, aboveTabBar? })`:
-56pt, violet, 16pt from the bottom-right, plus the bottom safe-area inset (pass `aboveTabBar`
-inside the tab group, where the bar already sits on the inset). On a screen wider than the
-content column it keeps to the column's corner. Render it as a sibling of the
-`SafeAreaView` inside a `flex: 1` View, and pad the list by `FLOATING_ACTION_SIZE + 32`. Hide it
-while a selection bar is up.
-```tsx
-<View style={{ flex: 1 }}>
-  <SafeAreaView style={{ flex: 1 }}><FlatList contentContainerStyle={{ paddingBottom: FLOATING_ACTION_SIZE + 32 }} … /></SafeAreaView>
-  <FloatingActionButton accessibilityLabel={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" />
-</View>
+<PageHeader title={t('navigation.accounts')}
+  action={<IconButton icon="more-horizontal" accessibilityLabel={t('common.moreActions')} onPress={openMenu} />}
+  primaryAction={<Button label={t('accountsOverview.addAccount')} icon="plus" onPress={onCreateAccount} />} />
 ```
 
 ### `FormGroup`, `FormRow`, `FormSelectRow`, `FormTextRow`, `FormSwitchRow`, `FormRowNote` (`form-row`)
-A field is a 56pt row: label left (body, foreground), value right (body; muted placeholder when
+A field is a 56pt row: label left (body, foreground), value right (input, muted placeholder when
 empty: "Choose", "None", "Today"). `FormGroup` is the one subtle rounded container with
 hairlines between rows. The accessible name is "label, value"; pass `accessibilityLabel` when it
 should differ from the visible label ("Category (optional)"). `error` puts a destructive line
@@ -129,10 +108,9 @@ and out; the caller accepts `,` as the decimal point. With `allowExpressions` th
   currency={currency?.code ?? null} locale={locale} error={amountError} />
 ```
 
-### `HeadlineFigure` small cents and status line
-Cents are set at 55% on the figure's baseline by default (`splitCents={false}` turns it off;
-`Amount split` does the same on any amount). `status` adds the status line after the label: a
-dot in its tone and the words in muted ink; the deltas under the figure are the context lines.
+### `HeadlineFigure` and status line
+Keep cents at the same size as whole units. A label can also include a `status` with
+a dot and muted text. Place changes directly beneath the figure.
 ```tsx
 <HeadlineFigure label={t('home.netWorth.title')} labelIsHeader status={{ label: t('home.balancesUpdated', { time }) }}
   value={total} currency="EUR" locale={locale} deltaSize="amountBase"
@@ -140,10 +118,9 @@ dot in its tone and the words in muted ink; the deltas under the figure are the 
 ```
 
 ### `Section variant="open"` (`section`)
-No rule, a 20/600 heading, 16pt to the content. The screen spaces sections 32–40pt apart. This
-is a variant rather than a change to `ruled`, because 20 other screens still use `ruled` and
-move over one at a time. `ListGroupHeading variant="heading"` is the same level for a ledger's
-months (pass `first` on the opening one). `ListRow density="comfortable"` is the 16/500 row.
+Open sections use an 18/600 heading with 16pt to the content and 32pt between sections.
+`ListGroupHeading variant="heading"` uses the same level for ledger months.
+`ListRow density="comfortable"` adds a 4pt gap before the metadata.
 ```tsx
 <Section title={t('home.month.title')} aside={daysLeft} variant="open">…</Section>
 ```
@@ -170,7 +147,7 @@ dense summaries; `ObjectHeader leading` puts it before a detail title.
 ```
 
 ### `DateBlock` (`date-block`)
-Web's `DateBlock`: the day at 20/600 over its short month at 12 muted, 36pt wide, so a list of
+Web's `DateBlock`: the day at 18/600 over its short month at 12 muted, 36pt wide, so a list of
 dated rows scans by day. `DateBlock({ date, tone?: default | overdue, withYear?, testID? })`; `withYear` (60pt wide) is for a list that runs over years; `date` is local
 (`transactionDisplayDate`, `calendarDay`). Read out as one date. It leads a row before the mark:
 ```tsx
@@ -219,20 +196,17 @@ here. Don't hand-roll a size, colour or spacing.
 
 ### Shell (already mounted; screens do nothing)
 
-- **Top bar** (`features/navigation/shell-top-bar.tsx` → `components/shell/top-bar.tsx`). It is
-  mounted once in `src/app/(app)/_layout.tsx` above the Stack and shows on every `(app)` route
-  except flows (`/create`, `/edit`, `/import`, `/scan`, `/connect`, `/add`, `/transaction-create`;
-  see `showsTopBar` in `components/shell/navigation.ts`). It has the Wonder wordmark (which goes
-  Home), the person menu (Settings → `/settings/profile`, as web's `/settings`; Appearance & Language → `/settings/preferences`,
-  Help, Dark/Light mode, Sign out, version) and a hairline, and it **owns the top safe area**.
-- **Section tabs** sit under the bar inside Accounts (Overview `/accounts`, Transactions
-  `/accounts/transactions`, Bills & subscriptions `/accounts/recurring`), Portfolio (Overview
-  `/portfolio`, Transactions `/portfolio/activity`) and Financial Markets (Explorer `/markets`,
-  Watchlist `/markets/watchlist`). Detail pages under a section show the tabs too, with Overview
-  current, as web does. Items have role `link`.
-- **Bottom bar** (`features/navigation/product-navigation.tsx`). Plain, with a hairline top
-  border, 64pt high, outline icons and 12px labels. The current item is foreground at weight 500,
-  the others muted. testIDs `product-bottom-bar` / `product-rail` are unchanged.
+- **Top bar** (`features/navigation/shell-top-bar.tsx` and `components/shell/top-bar.tsx`).
+  Mount it once above the stack. The header occupies 56pt below the top safe area. It contains
+  a 96 × 32 Home link, page search, amount visibility and the person menu. Use `showsTopBar`
+  to determine when the flow replaces the shell.
+- **Section tabs** sit below the bar in Accounts, Portfolio and Financial Markets.
+  They use a 44pt row, 24pt between labels, a neutral bottom border and a 2pt active
+  underline. On detail pages show a 44pt back link to the parent instead.
+- **Bottom bar** (`features/navigation/product-navigation.tsx`). Reserve 64pt above the
+  bottom safe area and separate the bar from content with a hairline. Keep five equal
+  targets, with 20pt Lucide icons and 12pt labels. Mark the current parent with foreground
+  ink, a 500 label and stroke 2. At 1,024pt and above move these targets to a 248pt rail.
 
 What a screen should do: wrap itself in `SafeAreaView` from `@/components/ui/screen-safe-area`
 (never straight from `react-native-safe-area-context`), then a `ScrollView` with
@@ -247,25 +221,27 @@ logo, avatar or section switcher, and don't add top padding of your own.
 
 | Role | Size/weight | Web class |
 |---|---|---|
-| `display` | Mono 48/60 500 | `font-mono text-5xl font-medium` (page lead figure) |
+| `display` | Mono 36/44 500 | `font-mono text-4xl font-medium` (page lead figure) |
 | `figure` | Mono 36/44 500 | `text-4xl` (ObjectHeader value) |
 | `stat` | Mono 24/32 500 | StatCard value `text-2xl font-medium` |
-| `title` | 24/32 600 | page `<h1>` `text-2xl font-semibold` |
-| `heading` | 20/28 600 | calm-structure section head (no web equivalent yet) |
+| `title` | 16/24 500 | page `<h1>` `text-base font-medium` |
+| `welcome` | 24/32 600 | sign-in and onboarding `text-2xl font-semibold` |
+| `heading` | 18/28 600 | `text-lg font-semibold` |
 | `section` | 18/28 600 | RuledSection head `text-lg font-semibold` |
 | `subheading` | 16/24 500 | `text-base font-medium` ("Total balance") |
-| `body` / `bodyStrong` | 16/24 400/500 | `text-base` |
+| `body` / `bodyStrong` | 14/20 400/500 | `text-sm` |
+| `input` | 16/24 400 | input value `text-base` |
 | `meta` / `metaStrong` | 14/20 400/500 | `text-sm` / `text-sm font-medium` |
 | `label` | 12/16 400 | `text-xs` (sentence case, never tracked) |
 | `action` | 14/20 500 | button label |
-| `amountLarge` | Mono 18/28 500 | `font-mono text-lg` (home You own/You owe and a budget's "left", budget lead Spent/Planned, portfolio metrics; web's weight there runs 400–600, mobile uses 500) |
+| `amountLarge` | Mono 18/28 400 | `font-mono text-lg` for summaries |
 | `amountBase` | Mono 16/24 400 | `font-mono text-base` (home's change lines) |
 | `amount` / `amountSmall` | Mono 14/20 500, 12/16 400 | `font-mono text-sm` / `text-xs` |
 
 Tones: `default` `muted` `primary` `destructive` `warning` `info` `success` (these use the `-text`
 tokens). Spacing comes from `themeTokens.spacing` (4/8/12/16/24/32/48). Sizes come from
-`themeTokens.size` (`control` 40, `controlSmall` 36, `icon` 20, `iconSmall` 16).
-`touchTarget.minimum` is **44**: controls draw at 40 and reach 44 through `hitSlop`.
+`themeTokens.size` (`control` 44, `controlSmall` 36, `icon` 20, `iconSmall` 16, `iconMeta` 14).
+`touchTarget.minimum` is **44**. Compact controls use `hitSlop` to reach it.
 
 ### Components
 
@@ -274,7 +250,7 @@ All paths are under `@/components/ui/` unless noted.
 #### `PageHeader` (`page-header`): web page `<h1>` + help hint + actions
 Props: `title`, `helpText?` (opens "(?) Help"), `helpLabel?` (default true; `false` gives web's
 icon-only hint), `description?` (only where web has one), `badge?`, `provenance?`,
-`actions?` (stacked full width, gap 8), `action?` (inline), `instruction?` (flows only).
+`actions?` (stacked full width, gap 8), `action?` (auxiliary), `primaryAction?` (labelled), `instruction?` (flows only).
 ```tsx
 <PageHeader title={t('navigation.accounts')}
   action={<IconButton icon="calendar" accessibilityLabel={`${t('x.period')}, ${periodLabel}`} onPress={openPicker} />} />
@@ -283,9 +259,8 @@ icon-only hint), `description?` (only where web has one), `badge?`, `provenance?
 #### `ObjectHeader` (`page-header`): detail title (name, descriptor, badge, figure)
 Put `<BackControl>` above it. Pass `figure={<HeadlineFigure size="md" …/>}`. A detail page (account, asset, loan, goal,
 installment plan, holding, ticker) instead puts the figure under the header at `lg` with `labelBelow`, then
-`LeadStats`, a `LeadProgress` or its chart. The title row never wraps:
-`action` stays at its end, vertically centred on the title, and the title wraps (up to three
-lines) in the space left.
+`LeadStats`, a `LeadProgress` or its chart. Keep the primary action visible and let it wrap
+beneath a long title or enlarged text.
 
 #### `BackControl` / `BackLink` (`back-control`): web "← Accounts"
 `BackControl({ fallback, onPress?, label?, destination?, disabled? })`. It shows the name of the
@@ -296,8 +271,8 @@ name. The accessible name stays `label ?? "Back"`.
 
 #### `HeadlineFigure` (`headline-figure`): lead figure (home Net worth, accounts Total balance)
 Props: `label?`, `labelTone?` (`lead` 16/500 | `muted` 14), `labelAside?`, `status?`,
-`labelIsHeader?`, `splitCents?` (default true), `value`, `currency`,
-`locale`, `size?` (`lg` 48 | `md` 36), `deltas?: {value,label,trend?}[]`,
+`labelIsHeader?`, `splitCents?` (default false), `value`, `currency`,
+`locale`, `size?` (`lg` and `md` both use 36 on phones), `deltas?: {value,label,trend?}[]`,
 `secondary?: {value,currency}`, `deltaSize?` (`amount` 14 | `amountBase` 16), `accessibilityLabel?`
 (makes the figure and its changes one accessible element with that reading; the label row stays
 its own), `footer?`.
@@ -341,7 +316,7 @@ How far along the page's main figure is (a loan paid down, goals filled): one 16
 #### `Button` (`button`): web button
 Props: `label`, `onPress`, `variant?` (`primary` | `outline` (violet border and text) |
 `secondary` | `ghost` | `link` | `destructive` | `destructive-quiet` (a flow's bottom "Delete X",
-see Calm structure)), `size?` (`default` 40 | `sm` 36 | `icon` 40×40,
+see Screen structure)), `size?` (`default` 44 | `sm` 36 | `icon` 44×44,
 label for screen readers only), `icon?` and `trailingIcon?` (IconName), `block?`/`fullWidth?`,
 `count?` + `countTone?` (`primary` | `secondary`: web's "Filters ②" pill, hidden at 0; put the
 count in `accessibilityLabel` too), `loading?`, `disabled?`, `accessibilityLabel?`, `testID?`. Use
@@ -350,19 +325,21 @@ one `primary` per section.
 #### `SelectTrigger` (`select-trigger`): web `SelectTrigger` ("Year to Date ▾")
 Props: `value?`, `placeholder?`, `onPress` (you open the picker), `accessibilityLabel`,
 `block?` (default hugs, min 180), `icon?` (a muted leading glyph, e.g. `calendar`), `invalid?`,
-`disabled?`.
+`disabled?`, `expanded?` (whether the picker is open).
 
 #### `SegmentedControl` (`segmented-control`): web Tabs (Month | Year)
 Props: `options: {value,label}[]`, `value`, `onChange`, `accessibilityLabel`, `scrollable?`. The
 track is muted and the selected segment is the canvas colour plus `shadow-xs`. No violet.
 
 #### `Section`, `SectionHeading`, `Divider` (`section`)
-- `Section({ title?, aside?, action?, variant? })`: `variant="ruled"` is web's RuledSection (2pt
-  foreground rule, 18/600 head, 24 to content). The default `plain` has no rule. `open` is the
-  calm-structure section (see above).
+- `Section` with `variant="ruled"` matches web's phone layout with a 1pt neutral hairline,
+  24pt to the 18/600 heading and 24pt to the content. The default `plain` has no rule.
+  Use `open` for the same heading with 16pt before its content and no rule.
 - `SectionHeading({ title, action? })` is web SectionHeader, 14/500.
-- `Divider({ variant? })`: `hairline` (1pt border) | `rule` (2pt foreground, the ledger filter row).
-- `EmptyState` is unchanged.
+- `Divider` draws one 1pt line in the theme's border colour.
+- `EmptyState` puts its action before the sample. With a preview, only `PreviewCard` draws
+  a frame. Its header takes 12pt vertically, and its body and header share the 16pt inset.
+  A message without a preview uses the standard data card.
 
 #### `ListRow`, `List`, `ListGroupHeading` (`list-row`): web mobile transactions list
 `ListRow` props: `title` (14/500), `meta?: string[]` (12 muted), `figure?` (right, on the
@@ -425,16 +402,14 @@ floating keyboard lifts nothing on either. A hand-built sheet uses `SheetModal` 
 the scrim and `useSheetPanelStyle` for its panel, as the scrim's direct child: a wrapper sized to
 the panel turns its `maxHeight` percentage into a gap under it.
 
-#### `pageColumn`, `paddedPageColumn`, `useContentGutter`, `useSheetPanelStyle` (`content-column`): web's capped content column
+#### `pageColumn`, `paddedPageColumn`, `useSheetPanelStyle` (`content-column`): web's capped content column
 The one content width, `layout.contentMaxWidth` (760pt inside the 16pt screen padding;
 `COLUMN_MAX_WIDTH` with it). Phones in portrait are narrower, so these change nothing there.
 - `pageColumn`: the page view inside padded scroll content, `page: { ...pageColumn, gap: … }`.
 - `paddedPageColumn`: a block that carries the screen padding itself (a scroll view's
   `contentContainerStyle`, a loading block).
-- `useContentGutter()`: the space beside the column for something floating over a screen
-  (`FloatingActionButton` uses it); `BesideScreensProvider` (mounted by `ProductNavigation`)
-  tells it about the tab rail.
-- `useSheetPanelStyle()`: a bottom sheet's panel width and position.
+- `useSheetPanelStyle()` centres the bottom sheet over the content area. On wide layouts,
+  `BesideScreensProvider` passes the rail width from `ProductNavigation`.
 Never write a page width as a number; a centred state message (480–520pt) may be narrower.
 
 #### `Notice` (`notice`): web's quiet Alert
@@ -446,13 +421,22 @@ status ink, no tint, one accessible alert. `Banner` stays for the info/success r
 Decorative; print the figure beside it. `testID` lands on the fill.
 
 #### `DateField` (`date-field`)
-14/500 label and a 40pt control, like the other fields (`features/transactions/form-field.tsx`).
+14/500 label and a 44pt control, like the other fields (`features/transactions/form-field.tsx`).
 
-#### `Icon` (`icon`): lucide name → SF Symbol / Material
-`<Icon name="trending-up" color={palette.successText} size={14} weight="semibold" />`. See
-`ICONS` in `icon.tsx` for the names; add new ones there, with the glyph's code point in `material-glyphs.ts`. Icons are decorative
-(`accessible={false}`) and keep their size at every system font size. Draw symbols through `Icon`,
-`CategoryIcon` or `SymbolGlyph`, never `SymbolView`, whose Android glyph outgrows its box.
+#### `Icon` (`icon`)
+Use web's Lucide paths on iOS and Android. Import each glyph directly from
+`lucide-react-native/icons/` and register its key in `ICONS`. Icons are decorative.
+Give the containing control an accessible name.
+
+| Placement | Size | Stroke |
+|---|---|---|
+| Metadata | 14 | 2 |
+| Buttons, fields and rows | 16 | 2 |
+| Standalone controls and navigation | 20 | 1.75 |
+| Selected tab (`weight="semibold"`) | 20 | 2 |
+
+Keep category artwork in `CategoryIcon` and `SymbolGlyph`. Preserve original brand marks.
+Reports use `IconIllustration` at 40pt with a 1.5 stroke for empty and error states.
 
 #### `Avatar` (`avatar`)
 `tone="neutral"` is the person-menu look.

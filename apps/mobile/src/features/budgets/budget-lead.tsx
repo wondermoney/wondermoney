@@ -109,7 +109,7 @@ function PaceBar({ spent, available, over, pace, span, locale }: { spent: number
 const { radius, spacing } = themeTokens
 
 const styles = StyleSheet.create({
-  lead: { gap: spacing[5] },
+  lead: { gap: spacing[6] },
   figure: { gap: spacing[1] },
   pace: { gap: spacing[3] },
   tagRow: { flexDirection: 'row', marginBottom: -spacing[1] },

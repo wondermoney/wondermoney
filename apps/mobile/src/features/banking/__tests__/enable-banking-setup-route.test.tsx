@@ -97,13 +97,13 @@ jest.mock('../enable-banking-setup-device', () => ({
 
 const PENDING = { applicationId: null, status: 'pending', pending: { expiresAt: '2026-12-03T10:00:00.000Z' } }
 
-async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, returnHref = '/more/banking/connect?entry=settings' as ReturnAfterSignInHref, onStepShown = jest.fn(), onChooseManual = jest.fn() } = {}) {
+async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, returnHref = '/more/banking/connect?entry=settings' as ReturnAfterSignInHref, onStepShown = jest.fn(), onChooseManual = jest.fn(), onChooseImport = undefined as (() => void) | undefined } = {}) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = await render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <EnableBankingSetupRoute sharedUnavailable={false} returnHref={returnHref} onBack={jest.fn()} onChooseManual={onChooseManual} onStepShown={onStepShown} onActivated={onActivated} />
+        <EnableBankingSetupRoute sharedUnavailable={false} returnHref={returnHref} onBack={jest.fn()} onChooseManual={onChooseManual} onChooseImport={onChooseImport} onStepShown={onStepShown} onActivated={onActivated} />
       </I18nextProvider>
     </QueryClientProvider>,
   )
@@ -320,6 +320,64 @@ describe('EnableBankingSetupRoute', () => {
     expect(mockCreateReset).not.toHaveBeenCalled()
   })
 
+  it('keeps the ID through an outage, then clears the first mismatch on edit and activates the same pending key', async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    mockActivate
+      .mockImplementationOnce((_input, { onError }) => onError(new ApiError('http', 503)))
+      .mockImplementationOnce((_input, { onError }) => onError(new ApiError('http', 400, { serverCode: 'enable_banking_application_not_found' })))
+      .mockImplementationOnce((_input, { onSuccess }) => onSuccess())
+    const { view, onActivated } = await renderRoute(jest.fn(), { onChooseImport: jest.fn() })
+    await press(view, 'Paste')
+    await press(view, 'Activate')
+    expect(view.getByText(/couldn't be reached/)).toBeOnTheScreen()
+    expect(view.queryByText(/doesn't recognise/)).toBeNull()
+    await press(view, 'Try again')
+    expect(mockActivate.mock.calls[1][0]).toEqual(mockActivate.mock.calls[0][0])
+    expect(view.getByText(/doesn't recognise/)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Import a bank statement instead' })).toBeEnabled()
+    expect(view.queryByText('Paste an existing key')).toBeNull()
+    const corrected = '7c2c4d3b-5fae-4a3b-8d2c-234567890abc'
+    await fireEvent.changeText(view.getByLabelText('Application ID'), corrected)
+    expect(view.queryByText(/doesn't recognise/)).toBeNull()
+    await press(view, 'Try again')
+    expect(mockActivate.mock.calls[2][0]).toEqual({ applicationId: corrected, totpCode: undefined })
+    expect(onActivated).toHaveBeenCalledTimes(1)
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('offers the import flow after two manual key failures, ignoring other errors', async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    for (const serverCode of ['enable_banking_application_not_activated', 'enable_banking_application_not_found', 'enable_banking_credential_refused']) {
+      mockActivate.mockImplementationOnce((_input, { onError }: { onError: (error: unknown) => void }) => {
+        onError(new ApiError('http', 400, { serverCode }))
+      })
+    }
+    const onChooseImport = jest.fn()
+    const { view } = await renderRoute(jest.fn(), { onChooseImport })
+    await press(view, 'Paste')
+    await press(view, 'Activate')
+    await press(view, 'Activate')
+    expect(view.queryByText('Paste an existing key')).toBeNull()
+    await press(view, 'Try again')
+    expect(view.getByText(/Sandbox/)).toBeOnTheScreen()
+    await press(view, 'Import a bank statement instead')
+    expect(onChooseImport).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the existing key form after two unknown IDs without offering an unavailable import', async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    mockActivate.mockImplementation((_input, { onError }: { onError: (error: unknown) => void }) => {
+      onError(new ApiError('http', 400, { serverCode: 'enable_banking_application_not_found' }))
+    })
+    const { view } = await renderRoute()
+    await press(view, 'Paste')
+    await press(view, 'Activate')
+    await press(view, 'Try again')
+    expect(view.queryByText('Import a bank statement instead')).toBeNull()
+    await press(view, 'Paste an existing key')
+    expect(view.getByRole('button', { name: 'Choose the .pem file' })).toBeOnTheScreen()
+  })
+
   it('forgets a dead certificate, so step 2 offers to create one again', async () => {
     mockCredential = { data: PENDING, isLoading: false }
     mockCertificate = { certificatePem: CERTIFICATE, expiresAt: '2026-12-03T10:00:00.000Z' }
@@ -391,9 +449,14 @@ describe('EnableBankingSetupRoute', () => {
       await press(view, 'Activate')
 
       expect(view.getByRole('button', { name: 'Back' })).toBeDisabled()
+      expect(view.getByRole('button', { name: 'Paste' })).toBeDisabled()
+      expect(view.queryByRole('button', { name: 'Review ID' })).toBeNull()
       await press(view, 'Back')
       expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+      await wait(60_000)
       await press(view, 'Cancel')
+      expect(mockActivate.mock.calls.length).toBeGreaterThan(1)
+      expect(view.queryByText('Paste an existing key')).toBeNull()
       expect(view.getByRole('button', { name: 'Back' })).toBeEnabled()
     })
 

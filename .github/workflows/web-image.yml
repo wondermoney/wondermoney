@@ -50,6 +50,13 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-latest
+    # Read the upload token only for the hosted main build. The deploy job records the rollout.
+    environment:
+      name: >-
+        ${{ github.repository == 'wondermoney/wondermoney' && github.ref == 'refs/heads/main'
+          && github.event_name != 'pull_request' && inputs.source_commit == ''
+          && inputs.container_patch == '' && 'production' || '' }}
+      deployment: false
     # Allow the full 40-minute CI wait in addition to the build and push.
     timeout-minutes: 75
     permissions:
@@ -69,7 +76,7 @@ jobs:
           done
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source_commit || github.ref }}
+          ref: ${{ inputs.source_commit || github.sha }}
       - name: Apply the reviewed container patch
         if: inputs.container_patch != ''
         env:
@@ -90,6 +97,8 @@ jobs:
           load: true
           tags: web-smoke:${{ steps.source.outputs.sha }}
           build-args: GIT_COMMIT_SHA=${{ steps.source.outputs.sha }}
+          secrets: |
+            "sentry_auth_token=${{ github.repository == 'wondermoney/wondermoney' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.source_commit == '' && inputs.container_patch == '' && secrets.SENTRY_AUTH_TOKEN || '' }}"
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
@@ -165,6 +174,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Sentry associates the deployed SHA with its commit range from this checkout.
+          fetch-depth: 0
           persist-credentials: false
       - name: Deploy via Coolify
         env:
@@ -173,3 +184,15 @@ jobs:
           APP_UUID: ${{ vars.COOLIFY_PRD_WEB_UUID }}
           IMAGE_TAG: ${{ needs.image.outputs.tag }}
         run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" "web app"
+      - name: Record web deployment in Sentry
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: web
+        with:
+          release: web@${{ github.sha }}
+          environment: production
+          set_commits: auto
+          ignore_missing: true
+          ignore_empty: true

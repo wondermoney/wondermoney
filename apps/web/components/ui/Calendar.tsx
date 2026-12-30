@@ -76,8 +76,8 @@ function Calendar({
           "pointer-events-auto size-8 bg-transparent p-0 opacity-50 hover:opacity-100",
         ),
         dropdowns:
-          "flex h-8 w-full items-center justify-center gap-1.5 text-sm font-medium",
-        chevron: "size-4",
+          "flex h-8 w-full items-center justify-center gap-2 text-sm font-medium",
+        chevron: "",
         months_dropdown: "min-w-[8.25rem]",
         years_dropdown: "min-w-[6.5rem]",
         month_grid: "w-full border-collapse space-y-1",
@@ -128,25 +128,25 @@ function Calendar({
                 </option>
               ))}
             </select>
-            <ChevronDown className="text-muted-foreground pointer-events-none absolute right-2 size-4" />
+            <ChevronDown className="text-muted-foreground pointer-events-none absolute right-2 icon-control" />
           </span>
         ),
         Chevron: ({ className: iconClassName, orientation, ...props }) => {
           if (orientation === "left") {
             return (
-              <ChevronLeft className={cn("size-4", iconClassName)} {...props} />
+              <ChevronLeft className={cn("icon-action", iconClassName)} {...props} />
             );
           }
           if (orientation === "right") {
             return (
               <ChevronRight
-                className={cn("size-4", iconClassName)}
+                className={cn("icon-action", iconClassName)}
                 {...props}
               />
             );
           }
           return (
-            <ChevronDown className={cn("size-4", iconClassName)} {...props} />
+            <ChevronDown className={cn("icon-control", iconClassName)} {...props} />
           );
         },
       }}

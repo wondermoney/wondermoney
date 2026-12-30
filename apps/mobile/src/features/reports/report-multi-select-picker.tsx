@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   panel: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2], maxHeight: 320 },
   clearRow: { minHeight: themeTokens.touchTarget.minimum, justifyContent: 'center' },
   clearLabel: { ...textStyles.bodyStrong, fontWeight: '600' as const },
-  search: { ...textStyles.body, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.sm, paddingHorizontal: themeTokens.spacing[3] },
+  search: { ...textStyles.input, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.sm, paddingHorizontal: themeTokens.spacing[3] },
   list: { flexGrow: 0 },
   optionRow: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[1] },
   checkbox: { width: 20, height: 20, borderWidth: 1.5, borderRadius: themeTokens.radius.sm },

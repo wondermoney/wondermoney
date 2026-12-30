@@ -225,7 +225,7 @@ export default function DataRestore({
 
       {showPicker && !busy ? (
         <div className="flex flex-col gap-3 self-stretch">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-file`}>
               {t("privacy-data-restore-choose")}
             </Label>
@@ -272,7 +272,7 @@ export default function DataRestore({
             void runRestoreAction(() => onUnlock(restore));
           }}
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-password`}>
               {t("privacy-data-restore-password")}
             </Label>

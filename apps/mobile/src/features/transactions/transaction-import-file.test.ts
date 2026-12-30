@@ -38,6 +38,17 @@ describe('checkImportFile', () => {
     expect(checkImportFile({ name, mimeType: 'application/octet-stream' })).toEqual({ ok: false, reason: 'unsupported-type' })
   })
 
+  it('accepts a ZIP MIME hint only for XLSX and still checks size and PDF routing', () => {
+    const workbook = { name: 'sample.xlsx', mimeType: 'application/zip', size: 3000 }
+    expect(checkImportFile(workbook)).toEqual({ ok: true, format: 'statement' })
+    expect(checkImportFile({ ...workbook, size: 0 })).toEqual({ ok: false, reason: 'empty' })
+    expect(checkImportFile({ ...workbook, size: MAX_IMPORT_FILE_BYTES + 1 })).toEqual({ ok: false, reason: 'too-large' })
+    expect(checkImportFile({ ...workbook, mimeType: 'application/pdf' })).toEqual({ ok: false, reason: 'pdf' })
+    for (const name of ['sample.zip', 'sample.xlsx.zip', 'sample.xls', 'sample.csv', 'sample.pdf', 'sample']) {
+      expect(checkImportFile({ ...workbook, name })).toEqual({ ok: false, reason: 'unsupported-type' })
+    }
+  })
+
   it('refuses a file over the API limit', () => {
     expect(checkImportFile({ name: 'a.xlsx', size: MAX_IMPORT_FILE_BYTES })).toEqual({ ok: true, format: 'statement' })
     expect(checkImportFile({ name: 'a.xlsx', size: MAX_IMPORT_FILE_BYTES + 1 })).toEqual({ ok: false, reason: 'too-large' })
@@ -45,7 +56,7 @@ describe('checkImportFile', () => {
 })
 
 describe('IMPORT_PICKER_MIME_TYPES', () => {
-  it('lets Excel files be chosen, and a PDF, which is then refused with the reason', () => {
+  it('lets Excel files be chosen, and a PDF for its separate upload', () => {
     expect(IMPORT_PICKER_MIME_TYPES).toEqual(expect.arrayContaining([
       'text/csv',
       'application/vnd.ms-excel',

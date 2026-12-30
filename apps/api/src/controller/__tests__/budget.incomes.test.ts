@@ -385,6 +385,125 @@ describe('adding incomes to an existing budget', () => {
 });
 
 /*
+ * `PATCH` and `DELETE /v1/budget/:budgetKey/incomes/:incomeKey` correct a budget's income after it is
+ * created. Scoping is the same as for adding one, so each case tries both.
+ */
+describe('changing and deleting a budget\'s income', () => {
+  const db = useTestDatabase();
+  useRequestContextEm(db);
+  const http = tenantHttp('/v1/budget', budgetRoutes);
+  const year = new Date().getFullYear();
+  const corrected = { amount: 1750, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY_14' };
+
+  async function budgetWithSalary(household: Household, name = 'Home', personalTo?: Household['appuser']) {
+    const em = db.em();
+    const { budget } = await addBudget(em, household, { lines: [{ amount: 100, name: `${name} groceries`, year }], name });
+    if (personalTo) {
+      budget.appuserKey = personalTo;
+      budget.ownerAppuserKey = personalTo;
+    }
+    const income = em.create(BudgetTemplateIncome, { amount: 5000, budgetKey: budget, name: 'Salary', recurrency: Recurrency.MONTHLY }, { partial: true });
+    await em.flush();
+    return { budget, income, path: `/v1/budget/${budget.budgetKey}/incomes/${income.budgetTemplateIncomeKey}` };
+  }
+
+  const stored = async (budget: Budget) => {
+    const rows = await db.em().fork().find(BudgetTemplateIncome, { budgetKey: { budgetKey: budget.budgetKey } }, { filters: false, orderBy: { budgetTemplateIncomeKey: 'asc' } });
+    return rows.map(({ amount, name, recurrency }) => ({ amount, name, recurrency }));
+  };
+  const untouched = [{ amount: 5000, name: 'Salary', recurrency: Recurrency.MONTHLY }];
+
+  it('changes the name, amount and frequency, which the forecast then counts', async () => {
+    const home = await seedHousehold(db.em());
+    const { budget, income, path } = await budgetWithSalary(home);
+
+    const response = await http.as(home.appuser).patch(path).send(corrected);
+    const forecast = await http.as(home.appuser).get(`/v1/budget/${budget.budgetKey}/forecast?months=3`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ incomes: [{ amount: 1750, budgetTemplateIncomeKey: income.budgetTemplateIncomeKey, name: 'Net salary', recurrency: 'MONTHLY_14' }] });
+    await expect(stored(budget)).resolves.toEqual([{ amount: 1750, name: 'Net salary', recurrency: Recurrency.MONTHLY_14 }]);
+    expect((forecast.body as { months: { income: number }[] }).months.map((month) => month.income)).toEqual([1750, 1750, 1750]);
+  });
+
+  it('keeps the incomes in order on the month and year after one is changed', async () => {
+    const home = await seedHousehold(db.em());
+    const { budget, path } = await budgetWithSalary(home);
+    await http.as(home.appuser).post(`/v1/budget/${budget.budgetKey}/incomes`).send({ incomes: [{ amount: 300, isRecurrent: false, name: 'Rent' }] });
+    await http.as(home.appuser).patch(path).send(corrected);
+
+    for (const period of [`${year}/1`, `${year}`, `${year}/until/1`]) {
+      const response = await http.as(home.appuser).get(`/v1/budget/${budget.budgetKey}/${period}`);
+      expect((response.body as { budget: IncomesBody }).budget.incomes.map(({ name }) => name)).toEqual(['Net salary', 'Rent']);
+    }
+  });
+
+  it('deletes the income and keeps the budget\'s others', async () => {
+    const home = await seedHousehold(db.em());
+    const { budget, path } = await budgetWithSalary(home);
+    await http.as(home.appuser).post(`/v1/budget/${budget.budgetKey}/incomes`).send({ incomes: [{ amount: 300, isRecurrent: false, name: 'Rent' }] });
+
+    const response = await http.as(home.appuser).delete(path);
+
+    expect(response.status).toBe(200);
+    expect((response.body as IncomesBody).incomes.map(({ name }) => name)).toEqual(['Rent']);
+    await expect(stored(budget)).resolves.toEqual([{ amount: 300, name: 'Rent', recurrency: Recurrency.MONTHLY }]);
+  });
+
+  it('answers 404 for an income of another budget, as for one that does not exist', async () => {
+    const home = await seedHousehold(db.em());
+    const theirs = await seedHousehold(db.em());
+    const ours = await budgetWithSalary(home);
+    const others = [await budgetWithSalary(home, 'Holidays'), await budgetWithSalary(theirs, 'Theirs')];
+
+    for (const { budget, income } of others) {
+      const path = `/v1/budget/${ours.budget.budgetKey}/incomes/${income.budgetTemplateIncomeKey}`;
+      expect((await http.as(home.appuser).patch(path).send(corrected)).status).toBe(404);
+      expect((await http.as(home.appuser).delete(path)).status).toBe(404);
+      await expect(stored(budget)).resolves.toEqual(untouched);
+    }
+    expect((await http.as(home.appuser).delete(`/v1/budget/${ours.budget.budgetKey}/incomes/999999`)).status).toBe(404);
+    await expect(stored(ours.budget)).resolves.toEqual(untouched);
+  });
+
+  it('answers 404 for another household\'s budget and for another member\'s personal one', async () => {
+    const home = await seedHousehold(db.em());
+    const theirs = await budgetWithSalary(await seedHousehold(db.em()), 'Theirs');
+    const member = await addPartner(db.em(), home);
+    const personal = await budgetWithSalary(home, 'Mine', member);
+
+    for (const { budget, path } of [theirs, personal]) {
+      expect((await http.as(home.appuser).patch(path).send(corrected)).status).toBe(404);
+      expect((await http.as(home.appuser).delete(path)).status).toBe(404);
+      await expect(stored(budget)).resolves.toEqual(untouched);
+    }
+  });
+
+  it('refuses a viewer', async () => {
+    const home = await seedHousehold(db.em());
+    const viewer = await addPartner(db.em(), home, { role: HouseholdRole.VIEWER });
+    const { budget, path } = await budgetWithSalary(home);
+
+    expect((await http.as(viewer).patch(path).send(corrected)).status).toBe(403);
+    expect((await http.as(viewer).delete(path)).status).toBe(403);
+    await expect(stored(budget)).resolves.toEqual(untouched);
+  });
+
+  it.each([
+    ['a zero amount', { ...corrected, amount: 0 }],
+    ['an amount finer than the budget keeps', { ...corrected, amount: 1750.005 }],
+    ['an empty name', { ...corrected, name: ' ' }],
+    ['a recurring income without a frequency', { amount: 10, isRecurrent: true, name: 'Salary' }],
+  ])('answers 400 for %s and changes nothing', async (_case, body) => {
+    const home = await seedHousehold(db.em());
+    const { budget, path } = await budgetWithSalary(home);
+
+    expect((await http.as(home.appuser).patch(path).send(body)).status).toBe(400);
+    await expect(stored(budget)).resolves.toEqual(untouched);
+  });
+});
+
+/*
  * A save that waits for the budget while it is being deleted adds nothing to it: the budget row is
  * locked while its incomes change, so the save waits for the deletion and then finds no budget.
  */

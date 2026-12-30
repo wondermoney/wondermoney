@@ -147,6 +147,6 @@ const styles = StyleSheet.create({
   canvas: { flex: 1, minHeight: 0, borderWidth: 1 },
   household: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing[2], paddingHorizontal: spacing[4], paddingTop: spacing[3] },
   tabs: { borderBottomWidth: 1 },
-  tabRow: { gap: spacing[5], paddingHorizontal: spacing[4] },
+  tabRow: { gap: spacing[6], paddingHorizontal: spacing[4] },
   tab: { minHeight: themeTokens.size.sectionTab, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
 })

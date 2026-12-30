@@ -51,6 +51,8 @@ async function pick(view: View, field: RegExp, option: string) {
   await fireEvent.press(view.getByRole('radio', { name: option }))
 }
 
+jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
+
 describe('TransactionImportColumnsScreen', () => {
   it('shows how many transactions were found, their dates and the first rows', async () => {
     const { view, props } = await renderScreen()
@@ -76,6 +78,14 @@ describe('TransactionImportColumnsScreen', () => {
   ] as const)('reads in %s', async (locale, found) => {
     const { view } = await renderScreen({}, {}, locale)
     expect(view.getByText(found)).toBeOnTheScreen()
+  })
+
+  it('exposes an uncertain number format and lets the person correct it before review', async () => {
+    const { view, props } = await renderScreen({ preview: { ...preview, ambiguousDecimalSeparator: true } })
+    expect(view.getByText(/decimal comma/i)).toBeOnTheScreen()
+    await pick(view, /^Number format,/, '1,234.56')
+    expect(props.onMappingChange).toHaveBeenCalledWith({ ...mapping, decimalSeparator: '.' })
+    expect(props.onContinue).not.toHaveBeenCalled()
   })
 
   it('opens the pickers when the columns were not found, and does not continue without them', async () => {

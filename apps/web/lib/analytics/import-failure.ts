@@ -22,6 +22,8 @@ export function importFailureReason(
   error: unknown,
   at: NonNullable<Failure["phase"]> | Exclude<Failure["step"], "upload">,
 ): NonNullable<Failure["reason"]> {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "ECONNABORTED" || code === "ETIMEDOUT") return "timeout";
   const status = getErrorStatusCode(error);
   if (status === 413) return "size_limit";
   if (at !== "file_put") {

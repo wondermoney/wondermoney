@@ -7,7 +7,7 @@ import { Alert } from 'react-native'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
-import { BankAlertsPushOffer } from '@/features/notifications/bank-alerts-push-offer'
+import { PushOffer } from '@/features/notifications/push-offer'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -173,7 +173,7 @@ export function ConnectionsRoute() {
       answeringReconnectCardQuestion={answerCardQuestion.isPending ? (answerCardQuestion.variables ?? null) : null}
       reconnectCardQuestionFailure={cardQuestionFailure}
       readOnly={readOnly}
-      pushOffer={connectionResult === 'success' ? <BankAlertsPushOffer /> : undefined}
+      pushOffer={connectionResult === 'success' ? <PushOffer category="bankSyncAlerts" /> : undefined}
     />
   )
 }

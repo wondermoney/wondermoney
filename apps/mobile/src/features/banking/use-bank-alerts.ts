@@ -32,6 +32,8 @@ export function useBankAlerts() {
     refetchOnWindowFocus: false,
   })
   return {
+    settled: query.isFetched && !query.isFetching,
+    failed: query.isError,
     alerts: query.isError ? NO_ALERTS : (query.data?.alerts ?? NO_ALERTS),
     refetch: query.refetch,
   }
@@ -78,11 +80,13 @@ export function useBankAlertDismissals() {
  * Dismissing hides every alert the banner stands for.
  */
 export function useBankAlertBanner(): Readonly<{
+  settled: boolean
+  failed: boolean
   banner: BankAlertBannerModel | null
   dismiss: () => void
   refetch: () => Promise<unknown>
 }> {
-  const { alerts, refetch } = useBankAlerts()
+  const { alerts, refetch, settled, failed } = useBankAlerts()
   const { dismiss: dismissIds, dismissed, ready } = useBankAlertDismissals()
   const banner = useMemo(
     () => (ready ? selectBankAlertBanner(alerts, dismissed) : null),
@@ -92,5 +96,5 @@ export function useBankAlertBanner(): Readonly<{
     if (!banner) return
     dismissIds(banner.ids, alerts.map((alert) => alert.id))
   }, [alerts, banner, dismissIds])
-  return { banner, dismiss, refetch }
+  return { banner, dismiss, refetch, failed, settled: ready && settled }
 }

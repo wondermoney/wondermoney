@@ -1,5 +1,7 @@
 import { Column, Hr, Link, Row, Section, Text } from "react-email";
 
+import { emailStyles } from "./email-styles.js";
+
 export interface StepItem {
   label: string;
   detail?: string;
@@ -11,7 +13,7 @@ export function StepFlow({ steps }: { steps: StepItem[] }) {
   return (
     <Section aria-label={steps.map((step) => step.label).join(". ")}>
       {steps.map((step, index) => (
-        <Row key={index} className={index < steps.length - 1 ? "mb-[10px]" : ""}>
+        <Row key={index} className={index < steps.length - 1 ? "mb-[12px]" : ""}>
           <Column style={{ verticalAlign: "top", width: "30px" }}>
             <Text className="m-0 h-[22px] w-[22px] rounded-[6px] bg-[#ede9fe] text-center font-mono text-[11px] font-semibold leading-[22px] text-[#6d28d9]">
               {index + 1}
@@ -57,13 +59,13 @@ export function MetricsPanel({
     tone === "positive" ? "#16803c" : tone === "negative" ? "#b42318" : "#111111";
 
   return (
-    <Section className="rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-[18px] py-[16px]" aria-label={title}>
+    <Section className={emailStyles.panel} aria-label={title}>
       <Text className="m-0 font-sans text-[12px] font-medium leading-[18px] text-[#374151]">
         {title}
       </Text>
-      <Hr className="my-[11px] border-[#f0f1f3]" />
+      <Hr className="my-[12px] border-[#f0f1f3]" />
       {metrics.map((metric, index) => (
-        <Section key={metric.label} className={index < metrics.length - 1 ? "mb-[11px]" : ""}>
+        <Section key={metric.label} className={index < metrics.length - 1 ? "mb-[12px]" : ""}>
           <Row>
             <Column>
               <Text className="m-0 font-sans text-[12px] leading-[18px] text-[#6b7280]">
@@ -102,7 +104,7 @@ export function StatusPanel({
   metadata?: string;
 }) {
   return (
-    <Section className="rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-[18px] py-[16px]" aria-label={`${label}: ${status}. ${detail}`}>
+    <Section className={emailStyles.panel} aria-label={`${label}: ${status}. ${detail}`}>
       <Row>
         <Column>
           <Text className="m-0 font-sans text-[11px] leading-[17px] text-[#6b7280]">{label}</Text>
@@ -133,13 +135,13 @@ export function ComparisonBar({
   rows: [ComparisonBarRow, ComparisonBarRow];
 }) {
   return (
-    <Section className="rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-[18px] py-[16px]" aria-label={title}>
+    <Section className={emailStyles.panel} aria-label={title}>
       <Text className="m-0 font-sans text-[12px] font-medium leading-[18px] text-[#374151]">
         {title}
       </Text>
-      <Hr className="my-[11px] border-[#f0f1f3]" />
+      <Hr className="my-[12px] border-[#f0f1f3]" />
       {rows.map((row, index) => (
-        <Section key={row.label} className={index === 0 ? "mb-[10px]" : ""}>
+        <Section key={row.label} className={index === 0 ? "mb-[12px]" : ""}>
           <Row>
             <Column>
               <Text className="m-0 font-sans text-[11px] leading-[17px] text-[#6b7280]">{row.label}</Text>
@@ -175,7 +177,7 @@ export function DeltaPillRow({ deltas }: { deltas: import("../types").MonthlySto
   return (
     <Section aria-label="Category changes">
       {deltas.map((delta, index) => (
-        <Section key={delta.categoryName} className={index < deltas.length - 1 ? "mb-[10px]" : ""}>
+        <Section key={delta.categoryName} className={index < deltas.length - 1 ? "mb-[12px]" : ""}>
           <Row>
             <Column>
               <Text className="m-0 font-sans text-[13px] font-medium leading-[20px] text-[#111111]">
@@ -187,7 +189,7 @@ export function DeltaPillRow({ deltas }: { deltas: import("../types").MonthlySto
             </Column>
             <Column align="right" style={{ verticalAlign: "top" }}>
               <Text
-                className="m-0 rounded-[10px] px-[8px] py-[3px] font-mono text-[11px] font-semibold leading-[16px]"
+                className="m-0 rounded-[10px] px-[8px] py-[4px] font-mono text-[11px] font-semibold leading-[16px]"
                 style={{ backgroundColor: toneBg(delta.direction), color: toneColor(delta.direction), display: "inline-block" }}
               >
                 {toneSign(delta.direction)} {delta.formattedDelta}

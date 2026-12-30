@@ -69,6 +69,23 @@ describe('user controller', () => {
     });
   });
 
+  it('scopes local review visits to the signed-in person and household, excluding viewers and the demo', async () => {
+    const { getCurrentUserProfile } = await import('../user');
+    const scope = async (externalUserId: string, tenantKey: number, householdRole = 'member', accountType = 'regular') => {
+      const json = vi.fn();
+      const request = { householdRole, tenant: { tenantKey }, user: { accountType, externalUserId } };
+      await getCurrentUserProfile(request as unknown as Request, { json } as unknown as Response);
+      return (json.mock.calls[0]?.[0] as { profile: { reviewScope?: string } }).profile.reviewScope;
+    };
+    const previous = await scope('first', 1);
+    expect(previous).toBeTruthy();
+    expect(await scope('first', 1, 'owner')).toBe(previous);
+    expect(await scope('second', 1)).not.toBe(previous);
+    expect(await scope('first', 2)).not.toBe(previous);
+    expect(await scope('first', 1, 'viewer')).toBeUndefined();
+    expect(await scope('first', 1, 'owner', 'demo')).toBeUndefined();
+  });
+
   it('tells the shared demo account apart, so clients show the demo banner', async () => {
     const { getCurrentUserProfile } = await import('../user');
     const json = vi.fn();

@@ -106,7 +106,7 @@ export default function AssistantChat({ initialPrompt, onStopChange }: Props) {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="assistant-chat">
-      <div className="border-border/70 flex items-center justify-between gap-3 border-b px-6 py-4 md:px-7">
+      <div className="border-border flex items-center justify-between gap-3 border-b p-4 md:px-6">
         <div>
           <p className="text-sm font-medium">{t("title")}</p>
           <p className="text-muted-foreground text-xs leading-5">
@@ -128,7 +128,7 @@ export default function AssistantChat({ initialPrompt, onStopChange }: Props) {
       </div>
 
       <ScrollArea className="flex-1">
-        <div className="space-y-4 px-6 py-5 md:px-7">
+        <div className="space-y-4 p-4 md:p-6">
           {messages.length === 0 ? (
             <div className="space-y-4">
               <p className="text-muted-foreground text-sm leading-6">
@@ -172,7 +172,7 @@ export default function AssistantChat({ initialPrompt, onStopChange }: Props) {
                           "max-w-[90%] rounded-lg border px-4 py-3 text-sm leading-6 md:max-w-[80%]",
                           message.role === "user"
                             ? "border-primary/15 bg-primary/8 text-foreground"
-                            : "border-border/70 bg-background",
+                            : "border-border bg-background",
                         )}
                       >
                         {message.parts.map((part, index) => {
@@ -188,7 +188,7 @@ export default function AssistantChat({ initialPrompt, onStopChange }: Props) {
                           );
                         })}
                         {message.role === "assistant" ? (
-                          <div className="border-border/60 mt-3 border-t pt-3">
+                          <div className="border-border mt-3 border-t pt-3">
                             <AssistantDataUsedDisclosure className="border-0 bg-transparent p-0" />
                           </div>
                         ) : null}
@@ -221,7 +221,7 @@ export default function AssistantChat({ initialPrompt, onStopChange }: Props) {
       </ScrollArea>
 
       <form
-        className="border-border/70 space-y-3 border-t p-4 md:p-6"
+        className="border-border space-y-3 border-t p-4 md:p-6"
         onSubmit={handleSubmit}
       >
         <Textarea

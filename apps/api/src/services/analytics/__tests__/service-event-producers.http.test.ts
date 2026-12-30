@@ -35,6 +35,7 @@ import { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite';
 import { Tenant } from '@entity/Tenant';
+import accountRoutes from '@route/account';
 import goalRoutes from '@route/goal';
 import householdRoutes from '@route/household';
 import portfolioRoutes from '@route/portfolio';
@@ -50,6 +51,7 @@ import { getRef } from '@utils/em-helpers';
 describe('service event producers', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
+  const accounts = tenantHttp('/v1/account', accountRoutes);
   const goals = tenantHttp('/v1/goals', goalRoutes);
   const households = tenantHttp('/v1/household', householdRoutes);
   // Request paths carry a job transport for the post-write maintenance, stubbed above.
@@ -88,6 +90,27 @@ describe('service event producers', () => {
     await em.flush();
     return invite;
   }
+
+  it('counts the first saved manual entry once, excluding the opening balance and rejected writes', async () => {
+    const client = accounts.as(household.appuser);
+    const created = await client.post('/v1/account/offline').send({
+      currencyId: household.currency.currencyKey, currentBalance: 80, name: 'Cash', returnAccountKey: true,
+    });
+    const account = await db.em().fork().findOneOrFail(Account, { accountName: 'Cash' });
+    expect(created.body).toEqual({ accountKey: account.accountKey });
+    const add = (amount: string) => client.post(`/v1/account/${account.accountKey}/transaction`).set('Authorization', 'Bearer test').send({
+      entryPoint: 'onboarding', settlementAmount: amount, settlementCurrencyId: household.currency.currencyKey,
+      transactionDate: '2026-07-17', transactionMerchantName: 'Corner shop', transactionTypeId: household.types.cardPayment.transactionTypeKey,
+    });
+    expect((await add('invalid')).status).toBe(400);
+    expect(await events('first_manual_transaction_created')).toEqual([]);
+
+    expect((await add('12')).status).toBe(201);
+    expect((await add('8')).status).toBe(201);
+    expect(await events('first_manual_transaction_created')).toEqual([
+      { distinctId: household.appuser.externalUserId, event: 'first_manual_transaction_created', properties: { entry_point: 'onboarding', platform: 'mobile' } },
+    ]);
+  });
 
   it('records every goal, and the first of each person once', async () => {
     for (const name of ['Trip', 'Car']) {
@@ -163,6 +186,11 @@ describe('service event producers', () => {
   it('records nothing for someone who objected', async () => {
     await db.em().nativeUpdate(Appuser, { appuserKey: household.appuser.appuserKey }, { analyticsObjectedAt: new Date() });
 
+    const saved = await accounts.as(household.appuser).post(`/v1/account/${household.account.accountKey}/transaction`).send({
+      entryPoint: 'onboarding', settlementAmount: '12', settlementCurrencyId: household.currency.currencyKey,
+      transactionDate: '2026-07-17', transactionMerchantName: 'Corner shop', transactionTypeId: household.types.cardPayment.transactionTypeKey,
+    });
+    expect(saved.status).toBe(201);
     await goals.as(household.appuser).post('/v1/goals').send({ name: 'Trip', targetAmount: 1000 });
     await households.as(household.appuser).post('/v1/household/invites').send({ email: 'invitee@example.test' });
 
