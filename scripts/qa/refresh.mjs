@@ -19,12 +19,15 @@ export function tasksFor(journeys, due) {
   )
   const chain = (id) => (id ? [...chain(previous.get(id)), id] : [])
   const tasks = new Map()
+  const screens = new Map(journeys.map((j) => [j.id, j.screens.length]))
   for (const { id, targets } of journeys)
     for (const { profile, fixture } of targets) {
       if (due && !due.has(id + '/' + profile)) continue
       const key = fixture + '\t' + id
-      if (!tasks.has(key)) tasks.set(key, { fixture, journeys: chain(id), profiles: [] })
-      tasks.get(key).profiles.push(profile)
+      if (!tasks.has(key)) tasks.set(key, { fixture, journeys: chain(id), profiles: [], shots: 0 })
+      const task = tasks.get(key)
+      task.profiles.push(profile)
+      for (const each of task.journeys) task.shots += screens.get(each)
     }
   // A longer chain already captures the journeys it starts with.
   const covered = (task) =>
@@ -42,12 +45,32 @@ export function tasksFor(journeys, due) {
     .map(([, task]) => task)
 }
 
-/** Split into even runs of neighbours. Small updates stay on one runner. */
-export function shards(tasks, limit, minimum = 8) {
-  const count = Math.min(limit, Math.ceil(tasks.length / minimum))
-  return Array.from({ length: count }, (_, i) =>
-    tasks.slice(Math.round((i * tasks.length) / count), Math.round(((i + 1) * tasks.length) / count)),
-  )
+// Seconds on a CI runner, fitted to a full run on 2026-12-30.
+const cost = { stack: 16, journey: 22, shot: 5 }
+
+/** Split neighbours into parts that should take about as long. Small updates stay on one runner. */
+export function shards(tasks, limit, minimum = 360) {
+  const split = (most) => {
+    const parts = []
+    let spent = 0
+    for (const task of tasks) {
+      const work = task.journeys.length * cost.journey + task.shots * cost.shot
+      const last = parts.at(-1)
+      const start = last?.at(-1).fixture === task.fixture ? 0 : cost.stack
+      if (last && spent + start + work <= most) {
+        last.push(task)
+        spent += start + work
+      } else {
+        parts.push([task])
+        spent = cost.stack + work
+      }
+    }
+    return parts
+  }
+  // The shortest time that still fits on the allowed runners.
+  let most = minimum
+  while (split(most).length > limit) most += 5
+  return split(most)
 }
 
 /** Group neighbours by fixture. The Next development server grows with every page it compiles
