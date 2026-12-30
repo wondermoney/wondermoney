@@ -13,6 +13,7 @@ import {
   getEnableBankingCredential,
   saveEnableBankingCredential,
 } from '@controller/enable-banking-credential';
+import { getHomeProgress,getWeeklyReminder,getWeeklyReview, getWeeklyReviews, putWeeklyReminder, updateHomeProgress, updateWeeklyReview } from '@controller/home-progress';
 import { getMcpDiscovery, listMcpCalls, listMcpOAuthClients, revokeMcpOAuthClient } from '@controller/mcp';
 import { createPairingCodeController, getMobileCompanion, listDevices, revokeDevice } from '@controller/mobile-pairing';
 import { completeOnboarding, getOnboardingBootstrap } from '@controller/onboarding';
@@ -30,6 +31,7 @@ import {
   updateData,
 } from '@controller/user';
 import { getPreferences, patchPreferences } from '@controller/user-preferences';
+import { requirePreviewFeatures } from '@middleware/preview-features';
 import { bankConnectRateLimit, dataExportRateLimit, dataRestoreRateLimit, enableBankingActivateRateLimit, enableBankingCertificateRateLimit, enableBankingSetupLinkRateLimit, pushTestRateLimit } from '@middleware/rate-limit';
 import { requireSensitiveSession } from '@middleware/sensitive-session';
 
@@ -39,6 +41,13 @@ const router = express.Router();
 // household. Needs a fresh session and TOTP when two-factor authentication is enabled.
 router.delete('/me', requireSensitiveSession, deleteCurrentUserAccount);
 router.get('/me/profile', getCurrentUserProfile);
+router.get('/me/home-progress', requirePreviewFeatures, getHomeProgress);
+router.post('/me/home-progress/actions', requirePreviewFeatures, updateHomeProgress);
+router.get('/me/weekly-reminder',requirePreviewFeatures,getWeeklyReminder);
+router.put('/me/weekly-reminder',requirePreviewFeatures,putWeeklyReminder);
+router.get('/me/weekly-reviews', requirePreviewFeatures, getWeeklyReviews);
+router.get('/me/weekly-reviews/:ref', requirePreviewFeatures, getWeeklyReview);
+router.post('/me/weekly-reviews/:ref/actions', requirePreviewFeatures, updateWeeklyReview);
 router.get('/me/unfinished-import', getUnfinishedImport);
 // Personal API tokens. Registered before `/:userId` (single path segment, would otherwise
 // shadow it). Tokens themselves can never reach this mount: the API-token scope allowlist

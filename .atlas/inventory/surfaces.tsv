@@ -224,6 +224,7 @@ apps/mobile/src/features/navigation/demo-banner.tsx	states	DemoBanner	native-nav
 apps/mobile/src/features/navigation/page-search.tsx	dialogs	SearchSheet, Sheet	native-navigation
 apps/mobile/src/features/net-worth/bank-alert-banner.tsx	states	BankAlertBanner, Notice	native-history
 apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx	states	Notice	native-history, waiting-bank-import
+apps/mobile/src/features/net-worth/first-answer.tsx	component	FirstAnswer	first-answer
 apps/mobile/src/features/net-worth/home-cashflow.tsx	states	RowsSkeleton, SectionEmpty, nextEmpty, plotSkeleton	native-history
 apps/mobile/src/features/net-worth/home-sections.tsx	states	RowsSkeleton, SectionEmpty, sheetNotice, sideEmpty	native-history
 apps/mobile/src/features/net-worth/net-worth-history-route.tsx	states	isLoading	native-history
@@ -236,9 +237,11 @@ apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx	dialogs	Sheet	n
 apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx	states	Notice, setPending	native-history
 apps/mobile/src/features/net-worth/return-review.tsx	states	isSuccess	native-history, return-review, weekly-review
 apps/mobile/src/features/net-worth/return-visit-provider.tsx	states	isSuccess	native-history, return-review, weekly-review
+apps/mobile/src/features/net-worth/weekly-summary.tsx	component	WeeklySummary, WeeklyReviewHistory	weekly-spending-summary
 apps/mobile/src/features/notifications/notifications-route.tsx	states	isLoading, isPending, onSuccess	personal-settings
 apps/mobile/src/features/notifications/notifications-screen.tsx	states	SelfLoading, SelfStaleBanner, SettingsNotice	personal-settings
 apps/mobile/src/features/notifications/push-offer.tsx	states	Notice	personal-settings
+apps/mobile/src/features/notifications/weekly-reminder.tsx	component	WeeklyReminder	weekly-reminder, weekly-reminder-offer
 apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx	states	isLoading, isPending, optionsInvalid	manual-first-entry, native-empty, native-examples, native-setup
 apps/mobile/src/features/onboarding/onboarding-route.tsx	states	isNotFound, isPending	native-empty, native-examples, native-setup
 apps/mobile/src/features/onboarding/onboarding-screen.tsx	navigation	OnboardingHeader	native-empty, native-examples, native-setup
@@ -585,12 +588,15 @@ apps/web/components/activation/CardAccountSetup.tsx	dialogs	AccountAddOfflineMod
 apps/web/components/activation/CardAccountSetup.tsx	states	onSuccess	first-run, empty-household
 apps/web/components/activation/EmptyHome.tsx	dialogs	SignupGoalPicker	waiting-bank-import
 apps/web/components/activation/EmptyHome.tsx	states	isSuccess	waiting-bank-import
+apps/web/components/activation/FirstAnswer.tsx	component	FirstAnswer	first-answer
 apps/web/components/activation/McpDiscoveryCard.tsx	navigation	Link	first-run, empty-household
 apps/web/components/activation/McpDiscoveryCard.tsx	states	isPending, isSuccess, onSuccess	first-run, empty-household
 apps/web/components/activation/MilestoneNotice.tsx	states	FirstBudgetNotice, GoalReachedNotice, MilestoneNotice, PendingBudgetNotice	first-run, empty-household
 apps/web/components/activation/NoAccountsCard.tsx	dialogs	AccountAddModal, AccountAddOfflineModal, AccountAddSyncModal	first-run, empty-household
 apps/web/components/activation/NoAccountsCard.tsx	states	credentialLoading, isSuccess, onSuccess	first-run, empty-household
 apps/web/components/activation/SetupChecklistCard.tsx	navigation	Link	first-run, empty-household
+apps/web/components/activation/WeeklyReminder.tsx	component	WeeklyReminder	weekly-reminder
+apps/web/components/activation/WeeklySummary.tsx	component	WeeklySummary, WeeklyReviewHistory	weekly-spending-summary
 apps/web/components/admin/BankSyncHealthView.tsx	dialogs	TriangleAlert	guardrails, instance-admin
 apps/web/components/admin/BankSyncHealthView.tsx	navigation	PageHeader, TableHeader	guardrails, instance-admin
 apps/web/components/analytics/AnalyticsIdentity.tsx	states	onSuccess	shared component

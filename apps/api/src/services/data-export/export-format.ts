@@ -144,6 +144,10 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * did, else null. A restored account has no bank connection to wait for, so a restore makes an unanswered
  * entry one of its account's balance, as removing the connection does.
  *
+ * 1.32 adds personal weekly decisions to preferences, without live references or financial data.
+ *
+ * 1.31 adds the exporting member's optional Home progress to `data/preferences.json`.
+ *
  * 1.30 adds the optional `mcpDiscoveryDismissed` flag to app preferences in `data/preferences.json`.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
@@ -151,7 +155,7 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.30';
+export const EXPORT_FORMAT_VERSION = '1.32';
 
 export interface ExportManifest {
   appVersion: string;

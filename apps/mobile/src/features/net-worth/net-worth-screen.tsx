@@ -53,6 +53,8 @@ import {
 import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel, type UnvaluedCounts } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
+import { WeeklySummary } from './weekly-summary'
+import { FirstAnswer } from './first-answer'
 import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
@@ -96,6 +98,8 @@ export type HomeSections = {
   /** The oldest sync among the connected accounts; null when none syncs. */
   freshness: Date | null
   /** null while its inputs load, or once dismissed. */
+  firstAnswer?: boolean
+  weeklySummaryBlocked?: boolean
   setup: SetupSteps | null
   /** Home's no-accounts card (web `NoAccountsCard`); null or absent shows none. */
   noAccounts?: NoAccountsCardModel | null
@@ -168,6 +172,7 @@ export type NetWorthScreenProps = {
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
   const { state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
+  const checklist = sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null
   const { i18n, t } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -262,7 +267,9 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
         <View style={styles.page}>
           {emptyHero ? (
             starting ? null : <PageHeader title={t('navigation.home')} />
-          ) : <NetWorthHero {...props} locale={locale} />}
+          ) : <NetWorthHero {...props} locale={locale} answer={sections.firstAnswer ? (
+            <WeeklySummary homeBlocked={sections.weeklySummaryBlocked}>{checklist && <FirstAnswer onNavigate={props.onNavigate}>{checklist}</FirstAnswer>}</WeeklySummary>
+          ) : null} />}
 
           {sections.bankAlert ? (
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
@@ -302,7 +309,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
             </View>
           ) : null}
 
-          {!noAccounts && sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null}
+          {!noAccounts && !sections.firstAnswer ? checklist : null}
 
           {layout
             .filter((entry) => entry.id !== 'net-worth' && !entry.hidden && hasContent(entry.id))
@@ -317,14 +324,14 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 
 export type NetWorthHeroProps = Pick<NetWorthScreenProps, 'state' | 'today' | 'onRefresh' | 'onRetryHistory'>
   & Partial<Pick<NetWorthScreenProps, 'onLogout' | 'onViewHistory' | 'onNavigate' | 'onCustomize' | 'memberFilter'>>
-  & { sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
+  & { answer?: ReactNode; sections: Pick<HomeSections, 'freshness' | 'history' | 'noAccounts'>; locale: string }
 
 /**
  * The figure Home opens with: its changes, what is owned and owed, and the month-closing trend. Each
  * way on (sign out, add an account, the month-by-month table) shows only with its callback; the
  * example data passes none.
  */
-export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory, onCustomize, memberFilter }: NetWorthHeroProps) {
+export function NetWorthHero({ answer, state, sections, today, locale, onRefresh, onLogout, onViewHistory, onNavigate, onRetryHistory, onCustomize, memberFilter }: NetWorthHeroProps) {
   // Every figure formatted here is an accessibility reading; the visible ones are `Amount`s.
   const moneyLabel = useMoneyLabel()
   const { hidden } = usePrivacyMode()
@@ -473,6 +480,7 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
         </View>
       </View>
 
+      {answer}
       {sections.history.status === 'loading' ? (
         <View style={[styles.skeleton, { height: 176, backgroundColor: palette.muted }]} />
       ) : sections.history.status === 'error' ? (

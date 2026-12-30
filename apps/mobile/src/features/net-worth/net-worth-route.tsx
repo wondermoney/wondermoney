@@ -1,3 +1,4 @@
+import { offersFirstAnswer } from '@wondermoney/shared/first-answer'
 import { setupChecklist } from '@wondermoney/shared/onboarding-goals'
 import { canPromoteReview } from '@wondermoney/shared/return-visit'
 import { type Href, useIsFocused, useRouter } from 'expo-router'
@@ -127,6 +128,9 @@ export function NetWorthRoute() {
   const bankKey = useEnableBankingCredential()
   const bankLink = useBankLinkCredential()
   const dashboardLayout = useDashboardLayout()
+  const { onboardingGoals } = dashboardLayout
+  const spendingPreview = offersFirstAnswer(!!dashboardLayout.previewFeatures, onboardingGoals)
+  const reviewPromoted = returning?.promoted && (!spendingPreview || !!returning.offeredAt)
   const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
   const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
   const focused = useIsFocused()
@@ -194,7 +198,7 @@ export function NetWorthRoute() {
   // "Up to today": a transaction dated ahead is not in it yet.
   const tomorrow = addDaysTo(today, 1)
   const latestState = sectionOf(latest, (data) => ({
-    review: returning?.promoted || members.readOnly || reviewSummary.isError ||
+    review: reviewPromoted || members.readOnly || reviewSummary.isError ||
       accounts.data?.accounts.every(account => account.myAccess === 'read') ? null : reviewSummary.data ?? null,
     transactions: data.transactions.filter((row) => transactionDisplayDate(row.transactionDate) < tomorrow).slice(0, LATEST_SHOWN),
   }))
@@ -248,7 +252,6 @@ export function NetWorthRoute() {
 
   const setupReady = !members.readOnly && accounts.data !== undefined && !setupDismissal.dismissed
   const hasTransactions = hasRealTransaction(latest.data?.transactions)
-  const { onboardingGoals } = dashboardLayout
   const saveGoals = useSaveOnboardingGoals()
   const noAccounts = noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage })
   // A fast Finish later can arrive before the first preference upload. Only the principal
@@ -298,8 +301,13 @@ export function NetWorthRoute() {
   const weeklyBlocked = latestState.status !== 'loaded' || !hasRealTransaction(latestState.data.transactions) ||
     !!(setup && setupChecklist(onboardingGoals, setup).steps.some(step => !setup[step])) ||
     (visible('balance-sheet') && !!portfolioLink) || (visible('insights') && !!insights.data?.insights.length)
+  const firstAnswer = !!setup && spendingPreview
+  const showAnswer = firstAnswer && household && !returning?.offeredAt && !waiting && !bankAlerts.banner && !bankAlerts.failed
+  const setupComplete = setup && setupChecklist(onboardingGoals, setup).steps.every(step => setup[step])
   const sections: HomeSections = {
-    catchUp: returning?.offeredAt || returning?.weekly ? {
+    firstAnswer: showAnswer,
+    weeklySummaryBlocked: !reviewReady || reviewBlocked,
+    catchUp: returning?.offeredAt || (!spendingPreview && returning?.weekly) ? {
       visit: returning.visit,
       weekly: returning.weekly,
       promoted: returning.promoted,
@@ -308,7 +316,7 @@ export function NetWorthRoute() {
     } : undefined,
     history: historyState,
     freshness,
-    setup: returning?.promoted ? null : setup,
+    setup: reviewPromoted || (firstAnswer && (!showAnswer || setupComplete)) ? null : setup,
     noAccounts: noAccounts && {
       ...noAccounts,
       enableBanking,
@@ -355,7 +363,7 @@ export function NetWorthRoute() {
   }
 
   const ratingPrompt = useRatingPrompt({
-    loaded: !returning?.promoted && !waiting && state.status === 'loaded' && state.data.rows.length > 0 && accounts.data !== undefined && latest.data !== undefined,
+    loaded: !reviewPromoted && !waiting && state.status === 'loaded' && state.data.rows.length > 0 && accounts.data !== undefined && latest.data !== undefined,
     trouble: bankAlerts.banner !== null || (accounts.data?.accounts ?? []).some((account) => account.syncStatus?.staleness === 'error'),
     synced: hasBankSyncedTransaction(latest.data?.transactions),
   })

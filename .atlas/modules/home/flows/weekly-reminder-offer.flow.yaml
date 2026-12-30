@@ -1,0 +1,12 @@
+name: weekly-reminder-offer
+title: Choose a weekly reminder after finishing a review
+steps:
+  - on: app
+    open: "/"
+    screen: reminder-offer
+    landmarks: [Get weekly reminders, Not now, Manage email]
+  - on: app
+    do:
+      - tap: Get weekly reminders
+    screen: reminder-confirmed
+    landmarks: ["Reminders are on for this phone.", Manage email]

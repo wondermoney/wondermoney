@@ -86,3 +86,11 @@ ATLAS_FIXTURE_DEVICES="$UDID" NODE_OPTIONS="--require=\"$PWD/.atlas/fixtures/con
 
 For Android use the verified serial in `ATLAS_FIXTURE_DEVICES`, `--profile android`
 and `--android "$SERIAL"`. Clean up sessions, private state and owned resources per Setup.
+## Spending and weekly review
+
+- [Spending checklist](../SETUP.md#spending-checklist-on-home) uses `spending-checklist` with the preview off.
+- [First answer](../SETUP.md#first-spending-answer) uses `spending-answer` with the same statement and the preview on.
+- [Weekly summary](../SETUP.md#weekly-spending-summary) uses `spending-week` with a fixed clock and a previous completed week.
+- [Phone reminders](../SETUP.md#weekly-reminder) use `review-offer` on native for the initial choice and `review-enrolled` on all profiles for opt-out. Use synthetic registrations and stub external delivery.
+
+Each profile needs its own fresh writable member when an action changes progress.

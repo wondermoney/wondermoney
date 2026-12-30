@@ -63,3 +63,5 @@ describe('ReportsHubScreen', () => {
     expect(view.queryByRole('button', { name: 'Back' })).toBeNull()
   })
 })
+
+jest.mock('@/features/net-worth/weekly-summary', () => ({ WeeklyReviewHistory: () => null }))

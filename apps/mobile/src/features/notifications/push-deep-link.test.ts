@@ -1,4 +1,4 @@
-import { notificationHref } from './push-deep-link'
+import { notificationHref, notificationPushCategory } from './push-deep-link'
 
 describe('notificationHref', () => {
   it.each([
@@ -27,4 +27,13 @@ describe('notificationHref', () => {
     expect(notificationHref({})).toBeNull()
     expect(notificationHref({ url: 7 })).toBeNull()
   })
+})
+
+it('opens only a precise, opaque weekly review route', () => {
+  const url = '/weekly-review/' + 'a'.repeat(64)
+  expect(notificationHref({ url })).toBe(url)
+  expect(notificationPushCategory({ url })).toBe('weeklyReview')
+  for (const invalid of [url + '1', url + '?member=3', url + '/edit', url + '\n', '/weekly-review/1', '/weekly-review/' + 'G'.repeat(64)]) {
+    expect(notificationHref({ url: invalid })).toBeNull()
+  }
 })

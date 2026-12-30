@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   hasPortfolio: false,
   hasPlan: false,
   firstGoal: undefined as string | undefined,
+  preview: false,
+  recovery: "",
   readOnly: false,
   heroHidesEmptyAction: undefined as boolean | undefined,
   checklistHidesAccount: undefined as boolean | undefined,
@@ -61,7 +63,22 @@ vi.mock("./ReturnReview", () => ({
 vi.mock("./MobileCompanionCard", () => ({ MobileCompanionCard: () => <div>Companion</div> }));
 vi.mock("./ImportResumeBanner", () => ({ ImportResumeBanner: () => null }));
 vi.mock("./BankAlertsBanner", () => ({ BankAlertsBanner: () => null }));
-vi.mock("@/components/activation/BankKeyWaitingCard", () => ({ BankKeyWaitingCard: () => null }));
+vi.mock("@/components/activation/BankKeyWaitingCard", () => ({
+  BankKeyWaitingCard: () => null,
+  useBankKeyWaiting: () => ({ waiting: state.recovery === "key" }),
+}));
+vi.mock("@/lib/api/banking/useBankingAlerts", () => ({
+  default: () => ({ data: { alerts: state.recovery === "bank" ? [{}] : [] } }),
+}));
+vi.mock("@/lib/api/transaction-import/useUnfinishedImport", () => ({
+  useUnfinishedImport: () => ({ data: state.recovery === "import" ? {} : null }),
+}));
+vi.mock("@/components/activation/WeeklySummary", () => ({
+  WeeklySummary: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+vi.mock("@/components/activation/FirstAnswer", () => ({
+  FirstAnswer: () => <div data-testid="first-answer" />,
+}));
 vi.mock("@/components/banking/ExistingAccountOffers", () => ({ default: () => null }));
 vi.mock("./LegacyBankMigrationBanner", () => ({ LegacyBankMigrationBanner: () => null }));
 vi.mock("./CustomizeHomeSheet", () => ({ CustomizeHomeSheet: () => null }));
@@ -86,8 +103,11 @@ vi.mock("@/components/activation/NoAccountsCard", () => ({
 vi.mock("@/components/goals/GoalCard", () => ({
   default: () => <div data-testid="goal-progress"/>,
 }));
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({ data: undefined }),
+}));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [] }, isSuccess: true }),
+  default: () => ({ data: { accounts: state.noAccounts ? [] : [{}] }, isSuccess: true }),
 }));
 vi.mock("@/lib/api/account/useTransactions", () => ({
   default: (params: { limit: number }, options?: { enabled?: boolean }) => {
@@ -167,6 +187,8 @@ afterEach(() => {
   state.hasPortfolio = false;
   state.hasPlan = false;
   state.firstGoal = undefined;
+  state.preview = false;
+  state.recovery = "";
   state.readOnly = false;
   state.heroHidesEmptyAction = undefined;
   state.checklistHidesAccount = undefined;
@@ -180,7 +202,7 @@ function renderHome(dashboardLayout?: { id: string; hidden: boolean }[]) {
   state.preferences = {
     isPending: false,
     isError: false,
-    data: { previewFeatures: false, dashboardLayout, onboardingGoals: state.firstGoal ? [state.firstGoal] : [] },
+    data: { previewFeatures: state.preview, dashboardLayout, onboardingGoals: state.firstGoal ? [state.firstGoal] : [] },
   };
   render(
     <NextIntlClientProvider locale="en" messages={{...enMessages,...commonMessages}}>
@@ -344,5 +366,15 @@ test("a household viewer is not offered setup actions that require write access"
   state.readOnly = true;
   state.noAccounts = false;
   renderHome();
+  assert.equal(state.checklistHasTransactions, undefined);
+});
+
+test.each(["", "bank", "key", "import"])("the spending preview yields to recovery (%s)", (recovery) => {
+  state.noAccounts = false;
+  state.firstGoal = "spending";
+  state.preview = true;
+  state.recovery = recovery;
+  renderHome();
+  assert.equal(!!screen.queryByTestId("first-answer"), !recovery);
   assert.equal(state.checklistHasTransactions, undefined);
 });

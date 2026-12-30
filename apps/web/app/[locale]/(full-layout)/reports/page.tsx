@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { McpDiscoveryCard } from "@/components/activation/McpDiscoveryCard";
+import { WeeklyReviewHistory } from "@/components/activation/WeeklySummary";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { ReportFiltersBar } from "@/components/reports/filters/ReportFiltersBar";
@@ -32,6 +33,7 @@ export default function ReportsPage() {
       {!hasAccounts ? (
         <>
           <PageHeader title={t("title")} />
+          <WeeklyReviewHistory />
           <SectionEmpty
             title={tRoot("connect-your-bank-account")}
             body={tRoot("bank-connection-description")}
@@ -46,6 +48,7 @@ export default function ReportsPage() {
       ) : (
         <>
           <ReportFiltersBar title={<PageHeader title={t("title")} />} />
+          <WeeklyReviewHistory />
           <div className="flex flex-col gap-8 sm:gap-12">
             {/* What the period left, then where the money went, then the
                 comparisons. The tables are five and six columns: side by

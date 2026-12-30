@@ -3,7 +3,7 @@ import { unregisterPushDevice } from '@/lib/push/push-sign-out'
 import type { PushTokenStore } from '@/lib/push/push-token-store'
 
 import type { PushPreferencesDto } from './push-contract'
-import { disablePushCategory, enablePushCategory, refreshPushRegistration } from './push-registration'
+import { enableWeeklyReminder, disablePushCategory, enablePushCategory, refreshPushRegistration } from './push-registration'
 
 const TOKEN = 'ExponentPushToken[phone-0001]'
 const OFF: PushPreferencesDto = { bankSyncAlerts: false, budgetAlerts: false, creditCardDueReminders: false }
@@ -169,4 +169,40 @@ describe('signing out', () => {
     await expect(unregisterPushDevice(slow, 10)).resolves.toBeUndefined()
     await expect(slow.store.load()).resolves.toBeNull()
   })
+})
+
+it('weekly-only consent refreshes a rotated token and keeps unrelated switches off', async () => {
+  const deps = fakes('granted', 'granted', { ...OFF, weeklyReview: true })
+  await deps.store.save('ExpoPushToken[old-token]')
+  expect(await refreshPushRegistration(deps)).toBe('registered')
+  expect(deps.writes).toMatchObject([
+    { body: { previousToken: 'ExpoPushToken[old-token]', token: TOKEN }, path: '/v1/user/me/push-devices' },
+  ])
+  expect(deps.device.requestPermission).not.toHaveBeenCalled()
+})
+
+it('only enables weekly reminders after permission, registration and server acknowledgement', async () => {
+  const denied = fakes('undetermined', 'denied')
+  expect(await enableWeeklyReminder(denied)).toEqual({ status: 'denied' })
+  expect(denied.writes).toHaveLength(0)
+  const deps = fakes('granted')
+  const write = (deps.api as unknown as { write: jest.Mock }).write
+  write
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce({ available: true, enabled: true, thisPhone: true, weeklyEmail: true, offer: false })
+  expect(await enableWeeklyReminder(deps)).toMatchObject({ status: 'enabled', state: { thisPhone: true } })
+  expect(write).toHaveBeenLastCalledWith(
+    expect.objectContaining({ path: '/v1/user/me/weekly-reminder' }),
+    expect.objectContaining({ body: { action: 'enable', token: TOKEN } }),
+  )
+  const offline = fakes('granted')
+  await expect(enableWeeklyReminder(offline)).rejects.toThrow()
+})
+
+it('revoking OS permission removes a known phone without prompting', async () => {
+  const deps = fakes('denied')
+  await deps.store.save(TOKEN)
+  await refreshPushRegistration(deps)
+  expect(deps.writes).toMatchObject([{ method: 'DELETE' }])
+  expect(deps.device.requestPermission).not.toHaveBeenCalled()
 })

@@ -88,3 +88,21 @@ test("computeSankeyLayout counts money that passes through a category once", () 
   assert.equal(computeSankeyLayout({ nodes, links: withIncome }, { width: 800, height: 360 }).totalValue, 1200);
   assert.equal(computeSankeyLayout({ nodes, links: [spent] }, { width: 800, height: 360 }).totalValue, 1200);
 });
+
+test("an expense-only account lays out the full spending flow without income nodes", () => {
+  const { nodes } = sampleData;
+  const layout = computeSankeyLayout({
+    nodes: nodes.filter(node => node.kind !== "income"),
+    links: [
+      { source: "rent", target: "main", value: 232 },
+      { source: "food", target: "main", value: 184 },
+    ],
+  }, { width: 800, height: 360 });
+  assert.equal(layout.totalValue, 416);
+  assert.equal(layout.links.length, 2);
+  for (const link of layout.links) {
+    assert.ok(link.source.x1 < link.target.x0);
+    assert.ok(Number.isFinite(link.width) && link.width > 0);
+    assert.doesNotMatch(link.path, /NaN/);
+  }
+});

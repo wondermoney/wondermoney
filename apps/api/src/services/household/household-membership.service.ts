@@ -213,6 +213,7 @@ export async function leaveOrRemoveMember(
     await lockServedAccounts(tx, locked.tenantKey, targetAppuserKey);
 
     const now = new Date();
+    membership.weeklyDevice = null;
     membership.recordActive = false;
     membership.deletedAt = now;
     await revokeBankConnectionsOf(tx, locked, targetAppuserKey, now);
@@ -307,6 +308,7 @@ export async function changeMemberRole(
       throw new ForbiddenError('You can only change the roles of people below you, to a role below yours.', ERROR_CODE.HOUSEHOLD_ROLE_REQUIRED);
     }
     if (!membership) throw new NotFoundError('Household member not found');
+    if (role === HouseholdRole.VIEWER) membership.weeklyDevice = null;
     membership.role = role;
     await tx.flush();
     return toMemberView(membership);
@@ -359,6 +361,7 @@ export async function tearDownHouseholdOnOwnerDeletion(em: EntityManager, ownerA
       { populate: ['appuserKey'] },
     );
     for (const membership of otherMemberships) {
+      membership.weeklyDevice = null;
       membership.recordActive = false;
       membership.deletedAt = now;
       await revokeBankConnectionsOf(em, tenant, membership.appuserKey.appuserKey, now);

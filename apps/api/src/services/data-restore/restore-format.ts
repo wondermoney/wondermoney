@@ -7,6 +7,7 @@ import { EXPORT_FORMAT } from '@service/data-export/export-format';
 import { MAX_LOAN_TERM_MONTHS } from '@service/loan/amortization-schedule';
 import { LoanAmortizationMethod } from '@service/loan/loan-types';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
+import { answerRecordSchema, portableReviews } from '@validators/home-progress';
 import { MAX_INSTALLMENT_COUNT, MIN_INSTALLMENT_COUNT } from '@validators/installment-plan';
 import { isSafeImageUrl, MERCHANT_LOGO_URL_MAX_LENGTH, MERCHANT_WEBSITE_MAX_LENGTH } from '@validators/merchant';
 import { userPreferencesSchema } from '@validators/preferences';
@@ -99,6 +100,8 @@ const preferences = z.object({
    */
   appPreferences: userPreferencesSchema.nullable().optional(),
   currency: currency.nullable(),
+  homeProgress: answerRecordSchema.optional(),
+  weeklyReviews: portableReviews.optional(),
   /** `bankSyncAlerts`, `creditCardDueReminders` and `importReminders` are absent from older exports. */
   emailNotifications: z.object({ accountRecovery: flag, bankSyncAlerts: flag.optional(), budgetAlerts: flag, creditCardDueReminders: flag.optional(), growthEmails: flag, importReminders: flag.optional(), monthlyStory: flag, weeklyInsights: flag }),
   language: text(10),

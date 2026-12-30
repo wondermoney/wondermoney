@@ -43,11 +43,20 @@ export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[], curren
   return toCsv(header, body);
 }
 
-export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[], SpendingByCategoryTotals>> {
+// The Home breakdown needs the exact contributing portions, including splits and loan
+// interest. Collect them during the same authorized pass as the totals.
+export interface SpendingContribution {
+  amount: number;
+  categoryKey: string;
+  system: boolean;
+  transaction: Transaction;
+}
+
+export async function getSpendingByCategoryReport(input: ReportServiceInput, collect?: (line: SpendingContribution) => void, includeMerchant = false): Promise<TransactionReportResult<SpendingByCategoryRow[], SpendingByCategoryTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
-    populate: [...CATEGORY_LINE_POPULATE, ...REPORT_CURRENCY_POPULATE],
+    populate: [...CATEGORY_LINE_POPULATE, ...REPORT_CURRENCY_POPULATE, ...(includeMerchant ? ['transactionMerchantKey' as const] : [])],
   });
   const repayments = await loadLoanRepaymentLinks(DI.em, tenant, transactions);
   const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), transactions, repayments);
@@ -71,6 +80,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
       const lineAmount = Math.abs(line.amount ?? 0);
       const assignedCategory = line.category;
       const categoryKey = assignedCategory ? String(assignedCategory.categoryKey) : UNCATEGORIZED_KEY;
+      if (lineAmount > 0) collect?.({ amount: lineAmount, categoryKey, system: assignedCategory?.isSystemCategory ?? false, transaction });
       const current = byCategory.get(categoryKey);
       if (current) {
         current.totalAmount = addMoney(current.totalAmount, lineAmount);
@@ -91,7 +101,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
 
   const rows = [...byCategory.values()];
   const grandTotal = sumMoney(rows.map((row) => row.totalAmount));
-  rows.sort((a, b) => b.totalAmount - a.totalAmount);
+  rows.sort((a, b) => b.totalAmount - a.totalAmount || a.categoryKey.localeCompare(b.categoryKey));
 
   return amounts.transactionReport(rows.map((row) => ({
     categoryKey: row.categoryKey,

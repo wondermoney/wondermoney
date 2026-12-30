@@ -1,0 +1,17 @@
+name: first-answer-web
+title: See where posted payments went
+steps:
+  - on: app
+    open: /en/home
+    screen: spending-ready
+    landmarks: [See my spending, Later]
+  - on: app
+    do:
+      - tap: See my spending
+    screen: spending-answer
+    landmarks: [Setup complete, Done]
+  - on: app
+    do:
+      - tap: Groceries
+    screen: spending-payments
+    landmarks: [Back to spending, Done]

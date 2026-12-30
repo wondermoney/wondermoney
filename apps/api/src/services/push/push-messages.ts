@@ -222,3 +222,14 @@ export function renderPush(notification: PushNotification, language: PushLanguag
       return { body: copy.test.body, data: { url: '/settings/notifications' }, title: copy.test.title };
   }
 }
+
+const WEEKLY_COPY: Record<PushLanguage, string> = {
+  en: 'Your weekly review is ready.',
+  es: 'Tu resumen semanal está listo.',
+  fr: 'Votre bilan de la semaine est prêt.',
+  it: 'Il tuo riepilogo settimanale è pronto.',
+  pt: 'O teu resumo semanal está pronto.',
+};
+export function renderWeekly(ref: string, language: PushLanguage): RenderedPush {
+  return { body: WEEKLY_COPY[language], data: { url: '/weekly-review/' + ref }, title: 'WonderMoney' };
+}

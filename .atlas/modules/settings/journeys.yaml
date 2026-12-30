@@ -110,3 +110,17 @@ native-personal:
     - apps/mobile/src/app/(app)/settings/categories/create.tsx
     - apps/mobile/src/app/(app)/settings/categories/[categoryId]/edit.tsx
     - apps/mobile/src/app/(app)/settings/household/join.tsx
+weekly-reminder:
+  title: Manage weekly reminders for a chosen phone
+  fixture: review-enrolled
+  precondition: Spending preview, finished review and active weekly email with a phone enrolled
+  screens: [reminder-on, reminder-off]
+  flows: { web: weekly-reminder-web }
+  sources:
+    - apps/web/components/activation/WeeklyReminder.tsx
+    - apps/web/components/settings/PreviewFeatures.tsx
+    - apps/mobile/src/features/notifications/weekly-reminder.tsx
+    - apps/mobile/src/features/preferences/preview-features-section.tsx
+    - apps/api/src/services/home-progress/weekly-reminder.ts
+    - apps/mobile/src/features/notifications/push-contract.ts
+    - apps/mobile/src/lib/push/push-device.ts

@@ -132,6 +132,18 @@ jest.mock('@/features/portfolios/use-portfolio-account-link', () => {
 const mockRatingPrompt = jest.fn((_home: unknown) => ({ onTouch: jest.fn() }))
 jest.mock('@/features/rating/use-rating-prompt', () => ({ useRatingPrompt: (home: unknown) => mockRatingPrompt(home) }))
 jest.mock('./use-setup-checklist-dismissal', () => ({ useSetupChecklistDismissal: () => ({ dismissed: mockDismissed, dismiss: mockDismiss }) }))
+let mockPreview = false
+jest.mock('./weekly-summary', () => ({
+  WeeklySummary: ({ children, homeBlocked }: { children: import('react').ReactNode; homeBlocked?: boolean }) => {
+    if (!mockWeekly) return children
+    const { Text } = jest.requireActual('react-native')
+    return homeBlocked ? null : <Text>Weekly spending preview</Text>
+  },
+}))
+jest.mock('./first-answer', () => ({ FirstAnswer: () => {
+  const { Text } = jest.requireActual('react-native')
+  return <Text>First answer preview</Text>
+} }))
 let mockGoals: string[] = []
 jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: { goals: [] }, isSuccess: true }) }))
 jest.mock('@/features/preferences/use-dashboard-layout', () => ({
@@ -147,6 +159,7 @@ jest.mock('@/features/preferences/use-dashboard-layout', () => ({
       { id: 'latest-transactions', hidden: mockHideLatest },
     ],
     onboardingGoals: mockGoals,
+    previewFeatures: mockPreview,
     settled: true,
     storedLayout: [],
     isLoading: false,
@@ -172,6 +185,7 @@ describe('NetWorthRoute', () => {
   beforeEach(() => {
     mockPush.mockClear()
     mockGoals = []
+    mockPreview = false
     mockIntroGoals = []
     mockDismissed = false
     mockWeekly = mockHideLatest = false
@@ -772,6 +786,30 @@ describe('NetWorthRoute', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/portfolio/3/transaction-create')
     expect(saved.queryByTestId('home-no-accounts')).toBeNull()
   })
+
+  it('replaces unfinished setup when spending was chosen second in the preview', async () => {
+    mockPreview = true
+    mockGoals = ['all_in_one', 'spending']
+    const view = await renderRoute()
+    expect(view.getByText('First answer preview')).toBeOnTheScreen()
+    expect(view.queryByTestId('home-setup-checklist')).toBeNull()
+  })
+
+  it.each(['empty inbox', 'payments waiting', 'stale sync', 'hidden'])(
+    'keeps the spending preview independent from the transaction inbox (%s)', async reason => {
+      mockWeekly = mockPreview = true
+      mockGoals = ['spending']
+      mockHideLatest = reason === 'hidden'
+      mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: true, readOnly: false, viewerRole: 'member' }
+      mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write',
+        syncStatus: reason === 'stale sync' ? { staleness: 'stale' } : null }] })
+      mocks.reviewSummary = loaded({ count: reason === 'empty inbox' ? 0 : 2, currency: 'EUR', totalAbs: 90 })
+      const view = await renderRoute()
+      expect(!!view.queryByText('Weekly spending preview')).toBe(reason === 'empty inbox' || reason === 'payments waiting')
+      expect(view.queryByRole('button', { name: 'Not now' })).toBeNull()
+      expect(view.queryByText('First answer preview')).toBeNull()
+    },
+  )
 
   it('shows the setup checklist from accounts, real transactions, budgets and portfolios', async () => {
     const view = await renderRoute()

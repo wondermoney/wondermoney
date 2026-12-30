@@ -1,0 +1,12 @@
+name: weekly-reminder-web
+title: Manage weekly reminders for a chosen phone
+steps:
+  - on: app
+    open: "/en/settings?tab=appearance"
+    screen: reminder-on
+    landmarks: [Weekly reminders, "Reminders are on for your chosen phone.", Turn off reminders, Manage email]
+  - on: app
+    do:
+      - tap: Turn off reminders
+    screen: reminder-off
+    landmarks: [Weekly reminders, "To turn reminders on, open Settings → Appearance → Preview features on your phone.", Manage email]

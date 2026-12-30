@@ -228,7 +228,7 @@ import {
   PRIVACY_RETENTION_QUEUE,
   schedulePrivacyRetentionJob,
 } from '@app/jobs/privacy-retention.queue';
-import { ensurePushSendQueue, PUSH_SEND_QUEUE } from '@app/jobs/push-send.queue';
+import { ensurePushSendQueue, PUSH_SEND_QUEUE, scheduleWeeklyReview } from '@app/jobs/push-send.queue';
 import { ensureFoundationQueue, FOUNDATION_QUEUE } from '@app/jobs/queue';
 import {
   ensureQueueDepthMonitorQueue,
@@ -511,6 +511,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       await scheduleBankSyncAlertSweep(boss);
       await scheduleTransactionImportSweep(boss);
       await scheduleCreditCardDueReminderJob(boss);
+      await scheduleWeeklyReview(boss);
       // On wherever an email provider is configured: unschedule-then-schedule, so a server whose
       // provider is removed stops carrying the schedule.
       await unscheduleActivationNudgeJob(boss);
