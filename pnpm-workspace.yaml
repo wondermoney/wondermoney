@@ -43,6 +43,20 @@ overrides:
   # version and napi helpers, so tar is never loaded. node-pre-gyp's own install command fails
   # with tar 8: drop this if a package ever needs it to fetch a prebuilt binary.
   '@mapbox/node-pre-gyp>tar': ^8.0.2
+  # domutils below 4.1.0 and css-what below 8.1.0 crash or hang on deeply nested markup and
+  # selectors, and no release of these parents asks for the fixed majors. Each moves to the
+  # css-select or htmlparser2 major built on them. Those are ESM only: Node loads them through
+  # require() too, but a Jest test that renders react-native-svg/css (the app never imports it)
+  # would need css-select and its dependencies in mobile's transformIgnorePatterns.
+  'html-to-text>htmlparser2': ^12.0.0
+  'react-native-svg>css-select': ^7.0.0
+  'svgo>css-select': ^7.0.0
+  'svgo>css-what': ^8.1.0
+  # parse5 7 throws on two low surrogates in a row and has no fixed release. jsdom 26 comes from
+  # jest-expo; its parser code is the same as jsdom 27's, which uses parse5 8. Drop both once
+  # jest-environment-jsdom asks for jsdom 27 or later.
+  'jsdom@26>parse5': ^8.1.1
+  '@types/jsdom>parse5': ^8.1.1
 
   react-native-worklets: 0.13.0
   react-native-reanimated: 4.7.1
