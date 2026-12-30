@@ -84,6 +84,20 @@ budget-review-link:
       any: [Hide for now]
   notes:
     - Use an English signed-in household with a budget and an editable candidate below 90 confidence. Show amounts and select Everyone.
+recurring-change:
+  checks:
+    - label: View series
+      any: [View series]
+    - label: Dismiss change
+      any: [Dismiss change]
+  notes:
+    - Start on Bills & subscriptions with an undismissed, confirmed subscription and two visible settled charges a month apart. Show amounts.
+recurring-series:
+  checks:
+    - label: Close
+      any: [Close]
+  notes:
+    - Check the matching account, cadence, payment dates, expected amount and next date in the read-only dialog or sheet.
 recurring-queue:
   checks:
     - label: Needs review

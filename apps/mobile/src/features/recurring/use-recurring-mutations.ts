@@ -62,7 +62,7 @@ export function useRecurringMutations() {
           return await runtime.apiClient.write(createDismissRecurringEndpoint(mutation.id), { commit: refreshCommittedRecurring })
         }
         const applyReturnedSeries = (id: number, response: { recurringSeries: RecurringItemDto }) => {
-          queryClient.setQueryData<{ items: RecurringItemDto[] }>(recurringItemsKey(runtime.epochId), (current) => current
+          queryClient.setQueriesData<{ items: RecurringItemDto[] }>({ queryKey: recurringItemsKey(runtime.epochId) }, (current) => current
             ? { items: current.items.map((item) => item.recurringSeriesKey === id ? response.recurringSeries : item) }
             : current)
           refreshCommittedRecurring()

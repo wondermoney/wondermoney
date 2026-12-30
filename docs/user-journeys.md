@@ -145,6 +145,7 @@ flowchart LR
 | Fixes categories | After three alike, an offer to make it a rule | The same | [Rule suggestion](#rule-suggestion) |
 | Saves a rule | Offers to update matching transactions if the rule is active | Offers to update matching transactions | [Rule apply offer](#rule-apply-offer) |
 | Checks a budget | Review detected recurring payments | The same | [Recurring expense review](#recurring-expense-review) |
+| Opens Bills & subscriptions | Compare two payments and inspect the series | The same | [Recurring charge change](#recurring-charge-change) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | First-budget review and category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
@@ -1520,6 +1521,7 @@ accounts.
 | [Ready-made rules offer](#ready-made-rules-offer) | Web, mobile | Installed or declined |
 | [Rule apply offer](#rule-apply-offer) | Web, mobile | Answered or closed |
 | [Recurring expense review](#recurring-expense-review) | Web, mobile | No eligible payments left or hidden for 14 days |
+| [Recurring charge change](#recurring-charge-change) | Web, mobile | Dismissed for this charge or no longer eligible |
 | [Budget suggestions card](#budget-suggestions-card) | Web, mobile | Finishing the wizard, leaving the first saved month or closing the category editor |
 | [Passkey offer](#passkey-offer-web) | Web | Answered; once |
 | [Assistant introduction](#assistant-introduction-web) | Web | Answered |
@@ -1654,6 +1656,20 @@ accounts.
 | Languages | All five |
 | How we know it works | Compare `in_app_nudge_interacted` for `recurring_review` by platform. Count `shown`, `clicked` and `dismissed` separately from `completed`, sent for each successful queue decision reached from Budgets. No payment details or identifiers |
 | Code | `apps/web/components/budget/RecurringReviewLink.tsx`, `apps/mobile/src/features/budgets/recurring-review-link.tsx`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/app/[locale]/(full-layout)/accounts/recurring/recurring-client.tsx`, `apps/mobile/src/features/recurring/recurring-route.tsx` |
+
+#### Recurring charge change
+
+| Field | |
+|---|---|
+| Purpose | Show when the amount paid on a confirmed bill or subscription changed |
+| Audience and conditions | Anyone who can see the open account, including a viewer. The latest two settled charges on the series must be one cycle apart and differ by at least 10% of the earlier charge and at least 2 units in the same comparison currency. A variable bill must also fall outside its confirmed range |
+| Timing and frequency | On opening or refreshing Bills & subscriptions. Show one change at a time, newest first. Stop when access or eligibility ends or the person dismisses this payment on this device. A different payment can qualify later |
+| Never when | Amounts are hidden, the server supplies no comparison, the series is unconfirmed or inactive, or the payments are ambiguous. Exclude hidden, pending and expired entries, refunds, transfers, duplicate cycles, missing or estimated conversions and insufficient history within the detector’s 28 months |
+| Consent | Optional in the app. Only an opaque key scoped to this reader, household, account, series and payment and a dismissal expiry stay on the device. No new analytics, email or push |
+| Action | Compare dates and amounts. View series opens the matching account, schedule and expected amount in a read-only panel. Dismiss change hides only the observation. Neither action updates the bill or starts detection |
+| Languages | All five |
+| How we know it works | With synthetic data, check that the panel shows the correct account, cadence and expected amount. Reopen after dismissal, verify the same payment stays hidden, then supply another qualifying payment and verify it appears. Run `recurring-changes.http.test.ts`, `recurring-client.test.tsx` and `recurring-changes.test.tsx` |
+| Code | `apps/api/src/services/recurring/recurring-charge-changes.ts`, `packages/shared/lib/recurring-review/index.ts`, `apps/web/components/recurring/RecurringChargeReviews.tsx`, `apps/mobile/src/features/recurring/recurring-screen.tsx` |
 
 #### Budget suggestions card
 

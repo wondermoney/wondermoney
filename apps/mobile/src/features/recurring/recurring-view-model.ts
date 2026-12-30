@@ -6,6 +6,8 @@ import type { InstallmentOccurrenceDto, RecurringItemDto, RecurringOccurrenceDto
 
 export type RecurringRowViewModel = Readonly<{
   id: number
+  accountKey?: RecurringItemDto['accountKey']
+  chargeChange?: RecurringItemDto['chargeChange']
   name: string
   type: RecurringItemDto['type']
   status: RecurringItemDto['status']
@@ -56,6 +58,8 @@ export function mapRecurringItems(
 ): RecurringRowViewModel[] {
   return input.items.map((item) => ({
     id: item.recurringSeriesKey,
+    accountKey: item.accountKey,
+    chargeChange: item.chargeChange,
     name: item.displayName,
     type: item.type,
     status: item.status,

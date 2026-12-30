@@ -89,7 +89,7 @@ export interface PaidRecurringOccurrence extends RecurringScheduleOccurrence {
 
 /** Read the current details of matched charges and the saved details of manual payments. */
 export async function loadPaidRecurringOccurrences(
-  em: EntityManager, series: readonly RecurringSeries[], { excludeHidden, from, to }: { excludeHidden?: boolean; from?: Date; to: Date },
+  em: EntityManager, series: readonly RecurringSeries[], { excludeHidden, from, requireVerifiedCharges, to }: { excludeHidden?: boolean; from?: Date; requireVerifiedCharges?: boolean; to: Date },
 ): Promise<PaidRecurringOccurrence[]> {
   if (series.length === 0) return [];
   const date = 'coalesce(charge.transaction_date, occurrence.occurrence_date)';
@@ -98,10 +98,17 @@ export async function loadPaidRecurringOccurrences(
   const charged = `case when charge.edited_settlement_amount is not null and ${bankSyncedTransactionSql('charge', 'account')}
     then coalesce(charge.unedited_settlement_amount, charge.settlement_amount) else ${funded} end`;
   const hasConvertedAmount = 'charge.appuser_settlement_amount is not null and charge.appuser_currency_key is not null';
+  // Keep the row in sequence so a comparison cannot jump over an estimate
+  // to an older charge. Existing calendar, forecast and story amounts stay unchanged.
+  const unverified = requireVerifiedCharges ? `when charge.transaction_date is null
+      or charge.settlement_basis = 'estimated' or charge.fx_status in ('missing', 'provisional')
+      or (${hasConvertedAmount} and charge.appuser_currency_key is distinct from charge.settlement_currency_key
+        and coalesce(charge.fx_status, '') <> 'exact') then null` : '';
   // A linked occurrence inherits account visibility from its series. A series with no account
   // can only use a charge from a shared account. Standalone manual occurrences keep their values.
   const query = `select
     case when occurrence.transaction_key is null then occurrence.amount
+      ${unverified}
       when ${hasConvertedAmount} and ${funded} <> ${settlement}
         then abs(charge.appuser_settlement_amount * ${funded} / nullif(${settlement}, 0))
       when ${hasConvertedAmount} then abs(charge.appuser_settlement_amount) else abs(${funded}) end as amount,
