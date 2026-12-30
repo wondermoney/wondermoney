@@ -14,7 +14,12 @@ import { ImportResumeBanner } from "./ImportResumeBanner";
 const state = vi.hoisted(() => ({
   session: null as UnfinishedImport | null,
   track: vi.fn(),
+  writer: true,
 }));
+vi.mock("@/components/activation/useFirstAccountChoices", () => ({
+  useConfirmedWriter: () => state.writer,
+}));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useConfirmedFeature: () => true }));
 vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [{ accountKey: 3 }] } }),
@@ -57,7 +62,21 @@ afterEach(() => {
   cleanup();
   state.track.mockClear();
   state.session = null;
+  state.writer = true;
   vi.unstubAllGlobals();
+});
+
+test.each([statement, portfolio])("a cached $kind resume is withdrawn on role loss", session => {
+  state.session = session;
+  const view = mount();
+  assert.ok(screen.getByRole("button", { name: messages.importRecovery.resume }));
+  state.writer = false;
+  view.rerender(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <ImportResumeBanner />
+    </NextIntlClientProvider>,
+  );
+  assert.equal(screen.queryAllByRole("button").length, 0);
 });
 
 test.each([

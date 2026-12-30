@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/RuledSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
+import useAccounts from "@/lib/api/account/useAccounts";
 import useAccountsCashflow from "@/lib/api/account/useAccountsCashflow";
 import useCreditCardSummaries from "@/lib/api/account/useCreditCardSummaries";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
@@ -28,6 +29,7 @@ import {
   upcomingPayments,
 } from "@/lib/home/timeline";
 import type { MemberFilter } from "@/lib/household/member-attribution";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { CashflowTimeline, TimelineKey } from "./CashflowTimeline";
@@ -47,10 +49,15 @@ function ReviewStatusRow() {
   const formatCurrency = useFormatCurrency();
   const summary = useTransactionReviewSummary();
   const returning = useReturnVisit();
+  const viewer = useIsHouseholdViewer();
+  const accounts = useAccounts({ enabled: false });
   const review = summary.data;
 
-  // Loading, failed or nothing waiting: the section's rows stand on their own.
-  if (returning?.offeredAt || returning?.weekly === "shown" || !review || review.count === 0) return null;
+  // The summary may still be cached when the household or the last edit share changes.
+  if (viewer || accounts.data?.accounts.every((account) => account.myAccess === "read"))
+    return null;
+  if (returning?.promoted || summary.isError || !review || review.count === 0)
+    return null;
 
   return (
     <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-4">

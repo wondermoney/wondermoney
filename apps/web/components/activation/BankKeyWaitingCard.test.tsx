@@ -21,13 +21,14 @@ const h = vi.hoisted(() => ({
   credentialRequired: true,
   track: vi.fn(),
   viewer: false,
+  enabled: true,
   search: "",
   wizard: null as null | { entry: string; open: boolean; requestedStep?: string | null; onChooseBank: () => void; onOpenChange: (open: boolean) => void },
 }));
 
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
-vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => h.enabled }));
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({ default: () => h.credential }));
 vi.mock("@/lib/api/user/useBankLinkCredential", () => ({ default: () => ({ credentialRequired: h.credentialRequired }) }));
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
@@ -47,6 +48,7 @@ afterEach(() => {
   h.credentialRequired = true;
   h.track.mockClear();
   h.viewer = false;
+  h.enabled = true;
   h.search = "";
   h.wizard = null;
   window.history.replaceState(null, "", "/en");
@@ -95,6 +97,14 @@ test.each([
 
   assert.equal(screen.queryByText(copy.title), null);
   assert.equal(view.container.innerHTML, "");
+});
+
+test("a cached pending key cannot offer setup after the provider is disabled", () => {
+  h.enabled = false;
+  h.credential = { data: credential("pending", PENDING), isSuccess: true };
+  renderCard();
+  assert.equal(screen.queryByText(copy.title), null);
+  assert.equal(h.track.mock.calls.length, 0);
 });
 
 test("is not there for a household viewer, who cannot add a key", () => {

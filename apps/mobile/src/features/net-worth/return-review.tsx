@@ -11,17 +11,18 @@ import { useTransactionReviewSummary } from '@/features/transactions/use-transac
 import { themeTokens } from '@/theme/tokens'
 
 /** Only a fresh inbox can displace the ordinary row, including after a long background stay. */
-export function ReturnReview({ visit, blocked, ready, weekly, onNavigate }: {
+export function ReturnReview({ visit, blocked, ready, weekly, promoted, onNavigate }: {
   weekly?: WeeklyReview
+  promoted: boolean
   visit: ReturnVisit
   blocked: boolean
   ready: boolean
   onNavigate: (href: string) => void
 }) {
   const { t } = useTranslation()
-  const profile = useProfile({ refresh: !!weekly })
-  const summary = useTransactionReviewSummary(!weekly || !blocked, { refresh: true })
-  const settled = ready && !profile.isFetching && (!weekly || (profile.isSuccess && profile.isFetchedAfterMount)) &&
+  const profile = useProfile({ refresh: true })
+  const summary = useTransactionReviewSummary(!blocked, { refresh: true })
+  const settled = ready && !profile.isFetching && profile.isSuccess && profile.isFetchedAfterMount &&
     summary.isFetchedAfterMount && !summary.isFetching
   const count = summary.data?.count ?? 0
   const eligible = !blocked && settled && summary.isSuccess && Number.isSafeInteger(count) && count > 0
@@ -29,9 +30,9 @@ export function ReturnReview({ visit, blocked, ready, weekly, onNavigate }: {
     if (eligible) {
       if (weekly) visit.claimWeekly()
       else visit.show()
-    } else if (blocked || settled || weekly === 'shown') visit.stop()
-  }, [visit, eligible, blocked, settled, weekly])
-  if (!eligible || weekly === 'pending') return null
+    } else if (blocked || settled || promoted) visit.stop()
+  }, [visit, eligible, blocked, settled, weekly, promoted])
+  if (!eligible || !promoted) return null
   return (
     <Card style={styles.card}>
       <Text variant="body">{t(weekly ? 'home.latest.weekly' : 'home.latest.catchUp')}</Text>

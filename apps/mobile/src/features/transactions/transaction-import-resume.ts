@@ -78,7 +78,7 @@ export function useTransactionImportResume(principalId: string | null, storage: 
   }, [principalId, storage])
 
   const checking = principalId !== null && loaded?.principalId !== principalId
-  const pending = !checking && loaded ? loaded.pending : null
+  const pending = loaded?.principalId === principalId ? loaded.pending : null
 
   const remember = useCallback(async (session: Readonly<{ id: string; expiresAt: string }>) => {
     if (principalId === null) return

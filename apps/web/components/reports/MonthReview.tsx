@@ -6,7 +6,7 @@ import {
 } from "@wondermoney/shared/month-review";
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { ReportAmount } from "@/components/reports/primitives";
 import { Button } from "@/components/ui/button";
@@ -17,26 +17,20 @@ import useProfile from "@/lib/api/user/useProfile";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 
-type Props = { review: MonthReview; onOpen: () => void };
+type Props = { review: MonthReview; onOpen: () => void; fallback?: ReactNode };
 
-export function MonthlyReview({ review, onOpen }: Props) {
+export function MonthlyReview({ review, onOpen, fallback }: Props) {
   const { hidden } = usePrivacyMode();
   const profile = useProfile({ fetch: false });
   const household = useHousehold({ enabled: false });
   const scope = monthReviewKey(household.data, review.period);
-  if (
-    hidden ||
-    profile.data?.demo !== false ||
-    profile.isError ||
-    !scope ||
-    !household.isSuccess ||
-    household.isFetching
-  )
-    return null;
-  return <ReviewContent review={review} scope={scope} onOpen={onOpen} />;
+  if (household.isPending || household.isFetching || profile.isPending) return null;
+  if (hidden || profile.data?.demo !== false || profile.isError || !scope || !household.isSuccess)
+    return fallback;
+  return <ReviewContent review={review} scope={scope} onOpen={onOpen} fallback={fallback} />;
 }
 
-function ReviewContent({ review, scope, onOpen }: Props & { scope: string }) {
+function ReviewContent({ review, scope, onOpen, fallback }: Props & { scope: string }) {
   const { isDismissed, dismiss } = useDismissibleActivation(
     scope,
     Number.MAX_SAFE_INTEGER,
@@ -45,7 +39,7 @@ function ReviewContent({ review, scope, onOpen }: Props & { scope: string }) {
   const t = useTranslations("reports.monthReview");
   const cashflow = useTranslations("reports.reports.cashflow");
   const locale = useLocale();
-  if (isDismissed) return null;
+  if (isDismissed) return fallback;
   const month = new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
