@@ -5627,6 +5627,14 @@
     }
   },
   "reports": {
+    "monthReview": {
+      "title": "Riepilogo mensile · {{month}}",
+      "higher": "Le spese sono aumentate rispetto a {{month}}.",
+      "lower": "Le spese sono diminuite rispetto a {{month}}.",
+      "same": "Le spese sono rimaste invariate rispetto a {{month}}.",
+      "open": "Vedi report mensile",
+      "dismiss": "Nascondi riepilogo mensile"
+    },
     "back": "Torna ai Report",
     "errorTitle": "Impossibile caricare questo report",
     "errorMessage": "Controlla la connessione e riprova",

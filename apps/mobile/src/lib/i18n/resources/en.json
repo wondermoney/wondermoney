@@ -5627,6 +5627,14 @@
     }
   },
   "reports": {
+    "monthReview": {
+      "title": "Monthly review · {{month}}",
+      "higher": "Spending was higher than in {{month}}.",
+      "lower": "Spending was lower than in {{month}}.",
+      "same": "Spending was the same as in {{month}}.",
+      "open": "View monthly report",
+      "dismiss": "Dismiss monthly review"
+    },
     "back": "Back to Reports",
     "errorTitle": "Could not load this report",
     "errorMessage": "Check your connection and try again",

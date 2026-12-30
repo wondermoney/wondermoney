@@ -1,3 +1,4 @@
+import { monthReview } from '@wondermoney/shared/month-review'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -124,6 +125,8 @@ export function ReportsHubRoute() {
 
   return (
     <ReportsHubScreen
+      review={cashflowState.status === 'loaded' && !cashflowState.stale && !cashflowState.refreshing && cashflowQuery.data
+        ? monthReview(cashflowQuery.data, filters) : null}
       preset={filterState.preset}
       filterState={filterState}
       filterOptions={filterOptions}

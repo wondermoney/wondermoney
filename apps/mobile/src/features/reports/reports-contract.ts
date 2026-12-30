@@ -103,7 +103,15 @@ export const cashflowPointSchema = z.object({
 })
 
 const cashflowResponseSchema = reportResponseSchema(z.array(cashflowPointSchema))
-  .extend({ totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional() })
+  .extend({
+    // Keep the server's calendar and scope so the review can check the selected filters.
+    filters: reportFiltersEchoSchema.extend({
+      memberKeys: z.array(z.string()).optional(),
+      tagKeys: z.array(z.string()).optional(),
+      timezone: z.string().optional(),
+    }),
+    totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional(),
+  })
 export type CashflowPoint = z.infer<typeof cashflowPointSchema>
 
 const sankeyNodeSchema = z.object({

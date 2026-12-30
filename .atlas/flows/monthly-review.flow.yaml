@@ -1,0 +1,14 @@
+name: monthly-review
+title: Open last month in Reports
+steps:
+  - on: app
+    open: /reports
+    do:
+      - scroll: { to: View monthly report }
+    screen: monthly-review
+    landmarks: [View monthly report, Dismiss monthly review]
+  - on: app
+    do:
+      - tap: View monthly report
+    screen: monthly-cashflow
+    landmarks: [Reports, Money in less money out in this period]

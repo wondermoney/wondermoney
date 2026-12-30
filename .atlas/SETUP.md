@@ -223,3 +223,12 @@ for 10 each on successive days from today. The first negative balance is −5 on
 day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.
 The ordinary forecast should remain. Check hidden amounts and a lost read share separately.
+
+## Monthly review in Reports
+
+Use an English synthetic household with complete cash flow in the two previous calendar
+months and different net amounts. A local component fixture can serve the Reports filter
+and cash flow at `/en/reports`. Start with amounts shown, the default range and no dismissal.
+Open “View monthly report”. Check the previous month’s first and last local days, the same
+member and the resulting monthly net. Repeat without earlier history, then with amounts
+hidden. Check dismissal separately on a fresh fixture. No email or provider is needed.

@@ -1,13 +1,15 @@
 "use client";
 
+import { monthReview } from "@wondermoney/shared/month-review";
 import { format } from "date-fns";
 import { AlertCircle } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
 
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import { useReportFilters } from "@/components/reports/filters/useReportFilters";
+import { MonthlyReview } from "@/components/reports/MonthReview";
 import {
   ReportAmount,
   ReportErrorState,
@@ -38,13 +40,14 @@ export function CashflowReport() {
   const t = useTranslations("reports.reports.cashflow");
   const { formatChartMonth } = useChartFormatters();
   const tCommon = useTranslations("reports.common");
-  const { filters } = useReportFilters();
+  const { filters, setDateRange } = useReportFilters();
+  const lead = useRef<HTMLElement>(null);
   const locale = useLocale();
   const titleId = useId();
   const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
-  const { data, isPending, isPlaceholderData, error, refetch } = useCashflow(filters);
+  const { data, isPending, isPlaceholderData, isFetching, error, refetch } = useCashflow(filters);
   const loading = isPending || isPlaceholderData;
   const currencyKey = reportCurrencyCode(data);
 
@@ -121,13 +124,7 @@ export function CashflowReport() {
     [t],
   );
 
-  if (loading) {
-    return (
-      <div aria-busy="true" data-testid="cashflow-report">
-        <PageLeadSkeleton />
-      </div>
-    );
-  }
+  const review = data && !loading && !error && !isFetching ? monthReview(data, filters) : null;
 
   const notice = (
     <UnconvertedAmountsNotice
@@ -136,12 +133,21 @@ export function CashflowReport() {
     />
   );
 
-  return (
-    <section aria-labelledby={titleId} data-testid="cashflow-report">
+  const report = (
+    <section
+      ref={lead}
+      tabIndex={-1}
+      aria-busy={loading}
+      aria-labelledby={titleId}
+      data-testid="cashflow-report"
+      className="scroll-mt-24"
+    >
       <h2 id={titleId} className="sr-only">
         {t("title")}
       </h2>
-      {error ? (
+      {loading ? (
+        <PageLeadSkeleton />
+      ) : error ? (
         <ReportErrorState
           icon={AlertCircle}
           error={error}
@@ -254,6 +260,22 @@ export function CashflowReport() {
         </PageLead>
       )}
     </section>
+  );
+
+  return (
+    <>
+      {report}
+      {review && (
+        <MonthlyReview
+          review={review}
+          onOpen={() => {
+            setDateRange({ from: review.from, to: review.to });
+            lead.current?.focus({ preventScroll: true });
+            lead.current?.scrollIntoView?.({ block: "start" });
+          }}
+        />
+      )}
+    </>
   );
 }
 
