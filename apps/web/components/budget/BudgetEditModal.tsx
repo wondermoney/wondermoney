@@ -45,6 +45,7 @@ import {
 
 interface BudgetEditModalProps {
   isOpen: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
   onOpenChange: (open: boolean) => void;
   budgetName: Budget["name"];
   budgetKey: Budget["budgetKey"];
@@ -69,6 +70,7 @@ type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
 const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   isOpen,
+  onCloseAutoFocus,
   onOpenChange,
   budgetName,
   budgetKey,
@@ -128,7 +130,10 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="flex flex-col gap-0 px-0">
+      <SheetContent
+        className="flex flex-col gap-0 px-0"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <SheetHeader className="shrink-0 px-6">
           <SheetTitle>{t("edit-budget")}</SheetTitle>
           <SheetDescription>{t("edit-budget-description")}</SheetDescription>

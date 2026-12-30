@@ -22,6 +22,7 @@ import {
 
 interface BudgetDeleteModalProps {
   isOpen: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
   closeModal: () => void;
   budgetName: Budget["name"];
   budgetKey: Budget["budgetKey"];
@@ -29,6 +30,7 @@ interface BudgetDeleteModalProps {
 
 const BudgetDeleteModal: React.FC<BudgetDeleteModalProps> = ({
   isOpen,
+  onCloseAutoFocus,
   closeModal,
   budgetName,
   budgetKey,
@@ -66,7 +68,7 @@ const BudgetDeleteModal: React.FC<BudgetDeleteModalProps> = ({
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(next) => { if (!next) dismiss(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>
             {t.rich("delete-budget-confirmation", {
