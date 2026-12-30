@@ -57,6 +57,7 @@ const h = vi.hoisted(() => ({
   role: "member" as "member" | "viewer" | "legacy" | "loading",
   search: "",
   bankError: false,
+  fileStorage: true,
   accountsSummary: {} as AccountsSummary,
   transactions: [] as { transactionKey: number }[],
   importOpen: false,
@@ -146,7 +147,12 @@ vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] }, isLoading: false }),
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
-  useStatementImportAvailable: () => true,
+  useStatementImportAvailable: () => h.fileStorage,
+}));
+vi.mock("@/lib/api/instance/useInstance", () => ({
+  useConfirmedFeature: (
+    select: (features: { fileStorage: boolean }) => boolean,
+  ) => select({ fileStorage: h.fileStorage }),
 }));
 vi.mock("@/components/account/AccountTransactionImportModal", () => ({
   default: ({ isOpen, accounts }: { isOpen: boolean; accounts: Account[] }) => {
@@ -207,6 +213,7 @@ afterEach(() => {
   h.role = "member";
   h.search = "";
   h.bankError = false;
+  h.fileStorage = true;
   h.accounts = [];
   h.transactions = [];
   h.accountsSummary = {};
@@ -256,6 +263,21 @@ function page() {
 function renderPage() {
   return render(page());
 }
+
+test("without storage the toolbar and bank recovery keep the manual paths only", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.bankError = true;
+  h.fileStorage = false;
+  renderPage();
+  assert.ok(screen.getByText(commonMessages["bank-recovery-add-manually"]));
+  assert.ok(
+    !screen.queryByText(commonMessages["bank-recovery-import-statement"]),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  assert.ok(screen.getByRole("menuitem", { name: "Add transaction" }));
+  assert.ok(!screen.queryByRole("menuitem", { name: "Import transactions" }));
+  assert.equal(screen.getAllByRole("menuitemradio").length, 6);
+});
 
 test("the toolbar reaches the statement import, for the accounts the person may write to", async () => {
   h.accounts = [

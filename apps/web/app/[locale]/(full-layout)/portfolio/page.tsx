@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData } from "@tanstack/react-query";
-import { FolderPlus, Plus, Upload } from "lucide-react";
+import { FolderPlus, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import {
   PageActionsMenu,
+  useImportTransactionsAction,
   useTimeframeOptions,
 } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -104,6 +105,9 @@ const Portfolio = () => {
     useState(false);
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
+  const importAction = useImportTransactionsAction(() =>
+    setIsImportTransactionModalOpen(true),
+  );
   const openPortfolioCreateModal = () => {
     setIsCreatePortfolioModalOpen(true);
   };
@@ -189,11 +193,7 @@ const Portfolio = () => {
                     label: t("create-portfolio"),
                     onSelect: openPortfolioCreateModal,
                   },
-                  {
-                    icon: Upload,
-                    label: t("import-transactions"),
-                    onSelect: () => setIsImportTransactionModalOpen(true),
-                  },
+                  importAction,
                 ]}
                 timeframe={{
                   options: timeframes,

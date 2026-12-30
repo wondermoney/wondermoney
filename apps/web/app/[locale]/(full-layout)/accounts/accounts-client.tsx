@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload } from "lucide-react";
+import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -23,6 +23,7 @@ import TransactionsList from "@/components/account/TransactionsList";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import {
   PageActionsMenu,
+  useImportTransactionsAction,
   useTimeframeOptions,
 } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -210,6 +211,9 @@ export default function AccountsClient({
   const [isAddManualTransactionModalOpen, setIsAddManualTransactionOpen] =
     useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const importAction = useImportTransactionsAction(() =>
+    setIsImportModalOpen(true),
+  );
   const [pendingCsvImport, setPendingCsvImport] = useState(false);
   const [isRecoveryCsvImport, setIsRecoveryCsvImport] = useState(false);
 
@@ -350,7 +354,7 @@ export default function AccountsClient({
         csvRequiresAccount={!hasAccounts}
         onRetryBankConnection={onRecoveryRetry}
         onAddAccountManually={onRecoveryManual}
-        onImportStatement={onRecoveryImport}
+        onImportStatement={importAction ? onRecoveryImport : undefined}
       />
     ) : bankConnection === "success" ? (
       <div className="flex flex-col gap-4">
@@ -483,11 +487,7 @@ export default function AccountsClient({
                           label: t("add-transaction"),
                           onSelect: openAddManualTransactionModal,
                         },
-                        {
-                          icon: Upload,
-                          label: t("import-transactions"),
-                          onSelect: () => setIsImportModalOpen(true),
-                        },
+                        importAction,
                       ]
                     : []
                 }
