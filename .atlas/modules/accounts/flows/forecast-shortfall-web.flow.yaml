@@ -3,10 +3,13 @@ title: Review payments behind a forecast shortfall
 steps:
   - on: app
     open: /en/accounts/42
+    do:
+      - wait: { for: { id: atlas-review-payments } }
     screen: forecast-shortfall
     landmarks: [Review payments]
   - on: app
     do:
-      - tap: Review payments
+      - tap: { id: atlas-review-payments }
+      - wait: { for: Transit }
     screen: forecast-payments
     landmarks: [Transit]

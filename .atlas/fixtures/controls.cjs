@@ -67,8 +67,35 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           ['Hide amounts', 'hide-amounts'],
           ['Open user menu', 'user-menu'],
           ['Show amounts', 'show-amounts'],
+          ['Review payments', 'review-payments'],
         ])
+        // A text match can be far below the fold. Reserve room for the sticky
+        // bars and expose the heading only while the whole line is on screen.
+        const headings = new WeakMap()
+        const visibility = new IntersectionObserver((entries) => {
+          for (const { target, intersectionRatio } of entries) {
+            const id = headings.get(target)
+            if (intersectionRatio === 1 && !target.dataset.testid) target.dataset.testid = id
+            else if (intersectionRatio !== 1 && target.dataset.testid === id) delete target.dataset.testid
+          }
+        }, { threshold: 1, rootMargin: '-72px 0px -96px 0px' })
+        function report(section, selector, name) {
+          const root = document.querySelector('[data-testid="' + section + '"]')
+          const row = root?.querySelector(selector)
+          if (!row) return
+          if (!row.dataset.testid) row.dataset.testid = 'atlas-' + name + '-row'
+          const title = root.querySelector('h2')
+          if (title && !headings.has(title)) {
+            headings.set(title, 'atlas-' + name + '-visible')
+            visibility.observe(title)
+          }
+        }
         function expose() {
+          // Next mounts its route announcer on the client. Adding attributes
+          // to server markup before this point causes React hydration errors.
+          if (!document.querySelector('next-route-announcer')) return
+          report('spending-by-category-report', 'li', 'spending')
+          report('spending-vs-normal-report', 'tbody tr', 'normal')
           const normalMonth = document.getElementById('spending-vs-normal-month')
           if (normalMonth && !normalMonth.dataset.testid) normalMonth.dataset.testid = 'atlas-normal-month'
           const normalChart = document.querySelector('[data-testid="spending-vs-normal-report"] [data-chart]')
