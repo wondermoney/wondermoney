@@ -63,7 +63,7 @@ installs first, then per package:
 
 A package whose own files changed too keeps the checks of the table. Everything left out that a
 changed dependency can break has a `NOT RUN` row with the command for it: tests, lint, builds,
-what the root tools drive, install settings. The summary then ends `All passed (only what ran)`:
+the API's generated documents and migrations, what the root tools drive, install settings. The summary then ends `All passed (only what ran)`:
 run those commands when the update is risky, or leave them to CI. `--full` adds the affected
 packages' full suites.
 

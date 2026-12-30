@@ -22,8 +22,8 @@
 //           ChatGPT plugin package, the MCP Registry entry (server.json), and the migration
 //           chain and snapshot on a scratch database.
 // Every step runs, even after a failure; the exit code is 1 when any failed. After a lockfile
-// change, "All passed" alone means that nothing a changed dependency can break was left out:
-// anything that was has a NOT RUN row with the command for it. Test workers come
+// change, "All passed" alone means that none of these checks that a changed dependency can break
+// was left out: one that was has a NOT RUN row with the command for it. Test workers come
 // from scripts/agent-env.mjs (cores divided by active worktrees).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
@@ -329,20 +329,33 @@ const api = workspace['apps/api'];
 const docs = workspace['apps/docs'];
 if (touchedNames.has(docs?.name)) add(3, 'docs build', cmd(docs, ['pnpm', 'run', 'build']), covers(docs, 'build'));
 if (any(/^apps\/api\/src\/(routes|validators|openapi)\/|^apps\/docs\/openapi\//)) {
-  add(3, 'api: openapi --check', cmd(api, ['pnpm', 'run', 'openapi', '--', '--check']));
+  add(3, 'api: openapi --check', cmd(api, ['pnpm', 'run', 'openapi', '--', '--check']), covers(api, 'openapi'));
 }
 if (any(/^integrations\/chatgpt-plugin\/|^apps\/api\/src\/services\/(ai-tools|mcp)\/|^apps\/api\/scripts\/chatgpt-plugin\.ts$/)) {
-  add(3, 'api: chatgpt plugin package', cmd(api, ['pnpm', 'run', 'chatgpt-plugin:check']));
+  add(3, 'api: chatgpt plugin package', cmd(api, ['pnpm', 'run', 'chatgpt-plugin:check']), covers(api, 'chatgpt-plugin:check'));
 }
 if (any(/^server\.json$|^render\.yaml$|^integrations\/(mcp-registry\/|chatgpt-plugin\/mcp\.json$)|^apps\/api\/scripts\/mcp-registry\.ts$/)) {
-  add(3, 'api: MCP Registry entry', cmd(api, ['pnpm', 'run', 'mcp-registry:check']));
+  add(3, 'api: MCP Registry entry', cmd(api, ['pnpm', 'run', 'mcp-registry:check']), covers(api, 'mcp-registry:check'));
 }
 if (any(/^apps\/api\/src\/(routes|validators|controller)\/|^apps\/api\/src\/app\.ts$|^apps\/api\/src\/generated\/swagger\.json$/)) {
-  add(3, 'api: swagger is current', swaggerCheck);
+  add(3, 'api: swagger is current', swaggerCheck, covers(api, 'swagger'));
 }
 if (any(/^apps\/api\/src\/database\/(migrations|entity)\/|^apps\/api\/src\/mikro-orm\.config\.ts$/)) {
-  if (process.env.TEST_POSTGRES_URL) add(3, 'api: migrations and snapshot', migrationCheck);
+  if (process.env.TEST_POSTGRES_URL) add(3, 'api: migrations and snapshot', migrationCheck, covers(api, 'migrate:dev:check'));
   else skip(3, 'api: migrations and snapshot', 'TEST_POSTGRES_URL is not set');
+}
+// The API's steps above follow its changed files; a dependency can change their result too.
+if (affectedPackages.some((pkg) => pkg.dir === 'apps/api')) {
+  const run = `pnpm --filter ${api.name}`;
+  for (const [script, label, what, command] of [
+    ['openapi', 'openapi --check', 'API documents', `${run} openapi -- --check`],
+    ['swagger', 'swagger is current', 'API documents', `${run} swagger && git diff --exit-code apps/api/src/generated/swagger.json`],
+    ['chatgpt-plugin:check', 'chatgpt plugin package', 'API documents', `${run} chatgpt-plugin:check`],
+    ['mcp-registry:check', 'MCP Registry entry', 'API documents', `${run} mcp-registry:check`],
+    ['migrate:dev:check', 'migrations and snapshot', 'API migrations', `env $(node scripts/scratch-db.mjs create mig) ${run} migrate:dev && env $(node scripts/scratch-db.mjs env mig) ${run} migrate:dev:check && node scripts/scratch-db.mjs drop mig`],
+  ]) {
+    if (!isCovered(api, script)) notRun(3, `api: ${label} (lockfile)`, what, 'CI has it', command);
+  }
 }
 // Lint and builds run for a touched package at most, and lint often on its changed files alone.
 for (const [script, name] of [['lint', 'lint'], ['build', 'builds']]) {

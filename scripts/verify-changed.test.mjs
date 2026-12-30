@@ -1,6 +1,8 @@
 // Runs verify-changed.mjs in a small copy of this workspace, with stand-ins for pnpm, vitest and
 // gitleaks, and reads its plan, its summary and its last line. The rule under test: after a
 // lockfile change, a plain "All passed" means that nothing a changed dependency can break was left out.
+import './qa/clear-git-env.mjs';
+
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -14,16 +16,21 @@ const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const TEMP = realpathSync(mkdtempSync(join(tmpdir(), 'verify-changed-')));
 after(() => rmSync(TEMP, { force: true, recursive: true }));
 
-const CHECKS = { lint: 'eslint .', 'type-check': 'tsc --noEmit' };
-const MANIFESTS = {
-  'apps/api': { dependencies: { '@wondermoney/shared': 'workspace:*', pino: '^1.0.0' }, scripts: { ...CHECKS, build: 'tsc', test: 'vitest run', 'test:db': 'vitest run --project db', 'test:unit': 'vitest run --project unit' } },
-  'apps/docs': { dependencies: { next: '^1.0.0' }, scripts: { ...CHECKS, build: 'next build', test: 'vitest run' } },
-  'apps/mobile': { dependencies: { '@wondermoney/shared': 'workspace:*', expo: '^1.0.0' }, scripts: { ...CHECKS, test: 'jest' } },
-  'apps/web': { dependencies: { geist: '^1.0.0', next: '^1.0.0' }, scripts: { ...CHECKS, build: 'next build', test: 'vitest run' } },
-  'packages/react-email': { dependencies: { '@react-email/render': '^1.0.0' }, scripts: { build: 'email build', 'build:lib': 'tsup', test: 'tsx check.ts', 'type-check': 'tsc --noEmit' } },
-  'packages/shared': { dependencies: { papaparse: '^1.0.0' }, devDependencies: { eslint: '^1.0.0', tsup: '^1.0.0' }, scripts: { ...CHECKS, 'build:lib': 'tsup', test: 'vitest run' } },
+// The dependencies are made up, the scripts are the real ones: a step or a printed command that
+// names a script nobody has must fail here.
+const repository = (file) => JSON.parse(readFileSync(join(SCRIPTS, '..', file), 'utf8'));
+const DEPENDENCIES = {
+  'apps/api': { dependencies: { '@wondermoney/shared': 'workspace:*', pino: '^1.0.0' } },
+  'apps/docs': { dependencies: { next: '^1.0.0' } },
+  'apps/mobile': { dependencies: { '@wondermoney/shared': 'workspace:*', expo: '^1.0.0' } },
+  'apps/web': { dependencies: { geist: '^1.0.0', next: '^1.0.0' } },
+  'packages/react-email': { dependencies: { '@react-email/render': '^1.0.0' } },
+  'packages/shared': { dependencies: { papaparse: '^1.0.0' }, devDependencies: { eslint: '^1.0.0', tsup: '^1.0.0' } },
 };
+const MANIFESTS = Object.fromEntries(Object.entries(DEPENDENCIES).map(([dir, dependencies]) => [dir, { name: `@wondermoney/${dir.split('/')[1]}`, ...dependencies, scripts: repository(`${dir}/package.json`).scripts }]));
 const ROOT_TOOLS = { devDependencies: { turbo: '^1.0.0', yaml: '^1.0.0' } };
+const ROOT_MANIFEST = repository('package.json');
+const TURBO_TASKS = Object.keys(repository('turbo.json').tasks);
 
 /** The lockfile of MANIFESTS, with every package at 1.0.0 but for `versions`; `tarballs` changes an integrity alone. */
 function lockfile({ pnpm = '12.6.0', settings = 'autoInstallPeers: true', tarballs = {}, versions = {} } = {}) {
@@ -85,6 +92,7 @@ write(TEMPLATE, {
   '.atlas/catalog.mjs': '',
   '.github/scripts/leak-check.sh': '#!/bin/sh\n',
   '.gitignore': 'node_modules\npnpm.log\n',
+  'apps/api/src/generated/swagger.json': '{}\n',
   'apps/api/src/logger.ts': "import pino from 'pino';\n",
   'apps/mobile/.nvmrc': process.version,
   'apps/mobile/src/app.ts': "import 'expo';\n",
@@ -92,11 +100,11 @@ write(TEMPLATE, {
   // As many related test files as RELATED says, for scripts/vitest-related-count.mjs.
   'node_modules/vitest/index.js': '',
   'node_modules/vitest/node.js': `exports.createVitest = async () => ({ close: async () => {}, getRelevantTestSpecifications: async () => Array.from({ length: Number(process.env.RELATED ?? 3) }, (_, i) => ({ moduleId: i })) });\n`,
-  'package.json': json({ name: 'wondermoney', ...ROOT_TOOLS }),
+  'package.json': json({ name: 'wondermoney', ...ROOT_TOOLS, scripts: ROOT_MANIFEST.scripts }),
   'pnpm-lock.yaml': lockfile(),
   'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - packages/*\nnodeLinker: hoisted\n',
   'scripts/qa/root.test.mjs': '',
-  ...Object.fromEntries(Object.entries(MANIFESTS).map(([dir, manifest]) => [`${dir}/package.json`, json({ name: `@wondermoney/${dir.split('/')[1]}`, ...manifest })])),
+  ...Object.fromEntries(Object.entries(MANIFESTS).map(([dir, manifest]) => [`${dir}/package.json`, json(manifest)])),
 });
 chmodSync(join(TEMPLATE, '.github/scripts/leak-check.sh'), 0o755);
 for (const name of ['agent-env.mjs', 'lockfile-changes.mjs', 'scratch-db.mjs', 'verify-changed.mjs', 'vitest-related-count.mjs']) cpSync(join(SCRIPTS, name), join(TEMPLATE, 'scripts', name));
@@ -104,10 +112,42 @@ symlinkSync(dirname(createRequire(import.meta.url).resolve('yaml/package.json'))
 for (const args of [['init', '-q', '-b', 'develop'], ['add', '-A'], ['commit', '-qm', 'base']]) execFileSync('git', args, { cwd: TEMPLATE, env: { ...process.env, ...GIT_ENV } });
 write(BIN, {
   gitleaks: '#!/bin/sh\n',
-  // Records what it is asked; jest --listTests gets one test file.
-  pnpm: '#!/bin/sh\necho "$(basename "$PWD"): $*" >> "$PNPM_LOG"\ncase "$*" in *--listTests*) echo "$PWD/a.test.ts";; esac\n',
+  // Records what it is asked, and fails on a script the package does not have, as pnpm does.
+  // jest --listTests gets one test file.
+  pnpm: `#!${process.execPath}
+const { appendFileSync, readFileSync } = require('node:fs');
+const args = process.argv.slice(2);
+appendFileSync(process.env.PNPM_LOG, \`\${require('node:path').basename(process.cwd())}: \${args.join(' ')}\\n\`);
+const script = args[0] === 'run' ? args[1] : args[0];
+if (args.includes('--listTests')) console.log(process.cwd() + '/a.test.ts');
+else if (!['exec', 'install'].includes(script) && !(script in (JSON.parse(readFileSync('package.json', 'utf8')).scripts ?? {}))) {
+  console.error('ERR_PNPM_NO_SCRIPT Missing script: ' + script);
+  process.exit(1);
+}
+`,
 });
 for (const name of ['gitleaks', 'pnpm']) chmodSync(join(BIN, name), 0o755);
+
+/** Fails on a printed command that names a script, turbo task, tool or file this repository does not have. */
+function assertCommands(text) {
+  for (const line of text.split('\n').filter((row) => /NOT RUN|not run: pnpm|all of them:/.test(row) && !row.startsWith('The dependency change'))) {
+    const commands = line.match(/\b(?:pnpm|node scripts\/)[^&]*/g) ?? [];
+    assert.ok(commands.length > 0, `no command in: ${line}`);
+    for (const command of commands) {
+      const [tool, ...words] = command.replace(/\).*$/, '').trim().split(/\s+/);
+      const filters = words.filter((word) => word.startsWith('--filter=')).map((word) => word.slice('--filter='.length));
+      const scriptsOf = (name) => Object.values(MANIFESTS).find((manifest) => manifest.name === name)?.scripts ?? {};
+      if (tool === 'node') assert.ok(existsSync(join(SCRIPTS, '..', words[0])), command);
+      else if (words[0] === '--filter') assert.ok(words[2] in scriptsOf(words[1]), command);
+      else if (words[0] === 'turbo') {
+        const tasks = words.slice(2).filter((word) => !word.startsWith('--'));
+        assert.ok(words[1] === 'run' && tasks.length > 0 && tasks.every((task) => TURBO_TASKS.includes(task)), command);
+        for (const name of filters) assert.ok(tasks.every((task) => task in scriptsOf(name)), command);
+      } else if (words[0] === 'exec') assert.ok(words[1] in ROOT_MANIFEST.devDependencies, command);
+      else assert.ok(words[0] in ROOT_MANIFEST.scripts, command);
+    }
+  }
+}
 
 let copies = 0;
 /** Commits `files` on a copy of the workspace, lets `arrange` change the checkout, and runs the script. */
@@ -122,10 +162,12 @@ async function verify(files, { args = [], arrange, env = {} } = {}) {
   const { code, output, stdout } = await new Promise((done) => {
     execFile(process.execPath, ['scripts/verify-changed.mjs', '--base', 'HEAD~1', ...args], { cwd: root, env: runEnv }, (error, stdout, stderr) => done({ code: error?.code ?? 0, output: stdout + stderr, stdout }));
   });
+  assertCommands(stdout);
   const summary = stdout.slice(stdout.indexOf('\nverify:changed\n') + 1).trim().split('\n');
   const row = (label) => summary.find((line) => line.includes(`] ${label} `)) ?? '';
   return { code, last: summary.at(-1), output, pnpm: existsSync(runEnv.PNPM_LOG) ? readFileSync(runEnv.PNPM_LOG, 'utf8') : '', row, summary: summary.join('\n') };
 }
+const API_CHECKS = ['API documents', 'API migrations'];
 const lock = (options) => ({ 'pnpm-lock.yaml': lockfile(options) });
 /** The run passed, left `names` out and says so in its rows and at the end. */
 function partly(run, names) {
@@ -152,7 +194,7 @@ test('verify:changed', { concurrency: 4 }, async (t) => {
     }),
     it('too many related tests are named instead of run', async () => {
       const run = await verify(lock({ versions: { pino: '1.1.0' } }), { env: { RELATED: '101' } });
-      partly(run, ['api tests', 'lint', 'builds']);
+      partly(run, ['api tests', ...API_CHECKS, 'lint', 'builds']);
       assert.match(run.row('api: tests (lockfile)'), /NOT RUN, 101 related test files \(limit 100\): pnpm --filter @wondermoney\/api test$/);
       assert.doesNotMatch(run.pnpm, /vitest related/);
     }),
@@ -164,7 +206,21 @@ test('verify:changed', { concurrency: 4 }, async (t) => {
     }),
     it('--full without a database names the database tests', async () => {
       const run = await verify(lock({ versions: { pino: '1.1.0' } }), { args: ['--full'], env: { TEST_POSTGRES_URL: '' } });
-      partly(run, ['api database tests', 'lint', 'builds']);
+      partly(run, ['api database tests', ...API_CHECKS, 'lint', 'builds']);
+    }),
+    it('the API checks that its changed files do not start are named', async () => {
+      const labels = ['openapi --check', 'swagger is current', 'chatgpt plugin package', 'MCP Registry entry', 'migrations and snapshot'];
+      const named = (run) => labels.filter((label) => /^ +skip .*NOT RUN, CI has it: /.test(run.row(`api: ${label} (lockfile)`)));
+      assert.deepEqual(named(await verify(lock({ versions: { pino: '1.1.0' } }))), labels);
+      const touched = await verify({ 'apps/api/src/validators/account.ts': 'export {};\n', ...lock({ versions: { pino: '1.1.0' } }) });
+      assert.deepEqual(named(touched), labels.slice(2));
+      assert.match(touched.pnpm, /api: run openapi -- --check\napi: run swagger\n/);
+    }),
+    it('the stand-in pnpm and the command check refuse a missing script', () => {
+      assert.throws(() => execFileSync('pnpm', ['run', 'typecheck'], { cwd: join(TEMPLATE, 'apps/web'), env: { ...process.env, PATH: `${BIN}${delimiter}${process.env.PATH}`, PNPM_LOG: join(TEMP, 'pnpm.log') }, stdio: 'pipe' }), /Missing script: typecheck/);
+      for (const command of ['pnpm --filter @wondermoney/web tests', 'pnpm turbo run lint --filter=@wondermoney/react-email', 'pnpm turbo run types', 'pnpm nope', 'pnpm exec nope', 'node scripts/nope.mjs']) {
+        assert.throws(() => assertCommands(`  skip  [1] x  NOT RUN, CI has it: ${command}`), undefined, command);
+      }
     }),
     it('a change of a root tool names what the root tools drive', async () => {
       const run = await verify(lock({ tarballs: { turbo: 'other' } }));
@@ -172,18 +228,18 @@ test('verify:changed', { concurrency: 4 }, async (t) => {
       assert.match(run.row('root tools (lockfile)'), /turbo tasks, knip, lint-staged and the husky hooks: pnpm turbo run/);
     }),
     it('a dependency change in a touched package names its lint and build', async () => {
-      const manifest = { name: '@wondermoney/web', ...MANIFESTS['apps/web'] };
+      const manifest = MANIFESTS['apps/web'];
       const run = await verify({ 'apps/web/package.json': json({ ...manifest, dependencies: { ...manifest.dependencies, geist: '^1.1.0' } }), ...lock({ versions: { geist: '1.1.0' } }) });
       // Its tests ran: vitest runs all of them for a changed package.json.
       partly(run, ['lint', 'builds']);
       assert.match(run.row('lint (lockfile)'), /pnpm turbo run lint --filter=@wondermoney\/web$/);
     }),
     it('a touched package whose tests ran only in part names them', async () => {
-      const run = await verify({ 'apps/mobile/package.json': json({ name: '@wondermoney/mobile', ...MANIFESTS['apps/mobile'], version: '2.0.0' }), ...lock({ versions: { expo: '1.1.0' } }) });
+      const run = await verify({ 'apps/mobile/package.json': json({ ...MANIFESTS['apps/mobile'], version: '2.0.0' }), ...lock({ versions: { expo: '1.1.0' } }) });
       partly(run, ['mobile tests', 'lint']);
     }),
     it('a plain All passed when every task of the affected package ran', async () => {
-      const manifest = { name: '@wondermoney/docs', ...MANIFESTS['apps/docs'], version: '2.0.0' };
+      const manifest = { ...MANIFESTS['apps/docs'], version: '2.0.0' };
       // next is web's too, so only docs may list it here.
       const only = (text) => text.replace(/( {2}apps\/docs:\n {4}dependencies:\n {6}'next':\n {8}specifier: \S+\n {8}version: )1\.0\.0/, '$11.1.0').replace("snapshots:\n\n", "snapshots:\n\n  'next@1.1.0': {}\n\n");
       const run = await verify({ 'apps/docs/package.json': json(manifest), 'pnpm-lock.yaml': only(lockfile()) });
@@ -193,7 +249,7 @@ test('verify:changed', { concurrency: 4 }, async (t) => {
     }),
     it('another build tool of a library reaches the packages that import its dist/', async () => {
       const run = await verify(lock({ versions: { tsup: '1.1.0' } }));
-      partly(run, ['api tests', 'mobile tests', 'lint', 'builds']);
+      partly(run, ['api tests', 'mobile tests', ...API_CHECKS, 'lint', 'builds']);
       assert.match(run.row('api: tests (lockfile)'), /@wondermoney\/shared may build differently/);
       assert.match(run.pnpm, /: build:lib\n[^]*api: run type-check\n[^]*mobile: run type-check\n/);
     }),
