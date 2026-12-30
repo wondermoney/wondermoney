@@ -31,11 +31,11 @@ import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { HelpHint } from "@/components/ui/help-hint";
 import { useRouter } from "@/i18n/navigation";
+import { useAccountCreationAccess } from "@/lib/account/useAccountCreationAccess";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { Account } from "@/lib/api/account/useAccounts";
 import { useUser } from "@/lib/auth/user-context";
 import { getDocsLink } from "@/lib/docs-links";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import {
   cancelFirstRunHandoff,
   completeFirstRunHandoff,
@@ -65,7 +65,7 @@ export default function AccountsEmptyStateV2({
   const searchParams = useSearchParams();
   const user = useUser();
   const importAvailable = useStatementImportAvailable();
-  const viewer = useIsHouseholdViewer();
+  const { viewer, canAddAccount } = useAccountCreationAccess();
   const firstRunMode = searchParams.get("firstRun");
   const shouldOpenAdd = searchParams.get("add") === "true";
 
@@ -142,7 +142,7 @@ export default function AccountsEmptyStateV2({
 
       {/* Primary CTA */}
       <div className="flex flex-wrap items-center gap-3">
-        {!viewer ? (
+        {canAddAccount ? (
           <>
             <Button
               size="lg"
@@ -480,7 +480,7 @@ export default function AccountsEmptyStateV2({
         </div>
       </PreviewCard>
 
-      {!viewer ? (
+      {canAddAccount ? (
         <>
           <AccountAddSyncModal
             isOpen={accountAddSyncModalIsOpen}

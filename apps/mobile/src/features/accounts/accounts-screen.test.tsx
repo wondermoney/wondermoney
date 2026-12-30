@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { NO_HOUSEHOLD_MEMBERS } from '@/features/household/member-attribution'
 import { formatCurrency } from '@/lib/formatters/financial'
 import { initMobileI18n } from '@/lib/i18n'
 import { touchHeight } from '@/test/touch-target'
@@ -234,11 +235,30 @@ describe('AccountsScreen', () => {
       onConnectBank: jest.fn(), onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onTimeframeChange: jest.fn(),
     })
     expect(view.getByTestId('accounts-add')).toBeOnTheScreen()
-    await rerender({ members: { members: [], multiMember: true, readOnly: true, viewerAppuserKey: 1, viewerRole: 'viewer' } })
+    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: false } })
+    expect(view.queryByTestId('accounts-add')).toBeNull()
+    await rerender({ members: { members: [], multiMember: true, readOnly: true, viewerAppuserKey: 1, viewerRole: 'viewer', roleConfirmed: true } })
     expect(view.queryByTestId('accounts-add')).toBeNull()
     await fireEvent.press(view.getByTestId('accounts-more'))
     expect(view.getAllByRole('menuitem')).toHaveLength(1)
     expect(view.getByRole('menuitem', { name: /^Period/ })).toBeOnTheScreen()
+  })
+
+  it('waits for a household response before offering first-account actions, including on an older API', async () => {
+    const { view, rerender } = await renderScreen({ status: 'loaded', data: { accounts: [] } }, {
+      members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: false },
+      onConnectBank: jest.fn(), onImportTransactions: jest.fn(),
+    })
+    expect(view.queryByTestId('accounts-add')).toBeNull()
+    expect(view.queryByTestId('accounts-more')).toBeNull()
+    expect(view.queryByTestId('no-account-option-manual')).toBeNull()
+    expect(view.queryByTestId('no-account-option-import')).toBeNull()
+    expect(view.queryByText('No accounts are visible to you yet.')).toBeNull()
+    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: true } })
+    expect(view.getByTestId('accounts-add')).toBeOnTheScreen()
+    expect(view.getByTestId('accounts-more')).toBeOnTheScreen()
+    expect(view.getByTestId('no-account-option-manual')).toBeOnTheScreen()
+    expect(view.getByTestId('no-account-option-import')).toBeOnTheScreen()
   })
 
   it('has no overflow menu when there is nothing secondary to offer', async () => {

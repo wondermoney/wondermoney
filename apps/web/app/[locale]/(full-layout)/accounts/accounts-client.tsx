@@ -54,6 +54,7 @@ import { getAggregateFreshness } from "@/lib/account/accounts-freshness";
 import { aggregateMetrics } from "@/lib/account/accounts-metrics";
 import { getAccountsCashflowFromDate } from "@/lib/account/accounts-overview-state";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
+import { useAccountCreationAccess } from "@/lib/account/useAccountCreationAccess";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type {
@@ -68,7 +69,6 @@ import useTransactions from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { useUser } from "@/lib/auth/user-context";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import {
   cancelFirstRunHandoff,
   completeFirstRunHandoff,
@@ -120,7 +120,7 @@ export default function AccountsClient({
   const openCreatedAccount = useOpenCreatedAccount();
   const queryClient = useQueryClient();
   const user = useUser();
-  const viewer = useIsHouseholdViewer();
+  const { canAddAccount } = useAccountCreationAccess();
   // Back from a bank connection this page started.
   const bankConnection = useBankConnectionResult();
   // True when this mount is the hydration of server HTML (a hard load), as
@@ -342,10 +342,10 @@ export default function AccountsClient({
   // The household role controls account creation. A member can add a new
   // account even when every existing account is shared with them to view.
   const editableAccounts = writableAccounts(accountsData?.accounts ?? []);
-  const hasEditableAccounts = !viewer && editableAccounts.length > 0;
+  const hasEditableAccounts = canAddAccount && editableAccounts.length > 0;
 
   const recoveryBanner =
-    bankConnection === "error" && !viewer ? (
+    bankConnection === "error" && canAddAccount ? (
       <BankAccountSyncStatusBanner
         csvRequiresAccount={!hasAccounts}
         onRetryBankConnection={onRecoveryRetry}
@@ -367,7 +367,7 @@ export default function AccountsClient({
   }
 
   // Links and bank recovery can open these dialogs without the toolbar.
-  const accountDialogs = !viewer ? (
+  const accountDialogs = canAddAccount ? (
     <>
       <AccountAddSyncModal
         isOpen={accountAddSyncModalIsOpen}
@@ -497,7 +497,7 @@ export default function AccountsClient({
                   onChange: setTimeframe,
                 }}
               />
-              {!viewer ? (
+              {canAddAccount ? (
                 <AccountAddModal
                   isOpen={accountAddModalIsOpen}
                   setOpen={setAccountAddModalIsOpen}

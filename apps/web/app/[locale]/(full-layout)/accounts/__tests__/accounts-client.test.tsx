@@ -54,7 +54,7 @@ type BalanceChart = {
 
 const h = vi.hoisted(() => ({
   accounts: [] as Account[],
-  viewer: false,
+  role: "member" as "member" | "viewer" | "legacy" | "loading",
   search: "",
   bankError: false,
   accountsSummary: {} as AccountsSummary,
@@ -97,8 +97,19 @@ vi.mock("@/lib/utils/useHydrated", () => ({ useHydrated: () => true }));
 vi.mock("@/lib/account/useBankConnectionResult", () => ({
   useBankConnectionResult: () => (h.bankError ? "error" : null),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({
+    isSuccess: h.role !== "loading",
+    data:
+      h.role === "loading"
+        ? undefined
+        : {
+            viewerAppuserKey: h.role === "legacy" ? null : 1,
+            members: [
+              { appuserKey: 1, role: h.role === "legacy" ? "member" : h.role },
+            ],
+          },
+  }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({
@@ -193,7 +204,7 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 
 afterEach(() => {
   cleanup();
-  h.viewer = false;
+  h.role = "member";
   h.search = "";
   h.bankError = false;
   h.accounts = [];
@@ -291,7 +302,10 @@ test("the household role controls account creation independently of access to an
     screen.queryByRole("button", { name: "Add account" });
   assert.ok(addAccount());
 
-  h.viewer = true;
+  h.role = "loading";
+  rerender(page());
+  assert.ok(!addAccount());
+  h.role = "viewer";
   // The account list can still contain the last household’s writable data.
   h.accounts = [{ accountKey: 2, myAccess: "owner" }];
   rerender(page());
@@ -301,16 +315,32 @@ test("the household role controls account creation independently of access to an
   assert.equal(screen.getAllByRole("menuitemradio").length, 6);
   await userEvent.keyboard("{Escape}");
 
-  h.viewer = false;
+  h.role = "member";
   rerender(page());
   assert.ok(addAccount());
 });
+
+test.each(["member", "legacy"] as const)(
+  "a first-run link waits for the household before opening for a %s response",
+  (role) => {
+    h.accounts = [{ accountKey: 2, myAccess: "owner" }];
+    h.role = "loading";
+    h.search = "add=true&firstRun=manual";
+    const { rerender } = renderPage();
+    assert.ok(!screen.queryByTestId("manual-account"));
+    assert.ok(!screen.queryByRole("button", { name: "Add account" }));
+    h.role = role;
+    rerender(page());
+    screen.getByTestId("manual-account");
+    screen.getByRole("button", { name: "Add account" });
+  },
+);
 
 test.each(["manual", "sync"])(
   "a viewer cannot open %s creation from a link or bank recovery",
   (mode) => {
     h.accounts = [{ accountKey: 2, myAccess: "read" }];
-    h.viewer = true;
+    h.role = "viewer";
     h.bankError = true;
     h.search = `add=true&firstRun=${mode}`;
     renderPage();

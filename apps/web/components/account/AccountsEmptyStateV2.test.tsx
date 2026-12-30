@@ -15,7 +15,7 @@ import AccountsEmptyStateV2 from "./AccountsEmptyStateV2";
 
 const h = vi.hoisted(() => ({
   importAvailable: true,
-  viewer: false,
+  role: "member" as "member" | "viewer" | "loading",
   search: "",
   push: vi.fn(),
 }));
@@ -37,8 +37,17 @@ vi.mock("@/lib/auth/user-context", () => ({
 vi.mock("@/lib/account/useOpenCreatedAccount", () => ({
   useOpenCreatedAccount: () => vi.fn(),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/api/household/useHousehold", () => ({
+  default: () => ({
+    isSuccess: h.role !== "loading",
+    data:
+      h.role === "loading"
+        ? undefined
+        : {
+            viewerAppuserKey: 1,
+            members: [{ appuserKey: 1, role: h.role }],
+          },
+  }),
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => h.importAvailable,
@@ -60,13 +69,13 @@ vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
 afterEach(() => {
   cleanup();
   h.importAvailable = true;
-  h.viewer = false;
+  h.role = "member";
   h.search = "";
   h.push.mockReset();
 });
 
-function renderEmpty() {
-  return render(
+function emptyPage() {
+  return (
     <NextIntlClientProvider
       locale="en"
       messages={{
@@ -78,8 +87,12 @@ function renderEmpty() {
       }}
     >
       <AccountsEmptyStateV2 />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+}
+
+function renderEmpty() {
+  return render(emptyPage());
 }
 
 test("the account empty state opens quick manual add directly and routes import to the persistent Home flow", async () => {
@@ -108,9 +121,19 @@ test("empty-state import respects file storage", () => {
 test.each(["manual", "sync"])(
   "viewers see an explanation and no creation path, including a %s link",
   (mode) => {
-    h.viewer = true;
+    h.role = "loading";
     h.search = `add=true&firstRun=${mode}`;
-    renderEmpty();
+    const { rerender } = renderEmpty();
+    assert.ok(
+      !screen.queryByRole("button", {
+        name: home.homeOverview.noAccounts.manual,
+      }),
+    );
+    assert.ok(!screen.queryByTestId("quick-manual-account"));
+    assert.ok(!screen.queryByTestId("link-bank"));
+    assert.ok(!screen.queryByText(household.household.guide.viewer));
+    h.role = "viewer";
+    rerender(emptyPage());
     const {
       manual,
       connect,
