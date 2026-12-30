@@ -9,7 +9,7 @@ export function LinkFallback({ label, url, notes }: { label: string; url: string
     <>
       <Text className="m-0 font-sans text-[13px] leading-[20px] text-[#6b7280]">{label}</Text>
       <Text className="m-0 mt-[4px] break-all font-sans text-[13px] leading-[20px]">
-        <Link href={url} className="text-[#7c3aed] underline">
+        <Link href={url} className="text-[#6044b5] underline">
           {url}
         </Link>
       </Text>

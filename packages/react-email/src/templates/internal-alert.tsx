@@ -20,7 +20,7 @@ import type { InternalAlertDetail, InternalAlertEmailProps } from "../types";
 
 export type { InternalAlertEmailProps } from "../types";
 
-const ACCENT = { info: "#7c3aed", warning: "#b45309" } as const;
+const ACCENT = { info: "#6044b5", warning: "#b45309" } as const;
 
 const FEEDBACK_TYPE = { bug: "Bug", feature_request: "Feature request", other: "Other" } as const;
 
