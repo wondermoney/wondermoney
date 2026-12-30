@@ -11,9 +11,12 @@ import { mapBudget } from './budgets-view-model'
 import { budgetFixture, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
 const mockStorage = new Map<string, string>()
+const mockTrack = jest.fn()
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
+const actions = () => mockTrack.mock.calls.map(([, p]) => p.action)
 const mockPush = jest.fn()
 const mockState = { role: 'member', hidden: false, demo: false, server: 'https://local.example.invalid' }
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: mockPush }) }))
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (key: string) => mockStorage.get(key),
   setItemAsync: async (key: string, value: string) => { mockStorage.set(key, value) },
@@ -29,6 +32,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-06-26T12:00Z') })
   mockStorage.clear()
   mockPush.mockClear()
+  mockTrack.mockClear()
   Object.assign(mockState, { role: 'member', hidden: false, demo: false, server: 'https://local.example.invalid' })
 })
 afterEach(() => {
@@ -67,11 +71,17 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   expect(view.getByTestId('budget-review-total')).toHaveTextContent('Total planned€120.00')
   await fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') }))
   expect(save).not.toHaveBeenCalled()
+  expect(actions()).not.toContain('completed')
   await open()
   expect(input().props.value).toBe('1200')
   await fireEvent.changeText(input(), '1440')
   await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCategory.save') }))
   await waitFor(() => expect(save).toHaveBeenCalledWith(11, { amount: 1440, recurrency: 'ANNUALLY', applyToFollowingMonths: false }))
+  expect(mockTrack.mock.calls).toEqual([
+    ['in_app_nudge_interacted', { nudge: 'budget_overrun', action: 'shown' }],
+    ...Array(2).fill(['in_app_nudge_interacted', { nudge: 'budget_overrun', action: 'clicked', choice: 'plan' }]),
+    ['in_app_nudge_interacted', { nudge: 'budget_overrun', action: 'completed' }],
+  ])
   child.category_budgeted_amount = 1440
   await refresh()
   expect(view.toJSON()).toBeNull()
@@ -95,6 +105,7 @@ it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('discards the amount and future-month
   expect(input().props.value).toBe('1200')
   expect(view.getByRole('radio', { name: i18n.t('budgetCategory.scopeMonth') })).toBeChecked()
   expect(save).not.toHaveBeenCalled()
+  expect(actions()).not.toContain('completed')
 })
 
 it('removes an edit when access changes and opens the viewer ledger on the right accounts, category and budget days', async () => {
@@ -105,6 +116,7 @@ it('removes an edit when access changes and opens the viewer ledger on the right
   expect(view.queryByLabelText(i18n.t('budgetCategory.amount'))).toBeNull()
   expect(view.queryByRole('button', { name: i18n.t('budgetReview.review') })).toBeNull()
   await fireEvent.press(await view.findByRole('button', { name: i18n.t('budgetReview.spending') }))
+  expect(mockTrack).toHaveBeenLastCalledWith('in_app_nudge_interacted', { nudge: 'budget_overrun', action: 'clicked', choice: 'transactions' })
   const destination = mockPush.mock.calls[0][0]
   expect(destination.pathname).toBe('/accounts/transactions')
   expect(transactionFilterParams(initialFilters(destination.params, false))).toEqual({
@@ -112,6 +124,7 @@ it('removes an edit when access changes and opens the viewer ledger on the right
     fromDate: String(Date.parse('2026-06-25T00:00:00Z')), toDate: String(Date.parse('2026-07-24T23:59:59.999Z')),
   })
   expect(save).not.toHaveBeenCalled()
+  expect(actions()).not.toContain('completed')
 })
 
 it('does not save from a forward confirmation after the month changes', async () => {
@@ -124,6 +137,7 @@ it('does not save from a forward confirmation after the month changes', async ()
   await fireEvent.press(view.getByRole('radio', { name: i18n.t('budgetCategory.scopeForward') }))
   await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCategory.save') }))
   expect(save).not.toHaveBeenCalled()
+  expect(actions()).not.toContain('completed')
 })
 
 it('keeps only an expiry per server and hides the review when amounts are hidden, demo or incomplete', async () => {
@@ -131,6 +145,7 @@ it('keeps only an expiry per server and hides the review when amounts are hidden
   const dismiss = { name: i18n.t('budgetReview.dismiss') }
   await fireEvent.press(await view.findByRole('button', dismiss))
   expect(view.toJSON()).toBeNull()
+  expect(actions()).toEqual(['shown', 'dismissed'])
   expect([...mockStorage.values()]).toEqual([expect.stringMatching(/^\d+$/)])
   mockState.server = 'https://other.example.invalid'
   await refresh()
@@ -150,4 +165,21 @@ it('keeps only an expiry per server and hides the review when amounts are hidden
   mockState.server = 'https://local.example.invalid'
   await refresh()
   expect(view.toJSON()).toBeNull()
+})
+
+it('does not count an unchanged write, a rejection or a stale draft when the plan changes', async () => {
+  const { open, save, view, refresh, child, i18n } = await setup()
+  const submit = () => fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCategory.save') }))
+  await open()
+  await submit()
+  await open()
+  await fireEvent.changeText(view.getByLabelText(i18n.t('budgetCategory.amount')), '1440')
+  save.mockRejectedValueOnce(new Error('failed'))
+  await submit()
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+  child.category_budgeted_amount = 1210
+  await refresh()
+  await submit()
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(3))
+  expect(actions()).toEqual(['shown', 'clicked', 'clicked'])
 })

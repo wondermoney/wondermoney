@@ -25,7 +25,9 @@ const state = vi.hoisted(() => ({
   owner: 1,
   refresh: vi.fn(),
   save: vi.fn(),
+  track: vi.fn(),
 }));
+vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/lib/privacy/usePrivacyMode", () => ({
   usePrivacyMode: () => ({ hidden: state.hidden }),
 }));
@@ -51,8 +53,10 @@ vi.mock("@/lib/api/budget/useBudgetSuggestions", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: state.refresh }),
-  Link: ({ href, children }: React.ComponentProps<"a">) => (
-    <a href={href}>{children}</a>
+  Link: ({ href, children, onClick }: React.ComponentProps<"a">) => (
+    <a href={href} onClick={onClick}>
+      {children}
+    </a>
   ),
 }));
 
@@ -164,6 +168,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
   localStorage.clear();
 });
@@ -173,6 +178,7 @@ const review = () =>
 test("opens the actual quarterly amount, previews a month-only draft, cancels and clears on a resolved refresh", async () => {
   const { user, data, refresh } = setup();
   assert.match(document.body.textContent!, /€5.00 over/);
+  assert.deepEqual(state.track.mock.calls, []);
   await user.click(review());
   const amount = () =>
     screen.getByRole<HTMLInputElement>("textbox", { name: common.amount });
@@ -199,6 +205,17 @@ test("opens the actual quarterly amount, previews a month-only draft, cancels an
     rolloverEnabled: undefined,
     applyToFollowingMonths: false,
   });
+  assert.deepEqual(state.track.mock.calls, [
+    ["in_app_nudge_interacted", { nudge: "budget_overrun", action: "shown" }],
+    ...Array(2).fill([
+      "in_app_nudge_interacted",
+      { nudge: "budget_overrun", action: "clicked", choice: "plan" },
+    ]),
+    [
+      "in_app_nudge_interacted",
+      { nudge: "budget_overrun", action: "completed" },
+    ],
+  ]);
   data.budget.categories[1]!.category_budgeted_amount = 345;
   refresh();
   assert.equal(document.body.textContent, "");
@@ -217,6 +234,12 @@ test("losing edit access closes the draft and keeps the ledger scoped to categor
   const link = screen.getByRole<HTMLAnchorElement>("link", {
     name: messages.budgetReview.spending,
   });
+  link.addEventListener("click", (event) => event.preventDefault());
+  await user.click(link);
+  assert.deepEqual(state.track.mock.calls.at(-1), [
+    "in_app_nudge_interacted",
+    { nudge: "budget_overrun", action: "clicked", choice: "transactions" },
+  ]);
   const url = new URL(link.href);
   assert.equal(url.pathname, "/accounts/transactions");
   assert.deepEqual(
@@ -281,4 +304,68 @@ test("hides private, stale and incomplete figures and keeps dismissal local to o
   vi.setSystemTime(new Date("2027-01-25T00:00Z"));
   refresh();
   assert.equal(document.body.textContent, "");
+});
+
+test("observes a foreground impression once and ignores callbacks after dismissal", async () => {
+  let intersect!: (ratio: number) => void;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: unknown[]) => void) {
+        intersect = (ratio) =>
+          callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const { user, refresh } = setup();
+  intersect(0);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  intersect(1);
+  assert.equal(state.track.mock.calls.length, 0);
+  hidden.mockRestore();
+  document.dispatchEvent(new Event("visibilitychange"));
+  refresh();
+  intersect(1);
+  await user.click(
+    screen.getByRole("button", { name: messages.budgetReview.dismiss }),
+  );
+  intersect(1);
+  assert.deepEqual(
+    state.track.mock.calls.map(([, p]) => p.action),
+    ["shown", "dismissed"],
+  );
+});
+
+test("unchanged, rejected and late saves after a household switch cannot complete", async () => {
+  const { user, refresh } = setup();
+  const save = () =>
+    user.click(screen.getByRole("button", { name: common.save }));
+  await user.click(review());
+  await save();
+  assert.equal(state.save.mock.calls.length, 0);
+  await user.click(review());
+  const amount = screen.getByRole("textbox", { name: common.amount });
+  await user.clear(amount);
+  await user.type(amount, "360");
+  state.save.mockRejectedValueOnce(new Error("failed"));
+  await save();
+  await waitFor(() => assert.equal(state.save.mock.calls.length, 1));
+  let finish!: () => void;
+  state.save.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await save();
+  await waitFor(() => assert.equal(state.save.mock.calls.length, 2));
+  state.owner++;
+  refresh();
+  finish();
+  await waitFor(() => assert.equal(state.refresh.mock.calls.length, 1));
+  assert.deepEqual(
+    state.track.mock.calls.map(([, p]) => p.action),
+    ["shown", "clicked", "clicked"],
+  );
 });
