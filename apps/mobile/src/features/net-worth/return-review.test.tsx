@@ -3,7 +3,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { recordVisit, VISIT_KEY } from '@wondermoney/shared/return-visit'
 import * as SecureStore from 'expo-secure-store'
 import { I18nextProvider } from 'react-i18next'
-import { AppState, type AppStateStatus } from 'react-native'
+import { AppState, type AppStateStatus, ScrollView } from 'react-native'
 
 import { AppSessionProvider } from '@/components/providers/app-session-context'
 import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
@@ -11,6 +11,7 @@ import { ProductRuntimeProvider } from '@/components/providers/product-runtime-p
 import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
 import { initMobileI18n } from '@/lib/i18n'
 
+import { useCardViewport } from './use-first-account-choices'
 import { ReturnReview } from './return-review'
 import { ReturnVisitProvider, useReturnVisit } from './return-visit-provider'
 
@@ -40,7 +41,13 @@ jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args:
 
 function Home({ blocked, weekly }: { blocked: boolean; weekly?: boolean }) {
   const returning = useReturnVisit()
-  return returning?.offeredAt || (weekly && returning?.weekly) ? <ReturnReview promoted={returning.promoted} weekly={returning.weekly} visit={returning.visit} blocked={blocked} ready onNavigate={mockNavigate} /> : null
+  const viewport = useCardViewport()
+  return returning?.offeredAt || (weekly && returning?.weekly) ? (
+    <ScrollView testID="home" onLayout={viewport.onLayout} onScroll={viewport.onScroll}>
+      <ReturnReview role="member" promoted={returning.promoted} weekly={returning.weekly} visit={returning.visit}
+        inView={viewport.inView} onLayout={viewport.onCardLayout} blocked={blocked} ready onNavigate={mockNavigate} />
+    </ScrollView>
+  ) : null
 }
 
 const now = Date.UTC(2026, 11, 29)
@@ -137,7 +144,7 @@ it.each([false, true])('a household rejoin owns Home even after dismissal (late 
   expect((await open()).queryByText('Review now')).toBeNull()
 })
 
-it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('the weekly action opens the unreviewed ledger in %s without tracking', async locale => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('the weekly action opens the unreviewed ledger in %s', async locale => {
   recordVisit(SecureStore, 'local/person-household', now - 86400000)
   const i18n = await initMobileI18n(locale)
   const view = await open(false, true, locale)
@@ -145,7 +152,7 @@ it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('the weekly action opens the unreview
   await fireEvent.press(view.getByRole('button', { name: i18n.t('home.latest.reviewNow') }))
   expect(mockNavigate).toHaveBeenCalledWith('/accounts/transactions?filter=unreviewed')
   expect(view.queryByRole('button')).toBeNull()
-  expect(mockTrack).not.toHaveBeenCalled()
+  expect(mockTrack.mock.calls).toEqual(['shown', 'clicked'].map(action => ['in_app_nudge_interacted', { action, nudge: 'weekly_review' }]))
 })
 
 it('weekly dismissal survives a background cycle and a new session', async () => {
@@ -157,5 +164,19 @@ it('weekly dismissal survives a background cycle and a new session', async () =>
   expect(view.queryByRole('button')).toBeNull()
   await view.unmount()
   expect((await open(false, true)).queryByRole('button')).toBeNull()
+  expect(mockTrack.mock.calls).toEqual(['shown', 'dismissed'].map(action => ['in_app_nudge_interacted', { action, nudge: 'weekly_review' }]))
+})
+
+it('waits for the weekly card to scroll into view and counts it once', async () => {
+  recordVisit(SecureStore, 'local/person-household', now - 86400000)
+  const view = await open(false, true)
+  const scroll = view.getByTestId('home')
+  await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+  let card = view.getByRole('button', { name: 'Review now' }).parent
+  while (card && !card.props.onLayout) card = card.parent
+  if (!card || card === scroll) throw new Error('Missing card')
+  await fireEvent(card, 'layout', { nativeEvent: { layout: { y: 600, height: 150 } } })
   expect(mockTrack).not.toHaveBeenCalled()
+  for (const y of [300, 0, 300]) await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y } } })
+  expect(mockTrack.mock.calls).toEqual([['in_app_nudge_interacted', { action: 'shown', nudge: 'weekly_review' }]])
 })

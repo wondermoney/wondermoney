@@ -301,6 +301,7 @@ export function NetWorthRoute() {
   const sections: HomeSections = {
     catchUp: returning?.offeredAt || returning?.weekly ? {
       visit: returning.visit,
+      role: members.viewerRole,
       weekly: returning.weekly,
       promoted: returning.promoted,
       ready: reviewReady && (!returning.weekly || weeklyReady),

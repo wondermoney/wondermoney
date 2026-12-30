@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
 import { type Contribution, contributionKey, goalContribution, stillCurrent } from '@wondermoney/shared/goal-contribution'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -16,6 +16,7 @@ import { useHousehold } from '@/features/household/use-household'
 import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { useProfile } from '@/features/self/use-self-resource'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { usePlanningReview } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
 
 import { ReserveEditor } from './goal-detail-screen'
@@ -45,7 +46,8 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const { loaded, dismissed, dismiss } = useTimedDismissal(scope, 32 * 86400000)
-  const [preview, setPreview] = useState<Contribution | null>(null)
+  const [editor, setEditor] = useState<{ offer: Contribution; assigned: () => void } | null>(null)
+  const preview = editor?.offer
   const [stale, setStale] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const checking = useRef(false)
@@ -72,9 +74,16 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
   }, [loaded, dismissed, preview, goals.dataUpdatedAt, capacity.dataUpdatedAt, capacity.isError, refreshCapacity])
 
   const offer = goalContribution(goals.data?.goals ?? [], capacity.data, accounts.data?.currencyCode, currencyDecimals)
+  const waiting = !preview && (!capacity.isFetchedAfterMount || [profile, household, accounts, goals, capacity].some(q => q.isFetching))
+  const visible = loaded && !dismissed && !accounts.isError && !capacity.isError && !waiting
+  const { review, onLayout } = usePlanningReview('goal_contribution', visible && !!offer && !announcement, !!preview)
+  const owner = household.data?.members.find(member => member.role === 'owner')?.appuserKey
+  useLayoutEffect(() => review.cancel, [
+    review, runtime.epochId, owner, household.data?.viewerAppuserKey, offer?.goalKey, offer?.currencyCode, locale,
+  ])
+  const close = () => { review.cancel(); setEditor(null) }
   if (announcement) return <Text accessibilityLiveRegion="polite" tone="success" variant="meta">{announcement}</Text>
-  if (!loaded || dismissed || accounts.isError || capacity.isError || !offer) return null
-  if (!preview && (!capacity.isFetchedAfterMount || [profile, household, accounts, goals, capacity].some(q => q.isFetching))) return null
+  if (!visible || !offer) return null
 
   const assign = async (before: Contribution, amount: number) => {
     checking.current = true
@@ -83,7 +92,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
       if (!active.current || !list.isSuccess || !balance.isSuccess || !person.isSuccess ||
           scope !== contributionKey(person.data.profile, household.data) ||
           !stillCurrent(before, goalContribution(list.data.goals, balance.data, accounts.data?.currencyCode, currencyDecimals))) {
-        setPreview(null)
+        close()
         setStale(true)
         throw new Error('Contribution changed')
       }
@@ -94,7 +103,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
   }
 
   return (
-    <View style={styles.review}>
+    <View onLayout={onLayout} style={styles.review}>
       {stale ? <Notice title={t('goals.contribution.stale')} /> : null}
       <View style={styles.row}>
         <Text variant="bodyStrong">{offer.name}</Text>
@@ -110,11 +119,11 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
       </View>
       <Text variant="meta" tone="muted">{t('goals.contribution.why')}</Text>
       <View style={styles.row}>
-        <Button label={t('goals.contribution.review')} variant="secondary" onPress={() => { setStale(false); setPreview(offer) }} />
-        <Button label={t('goals.contribution.dismiss')} variant="ghost" onPress={dismiss} />
+        <Button label={t('goals.contribution.review')} variant="secondary" onPress={() => { setStale(false); setEditor({ offer, assigned: review.open() }) }} />
+        <Button label={t('goals.contribution.dismiss')} variant="ghost" onPress={() => { review.dismiss(); dismiss() }} />
       </View>
       {preview && preview.goalKey === offer.goalKey && preview.currencyCode === offer.currencyCode ? (
-        <Sheet visible title={t('goalDetail.assignTitle')} closeLabel={t('common.cancel')} onClose={() => { if (!checking.current) setPreview(null) }}>
+        <Sheet visible title={t('goalDetail.assignTitle')} closeLabel={t('common.cancel')} onClose={() => { if (!checking.current) close() }}>
           <ReserveEditor
             key={locale}
             action="assign"
@@ -125,8 +134,8 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
             disabled={mutation.isGoalWriteBlocked(preview.goalKey)}
             isGoalWriteBlocked={() => checking.current || mutation.isGoalWriteBlocked(preview.goalKey)}
             onWrite={amount => assign(preview, amount)}
-            onCancel={() => setPreview(null)}
-            onSuccess={message => { setAnnouncement(message); setPreview(null); dismiss() }}
+            onCancel={close}
+            onSuccess={message => { editor?.assigned(); setAnnouncement(message); close(); dismiss() }}
           />
         </Sheet>
       ) : null}

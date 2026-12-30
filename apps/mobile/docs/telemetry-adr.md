@@ -61,6 +61,12 @@ Mobile sends neither. Mobile screen visits and authenticated activity keep their
 client receiving a successful response to a confirmed category choice in that review.
 No additional properties, financial details, identifiers or text are sent.
 
+**Record (2026-12-30, #2308)** `in_app_nudge_interacted` accepts `budget_overrun`
+and `goal_contribution` with the existing actions. Budget clicks distinguish `plan` and
+`transactions` in the optional `choice` enum. Completion requires a successful response
+to a changed plan or confirmed reservation through the review. No figures, scope,
+identifiers, text or error details are sent.
+
 **Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
 `recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
 client receiving success for a queue decision after this entry path. No outcome, series,
@@ -76,6 +82,13 @@ Usage analytics and an enabled, identifiable account are required.
 **Record (2026-12-29, #2230)** The Home catch-up uses `in_app_nudge_interacted` with
 `return_review`. The `completed` action requires a successful transaction review after following
 the offer. The local visit, scope, transaction details and review count stay out of analytics.
+
+**Record (2026-12-30, #2307)** `in_app_nudge_interacted` accepts `weekly_review` and
+`monthly_review`. Both use `shown` for a visible offer, `clicked` for its primary action and
+`dismissed` for explicit dismissal. Weekly `completed` requires a successful mark as reviewed
+from the linked ledger. Monthly `completed` means the matching, unmasked cash flow result
+became visible. No scope, filters, dates, amounts, identifiers or other properties are added.
+See [review outcomes](../../../docs/analytics/review-outcomes.md).
 
 **Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
 `import_guidance` and a fixed action when shown or opened. The support address, message,

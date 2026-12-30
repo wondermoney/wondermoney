@@ -3,8 +3,9 @@ import type { Request, Response } from 'express';
 import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
 import { type Appuser, AppuserAccountType } from '@entity/Appuser';
-import { authedUser } from '@middleware/authed-context';
+import { authedContext, authedUser } from '@middleware/authed-context';
 import { isAnalyticsOutboxEnabled, isCanonicalExternalUserId } from '@service/analytics/analytics-outbox.service';
+import { currentWelcomeCampaign } from '@service/email/welcome-email.service';
 import { putServiceAnalyticsSchema } from '@validators/service-analytics';
 
 /**
@@ -39,8 +40,12 @@ function serviceAnalyticsView(appuser: Pick<Appuser, 'accountType' | 'analyticsO
 }
 
 /** `GET /v1/user/me/service-analytics` */
-export function getServiceAnalytics(req: Request, res: Response) {
-  return res.json(serviceAnalyticsView(authedUser(req)));
+export async function getServiceAnalytics(req: Request, res: Response) {
+  const user = authedUser(req);
+  const view = serviceAnalyticsView(user);
+  if (req.query['include'] !== 'welcome' || !view.distinctId) return res.json(view);
+  const welcomeCampaign = await currentWelcomeCampaign(DI.em, user, authedContext(req).tenant);
+  return res.json({ ...view, welcomeCampaign });
 }
 
 /**

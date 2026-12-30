@@ -275,6 +275,16 @@ describe('the usage analytics switch', () => {
   afterEach(() => resetAnalytics())
   const config = { environment: 'production', apiKey: 'phc_key' }
 
+  it('does not send review activity with usage off or on a server without analytics', () => {
+    const { port, capture } = fakeClient()
+    for (const installed of [undefined, config]) {
+      initAnalytics({ config: installed, createClient: () => port, enabled: !installed })
+      captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'weekly_review', action: 'shown' })
+      captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'monthly_review', action: 'completed' })
+    }
+    expect(capture).not.toHaveBeenCalled()
+  })
+
   it('sends a discarded portfolio file only with consent and only as a format and kind', () => {
     const { port, capture } = fakeClient()
     initAnalytics({ config, createClient: () => port, enabled: false })
