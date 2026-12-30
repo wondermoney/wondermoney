@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 
+import deMessages from "../../messages/de/common.json";
 import frMessages from "../../messages/fr/common.json";
 import HoldingValuationMetrics from "./HoldingValuationMetrics";
 
@@ -12,14 +13,17 @@ vi.mock("@/lib/api/portfolio/useHoldingValuation", () => ({
 
 afterEach(cleanup);
 
-it("writes the ratios in the app's language", () => {
+it.each([
+  ["fr", frMessages],
+  ["de", deMessages],
+])("writes the ratios in the app's language (%s)", (locale, messages) => {
   render(
-    <NextIntlClientProvider locale="fr" messages={frMessages} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
       <HoldingValuationMetrics symbol="7203.TSE" />
     </NextIntlClientProvider>,
   );
 
   expect(
-    screen.getByText(frMessages["pe-ratio"]).parentElement?.textContent,
+    screen.getByText(messages["pe-ratio"]).parentElement?.textContent,
   ).toContain("28,50");
 });

@@ -9,6 +9,7 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { buildHoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
 
+import deMessages from "../../messages/de/common.json";
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import frMessages from "../../messages/fr/common.json";
@@ -45,6 +46,7 @@ const locales = [
   { locale: "es", messages: esMessages },
   { locale: "it", messages: itMessages },
   { locale: "fr", messages: frMessages },
+  { locale: "de", messages: deMessages },
 ] as const;
 
 /** French copy holds narrow no-break spaces, which a search would otherwise read as plain ones. */

@@ -45,7 +45,7 @@
     "oauth-never-used": "noch nicht verwendet",
     "oauth-revoke": "Trennen",
     "oauth-revoke-title": "Diesen Client trennen?",
-    "oauth-revoke-description": "{name} verliert sofort den Zugriff. Um den Client wieder zu verwenden, verbinden Sie ihn dort neu.",
+    "oauth-revoke-description": "{name} verliert damit den Zugriff. Um den Client wieder zu verwenden, verbinden Sie ihn dort neu.",
     "oauth-revoke-confirm": "Trennen",
     "oauth-cancel": "Abbrechen",
     "oauth-revoked": "Client getrennt",

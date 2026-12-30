@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/instance/instance-fixture";
 
 import messages from "../../messages/en/common.json";
+import deMessages from "../../messages/de/common.json";
 import esMessages from "../../messages/es/common.json";
 import frMessages from "../../messages/fr/common.json";
 import itMessages from "../../messages/it/common.json";
@@ -525,6 +526,7 @@ for (const [locale, localeMessages, example] of [
   ["es", esMessages, "Ej.: comprado antes de los resultados"],
   ["it", itMessages, "es. comprato prima dei risultati"],
   ["fr", frMessages, "ex. acheté juste avant les résultats"],
+  ["de", deMessages, "z.\u00a0B. kurz vor den Quartalszahlen gekauft"],
 ] as const) {
   test(`the notes example is in ${locale}`, () => {
     renderModal(locale, localeMessages);

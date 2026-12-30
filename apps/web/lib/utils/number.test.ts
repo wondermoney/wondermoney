@@ -23,6 +23,9 @@ describe("parseLocaleNumber", () => {
     // Intl groups French thousands with a narrow no-break space.
     ["1\u202f234,56 €", "fr", 1234.56],
     ["12.50", "fr", 12.5],
+    ["1.234,56\u00a0€", "de", 1234.56],
+    ["1.000", "de", 1000],
+    ["12,50", "de", 12.5],
     ["1.000", "pt", 1000],
     ["1.000", "es", 1000],
     ["1.000", "en", 1],
@@ -61,7 +64,7 @@ describe("formatLocaleNumberInput", () => {
   });
 
   it("round-trips through parseLocaleNumber in every locale", () => {
-    for (const locale of ["en", "pt", "es", "it", "fr"]) {
+    for (const locale of ["en", "pt", "es", "it", "fr", "de"]) {
       for (const value of [1.234, 1234.567, 0.5, -12.3, 1000, 0.00012345]) {
         expect(
           parseLocaleNumber(formatLocaleNumberInput(value, locale), locale),
@@ -90,7 +93,7 @@ describe("formatWireDecimalInput", () => {
   });
 
   it("is read back as the same figure", () => {
-    for (const locale of ["en", "pt", "es", "it", "fr"]) {
+    for (const locale of ["en", "pt", "es", "it", "fr", "de"]) {
       expect(parseLocaleNumber(formatWireDecimalInput("1.234", locale), locale)).toBe(1.234);
       expect(parseLocaleNumber(formatWireDecimalInput("1000", locale), locale)).toBe(1000);
     }

@@ -13,6 +13,7 @@ import type { Period } from "@/lib/api/portfolio/usePortfolioDashboard";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import usePortfolioTopMovers from "@/lib/api/portfolio/usePortfolioTopMovers";
 import { allocationSegments } from "@/lib/portfolio/allocation-segments";
+import { midPhrase } from "@/lib/utils/midPhrase";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 import PortfolioHoldingsTable from "./PortfolioHoldingsTable";
@@ -100,7 +101,7 @@ export default function PortfolioPositions({
     () => ({
       colors,
       moves,
-      periodLabel: periodLabel.toLocaleLowerCase(locale),
+      periodLabel: midPhrase(periodLabel, locale),
     }),
     [colors, moves, periodLabel, locale],
   );

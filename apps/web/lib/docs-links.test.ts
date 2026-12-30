@@ -17,6 +17,7 @@ test("opens a docs page in the app's language", () => {
   assert.equal(getDocsLink("accountsTransactions", "pt"), `${docs}/pt/docs/accounts-transactions`);
   assert.equal(getDocsLink("portfolioMetrics", "es"), `${docs}/es/docs/portfolio-investments/portfolio-metrics-explained`);
   assert.equal(getDocsLink("selfHosting", "fr"), `${docs}/en/docs/self-hosting`);
+  assert.equal(getDocsLink("selfHosting", "de"), `${docs}/en/docs/self-hosting`);
 });
 
 test("sends Italian through a URL that works before and after the docs have Italian", () => {

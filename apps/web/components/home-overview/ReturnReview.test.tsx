@@ -280,7 +280,7 @@ function recentVisit() {
   });
 }
 
-test.each(["en", "pt", "es", "fr", "it"])("weekly check-in links to the inbox with amounts hidden in %s", async locale => {
+test.each(["en", "pt", "es", "fr", "it", "de"])("weekly check-in links to the inbox with amounts hidden in %s", async locale => {
   recentVisit();
   const messages = (await import(`../../messages/${locale}/home.json`)).default;
   const copy = messages.homeOverview.latest;

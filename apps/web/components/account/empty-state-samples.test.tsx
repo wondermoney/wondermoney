@@ -10,6 +10,10 @@ import { cleanup, render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
+import deCategories from "../../messages/de/categories.json";
+import deCommon from "../../messages/de/common.json";
+import deHome from "../../messages/de/home.json";
+import deOnboarding from "../../messages/de/onboarding.json";
 import enCategories from "../../messages/en/categories.json";
 import enCommon from "../../messages/en/common.json";
 import enHome from "../../messages/en/home.json";
@@ -76,6 +80,7 @@ const locales = {
   es: { ...esCommon, ...esHome, ...esCategories, ...esOnboarding },
   it: { ...itCommon, ...itHome, ...itCategories, ...itOnboarding },
   fr: { ...frCommon, ...frHome, ...frCategories, ...frOnboarding },
+  de: { ...deCommon, ...deHome, ...deCategories, ...deOnboarding },
 };
 type Locale = keyof typeof locales;
 
@@ -133,7 +138,7 @@ const words = (texts: string[]) =>
   texts.filter((text) => /\p{L}{3}/u.test(text));
 
 for (const page of pageNames) {
-  for (const locale of ["pt", "es", "it", "fr"] as const) {
+  for (const locale of ["pt", "es", "it", "fr", "de"] as const) {
     test(`the empty ${page} page has no English text in ${locale}`, () => {
       const english = new Set(words(textsOf(page, "en")));
       // Bank names and words the languages share.

@@ -7,9 +7,9 @@ export function colonFor(locale: string): string {
   return locale.startsWith("fr") ? "\u202f:" : ":";
 }
 
-/** The sign after a percentage figure. French sets a no-break space before it. */
+/** The sign after a percentage figure. French and German set a no-break space before it. */
 export function percentSignFor(locale: string): string {
-  return locale.startsWith("fr") ? "\u00a0%" : "%";
+  return /^(fr|de)/u.test(locale) ? "\u00a0%" : "%";
 }
 
 export function Colon() {

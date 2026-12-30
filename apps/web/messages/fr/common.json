@@ -1623,7 +1623,7 @@
   "appearance-description": "Modifiez l’apparence de l’application.",
   "language-email-hint": "Vos e-mails suivent cette langue lorsqu’ils sont traduits, et arrivent en anglais sinon.",
   "language-email-save-error": "La langue de vos e-mails n’a pas pu être changée. Choisissez-la à nouveau pour réessayer.",
-  "locale": "{locale, select, pt {🇵🇹 Portugais} en {🇺🇸 Anglais} es {🇪🇸 Espagnol} it {🇮🇹 Italien} fr {🇫🇷 Français} other {Inconnue}}",
+  "locale": "{locale, select, pt {🇵🇹 Portugais} en {🇺🇸 Anglais} es {🇪🇸 Espagnol} it {🇮🇹 Italien} fr {🇫🇷 Français} de {🇩🇪 Allemand} other {Inconnue}}",
   "current-month": "Mois en cours",
   "last-month": "Mois dernier",
   "last-3-months": "3 derniers mois",

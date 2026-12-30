@@ -38,6 +38,7 @@ import useRecurringSummary from "@/lib/api/recurring/useRecurringSummary";
 import { serverSeed } from "@/lib/query/server-seed";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
+import { midPhrase } from "@/lib/utils/midPhrase";
 import { calendarDays, monthKey } from "@/lib/utils/recurring-calendar";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import {
@@ -550,7 +551,7 @@ export default function RecurringClient({
                 items={includedItems}
                 getCurrencyCode={getCurrencyCode}
                 describe={(item) =>
-                  `${typeLabels[item.type]}, ${cadenceLabels[item.cadence].toLocaleLowerCase(locale)}`
+                  `${typeLabels[item.type]}, ${midPhrase(cadenceLabels[item.cadence], locale)}`
                 }
                 referenceTime={currentTime}
                 emptyState={emptyText(t("upcomingEmpty"))}

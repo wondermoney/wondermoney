@@ -200,6 +200,7 @@ test("an address without a language opens sign-in in the browser's language", as
     ["pt", "pt"],
     ["pt-BR,pt;q=0.9,en;q=0.8", "pt"],
     ["fr-CA", "fr"],
+    ["de-AT,de;q=0.9", "de"],
     ["es-419,en;q=0.5", "es"],
     // Quality decides, not the order they are written in.
     ["en;q=0.3,it;q=0.9", "it"],

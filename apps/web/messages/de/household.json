@@ -57,7 +57,7 @@
     },
     "removeDialog": {
       "title": "{name} entfernen?",
-      "description": "Die Person verliert sofort den Zugriff auf diesen Haushalt und wird überall abgemeldet. Die Konten und Transaktionen, die sie hinzugefügt hat, bleiben im Haushalt; ihre Bankanbindungen werden getrennt.",
+      "description": "Die Person verliert damit den Zugriff auf diesen Haushalt und wird überall abgemeldet. Die Konten und Transaktionen, die sie hinzugefügt hat, bleiben im Haushalt; ihre Bankanbindungen werden getrennt.",
       "confirm": "Entfernen"
     },
     "leaveDialog": {

@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
 import enCommon from "../../messages/en/common.json";
+import deCommon from "../../messages/de/common.json";
 import esCommon from "../../messages/es/common.json";
 import frCommon from "../../messages/fr/common.json";
 import itCommon from "../../messages/it/common.json";
@@ -143,6 +144,7 @@ for (const [locale, messages] of [
   ["es", esCommon],
   ["it", itCommon],
   ["fr", frCommon],
+  ["de", deCommon],
 ] as const) {
   test(`the close buttons are in ${locale}, on a dialog and on a drawer`, () => {
     // A dialog has the footer's button and the X in its corner; a drawer has only the first.
