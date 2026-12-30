@@ -31,7 +31,7 @@ First choose the starting state in `.atlas/SETUP.md`, "Pick the starting state".
 
 | Need | How |
 |---|---|
-| An isolated web or API reviewer | Use the [managed workspace](../../../scripts/qa/README.md) with `pnpm wm env up`. It generates a unique address and private session. Stop only your own stack with `pnpm wm env down`. |
+| Isolated web, API or device fixture | Look up `pnpm wm env fixtures --journey ID` and use the [managed workspace](../../../scripts/qa/README.md) with `pnpm wm env up --fixture NAME`. Use `--device ios` or `--device android` for a dedicated native test. Keep browser and native sign-in files private. Stop only your own stack with `pnpm wm env down`. |
 | A fresh sign-up | Sign up in the app, or `POST /api/auth/sign-up/email` as in `apps/web/cypress/support/better-auth.ts` |
 | An account with data in every feature | `pnpm --filter @wondermoney/api setup:test`, which generates the address |
 | The sample household, writable | `pnpm --filter @wondermoney/api review:seed:dev -- --email "test-<uuid>@wonder.money"` |

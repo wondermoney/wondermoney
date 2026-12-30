@@ -1,0 +1,70 @@
+# Disposable native devices
+
+Run the [workspace setup](README.md) from a trusted checkout. Use one device per
+workspace. For concurrent iOS and Android sessions use separate worktrees. Check
+`pnpm wm env status` before starting and leave an existing session alone.
+
+## Local prerequisites
+
+- On macOS, select Xcode with an installed iOS simulator runtime. The launcher
+  chooses the newest available runtime that supports an iPhone.
+- For Android, set `ANDROID_HOME` to a local SDK with the emulator, platform
+  tools, command line tools and a phone image. Install Java for `avdmanager`.
+  The launcher uses the newest installed numeric API with a `google_apis`,
+  `google_apis_playstore` or `default` image for the host ABI (`arm64-v8a` or
+  `x86_64`). It creates a headless Pixel 6 AVD with snapshots disabled.
+- Use a local test build of `money.wonder.app` compiled for that simulator or
+  emulator. The launcher can install a supplied build. Omit `--app` for a bare
+  device. It leaves build compilation and Metro startup to the developer.
+
+## Run a signed-out check
+
+Set `IOS_APP` to a simulator `.app` directory or `ANDROID_APK` to an emulator
+`.apk` file. Choose **one** startup command in the checkout.
+
+```sh
+pnpm wm env up --api-only --fixture anon --device ios --app "$IOS_APP"
+pnpm wm env up --api-only --fixture anon --device android --app "$ANDROID_APK"
+```
+
+Check `device.id`, `device.platform` and `api` in the returned status. Point the
+test app at this API with “Use a different server” or the build's local API
+configuration. Android receives a reverse mapping for this API port. Follow
+[the native setup guide](../../.atlas/SETUP.md#capture-and-finish) for Metro,
+language and theme. Verify the app starts signed out. For authenticated journeys
+prepare and check the synthetic account on this device separately. The
+private `nativeLoginFile` returned for a signed-in device lease contains
+the current account's credentials. Never print it, include it in a flow,
+or take a screenshot of the password. Reauthenticate after reset.
+
+Set `PLATFORM` to `ios` or `android` for the device above. The capture command
+uses the workspace's device ID and runs live Atlas doctor before capture.
+
+```sh
+pnpm wm env status
+pnpm wm env capture --journey sign-in --profile "$PLATFORM"
+pnpm wm env down
+```
+
+Run `down` even if capture fails. Close any interactive Atlas session first.
+To start with fresh app data, use `down` and a new `up`. A database reset
+preserves the device.
+
+## Ownership and recovery
+
+The lease records a random owner before boot and saves the assigned device ID.
+iOS checks the generated name alongside the UDID. An interrupted create with
+no saved UDID can be recovered only by a unique match for that owner's name.
+Android keeps its private AVD and port reservation in `~/.wondermoney/qa/`.
+It probes both console and adb ports and rechecks the generated AVD name before
+sending commands. A saved PID can delay cleanup while a process exits. It is
+never used to terminate a process.
+
+If the supervisor dies, run `pnpm wm env down` from the same checkout with the
+same SDK available. If ownership checks fail, preserve the lease and inspect
+the reported mismatch before retrying. Never stop an emulator by port alone,
+restart the shared adb server or delete another workspace's simulator.
+
+Run `node --test scripts/qa/devices.test.mjs` for offline tests with simulated
+SDK commands. For a live lifecycle check, omit `--app`, verify the device in
+`status`, then run `down` and confirm `status` reports `stopped`.

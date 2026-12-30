@@ -4,7 +4,8 @@ name: CI
 # branches, on GitHub-hosted runners (free for public repositories). Turbo runs each task only in
 # the packages that have it. Pushes and manual runs check everything; a pull request that changes
 # only apps/ and packages/ checks the packages it affects and skips the jobs of the apps it does
-# not (.github/scripts/ci-scope.sh, the "Affected apps" job).
+# not (.github/scripts/ci-scope.sh, the "Affected apps" job). PRs confined to scripts/qa/
+# and .atlas/ run the catalog and QA tests without starting workspace jobs. See .github/QA-CI.md.
 #
 # "Type-check, lint, test and build", the last job, is the one check to wait on: it needs every
 # other job and passes only when none of them failed or was cancelled.
@@ -81,6 +82,7 @@ jobs:
       - id: apps
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
+          QA_ONLY: ${{ steps.scope.outputs.qa_only }}
           GH_TOKEN: ${{ github.token }}
           RUN_SELFHOST: ${{ inputs.run_selfhost }}
           RUN_CHART: ${{ inputs.run_chart }}
@@ -101,6 +103,9 @@ jobs:
           echo "verified_merge=$verified_merge" >> "$GITHUB_OUTPUT"
 
           if [ "$verified_merge" = true ]; then
+            packages='[]'
+          elif [ "$QA_ONLY" = true ]; then
+            echo "QA tooling only. Running the catalog and QA tests." >> "$GITHUB_STEP_SUMMARY"
             packages='[]'
           elif [ -z "$AFFECTED" ]; then
             packages='["@wondermoney/api","@wondermoney/web","@wondermoney/mobile","@wondermoney/docs","@wondermoney/landing","@wondermoney/indexnow","@wondermoney/react-email","@wondermoney/shared"]'
@@ -128,7 +133,7 @@ jobs:
           selfhost=false
           if [ "${RUN_SELFHOST:-false}" = true ]; then
             selfhost=true
-          elif changed=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
+          elif changed=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null); then
             if grep -qE '^(apps/api/deploy/selfhost/|\.github/workflows/(ci|publish-images)\.yml$)' <<<"$changed"; then
               selfhost=true
             fi
@@ -141,7 +146,7 @@ jobs:
           chart=false
           if [ "${RUN_CHART:-false}" = true ]; then
             chart=true
-          elif changed=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
+          elif changed=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null); then
             if grep -qE '^(charts/|\.github/scripts/chart-kind-test\.sh$)' <<<"$changed"; then
               chart=true
             fi
@@ -154,8 +159,8 @@ jobs:
           journeys=true
           if [ "$verified_merge" = true ]; then
             journeys=false
-          elif [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
-            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|scripts/qa/|scripts/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
+          elif [ "$QA_ONLY" != true ] && [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
+            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|\.github/scripts/ci-scope\.(sh|test\.mjs)$|scripts/qa/|scripts/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
               journeys=false
             fi
           fi
@@ -174,9 +179,15 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      # Only the root tools are needed here. With the app workspace's hoisted linker,
+      # even a filtered install would restore thousands of unrelated dependencies.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
       - id: workspace
-        uses: ./.github/actions/setup-workspace
-      - run: node --test .atlas/catalog.test.mjs scripts/qa/environment.test.mjs
+        run: pnpm --filter wondermoney install --frozen-lockfile --ignore-scripts --node-linker=isolated
+      - run: node --test .atlas/catalog.test.mjs .github/scripts/ci-scope.test.mjs scripts/qa/*.test.mjs
       - name: Check definitions and indexes, list journeys for review
         id: catalog
         if: "!cancelled() && steps.workspace.outcome == 'success'"

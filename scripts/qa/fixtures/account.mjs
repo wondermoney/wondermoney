@@ -1,0 +1,194 @@
+import { randomUUID } from 'node:crypto'
+import { CURRENT_ONBOARDING_VERSION } from '../../../apps/api/src/onboarding-version.ts'
+import { Account } from '../../../apps/api/src/database/entity/Account.ts'
+import { AccountType } from '../../../apps/api/src/database/entity/AccountType.ts'
+import { Appuser } from '../../../apps/api/src/database/entity/Appuser.ts'
+import { AppuserTenant } from '../../../apps/api/src/database/entity/AppuserTenant.ts'
+import { Goal } from '../../../apps/api/src/database/entity/Goal.ts'
+import { HouseholdInvite } from '../../../apps/api/src/database/entity/HouseholdInvite.ts'
+import { Onboarding } from '../../../apps/api/src/database/entity/Onboarding.ts'
+import { RecurringOccurrence } from '../../../apps/api/src/database/entity/RecurringOccurrence.ts'
+import { RecurringSeries } from '../../../apps/api/src/database/entity/RecurringSeries.ts'
+import { Tenant } from '../../../apps/api/src/database/entity/Tenant.ts'
+import { Transaction } from '../../../apps/api/src/database/entity/Transaction.ts'
+import { TransactionStatus } from '../../../apps/api/src/database/entity/TransactionStatus.ts'
+import { TransactionType } from '../../../apps/api/src/database/entity/TransactionType.ts'
+import { provisionHomeTenant } from '../../../apps/api/src/services/auth/auth-callback.service.ts'
+import { betterAuthReviewUserPort } from '../../../apps/api/src/services/auth/better-auth.ts'
+import { moneyPlan } from './plan.mjs'
+
+export async function prepareAccount(em, { account, fixture, ownerEmail }, plan) {
+  process.send('creating a unique local login')
+  const externalUserId = randomUUID()
+  const firstName = 'Alex'
+  const auth = betterAuthReviewUserPort
+  if (await auth.findUserByEmail(account.email)) throw Error('Expected an unused address')
+  const { created } = await auth.ensureUser({ ...account, id: externalUserId, name: firstName })
+  if (!created) throw Error('Expected a new login')
+
+  await em.transactional(async (tx) => {
+    process.send('setting up the new profile')
+    const now = new Date()
+    const user = await tx.getRepository(Appuser).createUser({
+      email: account.email,
+      externalUserId,
+      firstName,
+      accountType: plan.instanceAdmin ? 'admin' : 'regular',
+    })
+    user.emailAuthenticated = now
+    user.marketingOptOut = now
+    if (plan.onboarding === 'untouched') user.onboarding.removeAll()
+    if (!plan.onboarding) {
+      user.onboardingCompletedAt = now
+      user.onboardingCompletedVersion = CURRENT_ONBOARDING_VERSION
+      if (!plan.tips) user.onboarding.set(await tx.find(Onboarding, {}))
+    }
+    if (plan.spendingGoal) user.preferences = { onboardingGoals: ['spending'] }
+    if (plan.role) {
+      process.send('matching the new household and adding the invited member')
+      await joinHousehold(tx, user, ownerEmail, plan, now)
+      return
+    }
+    process.send('provisioning a private household')
+    const tenant = await provisionHomeTenant(tx, user)
+    if (fixture === 'waiting-key') {
+      process.send('generating the disposable pending certificate locally')
+      const { EnableBankingCredentialService } =
+        await import('../../../apps/api/src/services/enable-banking/enable-banking-credential.service.ts')
+      // This only generates a local encrypted key. No application ID, bank
+      // request, external activation or upload is part of this fixture.
+      await new EnableBankingCredentialService(tx).createPendingCredential({ appuser: user, tenant })
+    }
+    if (plan.balance !== undefined) {
+      process.send('creating the financial example')
+      await addMoney(tx, user, tenant, fixture, plan, now)
+    }
+  })
+}
+
+async function joinHousehold(em, user, ownerEmail, plan, now) {
+  const owner = await em.findOneOrFail(Appuser, {
+    emailAddress: ownerEmail,
+    deletedAt: null,
+    recordActive: true,
+  })
+  const tenant = await em.findOneOrFail(Tenant, {
+    ownerAppuserKey: owner,
+    deletedAt: null,
+    recordActive: true,
+  })
+  if (plan.accountKey) {
+    await em.findOneOrFail(Account, {
+      accountKey: plan.accountKey,
+      accountName: 'ActivoBank Current Account',
+      tenantKey: tenant,
+      accountOwnerAppuserKey: owner,
+      closed: false,
+      deletedAt: null,
+      isPrivate: false,
+    })
+  }
+  // Persist the successful invite state directly. Sending or consuming a live
+  // invite would schedule email and create a one-use client handoff.
+  em.create(HouseholdInvite, {
+    tenantKey: tenant,
+    inviterAppuserKey: owner,
+    emailAddress: user.emailAddress,
+    role: plan.role,
+    status: 'accepted',
+    token: randomUUID(),
+    acceptedAt: now,
+    expiresAt: new Date(+now + 86400000),
+  })
+  await em.getRepository(AppuserTenant).createAppuserTenant(user, tenant, plan.role)
+}
+
+async function addMoney(em, user, tenant, fixture, plan, now) {
+  const { entries, bills, opened } = moneyPlan(fixture, now)
+  const currency = user.currencyKey
+  const account = em.create(Account, {
+    accountOwnerAppuserKey: user,
+    tenantKey: tenant,
+    accountName: 'Current account',
+    accountTypeKey: await em.findOneOrFail(AccountType, { description: 'CHECKING' }),
+    currencyKey: currency,
+    openingBalance: plan.balance,
+    openingBalanceDate: opened,
+    balance: plan.balance,
+    appuserCurrencyBalance: plan.balance,
+    fxStatus: 'exact',
+  })
+  await em.flush()
+  if (plan.accountKey && account.accountKey !== plan.accountKey) throw Error('Wrong account key')
+  const common = { appuserKey: user, tenantKey: tenant, currencyKey: currency }
+  if (fixture === 'contribution') {
+    em.create(Goal, {
+      ...common,
+      name: 'Emergency fund',
+      type: 'save_up',
+      status: 'active',
+      priority: 1,
+      targetAmount: 1200,
+      monthlyContributionTarget: 100,
+    })
+  }
+  const payments = []
+  for (const { date, description, amount, reviewed } of entries) {
+    account.balance += amount
+    account.appuserCurrencyBalance = account.balance
+    payments.push(
+      em.create(Transaction, {
+        accountKey: account,
+        appuserKey: user,
+        tenantKey: tenant,
+        originalCurrencyKey: currency,
+        settlementCurrencyKey: currency,
+        appuserCurrencyKey: currency,
+        originalAmount: amount,
+        settlementAmount: amount,
+        appuserSettlementAmount: amount,
+        balance: account.balance,
+        appuserCurrencyBalance: account.balance,
+        transactionDate: date,
+        description,
+        descriptionDirty: description,
+        transactionTypeKey: await em.findOneOrFail(TransactionType, {
+          name: amount < 0 ? 'PAYMENT' : 'DEPOSIT',
+        }),
+        transactionStatusKey: await em.findOneOrFail(TransactionStatus, { name: 'BOOKED' }),
+        internalTransactionId: randomUUID(),
+        fxStatus: 'exact',
+        settlementBasis: 'exact',
+        processed: true,
+        reviewed,
+      }),
+    )
+  }
+  for (const bill of bills) {
+    const series = em.create(RecurringSeries, {
+      ...common,
+      accountKey: account,
+      cadence: bill.cadence,
+      displayName: bill.name,
+      normalizedMerchantKey: bill.name.toLowerCase(),
+      type: 'bill',
+      status: 'confirmed',
+      source: 'user_created',
+      expectedAmount: bill.amount,
+      nextExpectedAt: bill.date,
+      occurrenceCount: payments.length,
+      firstSeenAt: entries.at(0)?.date,
+      lastSeenAt: entries.at(-1)?.date,
+    })
+    for (const payment of payments) {
+      em.create(RecurringOccurrence, {
+        recurringSeriesKey: series,
+        transactionKey: payment,
+        currencyKey: currency,
+        amount: Math.abs(payment.settlementAmount),
+        occurrenceDate: payment.transactionDate,
+        matchStatus: 'matched',
+      })
+    }
+  }
+}

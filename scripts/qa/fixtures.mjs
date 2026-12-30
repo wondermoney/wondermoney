@@ -1,0 +1,162 @@
+import { fork } from 'node:child_process'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
+
+export const fixtureNames = Object.freeze(Object.keys(fixtures))
+
+// Compile admin routes signed out. The fixture check uses one of five allowed
+// admin requests, then each browser needs two for health and failing connections.
+export function warmupStorage({ fixture, storage }) {
+  return fixtures[fixture]?.instanceAdmin ? undefined : storage
+}
+
+// The waiting-key journey stops at the import entry point. Keep both S3
+// endpoints on an unused path of the supervisor's own API. Any attempted
+// upload fails locally. No AWS defaults, buckets or hosted credentials.
+export function fixtureRuntimeEnv(fixture, apiOrigin) {
+  if (fixture !== 'waiting-key') return {}
+  if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
+    throw Error('Expected the QA API loopback origin')
+  const endpoint = apiOrigin + '/qa-no-uploads'
+  return {
+    BANK_PROVIDERS: 'enable_banking',
+    AWS_ACCESS_KEY_ID: randomBytes(16).toString('hex'),
+    AWS_SECRET_ACCESS_KEY: randomBytes(32).toString('hex'),
+    AWS_EC2_METADATA_DISABLED: 'true',
+    S3_BUCKET: 'qa-no-uploads',
+    S3_ENDPOINT: endpoint,
+    S3_PUBLIC_ENDPOINT: endpoint,
+    S3_FORCE_PATH_STYLE: 'true',
+  }
+}
+
+// Load the API in a separate process, just as the API server does. This keeps
+// dotenv, development SQL traces and credentials out of the supervisor's logs.
+async function apply(env, request) {
+  const task = fork(new URL('./fixtures/run.mjs', import.meta.url), {
+    cwd: new URL('../../apps/api/', import.meta.url),
+    env,
+    execArgv: ['--import', 'tsx'],
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    timeout: 120000,
+  })
+  let stage = 'starting the local API helpers'
+  task.on('message', (message) => {
+    stage = message
+  })
+  const closed = once(task, 'close')
+  task.send(request)
+  const [exit] = await closed
+  if (exit !== 0 || stage !== 'ready') throw Error('QA fixture failed while ' + stage)
+}
+
+// The caller verifies the owned Docker container before preparing its fresh
+// wm_seed. This must finish before the first clone or any application starts.
+export async function prepareFixture(fixture, { env, review, execute = apply }) {
+  if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
+  if (fixture === 'anon') return
+  const local = fixtureEnvironment(env)
+  if (fixture === 'owner') return review()
+
+  const plan = fixtures[fixture]
+  let ownerEmail
+  if (plan.join) {
+    ownerEmail = (await prepareFixture('blank', { env, review, execute })).email
+  } else if (plan.role) {
+    await execute(local, { fixture, reserve: true })
+    ownerEmail = (await review()).email
+    if (!/^test-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}@wonder\.money$/.test(ownerEmail))
+      throw Error('Expected a new synthetic household owner')
+  }
+  const account = {
+    email: 'test-' + randomUUID() + '@wonder.money',
+    password: randomBytes(24).toString('base64url'),
+  }
+  await execute(local, { fixture, ownerEmail, account })
+  return { ...account, fixture }
+}
+
+// Called only after Better Auth verifies the new session and the API callback
+// has resolved the membership. read() is bound to this stack's origin and cookies.
+export async function fixtureStorage(fixture = 'owner', { cookies, origin, read }) {
+  const state = { cookies: [...cookies], origins: [] }
+  if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
+  if (fixture === 'owner' || fixture === 'anon') return state
+  const plan = fixtures[fixture]
+  if (plan.instanceAdmin) {
+    await read('/v1/admin/bank-sync/health')
+    return state
+  }
+  if (plan.join) {
+    const guide = await read('/v1/household/join-guide')
+    if (guide?.hasAccounts !== false || guide?.role !== 'viewer' || !/^[a-f0-9]{64}$/.test(guide.joinScope))
+      throw Error('Expected the new accountless viewer membership')
+    if (plan.join === 'web') {
+      // The client removes this path-scoped cookie on first render. Re-create
+      // its handoff in the private storage file using this session's own scope.
+      state.cookies.push({
+        name: 'wm-joined',
+        value: guide.joinScope,
+        path: '/en/join',
+        domain: '127.0.0.1',
+        secure: false,
+        httpOnly: false,
+        sameSite: 'Lax',
+        expires: -1,
+      })
+    }
+    return state
+  }
+
+  const { accounts } = await read('/v1/account')
+  if (!Array.isArray(accounts)) throw Error('Missing fixture account list')
+  if (plan.role) {
+    const { members, viewerAppuserKey } = await read('/v1/household')
+    const role = members.find((member) => member.appuserKey === viewerAppuserKey)?.role
+    const shared = accounts.find((account) => account.accountKey === plan.accountKey)
+    if (
+      role !== plan.role ||
+      shared?.accountName !== 'ActivoBank Current Account' ||
+      shared.myAccess !== (role === 'viewer' ? 'read' : 'write')
+    )
+      throw Error('Wrong fixture household role or shared account access')
+  } else if (plan.balance === undefined) {
+    if (accounts.length) throw Error('Expected a new accountless household')
+  } else if (
+    accounts.length !== 1 ||
+    accounts[0].myAccess !== 'owner' ||
+    (plan.accountKey && accounts[0].accountKey !== plan.accountKey)
+  ) {
+    throw Error('Expected the fixture’s one editable account')
+  }
+
+  if (fixture === 'weekly') {
+    const { profile } = await read('/v1/user/me/profile')
+    if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))
+      throw Error('Missing weekly review membership scope')
+    const value = JSON.stringify({ scope: profile.reviewScope, at: Date.now() - 60000 })
+    // The setup checklist takes priority over a weekly review on Home.
+    // Model a returning user who dismissed it, leaving the weekly marker unset.
+    state.origins.push({
+      origin,
+      localStorage: [
+        { name: 'wondermoney.review.visit', value },
+        { name: 'wm:setup-checklist:dismissedUntil', value: String(Date.now() + 14 * 86400000) },
+      ],
+    })
+  }
+  if (fixture === 'waiting-key') {
+    const { features } = await read('/v1/instance')
+    const credential = await read('/v1/user/enable-banking-credential')
+    if (
+      features?.fileStorage !== true ||
+      !features.bankSyncProviders?.includes('enable_banking') ||
+      features.bankSyncCredentials !== 'user' ||
+      credential?.status !== 'pending' ||
+      !credential.pending
+    )
+      throw Error('Expected an inactive personal bank key and the statement import option')
+  }
+  return state
+}
