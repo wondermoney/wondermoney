@@ -676,6 +676,10 @@ It leaves the name out of the greeting and To header and keeps activity, setup p
 account identifiers out of the message and links. The category unsubscribe still works.
 None of these emails asks for verification, even when AI requires it.
 
+A batch can take several minutes. Before claiming a first or last reminder, first-data email,
+quiet email or import reminder, the worker checks the person's eligibility and reads the details
+for the links again. If the delivery address changed, the worker skips that person for this run.
+
 #### First reminder
 
 | Field | |

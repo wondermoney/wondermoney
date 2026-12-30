@@ -32,7 +32,7 @@ export interface ClaimedEmailRun {
   unknown: number;
 }
 
-export interface ClaimedEmailRunInput<Recipient extends { appuserKey: number }> {
+export interface ClaimedEmailRunInput<Recipient extends { appuserKey: number; emailAddress: string }> {
   /** Takes the one send for this person; null when another run already has. */
   claim: (recipient: Recipient, tx: EntityManager) => Promise<EmailClaim | null>;
   em: EntityManager;
@@ -40,6 +40,8 @@ export interface ClaimedEmailRunInput<Recipient extends { appuserKey: number }> 
   label: string;
   onAccepted?: (recipient: Recipient) => Promise<void>;
   recipients: readonly Recipient[];
+  /** Re-read the person's eligibility and message details under the recipient lock for a long batch. */
+  refresh?: (tx: EntityManager, appuserKey: number) => Promise<Recipient[]>;
   send: (recipient: Recipient) => Promise<RenderedEmailOutcome>;
   /** The pause between sends; tests pass 0. */
   spacingMs?: number;
@@ -85,18 +87,25 @@ export async function claimSentEmail(em: EntityManager, appuserKey: number, emai
  * {@link MAX_REFUSALS_IN_A_ROW} refusals in a row. The job then fails and pg-boss retries it. An
  * answer that never came is recorded unknown and not retried.
  */
-export async function sendClaimedEmails<Recipient extends { appuserKey: number }>(input: ClaimedEmailRunInput<Recipient>): Promise<ClaimedEmailRun> {
+export async function sendClaimedEmails<Recipient extends { appuserKey: number; emailAddress: string }>(input: ClaimedEmailRunInput<Recipient>): Promise<ClaimedEmailRun> {
   const { label, recipients } = input;
   const spacingMs = input.spacingMs ?? SEND_SPACING_MS;
   const connection = input.em.getConnection();
   const run: ClaimedEmailRun = { due: recipients.length, failed: 0, postponed: 0, sent: 0, stopped: false, unknown: 0 };
   let refusalsInARow = 0;
 
-  for (const [index, recipient] of recipients.entries()) {
+  for (const [index, candidate] of recipients.entries()) {
     if (index > 0 && spacingMs > 0) await new Promise((resolve) => setTimeout(resolve, spacingMs));
-    const { appuserKey } = recipient;
-    const claimed = await withEmailRecipientLock(input.em, appuserKey, (tx) => input.claim(recipient, tx));
-    if (!claimed) continue;
+    const { appuserKey } = candidate;
+    const delivery = await withEmailRecipientLock(input.em, appuserKey, async (tx) => {
+      const recipient = input.refresh ? (await input.refresh(tx, appuserKey))[0] : candidate;
+      // A replacement address can be considered on the next run. Never send this batch to the old one.
+      if (!recipient || recipient.appuserKey !== appuserKey || recipient.emailAddress !== candidate.emailAddress) return null;
+      const claimed = await input.claim(recipient, tx);
+      return claimed ? { claimed, recipient } : null;
+    });
+    if (!delivery) continue;
+    const { claimed, recipient } = delivery;
 
     const record = (status: 'failed' | 'sent' | 'unknown', providerOutcome: 'accepted' | 'rejected' | 'unknown' | null, messageIds: null | string[], terminalReason: null | string) =>
       connection.execute(

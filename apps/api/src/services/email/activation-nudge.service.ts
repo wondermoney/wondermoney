@@ -51,7 +51,8 @@ export interface ActivationNudgeDeps {
   env?: NodeJS.ProcessEnv;
   importAvailable: boolean;
   limit?: number;
-  now: Date;
+  /** Fixed clock for tests. The worker reads the current time again before each claim. */
+  now?: Date;
   send?: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>;
   /** Whether the server's shared Enable Banking key covers a household (the instance credential policy); tests pass their own. */
   mayUseSharedKey?: (em: EntityManager, tenantKey: number) => Promise<boolean>;
@@ -139,7 +140,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * The worker has no tenant context, so this reads every household; each person's own memberships
  * decide whether they are nudged, never another household's accounts.
  */
-export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE): Promise<ActivationNudgeRecipient[]> {
+export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE, appuserKey?: number): Promise<ActivationNudgeRecipient[]> {
   const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS), now);
   const withinCap = withinOptionalEmailWeeklyCap(now);
   return em.getConnection().execute<ActivationNudgeRecipient[]>(
@@ -187,13 +188,17 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
            where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null))
         and not exists (
           select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" in (?, ?))
+        ${appuserKey === undefined ? '' : 'and "a"."appuser_key" = ?'}
       order by "a"."created_at", "a"."appuser_key"
       limit ?`,
     [
       EnableBankingCredentialStatus.PENDING, new Date(now.getTime() - PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), EnableBankingCredentialStatus.ACTIVE,
       new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO,
-      ...noRecentSetupStep.params, ...withinCap.params, ACTIVATION_NUDGE_EMAIL_TYPE, ONLY_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      ...noRecentSetupStep.params, ...withinCap.params, ACTIVATION_NUDGE_EMAIL_TYPE, ONLY_ACTIVATION_NUDGE_EMAIL_TYPE,
+      ...(appuserKey === undefined ? [] : [appuserKey]), limit,
     ],
+    'all',
+    em.getTransactionContext(),
   );
 }
 
@@ -262,13 +267,13 @@ function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: L
  * What each outcome does to the claim, and when a run stops early, is {@link sendClaimedEmails}'s.
  */
 export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<ActivationNudgeRun> {
-  const { em } = deps;
+  const { em, now = new Date() } = deps;
   const send = deps.send ?? sendActivationNudgeEmail;
   const mayUseSharedKey = deps.mayUseSharedKey ?? mayUseInstanceEnableBankingCredential;
-  const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
+  const recipients = await findActivationNudgeRecipients(em, now, deps.limit);
   const variants = new Map<number, ActivationNudgeVariant>();
 
-  const withinCap = withinOptionalEmailWeeklyCap(deps.now);
+  const withinCap = withinOptionalEmailWeeklyCap(now);
   return sendClaimedEmails({
     claim: (recipient, tx) => claimSentEmail(tx, recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE, {
       params: withinCap.params,
@@ -293,6 +298,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
       });
     },
     recipients,
+    refresh: (tx, appuserKey) => findActivationNudgeRecipients(tx, deps.now ?? new Date(), 1, appuserKey),
     send: async (recipient) => {
       const emailVerified = await verifiedLifecycleAddress(em, recipient);
       // A general tip always uses the first-account campaign, regardless of setup progress.
