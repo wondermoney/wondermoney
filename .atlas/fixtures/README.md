@@ -1,0 +1,88 @@
+# Local capture fixtures
+
+Start with [the setup guide](../SETUP.md) and the [fixture matrix](../inventory/matrix.tsv).
+Use an owned, disposable English build with synthetic accounts. The fixture names describe
+the state to prepare. They never sign anyone in. Verify the actual account and membership
+on each client. Run mutating flows once per fresh profile, separately from read-only flows.
+
+## Choose a household
+
+- `anon` starts signed out. Use an initialized server and a fresh browser or dedicated
+  device. Keep authentication input, codes, tokens, QR images and recovery codes out of captures.
+- `owner` uses the reviewer seed with onboarding and first-visit tips dismissed. Confirm
+  access to the shared current account, a credit card with an installment, an active budget,
+  a loan, asset, expense group, portfolio, goals, pending payment and recurring candidate.
+  Use synthetic file storage for import screens. Keep email, analytics, market feeds and
+  external bank traffic disabled. For provider states prefer synthetic local responses.
+- `viewer`, `member` and `manager` are separate invited members of that same household,
+  with viewer, member and household admin roles respectively. `admin` is the development
+  instance administrator. `blank` has completed setup and has no accounts. `empty` is the
+  untouched development Empty user. `mfa` has an active local challenge. Stop before typing.
+- `startdesk`, `startphone`, `startios` and `startandroid` are fresh users. For
+  `manual-first-entry`, start on the manual account form after reaching account setup.
+  `joindesk`, `joinphone`, `joinios` and `joinandroid` each need a fresh accepted viewer
+  invitation to an accountless household. Follow the [join guide](../SETUP.md#household-join).
+- `wizarddesk` and `wizardphone` are independent disposable users with first-save tips
+  enabled. Start a fresh fixture for budget planning. For write tests run `create-account`
+  before `first-expense`, and `create-portfolio` before `first-investment`. Verify newly
+  assigned IDs before continuing. These flows save accounts, payments, portfolios and trades.
+- `spend` has a manual account and a single visible, booked, uncategorized expense in the
+  current month. The example uses a €1,000 opening balance and a €30 Corner shop purchase.
+- See [Setup](../SETUP.md) for `overrun`, `shortfall`, `weekly`, `monthly`, `contribution`,
+  `changed-charge` and `waiting-key`. Use the journey's precondition in addition to the role.
+  For example, return review needs an aged visit and unavailable account needs a synthetic
+  interrupted connection.
+
+Numbers in paths and landmarks are **sample fixture keys**. Inspect the intended entity
+and owner before running. The prior gallery had current account 11, card 14, unavailable
+account 42, budget 3, goal 3, mortgage 9, property 5, group 3, portfolio 10 and asset 11.
+Some focused checks use a separate seed with account 7 and budget 2. First-write examples
+use accounts 16 and 17 and portfolios 13 and 14. Adjust the selected flow and matching
+checks for the actual keys and month in the disposable checkout. Avoid global replacements.
+An expired link in a recovery flow is intentionally inert. Never submit it.
+
+## Web
+
+Use plain Atlas for signed-out journeys. For authenticated runs use a fresh, private
+Playwright context for the intended fixture. This example assumes `ATLAS_DIR` is the
+App Atlas installation and both local origins have been verified as yours. Close the
+browser after signing in on the local site and preparing the required state.
+
+```sh
+umask 077
+PRIVATE_DIR=$(mktemp -d)
+WEB_ORIGIN="http://127.0.0.1:$WEB_PORT"
+API_ORIGIN="http://127.0.0.1:$API_PORT"
+pnpm --dir "$ATLAS_DIR" exec playwright open --browser chromium \
+  --save-storage "$PRIVATE_DIR/owner.json" "$WEB_ORIGIN/en/auth/login"
+atlas doctor --live --profile desktop,phone --web-port "$WEB_PORT" --json
+ATLAS_WEB_ORIGIN="$WEB_ORIGIN" ATLAS_API_ORIGIN="$API_ORIGIN" \
+  ATLAS_WEB_STATE="$PRIVATE_DIR/owner.json" \
+  NODE_OPTIONS="--require=\"$PWD/.atlas/fixtures/controls.cjs\"" \
+  atlas capture --journey cash-accounts --profile desktop,phone --web-port "$WEB_PORT" --json
+```
+
+Treat storage state as sensitive. Delete the private file after capture, including on failure.
+Use a fresh state file per role and independent profiles for writes. The optional
+[controls preload](controls.cjs) provides Trazo selectors for icon actions and form controls.
+It limits browser requests to the specified loopback origins and blocks service workers.
+It also supports `ATLAS_RETURN=1` for the return fixture, after a real visit has created the
+scoped record. It leaves the app source and installed tools unchanged.
+
+## Native
+
+Use a dedicated simulator or emulator with an owned local API and disabled analytics.
+Follow [device setup](../SETUP.md#capture-and-finish). Sign in privately outside capture.
+Trazo 0.3.3 clears the app at launch. For signed-in runs only, the fixture preload changes
+the launch option in memory for an explicitly selected test device. It stops on a version
+or launch signature mismatch. For a live MFA challenge also set `ATLAS_FOREGROUND=1`.
+Never apply the preload to the user's device or set it globally.
+
+```sh
+atlas doctor --live --profile ios --json
+ATLAS_FIXTURE_DEVICES="$UDID" NODE_OPTIONS="--require=\"$PWD/.atlas/fixtures/controls.cjs\"" \
+  atlas capture --journey cash-accounts --profile ios --ios "$UDID" --json
+```
+
+For Android use the verified serial in `ATLAS_FIXTURE_DEVICES`, `--profile android`
+and `--android "$SERIAL"`. Clean up sessions, private state and owned resources per Setup.

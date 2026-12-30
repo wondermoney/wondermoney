@@ -1,0 +1,19 @@
+name: native-errors
+title: Follow an invalid route and sitemap link
+steps:
+- on: app
+  open: /no-such-screen
+  screen: missing-route
+  landmarks:
+  - Page not found
+- on: app
+  do:
+  - tap: Go home
+  screen: error-home
+  landmarks:
+  - Net worth
+- on: app
+  open: /_sitemap
+  screen: hidden-sitemap
+  landmarks:
+  - Page not found

@@ -1,0 +1,33 @@
+name: card-plan-web
+title: Review installment obligations and cancel before saving
+steps:
+- on: app
+  open: /en/accounts/14
+  do:
+  - wait:
+      for: Family credit card
+  - wait:
+      ms: 1400
+  screen: credit-card
+  landmarks:
+  - Family credit card
+- on: app
+  open: /en/accounts/installment-plans/3
+  do:
+  - wait:
+      for: Family laptop
+  - wait:
+      ms: 1400
+  screen: installment-plan
+  landmarks:
+  - Family laptop
+- on: app
+  do:
+  - tap: Edit
+  - wait:
+      for: Save
+  - wait:
+      ms: 1400
+  screen: installment-options
+  landmarks:
+  - Save

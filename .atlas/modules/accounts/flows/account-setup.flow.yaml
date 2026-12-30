@@ -1,0 +1,15 @@
+name: account-setup
+title: Choose how to add an account
+steps:
+- on: app
+  open: /accounts
+  screen: add-account-entry
+  landmarks:
+  - id: accounts-add
+- on: app
+  do:
+  - tap:
+      id: accounts-add
+  screen: account-create
+  landmarks:
+  - Add manual account

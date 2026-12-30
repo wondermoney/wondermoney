@@ -1,0 +1,8 @@
+name: setup-completion
+title: Review the standalone setup summary
+steps:
+- on: app
+  open: /en/onboarding/complete
+  screen: onboarding-complete
+  landmarks:
+  - Go to dashboard

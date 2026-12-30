@@ -1,0 +1,33 @@
+name: plan-web
+title: Read the annual plan and its monthly breakdown
+steps:
+- on: app
+  open: /en/budgets
+  do:
+  - wait:
+      for: Household budget
+  - wait:
+      ms: 1400
+  screen: budgets
+  landmarks:
+  - Household budget
+- on: app
+  open: /en/budgets/3/2026
+  do:
+  - wait:
+      for: Yearly result planned
+  - wait:
+      ms: 1400
+  screen: budget-year
+  landmarks:
+  - Yearly result planned
+- on: app
+  open: /en/budgets/3/2026/12
+  do:
+  - wait:
+      for: Over plan
+  - wait:
+      ms: 1400
+  screen: budget-month
+  landmarks:
+  - Over plan

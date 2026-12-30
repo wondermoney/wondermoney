@@ -1,0 +1,23 @@
+name: split-expenses
+title: Check group balances and start a new group
+steps:
+- on: app
+  open: /groups
+  screen: groups
+  landmarks:
+  - New group
+- on: app
+  open: /groups/3
+  screen: group-detail
+  landmarks:
+  - Porto dinner with friends
+- on: app
+  open: /groups
+  screen: group-entry
+  landmarks:
+  - New group
+- on: app
+  open: /groups/create
+  screen: group-create
+  landmarks:
+  - New group

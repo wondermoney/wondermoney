@@ -1,0 +1,8 @@
+name: report-sankey-detail
+title: Read the Cash flow Sankey report
+steps:
+- on: app
+  open: /reports/sankey
+  screen: report-sankey
+  landmarks:
+  - Cash flow Sankey

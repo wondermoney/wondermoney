@@ -1,0 +1,137 @@
+monthly-review:
+  title: Open last month in Reports
+  fixture: monthly
+  precondition: Two completed household months with different net cash flow
+  screens:
+    - monthly-review
+    - monthly-cashflow
+  flows:
+    web: monthly-review-web
+  sources:
+    - apps/web/components/reports/MonthReview.tsx
+    - apps/web/components/reports/reports/CashflowReport.tsx
+    - apps/mobile/src/features/reports/month-review.tsx
+    - apps/mobile/src/features/reports/reports-hub-route.tsx
+    - apps/mobile/src/features/reports/reports-hub-screen.tsx
+    - packages/shared/lib/month-review
+report-filters:
+  title: Filter spending and cash flow
+  fixture: owner
+  screens:
+    - reports
+    - report-options
+  flows:
+    web: report-filters-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/index.tsx
+    - apps/mobile/src/app/(app)/reports/cashflow.tsx
+report-sections:
+  title: Read the Cash flow report
+  fixture: owner
+  screens:
+    - report-cashflow
+  flows:
+    web: report-sections-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/cashflow.tsx
+report-spending-detail:
+  title: Read the Spending by category report
+  fixture: owner
+  screens:
+    - report-spending
+  flows:
+    web: report-spending-detail-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/spending-by-category.tsx
+report-sankey-detail:
+  title: Read the Cash flow Sankey report
+  fixture: owner
+  screens:
+    - report-sankey
+  flows:
+    web: report-sankey-detail-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/sankey.tsx
+report-months-detail:
+  title: Read the Compare months report
+  fixture: owner
+  screens:
+    - report-months
+  flows:
+    web: report-months-detail-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/month-comparison.tsx
+net-worth-history-detail:
+  title: Read the Net worth over time report
+  fixture: owner
+  screens:
+    - net-worth-history
+  flows:
+    web: net-worth-history-detail-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/net-worth-history.tsx
+report-plan-detail:
+  title: Read the Budget vs actual report
+  fixture: owner
+  screens:
+    - report-plan
+  flows:
+    web: report-plan-detail-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/budget-vs-actual.tsx
+report-portfolio-detail:
+  title: Read the Portfolio performance report
+  fixture: owner
+  screens:
+    - report-portfolio
+  flows:
+    web: report-portfolio-detail-web
+  sources:
+    - apps/web/components/reports
+    - apps/mobile/src/features/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/app/(app)/reports/portfolio-performance.tsx
+report-normal-detail:
+  title: Read the Spending vs normal report
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - report-normal
+  sources:
+    - apps/web/components/reports
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+native-report-options:
+  title: Open the cash flow filters
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - native-flow-entry
+    - native-flow-filters
+  sources:
+    - apps/mobile/src/features/reports
+    - apps/mobile/src/app/(app)/reports/cashflow.tsx

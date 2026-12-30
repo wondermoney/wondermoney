@@ -1,0 +1,53 @@
+savings:
+  title: Check progress and assign money to a savings goal
+  fixture: owner
+  screens:
+    - goals
+    - goal-detail
+    - goal-create
+    - goal-form
+  flows:
+    web: savings-web
+  sources:
+    - apps/web/components/goals
+    - apps/mobile/src/features/goals
+    - apps/web/app/[locale]/(full-layout)/goals/page.tsx
+    - apps/mobile/src/app/(app)/goals/index.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/page.tsx
+    - apps/mobile/src/app/(app)/goals/[goalId].tsx
+    - apps/mobile/src/app/(app)/goals/create.tsx
+goal-contribution:
+  title: Review a savings goal contribution
+  fixture: contribution
+  precondition: Eligible savings goal with an editable monthly suggestion and available funds
+  screens:
+    - goal-contribution
+    - goal-assignment
+  flows:
+    web: goal-contribution-web
+  sources:
+    - apps/web/app/[locale]/(full-layout)/goals
+    - apps/web/components/goals/GoalContribution.tsx
+    - apps/web/components/goals/AssignMoneyDialog.tsx
+    - apps/mobile/src/features/goals
+    - packages/shared/lib/goal-contribution
+allocations:
+  title: Review money assignments, shared expenses and loan matches
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - goal-assignment-entry
+    - goal-assignment
+    - shared-expense-entry
+    - shared-expense
+    - loan-match-entry
+    - loan-match
+  sources:
+    - apps/web/components/goals
+    - apps/web/components/expense-group
+    - apps/web/components/loan
+    - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/page.tsx
+    - apps/web/app/[locale]/(full-layout)/groups/[groupId]/page.tsx
+    - apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx

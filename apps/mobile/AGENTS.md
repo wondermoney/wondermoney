@@ -32,6 +32,11 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
 
 ## UI captures
 
+Find the affected journey in the [Atlas catalog](../../.atlas/COVERAGE.md). Update its
+module with the feature, including native routes, accessible landmarks and parity checks.
+Check iOS and Android separately. Phone web covers the browser only. Use Trazo for QA
+and an OpenPencil working copy for exploration. See the [module workflow](../../.atlas/README.md).
+
 Follow [WonderMoney UI sessions](../../.atlas/SETUP.md) for the disposable API, test users,
 Metro port and dedicated simulator or emulator. Keep the same UDID or serial throughout a
 run. Close interactive `atlas device` sessions before repeatable native captures.

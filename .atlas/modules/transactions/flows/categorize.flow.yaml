@@ -1,0 +1,23 @@
+name: categorize
+title: Choose a category for a review item
+steps:
+- on: app
+  open: /en/accounts/transactions/review
+  do:
+  - wait:
+      for: Needs category
+  - wait:
+      ms: 1400
+  screen: transactions-review
+  landmarks:
+  - Needs category
+- on: app
+  do:
+  - tap: —
+  - wait:
+      for: Add new category
+  - wait:
+      ms: 1400
+  screen: review-picker
+  landmarks:
+  - Add new category

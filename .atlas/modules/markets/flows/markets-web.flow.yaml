@@ -1,0 +1,33 @@
+name: markets-web
+title: Review unavailable prices and the watchlist
+steps:
+- on: app
+  open: /en/financial-markets
+  do:
+  - wait:
+      for: Companies to explore
+  - wait:
+      ms: 1400
+  screen: markets
+  landmarks:
+  - Companies to explore
+- on: app
+  open: /en/financial-markets/watchlist
+  do:
+  - wait:
+      for: AAPL.US
+  - wait:
+      ms: 1400
+  screen: watchlist
+  landmarks:
+  - AAPL.US
+- on: app
+  open: /en/financial-markets/explorer
+  do:
+  - wait:
+      for: Market data unavailable
+  - wait:
+      ms: 1400
+  screen: markets-explorer
+  landmarks:
+  - Market data unavailable

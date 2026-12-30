@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { parse } from 'yaml'
+
+import { impact } from './impact.mjs'
+
+const script = fileURLToPath(new URL('catalog.mjs', import.meta.url))
+const moduleDir = '.atlas/modules/orders'
+const flow = moduleDir + '/flows/orders.flow.yaml'
+const route = 'apps/web/app/orders/page.tsx'
+const journey =
+  'orders: { title: Orders, fixture: buyer, screens: [list, detail], sources: [apps/web/app/orders] }'
+
+function fixture(t) {
+  const cwd = mkdtempSync(join(tmpdir(), 'atlas-test-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  function put(path, content) {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true })
+    writeFileSync(join(cwd, path), content)
+  }
+  put(
+    '.atlas/config.yaml',
+    `profiles: { desktop: { platform: web }, ios: { platform: ios } }
+modules: [orders]
+shared: [src/ui]`,
+  )
+  put(moduleDir + '/journeys.yaml', journey)
+  put(
+    moduleDir + '/parity.yaml',
+    ['list', 'detail'].map((id) => id + ': {checks: [{label: Order, any: [Order]}]}').join('\n'),
+  )
+  put(flow, 'name: orders\ntitle: Orders\nsteps: [{on: app, screen: list}, {on: app, screen: detail}]')
+  put(route, 'export default function Orders() {}')
+  mkdirSync(join(cwd, 'apps/mobile/src/app'), { recursive: true })
+  put(
+    '.atlas/inventory/routes.tsv',
+    'client\tsource\troute\tjourney\treference\tsmoke\nweb\t' +
+      route +
+      '\t/orders\torders / list\t—\t—\n',
+  )
+  for (const name of ['navigation', 'surfaces', 'smoke', 'reference'])
+    put('.atlas/inventory/' + name + '.tsv', 'header\n')
+  const summary = join(cwd, 'summary.md')
+  const output = join(cwd, 'output')
+  function report() {
+    return JSON.parse(readFileSync(output, 'utf8').trimEnd().split('\n').at(-1).slice('report='.length))
+  }
+  function run(...args) {
+    return spawnSync(process.execPath, [script, ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_ACTIONS: 'false',
+        GITHUB_STEP_SUMMARY: summary,
+        GITHUB_OUTPUT: output,
+      },
+    })
+  }
+  const generated = run('--write')
+  assert.equal(generated.status, 0, generated.stderr)
+  function snapshot() {
+    const git = (...args) => execFileSync('git', args, { cwd })
+    git('init', '--quiet')
+    git('add', '.')
+    return git('write-tree').toString().trim()
+  }
+  return { cwd, put, run, summary, snapshot, report }
+}
+
+test('the generated catalog and fixture matrix must both be current', (t) => {
+  const { put, run } = fixture(t)
+  const clean = run()
+  assert.equal(clean.status, 0, clean.stderr)
+  put('.atlas/COVERAGE.md', 'old catalog')
+  put('.atlas/inventory/matrix.tsv', 'old fixtures')
+  const stale = run()
+  assert.notEqual(stale.status, 0)
+  assert.match(stale.stderr, /Stale .atlas\/COVERAGE.md/)
+  assert.match(stale.stderr, /Stale .atlas\/inventory\/matrix.tsv/)
+})
+
+for (const [file, change, error] of [
+  [
+    flow,
+    'name: orders\ntitle: Orders\nsteps: [{screen: detail}, {screen: list}]',
+    /Unexpected screen order/,
+  ],
+  [
+    moduleDir + '/parity.yaml',
+    'list: {checks: [{label: Order, any: [Order]}]}',
+    /Missing parity checks/,
+  ],
+  [moduleDir + '/journeys.yaml', journey.replace('buyer', '{ desktop: buyer }'), /fixture/],
+  [
+    moduleDir + '/journeys.yaml',
+    journey.replace('fixture:', 'profiles: [unknown], fixture:'),
+    /Invalid profiles/,
+  ],
+  [moduleDir + '/flows/unused.flow.yaml', 'name: unused', /Flow missing from inventory/],
+  [
+    'apps/mobile/src/app/index.tsx',
+    'export default function Index() {}',
+    /Route missing from inventory/,
+  ],
+  [
+    '.atlas/inventory/reference.tsv',
+    'header\n01\torder\tweb\tapp\tmissing',
+    /Unknown journey or screen missing/,
+  ],
+]) {
+  test('rejects ' + error.source, (t) => {
+    const { put, run } = fixture(t)
+    put(file, change)
+    const result = run()
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, error)
+  })
+}
+
+test('impact follows path boundaries, shared components and individual flows', () => {
+  const orders = { module: 'orders', sources: ['apps/web/app/orders'], targets: [{ flow }] }
+  const checkout = { module: 'orders', sources: ['apps/web/cart'], targets: [] }
+  const data = { modules: ['orders'], shared: ['src/ui'], journeys: [orders, checkout] }
+  assert.deepEqual(impact(data, [flow, route, 'apps/web/app/orders2/file.tsx']), {
+    selected: [orders],
+    unmapped: ['apps/web/app/orders2/file.tsx'],
+  })
+  assert.deepEqual(impact(data, ['src/ui/table.tsx']).selected, [orders, checkout])
+  assert.deepEqual(impact(data, [moduleDir + '/journeys.yaml']).selected, [orders, checkout])
+})
+
+test('the CI summary lists matched journeys, profiles and unmapped client files without failing', (t) => {
+  const { put, run, summary, snapshot, report } = fixture(t)
+  const base = snapshot()
+  put(route, 'export default function NewOrders() {}')
+  put('apps/web/components/other.tsx', '')
+  const result = run('--base', base)
+  assert.equal(result.status, 0, result.stderr)
+  const text = readFileSync(summary, 'utf8')
+  assert.match(text, /orders.*desktop, ios/)
+  assert.match(text, /components\/other.tsx/)
+  assert.deepEqual(report().warnings, ['apps/web/components/other.tsx'])
+  assert.deepEqual(report().review, ['orders / orders (desktop, ios)'])
+  assert.equal(report().errorCount, 0)
+})
+
+test('a renamed file counts once and still selects the old source mapping', (t) => {
+  const { cwd, put, run, snapshot, report } = fixture(t)
+  put('apps/web/app/orders/link.tsx', 'export const path = "/orders"')
+  const base = snapshot()
+  execFileSync('git', ['mv', 'apps/web/app/orders/link.tsx', 'apps/web/link.tsx'], { cwd })
+  const result = run('--base', base)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(report().changes[0], /1 web .* 1 total/)
+  assert.equal(report().affected, 1)
+  assert.deepEqual(report().warnings, ['apps/web/link.tsx'])
+})
+
+test('a PR gets error details even when its catalog cannot be loaded', (t) => {
+  const { put, run, snapshot, report } = fixture(t)
+  const base = snapshot()
+  put(moduleDir + '/journeys.yaml', journey.replace('fixture:', 'profiles: [unknown], fixture:'))
+  assert.notEqual(run('--base', base).status, 0)
+  assert.deepEqual(report().errors, ['Invalid profiles for orders'])
+  assert.equal(report().affected, 0)
+})
+
+test('the PR overview compares journey IDs and identifies stale outputs', (t) => {
+  const { put, run, snapshot, report } = fixture(t)
+  put('.atlas/inventory/matrix.tsv', 'module\tjourney\norders\told-order\n')
+  const base = snapshot()
+  assert.notEqual(run('--base', base).status, 0)
+  const data = report()
+  assert.match(data.errors[0], /Stale .*matrix.tsv/)
+  assert.match(data.changes.join(' '), /Added 1 journey · orders.*Removed 1 journey · old-order/)
+})
+
+test('the isolated PR writer creates once, edits its own comment and ignores stale runs', () => {
+  const workflow = parse(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'))
+  const writer = workflow.jobs['journey-comment']
+  assert.deepEqual(writer.permissions, { 'pull-requests': 'write' })
+  assert.equal(writer.steps.length, 1)
+  const posts = []
+  let head = 'abcd1234'
+  function execFileSync(program, [command, path, ...args]) {
+    assert.equal(program, 'gh')
+    assert.equal(command, 'api')
+    if (args.includes('--paginate')) {
+      assert.match(args.at(-1), /github-actions\[bot\]/)
+      assert.match(args.at(-1), /wondermoney-atlas-review/)
+      return posts.length ? '123' : ''
+    }
+    if (path.endsWith('/pulls/7')) return head
+    posts.push({ path, method: args[1], body: args[3] })
+    return ''
+  }
+  const env = {
+    PR: '7',
+    HEAD_SHA: head,
+    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_REPOSITORY: 'example/shop',
+    GITHUB_RUN_ID: '42',
+    RESULT: 'success',
+    REPORT: JSON.stringify({
+      overview: '2 journeys',
+      changes: ['1 file'],
+      warningCount: 1,
+      warnings: ['@person <tag>'],
+    }),
+  }
+  const publish = () =>
+    runInNewContext(writer.steps[0].run, {
+      require(name) {
+        assert.equal(name, 'node:child_process')
+        return { execFileSync }
+      },
+      process: {
+        env,
+        exit(code) {
+          assert.equal(code, 0)
+          throw Error('skip write')
+        },
+      },
+    })
+  publish()
+  assert.equal(posts[0].method, 'POST')
+  assert.match(posts[0].body, /Passed with warnings/)
+  assert.doesNotMatch(posts[0].body, /@person|<tag>/)
+  env.RESULT = 'failure'
+  env.REPORT = JSON.stringify({
+    overview: 'Invalid',
+    changes: [],
+    errorCount: 1,
+    errors: ['Missing parity'],
+  })
+  publish()
+  assert.equal(posts[1].method, 'PATCH')
+  assert.equal(posts[1].path, 'repos/example/shop/issues/comments/123')
+  assert.match(posts[1].body, /Missing parity/)
+  head = 'new-head'
+  assert.throws(publish, /skip write/)
+  assert.equal(posts.length, 2)
+})

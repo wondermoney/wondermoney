@@ -1,0 +1,18 @@
+split-expenses:
+  title: Check group balances and start a new group
+  fixture: owner
+  screens:
+    - groups
+    - group-detail
+    - group-entry
+    - group-create
+  flows:
+    web: split-expenses-web
+  sources:
+    - apps/web/components/expense-group
+    - apps/mobile/src/features/expense-groups
+    - apps/web/app/[locale]/(full-layout)/groups/page.tsx
+    - apps/mobile/src/app/(app)/groups/index.tsx
+    - apps/web/app/[locale]/(full-layout)/groups/[groupId]/page.tsx
+    - apps/mobile/src/app/(app)/groups/[groupId].tsx
+    - apps/mobile/src/app/(app)/groups/create.tsx

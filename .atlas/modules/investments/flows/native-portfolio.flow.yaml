@@ -1,0 +1,28 @@
+name: native-portfolio
+title: Inspect holdings and trading tools
+steps:
+- on: app
+  open: /portfolio/10/holding/11
+  screen: holding-detail
+  landmarks:
+  - Current value
+- on: app
+  open: /portfolio/10/settings
+  screen: portfolio-settings
+  landmarks:
+  - Portfolio settings
+- on: app
+  open: /portfolio/create
+  screen: portfolio-new
+  landmarks:
+  - Create a portfolio
+- on: app
+  open: /portfolio/10/import
+  screen: investment-import
+  landmarks:
+  - Import transactions
+- on: app
+  open: /portfolio/10/transaction-create
+  screen: trade-create
+  landmarks:
+  - Add transaction

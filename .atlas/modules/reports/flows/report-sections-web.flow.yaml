@@ -1,0 +1,13 @@
+name: report-sections-web
+title: Read the Cash flow report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for: Cash flow
+  - wait:
+      ms: 1400
+  screen: report-cashflow
+  landmarks:
+  - Cash flow

@@ -1,0 +1,13 @@
+name: report-filters
+title: Filter spending and cash flow
+steps:
+- on: app
+  open: /reports
+  screen: reports
+  landmarks:
+  - Reports
+- on: app
+  open: /reports/cashflow
+  screen: report-options
+  landmarks:
+  - Cash flow

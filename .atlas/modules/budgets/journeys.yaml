@@ -1,0 +1,103 @@
+plan:
+  title: Read the annual plan and its monthly breakdown
+  fixture: owner
+  screens:
+    - budgets
+    - budget-year
+    - budget-month
+  flows:
+    web: plan-web
+  sources:
+    - apps/web/components/budget
+    - apps/mobile/src/features/budgets
+    - apps/web/app/[locale]/(full-layout)/budgets/page.tsx
+    - apps/mobile/src/app/(app)/(tabs)/budgets.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/page.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/index.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/page.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/[month].tsx
+budget-planning:
+  title: Build a budget through category allocation
+  profiles:
+    - desktop
+    - phone
+  fixture:
+    desktop: wizarddesk
+    phone: wizardphone
+  precondition: Fresh household, follow the wizard without finishing
+  screens:
+    - budget-create
+    - budget-household
+    - budget-dependents
+    - budget-income
+    - budget-categories
+  flows:
+    phone: budget-planning-phone
+  sources:
+    - apps/web/components/budget
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard/categories/page.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard/dependents/page.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard/household/page.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard/income/page.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard/page.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard/visibility/page.tsx
+budget-change:
+  title: Review budget settings without saving
+  fixture: owner
+  precondition: Household budget 2, editing allowed, cancel without saving
+  screens:
+    - budget-actions
+    - budget-controls
+  flows:
+    web: budget-change-web
+  sources:
+    - apps/web/components/budget/BudgetsTable.tsx
+    - apps/web/components/budget/BudgetEditModal.tsx
+    - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+budget-overrun:
+  title: Review an overspent category in the current budget month
+  fixture: overrun
+  precondition: An overspent category this month before dismissal. Put the writable budget first on native.
+  screens:
+    - budget-overrun
+    - budget-plan-preview
+  flows:
+    web: budget-overrun-web
+  sources:
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetOverrunReview.tsx
+    - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+    - apps/mobile/src/features/budgets/budget-month-route.tsx
+    - apps/mobile/src/features/budgets/budget-month-screen.tsx
+    - apps/mobile/src/features/budgets/budget-overrun-review.tsx
+    - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - packages/shared/lib/budget-recurrence
+native-budget:
+  title: Explore native budget controls
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - create-plan
+    - budget-accounts
+    - budget-new-category
+    - budget-earnings
+  sources:
+    - apps/mobile/src/features/budgets
+    - apps/mobile/src/app/(app)/budgets/create.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+native-income:
+  title: Add and edit a recurring budget income
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - income-create
+    - income-edit
+  sources:
+    - apps/mobile/src/features/budgets
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx

@@ -1,0 +1,36 @@
+name: edit-payment
+title: Inspect the ledger row actions and edit form
+steps:
+- on: app
+  open: /en/accounts/transactions
+  do:
+  - wait:
+      for: Filters
+  - wait:
+      ms: 1400
+  screen: payment-list
+  landmarks:
+  - Filters
+- on: app
+  do:
+  - tap:
+      id: atlas-row-menu
+  - wait:
+      for:
+        id: atlas-edit
+  - wait:
+      ms: 1400
+  screen: transaction-menu
+  landmarks:
+  - id: atlas-edit
+- on: app
+  do:
+  - tap:
+      id: atlas-edit
+  - wait:
+      for: Create rule
+  - wait:
+      ms: 1400
+  screen: transaction-edit
+  landmarks:
+  - Create rule

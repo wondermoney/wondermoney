@@ -11,8 +11,10 @@ evidence in a private directory outside the repository. Clean up after failures 
 
 ## Gallery
 
-1. Use [the route list](screens.md) as the checklist. Compare it with `.atlas/config.yaml`
-   before promising coverage. For routine UI changes go directly to `capture-screens` and
+1. Start with the [journey catalog](../../../.atlas/COVERAGE.md) and `atlas catalog --json`.
+   Filter by `--module NAME` and check supported profiles, fixtures and preconditions.
+   The [screenshot list](screens.md) is a selection of tasks for a gallery.
+   For routine UI changes go directly to `capture-screens` and
    `review-parity`. Use `discover-journeys` to map missing states when in scope.
 2. Use the same synthetic household across platforms. Choose the demo for read-only
    screens and a disposable writable user for edits. Mention any missing seed data.

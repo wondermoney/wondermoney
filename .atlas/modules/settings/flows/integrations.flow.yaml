@@ -1,0 +1,53 @@
+name: integrations
+title: Review integrations without creating credentials
+steps:
+- on: app
+  open: /en/settings?tab=bank-provider
+  do:
+  - wait:
+      for: I already have a key
+  - wait:
+      ms: 1400
+  screen: bank-provider
+  landmarks:
+  - I already have a key
+- on: app
+  open: /en/settings?tab=api-tokens
+  do:
+  - wait:
+      for: Create token
+  - wait:
+      ms: 1400
+  screen: api-tokens
+  landmarks:
+  - Create token
+- on: app
+  open: /en/settings?tab=calendar-feed
+  do:
+  - wait:
+      for: Create link
+  - wait:
+      ms: 1400
+  screen: calendar
+  landmarks:
+  - Create link
+- on: app
+  open: /en/settings?tab=assistant
+  do:
+  - wait:
+      for: Pending changes
+  - wait:
+      ms: 1400
+  screen: assistant
+  landmarks:
+  - Pending changes
+- on: app
+  open: /en/settings?tab=tags
+  do:
+  - wait:
+      for: Add tag
+  - wait:
+      ms: 1400
+  screen: tags
+  landmarks:
+  - Add tag

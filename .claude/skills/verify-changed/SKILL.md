@@ -8,6 +8,14 @@ description: The WonderMoney agent dev flow - verify a branch with `pnpm verify:
 Several agents share one machine and one test Postgres, so every agent runs the same **tiered**
 check, once, on exactly what its branch changed. CI runs the full suites.
 
+## Screen and journey coverage
+
+For Atlas and client changes, read the [catalog workflow](../../../.atlas/README.md).
+Tier 3 checks the committed definitions and indexes. For stale generated files, update the
+owning module first and run `node .atlas/catalog.mjs --write`. Review the affected journeys and
+unmapped client files in the output. After pushing, check the App Atlas PR comment and
+the full Actions summary. Verify the actual UI separately with Trazo and OpenPencil.
+
 ## The loop
 
 1. **While developing**, run only the test files you touch or that cover your change, with

@@ -1,0 +1,177 @@
+household-joined:
+  checks:
+    - label: View members
+      any:
+        - View members
+    - label: Skip
+      any:
+        - Skip
+  notes:
+    - Start with a freshly joined English viewer and no accounts visible. Use a fresh handoff per profile.
+viewer-household:
+  checks:
+    - label: Viewer role
+      any:
+        - Viewer
+viewer-accounts:
+  checks:
+    - label: Shared account
+      any:
+        - ActivoBank Current Account
+        - account-row
+  notes:
+    - Check that the viewer cannot start adding an account, linking a bank or importing transactions.
+    - Repeat with no accounts, then switch to a writable household and confirm Add account returns.
+viewer-access:
+  checks:
+    - label: View only
+      any:
+        - View only
+  notes:
+    - Check that the account has no transaction creation action.
+member-household:
+  checks:
+    - label: Members
+      any:
+        - Members
+  notes:
+    - Viewer access should omit transaction writes. Compare the household membership controls as well.
+member-accounts:
+  checks:
+    - label: ActivoBank Current Account
+      any:
+        - ActivoBank Current Account
+        - accounts-add
+  notes:
+    - Viewer access should omit transaction writes. Compare the household membership controls as well.
+member-access:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+  notes:
+    - Viewer access should omit transaction writes. Compare the household membership controls as well.
+manager-household:
+  checks:
+    - label: Members
+      any:
+        - Members
+  notes:
+    - Viewer access should omit transaction writes. Compare the household membership controls as well.
+manager-accounts:
+  checks:
+    - label: ActivoBank Current Account
+      any:
+        - ActivoBank Current Account
+        - accounts-add
+  notes:
+    - Viewer access should omit transaction writes. Compare the household membership controls as well.
+manager-access:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+  notes:
+    - Viewer access should omit transaction writes. Compare the household membership controls as well.
+empty-home:
+  checks:
+    - label: Choose a starting point
+      any:
+        - Choose a starting point
+  notes:
+    - With no bank providers, check that Connect a bank is absent. Offer import only when file storage is enabled. Keep the manual option available to a writer.
+empty-accounts:
+  checks:
+    - label: Your accounts are the source of truth
+      any:
+        - Your accounts are the source of truth
+empty-transactions:
+  checks:
+    - label: Add Your First Account
+      any:
+        - Add Your First Account
+empty-budgets:
+  checks:
+    - label: Budget with the envelope method
+      any:
+        - Budget with the envelope method
+empty-portfolio:
+  checks:
+    - label: Understand your portfolio
+      any:
+        - Understand your portfolio
+empty-goals:
+  checks:
+    - label: Give your money a purpose
+      any:
+        - Give your money a purpose
+empty-loans:
+  checks:
+    - label: No loans yet
+      any:
+        - No loans yet
+empty-assets:
+  checks:
+    - label: Count your home and car in your net worth
+      any:
+        - Count your home and car in your net worth
+empty-groups:
+  checks:
+    - label: No groups yet
+      any:
+        - No groups yet
+empty-reports:
+  checks:
+    - label: Connect your bank account
+      any:
+        - Connect your bank account
+start-home:
+  checks:
+    - label: Look around with example data
+      any:
+        - Look around with example data
+start-accounts:
+  checks:
+    - label: accounts-add
+      any:
+        - accounts-add
+start-ledger:
+  checks:
+    - label: Transactions
+      any:
+        - Transactions
+start-budget:
+  checks:
+    - label: Create your first budget
+      any:
+        - Create your first budget
+start-investments:
+  checks:
+    - label: Portfolio
+      any:
+        - Portfolio
+start-goals:
+  checks:
+    - label: Create goal
+      any:
+        - Create goal
+start-loans:
+  checks:
+    - label: Add loan
+      any:
+        - Add loan
+start-assets:
+  checks:
+    - label: Add asset
+      any:
+        - Add asset
+start-groups:
+  checks:
+    - label: New group
+      any:
+        - New group
+start-reports:
+  checks:
+    - label: Reports
+      any:
+        - Reports

@@ -1,0 +1,38 @@
+name: create-portfolio-phone
+title: Save a portfolio and reach the first trade
+steps:
+- on: app
+  open: /en/portfolio
+  do:
+  - wait:
+      for: Create your first portfolio
+  - wait:
+      ms: 1400
+  screen: portfolio-entry
+  landmarks:
+  - Create your first portfolio
+- on: app
+  do:
+  - tap: Create your first portfolio
+  - wait:
+      for:
+        id: atlas-name
+  - wait:
+      ms: 1400
+  screen: portfolio-name
+  landmarks:
+  - id: atlas-name
+- on: app
+  do:
+  - type:
+      into:
+        id: atlas-name
+      text: Local investments
+  - tap: Create
+  - wait:
+      for: Local investments
+  - wait:
+      ms: 1400
+  screen: portfolio-saved
+  landmarks:
+  - Local investments

@@ -1,0 +1,13 @@
+name: native-income
+title: Add and edit a recurring budget income
+steps:
+- on: app
+  open: /budgets/3/income?year=2026&month=12
+  screen: income-create
+  landmarks:
+  - Save income
+- on: app
+  open: /budgets/3/income?year=2026&month=12&incomeId=4
+  screen: income-edit
+  landmarks:
+  - Edit income

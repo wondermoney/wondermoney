@@ -75,24 +75,39 @@ the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-bos
   runbooks are not part of this repository. Keep internal hostnames, IPs, credentials and
   resource names out of code, docs and fixtures, and use neutral names in test data.
 
+For WonderMoney UI work, start with the [screen and journey catalog](.atlas/COVERAGE.md)
+and [module workflow](.atlas/README.md). After changing the catalog, run
+`node .atlas/catalog.mjs --write`, check the diff and run `node .atlas/catalog.mjs --base origin/develop`.
+Review the suggested journeys and unmapped client paths. CI checks the definitions and
+indexes. Verify the affected screens on the supported profiles and report any gaps.
+
 <!-- BEGIN:app-atlas -->
 ## App Atlas
 
 For UI work, read `.atlas/config.yaml`, its design guides and `.atlas/SETUP.md` if present.
 Run `atlas` from the project root.
+Use `atlas catalog --json` to find journey IDs, screens, supported profiles and flow paths.
+Check `.atlas/COVERAGE.md` if present. For modular projects use `atlas catalog --module <name> --json`.
 
-- Use `discover-journeys` to map new or changed screens, flows and parity checks in `.atlas/`.
+- For features and fixes, use `discover-journeys` to trace affected tasks and states on each client.
+  In the same PR, update the owning module’s `journeys.yaml`, `flows/` and `parity.yaml` as needed,
+  including source mappings, fixtures and any project indexes. Keep stable IDs for equivalent states.
+  For flat projects update the root journeys, flows and parity rules. Validate with `atlas doctor --json`.
+- For design exploration, use `explore-design` in a working copy of `exploration.fig`.
+  Keep proposals separate from implemented journeys and generated boards.
 - Use `capture-screens` for local servers, test accounts, dedicated simulators and cleanup.
   Confirm ownership before use. Run `atlas doctor --live --profile <profiles> --json`, then
-  `atlas capture --changed --profile <profiles> --json`. Pass `--web-port <port>` to both for
-  a temporary web port. For native capture pass `--ios <udid>` or `--android <serial>`.
+  `atlas capture --journey <ids> --profile <profiles> --json` for one fixture at a time.
+  Preview scope with `atlas catalog --changed --base <ref> --json`. For a temporary web port,
+  pass `--web-port <port>` to both. For native pass `--ios <udid>` or `--android <serial>`.
   For interactive discovery use `atlas device` (agent-device). Close it before capture.
 - Use `review-parity` to run `atlas compare --run <id> --json` and inspect the screenshots.
   For QA, run `atlas review --run <id> --json` and link to the verified Trazo view.
 - Use `sync-openpencil` for design review. Run `atlas sync --run <id> --json` and link to
-  the verified OpenPencil boards. Use `explore-design` in a copy of `exploration.fig`.
+  the verified OpenPencil boards. Check both with `openpencil tree FILE`.
 
 For multiple captures, pass comma-separated verified IDs to review and sync.
+Distinguish configured screens from verified captures. Include the revision, profiles and gaps.
 Do not create custom HTML reports, dashboards or viewers unless explicitly requested.
 If Trazo or OpenPencil lacks a capability, report the gap before building an alternative.
 

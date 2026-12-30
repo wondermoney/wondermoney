@@ -1,0 +1,23 @@
+name: money-settings
+title: Manage shared money, rules and bank connections
+steps:
+- on: app
+  open: /settings/household
+  screen: settings-household
+  landmarks:
+  - Members
+- on: app
+  open: /settings/categories
+  screen: settings-categories
+  landmarks:
+  - Categories
+- on: app
+  open: /settings/rules
+  screen: settings-rules
+  landmarks:
+  - Rules
+- on: app
+  open: /more/banking
+  screen: bank-connections
+  landmarks:
+  - Bank connections

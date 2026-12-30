@@ -1,0 +1,20 @@
+property:
+  title: Review a property and its valuation
+  fixture: owner
+  screens:
+    - assets
+    - asset-detail
+    - asset-valuation
+    - asset-entry
+    - asset-create
+  flows:
+    web: property-web
+  sources:
+    - apps/web/components/manual-asset
+    - apps/mobile/src/features/manual-assets
+    - apps/web/app/[locale]/(full-layout)/assets/page.tsx
+    - apps/mobile/src/app/(app)/assets/index.tsx
+    - apps/web/app/[locale]/(full-layout)/assets/[assetId]/page.tsx
+    - apps/mobile/src/app/(app)/assets/[assetId].tsx
+    - apps/mobile/src/app/(app)/assets/[assetId]/value.tsx
+    - apps/mobile/src/app/(app)/assets/create.tsx

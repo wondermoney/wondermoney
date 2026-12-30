@@ -1,0 +1,134 @@
+portfolio:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+        - portfolio-add
+portfolio-detail:
+  checks:
+    - label: Not sold yet
+      any:
+        - Not sold yet
+        - Long-term investments
+portfolio-transactions:
+  checks:
+    - label: AAPL
+      any:
+        - AAPL
+        - Transactions
+all-trades:
+  checks:
+    - label: AAPL
+      any:
+        - AAPL
+        - Transactions
+portfolio-holdings:
+  checks:
+    - label: Apple Inc.
+      any:
+        - Apple Inc.
+trade-entry:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+portfolio-transaction-create:
+  checks:
+    - label: Import transactions
+      any:
+        - Import transactions
+portfolio-entry:
+  checks:
+    - label: Create your first portfolio
+      any:
+        - Create your first portfolio
+  notes:
+    - Start with no portfolios and a different disposable user per profile.
+portfolio-name:
+  checks:
+    - label: atlas-name
+      any:
+        - atlas-name
+  notes:
+    - Start with no portfolios and a different disposable user per profile.
+portfolio-saved:
+  checks:
+    - label: Local investments
+      any:
+        - Local investments
+  notes:
+    - Start with no portfolios and a different disposable user per profile.
+investment-start:
+  checks:
+    - label: Local investments
+      any:
+        - Local investments
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+investment-form:
+  checks:
+    - label: Choose a type
+      any:
+        - Choose a type
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+investment-types:
+  checks:
+    - label: atlas-buy
+      any:
+        - atlas-buy
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+certificate-kind:
+  checks:
+    - label: Principal amount
+      any:
+        - Principal amount
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+certificate-series:
+  checks:
+    - label: atlas-series
+      any:
+        - atlas-series
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+certificate-confirm:
+  checks:
+    - label: Tax-exempt (65+)
+      any:
+        - Tax-exempt (65+)
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+certificate-saved:
+  checks:
+    - label: Local investments
+      any:
+        - Local investments
+  notes:
+    - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+holding-detail:
+  checks:
+    - label: Current value
+      any:
+        - Current value
+portfolio-settings:
+  checks:
+    - label: Portfolio settings
+      any:
+        - Portfolio settings
+portfolio-new:
+  checks:
+    - label: Create a portfolio
+      any:
+        - Create a portfolio
+investment-import:
+  checks:
+    - label: Import transactions
+      any:
+        - Import transactions
+trade-create:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction

@@ -1,0 +1,18 @@
+name: markets
+title: Review unavailable prices and the watchlist
+steps:
+- on: app
+  open: /markets
+  screen: markets
+  landmarks:
+  - Financial Markets
+- on: app
+  open: /markets/watchlist
+  screen: watchlist
+  landmarks:
+  - Watchlist
+- on: app
+  open: /markets/screener
+  screen: markets-explorer
+  landmarks:
+  - Screener

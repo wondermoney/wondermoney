@@ -1,0 +1,22 @@
+loans:
+  checks:
+    - label: Add loan
+      any:
+        - Add loan
+loan-detail:
+  checks:
+    - label: Link repayment
+      any:
+        - Link repayment
+        - Home mortgage
+loan-entry:
+  checks:
+    - label: Add loan
+      any:
+        - Add loan
+loan-create:
+  checks:
+    - label: Rate type
+      any:
+        - Rate type
+        - Add loan

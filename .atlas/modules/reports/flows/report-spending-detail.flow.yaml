@@ -1,0 +1,8 @@
+name: report-spending-detail
+title: Read the Spending by category report
+steps:
+- on: app
+  open: /reports/spending-by-category
+  screen: report-spending
+  landmarks:
+  - Spending by category

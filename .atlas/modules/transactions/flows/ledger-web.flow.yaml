@@ -1,0 +1,33 @@
+name: ledger-web
+title: Filter the household ledger and review recurring payments
+steps:
+- on: app
+  open: /en/accounts/recurring
+  do:
+  - wait:
+      for: Estimated monthly total
+  - wait:
+      ms: 1400
+  screen: recurring
+  landmarks:
+  - Estimated monthly total
+- on: app
+  open: /en/accounts/transactions
+  do:
+  - wait:
+      for: Filters
+  - wait:
+      ms: 1400
+  screen: transactions
+  landmarks:
+  - Filters
+- on: app
+  do:
+  - tap: Filters
+  - wait:
+      for: Show hidden transactions
+  - wait:
+      ms: 1400
+  screen: transaction-filters
+  landmarks:
+  - Show hidden transactions

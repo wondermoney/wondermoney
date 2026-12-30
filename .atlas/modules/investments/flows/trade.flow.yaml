@@ -1,0 +1,33 @@
+name: trade
+title: Inspect holdings and start recording a trade
+steps:
+- on: app
+  open: /en/portfolio/10/holdings
+  do:
+  - wait:
+      for: Apple Inc.
+  - wait:
+      ms: 1400
+  screen: portfolio-holdings
+  landmarks:
+  - Apple Inc.
+- on: app
+  open: /en/portfolio/10
+  do:
+  - wait:
+      for: Add transaction
+  - wait:
+      ms: 1400
+  screen: trade-entry
+  landmarks:
+  - Add transaction
+- on: app
+  do:
+  - tap: Add transaction
+  - wait:
+      for: Add Fees
+  - wait:
+      ms: 1400
+  screen: portfolio-transaction-create
+  landmarks:
+  - Add Fees

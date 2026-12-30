@@ -1,0 +1,228 @@
+waiting-bank-import:
+  checks:
+    - label: Key awaiting activation
+      any: [Your bank key is waiting for activation, home-bank-key-waiting]
+    - label: Statement import
+      any: [Import a statement]
+  notes:
+    - Check that the ordinary first-account choices are hidden. Confirm separately that disabling storage hides import.
+home:
+  checks:
+    - label: You own
+      any:
+        - You own
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: You own
+      any:
+        - net-worth-own
+      profiles:
+        - ios
+    - label: You owe
+      any:
+        - You owe
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: You owe
+      any:
+        - net-worth-owe
+      profiles:
+        - ios
+  notes:
+    - Use a populated household. Check that the spoken names include the current balances.
+more:
+  checks:
+    - label: Settings
+      any:
+        - Settings
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Settings
+      any:
+        - Settings, opens in the app
+      profiles:
+        - ios
+    - label: Reports
+      any:
+        - Reports
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Reports
+      any:
+        - Reports, opens in the app
+      profiles:
+        - ios
+dashboard:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+customize-home:
+  checks:
+    - label: Always shown first
+      any:
+        - Always shown first
+        - Customize home
+nav-start:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+hidden-balances:
+  checks:
+    - label: Hidden amount
+      any:
+        - Hidden amount
+user-menu:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+user-options:
+  checks:
+    - label: Logout
+      any:
+        - Logout
+search-home:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+search-dialog:
+  checks:
+    - label: Go to
+      any:
+        - Go to
+native-tools:
+  checks:
+    - label: Net worth
+      any:
+        - Net worth
+native-concealed:
+  checks:
+    - label: Show amounts
+      any:
+        - Show amounts
+native-visible:
+  checks:
+    - label: Hide amounts
+      any:
+        - Hide amounts
+native-search:
+  checks:
+    - label: Search
+      any:
+        - Search
+return-review:
+  checks:
+    - label: Review waiting transactions
+      any:
+        - Review now
+    - label: Dismiss for this visit
+      any:
+        - Not now
+  notes:
+    - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
+    - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+    - Confirm that a promoted review suppresses the other Home prompts and the duplicate review row. Verify that a viewer or a person with only read access sees no review offer.
+weekly-review:
+  checks:
+    - label: Review waiting transactions
+      any:
+        - Review now
+    - label: Dismiss this week
+      any:
+        - Not now
+  notes:
+    - Open English Home directly after a recent visit. Use one editable transaction, a completed setup and no competing prompts. Expect just one Review now action.
+    - Check that the weekly offer waits for higher priority recovery prompts to clear. Repeat with the latest transactions section hidden and verify the offer stays hidden.
+privacy-entry:
+  checks:
+    - label: Language
+      any:
+        - Language
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+privacy-toggle:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-home:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-accounts:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-payments:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-recurring:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-budget:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-goals:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-loans:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-portfolio:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+masked-reports:
+  checks:
+    - label: atlas-show-amounts
+      any:
+        - atlas-show-amounts
+  notes:
+    - Review masked values on each route, including the charts and totals. Dates, counts and percentages may remain visible.
+faq:
+  checks:
+    - label: What changed at WonderMoney
+      any:
+        - What changed at WonderMoney

@@ -1,0 +1,28 @@
+name: empty-planning
+title: Start planning without balances
+steps:
+- on: app
+  open: /en/goals
+  screen: empty-goals
+  landmarks:
+  - Give your money a purpose
+- on: app
+  open: /en/loans
+  screen: empty-loans
+  landmarks:
+  - No loans yet
+- on: app
+  open: /en/assets
+  screen: empty-assets
+  landmarks:
+  - Count your home and car in your net worth
+- on: app
+  open: /en/groups
+  screen: empty-groups
+  landmarks:
+  - No groups yet
+- on: app
+  open: /en/reports
+  screen: empty-reports
+  landmarks:
+  - Connect your bank account

@@ -1,0 +1,259 @@
+recurring:
+  checks:
+    - label: Estimated monthly total
+      any:
+        - Estimated monthly total
+        - Bills & subscriptions
+transactions:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+    - label: Filters
+      any:
+        - Filters
+transaction-filters:
+  checks:
+    - label: Show hidden transactions
+      any:
+        - Show hidden transactions
+        - Filters
+payment-entry:
+  checks:
+    - label: Add transaction
+      any:
+        - Add transaction
+transaction-create:
+  checks:
+    - label: Category
+      any:
+        - Category
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Category
+      any:
+        - transaction-create-category
+      profiles:
+        - ios
+    - label: Merchant
+      any:
+        - Merchant
+  notes:
+    - Check the optional category selector before and after choosing a category. Do not submit.
+payment-list:
+  checks:
+    - label: Filters
+      any:
+        - Filters
+transaction-menu:
+  checks:
+    - label: atlas-edit
+      any:
+        - atlas-edit
+transaction-edit:
+  checks:
+    - label: Save
+      any:
+        - Save
+    - label: Cancel
+      any:
+        - Cancel
+blank-account:
+  checks:
+    - label: Your first transaction
+      any:
+        - Your first transaction
+  notes:
+    - Use the newly saved manual account. Merchant creation and payment save write disposable records.
+expense-form:
+  checks:
+    - label: Choose a type
+      any:
+        - Choose a type
+  notes:
+    - Use the newly saved manual account. Merchant creation and payment save write disposable records.
+expense-type:
+  checks:
+    - label: Card payment
+      any:
+        - Card payment
+  notes:
+    - Use the newly saved manual account. Merchant creation and payment save write disposable records.
+expense-merchant:
+  checks:
+    - label: Create merchant “Stationery shop”
+      any:
+        - Create merchant “Stationery shop”
+  notes:
+    - Use the newly saved manual account. Merchant creation and payment save write disposable records.
+expense-ready:
+  checks:
+    - label: Stationery shop
+      any:
+        - Stationery shop
+  notes:
+    - Use the newly saved manual account. Merchant creation and payment save write disposable records.
+expense-saved:
+  checks:
+    - label: Stationery shop
+      any:
+        - Stationery shop
+  notes:
+    - Use the newly saved manual account. Merchant creation and payment save write disposable records.
+transactions-review:
+  checks:
+    - label: Needs category
+      any:
+        - Needs category
+  notes:
+    - Native pending changes concerns assistant proposals. Ledger review belongs in unreviewed transactions.
+review-picker:
+  checks:
+    - label: Add new category
+      any:
+        - Add new category
+  notes:
+    - Native pending changes concerns assistant proposals. Ledger review belongs in unreviewed transactions.
+first-spending:
+  checks:
+    - label: Review expenses without a category
+      any:
+        - Review uncategorized spending
+    - label: Dismiss
+      any:
+        - dismiss-first-spending
+        - Dismiss spending insight
+  notes:
+    - Use an authenticated English fixture with one month of spending, including a writable uncategorized expense. Show amounts and leave the insight undismissed.
+uncategorized-spending:
+  checks:
+    - label: Exit review
+      any:
+        - Show all transactions
+  notes:
+    - Check that the list contains only missing categories for the same dates. Choose a category, check the review and cancel without saving.
+import-entry:
+  checks:
+    - label: Filters
+      any:
+        - Filters
+import-actions:
+  checks:
+    - label: atlas-import
+      any:
+        - atlas-import
+transactions-import:
+  checks:
+    - label: Import from YNAB
+      any:
+        - Import from YNAB
+import-investment-entry:
+  checks:
+    - label: Long-term investments
+      any:
+        - Long-term investments
+portfolio-actions:
+  checks:
+    - label: atlas-import
+      any:
+        - atlas-import
+portfolio-import:
+  checks:
+    - label: Import transactions
+      any:
+        - Import transactions
+statement-import:
+  checks:
+    - label: Import transactions
+      any:
+        - Import transactions
+receipt-scan:
+  checks:
+    - label: Scan receipt
+      any:
+        - Scan receipt
+ledger-review:
+  checks:
+    - label: Transactions
+      any:
+        - Transactions
+pending-changes:
+  checks:
+    - label: Pending changes
+      any:
+        - Pending changes
+payment-detail:
+  checks:
+    - label: Actions for Acme Consulting
+      any:
+        - Actions for Acme Consulting
+payment-actions:
+  checks:
+    - label: Edit amount
+      any:
+        - Edit amount
+payment-edit:
+  checks:
+    - label: Save amount
+      any:
+        - Save amount
+budget-review-link:
+  checks:
+    - label: Review detected recurring payments
+      any:
+        - Review detected recurring payments
+    - label: Hide for now
+      any:
+        - Hide for now
+  notes:
+    - Use an English signed-in household with a budget and an editable candidate below 90 confidence. Show amounts and select Everyone.
+recurring-queue:
+  checks:
+    - label: Needs review
+      any:
+        - Needs review
+    - label: Confirm
+      any:
+        - Confirm
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Confirm
+      any:
+        - recurring-confirm
+      profiles:
+        - ios
+    - label: Not recurring
+      any:
+        - Not recurring
+      profiles:
+        - desktop
+        - phone
+        - android
+    - label: Not recurring
+      any:
+        - recurring-dismiss
+      profiles:
+        - ios
+  notes:
+    - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
+recurring-change:
+  checks:
+    - label: View series
+      any:
+        - View series
+    - label: Dismiss change
+      any:
+        - Dismiss change
+  notes:
+    - Start on Bills & subscriptions with an undismissed, confirmed subscription and two visible settled charges a month apart. Show amounts.
+recurring-series:
+  checks:
+    - label: Close
+      any:
+        - Close
+  notes:
+    - Check the matching account, cadence, payment dates, expected amount and next date in the read-only dialog or sheet.

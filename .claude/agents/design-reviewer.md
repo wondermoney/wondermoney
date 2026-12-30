@@ -10,6 +10,10 @@ set. Match Atlas shots by profile, journey and screen in the run manifest. Confi
 
 ## Read first
 
+- Check [the catalog](../../.atlas/COVERAGE.md) and the affected module’s journey, fixture,
+  flow and parity rules. Match evidence to its revision. Distinguish missing coverage from
+  design defects and keep unimplemented explorations in a separate OpenPencil copy.
+
 - `apps/web/DESIGN.md` for web, `apps/mobile/DESIGN.md` for mobile, `apps/landing/DESIGN.md`
   for the marketing site.
 - `apps/mobile/src/components/ui/PARITY.md` for how mobile components map to web's.

@@ -1,0 +1,60 @@
+instance-admin:
+  title: Inspect bank synchronization as server administrator
+  profiles:
+    - desktop
+    - phone
+  fixture: admin
+  screens:
+    - bank-health
+  sources:
+    - apps/web/components/admin
+    - apps/web/app/[locale]/(admin)/admin/bank-sync/page.tsx
+guardrails:
+  title: Check inaccessible accounts, administration and missing handoffs
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - missing-account
+    - restricted-admin
+    - expired-goal
+    - expired-budget
+  sources:
+    - apps/web/components/error
+    - apps/web/components/calculator-handoff
+    - apps/web/components/admin
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
+    - apps/web/app/[locale]/(admin)/admin/bank-sync/page.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/from-calculator/page.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx
+missing-link:
+  title: Return home from an unknown web address
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: populated
+  screens:
+    - missing-page
+    - recovered-home
+  sources:
+    - apps/web/app/[locale]/[...rest]/page.tsx
+    - apps/web/app/[locale]/not-found.tsx
+    - apps/web/components/error/NotFoundState.tsx
+    - apps/web/app/page.tsx
+native-errors:
+  title: Follow an invalid route and sitemap link
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - missing-route
+    - error-home
+    - hidden-sitemap
+  sources:
+    - apps/mobile/src/features/root
+    - apps/mobile/src/app/+not-found.tsx
+    - apps/mobile/src/app/+native-intent.tsx
+    - apps/mobile/src/app/_sitemap.tsx

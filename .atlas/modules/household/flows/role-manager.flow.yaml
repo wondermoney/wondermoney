@@ -1,0 +1,18 @@
+name: role-manager
+title: Household administrator permissions on a shared account
+steps:
+- on: app
+  open: /settings/household
+  screen: manager-household
+  landmarks:
+  - Members
+- on: app
+  open: /accounts
+  screen: manager-accounts
+  landmarks:
+  - id: accounts-add
+- on: app
+  open: /accounts/11
+  screen: manager-access
+  landmarks:
+  - Add transaction

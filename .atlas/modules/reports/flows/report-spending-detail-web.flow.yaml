@@ -1,0 +1,21 @@
+name: report-spending-detail-web
+title: Read the Spending by category report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for:
+        id: spending-by-category-report
+  - wait:
+      ms: 1200
+  - scroll:
+      to:
+        id: spending-by-category-report
+  - wait:
+      for: Spending by category
+  - wait:
+      ms: 1400
+  screen: report-spending
+  landmarks:
+  - Spending by category

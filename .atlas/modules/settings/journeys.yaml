@@ -1,0 +1,112 @@
+personal-settings:
+  title: Check identity, privacy and notification controls
+  fixture: owner
+  screens:
+    - settings
+    - settings-security
+    - settings-privacy
+    - settings-appearance
+    - settings-notifications
+  flows:
+    web: personal-settings-web
+  sources:
+    - apps/web/components/settings
+    - apps/mobile/src/features/self
+    - apps/mobile/src/features/preferences
+    - apps/mobile/src/features/security
+    - apps/mobile/src/features/notifications
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+    - apps/mobile/src/app/(app)/settings/profile.tsx
+    - apps/mobile/src/app/(app)/settings/security.tsx
+    - apps/mobile/src/app/(app)/settings/privacy.tsx
+    - apps/mobile/src/app/(app)/settings/preferences.tsx
+    - apps/mobile/src/app/(app)/settings/notifications.tsx
+money-settings:
+  title: Manage shared money, rules and bank connections
+  fixture: owner
+  screens:
+    - settings-household
+    - settings-categories
+    - settings-rules
+    - bank-connections
+  flows:
+    web: money-settings-web
+  sources:
+    - apps/web/components/settings
+    - apps/mobile/src/features/more
+    - apps/web/components/rules
+    - apps/mobile/src/features/rules
+    - apps/web/components/banking
+    - apps/mobile/src/features/banking
+    - apps/web/components/household
+    - apps/mobile/src/features/household
+    - apps/mobile/src/features/categories
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+    - apps/mobile/src/app/(app)/settings/household.tsx
+    - apps/mobile/src/app/(app)/settings/categories.tsx
+    - apps/mobile/src/app/(app)/settings/rules.tsx
+    - apps/mobile/src/app/(app)/more/banking/index.tsx
+integrations:
+  title: Review integrations without creating credentials
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - bank-provider
+    - api-tokens
+    - calendar
+    - assistant
+    - tags
+  sources:
+    - apps/web/components/settings
+    - apps/web/components/banking
+    - apps/web/components/tags
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+rule-library:
+  title: Preview automation rules without applying them
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - rule-starters
+    - rule-preview
+  sources:
+    - apps/web/components/rules
+    - apps/web/components/settings
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+classify:
+  title: Create categories and rules without applying changes
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - organize-categories
+    - category-create
+    - organize-rules
+    - rule-create
+  sources:
+    - apps/web/components/settings
+    - apps/web/components/rules
+    - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+native-personal:
+  title: Manage display name and categories
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - profile-edit
+    - new-category
+    - edit-category
+    - invalid-join
+  sources:
+    - apps/mobile/src/features/self
+    - apps/mobile/src/features/categories
+    - apps/mobile/src/features/household
+    - apps/mobile/src/app/(app)/settings/profile/edit.tsx
+    - apps/mobile/src/app/(app)/settings/categories/create.tsx
+    - apps/mobile/src/app/(app)/settings/categories/[categoryId]/edit.tsx
+    - apps/mobile/src/app/(app)/settings/household/join.tsx

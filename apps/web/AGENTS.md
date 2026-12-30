@@ -107,6 +107,11 @@ text off disk. Narrow a run by path (`pnpm test lib/budget`), never with Vitest'
 exits 0 when it matches nothing.
 TDD is optional here; validate UI changes by running the app.
 
+Find the affected journey in the [Atlas catalog](../../.atlas/COVERAGE.md). Update its module
+with the feature, including desktop and phone layouts, navigation and parity checks.
+Use Trazo for QA and an OpenPencil working copy for exploration. See the
+[module workflow](../../.atlas/README.md).
+
 For UI captures follow [WonderMoney UI sessions](../../.atlas/SETUP.md) for per-run ports,
 test accounts and device isolation. Use the dedicated portfolio fixture only for that E2E lane.
 

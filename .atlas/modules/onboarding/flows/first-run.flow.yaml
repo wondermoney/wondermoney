@@ -1,0 +1,73 @@
+name: first-run
+title: Walk through first setup and reach the final step
+steps:
+- on: app
+  open: /en/onboarding/welcome
+  do:
+  - wait:
+      for: Start setup
+  - wait:
+      ms: 1400
+  screen: onboarding-welcome
+  landmarks:
+  - Start setup
+- on: app
+  do:
+  - tap: Start setup
+  - wait:
+      for: Skip this step
+  - wait:
+      ms: 1400
+  screen: onboarding-goals
+  landmarks:
+  - Skip this step
+- on: app
+  do:
+  - tap: Skip this step
+  - wait:
+      for: Continue
+  - wait:
+      ms: 1400
+  screen: onboarding-privacy
+  landmarks:
+  - Continue
+- on: app
+  do:
+  - tap: Continue
+  - wait:
+      for: Add account manually
+  - wait:
+      ms: 1400
+  screen: onboarding-account
+  landmarks:
+  - Add account manually
+- on: app
+  do:
+  - tap: Skip this step
+  - wait:
+      for: Skip for now
+  - wait:
+      ms: 1400
+  screen: onboarding-alternatives
+  landmarks:
+  - Skip for now
+- on: app
+  do:
+  - tap: Skip for now
+  - wait:
+      for: Continue
+  - wait:
+      ms: 1400
+  screen: onboarding-sync
+  landmarks:
+  - Continue
+- on: app
+  do:
+  - tap: Continue
+  - wait:
+      for: Choose a starting point
+  - wait:
+      ms: 1400
+  screen: onboarding-finished
+  landmarks:
+  - Choose a starting point

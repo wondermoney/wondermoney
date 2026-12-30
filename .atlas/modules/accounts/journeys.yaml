@@ -1,0 +1,152 @@
+cash-accounts:
+  title: Inspect balances and activity for a bank account
+  fixture: owner
+  screens:
+    - accounts
+    - account-detail
+    - account-activity
+  flows:
+    web: cash-accounts-web
+  sources:
+    - apps/web/components/account
+    - apps/mobile/src/features/accounts
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/mobile/src/app/(app)/(tabs)/accounts.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId].tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/page.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId]/transactions.tsx
+account-setup:
+  title: Choose how to add an account
+  fixture: owner
+  screens:
+    - add-account-entry
+    - account-create
+  flows:
+    web: account-setup-web
+  sources:
+    - apps/web/components/account
+    - apps/mobile/src/features/accounts
+    - apps/web/components/banking
+    - apps/mobile/src/features/banking
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+    - apps/mobile/src/app/(app)/(tabs)/accounts.tsx
+account-change:
+  title: Inspect account details without saving
+  fixture: owner
+  precondition: Shared current account 7 with write access, cancel without saving
+  screens:
+    - manage-account
+    - account-edit
+  flows:
+    web: account-change-web
+  sources:
+    - apps/web/components/account/AccountsList.tsx
+    - apps/web/components/account/AccountEditSheet.tsx
+    - apps/mobile/src/features/accounts/account-edit-screen.tsx
+create-account:
+  title: Save a first manual account with no opening balance
+  profiles:
+    - desktop
+    - phone
+  fixture:
+    desktop: wizarddesk
+    phone: wizardphone
+  precondition: Disposable household with no accounts. Saves an account.
+  screens:
+    - manual-entry
+    - manual-account-name
+    - manual-saved
+  flows:
+    phone: create-account-phone
+  sources:
+    - apps/web/components/account
+    - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
+card-plan:
+  title: Review installment obligations and cancel before saving
+  fixture: owner
+  screens:
+    - credit-card
+    - installment-plan
+    - installment-options
+  flows:
+    web: card-plan-web
+  sources:
+    - apps/web/components/installments
+    - apps/mobile/src/features/installments
+    - apps/web/components/account
+    - apps/mobile/src/features/accounts
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId].tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/installment-plans/[planId]/page.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId]/installments/[planId].tsx
+unavailable-account:
+  title: Review an unavailable account's bank connection
+  fixture: owner
+  precondition: Account 42 with interrupted bank access and review permission
+  screens:
+    - unavailable-account
+  flows:
+    web: unavailable-account-web
+  sources:
+    - apps/web/components/account/AccountBankUnavailable.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
+    - apps/mobile/src/features/accounts/account-detail-screen.tsx
+    - apps/mobile/src/features/accounts/account-detail-route.tsx
+forecast-shortfall:
+  title: Review payments behind a forecast shortfall
+  fixture: shortfall
+  precondition: Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.
+  screens:
+    - forecast-shortfall
+    - forecast-payments
+  flows:
+    web: forecast-shortfall-web
+  sources:
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
+    - apps/web/components/account/ForecastShortfall.tsx
+    - apps/web/components/account/ProjectedTransactions.tsx
+    - apps/mobile/src/features/accounts/account-detail-route.tsx
+    - apps/mobile/src/features/accounts/forecast-card.tsx
+    - packages/shared/lib/account-shortfall
+native-funding:
+  title: Inspect bank and wallet entry points
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - bank-setup
+    - bank-history
+    - simplefin
+    - crypto-wallet
+  sources:
+    - apps/mobile/src/features/banking
+    - apps/mobile/src/features/manual-assets
+    - apps/mobile/src/app/(app)/more/banking/connect.tsx
+    - apps/mobile/src/app/(app)/more/banking/history.tsx
+    - apps/mobile/src/app/(app)/more/banking/simplefin/connect.tsx
+    - apps/mobile/src/app/(app)/assets/crypto-wallet.tsx
+native-finances:
+  title: Review additional account and debt forms
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  screens:
+    - account-manual
+    - new-installment
+    - debt-strategy
+    - loan-edit
+    - asset-edit
+  sources:
+    - apps/mobile/src/features/installments
+    - apps/mobile/src/features/transactions
+    - apps/mobile/src/features/goals
+    - apps/mobile/src/features/loans
+    - apps/mobile/src/features/manual-assets
+    - apps/mobile/src/app/(app)/accounts/create.tsx
+    - apps/mobile/src/app/(app)/accounts/[accountId]/installments/create.tsx
+    - apps/mobile/src/app/(app)/goals/debt-strategy.tsx
+    - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
+    - apps/mobile/src/app/(app)/assets/[assetId]/edit.tsx

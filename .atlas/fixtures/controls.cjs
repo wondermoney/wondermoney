@@ -1,0 +1,136 @@
+// Process-local Playwright fixture for Trazo's web driver, scoped to this loopback origin.
+// Expose the enclosing button for screen-reader-only spans and icon actions.
+const entry = process.argv[1]
+const run = entry?.endsWith('/trazo/main.js') && process.argv[2] === 'run'
+if (run && process.env.ATLAS_WEB_ORIGIN) {
+  function local(value) {
+    const url = new URL(value)
+    if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port || url.origin !== value)
+      throw Error('Use an exact http://127.0.0.1:PORT fixture origin')
+    return url.origin
+  }
+  const web = local(process.env.ATLAS_WEB_ORIGIN)
+  const origins = new Set([web])
+  if (process.env.ATLAS_API_ORIGIN) origins.add(local(process.env.ATLAS_API_ORIGIN))
+  const { readFileSync, realpathSync } = require('node:fs')
+  const { sep } = require('node:path')
+  const statePath = process.env.ATLAS_WEB_STATE
+  let storageState
+  if (statePath) {
+    const path = realpathSync(statePath)
+    if (path.startsWith(realpathSync(process.cwd()) + sep))
+      throw Error('Keep fixture data outside the repository')
+    storageState = JSON.parse(readFileSync(path, 'utf8'))
+    if (
+      storageState.cookies.some((c) => c.domain !== '127.0.0.1') ||
+      storageState.origins.some((o) => !origins.has(o.origin))
+    )
+      throw Error('Use a clean fixture context for these local origins only')
+  }
+
+  const { createRequire } = require('node:module')
+  const { chromium } = createRequire(process.argv[1])('playwright')
+  const launch = chromium.launch.bind(chromium)
+  chromium.launch = async (options) => {
+    const browser = await launch(options)
+    const create = browser.newContext.bind(browser)
+    browser.newContext = async (options) => {
+      const context = await create({ ...options, storageState, serviceWorkers: 'block' })
+      await context.route('**/*', (route) => {
+        const { origin } = new URL(route.request().url())
+        return origins.has(origin) ? route.continue() : route.abort()
+      })
+      if (process.env.ATLAS_RETURN === '1')
+        await context.addInitScript((origin) => {
+          if (location.origin !== origin || location.pathname !== '/en') return
+          const key = 'wondermoney.review.visit'
+          const record = JSON.parse(localStorage.getItem(key) || 'null')
+          if (record?.scope)
+            localStorage.setItem(key, JSON.stringify({ ...record, at: Date.now() - 31 * 86400000 }))
+        }, process.env.ATLAS_WEB_ORIGIN)
+      await context.addInitScript((origin) => {
+        if (location.origin !== origin || location.hostname !== '127.0.0.1') return
+        const ids = new Map([
+          ['Edit', 'edit'],
+          ['Import transactions', 'import'],
+          ['Open menu', 'row-menu'],
+          ['Actions', 'actions'],
+          ['Customize', 'customize'],
+          ['Hide amounts', 'hide-amounts'],
+          ['Open user menu', 'user-menu'],
+          ['Show amounts', 'show-amounts'],
+        ])
+        function expose() {
+          const trade = document.querySelector('button[form="add-portfolio-transaction-form"]')
+          if (trade && !trade.dataset.testid) trade.dataset.testid = 'atlas-submit-trade'
+          for (const option of document.querySelectorAll('[role=option]:not([data-testid])')) {
+            if (option.textContent.trim() === 'Buy') option.dataset.testid = 'atlas-buy'
+            if (option.textContent.trim().startsWith('Série F')) option.dataset.testid = 'atlas-series'
+          }
+          const submit = document.querySelector('button[form="add-account-transaction-form"]')
+          if (submit && !submit.dataset.testid) submit.dataset.testid = 'atlas-submit-payment'
+          for (const el of document.querySelectorAll('input[placeholder]:not([data-testid])')) {
+            if (el.name === 'quantity') el.dataset.testid = 'atlas-quantity'
+            if (el.name === 'settlementAmount') el.dataset.testid = 'atlas-amount'
+            if (el.placeholder === 'Search or add a merchant') el.dataset.testid = 'atlas-merchant'
+            if (['My Tech Stocks Portfolio', 'e.g. Everyday account'].includes(el.placeholder))
+              el.dataset.testid = 'atlas-name'
+          }
+          for (const button of document.querySelectorAll(
+            'button:not([data-testid]),button[data-testid^="atlas-"][aria-label],[role=menuitem]:not([data-testid])',
+          )) {
+            const label = button.getAttribute('aria-label') || button.textContent.trim()
+            const id = ids.get(label) || (/^Search\b/.test(label) ? 'search' : null)
+            if (id && button.dataset.testid !== 'atlas-' + id) button.dataset.testid = 'atlas-' + id
+          }
+        }
+        new MutationObserver(expose).observe(document, {
+          subtree: true,
+          childList: true,
+          attributeFilter: ['aria-label'],
+        })
+      }, process.env.ATLAS_WEB_ORIGIN)
+      return context
+    }
+    return browser
+  }
+}
+
+// Trazo 0.3.3 otherwise erases a test user's session at the start of each flow.
+// Scope this launch setting to explicitly named disposable devices. The generated
+// replay uses the same setting as the live capture. Leave signed-out suites clean.
+const deviceIndex = process.argv.indexOf('--device')
+if (
+  run &&
+  deviceIndex > 0 &&
+  process.env.ATLAS_FIXTURE_DEVICES?.split(',').includes(process.argv[deviceIndex + 1])
+) {
+  const { registerHooks } = require('node:module')
+  const { realpathSync } = require('node:fs')
+  const { pathToFileURL } = require('node:url')
+  const target = pathToFileURL(realpathSync(entry)).href
+  const { readFileSync } = require('node:fs')
+  const { dirname, join } = require('node:path')
+  const pkg = JSON.parse(readFileSync(join(dirname(entry), 'package.json'), 'utf8'))
+  if (pkg.name !== '@sivefunc/trazo' || pkg.version !== '0.3.3')
+    throw Error('Recheck the Trazo launch options for this version')
+  registerHooks({
+    load(url, context, next) {
+      const loaded = next(url, context)
+      if (url !== target) return loaded
+      const source = Buffer.from(loaded.source).toString()
+      const launch = 'return { launchApp: { appId, clearState: true, permissions } };'
+      if (source.split(launch).length !== 2) throw Error('Review the installed Trazo launch options')
+      return {
+        ...loaded,
+        source: source.replace(
+          launch,
+          launch.replace(
+            'true',
+            process.env.ATLAS_FOREGROUND === '1' ? 'false, stopApp: false' : 'false',
+          ),
+        ),
+      }
+    },
+  })
+}

@@ -36,6 +36,9 @@ other session. The worktree starts without dependencies: `pnpm install --frozen-
 3. **Build it** on every client the issue names. User-facing text goes in every locale of the
    app (web en, pt and es; mobile en, es and pt-PT), and docs pages in en, pt and es.
    An account you create to try it out follows `.claude/skills/test-accounts/SKILL.md`.
+   For a UI change, follow the [Atlas module workflow](../../.atlas/README.md). Update the
+   affected journeys and indexes alongside the feature. Report the captured revision,
+   profiles, run IDs and any remaining QA gaps to the lead.
 4. **Verify** the way the verify-changed skill sets out: only the test files that cover your
    change while developing, then rebase onto `origin/develop`, commit, and run
    `pnpm verify:changed` once, with `TEST_POSTGRES_URL` from the brief. Done when its summary

@@ -1,0 +1,20 @@
+name: report-plan-detail-web
+title: Read the Budget vs actual report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for:
+        id: budget-vs-actual-report
+  - wait:
+      ms: 1200
+  - scroll:
+      to: Budget vs actual
+  - wait:
+      for: Budget vs actual
+  - wait:
+      ms: 1400
+  screen: report-plan
+  landmarks:
+  - Budget vs actual

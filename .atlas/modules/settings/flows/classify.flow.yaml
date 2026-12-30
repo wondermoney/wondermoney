@@ -1,0 +1,43 @@
+name: classify
+title: Create categories and rules without applying changes
+steps:
+- on: app
+  open: /en/settings?tab=categories
+  do:
+  - wait:
+      for: Add Category
+  - wait:
+      ms: 1400
+  screen: organize-categories
+  landmarks:
+  - Add Category
+- on: app
+  do:
+  - tap: Add Category
+  - wait:
+      for: Name
+  - wait:
+      ms: 1400
+  screen: category-create
+  landmarks:
+  - Name
+- on: app
+  open: /en/settings?tab=rules
+  do:
+  - wait:
+      for: Create rule
+  - wait:
+      ms: 1400
+  screen: organize-rules
+  landmarks:
+  - Create rule
+- on: app
+  do:
+  - tap: Create rule
+  - wait:
+      for: Cancel
+  - wait:
+      ms: 1400
+  screen: rule-create
+  landmarks:
+  - Cancel
