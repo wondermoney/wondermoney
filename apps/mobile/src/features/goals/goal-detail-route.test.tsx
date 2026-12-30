@@ -3,6 +3,9 @@ import { render } from '@testing-library/react-native'
 import { GoalDetailRoute } from './goal-detail-route'
 import { goalFixture } from './test-fixtures'
 
+const mockMembers = { roleConfirmed: true, readOnly: false }
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
+
 const mockUseGoalDetail = jest.fn()
 const mockMutate = jest.fn()
 const mockClearUnknown = jest.fn()
@@ -10,7 +13,7 @@ const mockReplace = jest.fn()
 let mockParams: { goalId?: string | string[] } = { goalId: '3' }
 let mockGoalPending = false
 let mockGoalUnknown = false
-let captured: { state: { status: string }; onBack: () => void; onRefresh: () => Promise<void>; mutationPending: boolean; goalWriteUnknown: boolean; isGoalWriteBlocked: () => boolean; onAssign: (amount: number) => Promise<void>; onMoveOut: (amount: number) => Promise<void>; onArchive: () => Promise<void> } | null = null
+let captured: { state: { status: string; data?: { goal: { editable: boolean } } }; onBack: () => void; onRefresh: () => Promise<void>; mutationPending: boolean; goalWriteUnknown: boolean; isGoalWriteBlocked: () => boolean; onAssign: (amount: number) => Promise<void>; onMoveOut: (amount: number) => Promise<void>; onArchive: () => Promise<void> } | null = null
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
@@ -56,8 +59,21 @@ describe('GoalDetailRoute', () => {
     mockClearUnknown.mockReset()
     baseQuery.refresh.mockReset()
     mockMutate.mockReset()
+    mockMembers.readOnly = false
+    mockMembers.roleConfirmed = true
     captured = null
   })
+
+  it.each([[true, true, false], [false, false, false], [true, false, true]])(
+    'gates goal actions on confirmed access (confirmed %s, viewer %s)',
+    async (confirmed, viewer, editable) => {
+      mockMembers.roleConfirmed = confirmed
+      mockMembers.readOnly = viewer
+      mockUseGoalDetail.mockReturnValue({ ...baseQuery, data: { detail: { goal, summary }, activities: [], totalActivities: 0 } })
+      await render(<GoalDetailRoute />)
+      expect(captured?.state.data?.goal.editable).toBe(editable)
+    },
+  )
 
   it('strictly parses the route id and maps loaded detail/activity state', async () => {
     mockUseGoalDetail.mockReturnValue({

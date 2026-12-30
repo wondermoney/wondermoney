@@ -5700,6 +5700,20 @@
     }
   },
   "reports": {
+    "spendingVsNormal": {
+      "title": "Spending vs normal",
+      "subtitle": "Where this month's money went, and which categories ran above or below their three-month normal.",
+      "month": "Month",
+      "spent": "Spent",
+      "normal": "Normal",
+      "change": "Change vs normal",
+      "noBaseline": "No baseline",
+      "baselineTooSmall": "Too small to compare",
+      "noData": {
+        "title": "No spending this month",
+        "description": "Try another month, or check that accounts are connected."
+      }
+    },
     "monthReview": {
       "title": "Monthly review · {{month}}",
       "higher": "Spending was higher than in {{month}}.",
@@ -6171,6 +6185,8 @@
     "transactionUnavailable": "Transaction details unavailable"
   },
   "installments": {
+    "edit": "Edit",
+    "editTitle": "Edit installment plan",
     "title": "Installments",
     "badgeLabel": "Installment {{number}} of {{total}}",
     "transactionDetail": "Installment",

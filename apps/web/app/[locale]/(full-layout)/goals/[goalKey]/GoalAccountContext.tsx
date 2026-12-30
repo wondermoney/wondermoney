@@ -30,7 +30,13 @@ function getAccountLabel(
     : null;
 }
 
-export default function GoalAccountContext({ goal }: { goal: Goal }) {
+export default function GoalAccountContext({
+  goal,
+  editable,
+}: {
+  goal: Goal;
+  editable: boolean;
+}) {
   const t = useTranslations();
   const notifyIfRateLimited = useRateLimitToast();
   const [selectedAccountKey, setSelectedAccountKey] = useState("");
@@ -110,19 +116,21 @@ export default function GoalAccountContext({ goal }: { goal: Goal }) {
               <span className="text-foreground text-sm">
                 {getAccountLabel(account) ?? t("goals.linked-account")}
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={removeAccount.isPending}
-                onClick={() => unlinkAccount(key)}
-              >
-                {t("goals.unlink-account")}
-              </Button>
+              {editable && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={removeAccount.isPending}
+                  onClick={() => unlinkAccount(key)}
+                >
+                  {t("goals.unlink-account")}
+                </Button>
+              )}
             </div>
           );
         })}
-        {availableAccounts.length > 0 ? (
+        {!editable ? null : availableAccounts.length > 0 ? (
           <div className="space-y-2">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Select

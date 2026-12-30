@@ -11,6 +11,7 @@ import {
   installmentLinkFailureMessage,
   useCreateInstallmentPlan,
   useDeleteInstallmentPlan,
+  useEditInstallmentPlan,
   useLinkInstallment,
   useUnlinkInstallment,
 } from './use-installment-plan-mutations'
@@ -29,6 +30,20 @@ const setup = () => {
 const payload = { accountKey: 7, description: 'Phone shop', purchaseDate: '2026-09-15', totalAmount: 300, installmentCount: 6, links: [{ transactionKey: 901, installmentNumber: 1 }] }
 
 describe('installment plan mutations', () => {
+  it('patches just the changed fields and refreshes the current membership', async () => {
+    const { client, wrapper } = setup()
+    const keys = [installmentPlansKey(8, 7), installmentPlansKey(7, 7)]
+    seedQueries(client, keys)
+    const response = { installmentPlan: { ...planDetailFixture, description: 'Desk' } }
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(response); return response })
+    const hook = await renderHook(() => useEditInstallmentPlan(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ planId: 11, changes: { description: ' Desk ', categoryKey: null } }) })
+    expect(mockWrite).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'PATCH', path: '/v1/installment-plans/11' }), expect.objectContaining({ body: { description: 'Desk', categoryKey: null } }))
+    expect(client.getQueryData(installmentPlanDetailKey(8, 11))).toEqual(response)
+    expect(invalidatedKeys(client, keys)).toEqual([keys[0]])
+    await hook.unmount(); client.clear()
+  })
+
   it('a linked plan refreshes the scheduled budget month and calendar occurrences', async () => {
     const { client, wrapper } = setup()
     const affected = [

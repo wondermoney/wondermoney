@@ -3545,6 +3545,7 @@
     "plan-progress": "Payées : {paid} sur {count}",
     "plan-next": "Prochaine : {date}",
     "plan-finished": "Toutes les échéances sont débitées",
+    "remaining-count": "{count, plural, one {# échéance à venir} other {# échéances à venir}}",
     "plan-remaining": "à venir",
     "suggestions-title": "Achats possibles en plusieurs fois",
     "suggestions-description": "Ces lignes ressemblent à un achat payé en plusieurs fois. Rien ne change tant que vous ne créez pas d’échéancier.",

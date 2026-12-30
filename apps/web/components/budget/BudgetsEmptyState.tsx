@@ -13,7 +13,7 @@ import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { Button } from "../ui/button";
 
 interface BudgetsEmptyStateProps {
-  onCreateBudget: () => void;
+  onCreateBudget?: () => void;
 }
 
 // These were six raw Tailwind pastels (#fed7aa/#ea580c, #99f6e4/#0d9488,
@@ -64,12 +64,14 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
       {/* Primary CTA — above the preview, matching the accounts and portfolio
           empty states, so the action is reachable without reading past a
           sample table. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button className="gap-2 max-sm:min-h-11" onClick={onCreateBudget}>
-          <Plus className="size-4" />
-          {t("create-first-budget")}
-        </Button>
-      </div>
+      {onCreateBudget && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button className="gap-2 max-sm:min-h-11" onClick={onCreateBudget}>
+            <Plus className="size-4" />
+            {t("create-first-budget")}
+          </Button>
+        </div>
+      )}
 
       {/* Preview */}
       <PreviewCard title={t("budgets")}>

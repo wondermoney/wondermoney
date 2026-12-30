@@ -3547,6 +3547,7 @@
     "plan-progress": "{paid} di {count} pagate",
     "plan-next": "Prossima: {date}",
     "plan-finished": "Tutte le rate addebitate",
+    "remaining-count": "{count, plural, one {# rata ancora da pagare} other {# rate ancora da pagare}}",
     "plan-remaining": "da pagare",
     "suggestions-title": "Possibili acquisti a rate",
     "suggestions-description": "Queste transazioni sembrano un unico acquisto pagato a rate. Non cambia nulla finché non crei un piano.",

@@ -1,0 +1,35 @@
+name: report-normal-detail-web
+title: Read the Spending vs normal report
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait:
+      for:
+        id: spending-vs-normal-report
+  - wait:
+      ms: 1200
+  - scroll:
+      to: { id: atlas-normal-chart }
+  - wait:
+      for: Spending vs normal
+  - wait:
+      ms: 1400
+  screen: report-normal
+  landmarks:
+  - Spending vs normal
+- on: app
+  do:
+  - tap: { id: atlas-normal-month }
+  - wait: { ms: 600 }
+  screen: report-normal-month
+  landmarks: [Month]
+- on: app
+  open: /en/reports
+  do:
+  - wait: { for: { id: atlas-normal-chart } }
+  - wait: { ms: 1200 }
+  - scroll: { to: { id: spending-vs-normal-report } }
+  - wait: { ms: 800 }
+  screen: report-normal-categories
+  landmarks: [Change vs normal]

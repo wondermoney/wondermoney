@@ -30,6 +30,7 @@ import { MoneyInput, type SettledSum } from "@/components/ui/MoneyInput";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/Typography";
+import { writableAccounts } from "@/lib/account/account-access";
 import {
   createTransactionFormSchema,
   type TransactionFormValues,
@@ -59,9 +60,8 @@ const currencyCodeOf = (
   currencies: { code: string; currencyKey: number }[] | undefined,
   currencyId: string | undefined,
 ) =>
-  currencies?.find(
-    (currency) => currency.currencyKey.toString() === currencyId,
-  )?.code;
+  currencies?.find((currency) => currency.currencyKey.toString() === currencyId)
+    ?.code;
 
 interface AccountTransactionAddFormProps {
   accounts: Account[];
@@ -79,10 +79,12 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
 }) => {
   const t = useTranslations();
   const locale = useLocale();
-  const { data: configsData, isLoading: isLoadingConfigs } = useConfigs();
-  const { data: accountsData, isLoading: isLoadingAccountsData } =
-    useAccounts();
-  const selectableAccounts = accountsData?.accounts ?? accounts;
+  const { data: configsData } = useConfigs();
+  const { data: accountsData } = useAccounts();
+  const selectableAccounts = useMemo(
+    () => writableAccounts(accountsData?.accounts ?? accounts),
+    [accountsData, accounts],
+  );
   const currencies = configsData?.currencies;
   const formSchema = useMemo(
     () =>
@@ -96,7 +98,12 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     [t, locale, selectableAccounts, currencies],
   );
   const defaultAccountId =
-    accounts.length === 1 ? accounts[0].accountKey.toString() : "";
+    accounts.length === 1 &&
+    selectableAccounts.some(
+      (account) => account.accountKey === accounts[0].accountKey,
+    )
+      ? accounts[0].accountKey.toString()
+      : "";
   const autoSelectedAccountIdRef = useRef<string | undefined>(
     defaultAccountId || undefined,
   );
@@ -136,8 +143,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     },
   });
 
-  const { control, register, handleSubmit, setValue, getValues } =
-    form;
+  const { control, register, handleSubmit, setValue, getValues } = form;
 
   useEffect(() => {
     register("settlementCurrencyId");
@@ -188,12 +194,11 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   }));
 
   useEffect(() => {
-    const onlyAccountId =
-      accounts.length === 1
-        ? accounts[0].accountKey.toString()
-        : selectableAccounts.length === 1
-          ? selectableAccounts[0].accountKey.toString()
-          : undefined;
+    const onlyAccountId = defaultAccountId
+      ? defaultAccountId
+      : selectableAccounts.length === 1
+        ? selectableAccounts[0].accountKey.toString()
+        : undefined;
     const currentAccountId = getValues("accountId");
     const currentAccountIsAvailable = selectableAccounts.some(
       (account) => account.accountKey.toString() === currentAccountId,
@@ -212,14 +217,15 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     }
 
     if (
-      autoSelectedAccountIdRef.current &&
-      currentAccountId === autoSelectedAccountIdRef.current
+      currentAccountId &&
+      (!currentAccountIsAvailable ||
+        currentAccountId === autoSelectedAccountIdRef.current)
     ) {
       setValue("accountId", "");
     }
 
     autoSelectedAccountIdRef.current = undefined;
-  }, [accounts, selectableAccounts, getValues, setValue]);
+  }, [defaultAccountId, selectableAccounts, getValues, setValue]);
   const transactionMerchantsOptions =
     transactionMerchantsData?.transactionMerchants
       .map((transactionMerchant) => ({
@@ -242,6 +248,24 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
             ]
           : [],
       );
+
+  // Mirror the native expense default once. Keep receipt entry and later user choices intact.
+  const defaultTypeApplied = useRef(false);
+  useEffect(() => {
+    if (
+      ocrData ||
+      defaultTypeApplied.current ||
+      !configsData?.transactionTypes.length
+    )
+      return;
+    defaultTypeApplied.current = true;
+    const card = configsData.transactionTypes.find(
+      (type) => type.name === "CARD_PAYMENT",
+    );
+    if (card && !getValues("transactionTypeId")) {
+      setValue("transactionTypeId", String(card.transactionTypeKey));
+    }
+  }, [configsData, getValues, ocrData, setValue]);
 
   const transactionTypesOptions = configsData?.transactionTypes.map(
     (transactionType) => ({
@@ -309,6 +333,83 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
           onSubmit={handleSubmit(submit)}
           id="add-account-transaction-form"
         >
+          <FormField
+            control={form.control}
+            name="settlementAmount"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>{t("settlement-amount")}</FormLabel>
+                <FormControl>
+                  <MoneyInput
+                    type="tel"
+                    step="0.01"
+                    min="0"
+                    {...field}
+                    onEvaluated={field.onChange}
+                    amountCurrency={currencyCodeOf(
+                      currencies,
+                      selectedCurrency,
+                    )}
+                    currencySlot={
+                      <ComboBoxForm
+                        triggerClassName={CURRENCY_TRIGGER_CLASS}
+                        field={{ value: selectedCurrency }}
+                        onSelect={(opt) => {
+                          setHasOwnCurrency(!!opt);
+                          setValue(
+                            "settlementCurrencyId",
+                            opt?.value ?? defaultCurrencyId ?? "",
+                          );
+                        }}
+                        placeholder={t("currency")}
+                        options={buildCurrencyOptions(configsData?.currencies)}
+                      />
+                    }
+                  />
+                </FormControl>
+                {isCurrencyUnread ? (
+                  <FormDescription className="mt-2">
+                    {t("receipt-currency-unread")}
+                  </FormDescription>
+                ) : null}
+                <FormMessage role="alert" />
+              </FormItem>
+            )}
+          />
+          {chargedCurrency && chargeRequired ? (
+            <FormField
+              control={form.control}
+              name="chargedAmount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>
+                    {t("transaction-charged-amount", {
+                      currency: chargedCurrency.code,
+                    })}
+                  </FormLabel>
+                  <FormControl>
+                    <MoneyInput
+                      type="tel"
+                      step="0.01"
+                      min="0"
+                      autoFocus
+                      {...field}
+                      onEvaluated={field.onChange}
+                      amountCurrency={chargedCurrency.code}
+                      settledSumState={chargedSum}
+                    />
+                  </FormControl>
+                  <FormDescription className="mt-2">
+                    {t("transaction-charged-amount-help", {
+                      account: chargedCurrency.code,
+                      currency: chargeRequired.transactionCurrency,
+                    })}
+                  </FormDescription>
+                  <FormMessage role="alert" />
+                </FormItem>
+              )}
+            />
+          ) : null}
           <FormField
             control={control}
             name="accountId"
@@ -418,80 +519,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="settlementAmount"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel required>{t("settlement-amount")}</FormLabel>
-              <FormControl>
-                <MoneyInput
-                  type="tel"
-                  step="0.01"
-                  min="0"
-                  {...field}
-                  onEvaluated={field.onChange}
-                  amountCurrency={currencyCodeOf(currencies, selectedCurrency)}
-                  currencySlot={
-                    <ComboBoxForm
-                      triggerClassName={CURRENCY_TRIGGER_CLASS}
-                      field={{ value: selectedCurrency }}
-                      onSelect={(opt) => {
-                        setHasOwnCurrency(!!opt);
-                        setValue(
-                          "settlementCurrencyId",
-                          opt?.value ?? defaultCurrencyId ?? "",
-                        );
-                      }}
-                      placeholder={t("currency")}
-                      options={buildCurrencyOptions(configsData?.currencies)}
-                    />
-                  }
-                />
-              </FormControl>
-              {isCurrencyUnread ? (
-                <FormDescription className="mt-2">
-                  {t("receipt-currency-unread")}
-                </FormDescription>
-              ) : null}
-              <FormMessage role="alert" />
-            </FormItem>
-          )}
-        />
-        {chargedCurrency && chargeRequired ? (
-          <FormField
-            control={form.control}
-            name="chargedAmount"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>
-                  {t("transaction-charged-amount", {
-                    currency: chargedCurrency.code,
-                  })}
-                </FormLabel>
-                <FormControl>
-                  <MoneyInput
-                    type="tel"
-                    step="0.01"
-                    min="0"
-                    autoFocus
-                    {...field}
-                    onEvaluated={field.onChange}
-                    amountCurrency={chargedCurrency.code}
-                    settledSumState={chargedSum}
-                  />
-                </FormControl>
-                <FormDescription className="mt-2">
-                  {t("transaction-charged-amount-help", {
-                    account: chargedCurrency.code,
-                    currency: chargeRequired.transactionCurrency,
-                  })}
-                </FormDescription>
-                <FormMessage role="alert" />
-              </FormItem>
-            )}
-          />
-        ) : null}
         <FormField
           control={control}
           name="categoryId"

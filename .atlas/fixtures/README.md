@@ -37,7 +37,7 @@ Numbers in paths and landmarks are **sample fixture keys**. Inspect the intended
 and owner before running. The prior gallery had current account 11, card 14, unavailable
 account 42, budget 3, goal 3, mortgage 9, property 5, group 3, portfolio 10 and asset 11.
 Some focused checks use a separate seed with account 7 and budget 2. First-write examples
-use accounts 16 and 17 and portfolios 13 and 14. Adjust the selected flow and matching
+use accounts 11 and 12 and portfolios 13 and 14. Adjust the selected flow and matching
 checks for the actual keys and month in the disposable checkout. Avoid global replacements.
 An expired link in a recovery flow is intentionally inert. Never submit it.
 
@@ -65,6 +65,15 @@ ATLAS_WEB_ORIGIN="$WEB_ORIGIN" ATLAS_API_ORIGIN="$API_ORIGIN" \
 Treat storage state as sensitive. Delete the private file after capture, including on failure.
 Use a fresh state file per role and independent profiles for writes. The optional
 [controls preload](controls.cjs) provides Trazo selectors for icon actions and form controls.
+Use it for `first-expense` to distinguish the selected Card payment from the option in
+the phone drawer. Verify that a single payment changes the fresh account from €0 to −€12.
+For `report-normal-detail`, seed spending in the current month and three prior months.
+Replace “December 2026” in the native month button and option with the fixture month.
+The flow uses the preload to locate the populated chart. Check the selected month and compare a parent
+category and a child against the native values. For `role-viewer`, share the account and
+use the same household's goal and budget. Verify the viewer can read all three and cannot
+start shared writes through the page actions or search.
+
 It limits browser requests to the specified loopback origins and blocks service workers.
 It also supports `ATLAS_RETURN=1` for the return fixture, after a real visit has created the
 scoped record. It leaves the app source and installed tools unchanged.

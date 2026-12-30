@@ -20,6 +20,8 @@ import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
 import { styles as sharedStyles } from './report-screen-parts'
 import { SankeyReportBody, type SankeyReportBodyProps } from './sankey-report-screen'
+import { SpendingVsNormal } from './spending-vs-normal'
+import type { useSpendingVsNormal } from './use-spending-vs-normal'
 import { SpendingByCategoryReportBody, type SpendingByCategoryReportBodyProps } from './spending-by-category-report-screen'
 import type { useReportFilterOptions } from './use-report-filter-options'
 import type { useReportFilters } from './use-report-filters'
@@ -35,6 +37,7 @@ export type ReportsHubScreenProps = {
   onRefreshAll: () => void | Promise<void>
   sankey: SankeyReportBodyProps
   cashflow: CashflowReportBodyProps
+  normal: ReturnType<typeof useSpendingVsNormal>
   spendingByCategory: SpendingByCategoryReportBodyProps
   monthComparison: MonthComparisonReportBodyProps
   netWorthHistory: NetWorthHistoryReportBodyProps
@@ -59,6 +62,7 @@ export function ReportsHubScreen({
   onRefreshAll,
   sankey,
   cashflow,
+  normal,
   spendingByCategory,
   monthComparison,
   netWorthHistory,
@@ -102,6 +106,7 @@ export function ReportsHubScreen({
               />
             )}
             <SpendingByCategoryReportBody filters={filterState.filters} {...spendingByCategory} categoryMarks={categoryMarks} />
+            <SpendingVsNormal query={normal} categoryMarks={categoryMarks} />
             <SankeyReportBody {...sankey} />
             <MonthComparisonReportBody {...monthComparison} categoryMarks={categoryMarks} />
             <NetWorthHistoryReportBody {...netWorthHistory} />

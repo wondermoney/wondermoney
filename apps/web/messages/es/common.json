@@ -3547,6 +3547,7 @@
     "plan-progress": "{paid} de {count} pagadas",
     "plan-next": "Próxima el {date}",
     "plan-finished": "Todas las cuotas cargadas",
+    "remaining-count": "{count, plural, one {# cuota por venir} other {# cuotas por venir}}",
     "plan-remaining": "pendiente",
     "suggestions-title": "Posibles compras en cuotas",
     "suggestions-description": "Estos movimientos parecen una compra pagada en cuotas. Nada cambia hasta que crees un plan.",

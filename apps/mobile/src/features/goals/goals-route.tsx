@@ -1,4 +1,5 @@
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { ApiError } from '@/lib/api/errors'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
@@ -12,6 +13,8 @@ import { useGoalCreateUnknownGate } from './use-create-goal'
 
 export function GoalsRoute() {
   // Archived ones too: the page's filters show them without another request.
+  const { roleConfirmed, readOnly } = useHouseholdMembers()
+  const canWrite = roleConfirmed && !readOnly
   const query = useGoals(true)
   const goalMutation = useGoalMutations()
   const unknownGate = useGoalCreateUnknownGate()
@@ -39,15 +42,15 @@ export function GoalsRoute() {
   return (
     <GoalsScreen
       state={state}
-      contribution={state.status === 'loaded' && query.data?.goals.some(goal => goal.type === 'save_up' && goal.status === 'active')
+      contribution={canWrite && state.status === 'loaded' && query.data?.goals.some(goal => goal.type === 'save_up' && goal.status === 'active')
         ? <GoalContribution goals={query} mutation={goalMutation} /> : null}
       onRefresh={async () => { await query.refetch() }}
       onLogout={signOut}
       onViewGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })}
-      onCreateGoal={() => { if (!unknownGate) router.push('/goals/create') }}
+      onCreateGoal={canWrite ? () => { if (!unknownGate) router.push('/goals/create') } : undefined}
       onViewDebtStrategy={() => router.push('/goals/debt-strategy')}
       createBlocked={unknownGate !== null}
-      onRestoreGoal={(goalId) => { void goalMutation.mutateAsync({ kind: 'restore', goalId }) }}
+      onRestoreGoal={canWrite ? (goalId) => { void goalMutation.mutateAsync({ kind: 'restore', goalId }) } : undefined}
       restorePending={goalMutation.isGoalPending}
     />
   )

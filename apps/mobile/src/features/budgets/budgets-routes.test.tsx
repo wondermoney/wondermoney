@@ -18,15 +18,17 @@ let mockRole: 'member' | 'viewer' = 'member'
 jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({ data: { viewerAppuserKey: 2, members: [{ appuserKey: 2, role: mockRole }] } }) }))
 jest.mock('./use-budgets', () => ({ useBudgets: () => mockUseBudgets() }))
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS,
+  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleConfirmed: true, readOnly: mockRole === 'viewer' }),
 }))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: (...args: unknown[]) => mockUseBudgetMonth(...args) }))
 jest.mock('./use-budget-year', () => ({ useBudgetYear: () => ({ data: undefined, refetch: jest.fn() }) }))
 jest.mock('./use-budget-suggestions', () => ({ useBudgetSuggestions: () => ({ data: undefined }) }))
 jest.mock('./use-budget-category-mutation', () => ({ useBudgetCategoryMutation: () => mockCategoryMutation }))
 jest.mock('./use-budget-category-delete-mutation', () => ({ useBudgetCategoryDeleteMutation: () => mockCategoryDeleteMutation }))
+let mockListActions: { onCreateBudget?: unknown; onEditBudget?: unknown } = {}
 jest.mock('./budgets-screen', () => ({
-  BudgetsScreen: ({ onOpenBudget }: { onOpenBudget: (id: number, year: number, month: number) => void }) => {
+  BudgetsScreen: ({ onOpenBudget, onCreateBudget, onEditBudget }: { onOpenBudget: (id: number, year: number, month: number) => void; onCreateBudget?: unknown; onEditBudget?: unknown }) => {
+    mockListActions = { onCreateBudget, onEditBudget }
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <Native.Pressable accessibilityRole="button" accessibilityLabel="Open budget" onPress={() => onOpenBudget(7, 2026, 7)}><Native.Text>Open</Native.Text></Native.Pressable>
   },
@@ -40,6 +42,15 @@ jest.mock('./budget-month-screen', () => ({
 
 describe('budget routes', () => {
   beforeEach(() => { mockPush.mockReset(); mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockUseBudgets.mockReset(); mockUseBudgetMonth.mockReset(); mockCategoryMutation.isPending = false; mockCategoryMutation.mutateAsync.mockReset().mockResolvedValue(undefined); mockCategoryDeleteMutation.isPending = false; mockCategoryDeleteMutation.mutateAsync.mockReset().mockResolvedValue(undefined); mockParams = {}; mockRole = 'member' })
+
+  it('allows viewers to open budgets but hides creation and editing', async () => {
+    mockRole = 'viewer'
+    mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isAccessTransition: false, isRefreshFailure: false, refetch: jest.fn() })
+    const view = await render(<BudgetsRoute />)
+    expect(mockListActions.onCreateBudget).toBeUndefined()
+    expect(mockListActions.onEditBudget).toBeUndefined()
+    expect(view.getByRole('button', { name: 'Open budget' })).toBeOnTheScreen()
+  })
 
   it('opens a nested month route from the list', async () => {
     mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isAccessTransition: false, isRefreshFailure: false, refetch: jest.fn() })

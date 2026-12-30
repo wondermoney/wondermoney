@@ -8,7 +8,8 @@ import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { useAccounts } from '@/features/accounts/use-accounts'
 
 import { InstallmentPlanDetailScreen, type InstallmentPlanDetailViewState } from './installment-plan-detail-screen'
-import { parseInstallmentPlanId } from './installments-contract'
+import { InstallmentPlanEditor } from './installment-plan-editor'
+import { parseInstallmentPlanId, type InstallmentPlanDetailDto } from './installments-contract'
 import { useInstallmentLinking } from './use-installment-linking'
 import { classifyInstallmentWriteFailure, useDeleteInstallmentPlan, type InstallmentWriteFailure } from './use-installment-plan-mutations'
 import { useInstallmentPlan } from './use-installment-plans'
@@ -18,6 +19,7 @@ export function InstallmentPlanDetailRoute() {
   const routeAccountId = parseAccountId(params.accountId)
   const planId = parseInstallmentPlanId(params.planId)
   const query = useInstallmentPlan(planId)
+  const [editing, setEditing] = useState<InstallmentPlanDetailDto | null>(null)
   const remove = useDeleteInstallmentPlan()
   const [deleteFailure, setDeleteFailure] = useState<InstallmentWriteFailure | null>(null)
   const router = useRouter()
@@ -42,25 +44,31 @@ export function InstallmentPlanDetailRoute() {
   const leave = () => { if (router.canGoBack()) router.back(); else router.replace(accountHref) }
 
   return (
-    <InstallmentPlanDetailScreen
-      backHref={accountHref}
-      deleteFailure={deleteFailure}
-      deleting={remove.isPending}
-      linking={writablePlan ? linking : undefined}
-      onBack={leave}
-      onDelete={!writablePlan || planId === null || accountId === null ? undefined : async () => {
-        setDeleteFailure(null)
-        try {
-          await remove.mutateAsync({ planId, accountId })
-          leave()
-        } catch (error) {
-          setDeleteFailure(classifyInstallmentWriteFailure(error))
-        }
-      }}
-      onRetryAccess={accounts.isInitialFailure ? async () => { await accounts.refetch() } : undefined}
-      onLogout={signOut}
-      onRetry={async () => { await query.refetch() }}
-      state={state}
-    />
+    <>
+      <InstallmentPlanDetailScreen
+        onEdit={writablePlan && state.status === 'loaded' && !state.stale ? () => setEditing(writablePlan) : undefined}
+        backHref={accountHref}
+        deleteFailure={deleteFailure}
+        deleting={remove.isPending}
+        linking={writablePlan ? linking : undefined}
+        onBack={leave}
+        onDelete={!writablePlan || planId === null || accountId === null ? undefined : async () => {
+          setDeleteFailure(null)
+          try {
+            await remove.mutateAsync({ planId, accountId })
+            leave()
+          } catch (error) {
+            setDeleteFailure(classifyInstallmentWriteFailure(error))
+          }
+        }}
+        onRetryAccess={accounts.isInitialFailure ? async () => { await accounts.refetch() } : undefined}
+        onLogout={signOut}
+        onRetry={async () => { await query.refetch() }}
+        state={state}
+      />
+      {editing && state.status === 'loaded' && writablePlan?.installmentPlanKey === editing.installmentPlanKey ? (
+        <InstallmentPlanEditor key={editing.installmentPlanKey} plan={editing} onClose={() => setEditing(null)} />
+      ) : null}
+    </>
   )
 }

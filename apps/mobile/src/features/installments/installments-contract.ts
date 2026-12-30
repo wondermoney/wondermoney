@@ -160,6 +160,23 @@ export const createInstallmentPlanEndpoint = writeEndpoint({
   schema: installmentPlanDetailResponseSchema,
 })
 
+// Editing metadata must never reschedule installments or change posted links.
+export const installmentPlanEditSchema = z.strictObject({
+  description: z.string().trim().min(1).max(255).optional(),
+  categoryKey: positiveId.nullable().optional(),
+}).refine((value) => value.description !== undefined || value.categoryKey !== undefined)
+
+export type InstallmentPlanEdit = z.infer<typeof installmentPlanEditSchema>
+
+export function createEditInstallmentPlanEndpoint(planId: number) {
+  if (!isValidInstallmentPlanId(planId)) throw new Error('A positive safe installment plan id is required.')
+  return writeEndpoint({
+    method: 'PATCH',
+    path: `/v1/installment-plans/${planId}`,
+    schema: installmentPlanDetailResponseSchema,
+  })
+}
+
 /** 204 with no body; the posted transactions stay, unlinked. */
 export function createDeleteInstallmentPlanEndpoint(planId: number) {
   if (!isValidInstallmentPlanId(planId)) throw new Error('A positive safe installment plan id is required.')

@@ -1,17 +1,15 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
-import { SelectTrigger } from '@/components/ui/select-trigger'
-import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 
-import { formatMonthLabel, monthPickerOptions } from './month-comparison-months'
+import { MonthPickerField } from './month-picker-field'
+import { formatMonthLabel } from './month-comparison-months'
 import type { MonthComparisonReportViewModel } from './month-comparison-report-view-model'
 import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
@@ -178,33 +176,9 @@ export function MonthComparisonReportScreen({ state, preset, currencyCode, month
   )
 }
 
-/** One month as a select trigger that opens the shared option sheet. */
-function MonthPickerField({ label, value, onChange }: { label: string; value: string; onChange: (monthKey: string) => void }) {
-  const { t, i18n } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const options = monthPickerOptions()
-  return (
-    <View style={styles.picker}>
-      <Text tone="muted" variant="label">{label}</Text>
-      <SelectTrigger accessibilityLabel={label} icon="calendar" onPress={() => setOpen(true)} value={formatMonthLabel(value, locale)} />
-      <OptionSheet
-        dismissLabel={t('common.cancel')}
-        onClose={() => setOpen(false)}
-        onSelect={(next) => { setOpen(false); onChange(next) }}
-        options={options.map((monthKey) => ({ label: formatMonthLabel(monthKey, locale), value: monthKey }))}
-        title={label}
-        value={value}
-        visible={open}
-      />
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   body: { gap: themeTokens.spacing[6] },
   // Long month names ("septembre 2026") don't fit side by side on a small phone, so the second one wraps.
   pickers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
-  picker: { flexGrow: 1, gap: themeTokens.spacing[1] },
   change: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2] },
 })

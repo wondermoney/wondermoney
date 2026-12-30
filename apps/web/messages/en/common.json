@@ -3547,6 +3547,7 @@
     "plan-progress": "{paid} of {count} paid",
     "plan-next": "Next {date}",
     "plan-finished": "All installments charged",
+    "remaining-count": "{count, plural, one {# installment to come} other {# installments to come}}",
     "plan-remaining": "to come",
     "suggestions-title": "Possible installment purchases",
     "suggestions-description": "These rows look like one purchase paid in installments. Nothing changes until you create a plan.",

@@ -5700,6 +5700,20 @@
     }
   },
   "reports": {
+    "spendingVsNormal": {
+      "title": "Dépenses comparées à vos habitudes",
+      "subtitle": "Où est allé votre argent sur le mois, et quelles catégories sont au-dessus ou en dessous de leur niveau habituel sur trois mois.",
+      "month": "Mois",
+      "spent": "Dépensé",
+      "normal": "Habituel",
+      "change": "Écart avec l’habituel",
+      "noBaseline": "Pas de référence",
+      "baselineTooSmall": "Trop faible pour comparer",
+      "noData": {
+        "title": "Aucune dépense sur ce mois",
+        "description": "Essayez un autre mois, ou vérifiez que des comptes sont connectés."
+      }
+    },
     "monthReview": {
       "title": "Bilan mensuel · {{month}}",
       "higher": "Les dépenses ont augmenté par rapport à {{month}}.",
@@ -6171,6 +6185,8 @@
     "transactionUnavailable": "Détails de la transaction indisponibles"
   },
   "installments": {
+    "edit": "Modifier",
+    "editTitle": "Modifier le paiement en plusieurs fois",
     "title": "Paiements en plusieurs fois",
     "badgeLabel": "Échéance {{number}} sur {{total}}",
     "transactionDetail": "Échéance",

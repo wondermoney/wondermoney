@@ -205,7 +205,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             {goal.editable ? (
               <View style={styles.actionRow}>
                 <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => setSheet('assign')} style={styles.flex} />
-                <Button disabled={mutationDisabled} label={t('goalDetail.moveMoneyOut')} onPress={() => setSheet('move-out')} style={styles.flex} variant="secondary" />
+                <Button disabled={mutationDisabled || goal.availableAmount <= 0} label={t('goalDetail.moveMoneyOut')} onPress={() => setSheet('move-out')} style={styles.flex} variant="secondary" />
               </View>
             ) : null}
           </View>

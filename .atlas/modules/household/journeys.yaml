@@ -18,11 +18,14 @@ household-join:
 role-viewer:
   title: Check a viewer's access to a shared account
   fixture: viewer
-  precondition: Accepted viewer invitation, an open shared account and read-only access
+  precondition: Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget
   screens:
     - viewer-household
     - viewer-accounts
     - viewer-access
+    - viewer-goals
+    - viewer-goal
+    - viewer-budgets
   flows:
     web: role-viewer-web
   sources:
@@ -30,6 +33,16 @@ role-viewer:
     - apps/web/components/account/AccountsEmptyStateV2.tsx
     - apps/mobile/src/features/accounts/accounts-route.tsx
     - apps/mobile/src/features/accounts/accounts-screen.tsx
+    - apps/web/lib/household/useHouseholdWriteAccess.ts
+    - apps/web/lib/account/useAccountCreationAccess.ts
+    - apps/web/components/layout/CommandPalette.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/goals-client.tsx
+    - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/goal-detail-client.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/create-budget-button.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/create-budget-empty-button.tsx
+    - apps/mobile/src/features/goals/goals-route.tsx
+    - apps/mobile/src/features/goals/goal-detail-route.tsx
+    - apps/mobile/src/features/budgets/budgets-route.tsx
 role-member:
   title: Member permissions on a shared account
   fixture: member

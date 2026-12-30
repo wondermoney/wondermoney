@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Emergency fund
 - on: app
-  open: /en/goals/3
+  open: /en/goals/2
   do:
   - wait:
       for: Assign money

@@ -85,13 +85,13 @@ installment-plan:
     - label: Edit
       any:
         - Edit
-        - Delete plan
 installment-options:
   checks:
     - label: Save
       any:
         - Save
-        - Unlink
+    - label: Edit installment plan
+      any: [Edit installment plan]
 unavailable-account:
   checks:
     - label: Review bank connections

@@ -25,6 +25,8 @@ payment-entry:
         - Add transaction
 transaction-create:
   checks:
+    - label: Card payment
+      any: [Card payment, "Transaction type, Card payment"]
     - label: Category
       any:
         - Category
@@ -69,9 +71,8 @@ blank-account:
     - Use the newly saved manual account. Merchant creation and payment save write disposable records.
 expense-form:
   checks:
-    - label: Choose a type
-      any:
-        - Choose a type
+    - label: Card payment
+      any: [Card payment]
   notes:
     - Use the newly saved manual account. Merchant creation and payment save write disposable records.
 expense-type:

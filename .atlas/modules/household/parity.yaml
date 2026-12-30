@@ -175,3 +175,21 @@ start-reports:
     - label: Reports
       any:
         - Reports
+viewer-goals:
+  checks:
+    - label: Emergency fund
+      any: [Emergency fund, goal-row]
+  notes:
+    - Confirm the list has no Create goal, contribution or restore actions. Check search as well.
+viewer-goal:
+  checks:
+    - label: Emergency fund
+      any: [Emergency fund]
+  notes:
+    - Confirm the amounts are readable and there is no Assign money, Move money out or link control.
+viewer-budgets:
+  checks:
+    - label: Household budget
+      any: [Household budget, budget-row]
+  notes:
+    - The monthly plan opens for reading. Check for absence of creation and editing actions.
