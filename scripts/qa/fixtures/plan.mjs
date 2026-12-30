@@ -1,0 +1,99 @@
+// Numeric keys here are the paths used by Atlas. They are reserved only on
+// the fresh private template, before the corresponding record is created.
+export const fixtures = {
+  owner: {},
+  anon: {},
+  viewer: { role: 'viewer', accountKey: 7 },
+  member: { role: 'member', accountKey: 11 },
+  manager: { role: 'admin', accountKey: 11 },
+  admin: { instanceAdmin: true },
+  empty: { onboarding: 'untouched' },
+  startdesk: { onboarding: 'fresh' },
+  startphone: { onboarding: 'fresh' },
+  startios: { onboarding: 'fresh' },
+  startandroid: { onboarding: 'fresh' },
+  joindesk: { role: 'viewer', join: 'web' },
+  joinphone: { role: 'viewer', join: 'web' },
+  joinios: { role: 'viewer', join: 'native' },
+  joinandroid: { role: 'viewer', join: 'native' },
+  blank: {},
+  wizarddesk: { tips: true, accountKey: 16, portfolioKey: 13 },
+  wizardphone: { tips: true, accountKey: 17, portfolioKey: 14 },
+  spend: { balance: 1000, spendingGoal: true },
+  weekly: { balance: 1000 },
+  'waiting-key': {},
+  monthly: { balance: 1000 },
+  contribution: { balance: 1000 },
+  shortfall: { balance: 35, accountKey: 42 },
+  'changed-charge': { balance: 1000 },
+}
+
+export function fixtureEnvironment(env) {
+  if (
+    env?.APP_ENV !== 'development' ||
+    env.NODE_ENV !== 'development' ||
+    env.DOTENV_CONFIG_PATH !== '/dev/null' ||
+    env.DB_DATABASE !== 'wm_seed' ||
+    env.DB_HOST !== '127.0.0.1' ||
+    env.DB_USERNAME !== 'postgres' ||
+    !/^[1-9]\d{0,4}$/.test(env.DB_PORT) ||
+    Number(env.DB_PORT) > 65535 ||
+    !/^[a-f0-9]{64}$/.test(env.DB_PASSWORD) ||
+    Object.keys(env).some((key) =>
+      /^(?:DATABASE_URL|ALLOW_REMOTE_DB|MIKRO_ORM_(?!MIGRATIONS_SNAPSHOT$)|PG(?:HOST|PORT|DATABASE|USER|PASSWORD|OPTIONS|SERVICE))/.test(
+        key,
+      ),
+    )
+  )
+    throw Error('Fixtures require the private local QA seed database')
+  // Never inherit a shell environment or enable delivery to external services.
+  const keys = [
+    'PATH',
+    'HOME',
+    'TMPDIR',
+    'LANG',
+    'TZ',
+    'NODE_ENV',
+    'APP_ENV',
+    'DOTENV_CONFIG_PATH',
+    'DB_DATABASE',
+    'DB_HOST',
+    'DB_PORT',
+    'DB_USERNAME',
+    'DB_PASSWORD',
+    'MIKRO_ORM_MIGRATIONS_SNAPSHOT',
+    'BETTER_AUTH_SECRET',
+    'EMAIL_OPT_OUT_SIGNING_SECRET',
+    'ADMIN_API_KEY',
+    'INTERNAL_SERVICE_API_KEY',
+    'CREDENTIAL_ENCRYPTION_KEY_V1',
+  ]
+  return Object.fromEntries(keys.filter((key) => key in env).map((key) => [key, env[key]]))
+}
+
+// UTC date arithmetic keeps the two full months and the forecast independent
+// of the operator's time zone, the number of days in February and year rollover.
+export function moneyPlan(fixture, now) {
+  const year = now.getUTCFullYear()
+  const month = now.getUTCMonth()
+  const day = (offset) => new Date(Date.UTC(year, month, now.getUTCDate() + offset))
+  const prior = (months, date) => new Date(Date.UTC(year, month - months, date))
+  const entry = (date, amount, description, reviewed = true) => ({ date, amount, description, reviewed })
+  const entries = []
+  const bills = []
+  if (fixture === 'monthly') {
+    for (const months of [2, 1]) {
+      entries.push(entry(prior(months, 5), 1800, 'Salary'))
+      entries.push(entry(prior(months, 12), months === 2 ? -900 : -750, 'Rent'))
+    }
+  } else if (fixture === 'weekly' || fixture === 'spend') {
+    entries.push(entry(day(0), -30, 'Corner shop', fixture !== 'weekly'))
+  } else if (fixture === 'shortfall') {
+    for (const [offset, name] of ['Water', 'Power', 'Phone', 'Transit', 'Later bill'].entries())
+      bills.push({ name, date: day(offset), amount: 10, cadence: 'quarterly' })
+  } else if (fixture === 'changed-charge') {
+    entries.push(entry(day(-8), -20, 'Studio membership'), entry(day(-1), -25, 'Studio membership'))
+    bills.push({ name: 'Studio membership', date: day(6), amount: 25, cadence: 'weekly' })
+  }
+  return { entries, bills, opened: entries[0]?.date ?? day(0) }
+}

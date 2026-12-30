@@ -1,0 +1,275 @@
+import assert from 'node:assert/strict'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { databaseEnv } from './database.mjs'
+import { fixtureNames, fixtureRuntimeEnv, fixtureStorage, prepareFixture, warmupStorage } from './fixtures.mjs'
+import { fixtures, moneyPlan } from './fixtures/plan.mjs'
+
+// No child processes, databases or servers. Exercise the same plan the API
+// helper receives, and synthetic responses at the authenticated HTTP boundary.
+function harness() {
+  const env = databaseEnv('49152', randomBytes(32).toString('hex'))
+  const actions = []
+  const review = async () => {
+    actions.push({ review: true })
+    return {
+      email: 'test-' + randomUUID() + '@wonder.money',
+      password: randomBytes(24).toString('base64url'),
+    }
+  }
+  const execute = async (target, action) => {
+    assert.equal(target.DB_DATABASE, 'wm_seed')
+    assert.ok(!target.SEED_EMPTY_PASSWORD && !target.NODE_OPTIONS && !target.SMTP_HOST)
+    actions.push(action)
+  }
+  return { actions, env, execute, review }
+}
+
+test('every Atlas fixture is supported or has an explicit external prerequisite', () => {
+  const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
+  const names = new Set(
+    matrix
+      .trimEnd()
+      .split('\n')
+      .slice(1)
+      .map((row) => row.split('\t')[3]),
+  )
+  assert.deepEqual(new Set([...fixtureNames, 'mfa', 'overrun']), names)
+  assert.deepEqual([...names].filter((name) => !fixtureNames.includes(name)).sort(), ['mfa', 'overrun'])
+})
+
+test('reserved keys match the actual web deep links, including both first-save sequences', () => {
+  const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
+  const checked = new Set()
+  for (const row of matrix.trimEnd().split('\n').slice(1)) {
+    const [, journey, profile, name, , flow] = row.split('\t')
+    if (!['desktop', 'phone'].includes(profile)) continue
+    if (
+      ![
+        'role-viewer',
+        'role-member',
+        'role-manager',
+        'first-expense',
+        'first-investment',
+        'forecast-shortfall',
+      ].includes(journey)
+    )
+      continue
+    const { accountKey, portfolioKey } = fixtures[name]
+    const path =
+      journey === 'first-investment' ? '/en/portfolio/' + portfolioKey : '/en/accounts/' + accountKey
+    const source = readFileSync(new URL('../../' + flow, import.meta.url), 'utf8')
+    assert.ok(
+      source.split('\n').some((line) => line.trim() === 'open: ' + path),
+      flow,
+    )
+    checked.add(name)
+  }
+  assert.deepEqual([...checked].sort(), [
+    'manager',
+    'member',
+    'shortfall',
+    'viewer',
+    'wizarddesk',
+    'wizardphone',
+  ])
+})
+
+test('unavailable fixtures and non-template targets fail before any setup', async () => {
+  const h = harness()
+  for (const fixture of ['mfa', 'overrun', 'toString', '']) {
+    await assert.rejects(prepareFixture(fixture, h), /Unsupported QA fixture/)
+  }
+  for (const overrides of [
+    { DB_DATABASE: 'wm_work' },
+    { DB_HOST: 'localhost' },
+    { DB_PORT: '70000' },
+    { DATABASE_URL: 'present' },
+    { MIKRO_ORM_DB_NAME: 'other' },
+    { ALLOW_REMOTE_DB: '1' },
+    { PGHOST: 'other' },
+    { DOTENV_CONFIG_PATH: '.env' },
+    { APP_ENV: 'production' },
+  ]) {
+    await assert.rejects(
+      prepareFixture('viewer', { ...h, env: { ...h.env, ...overrides } }),
+      /private local QA/,
+    )
+  }
+  assert.equal(h.actions.length, 0)
+})
+
+test('anonymous skips setup, owner uses the seeded reviewer and other accounts are unique', async () => {
+  const h = harness()
+  assert.equal(await prepareFixture('anon', h), undefined)
+  await prepareFixture('owner', h)
+  assert.deepEqual(h.actions, [{ review: true }])
+  h.env.NODE_OPTIONS = '--inspect'
+  h.env.SMTP_HOST = 'unrelated'
+  const emails = new Set()
+  const passwords = new Set()
+  for (const fixture of [
+    'blank',
+    'empty',
+    'admin',
+    'startios',
+    'startandroid',
+    'startphone',
+    'startdesk',
+    'blank',
+  ]) {
+    const account = await prepareFixture(fixture, h)
+    assert.equal(account.fixture, fixture)
+    assert.match(
+      account.email,
+      /^test-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}@wonder\.money$/,
+    )
+    assert.ok(account.password.length >= 32 && !passwords.has(account.password))
+    assert.ok(!emails.has(account.email))
+    emails.add(account.email)
+    passwords.add(account.password)
+  }
+})
+
+test('household roles reserve the catalog ID before seeding and require a matching active role and account', async () => {
+  for (const [fixture, role, accountKey, myAccess] of [
+    ['viewer', 'viewer', 7, 'read'],
+    ['member', 'member', 11, 'write'],
+    ['manager', 'admin', 11, 'write'],
+  ]) {
+    const h = harness()
+    const account = await prepareFixture(fixture, h)
+    assert.equal(fixtures[fixture].accountKey, accountKey)
+    assert.deepEqual(h.actions.slice(0, 2), [{ fixture, reserve: true }, { review: true }])
+    assert.notEqual(h.actions[2].ownerEmail, account.email)
+    const shared = { accountName: 'ActivoBank Current Account', accountKey, myAccess }
+    const household = { members: [{ appuserKey: 3, role }], viewerAppuserKey: 3 }
+    const read = async (path) => (path === '/v1/household' ? household : { accounts: [shared] })
+    const options = { cookies: [], read }
+    await fixtureStorage(fixture, options)
+    shared.myAccess = 'owner'
+    await assert.rejects(fixtureStorage(fixture, options), /role or shared account/)
+    shared.myAccess = myAccess
+    household.viewerAppuserKey = 2
+    await assert.rejects(fixtureStorage(fixture, options), /role or shared account/)
+  }
+})
+
+test('a join uses its own empty owner and only the web guide gets a session-scoped handoff', async () => {
+  for (const name of ['joindesk', 'joinphone', 'joinios', 'joinandroid']) {
+    const h = harness()
+    await prepareFixture(name, h)
+    assert.deepEqual(
+      h.actions.map((action) => action.fixture),
+      ['blank', name],
+    )
+    assert.equal(h.actions[1].ownerEmail, h.actions[0].account.email)
+    const guide = { role: 'viewer', hasAccounts: false, joinScope: 'a'.repeat(64) }
+    const state = await fixtureStorage(name, { cookies: [], read: async () => guide })
+    if (name === 'joindesk' || name === 'joinphone') {
+      assert.equal(state.cookies[0].name, 'wm-joined')
+      assert.equal(state.cookies[0].value, guide.joinScope)
+      assert.equal(state.cookies[0].path, '/en/join')
+    } else assert.equal(state.cookies.length, 0)
+    guide.hasAccounts = true
+    await assert.rejects(fixtureStorage(name, { cookies: [], read: async () => guide }), /accountless viewer/)
+  }
+})
+
+test('warmup reserves admin requests for the fixture check and the two signed-in browsers', () => {
+  const info = { fixture: 'admin', storage: '/private/session' }
+  assert.equal(warmupStorage(info), undefined)
+  assert.equal(info.storage, '/private/session')
+  assert.equal(warmupStorage({ ...info, fixture: 'manager' }), info.storage)
+  assert.equal(warmupStorage({ fixture: 'anon' }), undefined)
+})
+
+test('storage distinguishes the instance admin, accountless members and weekly visits', async () => {
+  assert.deepEqual(await fixtureStorage(undefined, { cookies: [] }), { cookies: [], origins: [] })
+  await fixtureStorage('admin', {
+    cookies: [],
+    read: async (path) => assert.equal(path, '/v1/admin/bank-sync/health'),
+  })
+  const profile = { demo: false, reviewScope: 'b'.repeat(64) }
+  const origin = 'http://127.0.0.1:49153'
+  const read = async (path) =>
+    path === '/v1/user/me/profile' ? { profile } : { accounts: [{ myAccess: 'owner' }] }
+  const options = { cookies: [], origin, read }
+  await assert.rejects(fixtureStorage('blank', options), /accountless/)
+  const state = await fixtureStorage('weekly', options)
+  const [record] = state.origins[0].localStorage
+  assert.equal(state.origins[0].origin, origin)
+  assert.equal(record.name, 'wondermoney.review.visit')
+  const dismissed = state.origins[0].localStorage.find(
+    (entry) => entry.name === 'wm:setup-checklist:dismissedUntil',
+  )
+  assert(Number(dismissed?.value) > Date.now())
+  assert.equal(JSON.parse(record.value).scope, profile.reviewScope)
+  assert.ok(Math.abs(Date.now() - JSON.parse(record.value).at - 60000) < 5000)
+  profile.demo = true
+  await assert.rejects(fixtureStorage('weekly', options), /membership scope/)
+})
+
+test('cash-flow windows, scheduled shortfalls and settled charges use UTC calendar days', () => {
+  const today = new Date('2027-01-01T22:00:00Z')
+  const rows = (name) => moneyPlan(name, today).entries
+  const day = (entry) => entry.date.toISOString().slice(0, 10)
+  assert.deepEqual(rows('monthly').map(day), ['2026-11-05', '2026-11-12', '2026-12-05', '2026-12-12'])
+  assert.deepEqual(
+    rows('monthly').map((item) => item.amount),
+    [1800, -900, 1800, -750],
+  )
+  assert.deepEqual(
+    rows('weekly').map((item) => item.reviewed),
+    [false],
+  )
+  assert.equal(rows('spend')[0].amount, -30)
+  const { bills } = moneyPlan('shortfall', today)
+  assert.deepEqual(
+    bills.map((bill) => bill.name),
+    ['Water', 'Power', 'Phone', 'Transit', 'Later bill'],
+  )
+  let balance = fixtures.shortfall.balance
+  assert.deepEqual(
+    bills.map((bill) => (balance -= bill.amount)),
+    [25, 15, 5, -5, -15],
+  )
+  assert.deepEqual(rows('changed-charge').map(day), ['2026-12-24', '2026-12-31'])
+  assert.deepEqual(
+    rows('changed-charge').map((item) => item.amount),
+    [-20, -25],
+  )
+})
+
+test('waiting-key exposes the import option only with a pending key and loopback storage', async () => {
+  const origin = 'http://127.0.0.1:49157'
+  const local = fixtureRuntimeEnv('waiting-key', origin)
+  assert.deepEqual(fixtureRuntimeEnv('blank', origin), {})
+  assert.equal(new URL(local.S3_ENDPOINT).origin, origin)
+  assert.equal(local.S3_PUBLIC_ENDPOINT, local.S3_ENDPOINT)
+  assert.equal(local.AWS_EC2_METADATA_DISABLED, 'true')
+  for (const target of [
+    'http://localhost:3000',
+    'http://127.0.0.1:99999',
+    origin + '@example.org',
+    origin + '/external',
+  ]) {
+    assert.throws(() => fixtureRuntimeEnv('waiting-key', target), /loopback/)
+  }
+  const credential = { pending: {}, status: 'pending' }
+  const features = { bankSyncProviders: ['enable_banking'], bankSyncCredentials: 'user', fileStorage: true }
+  const read = async (path) =>
+    ({
+      '/v1/account': { accounts: [] },
+      '/v1/instance': { features },
+      '/v1/user/enable-banking-credential': credential,
+    })[path]
+  const check = () => fixtureStorage('waiting-key', { cookies: [], read })
+  await check()
+  features.fileStorage = false
+  await assert.rejects(check(), /inactive personal bank key/)
+  features.fileStorage = true
+  credential.status = 'active'
+  await assert.rejects(check(), /inactive personal bank key/)
+})

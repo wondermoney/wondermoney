@@ -23,8 +23,11 @@ and [module workflow](.atlas/README.md). After changing the catalog, run
 `node .atlas/catalog.mjs --write`, check the diff and run `node .atlas/catalog.mjs --base origin/develop`.
 Review the suggested journeys and unmapped client paths. CI checks the definitions and
 indexes. Verify the affected screens on the supported profiles and report any gaps.
-For local web QA, check `pnpm wm env status` and the [workspace guide](scripts/qa/README.md).
-Only reset or stop environments your session started.
+For local QA, check `pnpm wm env status` and `pnpm wm env fixtures --journey ID`.
+Follow the [workspace guide](scripts/qa/README.md) to warm a new checkout and
+start the matching fixture. Use `--device ios` or `--device android` for native
+QA. Confirm the build, server and on-device state before capturing.
+Only reset or stop environments your session started. Finish with `pnpm wm env down`.
 
 <!-- BEGIN:app-atlas -->
 ## App Atlas

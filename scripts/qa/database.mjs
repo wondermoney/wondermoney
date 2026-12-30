@@ -103,6 +103,8 @@ export async function provision(record) {
   record(db)
   await docker(['start', db.id])
   db.port = await verifyDatabase(db)
+  db.image = await docker(['inspect', '--type', 'container', '--format', '{{.Image}}', db.id])
+  if (!/^sha256:[a-f0-9]{64}$/.test(db.image)) throw Error('Cannot identify the Postgres image')
   record(db)
   for (let i = 0; i < 100; i++) {
     try {
