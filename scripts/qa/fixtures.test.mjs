@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { databaseEnv } from './database.mjs'
-import { fixtureNames, fixtureRuntimeEnv, fixtureStorage, prepareFixture } from './fixtures.mjs'
+import { fixtureNames, fixtureRuntimeEnv, fixtureStorage, prepareFixture, warmupStorage } from './fixtures.mjs'
 import { fixtures, moneyPlan } from './fixtures/plan.mjs'
 
 // No child processes, databases or servers. Exercise the same plan the API
@@ -175,6 +175,14 @@ test('a join uses its own empty owner and only the web guide gets a session-scop
     guide.hasAccounts = true
     await assert.rejects(fixtureStorage(name, { cookies: [], read: async () => guide }), /accountless viewer/)
   }
+})
+
+test('warmup reserves admin requests for the fixture check and the two signed-in browsers', () => {
+  const info = { fixture: 'admin', storage: '/private/session' }
+  assert.equal(warmupStorage(info), undefined)
+  assert.equal(info.storage, '/private/session')
+  assert.equal(warmupStorage({ ...info, fixture: 'manager' }), info.storage)
+  assert.equal(warmupStorage({ fixture: 'anon' }), undefined)
 })
 
 test('storage distinguishes the instance admin, accountless members and weekly visits', async () => {

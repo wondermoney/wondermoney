@@ -5,6 +5,12 @@ import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
 
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
 
+// Compile admin routes signed out. The fixture check uses one of five allowed
+// admin requests, then each browser needs two for health and failing connections.
+export function warmupStorage({ fixture, storage }) {
+  return fixtures[fixture]?.instanceAdmin ? undefined : storage
+}
+
 // The waiting-key journey stops at the import entry point. Keep both S3
 // endpoints on an unused path of the supervisor's own API. Any attempted
 // upload fails locally. No AWS defaults, buckets or hosted credentials.

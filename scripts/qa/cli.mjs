@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runtimeEnv } from './database.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
-import { fixtureNames } from './fixtures.mjs'
+import { fixtureNames, warmupStorage } from './fixtures.mjs'
 import { appPath, targetFlags } from './mobile.mjs'
 
 const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--device ios|android] [--app PATH]
@@ -68,8 +68,9 @@ async function request(action) {
 // outside the browser navigation timeout. Never forward a cookie off this origin.
 async function warm(info, path) {
   const headers = {}
-  if (info.storage) {
-    const state = JSON.parse(readFileSync(info.storage, 'utf8'))
+  const storage = warmupStorage(info)
+  if (storage) {
+    const state = JSON.parse(readFileSync(storage, 'utf8'))
     headers.cookie = state.cookies
       .filter((c) => c.path === '/')
       .map((c) => c.name + '=' + c.value)

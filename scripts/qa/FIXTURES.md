@@ -28,7 +28,7 @@ between stacks. Keep passwords, cookies, device sessions and evidence outside Gi
 | `owner` | Default writable reviewer household with the sample data, setup complete and tips dismissed. See the [fixture guide](../../.atlas/fixtures/README.md) for journey-specific data and client prerequisites. |
 | `viewer` | Accepted viewer membership in the reviewer household. The shared ActivoBank current account at key 7 has read access. |
 | `member`, `manager` | Accepted member or household admin membership respectively. Both have write access to shared current account 11. |
-| `admin` | A new instance administrator. The authenticated bank sync health request must succeed. |
+| `admin` | A new instance administrator. The health check and two browser profiles use all five admin requests allowed per 15 minutes. Warmup runs signed out. Use a fresh stack for another capture or wait for the window to reset. |
 | `empty` | Untouched onboarding, no tips marked complete and no accounts. Uses a fresh identity equivalent to the development Empty user. |
 | `blank` | Setup and tips complete, no accounts or financial records. |
 | `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. For native manual entry, navigate to the manual account form first. |
