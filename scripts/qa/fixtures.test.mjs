@@ -193,6 +193,10 @@ test('storage distinguishes the instance admin, accountless members and weekly v
   const [record] = state.origins[0].localStorage
   assert.equal(state.origins[0].origin, origin)
   assert.equal(record.name, 'wondermoney.review.visit')
+  const dismissed = state.origins[0].localStorage.find(
+    (entry) => entry.name === 'wm:setup-checklist:dismissedUntil',
+  )
+  assert(Number(dismissed?.value) > Date.now())
   assert.equal(JSON.parse(record.value).scope, profile.reviewScope)
   assert.ok(Math.abs(Date.now() - JSON.parse(record.value).at - 60000) < 5000)
   profile.demo = true

@@ -130,7 +130,15 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read 
     if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))
       throw Error('Missing weekly review membership scope')
     const value = JSON.stringify({ scope: profile.reviewScope, at: Date.now() - 60000 })
-    state.origins.push({ origin, localStorage: [{ name: 'wondermoney.review.visit', value }] })
+    // The setup checklist takes priority over a weekly review on Home.
+    // Model a returning user who dismissed it, leaving the weekly marker unset.
+    state.origins.push({
+      origin,
+      localStorage: [
+        { name: 'wondermoney.review.visit', value },
+        { name: 'wm:setup-checklist:dismissedUntil', value: String(Date.now() + 14 * 86400000) },
+      ],
+    })
   }
   if (fixture === 'waiting-key') {
     const { features } = await read('/v1/instance')

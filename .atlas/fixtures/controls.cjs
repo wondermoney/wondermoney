@@ -35,7 +35,14 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
     const browser = await launch(options)
     const create = browser.newContext.bind(browser)
     browser.newContext = async (options) => {
-      const context = await create({ ...options, storageState, serviceWorkers: 'block' })
+      // The managed server, seed and browser must agree on calendar boundaries.
+      // Leave manual captures free to exercise other time zones.
+      const context = await create({
+        ...options,
+        ...(process.env.WM_QA === '1' ? { timezoneId: 'UTC' } : {}),
+        storageState,
+        serviceWorkers: 'block',
+      })
       await context.route('**/*', (route) => {
         const { origin } = new URL(route.request().url())
         return origins.has(origin) ? route.continue() : route.abort()

@@ -48,7 +48,9 @@ Reset and capture renew that timeout. Status and browser activity do not.
   cookie should send the returned `origin` on writes.
 - `capture` requires the module-aware Atlas CLI and the selected browser or app.
   It checks the selected profiles and fixture, runs live doctor and
-  calls Atlas using this stack's web origin and device ID. Follow the [review workflow](../../.atlas/README.md)
+  calls Atlas using this stack's web origin and device ID. Managed web captures
+  run in UTC like the server and seed. Exercise other time zones separately
+  for date-sensitive changes. Follow the [review workflow](../../.atlas/README.md)
   with the returned run ID. Keep captures and credentials private.
 - `reset` discards all database changes in **this environment**, stops the API
   and worker, clones the original seed and signs in again. Service origins

@@ -138,6 +138,7 @@ async function capture(info, journey, profile = 'desktop,phone') {
     env: {
       ...captureEnv,
       ATLAS_WEB_ORIGIN: info.web,
+      WM_QA: '1',
       ATLAS_API_ORIGIN: info.api,
       ATLAS_WEB_STATE: info.storage,
       ATLAS_WEB_NATIVE_IDS: customIds ? '0' : '1',
