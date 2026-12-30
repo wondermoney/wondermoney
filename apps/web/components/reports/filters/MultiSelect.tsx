@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { AriaAttributes } from "react";
 
 import {
   MultiSelect as BaseMultiSelect,
@@ -8,7 +9,10 @@ import {
   type MultiSelectServerSearch,
 } from "@/components/ui/MultiSelect";
 
-interface ReportMultiSelectProps {
+interface ReportMultiSelectProps extends Pick<
+  AriaAttributes,
+  "aria-describedby" | "aria-invalid"
+> {
   options: MultiSelectOption[];
   selected: string[];
   onChange: (selected: string[]) => void;

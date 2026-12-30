@@ -6439,7 +6439,12 @@
       "amountInvalid": "Enter an amount of 0 or more, with at most 4 decimals.",
       "rangeInvalid": "\"From\" must not be more than \"To\".",
       "categoryRequired": "Choose a category.",
-      "merchantRequired": "Type a merchant name."
+      "merchantRequired": "Type a merchant name.",
+      "categoryNotFound": "Choose another category, or change the action.",
+      "merchantNotFound": "Choose another merchant, or change the action.",
+      "limitReached": "A household can have up to {{max}} rules. Delete one to add another.",
+      "notFound": "Something in this rule wasn't found. Check its conditions and actions.",
+      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule."
     },
     "preview": {
       "title": "Preview",

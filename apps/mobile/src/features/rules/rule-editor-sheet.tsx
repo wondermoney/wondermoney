@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useDebouncedValue } from '@/features/markets/use-debounced-value'
+import { ApiError } from '@/lib/api/errors'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -32,6 +33,7 @@ import {
   formToRuleInput,
   isRuleEditable,
   ruleEditorDraft,
+  ruleNotFound,
   ruleToEditorForm,
   type EditableActionType,
   type EditableConditionField,
@@ -39,6 +41,7 @@ import {
   type RuleConditionDraft,
   type RuleEditorForm,
   type RuleFormProblems,
+  type RuleNotFound,
   type RuleRowProblem,
 } from './rules-view-model'
 import { useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
@@ -114,7 +117,13 @@ function RuleEditorBody({
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
-  const [saveFailed, setSaveFailed] = useState(false)
+  /** The last save that failed: what to do about it, and whether something it names was not found. */
+  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean }> | null>(null)
+  /**
+   * What the last preview or save did not find, and in which draft. It stays until its own row
+   * changes or a preview answers for another draft.
+   */
+  const [notFound, setNotFound] = useState<(RuleNotFound & Readonly<{ draftKey: string | null }>) | null>(null)
   const create = useCreateRule()
   const update = useUpdateRule()
   const pending = create.isPending || update.isPending
@@ -129,6 +138,18 @@ function RuleEditorBody({
   const debouncedDraft = useMemo(() => (debouncedKey ? JSON.parse(debouncedKey) as RuleDraft : null), [debouncedKey])
   const preview = useRulePreview(readOnly ? null : debouncedDraft)
 
+  const checkingDraft = draftKey !== debouncedKey || preview.isPlaceholderData
+  const previewNotFound = draftKey && !checkingDraft ? ruleNotFound(preview.error, form) : null
+  const forgetNotFound = () => {
+    setNotFound(null)
+    setSaveFailure((failure) => (failure?.notFound ? null : failure))
+  }
+  const previewFoundAll = !checkingDraft && !preview.isFetching && preview.isSuccess
+  if (draftKey && notFound?.draftKey !== draftKey) {
+    if (previewNotFound) setNotFound({ ...previewNotFound, draftKey })
+    else if (notFound && previewFoundAll) forgetNotFound()
+  }
+
   const patch = (next: Partial<RuleEditorForm>) => setForm((current) => ({ ...current, ...next }))
   // Editing a row clears its own error, so the message goes when the value does.
   const clearProblem = (kind: 'conditions' | 'actions', id: string) => setProblems((current) => {
@@ -139,8 +160,8 @@ function RuleEditorBody({
   })
   const changeCondition = (id: string, next: RuleConditionDraft) => { clearProblem('conditions', id); patch({ conditions: form.conditions.map((row) => (row.id === id ? next : row)) }) }
   const removeCondition = (id: string) => patch({ conditions: form.conditions.filter((row) => row.id !== id) })
-  const changeAction = (id: string, next: RuleActionDraft) => { clearProblem('actions', id); patch({ actions: form.actions.map((row) => (row.id === id ? next : row)) }) }
-  const removeAction = (id: string) => patch({ actions: form.actions.filter((row) => row.id !== id) })
+  const changeAction = (id: string, next: RuleActionDraft) => { clearProblem('actions', id); if (notFound?.actionId === id) forgetNotFound(); patch({ actions: form.actions.map((row) => (row.id === id ? next : row)) }) }
+  const removeAction = (id: string) => { if (notFound?.actionId === id) forgetNotFound(); patch({ actions: form.actions.filter((row) => row.id !== id) }) }
 
   const submit = async () => {
     const conversion = formToRuleInput(form, locale)
@@ -149,14 +170,26 @@ function RuleEditorBody({
       return
     }
     setProblems(EMPTY_PROBLEMS)
-    setSaveFailed(false)
+    setSaveFailure(null)
     try {
       const saved = rule
         ? await update.mutateAsync({ ruleId: rule.ruleKey, input: conversion.input })
         : await create.mutateAsync(conversion.input)
       onSaved(saved)
-    } catch {
-      setSaveFailed(true)
+    } catch (error) {
+      const missing = ruleNotFound(error, form)
+      if (missing) setNotFound({ ...missing, draftKey })
+      const refusal = error instanceof ApiError ? error : null
+      setSaveFailure({
+        advice: missing
+          ? problemMessage(t, missing.problem)
+          : refusal?.serverCode === 'rule_limit_reached' && refusal.max
+            ? t('rules.editor.limitReached', { max: refusal.max })
+            : rule && refusal?.serverCode === 'not_found'
+              ? t('rules.editor.ruleDeleted')
+              : null,
+        notFound: missing !== null,
+      })
     }
   }
 
@@ -169,18 +202,19 @@ function RuleEditorBody({
     )
   }
 
-  const checkingDraft = draftKey !== debouncedKey || preview.isPlaceholderData
   const previewText = !draftKey
     ? t('rules.preview.incomplete')
     : checkingDraft
       ? t('rules.preview.loading')
-      : preview.isError && !preview.data
-        ? t('rules.preview.error')
-        : !preview.data
-          ? t('rules.preview.loading')
-          : preview.data.matchCount === 0
-            ? t('rules.preview.matches', { count: 0 })
-            : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
+      : previewNotFound
+        ? problemMessage(t, previewNotFound.problem)
+        : preview.isError && !preview.data
+          ? t('rules.preview.error')
+          : !preview.data
+            ? t('rules.preview.loading')
+            : preview.data.matchCount === 0
+              ? t('rules.preview.matches', { count: 0 })
+              : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
 
   return (
     <View style={styles.form}>
@@ -252,7 +286,7 @@ function RuleEditorBody({
             key={action.id}
             onChange={(next) => changeAction(action.id, next)}
             onRemove={() => removeAction(action.id)}
-            problem={problems.actions[action.id]}
+            problem={problems.actions[action.id] ?? (notFound?.actionId === action.id ? notFound.problem : undefined)}
           />
         ))}
         <Button
@@ -272,7 +306,9 @@ function RuleEditorBody({
       </View>
 
       {problems.duplicateActions ? <Notice message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
-      {saveFailed ? <Notice message={t('rules.editor.saveFailed')} tone="destructive" /> : null}
+      {saveFailure ? (
+        <Notice message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')} tone="destructive" />
+      ) : null}
 
       <Button
         block
@@ -285,7 +321,9 @@ function RuleEditorBody({
   )
 }
 
-function problemMessage(t: TFunction, problem: RuleRowProblem | undefined): string | null {
+type EditorProblem = RuleRowProblem | RuleNotFound['problem']
+
+function problemMessage(t: TFunction, problem: EditorProblem | undefined): string | null {
   return problem ? t(`rules.editor.${problem}`) : null
 }
 
@@ -402,7 +440,7 @@ function ActionEditor({
 }: {
   action: RuleActionDraft
   index: number
-  problem?: RuleRowProblem
+  problem?: EditorProblem
   canRemove: boolean
   disabled: boolean
   categories: readonly RuleCategoryOption[]

@@ -32,7 +32,10 @@ export type ComboboxOptions = {
 
 type Mode = "single" | "multiple";
 
-interface ComboboxProps {
+interface ComboboxProps extends Pick<
+  React.AriaAttributes,
+  "aria-describedby" | "aria-invalid"
+> {
   mode?: Mode;
   options?: ComboboxOptions[];
   selected?: string | string[]; // Updated to handle multiple selections
@@ -64,6 +67,7 @@ export function ComboboxCreatable({
   btnVariant = "input",
   closeOnSelect = true,
   required,
+  ...ariaProps
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -90,6 +94,7 @@ export function ComboboxCreatable({
 
   const buttonElement = isDesktop ? (
     <Button
+      {...ariaProps}
       type="button"
       variant={btnVariant}
       role="combobox"
@@ -107,6 +112,7 @@ export function ComboboxCreatable({
     </Button>
   ) : (
     <Button
+      {...ariaProps}
       type="button"
       variant={btnVariant}
       role="combobox"

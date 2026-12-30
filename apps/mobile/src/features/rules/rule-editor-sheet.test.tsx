@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { RuleEditorSheet } from './rule-editor-sheet'
 import { ruleSchema } from './rules-contract'
 import { seedRuleFromTransaction } from './rules-view-model'
+import { rulesKey } from './use-rules'
 
 const mockWrite = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
@@ -152,5 +154,126 @@ describe('RuleEditorSheet', () => {
 
     expect(view.getByText('Choose a category.')).toBeOnTheScreen()
     expect(mockWrite).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['en', 'The rule could not be saved. A household can have up to 321 rules. Delete one to add another.'],
+    ['es', 'No se pudo guardar la regla. Un hogar puede tener hasta 321 reglas. Elimina una para añadir otra.'],
+    ['pt-PT', 'Não foi possível guardar a regra. Um agregado pode ter até 321 regras. Elimina uma para adicionar outra.'],
+    ['it', "Impossibile salvare la regola. Una famiglia può avere al massimo 321 regole. Eliminane una per aggiungerne un'altra."],
+    ['fr', 'La règle n’a pas pu être enregistrée. Un foyer peut avoir jusqu’à 321 règles. Supprimez-en une pour en ajouter une autre.'],
+  ])('says in %s how many rules a household can have when it has them all', async (language, message) => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw new ApiError('http', 400, { serverCode: 'rule_limit_reached', max: 321 })
+    })
+    const { view } = await renderSheet({ language, seed: seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 }) })
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(await view.findByText(message)).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['en', 'The rule could not be saved. This rule no longer exists. To keep your changes, create a new rule.'],
+    ['es', 'No se pudo guardar la regla. Esta regla ya no existe. Para conservar tus cambios, crea una regla nueva.'],
+    ['pt-PT', 'Não foi possível guardar a regra. Esta regra já não existe. Para manteres as tuas alterações, cria uma regra nova.'],
+    ['it', 'Impossibile salvare la regola. Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola.'],
+    ['fr', 'La règle n’a pas pu être enregistrée. Cette règle n’existe plus. Pour conserver vos modifications, créez une nouvelle règle.'],
+  ])('says in %s what to do when the rule was deleted while it was being edited, refreshes the list and keeps the edits', async (language, message) => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw new ApiError('http', 404, { serverCode: 'not_found' })
+    })
+    const { view, client } = await renderSheet({ language, rule: savedRule })
+    client.setQueryData(rulesKey(4), { rules: [savedRule] })
+    await fireEvent.changeText(view.getAllByDisplayValue('Corner shop')[0], 'Bread and cakes')
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(await view.findByText(message)).toBeOnTheScreen()
+    expect(client.getQueryState(rulesKey(4))?.isInvalidated).toBe(true)
+    expect(view.getByDisplayValue('Bread and cakes')).toBeOnTheScreen()
+  })
+
+  describe('when something the rule names is not found', () => {
+    const notFound = (requestPath?: string) => new ApiError('http', 400, { serverCode: 'rule_reference_not_found', requestPath })
+    const withMissingMerchant = ruleSchema.parse({ ...savedRule, ruleKey: 4, actions: [{ type: 'mark_reviewed' }, { type: 'set_merchant', merchantId: 5 }] })
+    const chooseMerchant = 'Choose another merchant, or change the action.'
+    const previewed = { matchCount: 1, changeCount: 1, transactions: [] }
+    const answer = ({ preview = previewed, save }: { preview?: unknown; save: unknown }) => mockWrite.mockImplementation(async (endpoint: { path: string }) => {
+      const result = endpoint.path === '/v1/rule/preview' ? preview : save
+      if (result instanceof Error) throw result
+      return result
+    })
+
+    it('says at the action what to change after saving, keeps the edits and stops once it is changed', async () => {
+      answer({ save: notFound('body.actions[1].merchantId') })
+      const onSaved = jest.fn()
+      const { view } = await renderSheet({ rule: withMissingMerchant, onSaved })
+      await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
+
+      await fireEvent.press(view.getByTestId('rule-editor-save'))
+
+      expect(await view.findByRole('alert', { name: chooseMerchant })).toBeOnTheScreen()
+      expect(view.getByText(`The rule could not be saved. ${chooseMerchant}`)).toBeOnTheScreen()
+      expect(onSaved).not.toHaveBeenCalled()
+      expect(view.getByDisplayValue('Bread and cakes')).toBeOnTheScreen()
+
+      await fireEvent.changeText(view.getByLabelText('Merchant'), 'Bakery')
+      expect(view.queryByText(chooseMerchant)).toBeNull()
+      expect(view.queryByText(/could not be saved/)).toBeNull()
+    })
+
+    it('keeps the message while another row changes, until a newer preview answers', async () => {
+      answer({ save: notFound('body.actions[1].merchantId') })
+      const { view } = await renderSheet({ rule: withMissingMerchant })
+      await fireEvent.press(view.getByTestId('rule-editor-save'))
+      expect(await view.findByRole('alert', { name: chooseMerchant })).toBeOnTheScreen()
+
+      await fireEvent.changeText(view.getByLabelText('Value for condition 1'), 'Cafe')
+
+      expect(view.getByRole('alert', { name: chooseMerchant })).toBeOnTheScreen()
+      expect(view.getByText(`The rule could not be saved. ${chooseMerchant}`)).toBeOnTheScreen()
+      await waitFor(() => expect(view.queryByText(/another merchant/)).toBeNull())
+      expect(view.queryByText(/could not be saved/)).toBeNull()
+    })
+
+    it('says the same in the preview and at the action before saving', async () => {
+      answer({ preview: notFound('body.actions[1].merchantId'), save: { rule: savedRule } })
+      const { view } = await renderSheet({ rule: withMissingMerchant })
+
+      await waitFor(() => expect(view.getAllByText(chooseMerchant)).toHaveLength(2))
+      expect(view.queryByText('The preview is not available right now.')).toBeNull()
+    })
+
+    it.each([
+      ['en', 'Choose another category, or change the action.'],
+      ['es', 'Elige otra categoría o cambia la acción.'],
+      ['pt-PT', 'Escolhe outra categoria ou altera a ação.'],
+      ['it', "Scegli un'altra categoria o cambia l'azione."],
+      ['fr', 'Choisissez une autre catégorie ou modifiez l’action.'],
+    ])('names a category in %s', async (language, message) => {
+      answer({ preview: notFound('body.actions[0].categoryId'), save: { rule: savedRule } })
+      const { view } = await renderSheet({ rule: savedRule, language })
+      await waitFor(() => expect(view.getAllByText(message)).toHaveLength(2))
+    })
+
+    it.each([
+      ['no path', undefined],
+      ['an action of another type', 'body.actions[0].merchantId'],
+      ['another property of the action', 'body.actions[1].categoryId'],
+    ])('gives one general message for %s', async (_label, path) => {
+      answer({ save: notFound(path) })
+      const { view } = await renderSheet({ rule: withMissingMerchant })
+      await fireEvent.press(view.getByTestId('rule-editor-save'))
+      expect(await view.findByText("The rule could not be saved. Something in this rule wasn't found. Check its conditions and actions.")).toBeOnTheScreen()
+    })
+
+    it('says only that the rule could not be saved when an older server sends no code for it', async () => {
+      const older = new ApiError('http', 400, { serverCode: 'bad_request' })
+      answer({ preview: older, save: older })
+      const { view } = await renderSheet({ rule: withMissingMerchant })
+      expect(await view.findByText('The preview is not available right now.')).toBeOnTheScreen()
+      await fireEvent.press(view.getByTestId('rule-editor-save'))
+      expect(await view.findByText('The rule could not be saved.')).toBeOnTheScreen()
+      expect(view.queryByText(/another|wasn't found/)).toBeNull()
+    })
   })
 })

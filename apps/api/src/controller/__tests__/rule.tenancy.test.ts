@@ -14,6 +14,7 @@ import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
 import accountRoutes from '@route/account';
 import ruleRoutes from '@route/rule';
+import { MAX_RULES_PER_HOUSEHOLD } from '@service/rules/rule.service';
 
 /*
  * Rules belong to a household: both members see and manage every rule, and no other household
@@ -177,6 +178,24 @@ describe('rules', () => {
     });
   });
 
+  it('refuses a rule past the household\'s limit with a code and the limit, and counts no other household\'s rules', async () => {
+    const { neighbour, owner, partner } = await households();
+    await create(owner.appuser);
+    const em = db.em();
+    const first = await em.findOneOrFail(Rule, { name: 'Netflix' }, { filters: false });
+    for (let position = 1; position < MAX_RULES_PER_HOUSEHOLD; position++) {
+      em.create(Rule, { actions: first.actions, active: true, conditions: first.conditions, match: first.match, name: `Rule ${position}`, position, stopProcessing: false, tenantKey: owner.tenant, version: first.version }, { partial: true });
+    }
+    await em.flush();
+
+    const response = await rules.as(partner).post('/v1/rule').send({ actions: [hide], conditions: [netflix], name: 'One more' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ code: 'rule_limit_reached', details: { max: String(MAX_RULES_PER_HOUSEHOLD) }, message: `A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules` });
+    expect(await list(owner.appuser)).toHaveLength(MAX_RULES_PER_HOUSEHOLD);
+    await create(neighbour.appuser);
+  });
+
   describe('what a rule may name', () => {
     it('refuses, on create and on update, a merchant name with nothing left once normalized', async () => {
       const { owner } = await households();
@@ -230,23 +249,67 @@ describe('rules', () => {
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
 
-    it('does not let the partner name the owner\'s private account', async () => {
-      const { partner, privateAccount } = await households();
+    it.each<[string, (n: Refs) => Record<string, unknown>, string, string]>([
+      ['category action', (n) => ({ actions: [hide, { categoryId: n.category, type: 'set_category' }] }), 'body.actions[1].categoryId', 'Category'],
+      ['merchant action', (n) => ({ actions: [{ merchantId: n.merchant, type: 'set_merchant' }] }), 'body.actions[0].merchantId', 'Merchant'],
+      ['tag action', (n) => ({ actions: [{ tagIds: [n.tag], type: 'add_tags' }] }), 'body.actions[0].tagIds', 'Tag'],
+      ['account condition', (n) => ({ conditions: [netflix, { field: 'account', operator: 'in', values: [n.account] }] }), 'body.conditions[1].values', 'Account'],
+      ['category condition', (n) => ({ conditions: [{ field: 'category', operator: 'in', values: [n.category] }] }), 'body.conditions[0].values', 'Category'],
+      ['currency condition', () => ({ conditions: [{ field: 'currency', operator: 'in', values: ['ZZZ'] }] }), 'body.conditions[0].values', 'Currency'],
+      ['transaction type condition', () => ({ conditions: [{ field: 'transactionType', operator: 'in', values: ['NOWHERE'] }] }), 'body.conditions[0].values', 'Transaction type'],
+    ])('answers a %s that is not found with the code and the path, the same on create, update and preview', async (_label, body, path, what) => {
+      const { neighbour, owner } = await households();
+      const rule = await create(owner.appuser);
+      const em = db.em();
+      const gone = { account: await addAccount(em, owner), category: await addCategory(em, owner, 'Gone'), merchant: await addMerchant(em, owner, 'Gone'), tag: await addTag(owner, 'Gone') };
+      for (const entity of Object.values(gone)) entity.deletedAt = new Date();
+      await em.persist(Object.values(gone)).flush();
+      const unknown: Refs = { account: 2_000_000_000, category: 2_000_000_000, merchant: 2_000_000_000, tag: 2_000_000_000 };
+      const deleted: Refs = { account: gone.account.accountKey, category: gone.category.categoryKey, merchant: gone.merchant.transactionMerchantKey, tag: gone.tag.tagKey };
+      const theirs: Refs = {
+        account: neighbour.account.accountKey,
+        category: (await addCategory(db.em(), neighbour, 'Theirs')).categoryKey,
+        merchant: (await addMerchant(db.em(), neighbour, 'Theirs')).transactionMerchantKey,
+        tag: (await addTag(neighbour, 'Theirs')).tagKey,
+      };
 
-      const response = await rules.as(partner).post('/v1/rule').send({ actions: [hide], conditions: [{ field: 'account', operator: 'in', values: [privateAccount.accountKey] }], name: 'Peek' });
-
-      expect(response.status).toBe(400);
-      expect(response.body.message).toContain('conditions[0]');
+      for (const refs of [unknown, deleted, theirs]) {
+        const draft = { actions: [hide], conditions: [netflix], ...body(refs) };
+        const as = rules.as(owner.appuser);
+        for (const response of [
+          await as.post('/v1/rule').send({ ...draft, name: 'New' }),
+          await as.patch(`/v1/rule/${rule.ruleKey}`).send(draft),
+          await as.post('/v1/rule/preview').send(draft),
+        ]) {
+          expect(response.status).toBe(400);
+          expect(response.body).toEqual({ code: 'rule_reference_not_found', details: { path }, message: `Validation error: ${what} not found at "${path}"` });
+        }
+      }
     });
 
-    it('does not let a partner who can only view the owner\'s private account name it in a rule', async () => {
+    it.each([
+      ['the owner\'s private account', false],
+      ['the owner\'s private account they can only view', true],
+    ])('answers a partner naming %s as it answers an unknown account', async (_label, shared) => {
       const { owner, partner, privateAccount } = await households();
-      await addShare(db.em(), owner, privateAccount, partner, 'read');
+      if (shared) await addShare(db.em(), owner, privateAccount, partner, 'read');
+      const rule = await create(owner.appuser);
+      const as = rules.as(partner);
+      const naming = async (accountKey: number) => {
+        const draft = { actions: [hide], conditions: [{ field: 'account', operator: 'not_in', values: [accountKey] }] };
+        const responses = [
+          await as.post('/v1/rule').send({ ...draft, name: 'Peek' }),
+          await as.patch(`/v1/rule/${rule.ruleKey}`).send(draft),
+          await as.post('/v1/rule/preview').send(draft),
+        ];
+        return responses.map(({ body, status }) => ({ body, status }));
+      };
 
-      const response = await rules.as(partner).post('/v1/rule').send({ actions: [hide], conditions: [{ field: 'account', operator: 'not_in', values: [privateAccount.accountKey] }], name: 'Shared' });
+      const answers = await naming(privateAccount.accountKey);
 
-      expect(response.status).toBe(400);
-      expect(response.body.message).toContain('conditions[0]');
+      expect(answers).toEqual(await naming(2_000_000_000));
+      expect(answers.map(({ status }) => status)).toEqual([400, 400, 400]);
+      expect(await list(owner.appuser)).toEqual([expect.objectContaining({ conditions: [netflix], ruleKey: rule.ruleKey })]);
     });
 
     it('lets a partner who can change the owner\'s private account name it in a rule', async () => {

@@ -26,7 +26,7 @@
     "deleted": "Regra eliminada",
     "save-error": "Não foi possível guardar a regra.",
     "reorder-error": "Não foi possível guardar a nova ordem.",
-    "limit-reached": "Um agregado pode ter até {max} regras.",
+    "limit-reached": "Um agregado pode ter até {max} regras. Elimina uma para adicionar outra.",
     "delete-title": "Eliminar “{name}”?",
     "delete-description": "A regra deixa de correr. As transações que já alterou ficam como estão.",
     "delete": "Eliminar",
@@ -155,7 +155,11 @@
       "values-required": "Escolhe pelo menos um.",
       "category-required": "Escolhe uma categoria.",
       "merchant-required": "Escolhe ou escreve um comerciante.",
-      "tags-required": "Escolhe pelo menos uma etiqueta."
+      "tags-required": "Escolhe pelo menos uma etiqueta.",
+      "action-not-found": "{field, select, category {Escolhe outra categoria} merchant {Escolhe outro comerciante} tags {Escolhe outra etiqueta} other {Escolhe outro valor}} ou altera a ação.",
+      "condition-not-found": "{field, select, account {Escolhe outra conta} category {Escolhe outra categoria} other {Escolhe outro valor}} ou altera a condição.",
+      "rule-not-found": "Algo nesta regra não foi encontrado. Verifica as condições e as ações.",
+      "rule-deleted": "Esta regra já não existe. Para manteres as tuas alterações, cria uma regra nova."
     },
     "from-transaction": "Criar regra",
     "from-transaction-hint": "Tratar automaticamente transações como esta.",

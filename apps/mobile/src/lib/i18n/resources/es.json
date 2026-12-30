@@ -6439,7 +6439,12 @@
       "amountInvalid": "Introduce un importe de 0 o más, con un máximo de 4 decimales.",
       "rangeInvalid": "«Desde» no puede ser mayor que «Hasta».",
       "categoryRequired": "Elige una categoría.",
-      "merchantRequired": "Escribe el nombre de un comercio."
+      "merchantRequired": "Escribe el nombre de un comercio.",
+      "categoryNotFound": "Elige otra categoría o cambia la acción.",
+      "merchantNotFound": "Elige otro comercio o cambia la acción.",
+      "limitReached": "Un hogar puede tener hasta {{max}} reglas. Elimina una para añadir otra.",
+      "notFound": "No se encontró algo de esta regla. Revisa sus condiciones y acciones.",
+      "ruleDeleted": "Esta regla ya no existe. Para conservar tus cambios, crea una regla nueva."
     },
     "preview": {
       "title": "Vista previa",

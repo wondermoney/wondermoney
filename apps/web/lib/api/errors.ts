@@ -161,6 +161,10 @@ export const API_ERROR_CODE = {
   SIMPLEFIN_TOKEN_ALREADY_CLAIMED: "simplefin_token_already_claimed",
   /** A SimpleFIN setup token for a server this instance does not allow (400). */
   SIMPLEFIN_SERVER_NOT_ALLOWED: "simplefin_server_not_allowed",
+  /** Something a rule being saved or previewed names was not found (400); `details.path` says where. */
+  RULE_REFERENCE_NOT_FOUND: "rule_reference_not_found",
+  /** One rule more than a household can have (400); `details.max` is how many that is. */
+  RULE_LIMIT_REACHED: "rule_limit_reached",
   /** The household already has rules being applied to its transactions (409). */
   RULE_APPLY_IN_PROGRESS: "rule_apply_in_progress",
   /** The split's lines do not add up, mix signs, include a zero or are fewer than two (400). */
@@ -367,6 +371,27 @@ export function getCryptoWalletAddressIndex(
         ? Number(raw)
         : NaN;
   return Number.isInteger(index) && index >= 0 ? index : undefined;
+}
+
+/** Something the rule names was not found, when saving or previewing it. */
+export function isRuleReferenceNotFoundError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.RULE_REFERENCE_NOT_FOUND);
+}
+
+/** How many rules a household can have, when the error is that it has them all. */
+export function getReachedRuleLimit(error: unknown): number | undefined {
+  if (!hasCode(error, API_ERROR_CODE.RULE_LIMIT_REACHED)) return undefined;
+  const details = (error as ApiErrorResponse).response?.data?.details as
+    { max?: unknown } | undefined;
+  const max = Number(details?.max);
+  return Number.isInteger(max) && max > 0 ? max : undefined;
+}
+
+/** Where in the rule that is (`body.actions[0].merchantId`), when the API says. */
+export function getRuleReferencePath(error: unknown): string | undefined {
+  const details = (error as ApiErrorResponse | undefined)?.response?.data
+    ?.details as { path?: unknown } | undefined;
+  return typeof details?.path === "string" ? details.path : undefined;
 }
 
 /**
