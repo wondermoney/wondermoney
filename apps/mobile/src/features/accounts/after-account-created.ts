@@ -3,6 +3,9 @@ import type { Href } from 'expo-router'
 /** The search parameter value that sends a new manual account on to the statement import. */
 export const THEN_IMPORT = 'import'
 
+/** Where importing a statement starts with no account to put it in. */
+export const IMPORT_FIRST_ACCOUNT_HREF = `/accounts/create?then=${THEN_IMPORT}`
+
 /**
  * Where a new manual account leads: the statement import when the person came to import one
  * (`then=import`: Home's or onboarding's "Import a statement" with no account to import into),

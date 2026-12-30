@@ -1365,7 +1365,7 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         optional: true,
         values: ['add', 'import', 'connect'],
-        description: 'The option clicked on an empty manual account.',
+        description: 'The option clicked on an empty manual account, or `import` for the statement import offered under the waiting bank key card.',
       },
     },
   },

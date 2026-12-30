@@ -1394,9 +1394,9 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Timing and frequency | On Home until the key is active or lapses, seven days after it was made; cannot be dismissed. Returns if they start another |
 | Never when | A household viewer; the server's shared key covers the household |
 | Consent | None asked |
-| Action | Continue, at the step where they left off |
+| Action | Continue, at the step where they left off. On an empty Home, where this card hides the ways to add a first account, a row below it starts a statement import when file storage is available |
 | Languages | All five |
-| How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
+| How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`; the import adds `choice: import`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
 #### Statement file and column preview
