@@ -4,4 +4,4 @@ steps:
   - on: app
     open: /en
     screen: return-review
-    landmarks: [Review now, Not now]
+    landmarks: [Pick up where you left off. Start with one transaction waiting for review., Review now, Not now]

@@ -203,12 +203,12 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
       throw Error('Expected the settled Everyday example')
     await checkSpending(plan, { read, write })
   }
-  if (fixture === 'weekly') {
+  if (plan.visitAgeMs) {
     const { profile } = await read('/v1/user/me/profile')
     if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))
-      throw Error('Missing weekly review membership scope')
-    const value = JSON.stringify({ scope: profile.reviewScope, at: Date.now() - 60000 })
-    // The setup checklist takes priority over a weekly review on Home.
+      throw Error('Missing review membership scope')
+    const value = JSON.stringify({ scope: profile.reviewScope, at: Date.now() - plan.visitAgeMs })
+    // The setup checklist takes priority over a review on Home.
     // Model a returning user who dismissed it, leaving the weekly marker unset.
     state.origins.push({
       origin,

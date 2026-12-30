@@ -83,6 +83,32 @@ pnpm wm env down
 The managed capture preserves the open challenge on this device. If it has
 expired, start a new sign-in before capturing.
 
+## Home visits
+
+Use a fresh device with `--fixture returning` for `return-review` or
+`--fixture weekly` for `weekly-review`. The app stores the previous visit in
+SecureStore. A browser storage file cannot prepare a native visit.
+
+In the disposable build checkout only, save this as `apps/mobile/qa-entry.js`
+and use it as the Expo bundle entry in place of `expo-router/entry`.
+
+```js
+require('../../scripts/qa/fixtures/visit.cjs')(require('expo-secure-store'), {
+  mode: process.env.EXPO_PUBLIC_APP_ENV,
+  origin: process.env.EXPO_PUBLIC_API_BASE_URL,
+  fixture: process.env.EXPO_PUBLIC_QA_VISIT,
+})
+require('expo-router/entry')
+```
+
+Set `EXPO_PUBLIC_APP_ENV=local` and `EXPO_PUBLIC_QA_VISIT` to the lease fixture
+at build time. Use the same loopback URL as the installed app. Sign in once
+and wait on Home for the first visit to be recorded. Close the interactive
+session and run the matching capture. The next launch prepares that existing
+visit once, dismisses the setup checklist and leaves the original scope intact.
+A 31-day absence shows “Pick up where you left off.” A one-minute absence
+can show “Weekly check-in.” Use a new device to repeat the test.
+
 ## Weekly reminder offer
 
 Use a **disposable build checkout** with the same revision as the QA workspace.

@@ -31,7 +31,7 @@ on each client. Run mutating flows once per fresh profile, separately from read-
   current month. The example uses a €1,000 opening balance and a €30 Corner shop purchase.
 - [`unavailable`](../SETUP.md#unavailable-account) gives the owner permission to review
   the expired Example Bank connection on account 42. Stop at the connections list.
-- See [Setup](../SETUP.md) for `overrun`, `shortfall`, `weekly`, `monthly`, `contribution`,
+- See [Setup](../SETUP.md) for `overrun`, `shortfall`, `returning`, `weekly`, `monthly`, `contribution`,
   `changed-charge` and `waiting-key`. Use the journey's precondition in addition to the role.
   For example, return review needs an aged visit.
 
