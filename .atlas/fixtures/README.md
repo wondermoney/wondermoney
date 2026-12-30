@@ -24,6 +24,9 @@ on each client. Run mutating flows once per fresh profile, separately from read-
   `manual-first-entry`, start on the manual account form after reaching account setup.
   `joindesk`, `joinphone`, `joinios` and `joinandroid` each need a fresh accepted viewer
   invitation to an accountless household. Follow the [join guide](../SETUP.md#household-join).
+- `example` starts the web tour from onboarding. `example-home` starts the native tour
+  from Home. Use the generated visitor and choose “Look around with example data”.
+  These stacks enable the seeded demo on their local API without switching accounts.
 - `wizarddesk` and `wizardphone` are independent disposable users with first-save tips
   enabled. Start a fresh fixture for budget planning. For write tests run `create-account`
   before `first-expense`, and `create-portfolio` before `first-investment`. Verify newly

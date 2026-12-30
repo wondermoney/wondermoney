@@ -2,15 +2,17 @@ name: empty-household
 title: Find starting actions without financial history
 steps:
 - on: app
-  open: /en/home
+  open: /en
   screen: empty-home
   landmarks:
   - Choose a starting point
+  - Add an account manually
 - on: app
   open: /en/accounts
   screen: empty-accounts
   landmarks:
   - Your accounts are the source of truth
+  - Add an account by hand
 - on: app
   open: /en/accounts/transactions
   screen: empty-transactions
@@ -21,8 +23,10 @@ steps:
   screen: empty-budgets
   landmarks:
   - Budget with the envelope method
+  - Create your first budget
 - on: app
   open: /en/portfolio
   screen: empty-portfolio
   landmarks:
   - Understand your portfolio
+  - Create your first portfolio

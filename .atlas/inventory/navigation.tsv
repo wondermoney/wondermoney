@@ -203,10 +203,10 @@ apps/web/app/[locale]/(full-layout)/reports/page.tsx	/accounts	access-guards / p
 apps/web/app/[locale]/(no-layout)/auth/auth-code-error/page.tsx	/auth/login	sign-in
 apps/web/app/[locale]/(no-layout)/auth/auth-code-error/page.tsx	/auth/signup	sign-up
 apps/web/app/[locale]/(no-layout)/auth/forgot/page.tsx	/auth/signup	sign-up
-apps/web/app/[locale]/(no-layout)/auth/login/layout.tsx	/${locale}/setup	access-guards / initialized-setup
+apps/web/app/[locale]/(no-layout)/auth/login/layout.tsx	/${locale}/setup	setup-guard / initialized-setup
 apps/web/app/[locale]/(no-layout)/auth/mfa/page.tsx	/auth/login	sign-in
 apps/web/app/[locale]/(no-layout)/auth/reset/page.tsx	/auth/signup	sign-up
-apps/web/app/[locale]/(no-layout)/auth/signup/page.tsx	/${locale}/setup	access-guards / initialized-setup
+apps/web/app/[locale]/(no-layout)/auth/signup/page.tsx	/${locale}/setup	setup-guard / initialized-setup
 apps/web/app/[locale]/(no-layout)/budgets/wizard/dependents/page.tsx	/budgets/wizard/household	budget-planning / budget-household
 apps/web/app/[locale]/(no-layout)/budgets/wizard/dependents/page.tsx	/budgets/wizard/income	budget-planning / budget-income
 apps/web/app/[locale]/(no-layout)/budgets/wizard/household/page.tsx	/budgets/wizard/dependents	budget-planning / budget-dependents
@@ -256,10 +256,10 @@ apps/web/components/expense-group/TransactionExpenseGroupField.tsx	/groups	empty
 apps/web/components/expense-group/TransactionSharedBadge.tsx	/groups/${groupKey}	allocations / shared-expense-entry, split-expenses / group-detail
 apps/web/components/financial-market/ExplorerCompanyCards.tsx	/financial-markets/explorer	markets, markets / markets-explorer
 apps/web/components/financial-market/FinancialMarketsWatchlist.tsx	/financial-markets/explorer	markets, markets / markets-explorer
-apps/web/components/goals/ArchiveGoalDialog.tsx	/goals	access-guards / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
-apps/web/components/goals/FundTransactionFromGoalDialog.tsx	/goals	access-guards / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
+apps/web/components/goals/ArchiveGoalDialog.tsx	/goals	goals-guard / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
+apps/web/components/goals/FundTransactionFromGoalDialog.tsx	/goals	goals-guard / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/web/components/goals/GoalCard.tsx	/goals/${goal.goalKey}	allocations / goal-assignment-entry, savings / goal-detail
-apps/web/components/goals/GoalsBudgetSection.tsx	/goals	access-guards / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
+apps/web/components/goals/GoalsBudgetSection.tsx	/goals	goals-guard / protected-goals, empty-planning / empty-goals, privacy-persistence / masked-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/web/components/goals/GoalsBudgetSection.tsx	/goals/${goal.goalKey}	allocations / goal-assignment-entry, savings / goal-detail
 apps/web/components/home-overview/BankAlertsBanner.tsx	/settings?tab=bank-provider	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters
 apps/web/components/home-overview/BankAlertsBanner.tsx	/settings?tab=connections	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters

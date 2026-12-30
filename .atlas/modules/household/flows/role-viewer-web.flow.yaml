@@ -8,15 +8,17 @@ steps:
   - on: app
     open: /en/accounts
     do:
-      - wait: { for: ActivoBank Current Account }
-      - wait: { ms: 1400 }
+      - wait: { for: Outflow, timeout: 30000 }
+      - wait: { ms: 1800 }
     screen: viewer-accounts
     landmarks: [ActivoBank Current Account]
   - on: app
     open: /en/accounts/7
     do:
-      - wait: { for: View only }
-      - wait: { ms: 1400 }
+      - wait: { for: Outflow, timeout: 30000 }
+      # The projected line starts animating after the account metrics load.
+      - wait: { for: Low point in the next 30 days, timeout: 30000 }
+      - wait: { ms: 3500 }
     screen: viewer-access
     landmarks: [View only]
   - on: app

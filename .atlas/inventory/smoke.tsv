@@ -4,9 +4,9 @@ apps/web/cypress/e2e/assistant.cy.ts	shows the assistant launcher on the authent
 apps/web/cypress/e2e/assistant.cy.ts	opens the consent screen before assistant access is enabled	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
 apps/web/cypress/e2e/assistant.cy.ts	dismisses the consent screen	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
 apps/web/cypress/e2e/assistant.cy.ts	shows the launcher and bottom nav on mobile	integrations (settings only, skipped Cypress suite, launcher needs AI-enabled server)
-apps/web/cypress/e2e/first-run-onboarding.cy.ts	redirects anonymous users away from the route-based onboarding entry	access-guards, first-run
-apps/web/cypress/e2e/goals.cy.ts	routes to the localized login page when goals are accessed without auth	access-guards
-apps/web/cypress/e2e/goals.cy.ts	redirects unauthenticated users away from goals on mobile	access-guards
+apps/web/cypress/e2e/first-run-onboarding.cy.ts	redirects anonymous users away from the route-based onboarding entry	onboarding-guard, first-run
+apps/web/cypress/e2e/goals.cy.ts	routes to the localized login page when goals are accessed without auth	goals-guard
+apps/web/cypress/e2e/goals.cy.ts	redirects unauthenticated users away from goals on mobile	goals-guard
 apps/web/cypress/e2e/mobile-nav.cy.ts	does not render the bottom nav on the login page	sign-in, sign-up, access-guards
 apps/web/cypress/e2e/mobile-nav.cy.ts	does not render the bottom nav on the signup page	sign-in, sign-up, access-guards
 apps/web/cypress/e2e/mobile-nav.cy.ts	redirects unauthenticated users away from protected pages on mobile	sign-in, sign-up, access-guards

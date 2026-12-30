@@ -32,9 +32,16 @@ between stacks. Keep passwords, cookies, device sessions and evidence outside Gi
 | `admin` | A new instance administrator. Run `instance-admin` first for the healthy report. The health check and two browser profiles use all five requests allowed per 15 minutes. Warmup runs signed out. `instance-admin-retry` intentionally reaches the limit and can run immediately afterward. Start a fresh stack or wait for the window to reset for another healthy report. |
 | `empty` | Untouched onboarding, no tips marked complete and no accounts. Uses a fresh identity equivalent to the development Empty user. |
 | `blank` | Setup and tips complete, no accounts or financial records. |
+| `example` | Fresh accountless visitor at onboarding for `example-tour` on web. |
+| `example-home` | Setup and tips complete, no accounts, ready for `native-examples` from Home. |
 | `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. For native manual entry, navigate to the manual account form first. |
 | `joindesk`, `joinphone`, `joinios`, `joinandroid` | A new viewer has joined a new accountless household. Web receives the one-use guide cookie for `/en/join` from its own authenticated join scope. On native, the guide still needs to be open after an in-app acceptance. |
 | `wizarddesk`, `wizardphone` | Setup complete, first-save tips enabled. No accounts, portfolios or budgets. |
+
+Only `example` and `example-home` enable the demo switch on their private loopback API.
+This also exposes the local demo sign-in route. Stay signed in as the generated visitor.
+The runner verifies the accountless household and the read-only example through
+`GET /v1/example`. Neither journey requires the demo account’s password.
 
 For role and join flows, the fixture writes the accepted membership directly.
 It never sends an invitation. The supervisor checks the signed-in member’s

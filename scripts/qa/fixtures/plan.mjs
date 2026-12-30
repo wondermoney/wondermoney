@@ -13,6 +13,8 @@ export const fixtures = {
   manager: { role: 'admin', accountKey: 11 },
   admin: { instanceAdmin: true },
   empty: { onboarding: 'untouched' },
+  example: { onboarding: 'untouched', example: true },
+  'example-home': { example: true },
   startdesk: { onboarding: 'fresh' },
   startphone: { onboarding: 'fresh' },
   startios: { onboarding: 'fresh' },
