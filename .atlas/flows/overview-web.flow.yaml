@@ -5,6 +5,7 @@ steps:
     open: /en
     do:
       - wait: { for: You own }
+      - wait: { ms: 1400 }
     screen: home
     landmarks: [Net worth, You own, You owe]
   - on: app

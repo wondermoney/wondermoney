@@ -5,6 +5,7 @@ steps:
     open: /en/accounts
     do:
       - wait: { for: ActivoBank Current Account }
+      - wait: { ms: 1400 }
     screen: manage-account
     landmarks: [{ id: account-menu-7 }]
   - on: app
