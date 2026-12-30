@@ -73,9 +73,9 @@
       "monthly_rent": "Neue Monatsmiete",
       "property_tax": "Grundsteuer pro Jahr (IMI)",
       "irs_payable": "IRS-Nachzahlung pro Jahr",
-      "irs_rent": "Monatsmiete (aus der IRS)",
-      "irs_health": "Gesundheitskosten pro Monat (aus der IRS)",
-      "irs_education": "Bildungskosten pro Monat (aus der IRS)",
+      "irs_rent": "Monatsmiete (aus der IRS-Erklärung)",
+      "irs_health": "Gesundheitskosten pro Monat (aus der IRS-Erklärung)",
+      "irs_education": "Bildungskosten pro Monat (aus der IRS-Erklärung)",
       "electricity": "Strom pro Monat",
       "rent_to_pay": "Ihre Monatsmiete",
       "loan_payment": "Monatsrate des Kredits"

@@ -130,7 +130,7 @@
       "archiveConfirm": "Er zählt ab heute nicht mehr zum Nettovermögen. Der Verlauf bleibt erhalten.",
       "deleteTitle": "Diesen Vermögenswert löschen?",
       "deleteConfirm": "Seine Bewertungen werden mit gelöscht, und er verschwindet aus dem Verlauf Ihres Nettovermögens. Das lässt sich nicht rückgängig machen.",
-      "ownerOnlyPrivacy": "Ob er privat ist, kann nur ändern, wem er gehört."
+      "ownerOnlyPrivacy": "Nur die Person, der er gehört, kann ändern, ob er privat ist."
     },
     "import": {
       "title": "Manuelle Vermögenswerte importieren",

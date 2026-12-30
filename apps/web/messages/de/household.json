@@ -119,7 +119,7 @@
       "accept": "Haushalt beitreten",
       "useDifferentAccount": "Abmelden und anderes Konto verwenden",
       "emailMismatchTitle": "Diese Einladung gilt für eine andere E-Mail-Adresse",
-      "emailMismatchBody": "Sie wurde an {invited} gesendet, aber Sie sind als {current} angemeldet. Melden Sie sich ab und melden Sie sich dann mit {invited} an oder registrieren Sie sich damit, um sie anzunehmen.",
+      "emailMismatchBody": "Sie wurde an {invited} gesendet, aber Sie sind als {current} angemeldet. Melden Sie sich ab. Melden Sie sich dann mit {invited} an oder registrieren Sie sich damit, um die Einladung anzunehmen.",
       "errorTitle": "Sie können noch nicht beitreten"
     },
     "toast": {

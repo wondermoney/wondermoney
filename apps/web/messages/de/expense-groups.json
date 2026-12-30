@@ -183,7 +183,7 @@
       "load": "Laden fehlgeschlagen. Versuchen Sie es erneut.",
       "save": "Speichern fehlgeschlagen. Versuchen Sie es erneut.",
       "not-found": "Nicht gefunden. Der Eintrag wurde vielleicht gelöscht oder gehört zum privaten Konto eines anderen Mitglieds.",
-      "shares-invalid": "Die Anteile ergeben nicht die Summe. Prüfen Sie den Betrag oder Prozentsatz jeder Person.",
+      "shares-invalid": "Die Anteile ergeben zusammen nicht den Gesamtbetrag. Prüfen Sie den Betrag oder Prozentsatz jeder Person.",
       "transaction-conflict": "Diese Transaktion wird schon anders verwendet: als Umbuchung, Kreditrate, Erstattung oder Ausgleich, oder sie ist in einer anderen Gruppe aufgeteilt.",
       "transaction-in-group": "Diese Transaktion ist in einer Gruppe aufgeteilt: Ändern Sie ihre Anteile dort.",
       "settlement-invalid": "Dieser Ausgleich passt nicht: Es müssen zwei verschiedene Personen sein, und bei einer verknüpften Transaktion muss Geld zwischen Ihrem Haushalt und jemandem außerhalb fließen.",

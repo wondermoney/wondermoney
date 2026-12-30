@@ -202,7 +202,7 @@
     "choose-description": "Wählen Sie die Banktransaktion, die zu dieser Zahlung gehört.",
     "search-label": "Banktransaktionen durchsuchen",
     "search-placeholder": "Beschreibung oder Händler suchen",
-    "empty": "Keine Banktransaktionen innerhalb von 30 Tagen. Suchen Sie, um weiter zu schauen.",
+    "empty": "Keine Banktransaktionen in den 30 Tagen davor und danach. Suchen Sie, um weiter zu schauen.",
     "empty-search": "Keine Banktransaktion passt zu „{search}“.",
     "matched": "Abgeglichen. Sie zählt jetzt nur einmal.",
     "kept-both": "Beide behalten.",

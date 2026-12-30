@@ -312,7 +312,7 @@
     "rateTypes": {
       "FIXED": "Fest",
       "VARIABLE": "Variabel",
-      "UNKNOWN": "Weiß nicht"
+      "UNKNOWN": "Nicht bekannt"
     }
   }
 }

@@ -13,7 +13,7 @@
       },
       "viewer": {
         "title": "Ihr Haushalt",
-        "description": "Sie können die Finanzen Ihres Haushalts ansehen. Konten kann ein Mitglied hinzufügen, das sie bearbeiten darf.",
+        "description": "Sie können die Finanzen Ihres Haushalts ansehen. Konten hinzufügen kann ein Mitglied, das Bearbeitungsrechte hat.",
         "cta": "Zur Startseite"
       },
       "connect": {
@@ -82,9 +82,9 @@
       },
       "goals": {
         "headline": "Was möchten Sie zuerst verbessern?",
-        "description": "Wir richten die Einrichtung danach aus, was Sie über Ihre Finanzen wissen möchten.",
+        "description": "Danach richtet sich, womit die Einrichtung beginnt.",
         "maxSelected": "Wählen Sie bis zu 2 Ziele.",
-        "proof": "Aufgeschriebene Finanzziele lassen sich leichter verfolgen, wenn sie in Schritte aufgeteilt und regelmäßig geprüft werden.",
+        "proof": "Aufgeschriebene Finanzziele lassen sich leichter einhalten, wenn sie in Schritte aufgeteilt und regelmäßig geprüft werden.",
         "cta": "Weiter",
         "options": {
           "all_in_one": "Alles an einem Ort sehen",
@@ -204,7 +204,7 @@
       "budget": {
         "headline": "Machen Sie einen Plan für Ihr Geld.",
         "description": "Ein Budget macht aus Ihren Ausgaben klare Kategorien, Grenzen und Entscheidungen. Sobald Transaktionen da sind, hilft WonderMoney, es aktuell zu halten.",
-        "personalized": "Budgets sind Ihnen wichtig, sagen Sie. Hier hilft WonderMoney, aus Ihren Ausgaben einen Monatsplan zu machen.",
+        "personalized": "Sie haben angegeben, dass Ihnen Budgets wichtig sind. Hier hilft WonderMoney, aus Ihren Ausgaben einen Monatsplan zu machen.",
         "accountSkipped": "Sie können jetzt ein Budget erstellen. Am besten funktioniert es, wenn ein Konto verbunden ist und Transaktionen da sind.",
         "cta": "Erstes Budget erstellen",
         "reassurance": "Fangen Sie einfach an und passen Sie es später an."
@@ -212,7 +212,7 @@
       "portfolio": {
         "headline": "Vervollständigen Sie Ihr Nettovermögen.",
         "description": "Fügen Sie Ihre Investments hinzu, damit WonderMoney Guthaben, Ausgaben und Portfolio an einem Ort zeigen kann.",
-        "personalized": "Investments und Nettovermögen sind Ihnen wichtig, sagen Sie. Fügen Sie ein Portfolio hinzu, um auch diesen Teil Ihrer Finanzen zu sehen.",
+        "personalized": "Sie haben angegeben, dass Ihnen Investments und Nettovermögen wichtig sind. Fügen Sie ein Portfolio hinzu, um auch diesen Teil Ihrer Finanzen zu sehen.",
         "cta": "Portfolio erstellen oder importieren",
         "reassurance": "Positionen können Sie selbst eintragen oder später importieren."
       },
@@ -238,7 +238,7 @@
       },
       "proof": {
         "welcome": {
-          "eyebrow": "Warum es zählt",
+          "eyebrow": "Warum das wichtig ist",
           "title": "Ein Überblick für Finanzen, die überall verteilt sind.",
           "quote": "Für alle, die zwischen Bank-Apps wechseln, nur um zu wissen, wo sie stehen."
         },
@@ -250,7 +250,7 @@
         "account": {
           "eyebrow": "Vertrauen und Zugriff",
           "title": "Mit echten Daten wird WonderMoney nützlich, ohne Kontrolle über Ihr Geld zu haben.",
-          "quote": "Für alle, die Automatik möchten, ohne Zugriff auf Zahlungen zu geben."
+          "quote": "Für alle, die sich Handarbeit sparen möchten, ohne Zugriff auf Zahlungen zu geben."
         },
         "syncValue": {
           "eyebrow": "Was Sie davon haben",
@@ -363,7 +363,7 @@
       "title": "Willkommen bei Ihrem Monatsbudget",
       "description": "Behalten Sie Ihre Ausgaben im Griff und Ihren Fortschritt den ganzen Monat im Blick.",
       "content1": "Sehen Sie Ausgaben und Budget jeder Kategorie auf einen Blick.",
-      "content2": "Die Ausgaben aktualisieren sich selbst, aus den Transaktionen der Konten im Budget.",
+      "content2": "Die Ausgaben kommen automatisch aus den Transaktionen der Konten im Budget.",
       "content3": "Vergleichen Sie diesen Monat mit Ihrem Plan für das ganze Jahr."
     },
     "budgets-yearly": {

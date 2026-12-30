@@ -40,7 +40,7 @@
     "meta-title": "Server einrichten",
     "title": "Willkommen auf Ihrem {instanceName}-Server",
     "description": "Hier gibt es noch kein WonderMoney-Konto. Das Konto, das Sie jetzt erstellen, verwaltet diesen Server als Admin und kann andere Personen einladen.",
-    "description-groups": "Hier gibt es noch kein WonderMoney-Konto. Mit dem Konto, das Sie jetzt erstellen, gehört Ihnen dessen Haushalt, und Sie können andere Personen einladen. Wer Admin dieses Servers ist, bestimmen Ihre Single-Sign-on-Gruppen.",
+    "description-groups": "Hier gibt es noch kein WonderMoney-Konto. Zum Konto, das Sie jetzt erstellen, gehört ein eigener Haushalt, in den Sie andere Personen einladen können. Wer Admin dieses Servers ist, bestimmen Ihre Single-Sign-on-Gruppen.",
     "create-account": "Registrieren",
     "features-title": "Was auf diesem Server eingeschaltet ist",
     "features-description": "Das legen die Umgebungsvariablen des Servers fest. Um etwas zu ändern, passen Sie die Variable auf dem Server an und starten Sie ihn neu.",

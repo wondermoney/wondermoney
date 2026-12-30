@@ -9,7 +9,7 @@
       "dismiss": "Monatscheck ausblenden"
     },
     "title": "Berichte",
-    "subtitle": "Ruhige, klare Antworten zu Ihrem Geld.",
+    "subtitle": "Ihr Geld verstehen, klar und in Ruhe.",
     "filters": {
       "title": "Filter",
       "accounts": "Konten",
@@ -95,7 +95,7 @@
         "mobileTableTarget": "Nach",
         "mobileTableValue": "Betrag",
         "noData": {
-          "title": "Zu wenig Aktivität",
+          "title": "Zu wenige Transaktionen",
           "description": "Fügen Sie mehr Transaktionen hinzu, um zu sehen, wohin Ihr Geld fließt."
         }
       },
@@ -106,7 +106,7 @@
         "netWorth": "Nettovermögen",
         "noData": {
           "title": "Noch kein Verlauf",
-          "description": "Das Nettovermögen erscheint, sobald Ihre Konten Aktivität haben."
+          "description": "Das Nettovermögen erscheint, sobald es auf Ihren Konten Bewegungen gibt."
         }
       },
       "budgetVsActual": {
@@ -174,7 +174,7 @@
       },
       "spendingVsNormal": {
         "title": "Ausgaben im Vergleich zum Üblichen",
-        "subtitle": "Wohin das Geld in diesem Monat geflossen ist und welche Kategorien über oder unter ihrem üblichen Wert aus drei Monaten lagen.",
+        "subtitle": "Wohin Ihr Geld in diesem Monat geflossen ist und welche Kategorien über oder unter dem Üblichen der letzten drei Monate lagen.",
         "month": "Monat",
         "category": "Kategorie",
         "spent": "Ausgegeben",
