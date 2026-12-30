@@ -28,9 +28,13 @@ let mockStartVariables: { bankId: string; reconnectConnectionId: null | number }
 let mockSearchParams: { onboarding?: string; entry?: string } = {}
 const mockCompleteOnboarding = jest.fn()
 let mockFileStorage = true
+let mockProfile = { demo: false, reviewScope: 'first' }
+let mockProvider = true
+let mockFocused = true
 let mockHasWritableAccount = false
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
 }))
@@ -49,7 +53,12 @@ jest.mock('../use-start-bank-connection', () => ({
   useStartBankConnection: () => ({ isPending: mockStartPending, variables: mockStartVariables, mutate: mockMutate }),
   classifyStartBankConnectionFailure: (error: unknown) => (error as { code?: string } | null)?.code ?? 'general',
 }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => mockFileStorage }))
+jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isSuccess: true, data: { profile: mockProfile } }) }))
+jest.mock('@/lib/server/use-instance', () => ({
+  useConfirmedFeature: (select: (features: object) => boolean) => select({
+    fileStorage: mockFileStorage, bankSyncProviders: mockProvider ? ['enable_banking'] : ['simplefin'],
+  }),
+}))
 jest.mock('@/features/onboarding/use-has-writable-account', () => ({ useHasWritableAccount: () => mockHasWritableAccount }))
 jest.mock('@/features/onboarding/use-complete-onboarding', () => ({
   useCompleteOnboarding: () => ({ mutateAsync: mockCompleteOnboarding }),
@@ -76,6 +85,7 @@ jest.mock('../connect-bank-screen', () => ({
   ConnectBankScreen: (props: {
     state: { status: string; rows?: { id: string; name: string }[]; sharedUnavailable?: boolean }
     pendingBankId?: string | null
+    measureInactive: boolean
     startFailure: string | null
     keyActivated?: boolean
     guidance?: string | null
@@ -88,6 +98,7 @@ jest.mock('../connect-bank-screen', () => ({
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
       <>
+        <Native.Text testID="measure">{String(props.measureInactive)}</Native.Text>
         <Native.Text testID="state">{props.state.status}</Native.Text>
         <Native.Text testID="sharedUnavailable">{String(props.state.sharedUnavailable ?? '')}</Native.Text>
         <Native.Text testID="pendingBankId">{props.pendingBankId ?? 'none'}</Native.Text>
@@ -112,8 +123,33 @@ describe('ConnectBankRoute', () => {
     mockStartPending = false; mockStartVariables = undefined
     mockCredential = { status: 'ready' }; mockInstitutionsOptions.length = 0
     mockSearchParams = {}; mockCompleteOnboarding.mockReset()
+    mockProfile = { demo: false, reviewScope: 'first' }
+    mockProvider = mockFocused = true
     mockFileStorage = true; mockHasWritableAccount = false; mockReplace.mockClear()
     captured.mockClear()
+  })
+
+  it('cannot measure an earlier start refusal under a different membership', async () => {
+    mockMutate.mockImplementation((_input, { onError }) => onError({ code: 'application-inactive' }))
+    const view = await render(<ConnectBankRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Select' }))
+    expect(view.getByTestId('startFailure')).toHaveTextContent('application-inactive')
+    expect(view.getByTestId('measure')).toHaveTextContent('true')
+    mockProfile = { demo: false, reviewScope: 'second' }
+    await view.rerender(<ConnectBankRoute />)
+    expect(view.getByTestId('measure')).toHaveTextContent('false')
+  })
+
+  it('requires focus, a non-demo writer and confirmed Enable Banking to measure inactive notices', async () => {
+    const view = await render(<ConnectBankRoute />)
+    expect(view.getByTestId('measure')).toHaveTextContent('true')
+    for (const reason of ['provider', 'demo', 'membership', 'focus']) {
+      mockProfile = { demo: reason === 'demo', reviewScope: reason === 'membership' ? '' : 'first' }
+      mockProvider = reason !== 'provider'
+      mockFocused = reason !== 'focus'
+      await view.rerender(<ConnectBankRoute />)
+      expect(view.getByTestId('measure')).toHaveTextContent('false')
+    }
   })
 
   it.each([

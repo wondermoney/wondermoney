@@ -245,8 +245,10 @@ describe('NetWorthRoute', () => {
       resetAnalytics()
     })
 
-    async function layout(view: Awaited<ReturnType<typeof renderRoute>>, y = 100) {
-      const card = view.getByTestId('home-no-accounts')
+    async function layout(view: Awaited<ReturnType<typeof renderRoute>>, y = 100, testID = 'home-no-accounts') {
+      const notice = view.getByTestId(testID)
+      const card = testID === 'home-bank-key-waiting' ? notice.parent : notice
+      if (!card) throw new Error('Missing Home card')
       let scroll = card.parent
       while (scroll && !scroll.props.onScroll) scroll = scroll.parent
       if (!scroll) throw new Error('Missing Home scroll view')
@@ -283,6 +285,19 @@ describe('NetWorthRoute', () => {
       await fireEvent.press(view.getByTestId('no-account-option-' + key))
       expect(events()).toEqual([viewed, ['first_account_choice_selected', { presentation: 'list', choice, ...tags }]])
       expect(mockPush).toHaveBeenCalledWith(href)
+    })
+
+    it('counts the waiting key once in view even when unrelated Home sections are loading', async () => {
+      mockBankKey = { status: 'pending', pending: { expiresAt: null } }
+      mocks.budgets = idle()
+      const view = await renderRoute()
+      const shown = () => capture.mock.calls.filter(([, props]) => props.nudge === 'waiting_bank_key_card')
+      const scroll = await layout(view, 650, 'home-bank-key-waiting')
+      expect(shown()).toEqual([])
+      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 400 } } })
+      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 0 } } })
+      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 400 } } })
+      expect(shown()).toEqual([['in_app_nudge_interacted', { action: 'shown', nudge: 'waiting_bank_key_card', ...tags }]])
     })
 
     it('waits for a fresh layout after a waiting key replaces the card', async () => {

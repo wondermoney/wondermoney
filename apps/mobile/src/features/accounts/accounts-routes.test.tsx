@@ -17,6 +17,7 @@ const mockUseRecentTransactions = jest.fn()
 let mockReadOnly = false
 let mockFileStorage = true
 let mockProviders: string[] | undefined
+jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => false }))
 const mockUseTransactions = jest.fn()
 const mockUseBalanceSeries = jest.fn()
@@ -24,6 +25,7 @@ let mockAccountsState: unknown
 let mockRefreshAccounts: () => Promise<void>
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
   useLocalSearchParams: () => mockParams,
 }))

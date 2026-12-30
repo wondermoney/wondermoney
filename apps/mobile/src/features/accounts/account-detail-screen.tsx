@@ -22,6 +22,7 @@ import { Text } from '@/components/ui/text'
 import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-note'
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import type { BalancePoint } from '@/features/account-insights/balance-growth'
@@ -68,6 +69,7 @@ export type AccountDetailViewState =
   | { status: 'refresh-error'; data: AccountDetailData }
 
 export type AccountDetailScreenProps = {
+  measureEmptyActions?: boolean
   state: AccountDetailViewState
   recentTransactions: RecentTransactionsSectionState
   onBack: () => void
@@ -134,13 +136,14 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
   )
 }
 
-function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, onReviewBankConnection, pdfAvailable, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
+function AccountDetailContent({ measureEmptyActions, state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, onReviewBankConnection, pdfAvailable, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const back = <BackControl fallback="/accounts" onPress={onBack} />
   const [moreOpen, setMoreOpen] = useState(false)
+  const viewport = useCardViewport({ nested: true, display: state.status === 'loaded' ? state.data.accountId : null })
 
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <LoadingState header={<View style={styles.back}>{back}</View>} label={t('accountDetail.loading')} />
@@ -207,9 +210,9 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <BackBar fallback="/accounts" onPress={onBack} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} onLayout={viewport.onLayout} onScroll={emptyManualAccount ? viewport.onScroll : undefined}>
         <View style={styles.page}>
-          <View style={styles.lead}>
+          <View style={styles.lead} onLayout={viewport.onContainerLayout}>
             <ObjectHeader
               primaryAction={onCreateTransaction ? <Button icon="plus" label={t('accountsOverview.addTransaction')} onPress={onCreateTransaction} testID="account-add-transaction" /> : null}
               action={moreActions.length > 1 || !writable ? (
@@ -277,7 +280,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
               ) : null}
             </View>
             {writable && emptyManualAccount && !data.closed && !holdsPortfolio ? (
-              <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} pdfAvailable={pdfAvailable} />
+              <EmptyAccountActions key={data.accountId} onLayout={viewport.onCardLayout} visible={!!measureEmptyActions && !moreOpen && viewport.inView} onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} pdfAvailable={pdfAvailable} />
             ) : null}
             {metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={metrics} testID="account-metrics" /> : null}
             {data.balance ? (

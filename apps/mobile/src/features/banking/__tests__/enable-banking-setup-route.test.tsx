@@ -45,6 +45,7 @@ jest.mock('@/components/ui/form-scroll-view', () => {
   }
 })
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({

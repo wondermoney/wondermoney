@@ -58,7 +58,7 @@ import { FirstAnswer } from './first-answer'
 import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
-import { useCardViewport } from './use-first-account-choices'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
@@ -105,6 +105,7 @@ export type HomeSections = {
   noAccounts?: NoAccountsCardModel | null
   homeFocused?: boolean
   measureChoices?: boolean
+  measureWaiting?: boolean
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
   catchUp?: Omit<Parameters<typeof ReturnReview>[0], 'onNavigate'>
@@ -189,7 +190,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     }
   }, [onRefresh])
 
-  const viewport = useCardViewport()
+  const waiting = sections.bankKeyWaiting
+  const viewport = useCardViewport({ display: waiting ? 'waiting' : 'choices' })
   const weeklyViewport = useCardViewport()
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
   // Null until the net worth names it: the sections below load on their own, and an amount without
@@ -262,7 +264,10 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
       <ScrollView
         contentContainerStyle={styles.content}
         onLayout={(event) => { viewport.onLayout(event); weeklyViewport.onLayout(event) }}
-        onScroll={starting ? viewport.onScroll : sections.catchUp?.weekly ? weeklyViewport.onScroll : undefined}
+        onScroll={starting || waiting || sections.catchUp?.weekly ? event => {
+          viewport.onScroll(event)
+          weeklyViewport.onScroll(event)
+        } : undefined}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
@@ -278,6 +283,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 
           {sections.bankKeyWaiting ? (
             <BankKeyWaitingCard
+              onLayout={viewport.onCardLayout}
+              visible={Boolean(sections.homeFocused && sections.measureWaiting && viewport.inView)}
               importAvailable={Boolean(nothingYet && noAccounts?.importAvailable)}
               locale={locale}
               model={sections.bankKeyWaiting}
