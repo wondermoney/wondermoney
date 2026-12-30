@@ -18,18 +18,20 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | manual account | das manuelle Konto | |
 | investment, pension, cash account (types) | Depot, Altersvorsorge, Bargeld | "Konto" is left out of a type |
 | balance | der Saldo, Salden | (1); a loan's is "Restschuld" |
-| opening balance | der Anfangssaldo | |
-| balance adjustment | die Saldokorrektur | |
+| opening balance, closing balance | der Anfangssaldo, der Endsaldo | |
+| expected balance | der erwartete Saldo | |
+| balance adjustment | die Saldokorrektur | on a loan "Korrektur der Restschuld" |
 | card statement | die Kartenabrechnung | "Abrechnung" on a card's own page; its balance is "Abrechnungsbetrag" |
 | card statement to pay | offene Kartenabrechnung | "Kartenzahlung" is a purchase by card |
 | due date | die Fälligkeit | "Fällig am" in a form or before a date |
 | overdue | überfällig | |
 | minimum payment | die Mindestrate | (2) |
-| credit limit | der Kreditrahmen | "verfügbarer Kreditrahmen" for available credit |
+| credit limit | der Kreditrahmen | available credit is "Noch verfügbar" as a label beside the limit |
 | transaction | die Transaktion | (3); never "Buchung" or "Umsatz" |
 | payment | die Zahlung | |
 | pending | vorgemerkt | a payment the bank has not booked; an invitation is "offen" |
 | booked, posted | gebucht | |
+| credit, debit (direction of a transaction) | der Eingang, der Ausgang | never "Haben/Soll"; a bank file's column can be "Soll/Haben" |
 | income | die Einnahmen | one entry is "eine Einnahme"; (4) |
 | salary, net salary | das Gehalt, das Nettogehalt | |
 | expense, spending | die Ausgabe, Ausgaben | |
@@ -52,18 +54,24 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | split (a transaction) | aufteilen, die Aufteilung | "auf Kategorien aufteilen"; (8) |
 | refund, reimbursement | die Erstattung | never "Rückerstattung"; reimbursed is "erstattet" |
 | duplicate | das Duplikat | |
+| possible match | möglicher Treffer | |
+| confidence (of a match) | die Übereinstimmung | never "Sicherheit" |
 | import | der Import, importieren | |
 | resume import | Import fortsetzen | a button |
+| column mapping | die Zuordnung | |
 | bank statement (file) | der Kontoauszug, Kontoauszüge | |
 | bill | die Rechnung | |
 | subscription | das Abo | never "Abonnement" |
 | recurring | wiederkehrend | "nicht wiederkehrend"; (9) |
+| amount per occurrence | Betrag pro Zahlung | |
 | suggestion, candidate | der Vorschlag | never "Kandidat" |
 | example data | die Beispieldaten | the household in it is "fiktiver Haushalt" |
 | returned payment | die Rücklastschrift | |
 | chargeback | die Rückbuchung | a disputed card payment, not one the bank returned |
 | card credit | die Kartengutschrift | |
 | ready-made rules | fertige Regeln | "Regelvorlagen" in a title |
+| preset rules | die Regelvorlagen | |
+| parent category | die Oberkategorie | |
 
 ## Budget and cash flow
 
@@ -71,6 +79,8 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 |---|---|---|
 | budget | das Budget | the feature is "Budgets" |
 | over budget | über dem Budget | "{amount} over budget" is "{amount} über dem Budget" |
+| over plan, on track | über Plan, im Plan | |
+| shortfall | der Fehlbetrag | |
 | overspent, overspending | überschritten, die Überschreitung | the budget is "überschritten", not the reader |
 | left, remaining (in a budget) | übrig | "noch {amount} übrig"; the label is "Übrig" |
 | planned | geplant | |
@@ -78,6 +88,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | envelope method | die Umschlagmethode | |
 | usual pace | das übliche Tempo | "{percent} % über dem üblichen Tempo" |
 | above, below normal | mehr als üblich, weniger als üblich | |
+| usually (before an amount) | meist | never "sonst" |
 | savings rate | die Sparquote | "Sparrate" is a monthly amount |
 | cash flow | der Cashflow | |
 | money in, money out (totals) | Eingänge, Ausgänge | |
@@ -105,13 +116,16 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | contribution | die Einzahlung | a fixed monthly one is "Sparrate" |
 | assign money (to a goal) | Geld zuweisen | |
 | available to assign | für Ziele verfügbar | account money not yet given to a goal |
-| reserve | die Rücklage | |
+| reserve, buffer | die Rücklage | for taxes "Steuerrücklage" |
+| fund a transaction from a goal | aus einem Ziel bezahlen | |
+| funded (a goal) | erreicht | |
 | loan | der Kredit | (11) |
 | mortgage | der Immobilienkredit | (12) |
 | car loan, personal loan, student loan | der Autokredit, der Privatkredit, der Studienkredit | |
 | lender | die Bank | "Kreditgeber" where it may not be one |
 | instalment (loan, monthly) | die Rate, die Monatsrate | (13) |
 | instalment (card plan, tax) | die Rate | |
+| upcoming instalment | die anstehende Rate | |
 | card purchase in instalments, its plan | der Ratenkauf, der Ratenplan | |
 | schedule (of a loan) | der Tilgungsplan | |
 | amount borrowed | der Kreditbetrag | |
@@ -126,8 +140,11 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | early repayment | die Sondertilgung | the fee for it is "Vorfälligkeitsentschädigung" |
 | down payment | das Eigenkapital | for a car "Anzahlung" |
 | term | die Laufzeit | |
+| time to payoff | die Restlaufzeit | |
 | snowball, avalanche | die Schneeballmethode, die Lawinenmethode | |
-| asset | der Vermögenswert | |
+| asset | der Vermögenswert | in a portfolio table "das Wertpapier"; a supported one is "unterstützter Vermögenswert" |
+| asset class | die Anlageklasse | |
+| savings certificate | das Sparzertifikat | |
 | liability | die Schulden | the total and a single one; (14) |
 | net worth | das Nettovermögen | never "Vermögen" alone |
 | balance sheet (the section of Home) | Vermögen und Schulden | "Bilanz" is a company's |
@@ -151,6 +168,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | average cost | der Einstandskurs | per share; (16) |
 | average cost (the method) | der Durchschnittskurs | the other method is "FIFO"; (16) |
 | lot | die Kaufposition | (17) |
+| opening buy | der Anfangskauf | |
 | gain, loss | der Gewinn, der Verlust | |
 | capital gain, capital loss | der Kursgewinn, der Kursverlust | |
 | unrealised, realised gain | unrealisierter Gewinn, realisierter Gewinn | |
@@ -174,7 +192,9 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | fee | die Gebühr | |
 | tax, withheld tax | die Steuer, die Quellensteuer | the Portuguese "IRS" keeps its name: "die IRS" |
 | financial statements | die Finanzberichte | |
-| currency | die Währung | |
+| tax review | die Schätzung | the app only estimates; never "Steuerprüfung", which is an audit |
+| currency, primary currency | die Währung, die Hauptwährung | |
+| as-of date | der Stichtag | |
 | exchange rate | der Wechselkurs | |
 
 ## Household and shared expenses
@@ -186,8 +206,10 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | invitation, invite | die Einladung, einladen | |
 | shared account, private account | geteiltes Konto, privates Konto | the bank's joint account is "Gemeinschaftskonto" |
 | share (give access) | teilen | "Konto teilen"; (8) |
+| sharing settings | die Freigabe | |
+| no access | Sie haben keine Berechtigung, … | never "Sie können … nicht" |
 | expense group | die Ausgabengruppe | "Gruppe" when the context is clear |
-| split (between people) | aufteilen | "unter Mitgliedern aufteilen"; equally is "zu gleichen Teilen"; (8) |
+| split (between people) | aufteilen | "unter Mitgliedern aufteilen"; equally is "zu gleichen Teilen" in a sentence and "Gleichmäßig" on a control; (8) |
 | share (someone's part) | der Anteil | |
 | paid by | bezahlt von | |
 | settle up | ausgleichen | |
@@ -203,6 +225,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | bank connection | die Bankanbindung | never "Bankverbindung" (20); "Verbindung" when the context is clear |
 | connect, reconnect, disconnect a bank | eine Bank verbinden, neu verbinden, trennen | |
 | sync | die Synchronisierung, synchronisieren | never "Synchronisation" |
+| fetch, read (balances) | abrufen, der Abruf | never "lesen"; files are read |
 | bank access, consent | die Einwilligung | "Ihre Einwilligung für {bank}"; it "läuft ab" or "ist abgelaufen"; never "Ihr Zugang zu {bank}", which reads as the customer losing their bank |
 | expires, expired | läuft ab, abgelaufen | |
 | read-only | nur Lesezugriff | for a person in the household, "nur ansehen" |
@@ -216,22 +239,29 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 |---|---|---|
 | sign up | registrieren | "Create account" too; "Konto hinzufügen" is for a bank account |
 | sign in, sign out | anmelden, abmelden | never "einloggen" or "Login" |
+| session | die Anmeldung | in the list of signed-in devices "Sitzung" |
 | email | die E-Mail | the address is "E-Mail-Adresse"; never "Email" or "Mail" |
 | password | das Passwort, Passwörter | |
 | passkey | der Passkey | |
 | two-factor authentication | die Zwei-Faktor-Authentifizierung | "2FA" only where the English has it |
+| authenticator app | die Authentifizierungs-App | |
 | backup codes | die Backup-Codes | |
 | device | das Gerät | |
+| app lock | die App-Sperre | |
+| pairing code | der Kopplungscode | |
 | phone | das Smartphone | never "Telefon"; (21) |
 | settings | die Einstellungen | |
 | appearance | die Darstellung | dark mode is "Dunkelmodus", light mode "Hellmodus" |
 | preferences | die Einstellungen | the group in Settings is "Allgemein" |
 | privacy | der Datenschutz | |
+| usage analytics, crash reports | die Nutzungsstatistik, die Absturzberichte | |
 | subscribe (a calendar), unsubscribe (emails) | abonnieren, abbestellen | never "abmelden", which is signing out |
 | app | die App | never "Anwendung", except at Enable Banking |
 | self-hosted | selbst gehostet | the subject is "Self-Hosting" |
 | instance, server | der Server | |
+| server operator | die Person, die diesen Server betreibt | |
 | API token | das API-Token, API-Tokens | |
+| setup token | das Einrichtungs-Token | |
 | revoke (a token, an invitation) | widerrufen | |
 | tips to get started (emails) | Tipps für den Einstieg | |
 | account recovery emails | E-Mails zu unvollständigen Synchronisierungen | |

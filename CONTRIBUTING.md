@@ -217,6 +217,10 @@ masculine meant for everyone ("der Nutzer"). "Sie", "Ihr" and "Ihnen" always tak
   `de-DE`), never by hand: "1.234,56 €", "15 %", "30. Dezember 2026", "14:30". Where a message writes
   the sign itself, put a no-break space (U+00A0) before `%` and `€` (`{percent} %`), and inside
   "z. B.".
+- **"Sie" and "Ihre" mean the reader.** Never start a sentence with either when it means a thing or
+  another person, because the capital makes it read as the reader: "Die Bankanbindungen dieser
+  Person werden getrennt", not "Ihre Bankanbindungen werden getrennt". Repeat the noun, or join the
+  two sentences.
 - **Case and gender around a placeholder.** The value can have any gender and can't be declined, so
   nothing around it may depend on it: write "das Konto {name}" or "Konto: {name}", never "der {name}",
   "{name}s Haushalt" or "Ihre {name}". A person's name takes "von" ("der Haushalt von {name}"). A
