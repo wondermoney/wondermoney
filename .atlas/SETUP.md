@@ -167,8 +167,11 @@ The `weekly-review` flow checks the separate transaction inbox prompt.
 
 ### Weekly reminder
 
-Run `pnpm wm env up --fixture review-offer` with a dedicated native test build for
-`weekly-reminder-offer`. Start on the completed review with a fresh membership on each native profile. The offer must be unclaimed, email enabled and push off. Simulate a permission grant only after tapping “Get weekly reminders”. The test server must confirm enrollment before the phone shows success. Reset the offer between runs.
+Use [the simulated notification device](../scripts/qa/DEVICES.md#weekly-reminder-offer) for
+`weekly-reminder-offer`. Start with a completed review, unclaimed offer, email enabled
+and push off. Sign in once. Home claims the offer on first display. Leave it open,
+close the interactive Atlas session and run the managed capture. The test server
+must confirm enrollment before the phone shows success. Reset the offer between runs.
 
 Use `pnpm wm env up --fixture review-enrolled` for `weekly-reminder`. The workspace
 registers a synthetic phone in its authenticated local API and leaves weekly email

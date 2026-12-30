@@ -4,9 +4,39 @@ import { test } from 'node:test'
 import { fixtures, moneyPlan } from './fixtures/plan.mjs'
 import { checkFixtureWorker, fixtureStorage, prepareAccounts } from './fixtures.mjs'
 import { databaseEnv } from './database.mjs'
+import reminderMetro from './fixtures/reminder-metro.cjs'
+import simulated from './fixtures/reminder-device.cjs'
 
 const date = (value) => value.toISOString().slice(0, 10)
 const sum = (rows) => rows.reduce((total, row) => total - row.amount, 0)
+
+test('reminder simulation requires a local test build and leaves unrelated device checks intact', async () => {
+  const env = {
+    WM_QA_MOCK_NOTIFICATION_DEVICE: '1',
+    EXPO_PUBLIC_APP_ENV: 'local',
+    EXPO_PUBLIC_API_BASE_URL: 'http://127.0.0.1:3001',
+  }
+  for (const invalid of [
+    { WM_QA_MOCK_NOTIFICATION_DEVICE: undefined },
+    { EXPO_PUBLIC_APP_ENV: 'production' },
+    { EAS_BUILD: 'true' },
+    { EXPO_PUBLIC_API_BASE_URL: 'https://example.test' },
+    { EXPO_PUBLIC_API_BASE_URL: 'http://127.0.0.1:65536' },
+    { EXPO_PUBLIC_API_BASE_URL: 'http://127.0.0.1:3001@example.test' },
+  ])
+    assert.throws(() => reminderMetro({}, { ...env, ...invalid }), /local loopback/)
+  const config = { resolver: { resolveRequest: () => 'original' } }
+  reminderMetro(config, env)
+  const resolve = config.resolver.resolveRequest
+  const caller = { originModulePath: '/features/notifications/weekly-reminder.tsx' }
+  const fake = resolve(caller, 'expo-device', 'android')
+  assert.match(fake.filePath, /reminder-device\.cjs$/)
+  assert.deepEqual(resolve(caller, '@/lib/push/push-device', 'ios'), fake)
+  assert.equal(resolve(caller, 'expo-device', 'web'), 'original')
+  assert.equal(resolve({ originModulePath: '/other.tsx' }, 'expo-device', 'ios'), 'original')
+  assert.equal(await simulated.expoPushDevice.getPermission(), 'undetermined')
+  assert.equal(await simulated.expoPushDevice.getToken(), null)
+})
 
 test('Everyday payments fit in one complete month, including February and year rollover', () => {
   for (const [created, month] of [

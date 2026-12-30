@@ -123,7 +123,7 @@ async function capture(info, journey, profile = 'desktop,phone') {
     ...tooling,
     NODE_OPTIONS: '--require=' + JSON.stringify(resolve('.atlas/fixtures/controls.cjs')),
     ATLAS_FIXTURE_DEVICES: info.fixture !== 'anon' ? info.device?.id : undefined,
-    ATLAS_FOREGROUND: info.fixture === 'mfa' ? '1' : undefined,
+    ATLAS_FOREGROUND: ['mfa', 'review-offer'].includes(info.fixture) ? '1' : undefined,
   }
   if (flags.includes('--web-port')) {
     const paths = new Set(['/'])

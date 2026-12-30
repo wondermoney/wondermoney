@@ -213,6 +213,8 @@ weekly-reminder-offer:
   precondition: Finished review with weekly email on, no prior offer and simulated permission on request
   screens: [reminder-offer, reminder-confirmed]
   sources:
+    - scripts/qa/fixtures/reminder-metro.cjs
+    - scripts/qa/fixtures/reminder-device.cjs
     - apps/mobile/src/features/net-worth/weekly-summary.tsx
     - apps/mobile/src/features/notifications/weekly-reminder.tsx
     - apps/mobile/src/features/notifications/push-registration.ts
