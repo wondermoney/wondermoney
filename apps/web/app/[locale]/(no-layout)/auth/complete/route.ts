@@ -18,6 +18,7 @@ import {
   buildSafeAuthOrigin,
   resolveAuthLocale,
 } from "@/lib/auth/auth-error-redirect";
+import { withKnownLocale } from "@/lib/auth/callback-locale";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { expireBetterAuthCookies } from "@/lib/auth/stale-session";
 import { isJoinScope, JOIN_COOKIE, joinCookiePath, joinGuidePath } from "@/lib/household/join-guide";
@@ -151,25 +152,29 @@ async function completeAuth(request: NextRequest) {
   }
 
   try {
-    const { data: callbackResult } = await api.post<AuthCallbackResponse>(
-      "/v1/auth/callback",
-      {
-        ...(fromDemo ? { fromDemo } : {}),
-        inviteToken,
-        landingSource,
-        landingVisitorId,
-        locale,
-        ...(next ? { next } : {}),
-        referrerClass,
-        signupVisitorId,
-      },
-      {
-        baseURL: getServerApiUrl(),
-        // The API refuses a cookie-authenticated POST without an allowed
-        // Origin (csrf-origin.ts). A browser would send one; this request is
-        // the web server's own, so it states the app origin the API expects.
-        headers: { Cookie: cookieHeader, Origin: safeOrigin },
-      },
+    const { data: callbackResult } = await withKnownLocale(
+      locale,
+      (sentLocale) =>
+        api.post<AuthCallbackResponse>(
+          "/v1/auth/callback",
+          {
+            ...(fromDemo ? { fromDemo } : {}),
+            inviteToken,
+            landingSource,
+            landingVisitorId,
+            locale: sentLocale,
+            ...(next ? { next } : {}),
+            referrerClass,
+            signupVisitorId,
+          },
+          {
+            baseURL: getServerApiUrl(),
+            // The API refuses a cookie-authenticated POST without an allowed
+            // Origin (csrf-origin.ts). A browser would send one; this request is
+            // the web server's own, so it states the app origin the API expects.
+            headers: { Cookie: cookieHeader, Origin: safeOrigin },
+          },
+        ),
     );
 
     const flow = request.nextUrl.searchParams.get(SIGNUP_FLOW_PARAM);
