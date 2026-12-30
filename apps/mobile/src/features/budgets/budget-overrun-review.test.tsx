@@ -36,8 +36,8 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-async function setup() {
-  const i18n = await initMobileI18n('en')
+async function setup(locale = 'en') {
+  const i18n = await initMobileI18n(locale)
   const save = jest.fn().mockResolvedValue(undefined)
   const child = { ...rolloverChildRow(10), category_rollover_incomplete: false, category_budgeted_amount: 1200, category_recurrency: 'ANNUALLY' as const }
   const dto = {
@@ -64,6 +64,7 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   expect(view.getByText('€10.00')).toBeOnTheScreen()
   expect(view.getByText('€15.00')).toBeOnTheScreen()
   expect(view.getAllByText('€120.00')).toHaveLength(2)
+  expect(view.getByTestId('budget-review-total')).toHaveTextContent('Total planned€120.00')
   await fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') }))
   expect(save).not.toHaveBeenCalled()
   await open()
@@ -74,6 +75,26 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   child.category_budgeted_amount = 1440
   await refresh()
   expect(view.toJSON()).toBeNull()
+})
+
+it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('discards the amount and future-month scope after cancelling in %s', async locale => {
+  const { view, open, save, i18n } = await setup(locale)
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+    buttons?.find(button => button.style === 'cancel')?.onPress?.()
+  })
+  const input = () => view.getByLabelText(i18n.t('budgetCategory.amount'))
+  await open()
+  const draft = new Intl.NumberFormat(locale, { useGrouping: false }).format(1440.6)
+  await fireEvent.changeText(input(), draft)
+  await fireEvent.press(view.getByRole('radio', { name: i18n.t('budgetCategory.scopeForward') }))
+  await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCategory.save') }))
+  expect(alert).toHaveBeenCalledTimes(1)
+  expect(input().props.value).toBe(draft)
+  await fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') }))
+  await open()
+  expect(input().props.value).toBe('1200')
+  expect(view.getByRole('radio', { name: i18n.t('budgetCategory.scopeMonth') })).toBeChecked()
+  expect(save).not.toHaveBeenCalled()
 })
 
 it('removes an edit when access changes and opens the viewer ledger on the right accounts, category and budget days', async () => {
