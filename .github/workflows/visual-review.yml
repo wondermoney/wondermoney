@@ -1,0 +1,170 @@
+name: PR visual review
+
+# Advisory only. Keep the existing required CI gate independent of browsers,
+# third-party packages, Docker startup and pixel differences.
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'apps/web/**'
+      - 'apps/api/src/**'
+      - 'packages/**'
+      - '.atlas/**'
+      - 'scripts/qa/**'
+      - '.github/workflows/visual-review.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare desktop and phone web
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 21
+    outputs:
+      report: ${{ steps.review.outputs.report || steps.plan.outputs.report }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Select reviewed Atlas journeys
+        id: plan
+        run: |
+          test "$BASE" = "$(git rev-parse HEAD^1)"
+          pnpm --filter wondermoney install --frozen-lockfile --ignore-scripts --node-linker=isolated
+          node scripts/qa/visual/plan.mjs "$BASE"
+      - name: Install browser tools outside the checkout
+        if: steps.plan.outputs.selected != '0'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-tools" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --no-package-lock \
+            @sivefunc/trazo@0.3.3 playwright@1.65.2 sharp@0.35.5 pixelmatch@8.0.0 yaml@2.9.1
+          # Trazo checks chromium.executablePath() before starting the headless shell.
+          "$RUNNER_TEMP/visual-tools/node_modules/.bin/playwright" install chromium
+          WM_VISUAL_TOOLS="$RUNNER_TEMP/visual-tools" node --test scripts/qa/visual.test.mjs
+      - name: Compare isolated base and candidate fixtures
+        id: review
+        if: steps.plan.outputs.selected != '0'
+        run: node scripts/qa/visual/run.mjs "$BASE" "$RUNNER_TEMP/visual-tools" "$RUNNER_TEMP/visual-pairs"
+      - name: Publish only re-encoded comparison images
+        id: upload
+        if: steps.review.outputs.hasImages == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-pairs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/visual-pairs/*.png
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  # No checkout, artifact downloads, PR scripts or PR text in executable code.
+  comment:
+    name: Update web visual review
+    needs: compare
+    if: >-
+      !cancelled() && needs.compare.result != 'skipped' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Refresh the bot comment only on the current head
+        shell: node {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          REPORT: ${{ needs.compare.outputs.report }}
+          ARTIFACT: ${{ needs.compare.outputs.artifact }}
+        run: |
+          const { execFileSync } = require('node:child_process')
+          const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, PR, HEAD_SHA, BASE, REPORT, ARTIFACT } = process.env
+          const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8' }).trim()
+          const root = 'repos/' + GITHUB_REPOSITORY
+          const run = GITHUB_SERVER_URL + '/' + GITHUB_REPOSITORY + '/actions/runs/' + GITHUB_RUN_ID
+          const marker = '<!-- wondermoney-visual-review -->'
+          const comments = root + '/issues/' + PR + '/comments'
+          const id = api(comments, '--paginate', '--jq',
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("' + marker + '"))) | .id'
+          ).split('\n')[0]
+          const count = (n, max = 100000) => {
+            if (!Number.isSafeInteger(n) || n < 0 || n > max) throw Error()
+            return n
+          }
+          const slug = s => {
+            if (typeof s !== 'string' || !/^[a-z0-9-]{1,64}$/.test(s)) throw Error()
+            return '`' + s + '`'
+          }
+          const stage = s => {
+            if (!['checkout','install','fixture','page','capture','cleanup','budget','image'].includes(s)) throw Error()
+            return s
+          }
+          function describe() {
+            if (!REPORT || REPORT.length > 12000) throw Error()
+            const d = JSON.parse(REPORT)
+            const limit = count(d.expected, 12)
+            if (!limit && !d.affected && !d.unmapped && !d.smoke && !id) return
+            const lines = [
+              count(d.affected) + ' affected web journeys · ' + count(d.selected, 2) +
+              (d.smoke === true ? ' tooling smoke tests' : ' selected') + ' · ' + count(d.deferred) +
+              ' deferred by budget · ' + count(d.unsupported) + ' unsupported or changed flows · ' +
+              count(d.unmapped) + ' unmapped files', ''
+            ]
+            if (!limit) return lines.concat('No eligible web screenshots to compare.')
+            if (!Array.isArray(d.rows) || d.rows.length > limit) return lines.concat('Capture setup failed. No pairs verified.')
+            const table = ['| Journey | Web | Screen | Pixel difference |', '| --- | --- | --- | --- |']
+            let pairs = 0, changed = 0
+            for (const row of d.rows) {
+              if (!['desktop','phone'].includes(row.profile)) throw Error()
+              const key = '| ' + slug(row.id) + ' | ' + row.profile + ' | '
+              if (row.base || row.head) {
+                const why = [row.base && 'base ' + stage(row.base), row.head && 'candidate ' + stage(row.head)]
+                table.push(key + 'all | Failed during ' + why.filter(Boolean).join(', ') + ' |')
+              } else if (row.error) {
+                table.push(key + slug(row.screen) + ' | Failed during ' + stage(row.error) + ' |')
+              } else {
+                const total = row.profile === 'desktop' ? 2880 * 1920 : 780 * 1688
+                if (row.total !== total) throw Error()
+                const pixels = count(row.changed, total)
+                pairs++
+                if (pixels) changed++
+                table.push(key + slug(row.screen) + ' | ' + (pixels
+                  ? '**' + (100 * pixels / total).toFixed(3) + '%** (' + pixels + ' px)' : 'Unchanged') + ' |')
+              }
+            }
+            lines.push('**' + pairs + '/' + limit + ' screen pairs compared** · ' + changed + ' changed · ' +
+              (limit - pairs) + ' missing', '', ...table)
+            if (pairs) lines.push('', /^[1-9]\d{0,19}$/.test(ARTIFACT)
+              ? '[Download before, after and diff PNGs](' + run + '/artifacts/' + ARTIFACT + ') · retained for 3 days'
+              : 'Image upload unavailable.')
+            return lines
+          }
+          let lines
+          try { lines = describe() } catch { lines = ['Review failed. No valid comparison summary was produced.'] }
+          if (lines && api(root + '/pulls/' + PR, '--jq', '.head.sha') === HEAD_SHA) {
+            const body = [marker, '## Web visual review', '',
+              'Base `' + BASE.slice(0, 8) + '` vs PR `' + HEAD_SHA.slice(0, 8) + '` merged into that base · [Run](' + run + ')',
+              '', ...lines, '',
+              'Advisory pixel differences need human review. Native iOS and Android were not exercised.'].join('\n')
+            api(id ? root + '/issues/comments/' + id : comments, '-X', id ? 'PATCH' : 'POST', '-f', 'body=' + body)
+          }
