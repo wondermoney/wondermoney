@@ -65,6 +65,7 @@ test('the web receives separate public settings and two reserved ports cannot co
   t.after(web.release)
   const env = webEnvironment(api, web)
   assert.notEqual(api.port, web.port)
+  assert.equal(env.WM_QA, '1')
   assert.equal(env.NEXT_PUBLIC_APP_URL, web.url)
   assert.equal(env.NEXT_PUBLIC_API_URL, api.url)
   assert(!('DB_PASSWORD' in env))

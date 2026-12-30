@@ -66,6 +66,7 @@ export function webEnvironment(api, web) {
   return {
     ...runtimeEnv(),
     PORT: String(web.port),
+    WM_QA: '1',
     NEXT_PUBLIC_API_URL: api.url,
     NEXT_PUBLIC_APP_URL: web.url,
     NEXT_PUBLIC_POSTHOG_KEY: 'test',
