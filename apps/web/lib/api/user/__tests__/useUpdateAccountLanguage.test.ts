@@ -18,6 +18,7 @@ test("every web locale maps to the account language the API stores", () => {
       ["es", "ES"],
       ["it", "IT"],
       ["fr", "FR"],
+      ["de", "DE"],
     ],
   );
 });

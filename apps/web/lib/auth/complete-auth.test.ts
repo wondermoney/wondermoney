@@ -15,14 +15,21 @@ const mocked = vi.hoisted(() => ({
   joinScope: undefined as string | undefined,
   outcome: "signup" as "login" | "signup",
   postError: null as unknown,
+  refusedLocales: [] as string[],
   requestBody: undefined as unknown,
+  sentLocales: [] as string[],
   signOutError: null as unknown,
+  signedOut: 0,
 }));
 
 vi.mock("@/lib/api/api", () => ({
   default: {
-    post: async (_path: string, body: unknown) => {
+    post: async (_path: string, body: { locale: string }) => {
       mocked.requestBody = body;
+      mocked.sentLocales.push(body.locale);
+      if (mocked.refusedLocales.includes(body.locale)) {
+        throw { response: { data: { code: "bad_request" }, status: 400 } };
+      }
       if (mocked.postError) throw mocked.postError;
       return { data: { joinScope: mocked.joinScope, method: "email", outcome: mocked.outcome } };
     },
@@ -31,6 +38,7 @@ vi.mock("@/lib/api/api", () => ({
 vi.mock("@/lib/auth/client", () => ({
   authClient: {
     signOut: async () => {
+      mocked.signedOut += 1;
       if (mocked.signOutError) throw mocked.signOutError;
       return undefined;
     },
@@ -53,7 +61,11 @@ beforeEach(() => {
   mocked.joinScope = undefined;
   mocked.outcome = "signup";
   mocked.postError = null;
+  mocked.refusedLocales = [];
+  mocked.sentLocales = [];
   mocked.signOutError = null;
+  mocked.signedOut = 0;
+  assign.mockClear();
   vi.stubGlobal("location", { ...window.location, assign, origin: "https://app.example.com" });
 });
 
@@ -142,4 +154,35 @@ test("only a newly provisioned email account receives the selected signup goal",
   mocked.outcome = "login";
   await signup();
   assert.equal(consumeSignupGoal(ACCOUNT_ID), null);
+});
+
+test.each(["de", "fr", "it"])("an API too old to know %s is asked once more in English, and the person stays signed in", async (locale) => {
+  mocked.refusedLocales = [locale];
+
+  const result = await completeAuthAndRedirect(locale, { inviteToken: "synthetic" }, "login_form", `/${locale}/goals`);
+
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(mocked.sentLocales, [locale, "en"]);
+  assert.deepEqual(mocked.requestBody, { inviteToken: "synthetic", locale: "en", next: `/${locale}/goals` });
+  assert.equal(mocked.signedOut, 0);
+  assert.equal(new URL(assign.mock.calls.at(-1)?.[0]).pathname, `/${locale}/goals`);
+});
+
+test("a second refusal, another error or a language every API knows is not asked again", async () => {
+  mocked.refusedLocales = ["de", "en", "pt"];
+  assert.equal((await completeAuthAndRedirect("de", {}, "login_form")).ok, false);
+  assert.deepEqual(mocked.sentLocales, ["de", "en"]);
+  assert.equal(mocked.signedOut, 1);
+
+  mocked.sentLocales = [];
+  assert.equal((await completeAuthAndRedirect("pt", {}, "login_form")).ok, false);
+  assert.deepEqual(mocked.sentLocales, ["pt"]);
+
+  mocked.refusedLocales = [];
+  for (const [status, code] of [[400, "account_reconnect_email_unverified"], [429, "too_many_requests"], [500, "internal_error"]] as const) {
+    mocked.sentLocales = [];
+    mocked.postError = { response: { data: { code }, status } };
+    await completeAuthAndRedirect("de", {}, "login_form");
+    assert.deepEqual(mocked.sentLocales, ["de"], code);
+  }
 });

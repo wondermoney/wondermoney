@@ -54,7 +54,7 @@ test("scoped report rows round trip to the public estimator without concealing F
 });
 
 test("estimator links follow every app language and carry no financial data", () => {
-  for (const locale of ["pt", "en", "es", "it", "fr"]) {
+  for (const locale of ["pt", "en", "es", "it", "fr", "de"]) {
     const url = new URL(portfolioTaxEstimatorUrl(locale));
     assert.ok(url.pathname.startsWith(`/${locale}/tools/`));
     assert.equal(url.search, "");

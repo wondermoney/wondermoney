@@ -38,6 +38,7 @@ export function portfolioTaxEstimatorUrl(locale: string) {
     es: "calculadora-plusvalias-acciones-etf-portugal",
     it: "calcolatore-plusvalenze-azioni-etf-portogallo",
     fr: "calculateur-plus-values-actions-etf-portugal",
+    de: "aktien-etf-veraeusserungsgewinn-rechner-portugal",
   };
   const lang = locale in slugs ? locale : "en";
   return `https://wonder.money/${lang}/tools/${slugs[lang]}#portfolio-review`;

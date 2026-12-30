@@ -743,8 +743,8 @@ export function TransactionExpenseGroupField({
           </Link>
         </p>
       ) : (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-muted-foreground text-xs">{t("hint")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground min-w-40 flex-1 text-xs">{t("hint")}</p>
           <Button
             type="button"
             variant="outline"

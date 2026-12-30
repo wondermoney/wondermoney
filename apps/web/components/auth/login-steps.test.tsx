@@ -18,6 +18,7 @@ import {
   queryClientWithInstance,
 } from "@/lib/api/instance/instance-fixture";
 
+import deMessages from "../../messages/de/common.json";
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import frMessages from "../../messages/fr/common.json";
@@ -213,6 +214,7 @@ for (const [locale, messages, expected] of [
     frMessages,
     "L’adresse e-mail ou le mot de passe est incorrect.",
   ],
+  ["de", deMessages, "E-Mail-Adresse oder Passwort ist falsch."],
 ] as const) {
   test(`a wrong email or password says so in ${locale}`, async () => {
     authClient.signIn.email.mockResolvedValue({

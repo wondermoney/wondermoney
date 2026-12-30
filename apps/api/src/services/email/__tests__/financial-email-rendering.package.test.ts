@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SupportedLanguages } from '@entity/Appuser';
-import { accountLocale } from '@utils/account-language';
 
 import { EmailGlobalOptOutService } from '../email-global-opt-out.service';
 import { FinancialEmailOrchestrationService } from '../financial-email-orchestration.service';
@@ -279,7 +278,6 @@ describe('installed React Email package rendering', () => {
 
   describe('for a French account', () => {
     const week = { end: new Date('2026-06-07T23:00:00Z'), start: new Date('2026-05-31T23:00:00Z') };
-    const link = accountLocale(SupportedLanguages.FR);
 
     it('writes the weekly summary and its figures as French does', async () => {
       const facts = { activeBudgetStatus: 'near' as const, comparisonPercentage: '-12.5', comparisonWeekTotal: '80', isoWeek: 23, isoWeekYear: 2026, subjectWeekTotal: '1820', topCategory: { amount: '50', categoryKey: 4, displayName: 'GROCERIES', isSystemCategory: true } };
@@ -289,7 +287,7 @@ describe('installed React Email package rendering', () => {
       expect(summary.text).toContain('12,5\u00a0%');
       expect(summary.text).toContain('1\u202f820,00\u00a0€');
       expect(summary.text).toContain('Confidentialité (en anglais)');
-      expect(summary.html).toContain(`/${link}/settings?tab=notifications`);
+      expect(summary.html).toContain('/fr/settings?tab=notifications');
       expect(summary.html).toContain('https://docs.wonder.money/en/about/privacy-policy');
     });
 
@@ -300,13 +298,12 @@ describe('installed React Email package rendering', () => {
       expect(story.subject).toBe('Votre bilan du mois\u202f: juillet 2026');
       expect(story.text).toContain('19\u00a0%');
       expect(story.text).toContain('28,5\u00a0%');
-      expect(story.html).toContain(`next=%2F${link}%2Freports`);
+      expect(story.html).toContain('next=%2Ffr%2Freports');
     });
   });
 
   describe('for a German account', () => {
     const week = { end: new Date('2026-06-07T23:00:00Z'), start: new Date('2026-05-31T23:00:00Z') };
-    const link = accountLocale(SupportedLanguages.DE);
 
     it('writes the weekly summary and its figures as German does', async () => {
       const facts = { activeBudgetStatus: 'near' as const, comparisonPercentage: '-12.5', comparisonWeekTotal: '80', isoWeek: 23, isoWeekYear: 2026, subjectWeekTotal: '1820', topCategory: { amount: '50', categoryKey: 4, displayName: 'GROCERIES', isSystemCategory: true } };
@@ -317,7 +314,7 @@ describe('installed React Email package rendering', () => {
       expect(summary.text).toContain('1.820,00\u00a0€');
       expect(summary.text).toContain('Lebensmittel');
       expect(summary.text).toContain('Datenschutz (auf Englisch)');
-      expect(summary.html).toContain(`/${link}/settings?tab=notifications`);
+      expect(summary.html).toContain('/de/settings?tab=notifications');
       expect(summary.html).toContain('https://docs.wonder.money/en/about/privacy-policy');
     });
 
@@ -328,7 +325,7 @@ describe('installed React Email package rendering', () => {
       expect(story.subject).toBe('Ihr Monatsrückblick: Juli 2026');
       expect(story.text).toContain('19\u00a0%');
       expect(story.text).toContain('28,5\u00a0%');
-      expect(story.html).toContain(`next=%2F${link}%2Freports`);
+      expect(story.html).toContain('next=%2Fde%2Freports');
     });
   });
 

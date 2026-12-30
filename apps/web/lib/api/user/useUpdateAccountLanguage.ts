@@ -7,9 +7,10 @@ import api from "../api";
 type AppLocale = (typeof routing.locales)[number];
 
 /** The account language the API stores: emails and other server-written texts go out in it. */
-export type AccountLanguage = "EN" | "ES" | "FR" | "IT" | "PT";
+export type AccountLanguage = "DE" | "EN" | "ES" | "FR" | "IT" | "PT";
 
 const ACCOUNT_LANGUAGE: Readonly<Record<AppLocale, AccountLanguage>> = {
+  de: "DE",
   en: "EN",
   es: "ES",
   fr: "FR",

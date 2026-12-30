@@ -111,7 +111,7 @@ test("a threshold marks only the breach, with the accessible destructive text to
 });
 
 test("a negative amount carries a true minus sign in every locale", () => {
-  for (const locale of ["en", "pt", "es", "it", "fr"]) {
+  for (const locale of ["en", "pt", "es", "it", "fr", "de"]) {
     const text = renderAmount({ value: -221.67 }, locale).textContent ?? "";
     assert.ok(text.includes("−"), `${locale}: ${text}`);
     assert.ok(!text.includes("-"), `${locale}: ${text}`);
@@ -232,4 +232,7 @@ test("the space between thousands stays visible: only the full-width one is tigh
   // French separates thousands with U+202F, which is narrow already.
   assert.match(group("fr").text, /11\u202f250,50/);
   assert.equal(group("fr").tightened, null);
+  // German separates them with a point, and sets a space before the euro sign.
+  assert.match(group("de").text, /11\.250,50\u00a0€/);
+  assert.equal(group("de").tightened, null);
 });

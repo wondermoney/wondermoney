@@ -1325,7 +1325,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Demo, missing either store listing, analytics off or objected to, mobile activity in the retained history, a registered push device or a completed pairing |
 | Consent | No new permission. Pairing starts only on request and alerts stay off until enabled on the phone |
 | Action | Open the App Store or Google Play, or go to Connect the mobile app in Settings → Security |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | English, Portuguese, Spanish, Italian, French and German |
 | How we know it works | With usage analytics on, `in_app_nudge_interacted` with `mobile_companion` records shown, clicked or dismissed. [Seven-day outcomes](analytics/discovery-outcomes.md) separate mobile dashboard visits from authenticated mobile activity (`user_active`). Neither proves an install or pairing. |
 | Code | `apps/web/components/home-overview/MobileCompanionCard.tsx`, `apps/api/src/services/user/mobile-companion.ts`. Set `APP_STORE_URL` and `PLAY_STORE_URL` on the web server |
 
@@ -1571,7 +1571,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No input diagnosis for an outage, timeout or rate limit. Only manual `credential_refused` and `application_not_found` failures count towards the longer list. Stop on success or leaving setup. A new certificate starts a new count |
 | Consent | Inline in the setup the person opened. Analytics settings never affect the help. No new email or push |
 | Action | Copy the application ID from the Control Panel or paste a complete private key. Check that the Production application uses this certificate and has a linked account. Review the retained ID and try again, import a statement where available or add an account by hand. The phone still offers the optional [computer handoff](#bank-key-setup-link) |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | English, Portuguese, Spanish, Italian, French and German |
 | How we know it works | [Setup outcomes](analytics/setup-outcomes.md) separates manual `bank_key_activation_failed`, visible `bank_setup_help` and the next deliberate choice (`in_app_nudge_interacted`), then `bank_key_activated`, linking and full sync. Automatic retries send no click. Local validation and credential input stay private |
 | Code | `apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx` and `EnableBankingKeySetupDialog.tsx`, `apps/mobile/src/features/banking/enable-banking-setup-route.tsx`, `enable-banking-setup-screen.tsx` and `bank-key-own-key-form.tsx`, `packages/shared/lib/enable-banking/index.ts` |
 
@@ -1599,7 +1599,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No import for viewers, demo users or read-only accounts. Unsupported, empty or oversized files cannot proceed. Portfolio imports have their own flow |
 | Consent | File selection alone sends no PDF pages. Reading a PDF requires enabled statement AI, explicit consent, verification and the server’s allowance and file and page limits. Optional analytics never decide access |
 | Action | For a local rejection, choose a supported file or export a shorter period. Check the suggested columns and sample, choose between tied columns, and correct the date order or decimal separator if needed. Retry a failed read with the same upload. Review duplicate decisions and confirm before any transaction is written |
-| Languages | English, Portuguese (Portugal), Spanish, Italian and French |
+| Languages | English, Portuguese (Portugal), Spanish, Italian, French and German |
 | How we know it works | With analytics consent, compare `import_started` on selection, `import_mapped` when the staged file is ready for review, `import_reviewed` on confirmation and `import_committed` when at least one row was written. Group `import_failed` by step and fixed reason. No filenames, headers or values |
 | Code | `apps/api/src/services/account/account-statement-detection.service.ts`, `apps/web/components/account/AccountTransactionImportModal.tsx`, `apps/mobile/src/features/transactions/use-transaction-import.ts` |
 
@@ -1613,7 +1613,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | Home offers no review to a viewer, without confirmed write access or without file storage. A signed-out phone shows no previous import. No PDF suggestion without storage and enabled statement AI. No feedback link without a support inbox |
 | Consent | The person opens their own mail app to ask for help. Only the format appears in the subject. Usage analytics follow their choice |
 | Action | Check the CSV columns, change format, ask for help or resume the review |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | English, Portuguese, Spanish, Italian, French and German |
 | How we know it works | `in_app_nudge_interacted` for `import_guidance` and `import_resume` alongside `import_failed` and `import_committed` |
 | Code | `apps/web/components/home-overview/ImportResumeBanner.tsx`, `apps/web/components/import/ImportGuidance.tsx` and `apps/mobile/src/features/imports/import-guidance.tsx` |
 
@@ -1627,7 +1627,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Never when | No upload on picker cancellation, an empty file or an unsupported extension. No automatic retry of a commit. No email, push or analytics requirement |
 | Consent | Only an explicit request can send column names and data patterns to an available AI provider. The existing preference, verification and allowance checks apply. Usage analytics follow the person’s choice |
 | Action | Choose another export, retry reading or check the same preview. Review suggested columns or match them manually, resolve ambiguous assets and confirm once. After an uncertain commit check the portfolio first |
-| Languages | English, European Portuguese, Spanish, Italian and French |
+| Languages | English, European Portuguese, Spanish, Italian, French and German |
 | How we know it works | Compare `import_started` with `import_cancelled`, `import_failed`, `import_mapped` (ready for review), `import_reviewed` and the existing server `import_committed`. Client events use the portfolio kind and broker CSV format, with fixed failure classes only. No filenames, row contents or broker identifiers |
 | Code | `apps/web/components/portfolio/PortfolioTransactionImportModal.tsx`, `apps/mobile/src/features/portfolios/use-portfolio-import.ts`, `apps/api/src/controller/portfolio-import-session.ts`, `packages/shared/lib/analytics/import-funnel.ts` |
 

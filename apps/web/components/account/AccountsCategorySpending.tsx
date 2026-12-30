@@ -91,7 +91,7 @@ export default function AccountsCategorySpending({
 
                 return (
                   <TableRow key={cat.categoryKey} className="last:border-b-0">
-                    <TableCell className="py-3 pl-0 lg:pl-0">
+                    <TableCell className="py-3 pl-0 max-sm:pr-2 lg:pl-0">
                       <span className="flex items-center gap-3">
                         <CategoryTile category={cat} index={index} />
                         <span className="text-foreground font-medium">
@@ -99,7 +99,7 @@ export default function AccountsCategorySpending({
                         </span>
                       </span>
                     </TableCell>
-                    <TableCell className="py-3">
+                    <TableCell className="py-3 max-sm:px-2">
                       <span className="flex items-center justify-end gap-4">
                         <span
                           aria-hidden="true"
@@ -117,7 +117,7 @@ export default function AccountsCategorySpending({
                     </TableCell>
                     <TableCell
                       variant="numeric"
-                      className="py-3 pr-0 text-right whitespace-nowrap lg:pr-0"
+                      className="py-3 pr-0 text-right whitespace-nowrap max-sm:pl-2 lg:pr-0"
                     >
                       <Amount
                         value={Math.abs(cat.amount)}

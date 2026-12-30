@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/instance/instance-fixture";
 import { type Profile, profileQueryKey } from "@/lib/api/user/useProfile";
 
+import deMessages from "../../messages/de/common.json";
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import frMessages from "../../messages/fr/common.json";
@@ -116,6 +117,7 @@ const locales = [
   { locale: "es", messages: esMessages },
   { locale: "it", messages: itMessages },
   { locale: "fr", messages: frMessages },
+  { locale: "de", messages: deMessages },
 ];
 
 for (const { locale, messages } of locales) {

@@ -182,6 +182,7 @@ for (const [locale, open, close] of [
   ["es", "Expandir Living", "Contraer Living"],
   ["it", "Espandi Living", "Comprimi Living"],
   ["fr", "Déplier Living", "Replier Living"],
+  ["de", "Living aufklappen", "Living zuklappen"],
 ] as const) {
   test(`the button that opens a category is named after it, and says whether it is open (${locale})`, async () => {
     const [common, budget] = await Promise.all([

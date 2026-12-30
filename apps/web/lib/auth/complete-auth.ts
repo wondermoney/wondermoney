@@ -7,6 +7,7 @@ import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { buildLocalizedCheckEmailPath } from "@/lib/auth/auth-error-redirect";
+import { withKnownLocale } from "@/lib/auth/callback-locale";
 import { setProvisioning } from "@/lib/auth/provisioning";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
@@ -113,9 +114,12 @@ export async function completeAuthAndRedirect(
   const safeNext = getSafeNextPath(next, window.location.origin);
   setProvisioning(true);
   try {
-    const { data } = await api.post<AuthCallbackResponse | undefined>(
-      "/v1/auth/callback",
-      { ...body, locale, ...(safeNext ? { next: safeNext } : {}) },
+    const { data } = await withKnownLocale(locale, (sentLocale) =>
+      api.post<AuthCallbackResponse | undefined>("/v1/auth/callback", {
+        ...body,
+        locale: sentLocale,
+        ...(safeNext ? { next: safeNext } : {}),
+      }),
     );
     let destination = safeNext;
     if (data?.outcome === "signup" && options.accountId) {

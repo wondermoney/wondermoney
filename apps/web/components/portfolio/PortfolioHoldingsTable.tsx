@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { Fragment, useCallback, useMemo, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Table } from "@/components/ui/Table";
@@ -164,7 +164,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <span className="text-foreground text-sm font-medium">
                   {info.getValue().replace("CURRENCY_", "")}
                 </span>
-                <span className="text-muted-foreground max-w-24 truncate sm:max-w-48 text-xs">
+                <span className="text-muted-foreground max-w-24 max-[359px]:max-w-16 truncate sm:max-w-48 text-xs">
                   {info.row.original.financialAssetName}
                 </span>
               </span>
@@ -393,8 +393,21 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
     const overviewColumns: ColumnDef<PortfolioHolding, any>[] = useMemo(() => {
       if (!overview) return columns;
       const { colors, moves, periodLabel } = overview;
+      // "Gewinn/Verlust" is wider than its figures: on a phone it may break
+      // after the slash, so the value beside it stays on the screen.
       const right = (label: string) => (
-        <div className="text-right whitespace-nowrap">{label}</div>
+        <div className="text-right sm:whitespace-nowrap">
+          {label.split("/").map((part, index) => (
+            <Fragment key={part}>
+              {index > 0 ? (
+                <>
+                  /<wbr />
+                </>
+              ) : null}
+              {part}
+            </Fragment>
+          ))}
+        </div>
       );
       const isCash = (holding: PortfolioHolding) =>
         holding.financialAssetType.toLowerCase() === "cash";

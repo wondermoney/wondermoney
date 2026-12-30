@@ -12,6 +12,7 @@ import type { GetRecurringOccurrencesResponse } from "@/lib/api/recurring/useRec
 import type { RecurringSummary } from "@/lib/api/recurring/useRecurringSummary";
 import { writePrivacyMode } from "@/lib/privacy/privacy-mode-store";
 
+import germanMessages from "../../../../../../messages/de/common.json";
 import commonMessages from "../../../../../../messages/en/common.json";
 import RecurringClient from "../recurring-client";
 
@@ -142,7 +143,7 @@ afterEach(() => {
   h.offline = null;
 });
 
-function renderCalendar(fromBudget = false) {
+function renderCalendar(fromBudget = false, locale: "de" | "en" = "en") {
   h.accounts = {
     accounts: [
       { accountKey: 1, accountName: "Daily account", myAccess: "read" },
@@ -150,8 +151,8 @@ function renderCalendar(fromBudget = false) {
   };
   return render(
     <NextIntlClientProvider
-      locale="en"
-      messages={commonMessages}
+      locale={locale}
+      messages={locale === "de" ? germanMessages : commonMessages}
       timeZone="UTC"
     >
       <RecurringClient
@@ -184,6 +185,31 @@ test("shows scheduled card installments even without any recurring series", () =
   };
   renderCalendar();
   assert.ok(screen.getAllByText("Laptop plan").length > 0);
+});
+
+test("a German phrase keeps the capital of its nouns: only its first word goes small", () => {
+  h.items = [
+    {
+      recurringSeriesKey: 7,
+      type: "bill",
+      status: "confirmed",
+      source: "detected",
+      confidenceScore: 100,
+      displayName: "Miete",
+      normalizedMerchantKey: "miete",
+      cadence: "biweekly",
+      cadenceConfidence: 100,
+      amountType: "fixed",
+      occurrenceCount: 3,
+      accountKey: { accountKey: 1 },
+      currency: { currencyKey: 2, code: "EUR" },
+      expectedAmount: 19,
+      nextExpectedAt: "2026-01-20T00:00:00.000Z",
+    },
+  ];
+  const view = renderCalendar(false, "de");
+  assert.match(view.container.textContent ?? "", /Rechnung, alle zwei Wochen/);
+  assert.match(view.container.textContent ?? "", /Rechnung, ohne Kategorie/);
 });
 
 test("keeps charges with no currency out of the known-currency monthly total", () => {

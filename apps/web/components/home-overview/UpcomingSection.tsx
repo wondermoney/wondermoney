@@ -69,7 +69,7 @@ export function UpcomingSection({
                   >
                     {payment.name || t("kind.card")}
                   </Link>
-                  <p className="text-muted-foreground truncate text-xs">
+                  <p className="text-muted-foreground text-xs">
                     {t(`kind.${payment.kind}`)}
                     {payment.overdue ? (
                       <span className="text-destructive-text">

@@ -277,3 +277,16 @@ test("only a newly provisioned provider account receives the signup flow id", as
   assert.equal((await completeWith(`?next=${next}`)).searchParams.has("signup_flow"), false);
   assert.equal((await completeWith(`${query}&invite=token`)).searchParams.has("signup_flow"), false);
 });
+
+test.each(["de", "fr", "it"])("Google sign-in to an API too old to know %s asks once more in English", async (locale) => {
+  stubSession(true);
+  apiPost.mockImplementation(async (_url: string, body: { locale: string }) => {
+    if (body.locale === locale) throw { response: { data: { code: "bad_request" }, status: 400 } };
+    return { data: { outcome: "login", method: "google" } };
+  });
+
+  const response = await GET(new NextRequest(`${APP_ORIGIN}/${locale}/auth/complete`));
+
+  assert.deepEqual(apiPost.mock.calls.map(([, body]) => body.locale), [locale, "en"]);
+  assert.equal(new URL(response.headers.get("location")!).pathname, `/${locale}`);
+});

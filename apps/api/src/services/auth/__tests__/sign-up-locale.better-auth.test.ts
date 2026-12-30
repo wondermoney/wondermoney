@@ -103,6 +103,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     ['es', 'es'],
     ['it-IT', 'it'],
     ['fr-FR', 'fr'],
+    ['de-AT', 'de'],
   ])('sends no email on mobile sign-up in %s, and mails on-demand verification in %s landing on the app in that locale', async (acceptLanguage, locale) => {
     const email = `${randomUUID()}@example.test`;
 
@@ -124,7 +125,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('sign-up locale from Accept-Lan
     expect(await isVerified(email)).toBe(true);
   });
 
-  it.each([[undefined], ['de-DE']])('mails an on-demand verification with Accept-Language %s in English, landing on the app', async (acceptLanguage) => {
+  it.each([[undefined], ['nl-NL']])('mails an on-demand verification with Accept-Language %s in English, landing on the app', async (acceptLanguage) => {
     const email = `${randomUUID()}@example.test`;
 
     const signUp = await mobileSignUp(email, acceptLanguage);

@@ -17,11 +17,13 @@ describe('acceptLanguageLocale', () => {
     ['it-CH,it;q=0.9', 'it'],
     ['fr-FR', 'fr'],
     ['fr, es;q=0.9', 'fr'],
+    ['de-DE', 'de'],
+    ['de-CH, fr;q=0.9', 'de'],
   ])('reads %s as %s', (header, locale) => {
     expect(acceptLanguageLocale(header)).toBe(locale);
   });
 
-  it.each([[undefined], [null], [''], ['de-DE'], ['*'], ['de, es;q=0.9'], ['ptx']])(
+  it.each([[undefined], [null], [''], ['nl-NL'], ['*'], ['nl, es;q=0.9'], ['ptx']])(
     'names no locale for %s',
     (header) => {
       expect(acceptLanguageLocale(header)).toBeUndefined();

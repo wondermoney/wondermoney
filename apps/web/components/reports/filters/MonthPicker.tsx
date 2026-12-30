@@ -92,15 +92,22 @@ export function monthKeyDateRange(
   };
 }
 
-/** "August 2026", in the viewer's language. */
-export function formatMonthLabel(monthKey: string, locale: string): string {
-  const [year, month] = monthKey.split("-").map(Number) as [number, number];
+/** "August 2026", or "Aug 2026" when short, in the viewer's language. */
+export function formatMonthLabel(
+  monthKey: string,
+  locale: string,
+  month: "long" | "short" = "long",
+): string {
+  const [year, monthNumber] = monthKey.split("-").map(Number) as [
+    number,
+    number,
+  ];
   try {
     return new Intl.DateTimeFormat(locale, {
-      month: "long",
+      month,
       timeZone: "UTC",
       year: "numeric",
-    }).format(new Date(Date.UTC(year, month - 1, 1)));
+    }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
   } catch {
     return monthKey;
   }
@@ -143,8 +150,16 @@ export function MonthPicker({
         {label}
       </Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} aria-label={label} className="mt-2">
-          <SelectValue />
+        <SelectTrigger id={id} aria-label={label} className="mt-2 max-sm:px-3">
+          {/* Two pickers share a phone's width, where a long month would lose its year. */}
+          <SelectValue>
+            <span className="sm:hidden">
+              {formatMonthLabel(value, locale, "short")}
+            </span>
+            <span className="max-sm:hidden">
+              {formatMonthLabel(value, locale)}
+            </span>
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((monthKey) => (

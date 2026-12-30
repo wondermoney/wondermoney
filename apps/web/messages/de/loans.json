@@ -1,0 +1,318 @@
+{
+  "loans": {
+    "page": {
+      "title": "Kredite"
+    },
+    "actions": {
+      "add": "Kredit hinzufügen",
+      "edit": "Kredit bearbeiten",
+      "delete": "Kredit löschen",
+      "reopen": "Kredit wieder öffnen",
+      "linkRepayment": "Kreditrate verknüpfen",
+      "unlinkRepayment": "Verknüpfung lösen",
+      "save": "Änderungen speichern"
+    },
+    "fields": {
+      "name": "Name des Kredits",
+      "currency": "Währung",
+      "includeInNetWorth": "Im Nettovermögen berücksichtigen",
+      "notes": "Notizen",
+      "providerName": "Anbieter",
+      "lender": "Bank",
+      "type": "Kreditart",
+      "status": "Status",
+      "principal": "Kreditbetrag",
+      "originalPrincipal": "Ursprünglicher Kreditbetrag",
+      "originalPrincipalHint": "Optional. Der ursprünglich geliehene Betrag, falls er vom Kreditbetrag oben abweicht, etwa bei einem Kredit, den Sie schon länger abbezahlen. Damit wird der Fortschritt berechnet.",
+      "balance": "Restschuld",
+      "interestRate": "Sollzins",
+      "installment": "Monatsrate",
+      "termMonths": "Laufzeit (Monate)",
+      "amortizationMethod": "Tilgungsart",
+      "amortizationMethodHint": "Bei der Annuität bleibt die Rate gleich. Bei gleichbleibender Tilgung zahlen Sie jeden Monat dieselbe Tilgung, sodass die Rate sinkt.",
+      "startDate": "Beginn",
+      "dueDate": "Fällig am",
+      "linkedTransaction": "Verknüpfte Kreditrate",
+      "namePlaceholder": "z. B. Kredit für die Wohnung",
+      "interestRatePlaceholder": "0,00",
+      "termMonthsPlaceholder": "z. B. 360",
+      "startDatePlaceholder": "Datum des Beginns wählen",
+      "notesPlaceholder": "Was Sie sich zu diesem Kredit merken möchten",
+      "rateType": "Zinsart",
+      "rateTypeVariableHelp": "Geben Sie den Zinssatz vom Beginn des Kredits ein. Spätere Änderungen tragen Sie auf der Seite des Kredits unter „Verlauf des Zinssatzes“ ein.",
+      "securedAsset": "Gesichert durch",
+      "securedAssetNone": "Nichts",
+      "securedAssetHint": "Optional. Der Vermögenswert, mit dem dieser Kredit gesichert ist, etwa das damit gekaufte Haus. Auf dessen Seite steht dann der Nettowert: der Wert minus Restschuld."
+    },
+    "types": {
+      "personal": "Privatkredit",
+      "mortgage": "Immobilienkredit",
+      "auto": "Autokredit",
+      "student": "Studienkredit",
+      "other": "Sonstiger Kredit"
+    },
+    "methods": {
+      "french": "Annuität (gleichbleibende Rate)",
+      "constantPrincipal": "Gleichbleibende Tilgung"
+    },
+    "statuses": {
+      "active": "Laufend",
+      "paid": "Abbezahlt",
+      "closed": "Geschlossen",
+      "paused": "Pausiert",
+      "overdue": "Überfällig"
+    },
+    "repayment": {
+      "title": "Kreditraten verknüpfen",
+      "description": "Ordnen Sie die Raten Ihren Kontotransaktionen zu, damit die Restschuld stimmt."
+    },
+    "validation": {
+      "required": "Dieses Feld ist erforderlich.",
+      "positiveAmount": "Geben Sie einen positiven Betrag ein.",
+      "validTerm": "Geben Sie eine ganze Zahl von Monaten über 0 ein.",
+      "validRate": "Geben Sie einen gültigen Zinssatz ein.",
+      "originalPrincipalTooLow": "Der ursprüngliche Kreditbetrag muss mindestens so hoch sein wie der Kreditbetrag.",
+      "currencyRequired": "Wählen Sie eine Währung aus."
+    },
+    "errors": {
+      "loadFailed": "Kredite konnten nicht geladen werden.",
+      "loadFailedBody": "Der gewählte Kredit konnte nicht geladen werden. Versuchen Sie es erneut.",
+      "saveFailed": "Der Kredit konnte nicht gespeichert werden.",
+      "deleteFailed": "Der Kredit konnte nicht gelöscht werden."
+    },
+    "empty": {
+      "title": "Noch keine Kredite",
+      "description": "Fügen Sie Ihren ersten Kredit hinzu, um Restschuld und Raten im Blick zu behalten.",
+      "noData": "—"
+    },
+    "summary": {
+      "totalOutstanding": "Restschuld insgesamt",
+      "monthlyRepayment": "Monatsraten",
+      "repaymentsNeedingReview": "Zu prüfen",
+      "outstandingPrincipal": "Restschuld",
+      "regularPayment": "Monatsrate",
+      "annualRate": "Sollzins pro Jahr",
+      "remainingTerm": "Restlaufzeit",
+      "progress": "Fortschritt",
+      "progressLabel": "{value} % abbezahlt",
+      "interestAndFeesThisMonth": "Zinsen und Gebühren diesen Monat",
+      "repaidOf": "<repaid></repaid> von <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# Kredit fehlt in der Summe: Für seine Währung gibt es noch keinen Wechselkurs.} other {# Kredite fehlen in der Summe: Für ihre Währungen gibt es noch keinen Wechselkurs.}}"
+    },
+    "detail": {
+      "actions": {
+        "back": "Zurück zu den Krediten",
+        "title": "Aktionen für den Kredit",
+        "adjustBalance": "Restschuld korrigieren"
+      },
+      "providerUnavailable": "Bank nicht angegeben",
+      "providerUnavailableShort": "Angaben nicht verfügbar",
+      "na": "—",
+      "unavailableAccount": "Konto nicht verfügbar",
+      "months": "{count} Monate",
+      "description": "Beschreibung",
+      "loading": "Kredit wird geladen…",
+      "errors": {
+        "loadFailed": "Der Kredit konnte nicht geladen werden.",
+        "loadFailedBody": "Der gewählte Kredit konnte nicht geladen werden. Versuchen Sie es erneut."
+      },
+      "loadFailedBody": "Der gewählte Kredit konnte nicht geladen werden. Versuchen Sie es erneut.",
+      "loanClosed": "Dieser Kredit ist geschlossen oder abbezahlt. Öffnen Sie ihn wieder, um etwas zu ändern.",
+      "reopen": {
+        "title": "Diesen Kredit wieder öffnen?",
+        "description": "Er zählt dann wieder in den Summen Ihrer Kredite und, falls dort berücksichtigt, in Ihrem Nettovermögen, auch in vergangenen Monaten. Restschuld und Raten bleiben, wie sie sind.",
+        "failed": "Der Kredit konnte nicht wieder geöffnet werden. Versuchen Sie es erneut.",
+        "unknown": "Es ließ sich nicht bestätigen, dass der Kredit wieder geöffnet wurde. Prüfen Sie den Status, bevor Sie es erneut versuchen."
+      },
+      "assumptions": {
+        "title": "Kreditdetails"
+      },
+      "repayments": {
+        "title": "Kreditraten",
+        "needsReview": "Zu prüfen",
+        "date": "Datum",
+        "account": "Konto",
+        "description": "Beschreibung",
+        "payment": "Zahlung",
+        "principal": "Tilgung",
+        "interest": "Zinsen",
+        "fees": "Gebühren",
+        "status": "Status",
+        "actions": "Aktionen",
+        "empty": "Noch keine verknüpften Kreditraten.",
+        "noCandidates": "Keine Vorschläge für Kreditraten.",
+        "candidatesTitle": "Kreditraten verknüpfen",
+        "candidatesDescription": "Wählen Sie eine Transaktion, um ihre Aufteilung zu prüfen.",
+        "reviewTitle": "Aufteilung prüfen",
+        "reviewDescription": "Prüfen Sie die Aufteilung der Rate vor dem Speichern.",
+        "linked": "Verknüpft",
+        "candidateConfidence": "Übereinstimmung: {value}",
+        "confidenceValue": "{value} %",
+        "confidence": {
+          "HIGH": "Hoch",
+          "MEDIUM": "Mittel",
+          "LOW": "Niedrig"
+        },
+        "confidenceUnavailable": "nicht verfügbar",
+        "reasonsUnavailable": "Keine Gründe angegeben",
+        "reasons": {
+          "amount_match": "Betrag stimmt überein",
+          "amount_mismatch": "Betrag weicht ab",
+          "merchant_match": "Empfänger wie beim Kredit",
+          "date_match": "Nahe am Zahlungstermin",
+          "monthly_pattern": "Wiederholt sich jeden Monat",
+          "inflow_ineligible": "Geldeingang, keine Zahlung"
+        },
+        "high": "hoch",
+        "medium": "mittel",
+        "manualAmount": "Geben Sie die Beträge aus Ihrem Kreditauszug in {currency} ein.",
+        "abovePaymentAmount": "Die Zahlung ist insgesamt höher als der Betrag, den die Bank gebucht hat.",
+        "splitRefused": "Diese Aufteilung passt nicht zum Kredit. Die Tilgung muss über null liegen und darf nicht höher sein als die Restschuld am Tag der Zahlung oder an einem späteren Tag.",
+        "notOutflow": "Die Bank führt diese Transaktion nicht mehr als Zahlung. Lösen Sie die Verknüpfung, damit sie nicht mehr zum Kredit zählt.",
+        "totalPayment": "Zahlung insgesamt",
+        "splitMismatch": "Tilgung, Zinsen und Gebühren müssen zusammen die Zahlung ergeben.",
+        "saveAllocation": "Aufteilung speichern",
+        "editAllocation": "Aufteilung bearbeiten",
+        "removeAssociation": "Verknüpfung lösen",
+        "removeConfirm": "Verknüpfung dieser Kreditrate lösen?",
+        "editAllocationLabel": "Aufteilung der Kreditrate bearbeiten",
+        "removeAssociationLabel": "Verknüpfung der Kreditrate lösen",
+        "transaction": "Banktransaktion",
+        "split": "<principal></principal> Tilgung, <interest></interest> Zinsen, <fees></fees> Gebühren"
+      },
+      "amortization": {
+        "title": "Tilgungsplan",
+        "subtitle": "Jede Rate mit Zinsen, Tilgung und der Restschuld danach.",
+        "unavailable": "Der Tilgungsplan ist gerade nicht verfügbar.",
+        "missingInputs": "Tragen Sie Zinssatz und Laufzeit ein, um den Tilgungsplan zu sehen.",
+        "empty": "Keine Zeilen vorhanden.",
+        "totalInterest": "Zinsen insgesamt",
+        "totalPaid": "Insgesamt gezahlt",
+        "principal": "Tilgung",
+        "interest": "Zinsen",
+        "balance": "Restschuld",
+        "paid": "Bezahlt",
+        "scheduled": "Geplant",
+        "rowLabel": "Rate {number}",
+        "split": "<principal></principal> Tilgung, <interest></interest> Zinsen",
+        "columns": {
+          "number": "Nr.",
+          "date": "Datum",
+          "payment": "Rate",
+          "principal": "Tilgung",
+          "interest": "Zinsen",
+          "balance": "Restschuld",
+          "status": "Status"
+        },
+        "showAll": "Alle {count} Raten anzeigen",
+        "showLess": "Weniger anzeigen"
+      },
+      "payoff": {
+        "title": "Wann der Kredit abbezahlt ist",
+        "subtitle": "Wann der Kredit mit der vereinbarten Rate abbezahlt ist und wie viel früher mit einer zusätzlichen Zahlung pro Monat.",
+        "extraLabel": "Zusätzlich pro Monat",
+        "extraPlaceholder": "0",
+        "extraHelper": "Kommt zur vereinbarten Rate hinzu. Ohne Angabe wird nur mit der vereinbarten Rate gerechnet.",
+        "baseline": "Vereinbarte Rate",
+        "withExtra": "Mit Zusatzzahlung",
+        "payoffDate": "Abbezahlt am",
+        "monthsSaved": "Monate gespart",
+        "interestSaved": "Zinsen gespart",
+        "monthCount": "{count, plural, one {# Monat} other {# Monate}}",
+        "noSavings": "—",
+        "never": "Wird nie abbezahlt",
+        "neverBody": "Mit dieser Rate wird der Kredit nie abbezahlt: Sie deckt die monatlichen Zinsen nicht. Erhöhen Sie die Rate oder zahlen Sie zusätzlich.",
+        "missingInputs": "Tragen Sie Zinssatz und Laufzeit ein, um zu sehen, wann der Kredit abbezahlt ist.",
+        "unavailable": "Die Prognose ist gerade nicht verfügbar.",
+        "empty": "Keine Prognose vorhanden."
+      },
+      "adjustment": {
+        "title": "Restschuld korrigieren",
+        "editTitle": "Korrektur bearbeiten",
+        "description": "Erfassen Sie die Restschuld laut Ihrer Bank oder eine andere Änderung am Kredit. Restschuld, Tilgungsplan und Prognose richten sich ab diesem Datum danach.",
+        "type": "Art der Korrektur",
+        "date": "Gültig ab",
+        "amount": "Betrag",
+        "balanceAmount": "Restschuld an diesem Tag",
+        "reason": "Grund (optional)",
+        "history": "Korrekturen der Restschuld",
+        "loadError": "Korrekturen konnten nicht geladen werden.",
+        "saveError": "Diese Änderung konnte nicht gespeichert werden.",
+        "empty": "Keine Korrekturen der Restschuld",
+        "emptyBody": "Weicht die Restschuld laut Ihrer Bank von der hier gezeigten ab, tragen Sie deren Betrag ein. Er ersetzt ab diesem Datum die berechnete Restschuld, und spätere Raten verringern sie von dort aus.",
+        "add": "Korrektur hinzufügen",
+        "save": "Korrektur speichern",
+        "edit": "Korrektur bearbeiten",
+        "delete": "Korrektur löschen",
+        "deleteConfirm": "Diese Korrektur löschen? Die Restschuld wird dann ohne sie neu berechnet.",
+        "invalidAmount": "Geben Sie einen gültigen Betrag ein.",
+        "amountPositive": "Geben Sie einen Betrag über null ein.",
+        "invalidDate": "Wählen Sie das Datum, ab dem die Änderung gilt.",
+        "setTo": "Festgelegt auf <amount></amount>",
+        "increases": "Erhöht die Restschuld um",
+        "decreases": "Verringert die Restschuld um",
+        "types": {
+          "BALANCE_CORRECTION": "Restschuld korrigieren",
+          "FEE": "Gebühr",
+          "CAPITALIZED_INTEREST": "Kapitalisierte Zinsen",
+          "PRINCIPAL_INCREASE": "Kredit erhöht",
+          "PRINCIPAL_DECREASE": "Kredit verringert",
+          "WRITE_OFF": "Schuldenerlass"
+        },
+        "typeHelp": {
+          "BALANCE_CORRECTION": "Setzt die Restschuld an diesem Tag auf den Betrag Ihrer Bank. Null ist erlaubt.",
+          "FEE": "Rechnet eine Gebühr für den Kredit zur Restschuld hinzu.",
+          "CAPITALIZED_INTEREST": "Rechnet offene Zinsen zur Restschuld hinzu.",
+          "PRINCIPAL_INCREASE": "Rechnet zusätzlich geliehenes Geld zur Restschuld hinzu.",
+          "PRINCIPAL_DECREASE": "Verringert die Restschuld ohne verknüpfte Kreditrate.",
+          "WRITE_OFF": "Verringert die Restschuld um einen Betrag, den die Bank erlassen hat."
+        }
+      },
+      "rateHistory": {
+        "title": "Verlauf des Zinssatzes",
+        "description": "Jeder Zinssatz gilt ab seinem Datum bis zum nächsten. Geben Sie den Sollzins pro Jahr ohne Gebühren ein. Zinssätze werden nicht abgerufen oder vorhergesagt: Tragen Sie jede Änderung ein, sobald Ihre Bank sie mitteilt.",
+        "effectiveDate": "Gültig ab",
+        "apr": "Sollzins pro Jahr",
+        "loadError": "Der Verlauf des Zinssatzes konnte nicht geladen werden.",
+        "saveError": "Dieser Zinssatz konnte nicht gespeichert werden.",
+        "empty": "Noch keine Zinsänderungen.",
+        "emptyWithRate": "Noch keine Zinsänderungen: Durchgehend gilt {rate}.",
+        "from": "Ab {date}: <rate></rate>",
+        "add": "Zinsänderung hinzufügen",
+        "save": "Zinsänderung speichern",
+        "cancel": "Abbrechen",
+        "edit": "Zinsänderung bearbeiten",
+        "delete": "Zinsänderung löschen",
+        "deleteConfirm": "Diese Zinsänderung löschen?",
+        "invalidRate": "Geben Sie einen gültigen Zinssatz ein.",
+        "maxRate": "Der Zinssatz muss zwischen 0 und 100 % liegen.",
+        "invalidDate": "Wählen Sie das Datum, ab dem die Änderung gilt."
+      }
+    },
+    "table": {
+      "loan": "Kredit",
+      "outstanding": "Restschuld",
+      "payment": "Rate",
+      "rate": "Sollzins",
+      "term": "Restlaufzeit",
+      "progress": "Fortschritt",
+      "progressLabel": "Fortschritt",
+      "status": "Status",
+      "actions": "Aktionen",
+      "nextPayment": "Nächste Rate"
+    },
+    "emptyPreview": {
+      "title": "Vorschau",
+      "subtitle": "Beispiel für einen Kredit",
+      "sampleName": "Immobilienkredit",
+      "sampleProvider": "Bank",
+      "sampleStatus": "Laufend",
+      "sampleTerm": "28 J. 4 M."
+    },
+    "rateTypes": {
+      "FIXED": "Fest",
+      "VARIABLE": "Variabel",
+      "UNKNOWN": "Nicht bekannt"
+    }
+  }
+}

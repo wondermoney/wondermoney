@@ -52,11 +52,15 @@ subdomains when `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` is set.
   `app/[locale]/(no-layout)/budgets/wizard/store.ts`),
   forms in React Hook Form + Zod.
 - `@/*` imports. Merge classes with `cn()`; variants with `cva`.
-- All customer-facing copy goes through next-intl, in **en, pt, es, it and fr**; the
+- All customer-facing copy goes through next-intl, in **en, pt, es, it, fr and de**; the
   i18n-message-key check in `pnpm test` enforces key parity.
 - fr addresses the reader as **vous**, without a gender and with French typography (U+202F
   before `; : ! ?`, curly apostrophes). `CONTRIBUTING.md` has the rules, `docs/french-terms.md`
   the terms, and `i18n/fr-form-of-address.test.ts` enforces the form.
+- de addresses the reader as **Sie**, without a gender and with German typography („…“, U+00A0
+  before `%` and `€`). `CONTRIBUTING.md` has the rules, `docs/german-terms.md` the terms, and
+  `i18n/de-form-of-address.test.ts` enforces the form. German nouns keep their capital, so never
+  put a translated label in lower case yourself: use `midPhrase()` (`lib/utils/midPhrase.ts`).
 - pt is European Portuguese and addresses the reader as **tu** ("Introduz o teu email",
   "Podes alterar isto mais tarde"), never "você" or the formal third person; labels stay
   infinitive. `CONTRIBUTING.md` has the rule and examples; `i18n/pt-form-of-address.test.ts`
