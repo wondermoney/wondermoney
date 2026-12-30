@@ -139,9 +139,10 @@ empty-reports:
         - Connect your bank account
 start-home:
   checks:
-    - label: Look around with example data
-      any:
-        - Look around with example data
+    - label: Choose a starting point
+      any: [Choose a starting point]
+    - label: Add a manual account
+      any: [no-account-option-manual]
 start-accounts:
   checks:
     - label: accounts-add

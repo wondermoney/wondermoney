@@ -3,10 +3,13 @@ title: Manage weekly reminders for a chosen phone
 steps:
   - on: app
     open: "/settings/preferences"
+    do:
+      - scroll: { to: Manage email }
     screen: reminder-on
-    landmarks: [Weekly reminders, "Reminders are on for this phone.", Turn off reminders, Manage email]
+    landmarks: [Weekly reminders, "Reminders are on for your chosen phone.", "Your weekly email is on.", Turn off reminders, Manage email]
   - on: app
     do:
       - tap: Turn off reminders
+      - wait: { for: Get weekly reminders, timeout: 20000 }
     screen: reminder-off
-    landmarks: [Weekly reminders, "Get weekly reminders", Manage email]
+    landmarks: [Weekly reminders, Get weekly reminders, "Your weekly email is on.", Manage email]

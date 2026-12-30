@@ -20,6 +20,8 @@ overview:
     web: overview-web
   sources:
     - apps/web/components/home-overview
+    - apps/web/components/layout/BottomNav.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
     - apps/web/app/[locale]/(full-layout)/more
     - apps/mobile/src/features/net-worth/net-worth-screen.tsx
     - apps/mobile/src/features/more/more-screen.tsx
