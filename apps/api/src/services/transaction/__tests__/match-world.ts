@@ -80,9 +80,9 @@ export async function matchWorld(db: ReturnType<typeof useTestDatabase>) {
     },
     row: async (transactionKey: number) => { const row = await find({ transactionKey }); if (!row) throw new Error('No such transaction'); return row; },
     /** `withoutBalance`: the bank gave no balance this time, so one is worked out from the rows. */
-    sync: (booked: BankSyncTransaction[], pending: BankSyncTransaction[] = [], { withoutBalance = false } = {}) => syncService.syncTransactionsForRequisition(
+    sync: (booked: BankSyncTransaction[], pending: BankSyncTransaction[] = [], { balance, withoutBalance = false }: { balance?: number; withoutBalance?: boolean } = {}) => syncService.syncTransactionsForRequisition(
       { connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuser.appuserKey, tenantId: tenant.tenantKey }), fetchWindowDays: 60, ...(withoutBalance ? { staleBalanceAccountIds: [account.accountId ?? ''] } : {}) },
-      { em: db.em(), provider: providerFromClient({ account: () => ({ getTransactions: () => Promise.resolve({ transactions: { booked, pending } }) }) }), reportAccountFailure: () => undefined },
+      { bankBalances: balance == null ? undefined : new Map([[account.accountKey, { balance }]]), em: db.em(), provider: providerFromClient({ account: () => ({ getTransactions: () => Promise.resolve({ transactions: { booked, pending } }) }) }), reportAccountFailure: () => undefined },
     ),
   };
 }

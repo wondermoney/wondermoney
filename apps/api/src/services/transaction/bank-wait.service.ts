@@ -2,7 +2,7 @@ import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
 import { Account } from '@entity/Account';
 import { BankWait, Transaction } from '@entity/Transaction';
-import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { type AccountActor, assertTransactionWritable } from '@service/account/account-access';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { addMoney, sumMoney } from '@utils/money';
@@ -170,19 +170,6 @@ export async function recordInBankBalance(em: EntityManager, account: Account, t
   await setBankWait(em, account, rows, BankWait.IN_BALANCE, { ...by, actorType: TransactionAuditActorType.USER });
 }
 
-/**
- * When the entry was last said to be in the bank's balance, from its history; null when that has no word of
- * it (an entry restored from an export).
- */
-export async function answeredInBalanceAt(em: EntityManager, transaction: Transaction): Promise<Date | null> {
-  const edits = await em.find(
-    TransactionAuditLog,
-    { eventType: TransactionAuditEventType.USER_EDIT, transactionKey: transaction },
-    { fields: ['changes', 'createdAt'], filters: false, orderBy: { createdAt: 'desc', transactionAuditLogKey: 'desc' } },
-  );
-  return edits.find((edit) => edit.changes?.['bankWait']?.to === BankWait.IN_BALANCE)?.createdAt ?? null;
-}
-
 /** The household's accounts on these connections, whichever of the two keys names them, and those one stands by for. */
 export async function accountsOnConnections(em: EntityManager, tenantKey: number, connections: { bankConnectionKeys?: readonly number[]; enableBankingConnectionKeys?: readonly number[] }): Promise<number[]> {
   const { bankConnectionKeys = [], enableBankingConnectionKeys = [] } = connections;
@@ -251,7 +238,7 @@ async function setBankWait(em: EntityManager, account: Account, rows: readonly T
   const rebuild = await rebuildAroundMembers(em, account, from);
   for (const row of rows) {
     await logChange(em, account, row, to, by);
-    Object.assign(row, { appuserCurrencyBalance: null, balance: null, bankWait: to });
+    Object.assign(row, { appuserCurrencyBalance: null, balance: null, balanceDerivation: null, bankWait: to });
   }
   await em.flush();
   await rebuild();
