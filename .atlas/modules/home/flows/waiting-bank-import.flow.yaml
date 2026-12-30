@@ -4,4 +4,4 @@ steps:
   - on: app
     open: /(tabs)
     screen: waiting-bank-import
-    landmarks: [Your bank key is waiting for activation, Import a statement]
+    landmarks: [{ id: home-bank-key-waiting }, { id: no-account-option-import }]

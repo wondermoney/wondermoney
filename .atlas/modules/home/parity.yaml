@@ -3,7 +3,7 @@ waiting-bank-import:
     - label: Key awaiting activation
       any: [Your bank key is waiting for activation, home-bank-key-waiting]
     - label: Statement import
-      any: [Import a statement]
+      any: [Import a statement, no-account-option-import]
   notes:
     - Check that the ordinary first-account choices are hidden. Confirm separately that disabling storage hides import.
 home:
