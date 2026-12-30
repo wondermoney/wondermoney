@@ -178,14 +178,14 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const rowActions = (row: RecurringRowViewModel) => {
     const actions: React.ReactNode[] = []
     if (row.status === 'candidate') {
-      actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(onConfirm ? () => onConfirm(row.id) : undefined)} size="sm" />)
-      actions.push(<Button accessibilityLabel={t('recurring.notRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.notRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="outline" />)
+      actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(onConfirm ? () => onConfirm(row.id) : undefined)} size="sm" testID="recurring-confirm" />)
+      actions.push(<Button accessibilityLabel={t('recurring.notRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.notRecurring')} onPress={() => setDismissRow(row)} size="sm" testID="recurring-dismiss" variant="outline" />)
     } else if (row.status === 'confirmed') {
       actions.push(<Button accessibilityLabel={t('recurring.markNotRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.markNotRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="ghost" />)
     } else if (row.status === 'dismissed') {
       actions.push(<Button accessibilityLabel={t('recurring.restoreMerchant', { merchant: row.name })} disabled={writesDisabled} key="restore" label={t('recurring.restore')} onPress={() => void run(onRestore ? () => onRestore(row.id) : undefined)} size="sm" variant="outline" />)
     }
-    actions.push(<Button accessibilityLabel={t('recurring.edit')} disabled={writesDisabled} key="edit" label={t('recurring.edit')} onPress={() => setEditRow(row)} size="sm" variant="ghost" />)
+    actions.push(<Button accessibilityHint={row.name} accessibilityLabel={t('recurring.edit')} disabled={writesDisabled} key="edit" label={t('recurring.edit')} onPress={() => setEditRow(row)} size="sm" testID="recurring-edit" variant="ghost" />)
     // A quiet button's words start where the row's do.
     return <View style={[styles.rowActions, row.status === 'confirmed' && styles.quietActions]}>{actions}</View>
   }
@@ -270,6 +270,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                         : t('recurring.usuallyPerCharge', { amount: money(fallback, currency, locale, hidden) })
                       return (
                         <ListRow
+                          actions={rowActions(row)}
                           density="comfortable"
                           figure={<RecurringAmount currency={currency} locale={locale} row={row} />}
                           leading={<RecurringMark row={row} />}
@@ -278,9 +279,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                           meta={[describe(row, t, locale), usually]}
                           separated={index > 0}
                           title={row.name}
-                        >
-                          {rowActions(row)}
-                        </ListRow>
+                        />
                       )
                     })}
                   </List>
@@ -299,6 +298,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                 <List>
                   {historyRows.map((row, index) => (
                     <ListRow
+                      actions={rowActions(row)}
                       badge={row.status === 'confirmed' ? undefined : <StatusBadge row={row} />}
                       density="comfortable"
                       figure={<RecurringAmount currency={currencyOf(row)} locale={locale} row={row} />}
@@ -316,7 +316,6 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                         <Fact label={t('recurring.nextExpected')} value={formatDate(row.nextExpectedAt, locale)} />
                         <Fact label={t('recurring.lastPaid')} value={formatDate(row.lastSeenAt, locale)} />
                       </View>
-                      {rowActions(row)}
                     </ListRow>
                   ))}
                 </List>
@@ -548,8 +547,8 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
 function Dialog({ title, message, children }: { title: string; message: string; children: React.ReactNode }) {
   const palette = usePalette()
   return (
-    <View style={[styles.scrim, { backgroundColor: palette.scrim }]}>
-      <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}>
+    <View accessibilityViewIsModal style={[styles.scrim, { backgroundColor: palette.scrim }]}>
+      <View style={[styles.dialog, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}>
         <Text accessibilityRole="header" variant="section">{title}</Text>
         <Text tone="muted" variant="meta">{message}</Text>
         <View style={styles.dialogActions}>{children}</View>
@@ -582,7 +581,7 @@ function ConfirmDismiss({ row, pending, onCancel, onConfirm }: { row: RecurringR
 
 function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
   const palette = usePalette()
-  return row ? <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onSave={onSave} pending={pending} row={row} /></View> : null
+  return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onSave={onSave} pending={pending} row={row} /></View> : null
 }
 
 type Validation = Readonly<{ field: 'name' | 'amount' | 'range'; message: string }>
@@ -634,7 +633,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0.00" value={value} />
   )
   // A flow inside the screen: the form bar's ✕ closes it, ✓ saves.
-  return <SafeAreaView accessibilityViewIsModal style={[styles.safe, { backgroundColor: palette.background }]}>
+  return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
     <FormBar
       closeDisabled={pending}
       closeLabel={t('recurring.editor.cancel')}

@@ -344,9 +344,10 @@ track is muted and the selected segment is the canvas colour plus `shadow-xs`. N
 #### `ListRow`, `List`, `ListGroupHeading` (`list-row`): web mobile transactions list
 `ListRow` props: `title` (14/500), `meta?: string[]` (12 muted), `figure?` (right, on the
 title line; use `<Amount size="amount">`), `figureMeta?`, `badge?`, `leading?`, `children?`,
-`onPress?`, `onMorePress?` + `moreAccessibilityLabel` (the trailing "…"), `separated?`. The leading
-element, the row's press target and the "…" are siblings, so VoiceOver reaches a leading control
-(a checkbox) and the menu on their own; `testID` and `accessibilityLabel` sit on the press target.
+`actions?`, `onPress?`, `onMorePress?` + `moreAccessibilityLabel` (the trailing "…"), `separated?`.
+Use `children` for information that belongs in the summary and `actions` for controls below it.
+VoiceOver reaches each action, the leading checkbox and the trailing menu independently.
+`testID` and `accessibilityLabel` sit on the row's press target or summary.
 `List({ divided?, ruled? })`. `ListGroupHeading({ title, separated? })` is the month line
 ("October 2025").
 ```tsx
