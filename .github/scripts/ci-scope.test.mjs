@@ -26,7 +26,9 @@ function fixture(t) {
     GITHUB_OUTPUT: join(root, 'outputs'),
     GITHUB_STEP_SUMMARY: join(root, 'summary'),
   }
-  const git = (...args) => execFileSync('git', args, { cwd, env, input: 'fixture\n' })
+  const git = (...args) => execFileSync('git', args, { cwd, env })
+  const message = join(root, 'commit-message')
+  writeFileSync(message, 'fixture\n')
   git('init', '-q')
   git('config', 'user.name', 'CI')
   git('config', 'user.email', 'ci@example.invalid')
@@ -36,7 +38,7 @@ function fixture(t) {
       writeFileSync(join(cwd, path), 'fixture\n')
     }
     git('add', '-A')
-    git('commit', '-q', '--allow-empty', '-F', '-')
+    git('commit', '-q', '--allow-empty', '-F', message)
   }
   function run(args, extra) {
     writeFileSync(env.GITHUB_OUTPUT, '')
