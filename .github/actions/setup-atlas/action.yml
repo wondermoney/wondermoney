@@ -1,0 +1,27 @@
+name: Set up App Atlas
+description: Installs a pinned App Atlas (github.com/nip10/app-atlas) outside the checkout, so captures stay clean.
+inputs:
+  browser:
+    description: "'true' to install Chromium for web captures."
+    default: 'false'
+
+# Needs pnpm and Node from the calling job (pnpm/action-setup and actions/setup-node).
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        # Move this pin on purpose: a new Atlas can change what a capture contains.
+        ATLAS_REF: c6f338fca8011f999317355922520678dd568e81
+        BROWSER: ${{ inputs.browser }}
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/app-atlas"
+        git clone -q --filter=blob:none --no-checkout https://github.com/nip10/app-atlas.git "$dir"
+        git -C "$dir" checkout -q --detach "$ATLAS_REF"
+        cd "$dir"
+        pnpm install --frozen-lockfile --ignore-scripts
+        if [ "$BROWSER" = true ]; then node_modules/.bin/playwright install --with-deps chromium; fi
+        mkdir "$RUNNER_TEMP/atlas-bin"
+        ln -s "$dir/bin/atlas" "$RUNNER_TEMP/atlas-bin/atlas"
+        echo "$RUNNER_TEMP/atlas-bin" >> "$GITHUB_PATH"

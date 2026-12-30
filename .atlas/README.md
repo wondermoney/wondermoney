@@ -88,6 +88,9 @@ atlas review --run "$RUN_ID" --json
 atlas sync --run "$RUN_ID" --json
 ```
 
+CI keeps [shared web captures](../scripts/qa/README.md#published-web-captures) current, so a
+new worktree can run `atlas compare --shared --module accounts --json` without capturing first.
+
 Git holds the definitions. Trazo stores review history and screenshots locally per
 checkout under `~/.atlas/projects/wondermoney/`. OpenPencil writes `journeys.jam` and
 `parity.jam` under `~/Design/wondermoney/`, with run folders for partial and grouped sets.

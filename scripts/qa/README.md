@@ -63,6 +63,30 @@ Reset and capture renew that timeout. Status and browser activity do not.
   killed, run `down` in the same checkout to recover its lease. It never
   signals a PID from disk. If Docker was unavailable, retry when it is back.
 
+## Published web captures
+
+The [Atlas captures workflow](../../.github/workflows/atlas-captures.yml) recaptures outdated
+web journeys after each merge to `develop` and all of them every night. It publishes one file
+on the `atlas-captures` pre-release. Add the latest ones to this computer from a checkout with
+current history, then compare or refresh the boards.
+
+```sh
+git fetch origin develop
+.github/scripts/atlas-captures.sh pull
+atlas compare --shared --module budgets --json
+atlas sync --shared --json
+```
+
+The published file is public. Only CI publishes, from managed fixtures. Native captures stay on
+the computer that made them. Share a clean, merged one there with `atlas baseline --run ID`.
+
+To reproduce a failed job, copy its journey, fixture and profiles and run this in a free,
+committed checkout. It starts and removes its own stack for each fixture.
+
+```sh
+node scripts/qa/refresh.mjs capture --tasks '[{"fixture":"owner","journey":"debt","profiles":["phone"]}]'
+```
+
 ## Startup time and templates
 
 `warm` finishes with no running services. `up` builds the same baseline on a
