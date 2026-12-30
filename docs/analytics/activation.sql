@@ -12,12 +12,13 @@
 -- from the release that added `first_portfolio_created` (#1293); earlier portfolios are not in it.
 -- Week 2 is a `user_active` day 7 to 13 days after signup, counted only for people whose whole
 -- week 2 is past and fell after `user_active` began on 2026-11-22 (`week_2_eligible`). Platform
--- is `unknown` for signups before that day too.
+-- is `unknown` when neither signup nor activity identifies a client.
 WITH
   first_signups AS (
     SELECT
       distinct_id,
       min(timestamp) AS signed_up_at,
+      argMin(coalesce(properties.platform, 'unknown'), timestamp) AS signup_platform,
       argMin(coalesce(properties.landing_source, '(none)'), timestamp) AS landing_source
     FROM events
     WHERE {filters.native(null)}
@@ -39,9 +40,8 @@ WITH
   reached AS (
     SELECT
       e.distinct_id AS distinct_id,
-      -- `signup` carries no platform: the first `user_active` of the person is the client
-      -- that signed them up.
-      argMinIf(e.properties.platform, e.timestamp, e.event = 'user_active') AS platform,
+      -- Only a fallback for older signups that omitted the platform.
+      argMinIf(e.properties.platform, e.timestamp, e.event = 'user_active') AS first_active_platform,
       countIf(e.event = 'onboarding_completed') > 0 AS completed_onboarding,
       countIf(e.event = 'first_account_created') > 0 AS has_account,
       countIf(e.event = 'first_account_created'
@@ -73,7 +73,7 @@ WITH
       AND e.timestamp < s.signed_up_at + INTERVAL 14 DAY
   )
 SELECT
-  coalesce(r.platform, 'unknown') AS platform,
+  coalesce(nullIf(s.signup_platform, 'unknown'), r.first_active_platform, 'unknown') AS platform,
   coalesce(s.landing_source, '(none)') AS landing_source,
   count() AS signups,
   countIf(r.is_activated) AS activated,

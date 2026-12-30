@@ -81,6 +81,16 @@ test('each saved entry or committed import qualifies once across retries and dev
   }
 });
 
+test('the first signup fixes the platform even when the first activity is on another client', () => {
+  const [row] = report([[
+    ['signup', 0, { platform: 'mobile' }], ['signup', hour, { platform: 'web' }],
+    ['user_active', day, { platform: 'web' }], ['import_committed', day],
+  ]]);
+  assert.equal(row.platform, 'mobile');
+  assert.equal(row.signups, 1);
+  assert.equal(row.activated_within_24h, 0);
+});
+
 test('only observed writes after signup qualify and 24 hours is exclusive', () => {
   const [row] = report([
     [['signup', 0], ['account_sync_succeeded', hour], ['import_committed', day]],

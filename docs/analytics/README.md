@@ -72,8 +72,8 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   and steps, count each step per week; a behavioural step undercounts against a service step by
   roughly the share of people who turned analytics off in the browser while their account allows
   it, which is small now that both default on. Weeks before 2026-11-29 undercount far more on web.
-- **Platform at signup** is the client of the person's first `user_active`, since `signup`
-  itself carries none.
+- **Platform at signup** comes from the first `signup`. For older signups without it, the
+  first `user_active` supplies an estimate, which can differ if someone changed devices.
 - **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day and
   client (from #785; before it, once per UTC day from whichever client came first, so the API
   almost never showed). Count people with `count(DISTINCT distinct_id)`, never events.

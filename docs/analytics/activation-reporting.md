@@ -104,8 +104,10 @@ node --test docs/analytics/activation-postgres.test.mjs
 
 [`activation.sql`](activation.sql) retains the existing activation and retention view, adds
 onboarding completion, and reports separate activated-within-24h and first-account-within-24h
-numerators with their eligible denominator. The earliest `signup` across event history fixes the signup time and landing attribution
-before selecting the last 90 days. Only events from signup through observation count.
+numerators with their eligible denominator. The earliest `signup` across event history fixes
+the signup time, platform and landing attribution before selecting the last 90 days.
+The first `user_active` supplies the platform only when the original signup omitted it.
+Only events from signup through observation count.
 
 The `activated` columns count people with evidence of a write. Each of
 `first_manual_transaction_created`, `portfolio_transaction_created` and `import_committed`
