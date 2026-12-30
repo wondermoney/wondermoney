@@ -808,7 +808,7 @@
     "defaultName": "Mein Konto",
     "openingBalanceHelper": "Optional. Ohne Angabe beginnt das Konto bei null. Geben Sie Schulden als negativen Saldo ein.",
     "openingBalanceError": "Geben Sie einen Saldo innerhalb der zulässigen Grenze ein.",
-    "balanceHelper": "Geben Sie einen positiven aktuellen Saldo ein. Er wird als Saldo des manuellen Kontos gespeichert. Dabei entsteht keine echte Transaktion, und es wird kein Geld bewegt.",
+    "balanceHelper": "Geben Sie den aktuellen Saldo ein, Schulden als negativen Betrag. Er wird als Saldo des manuellen Kontos gespeichert. Dabei entsteht keine echte Transaktion, und es wird kein Geld bewegt.",
     "review": "Konto prüfen",
     "reviewTitle": "Kontodetails prüfen",
     "manualTitle": "Manuelle Pflege",
@@ -825,7 +825,7 @@
     "createAnother": "Weiteres Konto erstellen",
     "unavailable": "Nicht verfügbar",
     "validation": {
-      "fields": "Geben Sie einen Namen mit 1–100 Zeichen ein, wählen Sie eine Währung und geben Sie einen positiven Saldo innerhalb der zulässigen Grenze ein."
+      "fields": "Geben Sie einen Namen mit 1–100 Zeichen ein, wählen Sie eine Währung und geben Sie einen Saldo innerhalb der zulässigen Grenze ein."
     },
     "errors": {
       "validation": "Der Server hat diese Angaben nicht angenommen. Bearbeiten Sie die Details und prüfen Sie sie erneut.",
@@ -840,8 +840,7 @@
     "institutionMore": "{{count}} weitere: Tippen Sie weiter, um die Liste einzugrenzen",
     "fieldErrors": {
       "name": "Geben Sie einen Namen mit 1–100 Zeichen ein.",
-      "currency": "Wählen Sie eine Währung aus.",
-      "balance": "Geben Sie einen positiven Saldo innerhalb der zulässigen Grenze ein."
+      "currency": "Wählen Sie eine Währung aus."
     }
   },
   "accountDetail": {

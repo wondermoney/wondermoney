@@ -808,7 +808,7 @@
     "defaultName": "Il mio account",
     "openingBalanceHelper": "Facoltativo. Lascia vuoto per iniziare da zero. Usa un saldo negativo per i debiti.",
     "openingBalanceError": "Inserisci un saldo entro il limite supportato.",
-    "balanceHelper": "Inserisci un saldo attuale positivo. Imposta il saldo del conto manuale; non crea una transazione reale né sposta denaro.",
+    "balanceHelper": "Inserisci il saldo attuale, in negativo per un debito. Imposta il saldo del conto manuale; non crea una transazione reale né sposta denaro.",
     "review": "Rivedi il conto",
     "reviewTitle": "Rivedi i dettagli del conto",
     "manualTitle": "Gestione manuale",
@@ -825,7 +825,7 @@
     "createAnother": "Crea un altro conto",
     "unavailable": "Non disponibile",
     "validation": {
-      "fields": "Inserisci un nome di 1–100 caratteri, scegli una valuta e inserisci un saldo positivo entro il limite supportato."
+      "fields": "Inserisci un nome di 1–100 caratteri, scegli una valuta e inserisci un saldo entro il limite supportato."
     },
     "errors": {
       "validation": "Il server non ha accettato questi valori. Modifica i dettagli e rivedili di nuovo.",
@@ -840,8 +840,7 @@
     "institutionMore": "Altri {{count}}: continua a scrivere per restringere",
     "fieldErrors": {
       "name": "Inserisci un nome di 1-100 caratteri.",
-      "currency": "Scegli una valuta.",
-      "balance": "Inserisci un saldo positivo entro il limite supportato."
+      "currency": "Scegli una valuta."
     }
   },
   "accountDetail": {

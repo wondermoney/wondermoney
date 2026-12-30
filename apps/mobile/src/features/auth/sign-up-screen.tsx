@@ -2,6 +2,7 @@ import { ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
+import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -51,6 +52,8 @@ export function SignUpScreen({
 }: SignUpScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
+  // These terms are wonder.money's. Someone who chose another server is not asked to accept them.
+  const asksForTerms = useServerSwitch()?.usesDefaultServer !== false
   const [email, setEmail] = useState(initialEmail ?? '')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -80,7 +83,7 @@ export function SignUpScreen({
     else if (confirmPasswordRef.current !== passwordRef.current) {
       nextErrors.confirmPassword = t('auth.validation.confirmMismatch')
     }
-    if (!termsAcceptedRef.current) nextErrors.terms = t('auth.validation.termsRequired')
+    if (asksForTerms && !termsAcceptedRef.current) nextErrors.terms = t('auth.validation.termsRequired')
     if (nextErrors.email || nextErrors.password || nextErrors.confirmPassword || nextErrors.terms) {
       setErrors(nextErrors)
       return
@@ -165,35 +168,37 @@ export function SignUpScreen({
             />
           </AuthField>
 
-          <View style={termsStyles.group}>
-            <View style={termsStyles.row}>
-              <Pressable
-                accessibilityLabel={t('auth.signup.termsConsent')}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: termsAccepted }}
-                hitSlop={12}
-                onPress={() => {
-                  const next = !termsAcceptedRef.current
-                  termsAcceptedRef.current = next
-                  setTermsAccepted(next)
-                }}
-                style={[
-                  termsStyles.box,
-                  { borderColor: errors.terms ? palette.destructiveText : palette.input, backgroundColor: palette.card },
-                  termsAccepted && { backgroundColor: palette.primary, borderColor: palette.primary },
-                ]}
-              >
-                {termsAccepted ? <Icon color={palette.primaryForeground} name="check" size={14} weight="bold" /> : null}
-              </Pressable>
-              <View accessible={false} style={termsStyles.copy}>
-                <Text tone="muted" variant="meta">{t('auth.signup.consentPrefix')} </Text>
-                <AuthLink label={t('auth.signup.termsLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.terms, t)} />
-                <Text tone="muted" variant="meta"> {t('auth.signup.consentAnd')} </Text>
-                <AuthLink label={t('auth.signup.privacyLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.privacy, t)} />
+          {asksForTerms ? (
+            <View style={termsStyles.group}>
+              <View style={termsStyles.row}>
+                <Pressable
+                  accessibilityLabel={t('auth.signup.termsConsent')}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: termsAccepted }}
+                  hitSlop={12}
+                  onPress={() => {
+                    const next = !termsAcceptedRef.current
+                    termsAcceptedRef.current = next
+                    setTermsAccepted(next)
+                  }}
+                  style={[
+                    termsStyles.box,
+                    { borderColor: errors.terms ? palette.destructiveText : palette.input, backgroundColor: palette.card },
+                    termsAccepted && { backgroundColor: palette.primary, borderColor: palette.primary },
+                  ]}
+                >
+                  {termsAccepted ? <Icon color={palette.primaryForeground} name="check" size={14} weight="bold" /> : null}
+                </Pressable>
+                <View accessible={false} style={termsStyles.copy}>
+                  <Text tone="muted" variant="meta">{t('auth.signup.consentPrefix')} </Text>
+                  <AuthLink label={t('auth.signup.termsLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.terms, t)} />
+                  <Text tone="muted" variant="meta"> {t('auth.signup.consentAnd')} </Text>
+                  <AuthLink label={t('auth.signup.privacyLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.privacy, t)} />
+                </View>
               </View>
+              {errors.terms ? <FieldError>{errors.terms}</FieldError> : null}
             </View>
-            {errors.terms ? <FieldError>{errors.terms}</FieldError> : null}
-          </View>
+          ) : null}
 
           {errors.submit ? (
             <Text accessible accessibilityLabel={errors.submit} accessibilityRole="alert" tone="destructive" variant="meta">

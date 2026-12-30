@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 
+import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { Button } from '@/components/ui/button'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -34,6 +35,8 @@ export type IntroScreenProps = Readonly<{
 export function IntroScreen({ onSignIn, saveActions, demoAction, focused = true }: IntroScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
+  // These terms are wonder.money's, as on the sign-up form.
+  const asksForTerms = useServerSwitch()?.usesDefaultServer !== false
   const [step, setStep] = useState<IntroStep>('welcome')
   const [goal, setGoal] = useState<Choice | null>(null)
   const [security, setSecurity] = useState(false)
@@ -114,18 +117,20 @@ export function IntroScreen({ onSignIn, saveActions, demoAction, focused = true 
             <SecurityLink label={t('auth.intro.security.title')} onPress={() => setSecurity(true)} />
             <View style={styles.registration}>
               {saveActions(goal)}
-              <View>
-                <Text align="center" tone="muted" variant="meta">{t('auth.intro.save.termsBefore')}</Text>
-                <View style={styles.terms}>
-                  <AuthLink label={t('auth.signup.termsLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.terms, t)} />
-                  <Text tone="muted" variant="meta">{t('auth.intro.save.termsBetween')}</Text>
-                  <AuthLink
-                    accessibilityLabel={t('auth.signup.privacyLink')}
-                    label={t('auth.signup.privacyLink') + t('auth.intro.save.termsAfter')}
-                    onPress={() => void openApprovedExternalOrAlert(externalDestinations.privacy, t)}
-                  />
+              {asksForTerms ? (
+                <View>
+                  <Text align="center" tone="muted" variant="meta">{t('auth.intro.save.termsBefore')}</Text>
+                  <View style={styles.terms}>
+                    <AuthLink label={t('auth.signup.termsLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.terms, t)} />
+                    <Text tone="muted" variant="meta">{t('auth.intro.save.termsBetween')}</Text>
+                    <AuthLink
+                      accessibilityLabel={t('auth.signup.privacyLink')}
+                      label={t('auth.signup.privacyLink') + t('auth.intro.save.termsAfter')}
+                      onPress={() => void openApprovedExternalOrAlert(externalDestinations.privacy, t)}
+                    />
+                  </View>
                 </View>
-              </View>
+              ) : null}
               <Button block label={t('auth.intro.save.signIn')} onPress={onSignIn} variant="link" />
               {demoAction}
             </View>

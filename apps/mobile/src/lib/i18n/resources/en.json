@@ -808,7 +808,7 @@
     "defaultName": "My account",
     "openingBalanceHelper": "Optional. Leave blank to start at zero. Use a negative balance for debt.",
     "openingBalanceError": "Enter a balance within the supported limit.",
-    "balanceHelper": "Enter a positive current balance. This sets the manual account balance; it does not create a real transaction or move money.",
+    "balanceHelper": "Enter the current balance, as a negative amount for debt. This sets the manual account balance; it does not create a real transaction or move money.",
     "review": "Review account",
     "reviewTitle": "Review account details",
     "manualTitle": "Manual maintenance",
@@ -825,7 +825,7 @@
     "createAnother": "Create another account",
     "unavailable": "Unavailable",
     "validation": {
-      "fields": "Enter a name of 1–100 characters, choose a currency, and enter a positive balance within the supported limit."
+      "fields": "Enter a name of 1–100 characters, choose a currency, and enter a balance within the supported limit."
     },
     "errors": {
       "validation": "The server did not accept these values. Edit the details and review them again.",
@@ -840,8 +840,7 @@
     "institutionMore": "{{count}} more — keep typing to narrow",
     "fieldErrors": {
       "name": "Enter a name of 1-100 characters.",
-      "currency": "Choose a currency.",
-      "balance": "Enter a positive balance within the supported limit."
+      "currency": "Choose a currency."
     }
   },
   "accountDetail": {
