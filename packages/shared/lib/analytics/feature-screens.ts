@@ -19,6 +19,7 @@ export const mobileFeatureScreens = [
   // Tabs
   'dashboard',
   'home_customize',
+  'weekly_spending_review',
   'accounts',
   'goals',
   'portfolio',

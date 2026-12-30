@@ -202,6 +202,7 @@ weekly-spending-summary:
     - apps/web/app/[locale]/(full-layout)/reports/page.tsx
     - apps/mobile/src/features/reports/reports-hub-screen.tsx
     - apps/mobile/src/app/(app)/weekly-review/[ref].tsx
+    - apps/mobile/src/features/navigation/screen-analytics.ts
     - apps/mobile/src/app/(app)/_layout.tsx
     - apps/mobile/src/features/notifications/push-deep-link.ts
     - apps/mobile/src/features/notifications/use-push-lifecycle.ts
