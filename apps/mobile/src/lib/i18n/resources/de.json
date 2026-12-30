@@ -17,7 +17,7 @@
   },
   "weeklySummary": {
     "title": "Wochencheck",
-    "invitation": "Ihre Woche ist bereit.",
+    "invitation": "Ihr Wochencheck ist bereit.",
     "review": "Woche ansehen",
     "skip": "Diese Woche überspringen",
     "reopen": "Diese Woche wieder öffnen",
@@ -110,7 +110,7 @@
     "refresh": "Aktualisieren",
     "cancel": "Abbrechen",
     "showPassword": "Passwort anzeigen",
-    "hidePassword": "Passwort verbergen",
+    "hidePassword": "Passwort ausblenden",
     "signOut": "Abmelden",
     "preview": "Vorschau",
     "unavailable": "Nicht verfügbar",
@@ -200,7 +200,7 @@
       "invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch",
       "unavailable": "Die Anmeldung ist nicht verfügbar. Versuchen Sie es erneut",
       "signupUnavailable": "Die Registrierung ist nicht verfügbar. Versuchen Sie es erneut",
-      "appCheckFailed": "Diese Kopie der App konnte nicht verifiziert werden. Aktualisieren Sie sie im App Store oder bei Google Play oder fahren Sie mit Apple oder Google fort",
+      "appCheckFailed": "Die Echtheit dieser App konnte nicht bestätigt werden. Aktualisieren Sie sie im App Store oder bei Google Play. Oder fahren Sie mit Apple oder Google fort",
       "emailTaken": "Für diese E-Mail-Adresse gibt es bereits ein WonderMoney-Konto. Melden Sie sich stattdessen an",
       "weakPassword": "Wählen Sie ein stärkeres Passwort (mindestens 8 Zeichen)",
       "provisionFailed": "Ihr WonderMoney-Konto konnte nicht fertig eingerichtet werden. Versuchen Sie es erneut",
@@ -222,7 +222,7 @@
     },
     "setup": {
       "title": "Diesen Server einrichten",
-      "lead": "Auf {{name}} ({{host}}) gibt es noch keine Konten. Das WonderMoney-Konto, das Sie hier erstellen, verwaltet diesen Server und kann andere einladen.",
+      "lead": "Auf {{name}} ({{host}}) gibt es noch keine WonderMoney-Konten. Mit dem WonderMoney-Konto, das Sie hier erstellen, verwalten Sie diesen Server und können andere einladen.",
       "submit": "Registrieren"
     },
     "social": {
@@ -265,7 +265,7 @@
     "join": {
       "validating": "Ihre Einladung wird geprüft…",
       "greetingNamed": "{{name}} lädt Sie in einen Haushalt ein",
-      "greetingGeneric": "Sie haben eine Einladung in einen Haushalt",
+      "greetingGeneric": "Sie wurden in einen Haushalt eingeladen",
       "emailLockedHint": "Registrierung mit {{email}}",
       "invalidTitle": "Diese Einladung ist nicht gültig",
       "invalidBody": "Dieser Einladungslink ist ungültig, wurde schon verwendet oder ist abgelaufen.",
@@ -308,9 +308,9 @@
       "connecting": "Verbindung zum Server wird hergestellt…",
       "invalidCode": "Das ist kein Kopplungscode von WonderMoney.",
       "confirmTitle": "Server bestätigen",
-      "confirmBody": "Mit der Bestätigung wird dieses Smartphone beim oben genannten Server angemeldet. Bestätigen Sie nur, wenn Sie den Kopplungscode dort selbst angezeigt haben.",
+      "confirmBody": "Mit der Bestätigung wird dieses Smartphone beim oben genannten Server angemeldet. Bestätigen Sie nur, wenn Sie den Kopplungscode dort selbst aufgerufen haben.",
       "errors": {
-        "invalidCode": "Dieser Code ist abgelaufen oder wurde schon verwendet. Zeigen Sie in der Web-App einen neuen an.",
+        "invalidCode": "Dieser Code ist abgelaufen oder wurde schon verwendet. Rufen Sie in der Web-App einen neuen auf.",
         "unavailable": "Verbindung zu diesem Server fehlgeschlagen. Versuchen Sie es erneut."
       }
     },
@@ -338,7 +338,7 @@
         "headline": "Ihr Geld an einem Ort",
         "description": "Führen Sie Ihre Konten und Investments zusammen und sehen Sie Ihr Vermögen und Ihre Schulden.",
         "start": "Los geht’s",
-        "haveAccount": "Ich habe schon ein Konto",
+        "haveAccount": "Ich bin schon registriert",
         "example": "Beispiel",
         "netWorth": "Nettovermögen",
         "accounts": {
@@ -383,7 +383,7 @@
       "security": {
         "title": "So schützen wir Ihre Daten",
         "reassurance": "WonderMoney kann Ihr Geld nicht bewegen",
-        "optional": "Eine Bank zu verbinden ist immer freiwillig.",
+        "optional": "Eine Bank zu verbinden, ist immer freiwillig.",
         "readOnlyTitle": "Open Banking, nur Lesezugriff",
         "readOnly": "In Europa liest Enable Banking Salden und Transaktionen über Open Banking nach PSD2. WonderMoney kann keine Zahlungen ausführen.",
         "bankLoginTitle": "Sie melden sich bei Ihrer Bank an",
@@ -432,7 +432,7 @@
       "useAuthenticator": "Stattdessen die Authentifizierungs-App verwenden",
       "backupCodeLabel": "Geben Sie einen Ihrer Backup-Codes ein",
       "backupCodePlaceholder": "xxxxx-xxxxx",
-      "backupCodeHelper": "Jeder Backup-Code gilt einmal. Nach der Anmeldung damit ist er verbraucht."
+      "backupCodeHelper": "Jeder Backup-Code gilt nur einmal. Nach der Anmeldung ist er verbraucht."
     },
     "signOutFailed": {
       "title": "Abmelden fehlgeschlagen",
@@ -554,7 +554,7 @@
         "1y": "1 J"
       }
     },
-    "balancesUpdated": "Salden aktualisiert {{time}}",
+    "balancesUpdated": "Salden {{time}} aktualisiert",
     "tryAgain": "Erneut versuchen",
     "errorTitle": "Daten konnten nicht geladen werden",
     "setup": {
@@ -671,7 +671,7 @@
     "latest": {
       "reviewSummary_one": "{{count}} Transaktion zu prüfen · insgesamt {{amount}}",
       "reviewSummary_other": "{{count}} Transaktionen zu prüfen · insgesamt {{amount}}",
-      "weekly": "Für diese Woche: Prüfen Sie eine offene Transaktion.",
+      "weekly": "Diese Woche zu prüfen: eine Transaktion.",
       "catchUp": "Machen Sie dort weiter, wo Sie aufgehört haben. Beginnen Sie mit einer Transaktion, die zu prüfen ist.",
       "notNow": "Nicht jetzt",
       "reviewNow": "Jetzt prüfen",
@@ -700,8 +700,8 @@
         "bank_not_responding": "Die Bank antwortet nicht. Falls das so bleibt, verbinden Sie sie neu.",
         "sync_failing_at_provider": "Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv. Aktivieren Sie sie dort wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie danach jede Bank neu."
       },
-      "more_one": "Und {{count}} weitere Bankwarnung.",
-      "more_other": "Und {{count}} weitere Bankwarnungen.",
+      "more_one": "Und {{count}} weitere Warnung zu Bankanbindungen.",
+      "more_other": "Und {{count}} weitere Warnungen zu Bankanbindungen.",
       "reconnect": "Neu verbinden",
       "viewConnections": "Bankanbindungen anzeigen",
       "dismiss": "Ausblenden"
@@ -804,7 +804,7 @@
     "institutionsError": "Banken konnten nicht geladen werden. Sie können das Konto trotzdem hinzufügen.",
     "institutionUnnamed": "Name der Bank nicht verfügbar",
     "none": "Keine",
-    "balance": "Anfangs- oder aktueller Saldo",
+    "balance": "Aktueller Saldo oder Anfangssaldo",
     "defaultName": "Mein Konto",
     "openingBalanceHelper": "Optional. Ohne Angabe beginnt das Konto bei null. Geben Sie Schulden als negativen Saldo ein.",
     "openingBalanceError": "Geben Sie einen Saldo innerhalb der zulässigen Grenze ein.",
@@ -878,7 +878,7 @@
     },
     "invalidId": {
       "title": "Konto nicht verfügbar",
-      "message": "Kehren Sie zu Konten zurück und wählen Sie ein Konto aus"
+      "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "invalidResponse": {
       "title": "Kontodaten konnten nicht geprüft werden",
@@ -914,7 +914,7 @@
     "confirmMessage": "Der laufende Saldo jeder Transaktion auf diesem Konto wird neu berechnet: Ein manuelles oder importiertes Konto beginnt mit seinem Anfangssaldo, ein mit der Bank verbundenes endet mit dem Saldo, den Ihre Bank meldet. Ihre Transaktionen bleiben unverändert.",
     "confirm": "Neu berechnen",
     "running": "Salden werden neu berechnet…",
-    "background": "Die Salden werden noch neu berechnet. Sie werden danach aktualisiert.",
+    "background": "Die Salden werden noch neu berechnet und danach aktualisiert.",
     "alreadyCorrect": "Salden geprüft: Sie waren schon richtig.",
     "done_one": "Salden neu berechnet: {{count}} Transaktion korrigiert",
     "done_other": "Salden neu berechnet: {{count}} Transaktionen korrigiert",
@@ -951,7 +951,7 @@
       "title": "Freigabe",
       "screenTitle": "Konto teilen",
       "helper": "Wählen Sie, was jede Person in Ihrem Haushalt mit diesem Konto tun kann.",
-      "readOnlyHelper": "Nur wem das Konto oder der Haushalt gehört, kann ändern, mit wem es geteilt wird.",
+      "readOnlyHelper": "Nur die Person, der das Konto oder der Haushalt gehört, kann die Freigabe ändern.",
       "owner": "Inhaber",
       "choices": {
         "hidden": "Verborgen",
@@ -964,13 +964,13 @@
       "laterShared": "Wer dem Haushalt später beitritt, kann es ebenfalls ansehen und bearbeiten.",
       "laterPrivate": "Wer dem Haushalt später beitritt, sieht es erst, wenn es geteilt wird.",
       "alone": "In Ihrem Haushalt gibt es noch niemanden, mit dem Sie es teilen können.",
-      "loading": "Wird geladen, wer dieses Konto sehen kann…",
-      "error": "Es konnte nicht geladen werden, mit wem dieses Konto geteilt ist.",
+      "loading": "Freigabe wird geladen…",
+      "error": "Die Freigabe dieses Kontos konnte nicht geladen werden.",
       "failures": {
         "demo": "In der Demo können Sie nichts ändern. Die Freigabe ist unverändert.",
         "read-only": "$t(common.householdReadOnly)",
         "account-read-only": "$t(common.accountReadOnly)",
-        "manager-required": "Nur wem das Konto oder der Haushalt gehört, kann ändern, mit wem es geteilt wird.",
+        "manager-required": "Nur die Person, der das Konto oder der Haushalt gehört, kann die Freigabe ändern.",
         "access": "Sie können die Freigabe dieses Kontos nicht mehr ändern.",
         "cancelled": "Das Speichern wurde abgebrochen, weil sich Ihre Anmeldung geändert hat.",
         "not-found": "Dieses Konto gibt es nicht mehr.",
@@ -1012,17 +1012,17 @@
       "general": "Dieses Konto konnte nicht gelöscht werden."
     },
     "states": {
-      "errorTitle": "Bearbeiten konnte nicht geöffnet werden",
+      "errorTitle": "Konto konnte nicht zum Bearbeiten geöffnet werden",
       "errorMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
       "invalid-responseTitle": "Kontodaten konnten nicht geprüft werden",
       "invalid-responseMessage": "Mit ungeprüften Kontodaten ist das Bearbeiten nicht möglich.",
       "not-foundTitle": "Konto nicht gefunden",
       "not-foundMessage": "Dieses Konto wurde möglicherweise entfernt.",
       "invalid-idTitle": "Konto nicht verfügbar",
-      "invalid-idMessage": "Kehren Sie zu Konten zurück und wählen Sie ein verfügbares Konto aus."
+      "invalid-idMessage": "Kehren Sie zu den Konten zurück und wählen Sie ein verfügbares Konto aus."
     },
     "creditCardTitle": "Kreditkartenkonto",
-    "creditCardHelper": "Behalten Sie die Abrechnung dieser Karte im Blick: wann sie abschließt, wann sie fällig ist und wie viel Kreditrahmen noch verfügbar ist.",
+    "creditCardHelper": "Behalten Sie die Abrechnung dieser Karte im Blick: wann sie endet, wann sie fällig ist und wie viel Kreditrahmen noch verfügbar ist.",
     "creditCardDates": "Die nächsten Synchronisierungen setzen das Datum neuerer Transaktionen auf den Tag des Kaufs, so weit Ihre Bank das zulässt: meist etwa 3 Monate zurück.",
     "statementCloseDay": "Abrechnungstag (1–31)",
     "paymentDueDay": "Fälligkeitstag (1–31)",
@@ -1093,8 +1093,8 @@
     "unnamed": "Transaktion",
     "uncategorized": "Ohne Kategorie",
     "reviewed": "Geprüft",
-    "credit": "Haben",
-    "debit": "Soll",
+    "credit": "Eingang",
+    "debit": "Ausgang",
     "amount": "Betrag",
     "amountUnavailable": "Betrag nicht verfügbar",
     "amountAndCurrencyUnavailable": "Betrag und Währung nicht verfügbar",
@@ -1171,14 +1171,14 @@
     },
     "invalidAccount": {
       "title": "Konto nicht verfügbar",
-      "message": "Kehren Sie zu Konten zurück und wählen Sie ein Konto aus"
+      "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "reviewResult": {
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
       "mfa": "Zwei-Faktor-Authentifizierung ist erforderlich. Die ausgewählten Transaktionen sind unverändert",
-      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Sitzung geändert hat. Die ausgewählten Transaktionen sind unverändert",
+      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Anmeldung geändert hat. Die ausgewählten Transaktionen sind unverändert",
       "network": "Wegen eines Verbindungsproblems ist das Ergebnis unklar. Prüfen Sie die ausgewählten Transaktionen, bevor Sie es erneut versuchen",
       "in-group": "Diese Transaktion ist in einer Gruppe geteilt und wird deshalb dort aufgeteilt. Ändern Sie das mit „Anteile bearbeiten“.",
       "date-too-far": "$t(transactions.ownDate.tooFar)",
@@ -1195,8 +1195,8 @@
     "reviewLink": "Prüfen",
     "needReviewCount_one": "{{count}} zu prüfen",
     "needReviewCount_other": "{{count}} zu prüfen",
-    "balancesUpdated": "Salden aktualisiert {{time}}",
-    "balancesStale": "Einige Verbindungen brauchen Ihre Aufmerksamkeit",
+    "balancesUpdated": "Salden {{time}} aktualisiert",
+    "balancesStale": "Bei einigen Verbindungen ist etwas zu tun",
     "last60Days": "Letzte 60 Tage",
     "last90Days": "Letzte 90 Tage",
     "filtersTitle": "Filter",
@@ -1255,12 +1255,12 @@
       "left": "Noch zu verknüpfen",
       "currencyHint": "Vorerst lassen sich nur Ausgaben in {{currency}} verknüpfen.",
       "reimbursedBy": "Erstattet durch",
-      "reimburses": "Erstattet",
+      "reimburses": "Erstattung für",
       "links": "Verknüpfte Erstattungen",
       "expiredLink": "Verknüpfung abgelaufen",
       "expiredHint": "Abgelaufene Verknüpfungen zählen nicht in den Summen. Lösen Sie sie, um die Beträge wieder freizugeben.",
-      "reducedLink": "Geringer angerechnet",
-      "reducedHint": "Eine geringer angerechnete Verknüpfung belegt weiterhin den gespeicherten Betrag. Lösen Sie sie, um ihn wieder freizugeben.",
+      "reducedLink": "Teilweise angerechnet",
+      "reducedHint": "Eine teilweise angerechnete Verknüpfung belegt weiterhin den ganzen gespeicherten Betrag. Lösen Sie sie, um ihn wieder freizugeben.",
       "stillIncome": "Zählt noch als Einnahme",
       "searchLabel": "Ausgaben suchen",
       "searchPlaceholder": "Händler oder Beschreibung",
@@ -1310,7 +1310,7 @@
         "read-only": "$t(common.householdReadOnly)",
         "account-read-only": "$t(common.accountReadOnly)",
         "mfa": "Zwei-Faktor-Authentifizierung ist erforderlich. Es wurde nichts geändert.",
-        "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Sitzung geändert hat. Es wurde nichts geändert.",
+        "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Anmeldung geändert hat. Es wurde nichts geändert.",
         "network": "Wegen eines Verbindungsproblems ist das Ergebnis unklar. Prüfen Sie die Transaktion, bevor Sie es erneut versuchen.",
         "error": "Die Änderung konnte nicht gespeichert werden. Versuchen Sie es erneut."
       }
@@ -1358,7 +1358,7 @@
         "read-only": "$t(common.householdReadOnly)",
         "account-read-only": "$t(common.accountReadOnly)",
         "mfa": "Zwei-Faktor-Authentifizierung ist erforderlich. Es wurde nichts geändert.",
-        "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Sitzung geändert hat. Es wurde nichts geändert.",
+        "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Anmeldung geändert hat. Es wurde nichts geändert.",
         "network": "Wegen eines Verbindungsproblems ist das Ergebnis unklar. Prüfen Sie die Transaktion, bevor Sie es erneut versuchen.",
         "error": "Die Änderung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
         "pending": "Die Bank hat diese Zahlung noch nicht gebucht, und mit Ihrem Eintrag wird eine Rate bezahlt. Gleichen Sie die beiden ab, sobald sie gebucht ist.",
@@ -1366,12 +1366,12 @@
       }
     },
     "bankWait": {
-      "waiting": "Bank steht noch aus",
+      "waiting": "Wartet auf die Bank",
       "notSent": "Von der Bank nicht gesendet",
       "inBalance": "Schon im Saldo der Bank",
       "notInBalance": "Noch nicht im Saldo der Bank",
-      "waitingNote": "Zählt 7 Tage ab dem Datum im erwarteten Saldo oder bis die Bank sie sendet.",
-      "notSentNote": "Die Bank hat sie nicht innerhalb von 7 Tagen gesendet. Sie zählt daher nicht mehr im erwarteten Saldo.",
+      "waitingNote": "Die Transaktion zählt ab ihrem Datum 7 Tage lang im erwarteten Saldo oder bis die Bank sie sendet.",
+      "notSentNote": "Die Bank hat diese Transaktion nicht innerhalb von 7 Tagen gesendet. Sie zählt daher nicht mehr im erwarteten Saldo.",
       "notSentAnswerNote": "Gleichen Sie sie mit der Transaktion der Bank ab oder geben Sie an, dass sie schon im Saldo der Bank enthalten ist.",
       "upcomingNote": "Zählt ab dem Datum im erwarteten Saldo."
     },
@@ -1403,7 +1403,7 @@
       "limit": "Eine Transaktion kann höchstens 10 Anhänge haben.",
       "size": "Die Datei ist größer als 10 MB.",
       "type": "Dieser Dateityp wird nicht unterstützt.",
-      "access": "Bestätigen Sie Ihre Sitzung und versuchen Sie es erneut.",
+      "access": "Melden Sie sich erneut an und versuchen Sie es noch einmal.",
       "network": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
       "listError": "Anhänge konnten nicht geladen werden.",
       "general": "Das konnte nicht abgeschlossen werden. Versuchen Sie es erneut."
@@ -1490,8 +1490,8 @@
     "unavailableDate": "Datum nicht verfügbar",
     "unavailableAmount": "Betrag nicht verfügbar",
     "initialBalance": "Anfangssaldo",
-    "credit": "Haben",
-    "debit": "Soll"
+    "credit": "Eingang",
+    "debit": "Ausgang"
   },
   "transactionCreate": {
     "action": "Transaktion hinzufügen",
@@ -1544,7 +1544,7 @@
       "demo": "In der Demo können Sie nichts ändern. Es wurde nichts erfasst.",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
-      "access": "Sie können diese Transaktion nicht erfassen. Es wurde nichts erfasst.",
+      "access": "Sie haben keine Berechtigung, diese Transaktion zu erfassen. Es wurde nichts erfasst.",
       "mfa": "Eine zusätzliche Bestätigung ist erforderlich. Es wurde nichts erfasst.",
       "charged-amount": "Für dieses Datum gibt es keinen Wechselkurs. Bearbeiten Sie die Details und geben Sie ein, was Ihrem Konto belastet wurde. Es wurde nichts erfasst.",
       "validation": "Diese Angaben wurden abgelehnt. Bearbeiten Sie sie, bevor Sie sie erneut absenden.",
@@ -1669,9 +1669,9 @@
       "decimalComma": "Beide Zahlenformate sind möglich. Wir lesen das Komma als Dezimalzeichen. Prüfen Sie die Vorschau und ändern Sie bei Bedarf unten das Zahlenformat.",
       "decimalPoint": "Beide Zahlenformate sind möglich. Wir lesen den Punkt als Dezimalzeichen. Prüfen Sie die Vorschau und ändern Sie bei Bedarf unten das Zahlenformat.",
       "ambiguousDates": {
-        "DMY": "In diesen Daten könnte der Tag oder der Monat zuerst stehen. Wir lesen den Tag zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat.",
-        "MDY": "In diesen Daten könnte der Tag oder der Monat zuerst stehen. Wir lesen den Monat zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat.",
-        "YMD": "In diesen Daten könnte der Tag oder der Monat zuerst stehen. Wir lesen das Jahr zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat."
+        "DMY": "Bei diesen Datumsangaben könnte der Tag oder der Monat zuerst stehen. Wir lesen den Tag zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat.",
+        "MDY": "Bei diesen Datumsangaben könnte der Tag oder der Monat zuerst stehen. Wir lesen den Monat zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat.",
+        "YMD": "Bei diesen Datumsangaben könnte der Tag oder der Monat zuerst stehen. Wir lesen das Jahr zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat."
       },
       "adjust": "Spalten anpassen",
       "pick": "Spalte auswählen",
@@ -1745,9 +1745,9 @@
       "mappingSource_other": "{{label}} ({{count}} Zeilen)",
       "mappingChoose": "Konto auswählen",
       "mappingSave": "Konten speichern",
-      "dateOrderTitle": "In diesen Daten könnte der Tag oder der Monat zuerst stehen.",
-      "dateOrderHintDayFirst": "Die Datei sagt es nicht, deshalb wurde der Tag zuerst gelesen (15/01/2026 ist der 15. Januar). Wenn das falsch ist, wählen Sie die andere Reihenfolge.",
-      "dateOrderHintMonthFirst": "Die Datei sagt es nicht, deshalb wurde der Monat zuerst gelesen (01/15/2026 ist der 15. Januar). Wenn das falsch ist, wählen Sie die andere Reihenfolge.",
+      "dateOrderTitle": "Bei diesen Datumsangaben könnte der Tag oder der Monat zuerst stehen.",
+      "dateOrderHintDayFirst": "Das geht aus der Datei nicht hervor, deshalb wurde der Tag zuerst gelesen (15/01/2026 ist der 15. Januar). Wenn das falsch ist, wählen Sie die andere Reihenfolge.",
+      "dateOrderHintMonthFirst": "Das geht aus der Datei nicht hervor, deshalb wurde der Monat zuerst gelesen (01/15/2026 ist der 15. Januar). Wenn das falsch ist, wählen Sie die andere Reihenfolge.",
       "dayFirst": "Tag zuerst (31/01/2026)",
       "monthFirst": "Monat zuerst (01/31/2026)",
       "done_one": "{{count}} Transaktion importiert, {{skipped}} übersprungen.",
@@ -1854,10 +1854,10 @@
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
       "mfa": "Eine zusätzliche Bestätigung ist erforderlich. Es wurde nichts geändert",
-      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Sitzung geändert hat",
+      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Anmeldung geändert hat",
       "network": "Das Ergebnis ist unklar, weil die Verbindung abgebrochen ist. Prüfen Sie die Liste, bevor Sie es erneut versuchen",
       "invalid": "Das Ergebnis konnte nicht geprüft werden. Es wurde nichts weiter gesendet",
-      "access": "Sie können diese Aktion nicht ausführen",
+      "access": "Sie haben keine Berechtigung, diese Aktion auszuführen",
       "category": "Diese Kategorie ist für dieses Profil nicht verfügbar. Wählen Sie eine andere Kategorie",
       "error": "Die Änderung konnte nicht gespeichert werden. Versuchen Sie es erneut"
     },
@@ -1980,7 +1980,7 @@
     "notRecurringMerchant": "Nicht wiederkehrend: {{merchant}}",
     "markNotRecurringMerchant": "{{merchant}} als nicht wiederkehrend markieren",
     "restoreMerchant": "{{merchant}} wiederherstellen",
-    "usuallyPerCharge": "Sonst {{amount}} pro Zahlung",
+    "usuallyPerCharge": "Meist {{amount}} pro Zahlung",
     "cadenceBasedEstimate": "Aus dem Zahlungsrhythmus geschätzt",
     "paymentsSeen_one": "{{count}} Zahlung gefunden",
     "paymentsSeen_other": "{{count}} Zahlungen gefunden",
@@ -2031,7 +2031,7 @@
   "more": {
     "title": "Mehr",
     "helper": "Rechtliches, Support und Angaben zur App",
-    "privacy": "Datenschutzerklärung (auf Englisch)",
+    "privacy": "Datenschutz (auf Englisch)",
     "terms": "Nutzungsbedingungen (auf Englisch)",
     "support": "Support",
     "profile": "Profil",
@@ -2253,7 +2253,7 @@
       "validation": "Die Angaben zur Kategorie sind ungültig.",
       "demo": "In der Demo können Sie nichts ändern. Es wurde keine Kategorie geändert.",
       "read-only": "$t(common.householdReadOnly)",
-      "access": "Sie können Kategorien nicht ändern.",
+      "access": "Sie haben keine Berechtigung, Kategorien zu ändern.",
       "mfa": "Vor dem Ändern von Kategorien ist eine zusätzliche Bestätigung erforderlich.",
       "not-found": "Diese Kategorie oder die gewählte Oberkategorie ist nicht mehr verfügbar. Aktualisieren Sie die Kategorien.",
       "request": "Der Server hat diese Angaben zur Kategorie abgelehnt.",
@@ -2293,7 +2293,7 @@
     "type": {
       "AUTO_LOAN": "Autokredit",
       "MORTGAGE": "Immobilienkredit",
-      "OTHER": "Sonstiger",
+      "OTHER": "Sonstiger Kredit",
       "PERSONAL_LOAN": "Privatkredit",
       "STUDENT_LOAN": "Studienkredit"
     },
@@ -2420,7 +2420,7 @@
     "transactionAmountUnknownCurrency": "Erfasster Betrag {{amount}} · Währung nicht verfügbar",
     "allocateLink": "Kreditrate aufteilen",
     "allocateEdit": "Aufteilung der Kreditrate bearbeiten",
-    "readOnlyClassification": "Notizen und Prüfstatus kommen vom Server und lassen sich über diese API nicht ändern.",
+    "readOnlyClassification": "Notizen und Prüfstatus kommen vom Server und lassen sich hier nicht ändern.",
     "manualAmount": "Geben Sie die Beträge aus Ihrem Kreditauszug in {{currency}} ein.",
     "suggestionNeedsReview": "Laut Server ist diese vorgeschlagene Aufteilung zu prüfen.",
     "serverNotes": "Notizen vom Server: {{notes}}",
@@ -2439,7 +2439,7 @@
     "unlinkTitle": "Verknüpfung dieser Rate lösen?",
     "unlinkMessage": "Zuordnung über {{amount}} von diesem Kredit entfernen? Die erfasste Banktransaktion wird weder gelöscht noch verschoben.",
     "keepLinked": "Verknüpfung behalten",
-    "confirmUnlink": "Lösen bestätigen",
+    "confirmUnlink": "Verknüpfung lösen",
     "unlinking": "Verknüpfung wird gelöst…",
     "unknownTitle": "Ergebnis der Kreditrate unbekannt",
     "unknownMessage": "Die letzte Anfrage zu einer Kreditrate wurde möglicherweise ausgeführt. Raten lassen sich erst wieder ändern, wenn die bisherigen Raten und die Vorschläge aktualisiert sind.",
@@ -2447,7 +2447,7 @@
     "result": {
       "demo": "In der Demo können Sie nichts ändern. Es wurde keine Zuordnung geändert.",
       "read-only": "$t(common.householdReadOnly)",
-      "access": "Sie können diese Zuordnung nicht ändern.",
+      "access": "Sie haben keine Berechtigung, diese Zuordnung zu ändern.",
       "mfa": "Vor dem Ändern von Zuordnungen ist eine zusätzliche Bestätigung erforderlich.",
       "cancelled": "Die Anfrage wurde vor dem Senden abgebrochen. Es wurde nichts geändert, und Sie können erneut bestätigen.",
       "not-found": "Diese verknüpfte Rate ist nicht mehr verfügbar. Aktualisieren Sie die bisherigen Raten.",
@@ -2560,7 +2560,7 @@
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "states": {
-      "errorTitle": "Bearbeiten konnte nicht geöffnet werden",
+      "errorTitle": "Kredit konnte nicht zum Bearbeiten geöffnet werden",
       "errorMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
       "invalid-responseTitle": "Kreditdaten konnten nicht geprüft werden",
       "invalid-responseMessage": "Mit ungeprüften Kreditdaten ist das Bearbeiten nicht möglich.",
@@ -2639,7 +2639,7 @@
       "balances": "Salden",
       "noBalances": "Noch nichts aufgeteilt.",
       "suggestedPayments": "Vorgeschlagene Zahlungen",
-      "allSettled": "Bei allen ist alles ausgeglichen.",
+      "allSettled": "Alles ist ausgeglichen.",
       "payment": {
         "you-owe": "Sie schulden {{to}} {{amount}}",
         "owes-you": "{{from}} schuldet Ihnen {{amount}}",
@@ -2668,7 +2668,7 @@
       "deleteHelper": "Nur eine Gruppe ohne geteilte Ausgaben und Ausgleichszahlungen lässt sich löschen.",
       "deleteTitle": "{{name}} löschen?",
       "deleteMessage": "Das lässt sich nicht rückgängig machen.",
-      "notEmptyTitle": "Diese Gruppe hat einen Verlauf",
+      "notEmptyTitle": "In dieser Gruppe ist schon etwas erfasst",
       "notEmptyMessage": "Eine Gruppe mit geteilten Ausgaben oder Ausgleichszahlungen lässt sich nicht löschen. Archivieren Sie sie stattdessen, damit sie für neue Ausgaben nicht mehr erscheint.",
       "isOwedLabel": "Bekommt",
       "owesLabel": "Schuldet"
@@ -2718,7 +2718,7 @@
       "paidBy": "Bezahlt von",
       "method": "Aufteilung",
       "methods": {
-        "equal": "Zu gleichen Teilen",
+        "equal": "Gleichmäßig",
         "amounts": "Nach Betrag",
         "percentages": "Nach Prozent"
       },
@@ -2768,7 +2768,7 @@
       "demo": "In der Demo können Sie nichts ändern. Es wurde nichts geändert.",
       "read-only": "$t(common.householdReadOnly)",
       "mfa": "Zwei-Faktor-Authentifizierung ist erforderlich. Es wurde nichts geändert.",
-      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Sitzung geändert hat. Es wurde nichts geändert.",
+      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Anmeldung geändert hat. Es wurde nichts geändert.",
       "network": "Wegen eines Verbindungsproblems ist das Ergebnis unklar. Prüfen Sie die Gruppe, bevor Sie es erneut versuchen.",
       "error": "Die Änderung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
       "account-read-only": "$t(common.accountReadOnly)"
@@ -2964,11 +2964,11 @@
       "rejected": "Der Block-Explorer hat diese Adresse nicht angenommen.",
       "invalid_response": "Die Antwort des Block-Explorers konnte nicht gelesen werden.",
       "disabled": "Dieses Netzwerk ist auf diesem Server nicht mehr eingeschaltet.",
-      "unknown": "Das letzte Lesen ist fehlgeschlagen."
+      "unknown": "Der letzte Abruf ist fehlgeschlagen."
     },
     "addressHints": {
       "bitcoin": "Eine Adresse, die mit 1, 3 oder bc1 beginnt, oder ein xpub, ypub oder zpub.",
-      "ethereum": "Eine Adresse, die mit 0x beginnt. Gelesen werden ETH und die Token darauf."
+      "ethereum": "Eine Adresse, die mit 0x beginnt. Abgerufen werden ETH und die Token darauf."
     },
     "fieldErrors": {
       "address": "Geben Sie eine Adresse ein",
@@ -3004,8 +3004,8 @@
     },
     "detail": {
       "title": "Adressen",
-      "lastSynced": "Salden {{time}} gelesen. Sie werden jeden Tag neu gelesen.",
-      "neverSynced": "Die Salden wurden noch nicht gelesen. Das erste Lesen läuft gleich an.",
+      "lastSynced": "Salden {{time}} abgerufen. Das geschieht jeden Tag neu.",
+      "neverSynced": "Die Salden wurden noch nicht abgerufen. Der erste Abruf beginnt gleich.",
       "tickHint": "Nur ausgewählte Token zählen zum Wert. Token, die auf einer Adresse gefunden werden, zählen erst, wenn Sie sie auswählen.",
       "unpriced": "Kein Kurs für {{symbols}}, deshalb wurde der heutige Wert nicht aktualisiert. Wählen Sie einen Token ab, um ihn auszulassen.",
       "removeTitle": "Diese Adresse entfernen?",
@@ -3018,7 +3018,7 @@
       "syncQueued": "Synchronisierung angefordert. Ziehen Sie gleich nach unten, um die Salden zu aktualisieren.",
       "synced": "Synchronisiert {{time}}",
       "balancesAsOf": "Stand der Salden: {{time}}.",
-      "pending": "Wartet auf das erste Lesen",
+      "pending": "Wartet auf den ersten Abruf",
       "editLabel": "Bezeichnung bearbeiten",
       "editLabelFor": "Bezeichnung von {{address}} bearbeiten",
       "saveLabel": "Bezeichnung speichern",
@@ -3051,7 +3051,7 @@
     "spent": "Ausgegeben",
     "remaining": "Übrig",
     "progressValue": "{{value}} ausgegeben",
-    "progressUnavailable": "Fortschritt nicht verfügbar",
+    "progressUnavailable": "Fortschritt unbekannt",
     "overspent": "Über dem Budget",
     "edit": "Budget bearbeiten",
     "create": "Budget erstellen",
@@ -3168,7 +3168,7 @@
   },
   "budgetSuggestions": {
     "title": "Aus meinen Ausgaben vorschlagen",
-    "description": "Vorgeschlagen wird der mittlere Monat Ihrer letzten {{months}} vollständigen Monate. Eine Kategorie braucht Ausgaben aus mindestens zwei Monaten.",
+    "description": "Vorgeschlagen wird der mittlere Monatswert Ihrer Ausgaben aus den letzten {{months}} vollständigen Monaten. Eine Kategorie braucht Ausgaben aus mindestens zwei Monaten.",
     "current": "Aktuell",
     "applied": "Vorgeschlagene Beträge gespeichert.",
     "all": "Alle auswählen",
@@ -3183,8 +3183,8 @@
     "edit": "Budget bearbeiten: {{name}}",
     "editorLabel": "Budget der Kategorie {{name}}",
     "title": "{{name}} bearbeiten",
-    "rawHelper": "Geben Sie den Betrag für ein einzelnes Mal ein. Angezeigt wird weiterhin der auf den Monat umgerechnete Wert.",
-    "amount": "Betrag pro Mal",
+    "rawHelper": "Geben Sie den Betrag einer einzelnen Zahlung ein. Angezeigt wird weiterhin der auf den Monat umgerechnete Wert.",
+    "amount": "Betrag pro Zahlung",
     "amountHint": "Erforderlich, positiver Betrag",
     "recurrence": "Häufigkeit",
     "rollover": "Rest in den nächsten Monat übertragen",
@@ -3229,7 +3229,7 @@
     "monthly": "Einnahmen pro Monat",
     "left": "Noch nicht verplant",
     "editTitle": "Einnahme bearbeiten",
-    "helper": "Sie zählt in jedem Monat dieses Budgets. Die Beträge Ihrer Kategorien bleiben, wie sie sind.",
+    "helper": "Diese Einnahme zählt in jedem Monat dieses Budgets. Die Beträge Ihrer Kategorien bleiben, wie sie sind.",
     "amountError": "Geben Sie einen Betrag über 0 ein.",
     "save": "Einnahme speichern",
     "delete": "Einnahme löschen",
@@ -3273,11 +3273,11 @@
     },
     "income": {
       "title": "Einnahmen",
-      "helper": "Einnahmen sind optional. Geben Sie den Betrag für ein einzelnes Mal ein. In der Übersicht wird er auf den Monat umgerechnet",
+      "helper": "Einnahmen sind optional. Geben Sie den Betrag einer einzelnen Zahlung ein. In der Übersicht wird er auf den Monat umgerechnet",
       "add": "Einnahme hinzufügen",
       "row": "Einnahme {{number}}",
       "name": "Name der Einnahme",
-      "amount": "Betrag pro Mal",
+      "amount": "Betrag pro Zahlung",
       "recurrent": "Wiederkehrend",
       "oneTime": "Einmalig",
       "recurrence": "Häufigkeit",
@@ -3345,7 +3345,7 @@
     "errorMessage": "Aktualisieren Sie den Budgetmonat und die Kategorienliste und versuchen Sie es dann erneut",
     "choose": "Kategorie und Betrag",
     "none": "Alle verfügbaren Kategorien ohne Unterkategorien sind im aktuellen Monat schon enthalten",
-    "amount": "Betrag pro Mal",
+    "amount": "Betrag pro Zahlung",
     "amountHint": "Erforderlich, positiver Betrag",
     "recurrence": "Häufigkeit",
     "validation": "Wählen Sie eine Kategorie ohne Unterkategorien und geben Sie einen positiven Betrag ein",
@@ -3433,8 +3433,8 @@
     "carryOverspend": "Überschreitung in den nächsten Monat übertragen",
     "carryOverspendHint": "Was über den Betrag einer Kategorie hinausgeht, wird im nächsten Monat abgezogen. Ist das ausgeschaltet, wird nur übertragen, was übrig ist.",
     "periodStartDay": "Der Monat beginnt am",
-    "periodStartDayHint": "Tag 1 folgt dem Kalender. Mit einem späteren Tag, etwa dem Tag Ihres Gehalts, beginnt jeder Budgetmonat an diesem Tag: Bei 25 geht der November vom 25. Oktober bis zum 24. November.",
-    "periodStartDayOption": "Tag {{day}}",
+    "periodStartDayHint": "Am 1. folgt der Budgetmonat dem Kalender. Mit einem späteren Tag, etwa dem Tag Ihres Gehalts, beginnt er an diesem Tag: Beim 25. geht der November vom 25. Oktober bis zum 24. November.",
+    "periodStartDayOption": "{{day}}. des Monats",
     "descriptionHint": "Optional, bis zu 500 Zeichen",
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Details speichern",
@@ -3470,7 +3470,7 @@
       "general": "Dieses Budget konnte nicht gelöscht werden."
     },
     "states": {
-      "errorTitle": "Bearbeiten konnte nicht geöffnet werden",
+      "errorTitle": "Budget konnte nicht zum Bearbeiten geöffnet werden",
       "errorMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
       "invalid-responseTitle": "Budgetdaten konnten nicht geprüft werden",
       "invalid-responseMessage": "Mit ungeprüften Budgetdaten ist das Bearbeiten nicht möglich.",
@@ -3498,7 +3498,7 @@
     "previewVacation": "Urlaub",
     "previewTaxes": "Steuern",
     "createUnknownTitle": "Ergebnis unbekannt",
-    "createUnknownMessage": "In dieser Sitzung lässt sich kein weiteres Ziel erstellen. Aktualisieren Sie die Ziele, um die Liste vom Server zu sehen. Gleiche Angaben bestätigen das frühere Ergebnis nicht",
+    "createUnknownMessage": "Bis zur nächsten Anmeldung lässt sich kein weiteres Ziel erstellen. Aktualisieren Sie die Ziele, um die Liste vom Server zu sehen. Gleiche Angaben bestätigen das frühere Ergebnis nicht",
     "helper": "Interne Rücklagen, nach Zweck aufgeteilt",
     "tabArchived": "Archiviert",
     "loading": "Ziele werden geladen",
@@ -3511,15 +3511,15 @@
     "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Ziele",
     "errorTitle": "Ziele konnten nicht geladen werden",
     "errorMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut",
-    "invalidTitle": "Zieldaten konnten nicht geprüft werden",
-    "invalidMessage": "Die empfangenen Zieldaten konnten nicht geprüft werden",
+    "invalidTitle": "Daten der Ziele konnten nicht geprüft werden",
+    "invalidMessage": "Die empfangenen Daten der Ziele konnten nicht geprüft werden",
     "available": "Verfügbar",
     "target": "Ziel",
     "ofTarget": "von {{target}} Zielbetrag",
     "remaining": "Übrig",
     "remainingValue": "Noch offen: {{value}}",
     "progressValue": "Fortschritt: {{value}}",
-    "progressUnavailable": "Fortschritt nicht verfügbar",
+    "progressUnavailable": "Fortschritt unbekannt",
     "overTarget": "Über dem Zielbetrag",
     "monthlyContribution": "Sparrate pro Monat",
     "monthlyContributionValue": "Monatliche Sparrate: {{value}}",
@@ -3546,7 +3546,7 @@
       "paused": "Pausiert",
       "completed": "Abgeschlossen",
       "archived": "Archiviert",
-      "progress-unavailable": "Fortschritt nicht verfügbar",
+      "progress-unavailable": "Fortschritt unbekannt",
       "unknown": "Status nicht verfügbar",
       "active": "Aktiv"
     },
@@ -3558,9 +3558,9 @@
       "snowball": "Schneeballmethode",
       "avalancheHint": "Höchster Zinssatz zuerst: kostet am wenigsten Zinsen.",
       "snowballHint": "Kleinste Restschuld zuerst: bringt am schnellsten Erfolge.",
-      "recommended": "Wenigste Zinsen",
+      "recommended": "Geringste Zinsen",
       "savings": "Mit der Lawinenmethode sparen Sie {{amount}} Zinsen gegenüber der Schneeballmethode.",
-      "timeToPayoff": "Dauer bis zum Ende",
+      "timeToPayoff": "Restlaufzeit",
       "noPayoff": "Nicht im berechneten Zeitraum abbezahlt",
       "totalInterest": "Zinsen insgesamt",
       "years_one": "{{count}} Jahr",
@@ -3684,12 +3684,12 @@
       "error": "Konten zum Verknüpfen konnten nicht geladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut",
       "invalid-response": "Die Kontoauswahl konnte nicht geprüft werden",
       "noneAvailable": "Keine weiteren Konten zum Verknüpfen verfügbar",
-      "link": "Konto verknüpfen (nur zur Information)",
+      "link": "Konto verknüpfen (nur Info)",
       "linking": "Wird verknüpft",
       "unlink": "Verknüpfung lösen",
       "unlinkNamed": "Verknüpfung mit {{account}} lösen",
       "unlinkTitle": "Verknüpfung mit {{account}} lösen?",
-      "unlinkMessage": "{{account}} wird nur als Information entfernt. Bei Ihrer Bank wird kein Geld bewegt, und das Guthaben des Ziels bleibt gleich"
+      "unlinkMessage": "{{account}} war nur zur Information verknüpft. Bei Ihrer Bank wird kein Geld bewegt, und das Guthaben des Ziels bleibt gleich"
     },
     "reserve": {
       "title": "Interne Rücklage",
@@ -3722,7 +3722,7 @@
         "access": "Ihr Zugriff hat sich geändert, bevor diese Änderung der Rücklage gespeichert werden konnte",
         "mfa": "Schließen Sie die Zwei-Faktor-Authentifizierung ab, bevor Sie diese Rücklage ändern",
         "not-found": "Dieses Ziel ist nicht mehr verfügbar",
-        "cancelled": "Die Änderung der Rücklage wurde abgebrochen, weil sich Ihre Sitzung geändert hat",
+        "cancelled": "Die Änderung der Rücklage wurde abgebrochen, weil sich Ihre Anmeldung geändert hat",
         "network-ambiguous": "Die Verbindung ist abgebrochen, bevor das Ergebnis bestätigt wurde. Das Ziel lässt sich erst nach einer erfolgreichen Aktualisierung wieder ändern",
         "invalid-response": "Die Antwort zur Rücklage konnte nicht geprüft werden. Aktualisieren Sie, bevor Sie etwas anderes ändern",
         "general": "Die Änderung der Rücklage konnte nicht abgeschlossen werden. Ihr Betrag ist noch da"
@@ -3735,7 +3735,7 @@
       "access": "Ihr Zugriff hat sich geändert, bevor das gespeichert werden konnte",
       "mfa": "Schließen Sie die Zwei-Faktor-Authentifizierung ab, bevor Sie das ändern",
       "not-found": "Dieses Ziel oder Konto ist nicht mehr verfügbar. Aktualisieren Sie, bevor Sie es erneut versuchen",
-      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Sitzung geändert hat",
+      "cancelled": "Die Änderung wurde abgebrochen, weil sich Ihre Anmeldung geändert hat",
       "network-ambiguous": "Die Verbindung ist abgebrochen, bevor das Ergebnis bestätigt werden konnte. Ihre Eingaben sind noch da. Aktualisieren Sie, bevor Sie es erneut versuchen",
       "invalid-response": "Die Antwort des Servers konnte nicht geprüft werden. Aktualisieren Sie, bevor Sie es erneut versuchen",
       "general": "Die Änderung ließ sich nicht bestätigen. Aktualisieren Sie, bevor Sie es erneut versuchen"
@@ -3761,8 +3761,8 @@
       "message": "Kehren Sie zu den Zielen zurück und wählen Sie ein Ziel"
     },
     "invalidResponse": {
-      "title": "Zieldaten konnten nicht geprüft werden",
-      "message": "Die empfangenen Zieldaten konnten nicht geprüft werden"
+      "title": "Daten des Ziels konnten nicht geprüft werden",
+      "message": "Die empfangenen Daten des Ziels konnten nicht geprüft werden"
     },
     "activityType": {
       "archived": "Ziel archiviert",
@@ -3881,7 +3881,7 @@
     "quantityValue": "Anzahl: {{value}}",
     "currentValue": "Aktueller Wert",
     "currentPrice": "Aktueller Kurs",
-    "averageBuyPrice": "Durchschnittlicher Kaufkurs",
+    "averageBuyPrice": "Einstandskurs",
     "activity": "Aktivitäten anzeigen",
     "settings": "Portfolioeinstellungen",
     "error": {
@@ -4000,7 +4000,7 @@
     "reviewTitle": "Geänderte Einstellungen prüfen",
     "reviewHelper": "Nur die unten gezeigten Felder werden gesendet",
     "edit": "Änderungen bearbeiten",
-    "cancelReview": "Änderungen abbrechen",
+    "cancelReview": "Änderungen verwerfen",
     "confirm": "Änderungen bestätigen",
     "saving": "Änderungen werden gespeichert",
     "validation": "Ändern Sie mindestens ein Feld und geben Sie einen gültigen Namen ein",
@@ -4047,9 +4047,9 @@
     "selectAccount": "Konto auswählen",
     "question": "Sind Ihre Investments im Saldo dieses Kontos enthalten?",
     "includesHoldings": "Ja, sie sind enthalten",
-    "includesHoldingsHint": "Das Nettovermögen zählt das Konto und zeigt dieses Portfolio, ohne es noch einmal zu addieren.",
+    "includesHoldingsHint": "Im Nettovermögen zählt das Konto. Dieses Portfolio wird gezeigt, aber nicht noch einmal addiert.",
     "cashOnly": "Nein, nur Guthaben",
-    "cashOnlyHint": "Das Nettovermögen zählt das Guthaben des Kontos und dieses Portfolio.",
+    "cashOnlyHint": "Im Nettovermögen zählen das Guthaben des Kontos und dieses Portfolio.",
     "managedByPartner": "Dieses Portfolio ist mit einem Konto verknüpft, das nur ein anderes Mitglied des Haushalts sieht. Nur dieses Mitglied kann die Verknüpfung ändern.",
     "alreadyLinkedBy": "Schon verknüpft von {{name}}",
     "suggestionTitle": "Ist das dasselbe Geld?",
@@ -4176,7 +4176,7 @@
     "load": "Analyse laden",
     "loading": "Portfolioanalyse wird geladen",
     "allocation": "Verteilung nach Anlageart",
-    "noAllocation": "Keine Verteilung mit Kursen verfügbar",
+    "noAllocation": "Keine Verteilung verfügbar, weil Kurse fehlen",
     "dividends": "Alle bisherigen Dividenden",
     "totalDividends": "Dividenden insgesamt",
     "dividendCurrency": "In der Dashboard-Währung {{currency}} angegeben. Die Dividendendaten selbst enthalten keine Währung",
@@ -4184,7 +4184,7 @@
     "valueCurrencyUnavailable": "{{value}}, Währung nicht verfügbar",
     "risk": "Risikokennzahlen",
     "riskReady": "Laut Server reicht der Verlauf für Risikokennzahlen aus",
-    "riskNotReady": "Laut Server reicht der Verlauf nicht aus. Risikokennzahlen werden deshalb nicht als fertig angezeigt",
+    "riskNotReady": "Laut Server reicht der Verlauf nicht aus. Risikokennzahlen gibt es deshalb noch nicht",
     "needsHistory": "Noch zu wenig Daten",
     "riskLevel": "Risiko",
     "volatility": "Volatilität",
@@ -4237,7 +4237,7 @@
     "errors": {
       "validation": "Dieser Name konnte nicht gespeichert werden. Prüfen Sie die Felder und versuchen Sie es erneut.",
       "demo": "In der Demo können Sie Ihr Profil nicht bearbeiten.",
-      "access": "Ihre Sitzung reicht für diese Änderung nicht aus. Ihr Profil ist unverändert.",
+      "access": "Mit Ihrer aktuellen Anmeldung ist diese Änderung nicht möglich. Ihr Profil ist unverändert.",
       "mfa": "Vor dem Ändern Ihres Profils ist die Zwei-Faktor-Authentifizierung erforderlich.",
       "cancelled": "Die Änderung wurde abgebrochen. Ihr Profil ist unverändert.",
       "unknown": "Diese Änderung ließ sich nicht bestätigen. Möglicherweise ist Ihr Profil unverändert. Öffnen Sie es erneut, um nachzusehen."
@@ -4279,7 +4279,7 @@
     "leaving": "Haushalt wird verlassen…",
     "removeDialog": {
       "title": "{{name}} entfernen?",
-      "description": "Der Zugriff auf diesen Haushalt endet sofort, und die Person wird abgemeldet. Die Konten und Transaktionen, die sie hinzugefügt hat, bleiben im Haushalt. Ihre Bankanbindungen werden getrennt.",
+      "description": "Der Zugriff auf diesen Haushalt endet sofort, und die Person wird abgemeldet. Die Konten und Transaktionen, die sie hinzugefügt hat, bleiben im Haushalt. Die Bankanbindungen dieser Person werden getrennt.",
       "confirm": "Entfernen"
     },
     "leaveDialog": {
@@ -4290,7 +4290,7 @@
     "pending": {
       "heading": "Offene Einladungen",
       "sentTo": "Eingeladen: {{email}}",
-      "expires": "Läuft ab am {{date}}",
+      "expires": "Läuft am {{date}} ab",
       "resend": "Erneut senden",
       "resending": "Wird erneut gesendet…",
       "revoke": "Widerrufen",
@@ -4307,7 +4307,7 @@
       "submit": "Einladung senden",
       "sending": "Wird gesendet…",
       "roleLabel": "Rolle",
-      "full": "Ihr Haushalt ist voll: Offene Einladungen mitgezählt, ist Platz für {{max}} Personen."
+      "full": "Ihr Haushalt ist voll: Er hat Platz für {{max}} Personen, offene Einladungen mitgezählt."
     },
     "inviteFailures": {
       "demo": "In der Demo sind Einladungen nicht verfügbar.",
@@ -4339,7 +4339,7 @@
     },
     "transferDialog": {
       "title": "Haushalt an {{name}} übergeben?",
-      "description": "Der Haushalt gehört dann {{name}}, mit dem Recht, alle darin zu verwalten. Sie bekommen die Rolle Admin. Rückgängig machen lässt sich das nur mit der neuen Rolle Inhaber.",
+      "description": "Der Haushalt gehört dann {{name}}. Diese Person kann alle darin verwalten und als einzige die Übergabe rückgängig machen. Sie selbst bekommen die Rolle Admin.",
       "confirm": "Haushalt übergeben",
       "transferring": "Wird übertragen…"
     },
@@ -4371,7 +4371,7 @@
       "consequencesHeading": "Was mit Ihren bisherigen Daten passiert",
       "consequences": {
         "emptyOnly": "Sie können nur beitreten, wenn Ihr jetziger Haushalt keine Konten oder Transaktionen enthält.",
-        "leftBehind": "Budgets, Kategorien, Regeln und Ziele, die Sie dort eingerichtet haben, bleiben zurück. Sie werden nicht übernommen.",
+        "leftBehind": "Budgets, Kategorien, Regeln und Ziele, die Sie dort eingerichtet haben, bleiben dort und werden nicht übernommen.",
         "banksDisconnected": "Bankanbindungen werden dort getrennt.",
         "yoursStays": "Ihre Anmeldung, Ihr Profil und Ihre Einstellungen behalten Sie."
       },
@@ -4479,7 +4479,7 @@
       "cancel": "Einrichtung abbrechen",
       "passwordHelper": "Geben Sie Ihr WonderMoney-Passwort ein, um fortzufahren.",
       "noPassword": "Zum Ein- oder Ausschalten der Zwei-Faktor-Authentifizierung brauchen Sie ein Passwort, und Ihr WonderMoney-Konto hat noch keines. Um eines festzulegen, melden Sie sich ab, geben Sie auf dem Anmeldebildschirm Ihre E-Mail-Adresse ein und wählen Sie „{{link}}“. Die E-Mail, die Sie bekommen, enthält einen Link zum Festlegen eines Passworts. Danach werden Sie auf allen Geräten abgemeldet.",
-      "noPasswordOnServer": "Um die Zwei-Faktor-Authentifizierung ein- oder auszuschalten, ist ein Passwort nötig, und dieser Server verwendet keine: Sie melden sich über Ihre Organisation oder Ihren Anbieter an. Suchen Sie in dessen Einstellungen nach einem zweiten Schritt.",
+      "noPasswordOnServer": "Um die Zwei-Faktor-Authentifizierung ein- oder auszuschalten, ist ein Passwort nötig, aber dieser Server verwendet keine Passwörter: Sie melden sich über Ihre Organisation oder Ihren Anbieter an. Suchen Sie in dessen Einstellungen nach einem zweiten Schritt.",
       "demoReadOnly": "In der Demo lässt sich die Zwei-Faktor-Authentifizierung nicht ändern.",
       "errors": {
         "validation": "Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App ein.",
@@ -4508,10 +4508,10 @@
     "errors": {
       "unknown": "Es ließ sich nicht bestätigen, ob Ihr WonderMoney-Konto gelöscht wurde. Prüfen Sie Ihre Internetverbindung und öffnen Sie WonderMoney dann erneut, um zu sehen, ob es noch da ist.",
       "demo": "In der Demo lässt sich das WonderMoney-Konto nicht löschen.",
-      "access": "Ihre Sitzung reicht für diese Aktion nicht aus. Ihr WonderMoney-Konto ist unverändert.",
+      "access": "Mit Ihrer aktuellen Anmeldung ist diese Aktion nicht möglich. Ihr WonderMoney-Konto ist unverändert.",
       "mfa": "Vor dem Löschen Ihres WonderMoney-Kontos ist die Zwei-Faktor-Authentifizierung erforderlich.",
       "cancelled": "Das Löschen wurde abgebrochen. Ihr WonderMoney-Konto ist unverändert.",
-      "session-not-fresh": "Zu Ihrer Sicherheit ist zum Löschen Ihres WonderMoney-Kontos eine frische Anmeldung nötig. Melden Sie sich jetzt erneut an, danach kommen Sie hierher zurück.",
+      "session-not-fresh": "Zu Ihrer Sicherheit müssen Sie sich vor dem Löschen Ihres WonderMoney-Kontos erneut anmelden. Danach kommen Sie hierher zurück.",
       "totp-required": "Geben Sie den Code der Authentifizierungs-App ein, um fortzufahren.",
       "invalid-totp": "Dieser Code ist nicht gültig. Geben Sie den aktuellen Code aus Ihrer Authentifizierungs-App ein.",
       "rate-limited": "Zu viele Versuche. Warten Sie ein paar Minuten und versuchen Sie es erneut."
@@ -4536,7 +4536,7 @@
       "delete": "Löschen",
       "deleteNamed": "{{name}} löschen",
       "deleteTitle": "Diesen Passkey löschen?",
-      "deleteDescription": "Sie können sich dann nicht mehr mit {{name}} anmelden. Ihr Passwort und Ihre anderen Passkeys funktionieren weiter. Entfernen Sie ihn auch aus Ihrem Passwortmanager.",
+      "deleteDescription": "Sie können sich dann nicht mehr mit {{name}} anmelden. Ihr Passwort und Ihre anderen Passkeys funktionieren weiter. Entfernen Sie diesen Passkey auch aus Ihrem Passwortmanager.",
       "deleteConfirm": "Passkey löschen",
       "deleted": "Passkey gelöscht.",
       "errors": {
@@ -4554,7 +4554,7 @@
     "description": "Wählen Sie, welche Neuigkeiten zu Ihren Finanzen Sie per E-Mail bekommen.",
     "budgetAlerts": {
       "title": "Budgetwarnungen",
-      "description": "Eine gemeinsame E-Mail, wenn eine Budgetkategorie 80 % oder 100 % dessen erreicht, was sie im Monat zur Verfügung hat, Übertrag eingeschlossen.",
+      "description": "Eine gemeinsame E-Mail, wenn eine Budgetkategorie 80 % oder 100 % ihres Monatsbetrags erreicht, einschließlich Übertrag.",
       "detail": "Höchstens eine Budget-E-Mail pro Tag."
     },
     "weeklyInsights": {
@@ -4574,7 +4574,7 @@
     },
     "bankSyncAlerts": {
       "title": "Warnungen zu Bankanbindungen",
-      "description": "Sie bekommen eine E-Mail, wenn Ihre Einwilligung für eine Bank bald abläuft (7 Tage und 1 Tag vorher), wenn sie vor 3 Tagen abgelaufen ist und Sie die Bank nicht neu verbunden haben, wenn eine Bank sie vorzeitig beendet oder wenn die Synchronisierung seit 2 Tagen fehlschlägt, weil Sie etwas beheben können oder die Bank nicht antwortet.",
+      "description": "Sie bekommen eine E-Mail, wenn Ihre Einwilligung für eine Bank bald abläuft (7 Tage und 1 Tag vorher), wenn sie vor 3 Tagen abgelaufen ist und Sie die Bank nicht neu verbunden haben, wenn eine Bank sie vorzeitig beendet oder wenn die Synchronisierung seit 2 Tagen fehlschlägt, weil Sie etwas tun müssen oder die Bank nicht antwortet.",
       "detail": "Das betrifft nur Bankanbindungen, die Sie eingerichtet haben."
     },
     "creditCardDueReminders": {
@@ -4589,7 +4589,7 @@
     },
     "growth": {
       "title": "Tipps für den Einstieg",
-      "description": "Sie bekommen einige wenige E-Mails: wie Sie Ihr erstes Konto oder Ihre ersten Transaktionen hinzufügen, falls das noch fehlt, was die erste Synchronisierung oder der erste Import gebracht hat, und was es Neues auf Ihren Konten gibt, wenn Sie die App einige Wochen nicht genutzt haben.",
+      "description": "Sie bekommen einige wenige E-Mails: eine Anleitung für Ihr erstes Konto oder Ihre ersten Transaktionen, falls sie noch fehlen, das Ergebnis der ersten Synchronisierung oder des ersten Imports und Neues von Ihren Konten, wenn Sie die App einige Wochen nicht genutzt haben.",
       "detail": "Jede wird einmal gesendet, nur die letzte höchstens alle sechs Monate."
     },
     "marketingOptOut": {
@@ -4724,7 +4724,7 @@
       "card": {
         "title": "Kreditkarte hinzufügen",
         "description": "Fügen Sie ein Konto für die Karte hinzu und schalten Sie in dessen Einstellungen „Kreditkarte“ ein.",
-        "hint": "Mit den Abrechnungsdaten behalten Sie die Zahlungen im Blick. Ihre Kartennummer brauchen Sie nicht.",
+        "hint": "Mit Abrechnungstag und Fälligkeit behalten Sie die Zahlungen im Blick. Ihre Kartennummer brauchen Sie nicht.",
         "cta": "Kartenkonto hinzufügen"
       },
       "goal": {
@@ -4759,11 +4759,11 @@
         "cta": "Weiter",
         "maxSelected": "Wählen Sie bis zu 2 Ziele.",
         "helpers": {
-          "all_in_one": "Konten, Budgets und unterstützte Investments zusammen.",
+          "all_in_one": "Konten, Budgets und unterstützte Investments an einem Ort.",
           "spending": "Sehen Sie, wohin das Geld jeden Monat geht.",
           "budget": "Machen Sie aus Ihren Ausgaben einen einfachen Plan.",
           "credit_card": "Jede Abrechnung mit Fälligkeit und kommenden Raten.",
-          "investments_net_worth": "Guthaben, Investments und Nettovermögen zusammen.",
+          "investments_net_worth": "Guthaben, Investments und Nettovermögen an einem Ort.",
           "financial_freedom": "Behalten Sie langfristige Ziele im Blick.",
           "exploring": "Verschaffen Sie sich erst einmal einen Überblick."
         }
@@ -4773,7 +4773,7 @@
         "points": {
           "readOnly": "WonderMoney sieht Salden und Transaktionen und bewegt nie Geld.",
           "bankAuth": "Sie melden sich bei Ihrer Bank an. WonderMoney sieht Ihre Zugangsdaten nie.",
-          "revoke": "Widerrufen Sie Ihre Einwilligung jederzeit, bei Ihrer Bank oder unter Konten."
+          "revoke": "Widerrufen Sie Ihre Einwilligung jederzeit, bei Ihrer Bank oder unter „Konten“."
         }
       },
       "account": {
@@ -4822,12 +4822,12 @@
         "body": "WonderMoney fasst Ihre Konten und Portfolios zu einer täglich aktualisierten Schätzung zusammen: was Sie besitzen und was Sie schulden."
       },
       "readOnlyBankAccess": {
-        "title": "Bankzugriff nur zum Lesen",
+        "title": "Nur Lesezugriff auf Ihre Bank",
         "body": "Wenn Sie eine Bank verbinden, liest WonderMoney nur Salden und Transaktionen. Geld wird nie bewegt, und Sie können die Bank jederzeit trennen."
       },
       "privacy": {
-        "title": "Ihre Daten bleiben Ihre",
-        "body": "Ihre Daten hängen an Ihrer Anmeldung, nicht am Gerät. Unter Mehr → Sicherheit können Sie alles exportieren oder endgültig löschen."
+        "title": "Ihre Daten gehören Ihnen",
+        "body": "Ihre Daten gehören zu Ihrem WonderMoney-Konto, nicht zum Gerät. Unter Mehr → Sicherheit können Sie alles exportieren oder endgültig löschen."
       }
     },
     "cards": {
@@ -4841,14 +4841,14 @@
       "createAccount": "Erstes Konto erstellen",
       "skip": "Ohne Bankanbindung fortfahren"
     },
-    "footnote": "Eine Bank zu verbinden ist optional. Sie können WonderMoney mit manuellen Konten nutzen und später darauf zurückkommen.",
+    "footnote": "Die Bankanbindung ist optional. Sie können WonderMoney mit manuellen Konten nutzen und später darauf zurückkommen.",
     "error": {
       "title": "Einführung konnte nicht geladen werden",
       "message": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. Ihre Daten sind unverändert."
     },
     "invalidResponse": {
       "title": "Einführung konnte nicht geprüft werden",
-      "message": "Die empfangene Einführung konnte nicht geprüft werden. Versuchen Sie es erneut, um sie neu zu laden."
+      "message": "Die Daten der Einführung konnten nicht geprüft werden. Versuchen Sie es erneut, um sie neu zu laden."
     },
     "completeFailure": {
       "demo": "In der Demo lässt sich die Einrichtung nicht als abgeschlossen markieren. Es wurde nichts geändert.",
@@ -4871,8 +4871,8 @@
       "loading": "Bankanbindungen werden geladen",
       "empty": "Noch keine aktiven Bankanbindungen. Verbinden Sie eine Bank, um sie hier zu sehen.",
       "emptyTitle": "Noch keine Bankanbindungen",
-      "emptyMessage": "Verbinden Sie eine Bank, um Kontodaten nur zum Lesen in WonderMoney zu holen.",
-      "readOnlyTrust": "Open Banking gibt nur Lesezugriff. WonderMoney kann weder Geld bewegen noch Zahlungen ausführen.",
+      "emptyMessage": "Verbinden Sie eine Bank, um Ihre Kontodaten in WonderMoney zu sehen. WonderMoney hat nur Lesezugriff.",
+      "readOnlyTrust": "Über Open Banking hat WonderMoney nur Lesezugriff und kann weder Geld bewegen noch Zahlungen ausführen.",
       "rowLabel": "{{institution}}, Status: {{status}}, Ablauf: {{expiry}}, Daten: {{freshness}}",
       "rowLabelNoExpiry": "{{institution}}, Status: {{status}}, Daten: {{freshness}}",
       "expiresOn": "Einwilligung läuft am {{date}} ab",
@@ -4912,7 +4912,7 @@
         },
         "noAccounts": {
           "title": "Es wurden keine Konten freigegeben",
-          "message": "Ihre Bank ist verbunden, aber in WonderMoney sind keine Konten angekommen. Wenn Sie einen eigenen Enable-Banking-Schlüssel nutzen, öffnen Sie Ihre Anwendung bei Enable Banking, wählen Sie „Link accounts“, verknüpfen Sie die Konten dieser Bank und verbinden Sie die Bank dann erneut. Wenn Ihr Server einen gemeinsamen Schlüssel nutzt, fragen Sie die Person, die ihn betreibt."
+          "message": "Ihre Bank ist verbunden, aber in WonderMoney sind keine Konten angekommen. Wenn Sie einen eigenen Enable-Banking-Schlüssel nutzen, öffnen Sie Ihre Anwendung bei Enable Banking, wählen Sie „Link accounts“, verknüpfen Sie die Konten dieser Bank und verbinden Sie die Bank dann erneut. Wenn Ihr Server einen gemeinsamen Schlüssel nutzt, fragen Sie die Person, die den Server betreibt."
         }
       },
       "justStarted": {
@@ -4924,17 +4924,17 @@
         "actionLabel": "{{institution}} trennen",
         "disconnecting": "Wird getrennt…",
         "confirmTitle": "{{institution}} trennen?",
-        "confirmMessage": "Von {{institution}} wird dann nichts mehr synchronisiert. Ihre vorhandenen Transaktionen und Salden bleiben auf dem Konto.",
+        "confirmMessage": "Von {{institution}} wird dann nichts mehr synchronisiert. Ihre vorhandenen Transaktionen und Salden bleiben in WonderMoney erhalten.",
         "confirmAction": "Trennen",
         "consentOpen": {
           "title": "Ihre Einwilligung bei der Bank besteht vielleicht noch",
-          "message": "Die Bank ist getrennt und wird nicht mehr synchronisiert. Die Einwilligung konnte nicht beendet werden, weil Ihre Anwendung bei Enable Banking nicht aktiv ist oder ihr Schlüssel entfernt wurde. Sie können sie bei Enable Banking oder bei Ihrer Bank beenden.",
+          "message": "Die Bank ist getrennt und wird nicht mehr synchronisiert. Die Einwilligung konnte nicht beendet werden, weil Ihre Anwendung bei Enable Banking nicht aktiv ist oder ihr Schlüssel entfernt wurde. Sie können die Einwilligung bei Enable Banking oder bei Ihrer Bank beenden.",
           "action": "Einwilligungen ansehen"
         },
         "failures": {
           "demo": "Diese Aktion ist in der Demo nicht verfügbar.",
           "read-only": "$t(common.householdReadOnly)",
-          "access": "Sie können diese Bank nicht trennen.",
+          "access": "Sie haben keine Berechtigung, diese Bank zu trennen.",
           "cancelled": "Das Trennen wurde abgebrochen.",
           "not-found": "Diese Verbindung ist nicht mehr verfügbar.",
           "network-ambiguous": "Prüfen Sie Ihre Internetverbindung. Möglicherweise ist die Bank schon getrennt. Ziehen Sie zum Aktualisieren nach unten, um nachzusehen.",
@@ -4944,7 +4944,7 @@
       },
       "importStatement": {
         "action": "Stattdessen Kontoauszug importieren",
-        "actionLabel": "Stattdessen einen Kontoauszug für {{institution}} importieren"
+        "actionLabel": "Stattdessen einen Kontoauszug von {{institution}} importieren"
       },
       "consent": {
         "expiring_zero": "Ihre Einwilligung läuft heute ab. Verbinden Sie die Bank neu, damit Ihre Daten weiter synchronisiert werden.",
@@ -4989,7 +4989,7 @@
         "message": "Laut Enable Banking ist Ihre Anwendung nicht aktiv, deshalb lässt sich damit keine Bank verbinden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder. Oder registrieren Sie eine neue und fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu."
       },
       "startError": {
-        "access": "Sie können keine Bank verbinden.",
+        "access": "Sie haben keine Berechtigung, eine Bank zu verbinden.",
         "mfa": "Bevor Sie eine Bank verbinden können, ist eine zusätzliche Bestätigung erforderlich.",
         "notFound": "Diese Bank ist nicht mehr verfügbar. Wählen Sie eine andere.",
         "applicationInactive": "Laut Enable Banking ist Ihre Anwendung nicht aktiv. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder oder fügen Sie in der Web-App unter Einstellungen → Anbieter der Bankanbindung einen neuen Schlüssel hinzu.",
@@ -5030,7 +5030,7 @@
         "rejected": "SimpleFIN hat dieses Einrichtungs-Token nicht angenommen. Erstellen Sie bei SimpleFIN Bridge ein neues und versuchen Sie es erneut.",
         "demo": "Diese Aktion ist in der Demo nicht verfügbar.",
         "read-only": "$t(common.householdReadOnly)",
-        "access": "Sie können keine Bank verbinden.",
+        "access": "Sie haben keine Berechtigung, eine Bank zu verbinden.",
         "mfa": "Bevor Sie eine Bank verbinden können, ist eine zusätzliche Bestätigung erforderlich.",
         "disabled": "SimpleFIN ist auf diesem Server nicht eingeschaltet.",
         "unreachable": "SimpleFIN ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
@@ -5067,7 +5067,7 @@
         "replaceTitle": "Neues Zertifikat erstellen?",
         "replaceMessage": "Das Zertifikat, das Sie schon bei Enable Banking hochgeladen haben, funktioniert dann nicht mehr. Sie müssen das neue auch dort in Ihrer Anwendung hochladen.",
         "replaceConfirm": "Neues Zertifikat erstellen",
-        "pendingNotice": "Ein Zertifikat wartet bis {{date}}, aber dieser Server kann es nicht noch einmal anzeigen. Wenn Sie es nicht bei Enable Banking hochgeladen haben, erstellen Sie ein neues.",
+        "pendingNotice": "Ein Zertifikat wird noch bis zum {{date}} aufbewahrt, aber dieser Server kann es nicht noch einmal anzeigen. Wenn Sie es nicht bei Enable Banking hochgeladen haben, erstellen Sie ein neues.",
         "copyCertificate": "Zertifikat kopieren",
         "shareCertificate": "Zertifikat teilen",
         "shareTitle": "Zertifikat für Enable Banking",
@@ -5082,7 +5082,7 @@
         "keyChoiceHint": "Wählen Sie diese Option und überspringen Sie die OpenSSL-Befehle.",
         "copyCertificateFailed": "Kopieren fehlgeschlagen. Teilen Sie das Zertifikat stattdessen über „Weitere Optionen“.",
         "register": "Wählen Sie dann im Formular „Register“.",
-        "done": "Registrierung erledigt"
+        "done": "Anwendung ist registriert"
       },
       "fields": {
         "environment": "Environment",
@@ -5160,7 +5160,7 @@
         "sandbox": "Das ist eine Sandbox-Anwendung, und die erreicht keine echte Bank. Registrieren Sie eine neue Anwendung und stellen Sie „Environment“ auf „Production“.",
         "notActivated": "Diese Anwendung ist noch nicht aktiviert. Wählen Sie „Activate by linking accounts“, verknüpfen Sie eines Ihrer eigenen Bankkonten und versuchen Sie es dann erneut.",
         "refused": "Enable Banking hat diesen Schlüssel abgelehnt. Prüfen Sie, ob die Anwendung mit „Activate by linking accounts“ aktiviert ist, und versuchen Sie es dann erneut.",
-        "pendingMissing": "Dieses Zertifikat ist abgelaufen oder wurde ersetzt. Erstellen Sie ein neues Zertifikat und registrieren Sie es erneut.",
+        "pendingMissing": "Dieses Zertifikat ist abgelaufen oder wurde ersetzt. Erstellen Sie ein neues und registrieren Sie die Anwendung damit noch einmal.",
         "totpRequired": "Geben Sie den Code der Authentifizierungs-App ein, um fortzufahren.",
         "invalidTotp": "Dieser Code ist nicht gültig. Geben Sie den aktuellen Code aus Ihrer Authentifizierungs-App ein.",
         "sessionNotFresh": "Melden Sie sich zu Ihrer Sicherheit neu an, bevor Sie den Schlüssel einrichten.",
@@ -5193,7 +5193,7 @@
         "action": "Am Computer abschließen",
         "shareTitle": "Enable-Banking-Schlüssel fertig einrichten",
         "failed": "Das Menü zum Teilen konnte nicht geöffnet werden. Machen Sie hier weiter oder öffnen Sie WonderMoney in einem Browser und fahren Sie auf der Startseite fort.",
-        "emailAction": "Link per E-Mail schicken und am Computer abschließen",
+        "emailAction": "Link für den Computer per E-Mail schicken",
         "sent": "An {{email}} gesendet. Melden Sie sich mit demselben WonderMoney-Konto an, um diesen Schritt wieder zu öffnen, oder machen Sie hier weiter.",
         "emailRateLimited": "Sie haben diese E-Mail schon mehrmals angefordert. Versuchen Sie es später erneut, teilen Sie stattdessen den Link oder machen Sie hier weiter.",
         "emailFailed": "Die E-Mail konnte nicht gesendet werden. Versuchen Sie es erneut, teilen Sie stattdessen den Link oder machen Sie hier weiter.",
@@ -5536,7 +5536,7 @@
     }
   },
   "portfolioFees": {
-    "holdingLabel": "Gebühren nicht enthalten",
+    "holdingLabel": "Ohne Gebühren",
     "holding": "Einige Gebühren dieser Position ließen sich nicht in Ihre Währung umrechnen und fehlen deshalb im Einstandswert und im Gewinn.",
     "gains": "Einige Ordergebühren konnten nicht in Ihre Währung umgerechnet werden und sind deshalb nicht in diesen Gewinnen enthalten."
   },
@@ -5631,7 +5631,7 @@
     "portfolioWeight": "Anteil am Portfolio",
     "quantity": "Anzahl",
     "currentPrice": "Aktueller Kurs",
-    "averageBuyPrice": "Durchschnittlicher Kaufkurs",
+    "averageBuyPrice": "Einstandskurs",
     "priceStale": "Der Anbieter der Marktdaten erkennt dieses Symbol nicht mehr. Das ist der letzte gespeicherte Kurs.",
     "symbolUnrecognised": "Der Anbieter der Marktdaten erkennt dieses Symbol nicht, deshalb gibt es keinen Kurs.",
     "invalidHolding": "Die Stückzahlen der Position passen nicht zusammen. Bis die Daten korrigiert sind, gibt es keine Bewertung",
@@ -5722,7 +5722,7 @@
     "errorMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut",
     "invalidTitle": "Berichtsdaten konnten nicht geprüft werden",
     "invalidMessage": "Die empfangenen Berichtsdaten konnten nicht geprüft werden",
-    "other": "Sonstige",
+    "other": "Sonstiges",
     "exportCsv": "CSV exportieren",
     "exporting": "Wird exportiert…",
     "exportError": "Dieser Bericht konnte nicht exportiert werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
@@ -5874,8 +5874,8 @@
     "addAccount": "Konto hinzufügen",
     "add": "Hinzufügen",
     "totalBalance": "Gesamtsaldo",
-    "balancesUpdated": "Salden aktualisiert {{time}}",
-    "balancesStale": "Einige Verbindungen brauchen Ihre Aufmerksamkeit",
+    "balancesUpdated": "Salden {{time}} aktualisiert",
+    "balancesStale": "Bei einigen Verbindungen ist etwas zu tun",
     "totalIncomplete": "Nicht verfügbar, einige Salden fehlen",
     "inflow": "Eingänge",
     "outflow": "Ausgänge",
@@ -5912,14 +5912,14 @@
     "deleteAccount": "Konto löschen",
     "accountDetails": "Kontodetails",
     "sectionUnavailable": "Dieser Abschnitt konnte nicht geladen werden. Ziehen Sie nach unten, um es erneut zu versuchen.",
-    "linkedAccount": "Bankkonto verknüpfen",
+    "linkedAccount": "Bank verbinden",
     "count_one": "auf {{count}} Konto",
     "count_other": "auf {{count}} Konten",
     "change1m": "im letzten Monat",
     "change3m": "in den letzten 3 Monaten",
     "change6m": "in den letzten 6 Monaten",
     "changeYtd": "in diesem Jahr",
-    "change1y": "im letzten Jahr",
+    "change1y": "in den letzten 12 Monaten",
     "saved": "Gespart",
     "balances": "Salden",
     "currentMonth": "Aktueller Monat"
@@ -5964,9 +5964,9 @@
       "heading": "Nutzungsstatistik und Absturzberichte",
       "description": "Beides ist standardmäßig eingeschaltet. Ihre Auswahl wird in Ihrem WonderMoney-Konto gespeichert und gilt auf jedem Gerät und in der Web-App.",
       "analyticsLabel": "Nutzungsstatistik",
-      "analyticsHint": "Die Bildschirme, die Sie öffnen, eine kurze, feste Liste von Schritten, zum Beispiel eine abgeschlossene Einrichtung oder ein Import, und Ereignisse des Servers zu Ihrem WonderMoney-Konto, zum Beispiel eine Anmeldung oder ein neues Budget. Solange Sie angemeldet sind, sind sie über eine zufällige Kennung mit Ihrem WonderMoney-Konto verknüpft, nie mit E-Mail-Adresse oder Name und nie mit Beträgen, Namen oder anderen Inhalten. Wenn Sie das ausschalten, endet es in jeder App, die Sie nutzen, und noch nicht Gesendetes wird gelöscht.",
+      "analyticsHint": "Die Bildschirme, die Sie öffnen, eine kurze, feste Liste von Schritten, zum Beispiel eine abgeschlossene Einrichtung oder ein Import, und Ereignisse des Servers zu Ihrem WonderMoney-Konto, zum Beispiel eine Anmeldung oder ein neues Budget. Solange Sie angemeldet sind, sind sie über eine zufällige Kennung mit Ihrem WonderMoney-Konto verknüpft, nie mit E-Mail-Adresse oder Name und nie mit Beträgen, Namen oder anderen Inhalten. Wenn Sie das ausschalten, sendet keine App, die Sie nutzen, mehr solche Daten, und noch nicht gesendete werden gelöscht.",
       "crashReportsLabel": "Absturzberichte",
-      "crashReportsHint": "Wenn die App abstürzt oder ein Fehler auftritt, sendet sie einen technischen Bericht an Sentry: den Fehler, die Stelle im Code und die Versionen von App, Gerät und System. Nie Ihre E-Mail-Adresse, Beträge oder andere Inhalte und nie mit Ihrem WonderMoney-Konto verknüpft.",
+      "crashReportsHint": "Wenn die App abstürzt oder ein Fehler auftritt, sendet sie einen technischen Bericht an Sentry: den Fehler, die Stelle im Code und die Versionen von App, Gerät und System. Der Bericht enthält nie Ihre E-Mail-Adresse, Beträge oder andere Inhalte und wird nie mit Ihrem WonderMoney-Konto verknüpft.",
       "none": "Solange die App mit diesem Server verbunden ist, sendet sie keine Analyse- oder Absturzdaten.",
       "saving": "Wird gespeichert…",
       "saveError": "Speichern fehlgeschlagen. Versuchen Sie es erneut.",
@@ -6056,8 +6056,8 @@
     "inPortfolios_other": "in {{count}} Portfolios",
     "sinceInvested": "seit dem Kauf",
     "gainUnknown": "Der Gewinn lässt sich noch nicht berechnen",
-    "valuationsUpdated": "Bewertungen aktualisiert {{time}}",
-    "other": "Sonstige",
+    "valuationsUpdated": "Bewertungen {{time}} aktualisiert",
+    "other": "Sonstiges",
     "shareOfTotal": "{{share}} vom Gesamtwert",
     "portfolios": "Portfolios",
     "dividends": "Dividenden",
@@ -6160,7 +6160,7 @@
     "period": "{{start}} – {{end}}",
     "dueDate": "Fälligkeit",
     "dueHelper": "Zahlen Sie bis zu diesem Tag, um Zinsen zu vermeiden.",
-    "availableCredit": "Verfügbarer Kreditrahmen",
+    "availableCredit": "Noch verfügbar",
     "limitOf": "Von {{limit}}",
     "limitNotSet": "Kein Kreditrahmen festgelegt",
     "historyTitle": "Frühere Abrechnungen",
@@ -6187,7 +6187,7 @@
     "transactionDetail": "Rate",
     "viewPlan": "Ratenplan anzeigen",
     "total": "Gesamt",
-    "paid": "Vom Plan bezahlt",
+    "paid": "Laut Plan bezahlt",
     "remaining": "Übrig",
     "paidCount": "{{paid}} von {{total}} bezahlt",
     "remainingCount_one": "{{count}} Rate steht noch aus",
@@ -6203,10 +6203,10 @@
     "finished": "Abbezahlt",
     "plansError": "Die Ratenpläne konnten nicht geladen werden.",
     "empty": "Für diese Karte gibt es noch keine Ratenpläne.",
-    "projectionNote": "Künftige Raten sind Prognosen: Sie sind keine Transaktionen und zählen nicht zu den Salden.",
+    "projectionNote": "Künftige Raten sind Prognosen, keine Transaktionen, und zählen nicht zu den Salden.",
     "status": {
       "paid": "Bezahlt",
-      "upcoming": "Kommend",
+      "upcoming": "Anstehend",
       "unmatched": "Nicht zugeordnet"
     },
     "detail": {
@@ -6291,15 +6291,15 @@
       "unlink": "Verknüpfung lösen",
       "actionsLabel": "Aktionen für Rate {{number}} von {{total}}",
       "title": "Rate {{number}} von {{total}} verknüpfen",
-      "helper": "Gebuchte Belastungen dieser Karte innerhalb eines Monats um den {{date}}, etwa {{amount}}.",
-      "helperAll": "Gebuchte Belastungen dieser Karte innerhalb eines Monats um den {{date}}, jeder Betrag.",
+      "helper": "Gebuchte Belastungen dieser Karte, höchstens einen Monat vor oder nach dem {{date}}, über etwa {{amount}}.",
+      "helperAll": "Gebuchte Belastungen dieser Karte, höchstens einen Monat vor oder nach dem {{date}}, in beliebiger Höhe.",
       "showPositivePayments": "Positive Zahlungen einblenden",
       "hidePositivePayments": "Positive Zahlungen ausblenden",
       "positivePayment": "Positive Zahlung",
       "positiveHelp": "Wenn Ihre Bank die Zahlung der Abrechnung als positive Transaktion bucht, blenden Sie positive Zahlungen ein. Verknüpfen Sie nur eine Zahlung, die diese Rate begleicht, keine Erstattung und keinen anderen Eingang. Jede Transaktion kann nur eine Rate bezahlen; beim Verknüpfen wird ihr Betrag nicht aufgeteilt.",
       "emptyPayments": "Keine gebuchte Transaktion auf dieser Karte passt zu dieser Rate.",
-      "helperPayments": "Gebuchte Belastungen und positive Zahlungen dieser Karte innerhalb eines Monats um den {{date}}, etwa {{amount}}.",
-      "helperPaymentsAll": "Gebuchte Belastungen und positive Zahlungen dieser Karte innerhalb eines Monats um den {{date}}, jeder Betrag.",
+      "helperPayments": "Gebuchte Belastungen und positive Zahlungen dieser Karte, höchstens einen Monat vor oder nach dem {{date}}, über etwa {{amount}}.",
+      "helperPaymentsAll": "Gebuchte Belastungen und positive Zahlungen dieser Karte, höchstens einen Monat vor oder nach dem {{date}}, in beliebiger Höhe.",
       "showOther": "Andere Beträge anzeigen",
       "showClose": "Nur ähnliche Beträge anzeigen",
       "searching": "Transaktionen werden gesucht…",
@@ -6310,15 +6310,15 @@
       "less": "{{amount}} weniger als die Rate",
       "confirm": "Verknüpfen",
       "unlinkConfirmTitle": "Verknüpfung von Rate {{number}} von {{total}} lösen?",
-      "unlinkConfirmMessage": "Die Rate gilt dann nicht mehr als bezahlt. Ihre Transaktion bleibt als normale Zeile auf der Karte.",
+      "unlinkConfirmMessage": "Die Rate gilt dann nicht mehr als bezahlt. Die Transaktion bleibt als normale Zeile auf der Karte.",
       "failures": {
         "wrongCard": "Diese Transaktion gehört nicht zur Karte dieses Ratenplans.",
         "pending": "Diese Transaktion ist noch vorgemerkt. Verknüpfen Sie sie, sobald die Bank sie bucht.",
         "expired": "Die Bank hat diese Transaktion entfernt, sie hat also nichts bezahlt.",
-        "transactionLinked": "Diese Transaktion bezahlt schon eine andere Rate. Lösen Sie zuerst die Verknüpfung dort. Der Plan wurde aktualisiert.",
+        "transactionLinked": "Mit dieser Transaktion ist schon eine andere Rate bezahlt. Lösen Sie zuerst dort die Verknüpfung. Der Plan wurde aktualisiert.",
         "installmentPaid": "Diese Rate ist schon durch eine andere Transaktion bezahlt. Lösen Sie zuerst deren Verknüpfung. Der Plan wurde aktualisiert.",
         "alreadyLinked": "Diese Transaktion bezahlt schon eine Rate, oder diese Rate ist schon durch eine andere Transaktion bezahlt. Der Plan wurde aktualisiert.",
-        "notFound": "Diese Transaktion oder dieser Plan existiert nicht mehr. Der Plan wurde aktualisiert.",
+        "notFound": "Diese Transaktion oder diesen Plan gibt es nicht mehr. Der Plan wurde aktualisiert.",
         "linkFailed": "Die Transaktion konnte nicht verknüpft werden. Versuchen Sie es erneut.",
         "unlinkFailed": "Die Verknüpfung der Rate konnte nicht gelöst werden. Versuchen Sie es erneut."
       }
@@ -6409,7 +6409,7 @@
       "nameRequired": "Geben Sie der Regel einen Namen.",
       "match": "Erfüllt sein müssen",
       "matchAll": "Alle Bedingungen",
-      "matchAny": "Mindestens eine Bedingung",
+      "matchAny": "Mindestens eine",
       "conditions": "Wenn für eine Transaktion gilt",
       "addCondition": "Bedingung hinzufügen",
       "removeCondition": "Bedingung {{index}} entfernen",
@@ -6470,13 +6470,13 @@
       "inProgress": "Es werden schon Regeln angewendet. Warten Sie, bis das abgeschlossen ist, und versuchen Sie es dann erneut.",
       "demo": "In der Demo lassen sich vorhandene Transaktionen nicht ändern.",
       "read-only": "$t(common.householdReadOnly)",
-      "access": "Bestätigen Sie zuerst Ihre Sitzung, bevor Regeln angewendet werden können.",
+      "access": "Melden Sie sich erneut an, um Regeln anzuwenden.",
       "error": "Die Regel konnte gerade nicht angewendet werden."
     },
     "suggestion": {
       "title": "Transaktionen wie dieser immer die Kategorie {{category}} zuweisen?",
-      "description_one": "Sie haben in den letzten {{days}} Tagen {{count}} solche Transaktion verschoben. Eine Regel kann das für Sie übernehmen.",
-      "description_other": "Sie haben in den letzten {{days}} Tagen {{count}} solche Transaktionen verschoben. Eine Regel kann das für Sie übernehmen.",
+      "description_one": "Sie haben in den letzten {{days}} Tagen {{count}} solche Transaktion geändert. Eine Regel kann das für Sie übernehmen.",
+      "description_other": "Sie haben in den letzten {{days}} Tagen {{count}} solche Transaktionen geändert. Eine Regel kann das für Sie übernehmen.",
       "create": "Regel erstellen",
       "dismiss": "Nicht mehr vorschlagen"
     }
@@ -6495,7 +6495,7 @@
     "dismiss": "Ablehnen",
     "applyNamed": "Anwenden: {{title}}",
     "dismissNamed": "Ablehnen: {{title}}",
-    "expires": "Läuft ab am {{date}}",
+    "expires": "Läuft am {{date}} ab",
     "untitledTransaction": "Transaktion",
     "unavailable_one": "{{count}} weitere Transaktion kann nicht angezeigt werden, weil Sie sie nicht mehr sehen können.",
     "unavailable_other": "{{count}} weitere Transaktionen können nicht angezeigt werden, weil Sie sie nicht mehr sehen können.",
@@ -6567,7 +6567,7 @@
   },
   "demo": {
     "banner": {
-      "message": "Sie sehen eine gemeinsame Demo, in der sich nichts ändern lässt. Ihre Daten werden jeden Tag zurückgesetzt.",
+      "message": "Sie sehen eine gemeinsame Demo, in der sich nichts ändern lässt. Die Daten darin werden jeden Tag zurückgesetzt.",
       "signUp": "Registrieren",
       "selfHost": "WonderMoney selbst hosten"
     }
@@ -6589,7 +6589,7 @@
     "helper": "Geben Sie den Betrag pro Zahlung ein. Bereits erfasste Ausgaben ändern sich durch den Plan nicht.",
     "review": "Plan prüfen",
     "spending": "Transaktionen ansehen",
-    "dismiss": "Diesen Monat ausblenden",
+    "dismiss": "Für diesen Monat ausblenden",
     "spent": "Bisher ausgegeben",
     "available": "Diesen Monat verfügbar",
     "preview": "Vorschau für diesen Monat",
@@ -6604,8 +6604,8 @@
     "overLine": "im {{month}} über Plan",
     "overLineDays_one": "im {{month}} über Plan, noch {{count}} Tag",
     "overLineDays_other": "im {{month}} über Plan, noch {{count}} Tage",
-    "leftLineYear": "{{year}} noch übrig",
-    "overLineYear": "{{year}} über Plan",
+    "leftLineYear": "im Jahr {{year}} noch übrig",
+    "overLineYear": "im Jahr {{year}} über Plan",
     "planSpent": "{{share}} des Budgets ausgegeben",
     "nothingPlanned": "Nichts geplant",
     "monthPassed": "{{share}} des Monats vorbei",
@@ -6618,8 +6618,8 @@
     "nearLimitEmpty": "Diesen Monat noch nichts ausgegeben.",
     "seeMonth": "{{month}} ansehen",
     "noPlan": "Ohne Plan",
-    "noPlanShow": "In der Tabelle zeigen",
-    "noPlanHide": "Aus der Tabelle ausblenden",
+    "noPlanShow": "In der Tabelle einblenden",
+    "noPlanHide": "In der Tabelle ausblenden",
     "yearHeading": "Ganzes Jahr {{year}}",
     "shareLeft": "noch {{share}} übrig",
     "allGoals": "Alle Ziele",
