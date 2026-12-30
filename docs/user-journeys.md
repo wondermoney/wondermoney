@@ -29,7 +29,7 @@ This repository is public: no usage figures, audience sizes or names belong in t
 | Always-sent email | About the account itself. No switch stops it, and it has no unsubscribe link. |
 | Optional email | Belongs to a category the person can turn off. All categories start on. |
 | Push | A notification on a phone. All push categories start off. |
-| Pause all | One switch that stops every optional email: "Pause all optional emails" on the web, "Unsubscribe from all marketing emails" in the mobile app. It does not stop always-sent emails or push. |
+| Pause all | One switch that stops every optional email: "Pause all optional emails" in the web and mobile apps. It does not stop always-sent emails or push. |
 | Tips to get started | The name people see for the `GROWTH` category: the reminders to start, bank key lapse rescue, "your first transactions are in", "your first plan", the quiet check-in and "while you were away". |
 | Household viewer | A member who can only look, not change anything. |
 | Demo | The shared, read-only example account. |

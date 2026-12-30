@@ -97,7 +97,7 @@ describe('NotificationsRoute', () => {
   it('shows a save failure and resyncs from the server when a toggle is rejected', async () => {
     mockMutateAsync.mockRejectedValue(new ApiError('network'))
     const view = await renderRoute()
-    await fireEvent.press(view.getByRole('switch', { name: 'Unsubscribe from all marketing emails' }))
+    await fireEvent.press(view.getByRole('switch', { name: 'Pause all optional emails' }))
     await waitFor(() => expect(view.getByRole('alert')).toBeOnTheScreen())
     expect(mockMutateAsync).toHaveBeenCalledWith({ marketingOptOut: true })
     expect(mockRefetch).toHaveBeenCalled()

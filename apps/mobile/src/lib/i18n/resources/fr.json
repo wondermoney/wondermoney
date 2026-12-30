@@ -4593,15 +4593,15 @@
     },
     "marketingOptOut": {
       "title": "Suspendre tous les e-mails facultatifs",
-      "description": "Suspendez d’un coup tous les e-mails facultatifs ci-dessus. Vous pouvez les réactiver à tout moment.",
+      "description": "Suspend les e-mails facultatifs ci-dessus, y compris les alertes de budget, les résumés et les alertes de connexion bancaire. Les e-mails sur l’accès à votre compte WonderMoney et sa sécurité sont toujours envoyés. Vous pouvez réactiver les e-mails facultatifs à tout moment.",
       "toggleOnLabel": "Suspendre tous les e-mails facultatifs",
       "toggleOffLabel": "Réactiver les e-mails facultatifs"
     },
     "dataContext": "Les e-mails utilisent les informations disponibles sur vos transactions. Vous pouvez changer ces choix à tout moment.",
     "status": {
-      "active": "Activée",
-      "paused": "Suspendue",
-      "off": "Désactivée"
+      "active": "Activé",
+      "paused": "Suspendu",
+      "off": "Désactivé"
     },
     "pauseReason": {
       "delivery": "Nous ne pouvons pas envoyer ces e-mails à l’adresse de votre compte. Vérifiez que cette adresse e-mail est valide.",
