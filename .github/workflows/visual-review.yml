@@ -56,7 +56,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-tools" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --no-package-lock \
             @sivefunc/trazo@0.3.3 playwright@1.65.2 sharp@0.35.5 pixelmatch@8.0.0 yaml@2.9.1
-          "$RUNNER_TEMP/visual-tools/node_modules/.bin/playwright" install --only-shell chromium
+          # Trazo checks chromium.executablePath() before starting the headless shell.
+          "$RUNNER_TEMP/visual-tools/node_modules/.bin/playwright" install chromium
           WM_VISUAL_TOOLS="$RUNNER_TEMP/visual-tools" node --test scripts/qa/visual.test.mjs
       - name: Compare isolated base and candidate fixtures
         id: review

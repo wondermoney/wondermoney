@@ -103,7 +103,7 @@ node scripts/qa/visual/plan.mjs "$BASE"
 work=$(mktemp -d)
 npm install --prefix "$work/tools" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --no-package-lock \
   @sivefunc/trazo@0.3.3 playwright@1.65.2 sharp@0.35.5 pixelmatch@8.0.0 yaml@2.9.1
-"$work/tools/node_modules/.bin/playwright" install --only-shell chromium
+"$work/tools/node_modules/.bin/playwright" install chromium
 WM_VISUAL_TOOLS="$work/tools" node --test scripts/qa/visual.test.mjs
 node scripts/qa/visual/run.mjs "$BASE" "$work/tools" "$work/pairs"
 ```

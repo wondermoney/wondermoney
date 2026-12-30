@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -123,6 +131,13 @@ test('reject trees, symlinks and files outside the private Trazo store', (t) => 
 // The ordinary catalog job needs only Node and YAML. The capture job exercises
 // the pinned native pixel pipeline too, before booting either app.
 const tools = process.env.WM_VISUAL_TOOLS
+test('Trazo can find Chromium and Playwright can start its headless shell', { skip: !tools }, async () => {
+  const { chromium } = createRequire(join(tools, 'package.json'))('playwright')
+  assert.ok(existsSync(chromium.executablePath()), 'Install full Playwright Chromium for Trazo')
+  const browser = await chromium.launch({ headless: true })
+  await browser.close()
+})
+
 test(
   'pixel pipeline finds a real change and publishes PNGs without source metadata',
   { skip: !tools },
