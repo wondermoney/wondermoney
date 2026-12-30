@@ -260,7 +260,11 @@ export function ImportRulesDialog({
           </div>
 
           {mode === "replace" && plan ? (
-            <Text role="alert" className="text-warning-text text-sm">
+            <Text
+              as="p"
+              role="alert"
+              className="text-warning-text text-sm"
+            >
               {t("replace-warning", { count: plan.removed })}
             </Text>
           ) : null}
@@ -273,7 +277,11 @@ export function ImportRulesDialog({
           ) : null}
 
           {error ? (
-            <Text role="alert" className="text-destructive-text text-sm">
+            <Text
+              as="p"
+              role="alert"
+              className="text-destructive-text text-sm"
+            >
               {error}
             </Text>
           ) : null}
