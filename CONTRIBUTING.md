@@ -235,6 +235,15 @@ A bug here can get someone's money wrong or show it to the wrong person, so the 
   automatically. Raw SQL, Kysely and query-builder queries skip it, so they need explicit
   household and account-privacy conditions. Add a test that another household's data stays out.
 
+## Merge queue (maintainers)
+
+`gh pr merge <n> --auto` puts a pull request in
+[`develop`'s merge queue](https://github.com/wondermoney/wondermoney/queue/develop) once its
+checks pass. The queue is the "develop: merge queue" ruleset. It merges on the "Type-check,
+lint, test and build" check, which `.github/workflows/ci.yml` reports through its `merge_group`
+trigger: rename that job and the ruleset together. A pull request that fails in the queue is
+taken out; fix it and queue it again. If the queue itself is stuck, an admin can merge past it.
+
 ## Releasing (maintainers)
 
 There is no fixed release cadence: a release ships when enough has landed on `develop`, and a
