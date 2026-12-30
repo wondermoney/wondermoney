@@ -473,6 +473,7 @@ export default function AccountsList({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
+                  data-testid="account-edit"
                   className="flex items-center gap-2"
                   onClick={(e) => {
                     e.stopPropagation();

@@ -3,11 +3,13 @@ title: Inspect account details without saving
 steps:
   - on: app
     open: /en/accounts
+    do:
+      - wait: { for: ActivoBank Current Account }
     screen: manage-account
     landmarks: [{ id: account-menu-7 }]
   - on: app
     do:
       - tap: { id: account-menu-7 }
-      - tap: Edit
+      - tap: { id: account-edit }
     screen: account-edit
     landmarks: [Edit account, Ownership]

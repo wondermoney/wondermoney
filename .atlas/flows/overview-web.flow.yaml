@@ -2,7 +2,9 @@ name: overview-web
 title: Check Home and More
 steps:
   - on: app
-    open: /en/home
+    open: /en
+    do:
+      - wait: { for: You own }
     screen: home
     landmarks: [Net worth, You own, You owe]
   - on: app
