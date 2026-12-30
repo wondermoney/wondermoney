@@ -110,7 +110,7 @@ import WelcomeEmail, {
   getWelcomePreheader,
   getWelcomeSubject,
 } from "./templates/welcome.js";
-import LifecycleTipEmail, { COPY as LIFECYCLE_TIPS, type LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
+import LifecycleTipEmail, { lifecycleTipCopy, type LifecycleTipEmailProps } from "./templates/lifecycle-tip.js";
 import QuietCheckInEmail, { COPY as checkInCopy, type QuietCheckInEmailProps } from "./templates/quiet-check-in.js";
 import QuietEmail, {
   type QuietEmailProps,
@@ -220,7 +220,7 @@ export async function renderLifecycleTipEmail(props: LifecycleTipEmailProps): Pr
   for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
     assertWebUrl(field, props[field]);
   }
-  const [subject, preheader] = LIFECYCLE_TIPS[props.language][props.campaign];
+  const [subject, preheader] = lifecycleTipCopy(props);
   const output = await renderElement(createElement(LifecycleTipEmail, props));
   return { subject, preheader, ...output };
 }
@@ -257,6 +257,7 @@ export async function renderBankKeyWaitingNudgeEmail(
   for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
     assertWebUrl(field, props[field]);
   }
+  if (props.importUrl !== undefined) assertWebUrl("importUrl", props.importUrl);
   const output = await renderElement(createElement(BankKeyWaitingNudgeEmail, props));
 
   return { subject: getBankKeyWaitingNudgeSubject(props), preheader: getBankKeyWaitingNudgePreheader(props), ...output };

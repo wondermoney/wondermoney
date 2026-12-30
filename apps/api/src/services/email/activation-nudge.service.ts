@@ -201,7 +201,8 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
  * Renders and sends one activation nudge, in the variant chosen for the account. The first-account
  * email's three steps and its button open the web app's home in the account's locale, where
  * `?start=` opens that way of adding the first account; the waiting-key email's button opens the
- * home with `?bankKeyStep=resume`, which opens the Enable Banking setup where they left off; the
+ * home with `?bankKeyStep=resume`, which opens the Enable Banking setup where they left off, and its
+ * second link starts a statement import, which needs no key (when the server imports files); the
  * first-transactions email opens the empty account's page, where `?start=add` or `?start=import`
  * opens that way of adding its transactions (the import only when the server imports files). A
  * notification (tips to get started): it carries that category's unsubscribe, in the footer and
@@ -215,6 +216,7 @@ export async function sendActivationNudgeEmail(
   return sendLifecycleEmail(input, {
     campaign: 'activation_first_account',
     idempotencyKey: `${ACTIVATION_NUDGE_EMAIL_TYPE}:${input.appuserKey}`,
+    importAvailable: input.importAvailable,
     renderDetailed: (home, shared) => renderVariant(input, home, shared),
     unsubscribeFor,
   });
@@ -225,7 +227,13 @@ function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: L
   const { variant } = input;
   switch (variant.kind) {
     case 'bank_key_waiting':
-      return renderBankKeyWaitingNudgeEmail({ ...shared, ctaUrl: `${home}?bankKeyStep=resume`, keyExpiresAt: variant.keyExpiresAt });
+      return renderBankKeyWaitingNudgeEmail({
+        ...shared,
+        ctaUrl: `${home}?bankKeyStep=resume`,
+        // Home opens the import with or without accounts, and while a key waits.
+        ...(input.importAvailable ? { importUrl: `${home}?start=import` } : {}),
+        keyExpiresAt: variant.keyExpiresAt,
+      });
     case 'first_account':
       return renderActivationNudgeEmail({
         ...shared,

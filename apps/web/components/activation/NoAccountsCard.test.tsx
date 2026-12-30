@@ -362,6 +362,14 @@ test("a statement link still starts the import with an existing account, except 
   assert.equal(screen.queryByRole("heading", { name: copy.title }), null);
 });
 
+test("a statement link starts the import while a bank key waits, which hides Home's other ways in", () => {
+  h.search = "start=import";
+  h.waiting = h.credentialRequired = true;
+  render(card({ goal: "spending" }), { reactStrictMode: true });
+  screen.getByTestId("statement-import");
+  assert.equal(screen.queryByTestId("resume-import"), null);
+});
+
 test("a manual link needs an empty household and an import link needs storage", () => {
   h.search = "start=manual";
   h.accounts = { data: { accounts: [{ accountKey: 1 }] }, isSuccess: true };

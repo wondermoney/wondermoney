@@ -477,6 +477,10 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=resume`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderBankKeyWaitingNudgeEmail(props);
     const replying = await renderBankKeyWaitingNudgeEmail({ ...props, replyEnabled: true });
+    const withImport = await renderBankKeyWaitingNudgeEmail({ ...props, importUrl: `${app}?start=import` });
+    assert.ok(!nudge.html.includes("start=import"), `bank-key-waiting-nudge offers no import without imports (${language})`);
+    assert.equal(withImport.html.split(marked(`${app}?start=import`, "activation_bank_key_waiting")).length - 1, 1, `bank-key-waiting-nudge must link the import once in ${language}`);
+    assert.ok(withImport.html.indexOf("bankKeyStep=resume") < withImport.html.indexOf("start=import"), `the setup comes before the import in ${language}`);
     subjects.add(nudge.subject);
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(nudge.html), `bank-key-waiting-nudge must declare ${language}`);
     assert.ok(nudge.text.includes(greeting), `bank-key-waiting-nudge greeting missing for ${language}`);
@@ -489,6 +493,10 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   assert.equal(subjects.size, EMAIL_LANGUAGES.length, "bank-key-waiting-nudge needs its own subject in each language");
   await assert.rejects(
     renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "javascript:alert(1)", keyExpiresAt: new Date(), settingsUrl: "https://a.test/", unsubscribeUrl }),
+    /must be an absolute http\(s\) URL/,
+  );
+  await assert.rejects(
+    renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "https://a.test/", importUrl: "javascript:alert(1)", keyExpiresAt: new Date(), settingsUrl: "https://a.test/", unsubscribeUrl }),
     /must be an absolute http\(s\) URL/,
   );
 }

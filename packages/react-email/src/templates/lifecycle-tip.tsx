@@ -9,6 +9,8 @@ export interface LifecycleTipEmailProps {
   brandName?: string;
   campaign: "activation_first_account" | "activation_last_reminder" | "first_data" | "goal_first_plan" | "while_away" | "import_reminder";
   ctaUrl: string;
+  /** True when the server can import files: the tip for getting started then names the import too. */
+  importAvailable?: boolean;
   language: TransactionalEmailLanguage;
   replyEnabled?: boolean;
   settingsUrl: string;
@@ -16,6 +18,8 @@ export interface LifecycleTipEmailProps {
 }
 
 type LanguageCopy = Record<LifecycleTipEmailProps["campaign"], [heading: string, tip: string]> & {
+  /** The `activation_first_account` tip on a server that imports files. */
+  activationImport: string;
   cta: string;
   footer: string;
 };
@@ -23,6 +27,7 @@ type LanguageCopy = Record<LifecycleTipEmailProps["campaign"], [heading: string,
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     activation_first_account: ["Ways to get started", "Open Accounts to connect a bank or add an account by hand."],
+    activationImport: "Open Accounts to connect a bank, import a statement or add an account by hand.",
     activation_last_reminder: ["Try a manual entry", "To track a purchase without connecting a bank, open an account and add a transaction by hand."],
     first_data: ["How to review transactions", "Open an account or portfolio and compare the transactions with your statement. Check the dates and look for missing entries."],
     goal_first_plan: ["Make a plan for your spending", "Start with a category you use often. On Home, open the setup steps to create a budget."],
@@ -33,6 +38,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   pt: {
     activation_first_account: ["Como começar", "Abre Contas para ligares um banco ou adicionares uma conta à mão."],
+    activationImport: "Abre Contas para ligares um banco, importares um extrato ou adicionares uma conta à mão.",
     activation_last_reminder: ["Regista uma compra à mão", "Para registares uma compra sem ligares o banco, abre uma conta e adiciona uma transação à mão."],
     first_data: ["Como rever as transações", "Abre uma conta ou carteira e compara as transações com o extrato. Confirma as datas e vê se falta algum movimento."],
     goal_first_plan: ["Planeia as tuas despesas", "Começa por uma categoria que uses com frequência. Na página inicial, abre os passos de configuração para criar um orçamento."],
@@ -43,6 +49,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   es: {
     activation_first_account: ["Cómo empezar", "Abre Cuentas para conectar un banco o añadir una cuenta a mano."],
+    activationImport: "Abre Cuentas para conectar un banco, importar un extracto o añadir una cuenta a mano.",
     activation_last_reminder: ["Registra una compra a mano", "Para registrar una compra sin conectar el banco, abre una cuenta y añade una transacción a mano."],
     first_data: ["Cómo revisar las transacciones", "Abre una cuenta o una cartera y compara las transacciones con el extracto. Revisa las fechas y comprueba si falta algún movimiento."],
     goal_first_plan: ["Planifica tus gastos", "Empieza con una categoría que uses a menudo. En Inicio, abre los pasos de configuración para crear un presupuesto."],
@@ -53,6 +60,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   it: {
     activation_first_account: ["Come iniziare", "Apri Conti per collegare una banca o aggiungere un conto a mano."],
+    activationImport: "Apri Conti per collegare una banca, importare un estratto conto o aggiungere un conto a mano.",
     activation_last_reminder: ["Registra un acquisto a mano", "Per registrare un acquisto senza collegare la banca, apri un conto e aggiungi una transazione a mano."],
     first_data: ["Come controllare le transazioni", "Apri un conto o un portafoglio e confronta le transazioni con l’estratto conto. Verifica le date e controlla se manca qualche movimento."],
     goal_first_plan: ["Pianifica le tue spese", "Inizia da una categoria che usi spesso. Nella pagina iniziale, apri i passaggi di configurazione per creare un budget."],
@@ -63,6 +71,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   fr: {
     activation_first_account: ["Comment démarrer", "Ouvrez Comptes pour connecter une banque ou ajouter un compte à la main."],
+    activationImport: "Ouvrez Comptes pour connecter une banque, importer un relevé ou ajouter un compte à la main.",
     activation_last_reminder: ["Saisir un achat à la main", "Pour enregistrer un achat sans connecter de banque, ouvrez un compte et ajoutez une transaction à la main."],
     first_data: ["Comment vérifier les transactions", "Ouvrez un compte ou un portefeuille et comparez les transactions au relevé. Vérifiez les dates et repérez les opérations manquantes."],
     goal_first_plan: ["Planifiez vos dépenses", "Commencez par une catégorie que vous utilisez souvent. Sur la page d’accueil, ouvrez les étapes de configuration pour créer un budget."],
@@ -73,10 +82,17 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
 };
 
+/** The heading (also the subject) and the tip (also the preheader) of one of these emails. */
+export function lifecycleTipCopy({ campaign, importAvailable, language }: Pick<LifecycleTipEmailProps, "campaign" | "importAvailable" | "language">): [heading: string, tip: string] {
+  const t = COPY[language];
+  const [heading, tip] = t[campaign];
+  return [heading, campaign === "activation_first_account" && importAvailable ? t.activationImport : tip];
+}
+
 export default function LifecycleTipEmail(props: LifecycleTipEmailProps) {
   const { campaign, language } = props;
   const t = COPY[language];
-  const [heading, tip] = t[campaign];
+  const [heading, tip] = lifecycleTipCopy(props);
   const unsubscribeLabel = campaign === "import_reminder" ? IMPORTS[language].unsubscribe : TIPS[language].unsubscribe;
   return (
     <LifecycleNudgeLayout

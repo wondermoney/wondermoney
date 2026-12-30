@@ -120,6 +120,7 @@ export async function sendBankKeyLapseRescueEmail(
   return sendLifecycleEmail(input, {
     campaign: SETUP_TIP_CAMPAIGN,
     idempotencyKey: `${BANK_KEY_LAPSE_RESCUE_EMAIL_TYPE}:${input.appuserKey}:${day}`,
+    importAvailable: input.importAvailable,
     renderDetailed: (home, shared) => renderBankKeyLapseRescueEmail({
       ...shared,
       freshKeyUrl: `${home}?bankKeyStep=create_application`,

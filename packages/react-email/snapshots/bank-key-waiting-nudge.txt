@@ -25,9 +25,13 @@ Back in WonderMoney; then you choose your bank.
 
 The key waits until 22 December 2026. After that, you start again with a new certificate. It's easiest on a computer, with Enable Banking and the setup side by side.
 
+You can also start without the key: import a statement now and connect your bank later.
+
 Stuck, or missing something? Reply to this email: we read every message.
 
 Continue the setup https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
+
+Or import a statement https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 You're receiving this because you created a WonderMoney account and haven't connected your bank to it yet.
 
@@ -62,9 +66,13 @@ De volta ao WonderMoney; depois escolhes o teu banco.
 
 A chave espera até 22 de dezembro de 2026. Depois disso, recomeças com um novo certificado. É mais fácil num computador, com a Enable Banking e a configuração lado a lado.
 
+Também podes começar sem a chave: importa um extrato agora e liga o teu banco mais tarde.
+
 Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
 Continuar a configuração https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
+
+Ou importar um extrato https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Recebes este email porque criaste uma conta WonderMoney e ainda não lhe ligaste o teu banco.
 
@@ -99,9 +107,13 @@ De vuelta en WonderMoney; después eliges tu banco.
 
 La clave espera hasta el 22 de diciembre de 2026. Después, empiezas de nuevo con un certificado nuevo. Es más fácil en un ordenador, con Enable Banking y la configuración una al lado de la otra.
 
+También puedes empezar sin la clave: importa un extracto ahora y conecta tu banco más tarde.
+
 ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
 Continuar la configuración https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
+
+O importar un extracto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has conectado tu banco.
 
@@ -136,9 +148,13 @@ Di nuovo su WonderMoney; poi scegli la tua banca.
 
 La chiave resta in attesa fino al 22 dicembre 2026. Dopo, ricominci con un nuovo certificato. È più semplice da un computer, con Enable Banking e la configurazione affiancati.
 
+Puoi anche iniziare senza la chiave: importa subito un estratto conto e collega la tua banca più tardi.
+
 Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
 Continua la configurazione https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
+
+Oppure importa un estratto conto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora collegato la tua banca.
 
@@ -173,9 +189,13 @@ Dans WonderMoney. Vous choisissez ensuite votre banque.
 
 La clé reste en attente jusqu’au 22 décembre 2026. Ensuite, il faudra recommencer avec un nouveau certificat. C’est plus simple sur un ordinateur, avec Enable Banking et la configuration côte à côte.
 
+Vous pouvez aussi commencer sans la clé : importez un relevé dès maintenant et connectez votre banque plus tard.
+
 Un problème, ou une fonction qui vous manque ? Répondez à cet e-mail : nous lisons chaque message.
 
 Continuer la configuration https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
+
+Ou importer un relevé https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Vous recevez cet e-mail car vous avez créé un compte WonderMoney et n’y avez pas encore connecté votre banque.
 
