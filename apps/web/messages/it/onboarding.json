@@ -12,8 +12,8 @@
         "description": "Prova un’opzione o torna più tardi."
       },
       "viewer": {
-        "title": "Il tuo nucleo familiare",
-        "description": "Puoi vedere le finanze del tuo nucleo familiare. Un membro con permessi di modifica può aggiungere conti.",
+        "title": "La tua famiglia",
+        "description": "Puoi vedere le finanze della tua famiglia. Un membro con permessi di modifica può aggiungere conti.",
         "cta": "Vai alla Home"
       },
       "connect": {
@@ -354,7 +354,7 @@
       "triggerLabel": "Aiuto",
       "title": "Ti diamo il benvenuto nelle tue transazioni",
       "description": "Segui ogni movimento di tutti i tuoi conti in un'unica vista ordinata.",
-      "content1": "Ogni deposito, acquisto e trasferimento è elencato con categoria e importo.",
+      "content1": "Ogni versamento, acquisto e trasferimento è elencato con categoria e importo.",
       "content2": "Filtra per data, conto o categoria per trovare rapidamente qualsiasi transazione.",
       "content3": "Aggiungi le transazioni manualmente o importa un file della tua banca."
     },
