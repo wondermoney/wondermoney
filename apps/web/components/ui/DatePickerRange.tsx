@@ -13,6 +13,7 @@ import type { DateRange, OnSelectHandler } from "react-day-picker";
 
 import { Calendar } from "@/components/ui/Calendar";
 import { cn } from "@/lib/utils";
+import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { Button, type ButtonProps } from "./button";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
@@ -70,15 +71,23 @@ const DatePickerWithRange: React.FC<DatePickerWithRangeProps> = ({
   onOpenChange,
 }) => {
   const t = useTranslations();
-  // The reader's calendar, not the runtime's.
   const locale = useLocale();
+  const hydrated = useHydrated();
+  // The trigger must render the same calendar days on the server and on the
+  // first browser render. Use the browser's calendar once hydration completes.
+  const timeZone = hydrated ? undefined : "UTC";
+  const calendarYear = (date: Date) =>
+    hydrated ? date.getFullYear() : date.getUTCFullYear();
   const formatDate = (date: Date) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(
+      date,
+    );
 
   const compactDate = (date: Date, year: boolean) =>
     new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: "short",
+      timeZone,
       ...(year ? { year: "numeric" } : {}),
     }).format(date);
   const fullLabel =
@@ -92,7 +101,7 @@ const DatePickerWithRange: React.FC<DatePickerWithRangeProps> = ({
     displayLabel ??
     (value?.from
       ? value.to
-        ? `${compactDate(value.from, value.from.getFullYear() !== value.to.getFullYear())} – ${compactDate(value.to, true)}`
+        ? `${compactDate(value.from, calendarYear(value.from) !== calendarYear(value.to))} – ${compactDate(value.to, true)}`
         : compactDate(value.from, true)
       : t("pick-date"));
 
