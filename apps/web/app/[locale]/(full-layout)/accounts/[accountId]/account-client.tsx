@@ -61,9 +61,14 @@ import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
-import { useInstanceKnown } from "@/lib/api/instance/useInstance";
+import {
+  useConfirmedFeature,
+  useInstanceKnown,
+} from "@/lib/api/instance/useInstance";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
+import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { serverSeed } from "@/lib/query/server-seed";
 
 // Code-split heavy chart component
@@ -109,12 +114,17 @@ export default function AccountClient({
 }: AccountClientProps) {
   const t = useTranslations();
 
-  const { data: accountsData, isLoading: isLoadingAccountsData } = useAccount(
-    accountId,
-    serverSeed(initialAccountData, serverRenderedAt),
-  );
-  const { data: accountsListData, isLoading: isLoadingAccountsList } =
-    useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
+  const {
+    data: accountsData,
+    error: accountError,
+    isLoading: isLoadingAccountsData,
+    refetch: refetchAccount,
+  } = useAccount(accountId, serverSeed(initialAccountData, serverRenderedAt));
+  const {
+    data: accountsListData,
+    isLoading: isLoadingAccountsList,
+    refetch: refetchAccounts,
+  } = useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
 
   const { data: transactionsData, isLoading: isLoadingTransactionsData } =
     useAccountTransactions(
@@ -156,6 +166,12 @@ export default function AccountClient({
   );
   const importAvailable = useStatementImportAvailable();
   const instanceKnown = useInstanceKnown();
+  const householdViewer = useIsHouseholdViewer();
+  const bankReviewAvailable = useConfirmedFeature(
+    (features) =>
+      features.bankSync &&
+      features.bankSyncProviders?.includes("enable_banking") === true,
+  );
 
   const {
     data: accountMetricsData,
@@ -270,7 +286,22 @@ export default function AccountClient({
     return <PageLeadSkeleton />;
   }
 
-  const account = accountsData!.account;
+  // A refetch can revoke access while React Query still holds the old detail.
+  const failure = classifyAppError(accountError);
+  if (
+    !accountsData ||
+    failure === "auth" ||
+    failure === "not-found" ||
+    (accountsListData && !listedAccount)
+  ) {
+    return (
+      <DataLoadError
+        error={accountError}
+        onRetry={() => void Promise.all([refetchAccount(), refetchAccounts()])}
+      />
+    );
+  }
+  const account = accountsData.account;
   const transactionAccount = accountsListData?.accounts.find(
     (candidate) => candidate.accountKey === account.accountKey,
   );
@@ -436,7 +467,20 @@ export default function AccountClient({
           account.balanceDerivedAt || account.bankUnavailableSince ? (
             <div className="flex flex-col gap-1">
               <AccountBankUnavailable
-                bankUnavailableSince={account.bankUnavailableSince}
+                bankUnavailableSince={
+                  account.source === "open_banking"
+                    ? account.bankUnavailableSince
+                    : null
+                }
+                canReview={
+                  accountsData.canReviewBankConnection === true &&
+                  !accountError &&
+                  bankReviewAvailable &&
+                  !householdViewer &&
+                  !!listedAccount &&
+                  !listedAccount.closed &&
+                  !account.closed
+                }
               />
               <BalanceAsOf
                 balanceDerivedAt={account.balanceDerivedAt}

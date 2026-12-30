@@ -144,3 +144,14 @@ state. Use an authenticated fixture that seeds each fresh context, or an isolate
 fixture with synthetic responses for layout checks. Reset the timestamp per profile. Open Home
 directly and check that only one Review now action appears. Dismiss, reopen, then repeat with
 a fresh fixture and review a transaction. The usual review row returns after dismissal.
+
+## Unavailable account
+
+For `unavailable-account`, use an English synthetic fixture at `/en/accounts/42` on web
+or open account 42 on native. Use an open bank account with `bankUnavailableSince` set
+to `2026-12-01T12:00:00Z`, Enable Banking enabled and `canReviewBankConnection` true on
+the detail response. An isolated account header fixture is sufficient for layout checks.
+Check the date, explanation and Review bank connections in both themes with amounts hidden.
+In an authenticated fixture, follow the action to the connections list and stop there.
+Repeat as a viewer and as an editor without the connection. Expect guidance only.
+Clear the date and refresh. The whole notice should disappear.

@@ -83,6 +83,8 @@ export type AccountDetailScreenProps = {
   pdfAvailable?: boolean
   /** "Connect your bank instead", offered beside the first transactions of an empty manual account. */
   onConnectBank?: () => void
+  /** The member may manage the connection serving a joint account even with a read share. */
+  onReviewBankConnection?: () => void
   /**
    * True while an investment portfolio is linked to the account, or until that is known: such an
    * account has started, and is not offered its first transactions.
@@ -132,7 +134,7 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
   )
 }
 
-function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, pdfAvailable, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
+function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onOpenExpectedEntry, onCreateTransaction, onImportTransactions, onConnectBank, onReviewBankConnection, pdfAvailable, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -182,7 +184,8 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
   // The bank sent no balance, so it was derived from the transactions: say when the bank last gave one.
   const asOf = primaryValue === null ? null : balanceAsOfDate(data, locale)
   // The bank no longer gives access to this account: said here, on the account, not only on its connection.
-  const goneSince = bankUnavailableSinceDate(data, locale)
+  const goneSince = data.source === 'open_banking' ? bankUnavailableSinceDate(data, locale) : null
+  const review = state.status === 'loaded' && !data.closed ? onReviewBankConnection : undefined
   const balanceNote = primaryValue === null
     ? <Text tone="muted" variant="label">{t('accounts.balanceUnavailable')}</Text>
     : fxCopy ? <FxStatusLabel locale={locale} state={fx} testID="account-balance-fx-status" /> : null
@@ -240,7 +243,16 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
                 currency={primaryCurrency}
                 footer={balanceNote || asOf || goneSince ? (
                   <>
-                    {goneSince ? <Text testID="account-bank-unavailable" tone="warning" variant="label">{t('accountDetail.bankUnavailable', { date: goneSince })}</Text> : null}
+                    {goneSince ? (
+                      <View testID="account-bank-unavailable">
+                        <Text tone="warning" variant="label">{t('accountDetail.bankUnavailable', { date: goneSince })}</Text>
+                        {review ? (
+                          <Button label={t('accountDetail.reviewBankConnections')} onPress={review} variant="link" />
+                        ) : (
+                          <Text tone="warning" variant="label">{t('accountDetail.bankUnavailableHelp')}</Text>
+                        )}
+                      </View>
+                    ) : null}
                     {balanceNote}
                     {asOf ? <Text testID="account-balance-as-of" tone="muted" variant="label">{t('accountsOverview.balanceAsOf', { date: asOf })}</Text> : null}
                   </>

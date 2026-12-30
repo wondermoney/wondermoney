@@ -247,6 +247,7 @@ export const accountsResponseSchema = z.object({
 
 export const accountDetailResponseSchema = z.object({
   account: accountSummarySchema,
+  canReviewBankConnection: z.boolean().optional().catch(false),
 })
 
 export type AccountSource = z.infer<typeof accountSourceSchema>

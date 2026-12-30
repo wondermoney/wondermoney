@@ -698,10 +698,15 @@
         "properties": {
           "account": {
             "$ref": "#/components/schemas/Account"
+          },
+          "canReviewBankConnection": {
+            "type": "boolean",
+            "description": "The caller can review the connection serving this unavailable account. Clients also check that the server supports the provider."
           }
         },
         "required": [
-          "account"
+          "account",
+          "canReviewBankConnection"
         ],
         "additionalProperties": {}
       },

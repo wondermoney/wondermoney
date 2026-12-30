@@ -176,6 +176,13 @@ describe('accounts contract', () => {
     expect(parsed.accounts.map((row) => row.csvImportFormat)).toEqual(['bank', 'generic', 'unknown', undefined])
   })
 
+  it('requires explicit permission to review a connection', () => {
+    for (const value of [undefined, 'true', false, true]) {
+      const detail = accountDetailResponseSchema.parse({ account, canReviewBankConnection: value })
+      expect(detail.canReviewBankConnection === true).toBe(value === true)
+    }
+  })
+
   it('reuses the exact account summary schema for the detail response and preserves nulls and zero', () => {
     expect(accountDetailResponseSchema.shape.account).toBe(accountSummarySchema)
     expect(accountDetailResponseSchema.parse({

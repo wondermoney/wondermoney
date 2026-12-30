@@ -28,6 +28,7 @@ import { convertWithStatus, type RateScope, rateScope } from '@service/currency/
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
 import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-standby.service';
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
+import { householdCan } from '@service/household/household-permissions';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
 import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount, isBankLinkedAccount } from '@service/transaction/balance-chain.service';
 import { expectedBalanceOf, loadWaitingEntries } from '@service/transaction/bank-wait.service';
@@ -44,6 +45,7 @@ import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFo
  * 404 rather than 403. That is deliberate — a 403 would confirm the row exists.
  */
 import { authedUser } from '@middleware/authed-context';
+import { isDemoRequest } from '@middleware/demo';
 import { recordAccountCreated, requestPlatform } from '@service/analytics/service-events.service';
 import { getFullName } from '@utils/misc';
 import { createOfflineAccountRequestSchema, deleteAccountRequestSchema, getAccountOwnershipRequestSchema, getAccountRequestSchema, getAccountSharesRequestSchema, getAccountsRequestSchema, putAccountOwnershipRequestSchema, putAccountSharesRequestSchema, recalculateAccountRequestSchema, reorderAccountsRequestSchema, updateAccountRequestSchema } from '@validators/account';
@@ -171,7 +173,21 @@ export async function getAccount(req: Request, res: Response) {
     loadActiveMembers(DI.em, req.tenant.tenantKey),
   ]);
   const creditCard = await DI.em.findOne(CreditCardDetail, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined });
-  return res.json({ account: mapAccountSummary(account, { ...syncIncidentContext, accessByAccount, members, now, pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey, waitingByAccount }, fx, creditCard ? mapCreditCardDetail(creditCard) : null) });
+  // A joint account can sync through another member's connection. Match the connections
+  // screen's owner, household and deletion checks without disclosing whose link it is.
+  // A member with a read share can still manage their own link. A household viewer cannot.
+  const connection = account.enableBankingConnectionKey;
+  const canReviewBankConnection = Boolean(
+    account.bankUnavailableSince && !account.closed && !isDemoRequest(req)
+    && accessByAccount.has(account.accountKey) && householdCan(req.householdRole, 'writeSharedData')
+    && connection && !connection.deletedAt
+    && connection.tenantKey?.tenantKey === req.tenant.tenantKey
+    && connection.appuserKey.appuserKey === req.user.appuserKey,
+  );
+  return res.json({
+    account: mapAccountSummary(account, { ...syncIncidentContext, accessByAccount, members, now, pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey, waitingByAccount }, fx, creditCard ? mapCreditCardDetail(creditCard) : null),
+    canReviewBankConnection,
+  });
 }
 
 export async function getAccountFinancialInstitutions(_req: Request, res: Response) {

@@ -330,7 +330,10 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Accounts',
     summary: 'Get one account',
     request: getAccountRequestSchema,
-    response: itemResponse('AccountResponse', 'account', accountSchema),
+    response: z.object({
+      account: accountSchema,
+      canReviewBankConnection: z.boolean().openapi({ description: 'The caller can review the connection serving this unavailable account. Clients also check that the server supports the provider.' }),
+    }).passthrough().openapi('AccountResponse'),
   },
   'GET /v1/account/:accountId/shares': {
     tag: 'Accounts',

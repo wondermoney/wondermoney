@@ -62,3 +62,12 @@ journeys:
     screens: [return-review]
     flows: { web: return-review-web }
     sources: [apps/web/components/home-overview/ReturnReview.tsx, apps/mobile/src/features/net-worth/return-review.tsx, packages/shared/lib/return-visit]
+  unavailable-account:
+    title: Review an unavailable account's bank connection
+    screens: [unavailable-account]
+    flows: { web: unavailable-account-web }
+    sources:
+      - apps/web/components/account/AccountBankUnavailable.tsx
+      - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
+      - apps/mobile/src/features/accounts/account-detail-screen.tsx
+      - apps/mobile/src/features/accounts/account-detail-route.tsx
