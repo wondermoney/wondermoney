@@ -182,6 +182,14 @@ file before confirmation sends `import_cancelled` once with `kind` and `format` 
 picker without choosing a file sends nothing. Checking the same preview again keeps the existing
 import. Completion remains the server’s `import_committed` event.
 
+**Record (2026-12-30, #2249)** With usage analytics enabled, empty Home sends
+`first_account_choices_viewed` with `choices` (up to three distinct values from `manual`,
+`import`, `bank`) and `first_account_choice_selected` with `choice` (one of those values).
+Both carry `presentation` (`suggested` or `list`). Only visible offers to confirmed writers
+outside the demo qualify. The goal picker sends neither event. Navigation targets,
+parameters, account details and identifiers stay out of both events. These events set no
+person properties. The server still records account creation and data arriving.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

@@ -359,6 +359,8 @@ describe('createCatalogueCapture', () => {
       | 'example_data_opened'
       | 'feature_screen_viewed'
       | 'feedback_submitted'
+      | 'first_account_choice_selected'
+      | 'first_account_choices_viewed'
       | 'import_cancelled'
       | 'import_failed'
       | 'import_mapped'

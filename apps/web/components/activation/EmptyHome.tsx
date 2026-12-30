@@ -1,5 +1,6 @@
 "use client";
 
+import { firstAccountOffer } from "@wondermoney/shared/analytics";
 import {
   type FirstAction,
   firstAction,
@@ -21,12 +22,15 @@ import { Button } from "@/components/ui/button";
 
 import { useBankKeyWaiting } from "./BankKeyWaitingCard";
 import { NoAccountOptionList } from "./NoAccountOptions";
+import { useFirstAccountChoices } from "./useFirstAccountChoices";
 
 export function EmptyHome({
   goal,
   actions,
-  start,
+  start: onStart,
+  ready,
 }: {
+  ready: boolean;
   goal: OnboardingGoal;
   actions: FirstAction[];
   start: (action: FirstAction) => void;
@@ -37,10 +41,19 @@ export function EmptyHome({
   const { choose, saving } = useChooseGoal(() => setMode("home"));
   const action = firstAction([goal], actions);
   const alternative = action === "manual" ? "connect" : "manual";
-  const { waiting } = useBankKeyWaiting();
+  const { waiting, enableBanking, isSuccess, loading } = useBankKeyWaiting();
+  const { section, select } = useFirstAccountChoices(
+    firstAccountOffer(actions, mode === "home" ? action : null, alternative),
+    !waiting && mode !== "goals",
+    ready && (!enableBanking || (isSuccess && !loading)),
+  );
+  function start(next: FirstAction) {
+    select(next);
+    onStart(next);
+  }
   if (waiting) return null;
   return (
-    <section className="mx-auto w-full max-w-[632px] space-y-5">
+    <section ref={section} className="mx-auto w-full max-w-[632px] space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-semibold">{common("navigation.home")}</h1>
         <Button

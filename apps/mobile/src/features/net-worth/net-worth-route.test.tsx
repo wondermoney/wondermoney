@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { initAnalytics, resetAnalytics, setAnalyticsEnabled } from '@/lib/telemetry/analytics'
 import { inTimeZone } from '@/test/time-zone'
 
 import { NetWorthRoute } from './net-worth-route'
@@ -17,8 +18,8 @@ jest.mock('@/features/example-data/example-data-option', () => ({ ExampleDataOpt
 jest.mock('victory-native', () => ({ CartesianChart: () => null, Area: () => null, Line: () => null }))
 
 const mockPush = jest.fn()
-const idle = () => ({ isLoading: false, data: undefined as unknown, error: null as unknown, isRefreshFailure: false, isRefreshing: false, isAccessTransition: false, refetch: jest.fn() })
-const loaded = (data: unknown) => ({ ...idle(), data })
+const idle = () => ({ isSuccess: false, isLoading: false, data: undefined as unknown, error: null as unknown, isRefreshFailure: false, isRefreshing: false, isAccessTransition: false, refetch: jest.fn() })
+const loaded = (data: unknown) => ({ ...idle(), data, isSuccess: true })
 
 const netWorthData = {
   totalNetWorth: 1200,
@@ -34,7 +35,12 @@ let mockMonths: ReturnType<typeof idle>[] = []
 let mockDismissed = false
 const mockDismiss = jest.fn()
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+let mockFocused = true
+let mockInstanceKnown = true
+let mockStorage = true
+let mockDemo: boolean | undefined = false
+let mockProviders = ['enable_banking']
+jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused, useRouter: () => ({ push: mockPush }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
 // The member each hook was last asked for (the member filter), by hook.
 const mockMemberArgs: Record<string, unknown> = {}
@@ -63,7 +69,11 @@ jest.mock('@/features/accounts/use-credit-card-summaries', () => ({
     return mocks.creditCards
   },
 }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => true }))
+jest.mock('@/lib/server/use-instance', () => ({
+  useInstanceKnown: () => mockInstanceKnown,
+  useConfirmedFeature: (select: (features: { fileStorage: boolean; bankSyncProviders: string[] }) => boolean) =>
+    mockInstanceKnown && select({ fileStorage: mockStorage, bankSyncProviders: mockProviders }),
+}))
 jest.mock('@/features/budgets/use-budgets', () => ({ useBudgets: () => mocks.budgets }))
 jest.mock('@/features/recurring/use-recurring-occurrences', () => ({ useRecurringOccurrences: () => mocks.occurrences }))
 jest.mock('@/features/loans/use-loans', () => ({ useLoans: () => mocks.loans }))
@@ -86,7 +96,7 @@ let mockReturning = false
 jest.mock('./return-visit-provider', () => ({
   useReturnVisit: () => mockReturning ? { offeredAt: 1, visit: { show: jest.fn(), stop: jest.fn() } } : null,
 }))
-jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isFetching: false }) }))
+jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isFetching: false, isSuccess: mockDemo !== undefined, data: { profile: { demo: mockDemo } } }) }))
 let mockBankAlertBanner: unknown = null
 const mockDismissBankAlert = jest.fn()
 jest.mock('@/features/banking/use-bank-alerts', () => ({
@@ -94,7 +104,7 @@ jest.mock('@/features/banking/use-bank-alerts', () => ({
 }))
 // The signed-in person's own Enable Banking key, as the server answers it.
 let mockBankKey: unknown = null
-jest.mock('@/features/banking/use-enable-banking-setup', () => ({ useEnableBankingCredential: () => ({ data: mockBankKey }) }))
+jest.mock('@/features/banking/use-enable-banking-setup', () => ({ useEnableBankingCredential: () => ({ data: mockBankKey, isSuccess: true }) }))
 // Whether linking a bank needs a key of the person's own (the server's shared key does not cover them).
 let mockBankLink: unknown = { status: 'credential-required', sharedUnavailable: false }
 jest.mock('@/features/banking/use-bank-link-credential', () => ({ useBankLinkCredential: () => mockBankLink }))
@@ -111,7 +121,7 @@ const mockRatingPrompt = jest.fn((_home: unknown) => ({ onTouch: jest.fn() }))
 jest.mock('@/features/rating/use-rating-prompt', () => ({ useRatingPrompt: (home: unknown) => mockRatingPrompt(home) }))
 jest.mock('./use-setup-checklist-dismissal', () => ({ useSetupChecklistDismissal: () => ({ dismissed: mockDismissed, dismiss: mockDismiss }) }))
 let mockGoals: string[] = []
-jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: { goals: [] } }) }))
+jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: { goals: [] }, isSuccess: true }) }))
 jest.mock('@/features/preferences/use-dashboard-layout', () => ({
   useDashboardLayout: () => ({
     layout: [
@@ -178,6 +188,180 @@ describe('NetWorthRoute', () => {
       portfolios: loaded({ portfolios: [] }),
       creditCards: idle(),
     }
+  })
+
+  describe('first account choices', () => {
+    const capture = jest.fn()
+    const tags = { app: 'wondermoney', environment: 'development', surface: 'mobile' }
+    const viewed = ['first_account_choices_viewed', { presentation: 'list', choices: ['bank', 'import', 'manual'], ...tags }]
+    const events = () => capture.mock.calls.filter(([event]) => event.startsWith('first_account_'))
+    const initial = AppState.currentState
+    const owner = { multiMember: false, readOnly: false, viewerRole: 'owner', roleConfirmed: true }
+    beforeEach(() => {
+      AppState.currentState = 'active'
+      mockHouseholdMembers = owner
+      mocks.accounts = loaded({ accounts: [] })
+      mocks.netWorth = loaded({ ...netWorthData, totalNetWorth: 0, rows: [] })
+      capture.mockClear()
+      initAnalytics({
+        config: { environment: 'local', apiKey: 'phc_test' },
+        createClient: () => ({ capture, reset: jest.fn(), optIn: jest.fn(), optOut: jest.fn(), identify: jest.fn(), setPersonProperties: jest.fn() }),
+      })
+    })
+    afterEach(() => {
+      AppState.currentState = initial
+      mockFocused = mockInstanceKnown = mockStorage = true
+      mockDemo = false
+      mockProviders = ['enable_banking']
+      resetAnalytics()
+    })
+
+    async function layout(view: Awaited<ReturnType<typeof renderRoute>>, y = 100) {
+      const card = view.getByTestId('home-no-accounts')
+      let scroll = card.parent
+      while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+      if (!scroll) throw new Error('Missing Home scroll view')
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 500 } } })
+      await fireEvent(card, 'layout', { nativeEvent: { layout: { y, height: 200 } } })
+      return scroll
+    }
+
+    it('counts the focused card in view once across scrolls and renders, then again on returning', async () => {
+      const i18n = await initMobileI18n('en')
+      const view = await renderRoute()
+      const rerender = () => view.rerender(<I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>)
+      const scroll = await layout(view, 650)
+      expect(events()).toEqual([])
+      await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 400 } } })
+      await rerender()
+      await layout(view, 650)
+      expect(events()).toEqual([viewed])
+      mockFocused = false
+      await rerender()
+      expect(events()).toEqual([viewed])
+      mockFocused = true
+      await rerender()
+      expect(events()).toEqual([viewed, viewed])
+    })
+
+    it.each([
+      ['manual', 'manual', '/accounts/create'],
+      ['import', 'import', '/accounts/create?then=import'],
+      ['connect', 'bank', '/more/banking/connect?entry=home_card'],
+    ])('selects only the pressed %s path', async (key, choice, href) => {
+      const view = await renderRoute()
+      await layout(view)
+      await fireEvent.press(view.getByTestId('no-account-option-' + key))
+      expect(events()).toEqual([viewed, ['first_account_choice_selected', { presentation: 'list', choice, ...tags }]])
+      expect(mockPush).toHaveBeenCalledWith(href)
+    })
+
+    it('waits for a fresh layout after a waiting key replaces the card', async () => {
+      const i18n = await initMobileI18n('en')
+      const view = await renderRoute()
+      const rerender = () => view.rerender(<I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>)
+      await layout(view)
+      mockBankKey = { status: 'pending', pending: { expiresAt: null } }
+      await rerender()
+      mockBankKey = null
+      await rerender()
+      await layout(view, 650)
+      expect(events()).toEqual([viewed])
+      await layout(view)
+      expect(events()).toEqual([viewed, viewed])
+    })
+
+    it('preserves the SimpleFIN-only bank route without reporting a provider', async () => {
+      mockGoals = ['all_in_one']
+      mockProviders = ['simplefin']
+      const view = await renderRoute()
+      await layout(view)
+      await fireEvent.press(view.getByRole('button', { name: 'Connect your bank' }))
+      expect(mockPush).toHaveBeenLastCalledWith('/more/banking/simplefin/connect')
+      expect(events()).toEqual([
+        ['first_account_choices_viewed', { presentation: 'suggested', choices: ['bank', 'manual'], ...tags }],
+        ['first_account_choice_selected', { presentation: 'suggested', choice: 'bank', ...tags }],
+      ])
+    })
+
+    it('counts only the deferred suggestion and alternative until the list opens', async () => {
+      mockIntroGoals = ['spending']
+      const view = await renderRoute()
+      await layout(view)
+      const suggested = ['first_account_choices_viewed', { presentation: 'suggested', choices: ['import', 'manual'], ...tags }]
+      expect(events()).toEqual([suggested])
+      await fireEvent.press(view.getByRole('button', { name: 'Import a statement' }))
+      expect(mockPush).toHaveBeenLastCalledWith('/accounts/create?then=import')
+      const selected = ['first_account_choice_selected', { presentation: 'suggested', choice: 'import', ...tags }]
+      await fireEvent.press(view.getByText('All starting points'))
+      expect(events()).toEqual([suggested, selected, viewed])
+      await fireEvent.press(view.getByText('Back'))
+      await fireEvent.press(view.getByText('Change goal'))
+      expect(events()).toEqual([suggested, selected, viewed, suggested])
+      await fireEvent.press(view.getByText('Track my investments'))
+      await fireEvent.press(view.getByRole('button', { name: 'Add a portfolio' }))
+      expect(mockPush).toHaveBeenLastCalledWith('/portfolio/create')
+      expect(events().slice(4)).toEqual([
+        ['first_account_choices_viewed', { presentation: 'suggested', choices: ['manual'], ...tags }],
+      ])
+    })
+
+    it('omits unavailable actions from a manual fallback and a newly opened list', async () => {
+      mockGoals = ['spending']
+      mockProviders = []
+      mockStorage = false
+      const view = await renderRoute()
+      await layout(view)
+      await fireEvent.press(view.getByText('All starting points'))
+      expect(events()).toEqual(['suggested', 'list'].map(presentation =>
+        ['first_account_choices_viewed', { presentation, choices: ['manual'], ...tags }]))
+    })
+
+    it('excludes import without file storage', async () => {
+      mockStorage = false
+      const view = await renderRoute()
+      await layout(view)
+      expect(view.queryByTestId('no-account-option-import')).toBeNull()
+      expect(events()).toEqual([['first_account_choices_viewed', { presentation: 'list', choices: ['bank', 'manual'], ...tags }]])
+    })
+
+    it.each<[string, () => void]>([
+      ['background', () => { AppState.currentState = 'background' }],
+      ['another route', () => { mockFocused = false }],
+      ['unknown role', () => { mockHouseholdMembers = null }],
+      ['failed household refresh', () => { mockHouseholdMembers = { ...owner, roleConfirmed: false } }],
+      ['unknown instance', () => { mockInstanceKnown = false }],
+      ['unknown profile', () => { mockDemo = undefined }],
+      ['demo', () => { mockDemo = true }],
+      ['stale accounts', () => { mocks.accounts = { ...mocks.accounts!, isSuccess: false, isRefreshFailure: true } }],
+      ['failed portfolio query', () => { mocks.portfolios = { ...idle(), error: new Error() } }],
+      ['disabled analytics', () => setAnalyticsEnabled(false)],
+      ['no analytics client', () => resetAnalytics()],
+    ])('keeps navigation without measuring for %s', async (_case, arrange) => {
+      arrange()
+      const view = await renderRoute()
+      await layout(view)
+      await fireEvent.press(view.getByTestId('no-account-option-manual'))
+      expect(mockPush).toHaveBeenCalledWith('/accounts/create')
+      expect(events()).toEqual([])
+    })
+
+    it.each<[string, () => void]>([
+      ['loading Home', () => { mocks.netWorth = { ...idle(), isLoading: true } }],
+      ['failed Home', () => { mocks.netWorth = { ...idle(), error: new Error() } }],
+      ['existing portfolio', () => { mocks.portfolios = loaded({ portfolios: [{ portfolioKey: 3, name: 'Portfolio', balance: 0 }] }) }],
+      ['waiting key', () => { mockBankKey = { status: 'pending', pending: { expiresAt: null } } }],
+      ['loading budgets', () => { mocks.budgets = { ...idle(), isLoading: true } }],
+      ['viewer', () => { mockHouseholdMembers = { ...owner, viewerRole: 'viewer', readOnly: true } }],
+      ['accounts loading', () => { mocks.accounts = { ...idle(), isLoading: true } }],
+      ['accounts failed', () => { mocks.accounts = { ...idle(), error: new Error() } }],
+      ['existing account', () => { mocks.accounts = loaded({ accounts: [{ accountKey: 1 }] }) }],
+    ])('has no card or events for %s', async (_case, arrange) => {
+      arrange()
+      const view = await renderRoute()
+      expect(view.queryByTestId('home-no-accounts')).toBeNull()
+      expect(events()).toEqual([])
+    })
   })
 
   describe('what it tells the rating prompt', () => {

@@ -107,7 +107,7 @@ flowchart TD
 | Imports a statement | [Statement file and column preview](#statement-file-and-column-preview) from onboarding, Home or an account | The same | None while it goes well |
 | Adds an account by hand | The account's page offers its first transactions | During setup, save and add a transaction or save just the account | [Empty account actions](#empty-account-actions) |
 | Not ready to add an account | A quiet option below the ways in opens a made-up household to look at | The same | [Example data](#example-data) |
-| Does nothing | Home shows three ways to start | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
+| Finishes later | Home resumes the chosen goal or shows available starting points | The same | [First account card](#first-account-card), then the [first reminder](#first-reminder) and the [last reminder](#last-reminder) |
 | First data arrives | Home fills in | The same | [Your first transactions are in](#your-first-transactions-are-in) |
 
 The last reminder ends the sign-up reminders. A pending bank key that later expires can still
@@ -1123,15 +1123,15 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 
 | Field | |
 |---|---|
-| Purpose | Offer the three ways in on an empty Home |
+| Purpose | Offer a first account on empty Home, including after Finish later |
 | Audience and conditions | They see no account at all, and may add one |
-| Timing and frequency | Always there until the first account; cannot be dismissed. Returns if every account is removed |
+| Timing and frequency | A chosen goal can show one suggestion and an alternative. All starting points opens the list. Someone who deferred choosing a goal sees the list directly. Existing plans, a portfolio or a waiting bank key can take precedence |
 | Never when | A household viewer; while the accounts load or failed to load |
-| Consent | None asked |
-| Action | Add an account by hand, import a statement (only with file storage), or connect a bank |
+| Consent | The card works with usage analytics off. Measurement follows the existing usage analytics choice |
+| Action | Add by hand, import a statement with file storage or connect a bank where offered. Changing a goal and opening the list select no account action |
 | Languages | All five |
-| How we know it works | `bank_key_setup_started` from `home_card`, and `first_account_created` with the way in. The card itself is not measured |
-| Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
+| How we know it works | `first_account_choices_viewed` records the available choices once per exposure. `first_account_choice_selected` records a press. Compare separately with `bank_key_setup_started` from `home_card`, `first_account_created` and [first data](analytics/activation-reporting.md#first-account-choices-on-empty-home) |
+| Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/web/components/activation/EmptyHome.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
 
 #### Example data
 
