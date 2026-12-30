@@ -1,0 +1,35 @@
+---
+title: WonderMoney 1.47.0
+description: See when an account could go below zero, review what changed in your plan and set up bank sync with less reading.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.47.0)
+
+## Upgrading
+
+The API adds three columns and one table automatically in three migrations. No manual upgrade or new setting is required. Exports now use format 1.32.
+
+## New
+
+- An account's 30-day forecast shows the first day the balance could go below zero and the scheduled payments behind it.
+- Budgets points out the category that went most over plan this month. You can change the plan or look at the transactions.
+- Goals suggests a monthly contribution you can afford. You confirm the amount, and no money moves between your accounts.
+- Bills & subscriptions shows when a recurring payment's amount has changed, with the latest and previous payments.
+- Home can offer a short weekly check of transactions that need your attention, and Reports a review of last month.
+- With [preview features](/en/docs/settings-security-privacy/preview-features) on, members who chose spending as their goal can see where their first payments went and review one week at a time. A phone reminder is optional.
+
+## Mobile
+
+The app opens straight into its first screen and Home no longer flickers. You can compare spending with your usual month and edit an installment plan's description and category. The app has a new icon.
+
+## Fixes
+
+- [Setting up Enable Banking](/en/docs/start-here/connect-first-bank-account) takes less reading: one short step at a time, on web and mobile. While your key waits for activation, Home also offers a statement import.
+- People with view-only access no longer see actions they can't use.
+- Labels stay whole on narrow phones in the web's bottom bar, the savings certificate list and the Add account choices.
+- Merchants used only on a deleted account no longer show in the merchant list. Rules name only merchants you can see.
+- The web no longer offers a statement import on servers without file storage.
+
+## Thanks to
+
+- @nip10
