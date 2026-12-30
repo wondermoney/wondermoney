@@ -150,18 +150,37 @@ never used to terminate a process.
 
 Android can lose its API mappings when adb reconnects. Reset and capture
 check the mappings on the verified emulator. Capture warns when it restores
-a missing route before or after live doctor. If a route disappeared while
-Trazo was running, the final check restores it and fails the command even if
-screenshots were recorded. A conflicting target aborts
-the operation. Status is read-only. After a transport failure, check the device,
-the app state and any writes before another capture. No journey is replayed
-automatically.
+a missing route before or after live doctor. After doctor and after capture,
+if adb reports the emulator offline, still authorizing or its exact serial
+missing, the launcher rechecks the lease and routes up to three more times
+with three seconds of total delay. An unauthorized device, ownership
+mismatch or conflicting route fails immediately.
+If a route disappeared while Trazo was running, the final check restores it
+and fails the command even if screenshots were recorded. Status is read-only.
+After a transport failure, check the device, the app state and any writes
+before another capture. No journey is replayed automatically.
 
 If the supervisor dies, run `pnpm wm env down` from the same checkout with the
 same SDK available. If ownership checks fail, preserve the lease and inspect
 the reported mismatch before retrying. Never stop an emulator by port alone,
 restart the shared adb server or delete another workspace's simulator.
 
-Run `node --test scripts/qa/devices.test.mjs` for offline tests with simulated
-SDK commands. For a live lifecycle check, omit `--app`, verify the device in
-`status`, then run `down` and confirm `status` reports `stopped`.
+Run `node --test scripts/qa/devices.test.mjs scripts/qa/mobile.test.mjs` for
+offline tests with simulated SDK commands. For a live lifecycle check, omit
+`--app`, verify the device in `status`, then run `down` and confirm `status`
+reports `stopped`.
+
+To check the Android transport without Maestro or an app, use a fresh bare
+lease. Set `SERIAL` to the verified `device.id` and run these read-only checks
+before `down`. Both route lists should show the same API mappings. Check the
+byte counts for truncated frames. A stock 1080 × 2400 Pixel 6 on API 36
+returned 10,368,016 bytes per raw frame.
+
+```sh
+ADB="$ANDROID_HOME/platform-tools/adb"
+"$ADB" -s "$SERIAL" reverse --list
+for frame in 1 2 3 4 5 6; do
+  "$ADB" -s "$SERIAL" exec-out screencap | wc -c
+done
+"$ADB" -s "$SERIAL" reverse --list
+```

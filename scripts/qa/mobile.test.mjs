@@ -2,7 +2,70 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import timers from 'node:timers/promises'
 import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
+
+test('Android waits for its own missing serial to reattach and fails a capture that lost routes', async (t) => {
+  const waits = []
+  t.mock.method(timers, 'setTimeout', async (ms) => waits.push(ms))
+  const info = {
+    phase: 'ready',
+    device: { id: 'emulator-5654' },
+    api: 'http://127.0.0.1:49152',
+    generation: 1,
+  }
+  const absent = {
+    error:
+      "Command failed: adb -s emulator-5654 shell getprop sys.boot_completed\nadb: device 'emulator-5654' not found\n",
+  }
+  const responses = [
+    info,
+    absent,
+    { error: 'adb: device offline' },
+    { error: 'adb: device still authorizing' },
+    { ...info, repaired: true },
+  ]
+  let runs = 0
+  await assert.rejects(
+    captureAndroid(
+      info,
+      () => responses.shift(),
+      () => runs++,
+    ),
+    /lost during capture/,
+  )
+  assert.equal(runs, 1)
+  assert.equal(responses.length, 0)
+  assert.deepEqual(waits.splice(0), [300, 900, 1800])
+
+  const unavailable = [absent, absent, absent, absent]
+  await assert.rejects(
+    captureAndroid(info, () => unavailable.shift(), assert.fail),
+    { message: absent.error },
+  )
+  assert.equal(unavailable.length, 0)
+  assert.deepEqual(waits, [300, 900, 1800])
+
+  for (const error of [
+    "adb: device 'emulator-5554' not found",
+    'adb: device unauthorized',
+    'Android emulator identity changed',
+  ]) {
+    let checks = 0
+    await assert.rejects(
+      captureAndroid(
+        info,
+        () => {
+          checks++
+          return { error }
+        },
+        assert.fail,
+      ),
+      { message: error },
+    )
+    assert.equal(checks, 1)
+  }
+})
 
 test('a disconnect after doctor cannot replay a journey or hide its original failure', async () => {
   const info = {
