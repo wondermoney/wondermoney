@@ -2,7 +2,7 @@ import cors, { type CorsOptions } from 'cors';
 import type { Request } from 'express';
 
 import { isCorsOriginAllowed } from '@utils/constants';
-import logger from '@utils/logger';
+import { ForbiddenError } from '@utils/errors';
 
 const corsOptions: CorsOptions = {
   credentials: true,
@@ -10,8 +10,7 @@ const corsOptions: CorsOptions = {
     if (!origin || isCorsOriginAllowed(origin)) {
       callback(null, true);
     } else {
-      logger.error({ origin }, 'CORS error: origin not allowed');
-      callback(new Error('Not allowed by CORS'));
+      callback(new ForbiddenError('Not allowed by CORS'));
     }
   },
 };
