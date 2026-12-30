@@ -20,6 +20,7 @@ import homeMessages from "../../messages/en/home.json";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
 
 const state = vi.hoisted(() => ({
+  weekly: null as null | "pending" | "shown",
   summary: undefined as TransactionReviewSummary | undefined,
   transactions: [] as Transaction[],
   latestError: null as Error | null,
@@ -33,6 +34,9 @@ const state = vi.hoisted(() => ({
   >,
 }));
 
+vi.mock("@/lib/home/ReturnVisitProvider", () => ({
+  useReturnVisit: () => ({ weekly: state.weekly }),
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -75,6 +79,7 @@ afterEach(() => {
   cleanup();
   setStoredPrivacyMode(false);
   state.summary = undefined;
+  state.weekly = null;
   state.transactions = [];
   state.latestError = null;
   state.daily = { data: undefined, error: null, isPending: false };
@@ -182,6 +187,17 @@ test("shows how many transactions await review, the amount at stake and the way 
     screen.getByRole("link", { name: "Review now" }).getAttribute("href"),
     "/accounts/transactions/review",
   );
+});
+
+test("the ordinary review link steps aside only while the weekly action is visible", () => {
+  state.transactions = [transaction({})];
+  state.summary = { count: 1, currency: "EUR", totalAbs: 25 };
+  for (const phase of ["pending", "shown", null] as const) {
+    state.weekly = phase;
+    const view = renderSection({ hidden: true });
+    assert.equal(screen.queryAllByRole("link", { name: "Review now" }).length, phase === "shown" ? 0 : 1);
+    view.unmount();
+  }
 });
 
 test("says nothing of reviews when none is waiting", () => {

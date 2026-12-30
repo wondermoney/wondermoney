@@ -62,6 +62,20 @@ journeys:
     screens: [return-review]
     flows: { web: return-review-web }
     sources: [apps/web/components/home-overview/ReturnReview.tsx, apps/mobile/src/features/net-worth/return-review.tsx, packages/shared/lib/return-visit]
+  weekly-review:
+    title: Check one pending transaction this week
+    screens: [weekly-review]
+    flows: { web: weekly-review-web }
+    sources:
+      - apps/web/components/home-overview/WeeklyReview.tsx
+      - apps/web/components/home-overview/HomeOverview.tsx
+      - apps/web/components/home-overview/ReturnReview.tsx
+      - apps/web/components/home-overview/LatestTransactionsSection.tsx
+      - apps/web/lib/home/ReturnVisitProvider.tsx
+      - apps/mobile/src/features/net-worth/net-worth-route.tsx
+      - apps/mobile/src/features/net-worth/return-review.tsx
+      - apps/mobile/src/features/net-worth/return-visit-provider.tsx
+      - packages/shared/lib/return-visit
   unavailable-account:
     title: Review an unavailable account's bank connection
     screens: [unavailable-account]

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { VISIT_KEY } from "@wondermoney/shared/return-visit";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
@@ -69,9 +70,11 @@ test("a changed role and loss of the last account replace the action before it c
 
 test("skipping consumes the handoff even across a reload", async () => {
   mocks.get.mockResolvedValue({ data: viewer });
+  localStorage.setItem(VISIT_KEY, "previous household visit");
   const first = open();
   await screen.findByText(t.title);
   await userEvent.click(screen.getByRole("button", { name: t.skip }));
+  assert.equal(localStorage.getItem(VISIT_KEY), null);
   first.unmount();
   open();
   await waitFor(() => assert.equal(mocks.replace.mock.calls.length, 2));
