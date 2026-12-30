@@ -42,8 +42,10 @@ export async function findMerchantsSeenOnlyOnOthersPrivateAccounts(tenantKey: nu
  * transactions count: hiding one does not take its merchant out of the list.
  */
 export async function findMerchantsNotListed(tenantKey: number, viewerAppuserKey: number): Promise<number[]> {
+  // Distinct, because Postgres hashes a NOT IN subquery only when it expects it to fit in memory. One
+  // row per transaction does not in a large household, and it then scans the subquery for every row.
   const listed = DI.em.createQueryBuilder(Transaction, 'listed')
-    .select('transactionMerchantKey')
+    .select('transactionMerchantKey').distinct()
     .where({ $and: [transactionTenantCond({ appuserKey: viewerAppuserKey, tenantKey }), onLiveAccountCond(), { deletedAt: null, transactionMerchantKey: { $ne: null } }] });
   const rows = await DI.em.createQueryBuilder(Transaction, 'used')
     .select('transactionMerchantKey').distinct()

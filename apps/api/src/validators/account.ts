@@ -174,7 +174,7 @@ export const getTransactionMerchantsRequestSchema = z.object({
   query: z.object({
     keys: csvIntList
       .refine((keys) => keys === undefined || keys.length <= MAX_MERCHANT_KEYS, { error: `At most ${MAX_MERCHANT_KEYS} merchant keys` })
-      .describe(`Comma-separated merchant keys, at most ${MAX_MERCHANT_KEYS}: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever \`limit\`; the others (another household's, deleted, or seen only on another member's private account) are left out.`),
+      .describe(`Comma-separated merchant keys, at most ${MAX_MERCHANT_KEYS}: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever \`limit\`; the others (another household's, deleted, or used only on deleted accounts or other members' private ones) are left out.`),
     limit: boundedLimit({ defaultValue: 20, max: 50 }).optional().default(20),
     search: z.string().trim().max(200).optional().default(''),
   }),

@@ -105,6 +105,8 @@ export const SCREENS = {
   // An open holding's totals (asset 8 in portfolio 3), as `useHoldingTotals` keys them.
   holdingTotals: ["holding-totals", 8, 3],
   tags: ["tags"],
+  // The merchant pickers and the report filter's search (`useTransactionMerchants`).
+  merchants: ["transaction-merchants", { search: "" }],
   transactionHistory: ["transaction-history", 31],
   cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
   // The statement opened in the card's tab, with the rows it counts.

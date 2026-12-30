@@ -44,7 +44,7 @@ export function useAccountDeleteMutation() {
       return runtime.apiClient.write(createDeleteAccountEndpoint(accountId), {
         commit: () => {
           queryClient.removeQueries({ predicate: (query) => isDeletedAccountQuery(query.queryKey, runtime.epochId, accountId) })
-          refreshAfterTransactionChange(queryClient, runtime.epochId, 'money')
+          refreshAfterTransactionChange(queryClient, runtime.epochId, 'account-deleted')
         },
       })
     },
