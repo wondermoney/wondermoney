@@ -82,7 +82,7 @@ describe('MonthlyStoryNarrativeService', () => {
     expect(result.sentences.length).toBeGreaterThan(0);
   });
 
-  it.each([['en', 'English'], ['pt', 'European Portuguese'], ['es', 'Spanish']] as const)('asks the model to polish a %s story in %s', async (language, name) => {
+  it.each([['en', 'English'], ['pt', 'European Portuguese'], ['es', 'Spanish'], ['de', 'German, addressing the reader as "Sie"']] as const)('asks the model to polish a %s story in %s', async (language, name) => {
     completeJson.mockRejectedValue(new Error('boom'));
     await service.generate(factsWithOneDriver(), null, 'julio de 2026', language, 'EUR');
     expect(completeJson.mock.calls[0]?.[0].user).toContain(`Respond in ${name}.`);

@@ -149,6 +149,13 @@ describe('buildNarrativeSkeleton', () => {
     ]));
   });
 
+  it('says in German which figure the categories explain, since the sentence can follow one about income', () => {
+    const delta = (categoryKey: number, displayName: string) => ({ baselineAmount: '100', categoryKey, direction: 'increase' as const, displayName, percentOfBaseline: '200', subjectAmount: '300' });
+    const sentences = (categoryDeltas: ReturnType<typeof delta>[]) => buildNarrativeSkeleton({ ...baseFacts(), categoryDeltas, spendingSubject: String(1400 + 200 * categoryDeltas.length) }, null, 'Juli 2026', 'de', 'EUR').sentences;
+    expect(sentences([delta(1, 'Reisen')])).toContain('Die höheren Ausgaben gehen vor allem auf die Kategorie „Reisen“ zurück.');
+    expect(sentences([delta(1, 'Reisen'), delta(2, 'Essen')])).toContain('Die höheren Ausgaben gehen vor allem auf die Kategorien „Reisen“ und „Essen“ zurück.');
+  });
+
   it('writes the Spanish sentences in Spanish, with the same figures as the other languages', () => {
     const facts = { ...baseFacts(), budgetPressure: 'over' as const, incomeSubject: '1800', savingsRateBaseline: '28.00', savingsRateSubject: '19.00', spendingSubject: '1820' };
     const spanish = buildNarrativeSkeleton(facts, null, 'julio de 2026', 'es', 'EUR').sentences;
