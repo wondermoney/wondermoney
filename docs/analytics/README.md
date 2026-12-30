@@ -1,8 +1,9 @@
 # Product analytics dashboard
 
 The four questions of the analytics epic (#628), answered from the events in
-[`docs/analytics-events.md`](../analytics-events.md). Each row below is one SQL insight on the
-dashboard in the hosted PostHog project, in the same order:
+[`docs/analytics-events.md`](../analytics-events.md). Each row below is one SQL insight in the
+hosted PostHog project. All are on the **Product analytics** dashboard, except Landing attribution and
+Signups by referrer class, which are on **Acquisition sources**:
 
 | Insight | Question | Query |
 |---|---|---|
@@ -15,7 +16,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Bank syncs per week | Syncs that succeeded, were retried, or ended partial or failed with no retry left | [`bank-sync-incidents.sql`](bank-sync-incidents.sql) |
 | Bank sync incidents by cause | Why syncs end in an incident, by kind and code | [`bank-sync-failures.sql`](bank-sync-failures.sql) |
 | Imports | Each import step and failure, by kind and format | [`imports.sql`](imports.sql) |
-| Statement import failure diagnostics | Failed request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
+| Statement import failures by phase | Failed step, request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
 | Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
@@ -32,6 +33,7 @@ accepted mobile request through a signed-in web open and key activation over sev
 
 The dashboard is **Product analytics** in the hosted PostHog project:
 <https://eu.posthog.com/project/3621/dashboard/1142647>. Its tiles are grouped by question.
+**Acquisition sources** is at <https://eu.posthog.com/project/3621/dashboard/1162634>.
 
 Two more dashboards in the same project are built with PostHog's own insight editor from
 catalogue events, not from SQL here:
