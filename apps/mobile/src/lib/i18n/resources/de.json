@@ -3484,7 +3484,7 @@
     "contribution": {
       "review": "Einzahlung prüfen",
       "dismiss": "Diesen Monat ausblenden",
-      "monthly": "Diesen Monat übrig",
+      "monthly": "Fehlt diesen Monat",
       "remaining": "Fehlt bis zum Ziel",
       "available": "Für Ziele verfügbar",
       "why": "Die Vorschau nimmt den niedrigsten dieser drei Beträge. Sie können ihn senken, um Platz für andere Ausgaben zu lassen.",
@@ -5241,7 +5241,7 @@
     "title": "Märkte",
     "helper": "Suchen Sie nach Aktien, ETFs und anderen Tickern.",
     "back": "Zurück",
-    "placeholder": "Ticker oder Unternehmen suchen, z. B. AAPL oder Microsoft",
+    "placeholder": "Ticker oder Unternehmen, z. B. AAPL",
     "searchLabel": "Ticker suchen",
     "loading": "Suche läuft",
     "empty": "Keine Treffer für „{{term}}“",
