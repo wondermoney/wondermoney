@@ -7,7 +7,7 @@ steps:
   landmarks:
   - Create goal
 - on: app
-  open: /goals/3
+  open: /goals/2
   screen: goal-detail
   landmarks:
   - Emergency fund

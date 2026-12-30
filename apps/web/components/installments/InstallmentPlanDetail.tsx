@@ -127,9 +127,9 @@ export default function InstallmentPlanDetail({
         subtitle={t("installments.purchased-on", {
           date: formatPlanDay(plan.purchaseDate, { alwaysShowYear: true }),
         })}
-        value={plan.totalAmount}
+        value={plan.remainingAmount}
         currency={plan.currency}
-        valueLabel={t("installments.total")}
+        valueLabel={t("installments.remaining")}
         note={
           plan.unmatchedCount > 0 ? (
             <p className="text-warning-text text-sm">
@@ -140,18 +140,18 @@ export default function InstallmentPlanDetail({
         stats={
           <>
             <PlanStat
+              label={t("installments.total")}
+              amount={plan.totalAmount}
+              currency={plan.currency}
+              helper={t("installments.count-of", {
+                count: plan.installmentCount,
+              })}
+            />
+            <PlanStat
               label={t("installments.paid")}
               amount={plan.paidAmount}
               currency={plan.currency}
               helper={t("installments.count-of", { count: plan.paidCount })}
-            />
-            <PlanStat
-              label={t("installments.remaining")}
-              amount={plan.remainingAmount}
-              currency={plan.currency}
-              helper={t("installments.count-of", {
-                count: plan.remainingCount,
-              })}
             />
             <PlanStat
               label={t("installments.next-installment")}
@@ -172,6 +172,9 @@ export default function InstallmentPlanDetail({
                 ? (plan.paidCount / plan.installmentCount) * 100
                 : 0
             }
+            end={t("installments.remaining-count", {
+              count: plan.remainingCount,
+            })}
             start={t("installments.plan-progress", {
               paid: plan.paidCount,
               count: plan.installmentCount,

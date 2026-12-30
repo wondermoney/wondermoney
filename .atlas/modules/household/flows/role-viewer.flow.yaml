@@ -13,3 +13,24 @@ steps:
     open: /accounts/7
     screen: viewer-access
     landmarks: [View only]
+  - on: app
+    open: /goals
+    do:
+      - wait: { for: { id: goal-row } }
+      - wait: { ms: 900 }
+    screen: viewer-goals
+    landmarks: [{ id: goal-row }]
+  - on: app
+    open: /goals/2
+    do:
+      - wait: { for: Emergency fund }
+      - wait: { ms: 900 }
+    screen: viewer-goal
+    landmarks: [Emergency fund]
+  - on: app
+    open: /budgets
+    do:
+      - wait: { for: { id: budget-row } }
+      - wait: { ms: 900 }
+    screen: viewer-budgets
+    landmarks: [{ id: budget-row }]

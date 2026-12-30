@@ -114,13 +114,17 @@ report-portfolio-detail:
     - apps/mobile/src/app/(app)/reports/portfolio-performance.tsx
 report-normal-detail:
   title: Read the Spending vs normal report
-  profiles:
-    - desktop
-    - phone
   fixture: owner
+  precondition: Current-month spending and the prior three months in the same household
   screens:
     - report-normal
+    - report-normal-month
+    - report-normal-categories
+  flows:
+    web: report-normal-detail-web
   sources:
+    - apps/mobile/src/features/reports
+    - apps/mobile/src/app/(app)/reports/index.tsx
     - apps/web/components/reports
     - apps/web/app/[locale]/(full-layout)/reports/page.tsx
 native-report-options:

@@ -45,10 +45,10 @@ export type GoalsScreenProps = {
   onRefresh: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   onViewGoal: (goalId: number) => void
-  onCreateGoal: () => void
+  onCreateGoal?: () => void
   onViewDebtStrategy: () => void
   createBlocked: boolean
-  onRestoreGoal: (goalId: number) => void
+  onRestoreGoal?: (goalId: number) => void
   restorePending: (goalId: number) => boolean
 }
 
@@ -106,7 +106,7 @@ export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGo
         <View style={styles.page}>
           <View style={styles.lead}>
             <PageHeader
-              primaryAction={!empty ? <Button icon="plus" label={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
+              primaryAction={!empty && onCreateGoal ? <Button icon="plus" label={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
               action={empty ? undefined : <IconButton accessibilityLabel={t('transactions.filtersTitle')} icon="filter" onPress={() => setFiltersOpen(true)} testID="goals-filters" />}
               title={t('goals.title')}
             />
@@ -159,7 +159,7 @@ export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGo
                         <View style={styles.dimmed} testID="goal-row-dimmed">
                           <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
                         </View>
-                        <Button
+                        {onRestoreGoal ? <Button
                           disabled={pending}
                           icon="rotate-ccw"
                           label={pending ? t('goals.restoring') : t('goals.restore')}
@@ -167,7 +167,7 @@ export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGo
                           size="sm"
                           variant="outline"
                           style={styles.hug}
-                        />
+                        /> : null}
                       </View>
                     )
                   })}
@@ -301,7 +301,7 @@ export function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel;
 }
 
 /** Web `GoalsEmptyState`: what a goal is, the one create button, then a preview of the list. */
-function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocked: boolean; locale: string; onCreateGoal: () => void }) {
+function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocked: boolean; locale: string; onCreateGoal?: () => void }) {
   const { t } = useTranslation()
   const money = useSampleMoney(locale)
   const samples = [
@@ -315,7 +315,7 @@ function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocke
         <Text accessibilityRole="header" variant="title">{t('goals.emptyTitle')}</Text>
         <Text tone="muted" variant="meta">{t('goals.empty')}</Text>
       </View>
-      <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.hug} />
+      {onCreateGoal ? <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.hug} /> : null}
       <PreviewCard title={t('goals.title')}>
         {samples.map((goal) => (
           <View key={goal.name} style={styles.previewGoal}>

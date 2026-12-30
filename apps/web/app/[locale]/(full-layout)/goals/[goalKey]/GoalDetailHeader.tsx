@@ -21,6 +21,7 @@ function getCurrency(goal: Goal) {
 }
 
 type GoalDetailHeaderProps = {
+  readonly editable: boolean;
   readonly goal: Goal;
   readonly onArchive: () => void;
   readonly onAssignMoney: () => void;
@@ -30,6 +31,7 @@ type GoalDetailHeaderProps = {
 };
 
 export default function GoalDetailHeader({
+  editable,
   goal,
   onArchive,
   onAssignMoney,
@@ -65,29 +67,35 @@ export default function GoalDetailHeader({
       currency={currency}
       valueLabel={t("goals.available")}
       actions={
-        <>
-          <PageActionsMenu
-            actions={[
-              {
-                icon: ArrowUpRight,
-                label: t("goals.move-money-out"),
-                onSelect: onMoveMoneyOut,
-              },
-              { icon: Pencil, label: t("goals.edit"), onSelect: onEdit },
-              {
-                icon: Archive,
-                label: t("goals.archive"),
-                destructive: true,
-                onSelect: onArchive,
-              },
-            ]}
-          />
-          <ToolbarAction
-            label={t("goals.assign-money")}
-            icon={<Plus aria-hidden />}
-            onClick={onAssignMoney}
-          />
-        </>
+        editable ? (
+          <>
+            <PageActionsMenu
+              actions={[
+                { icon: Pencil, label: t("goals.edit"), onSelect: onEdit },
+                {
+                  icon: Archive,
+                  label: t("goals.archive"),
+                  destructive: true,
+                  onSelect: onArchive,
+                },
+              ]}
+            />
+            <ToolbarAction
+              className="max-sm:px-2"
+              label={t("goals.assign-money")}
+              icon={<Plus className="hidden sm:block" aria-hidden />}
+              onClick={onAssignMoney}
+            />
+            <ToolbarAction
+              className="max-sm:px-2"
+              label={t("goals.move-money-out")}
+              icon={<ArrowUpRight className="hidden sm:block" aria-hidden />}
+              variant="secondary"
+              disabled={summary.availableAmount <= 0}
+              onClick={onMoveMoneyOut}
+            />
+          </>
+        ) : undefined
       }
       stats={
         <>

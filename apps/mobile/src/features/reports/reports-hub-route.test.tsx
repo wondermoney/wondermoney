@@ -62,6 +62,8 @@ const loadedCashflow: MockQuery = {
 
 let mockSankeyQuery = idleQuery()
 let mockCashflowQuery = idleQuery()
+let mockNormalQuery: MockQuery = idleQuery()
+jest.mock('./use-spending-vs-normal', () => ({ useSpendingVsNormal: () => ({ ...mockNormalQuery, month: '2026-12', setMonth: jest.fn() }) }))
 let mockSpendingQuery: MockQuery = { ...idleQuery(), priorData: undefined }
 let mockNetWorthQuery = idleQuery()
 let mockBudgetQuery = idleQuery()
@@ -90,11 +92,31 @@ describe('ReportsHubRoute', () => {
     mockReplace.mockReset()
     mockSankeyQuery = idleQuery()
     mockCashflowQuery = idleQuery()
+    mockNormalQuery = idleQuery()
     mockSpendingQuery = { ...idleQuery(), priorData: undefined }
     mockNetWorthQuery = idleQuery()
     mockBudgetQuery = idleQuery()
     mockPortfolioQuery = idleQuery()
     mockComparisonQuery = idleQuery()
+  })
+
+  it('distinguishes a missing normal from a real monthly change', async () => {
+    mockNormalQuery = {
+      ...idleQuery(), isLoading: false,
+      data: { completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, data: { month: '2026-12', rows: [
+        { categoryKey: '8', name: 'Trips', total: 125, normal: 100, ratio: 1.25, parentKey: null },
+        { categoryKey: '10', name: 'Bus', total: 40, normal: 40, ratio: 1, parentKey: '8' },
+        { categoryKey: '11', name: 'Taxi', total: 26, normal: 40, ratio: 0.65, parentKey: '8' },
+        { categoryKey: '9', name: 'Train', total: 40, normal: null, ratio: null, parentKey: '8' },
+      ] } },
+    }
+    const view = await renderRoute()
+    expect(view.getByText('Spending vs normal')).toBeOnTheScreen()
+    expect(view.getByText('+25%')).toBeOnTheScreen()
+    expect(view.getByText('0%')).toBeOnTheScreen()
+    expect(view.getByText('-35%')).toBeOnTheScreen()
+    expect(view.getByText('No baseline')).toBeOnTheScreen()
+    expect(view.getByText('Train')).toBeOnTheScreen()
   })
 
   it('shows a loading state per section while every report is still loading', async () => {

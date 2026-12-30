@@ -84,10 +84,23 @@ report-portfolio:
 report-normal:
   checks:
     - label: Spending vs normal
-      any:
-        - Spending vs normal
+      any: [Spending vs normal]
   notes:
-    - Scroll to a section on web. Open the corresponding detail on native, when available.
+    - Use the same calendar month and member. Compare a category with a baseline and one without. Native lists the values below the month selector.
+report-normal-month:
+  checks:
+    - label: Month
+      any: [Month]
+report-normal-categories:
+  checks:
+    - label: Normal
+      any: [Normal]
+    - label: Change vs normal
+      any: [Change vs normal]
+      profiles: [desktop, phone, android]
+  notes:
+    - iOS reads the change label and percentage as one phrase. Check it in the tree.
+    - Check that the selected month's spending, baseline and percent change agree across category rows.
 native-flow-entry:
   checks:
     - label: Cash flow

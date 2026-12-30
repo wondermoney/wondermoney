@@ -2,7 +2,7 @@ name: first-expense
 title: Record a card payment in the new manual account
 steps:
 - on: app
-  open: /en/accounts/16
+  open: /en/accounts/11
   screen: blank-account
   landmarks:
   - Your first transaction
@@ -11,10 +11,10 @@ steps:
   - tap: Add a transaction
   screen: expense-form
   landmarks:
-  - Choose a type
+  - Card payment
 - on: app
   do:
-  - tap: Choose a type
+  - tap: Card payment
   screen: expense-type
   landmarks:
   - Card payment

@@ -237,6 +237,34 @@ async function assertEmptyForm() {
   assert.doesNotMatch(dialog.textContent ?? "", /Diner NYC|Book Barn/);
 }
 
+test("manual entry starts with the amount, defaults to a card payment and excludes view-only accounts", async () => {
+  const card = { name: "CARD_PAYMENT", transactionTypeKey: 20 };
+  mocks.configs.transactionTypes.push(card);
+  const readonly = {
+    ...mocks.accounts.accounts[0],
+    accountKey: 91,
+    accountName: "View only savings",
+    myAccess: "read",
+  };
+  mocks.accounts.accounts.push(readonly);
+  try {
+    const { user } = renderPage();
+    await screen.findByText("Card payment");
+    const amount = amountField()!;
+    const account = picker("Everyday");
+    assert.ok(
+      amount.compareDocumentPosition(account) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await user.click(account);
+    await screen.findByRole("option", { name: /Savings/ });
+    assert.equal(screen.queryByText("View only savings"), null);
+  } finally {
+    mocks.configs.transactionTypes.pop();
+    mocks.accounts.accounts.pop();
+  }
+});
+
 test("saves a receipt in the currency it was read in, with the notes typed", async () => {
   const { user } = renderPage();
   mocks.api.post.mockResolvedValue(receipt());

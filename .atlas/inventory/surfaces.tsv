@@ -291,7 +291,7 @@ apps/mobile/src/features/reports/budget-vs-actual-screen.tsx	states	ReportEmptyS
 apps/mobile/src/features/reports/cashflow-report-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/cashflow-report-screen.tsx	states	Notice, ReportEmptyState, ReportSectionLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/month-comparison-report-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
-apps/mobile/src/features/reports/month-comparison-report-screen.tsx	dialogs	OptionSheet	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
+apps/mobile/src/features/reports/month-picker-field.tsx	dialogs	OptionSheet	report-months-detail, report-normal-detail
 apps/mobile/src/features/reports/month-comparison-report-screen.tsx	states	ReportEmptyState, ReportSectionLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/month-review.tsx	states	MonthReview	monthly-review, native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/net-worth-history-report-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
@@ -1070,3 +1070,5 @@ apps/web/components/user/BankConnectionUnsyncModal.tsx	states	onSuccess	personal
 apps/web/components/user/UserAccountDelete.tsx	dialogs	AlertDialog	personal-settings
 apps/web/components/user/UserAccountDelete.tsx	navigation	AlertDialogHeader	personal-settings
 apps/web/components/user/UserAccountDelete.tsx	states	isPending, useRateLimitToast	personal-settings
+apps/mobile/src/features/installments/installment-plan-editor.tsx	dialogs	Sheet	card-plan
+apps/mobile/src/features/reports/spending-vs-normal.tsx	states	ReportEmptyState, ReportSectionLoading	report-normal-detail

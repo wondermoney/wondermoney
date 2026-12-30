@@ -62,9 +62,14 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           ['Show amounts', 'show-amounts'],
         ])
         function expose() {
+          const normalMonth = document.getElementById('spending-vs-normal-month')
+          if (normalMonth && !normalMonth.dataset.testid) normalMonth.dataset.testid = 'atlas-normal-month'
+          const normalChart = document.querySelector('[data-testid="spending-vs-normal-report"] [data-chart]')
+          if (normalChart && !normalChart.dataset.testid) normalChart.dataset.testid = 'atlas-normal-chart'
           const trade = document.querySelector('button[form="add-portfolio-transaction-form"]')
           if (trade && !trade.dataset.testid) trade.dataset.testid = 'atlas-submit-trade'
           for (const option of document.querySelectorAll('[role=option]:not([data-testid])')) {
+            if (option.textContent.trim() === 'Card payment') option.dataset.testid = 'atlas-card-payment'
             if (option.textContent.trim() === 'Buy') option.dataset.testid = 'atlas-buy'
             if (option.textContent.trim().startsWith('Série F')) option.dataset.testid = 'atlas-series'
           }

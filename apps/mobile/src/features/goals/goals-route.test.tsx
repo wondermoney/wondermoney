@@ -3,6 +3,9 @@ import { render, waitFor } from '@testing-library/react-native'
 import { GoalsRoute } from './goals-route'
 import { goalFixture } from './test-fixtures'
 
+const mockMembers = { roleConfirmed: true, readOnly: false }
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
+
 const mockUseGoals = jest.fn()
 const mockPush = jest.fn()
 const mockMutation = { mutateAsync: jest.fn(), isGoalPending: jest.fn(() => false) }
@@ -32,7 +35,16 @@ jest.mock('./goals-screen', () => ({
 }))
 
 describe('GoalsRoute', () => {
-  beforeEach(() => { mockUnknownGate = null; mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset() })
+  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset() })
+  it('keeps the list readable without creation or restoration for viewers', async () => {
+    mockMembers.readOnly = true
+    mockUseGoals.mockReturnValue({ data: { goals: [] }, isLoading: false, isAccessTransition: false })
+    await render(<GoalsRoute />)
+    expect(capturedState?.status).toBe('loaded')
+    expect(capturedCreateGoal).toBeUndefined()
+    expect(capturedRestoreGoal).toBeUndefined()
+  })
+
   it.each([
     [{ isAccessTransition: true }, 'access-transition'],
     [{ isAccessTransition: false, isLoading: true }, 'loading'],

@@ -12,4 +12,4 @@ steps:
     do:
       - tap: Add transaction
     screen: transaction-create
-    landmarks: [Choose a type]
+    landmarks: [Card payment]
