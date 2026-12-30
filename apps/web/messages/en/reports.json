@@ -1,5 +1,13 @@
 {
   "reports": {
+    "monthReview": {
+      "title": "Monthly review · {month}",
+      "higher": "Spending was higher than in {month}.",
+      "lower": "Spending was lower than in {month}.",
+      "same": "Spending was the same as in {month}.",
+      "open": "View monthly report",
+      "dismiss": "Dismiss monthly review"
+    },
     "title": "Reports",
     "subtitle": "Understand your money with calm, focused insights.",
     "filters": {

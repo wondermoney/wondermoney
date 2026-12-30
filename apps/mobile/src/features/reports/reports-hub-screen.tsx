@@ -1,5 +1,7 @@
+import type { MonthReview } from '@wondermoney/shared/month-review'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native'
 
 import { PageHeader } from '@/components/ui/page-header'
 import { themeTokens } from '@/theme/tokens'
@@ -9,6 +11,7 @@ import { usePalette } from '@/theme/use-palette'
 import { BudgetVsActualBody, type BudgetVsActualBodyProps } from './budget-vs-actual-screen'
 import { CashflowReportBody, type CashflowReportBodyProps } from './cashflow-report-screen'
 import { MonthComparisonReportBody, type MonthComparisonReportBodyProps } from './month-comparison-report-screen'
+import { MonthlyReview } from './month-review'
 import { NetWorthHistoryReportBody, type NetWorthHistoryReportBodyProps } from './net-worth-history-report-screen'
 import { PortfolioPerformanceReportBody, type PortfolioPerformanceReportBodyProps } from './portfolio-performance-report-screen'
 import type { ReportDatePreset } from './report-date-presets'
@@ -20,6 +23,7 @@ import type { useReportFilterOptions } from './use-report-filter-options'
 import type { useReportFilters } from './use-report-filters'
 
 export type ReportsHubScreenProps = {
+  review?: MonthReview | null
   preset: ReportDatePreset
   filterState: ReturnType<typeof useReportFilters>
   filterOptions: ReturnType<typeof useReportFilterOptions>
@@ -42,6 +46,7 @@ export type ReportsHubScreenProps = {
  * the rest. Reports is a destination (the bottom bar's More), so there is no back link, as on web.
  */
 export function ReportsHubScreen({
+  review,
   preset,
   filterState,
   filterOptions,
@@ -58,11 +63,13 @@ export function ReportsHubScreen({
 }: ReportsHubScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const scroll = useRef<ScrollViewInstance>(null)
   const { categoryMarks } = filterOptions
 
   return (
     <SafeAreaView style={[sharedStyles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
+        ref={scroll}
         contentContainerStyle={sharedStyles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefreshAll()} tintColor={palette.primary} />}
       >
@@ -74,6 +81,12 @@ export function ReportsHubScreen({
           </View>
           <View style={sharedStyles.reports}>
             <CashflowReportBody {...cashflow} />
+            {review && (
+              <MonthlyReview review={review} onOpen={() => {
+                onSelectPreset({ kind: 'custom', from: review.from, to: review.to })
+                scroll.current?.scrollTo({ y: 0, animated: false })
+              }} />
+            )}
             <SpendingByCategoryReportBody {...spendingByCategory} categoryMarks={categoryMarks} />
             <SankeyReportBody {...sankey} />
             <MonthComparisonReportBody {...monthComparison} categoryMarks={categoryMarks} />

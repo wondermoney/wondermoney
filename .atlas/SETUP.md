@@ -131,6 +131,15 @@ The first-save marker and wizard state live in memory. A cold link to a budget c
 reproduce this review. Keep this authenticated, mutating journey separate from the
 signed-out sign-in capture until a disposable account can be provisioned by the flow.
 
+## Monthly review in Reports
+
+Use an English synthetic household with complete cash flow in the two previous calendar
+months and different net amounts. A local component fixture can serve the Reports filter
+and cash flow at `/en/reports`. Start with amounts shown, the default range and no dismissal.
+Open “View monthly report”. Check the previous month’s first and last local days, the same
+member and the resulting monthly net. Repeat without earlier history, then with amounts
+hidden. Check dismissal separately on a fresh fixture. No email or provider is needed.
+
 ## Return review
 
 Use an English writable synthetic account with at least one editable transaction awaiting

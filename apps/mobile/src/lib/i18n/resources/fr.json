@@ -5609,6 +5609,14 @@
     }
   },
   "reports": {
+    "monthReview": {
+      "title": "Bilan mensuel · {{month}}",
+      "higher": "Les dépenses ont augmenté par rapport à {{month}}.",
+      "lower": "Les dépenses ont diminué par rapport à {{month}}.",
+      "same": "Les dépenses sont restées stables par rapport à {{month}}.",
+      "open": "Voir le rapport mensuel",
+      "dismiss": "Masquer le bilan mensuel"
+    },
     "back": "Retour aux rapports",
     "errorTitle": "Ce rapport n’a pas pu être chargé",
     "errorMessage": "Vérifiez votre connexion internet, puis réessayez",

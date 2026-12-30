@@ -173,7 +173,7 @@ flowchart TD
 | Step | Email | Push | In the apps |
 |---|---|---|---|
 | A new week | [Weekly insights](#weekly-insights) | None | None |
-| A new month | [Monthly story](#monthly-story) | None | None |
+| A new month | [Monthly story](#monthly-story) | None | [Monthly review in Reports](#monthly-review-in-reports) |
 | Last month's statement is missing | [Import reminder](#import-reminder) | None | None |
 | Creates a first budget | None | None | [Budget alerts offer](#budget-alerts-offer-mobile) |
 | Views or imports a card statement | None | None | [Card reminders offer](#card-reminders-offer-mobile) |
@@ -974,6 +974,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
 | [Return review](#return-review) | Web, mobile | Dismissed, followed, leaving Home or no review left |
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
+| [Monthly review in Reports](#monthly-review-in-reports) | Web, mobile | Dismissed for the month, that month selected, or no eligible result |
 | [AI connections](#ai-connections-web) | Web | Dismissed, connected or AI hidden |
 | [First budget saved](#first-budget-saved) | Web, mobile | Leaving the first view of the saved budget |
 | [Goal reached](#goal-reached) | Web, mobile | The goal is no longer active or falls below target |
@@ -1189,6 +1190,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | English, Portuguese, Spanish, Italian and French |
 | How we know it works | With consent, `in_app_nudge_interacted` with `mobile_companion` and `shown`, `clicked` or `dismissed` |
 | Code | `apps/web/components/home-overview/MobileCompanionCard.tsx`, `apps/api/src/services/user/mobile-companion.ts`. Set `APP_STORE_URL` and `PLAY_STORE_URL` on the web server |
+
+#### Monthly review in Reports
+
+| Field | |
+|---|---|
+| Purpose | Show last month’s income and expenses and offer a closer look. Compare spending only with the immediately preceding month when both are fully inside the range and both have data |
+| Audience and conditions | A signed-in member, including a viewer, opens Reports. The selected range includes the previous calendar month in the reporting time zone. Cash flow has activity in that month and confirms the filters, currency and completeness |
+| Timing and frequency | Below cash flow while eligible. Dismissing hides it for that month on this browser or device for that person and household. The next month is a new choice |
+| Never when | Amounts hidden, demo, membership unavailable, report loading or failed, missing rates, unknown calendar or scope, transfers or pending transactions included, month missing or cut short, or already viewing just that month |
+| Consent | Optional in the app, independent of the monthly story and all messaging preferences. Only the dismissal is stored locally. No new analytics |
+| Action | “View monthly report” sets the range to that month, keeps the other filters and returns to cash flow. Without earlier history the same action works without a comparison |
+| Languages | All five |
+| How we know it works | Synthetic tests in `MonthReview.test.tsx` and `reports-hub-route.test.tsx` check the resulting dates and member filter, the displayed monthly net and the absence of a second prompt |
+| Code | `packages/shared/lib/month-review`, `apps/web/components/reports/MonthReview.tsx`, `apps/mobile/src/features/reports/month-review.tsx` |
 
 #### AI connections (web)
 

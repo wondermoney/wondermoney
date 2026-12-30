@@ -94,6 +94,20 @@ recurring-queue:
       any: [Not recurring]
   notes:
     - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
+monthly-review:
+  checks:
+    - label: View monthly report
+      any: [View monthly report]
+    - label: Dismiss monthly review
+      any: [dismiss-monthly-review, Dismiss monthly review]
+  notes:
+    - Start on English Reports with amounts visible and complete cash flow for the last two full months.
+monthly-cashflow:
+  checks:
+    - label: Monthly cash flow
+      any: [Money in less money out in this period]
+  notes:
+    - Web shows Last month and mobile shows the two calendar dates. Verify the dates, member and net against the fixture.
 return-review:
   checks:
     - label: Review waiting transactions

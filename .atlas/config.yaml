@@ -57,6 +57,17 @@ journeys:
       - apps/mobile/src/features/budgets/budgets-screen.tsx
       - apps/mobile/src/features/recurring
       - packages/shared/lib/recurring-review
+  monthly-review:
+    title: Open last month in Reports
+    screens: [monthly-review, monthly-cashflow]
+    flows: { web: monthly-review-web }
+    sources:
+      - apps/web/components/reports/MonthReview.tsx
+      - apps/web/components/reports/reports/CashflowReport.tsx
+      - apps/mobile/src/features/reports/month-review.tsx
+      - apps/mobile/src/features/reports/reports-hub-route.tsx
+      - apps/mobile/src/features/reports/reports-hub-screen.tsx
+      - packages/shared/lib/month-review
   return-review:
     title: Pick up one transaction review on Home
     screens: [return-review]

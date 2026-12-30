@@ -1,5 +1,13 @@
 {
   "reports": {
+    "monthReview": {
+      "title": "Resumen mensual · {month}",
+      "higher": "Los gastos fueron mayores que en {month}.",
+      "lower": "Los gastos fueron menores que en {month}.",
+      "same": "Los gastos fueron iguales a los de {month}.",
+      "open": "Ver informe mensual",
+      "dismiss": "Ocultar resumen mensual"
+    },
     "title": "Informes",
     "subtitle": "Entiende tu dinero con información serena y enfocada.",
     "filters": {
