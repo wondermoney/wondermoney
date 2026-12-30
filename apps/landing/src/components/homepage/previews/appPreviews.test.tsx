@@ -24,7 +24,7 @@ describe("the budgets, goals and portfolio previews", () => {
 		["pt", "por gastar em janeiro, faltam 11 dias", "Necessário este mês", "desde que investiste"],
 		["es", "por gastar en enero, quedan 11 días", "Necesario este mes", "desde que invertiste"],
 		["fr", "à dépenser en janvier, encore 11 jours", "Nécessaire ce mois-ci", "depuis que vous investissez"],
-		["de", "im Januar noch verfügbar, noch 11 Tage", "Diesen Monat nötig", "seit Sie investieren"],
+		["de", "im Januar übrig, noch 11 Tage", "Diesen Monat nötig", "seit dem Kauf"],
 		["it", "da spendere a gennaio, mancano 11 giorni", "Necessario questo mese", "da quando hai investito"],
 	] as const)("open as the app's pages do, in %s", (locale, budget, goal, portfolio) => {
 		const text = textIn(

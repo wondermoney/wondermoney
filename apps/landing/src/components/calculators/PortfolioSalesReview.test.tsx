@@ -140,5 +140,5 @@ it.each(['pt', 'en', 'es', 'fr', 'de', 'it'] as const)('offers a local-file revi
   render(<ReactTranslationsProvider locale={locale}><PortfolioSalesReview onApply={vi.fn()} /></ReactTranslationsProvider>);
   const fileInput = document.querySelector('input[type="file"]');
   expect(fileInput?.id).toBeTruthy();
-  expect(screen.getByRole('link').getAttribute('href')).toBe(`https://app.wonder.money/${locale === 'de' ? 'en' : locale}/portfolio`);
+  expect(screen.getByRole('link').getAttribute('href')).toBe(`https://app.wonder.money/${locale}/portfolio`);
 });
