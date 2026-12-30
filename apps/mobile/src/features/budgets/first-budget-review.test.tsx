@@ -177,7 +177,7 @@ it('recognizes a saved amount after a lost response without writing it twice', a
   expect(mockCapture.mock.calls).toEqual([['budget_suggestions_completed']])
 })
 
-it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('renders the review controls and local decimal input in %s', async (language) => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('renders the review controls and local decimal input in %s', async (language) => {
   const { view, open, i18n } = await setup('EUR', language)
   await open()
   await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetSuggestions.all') }))

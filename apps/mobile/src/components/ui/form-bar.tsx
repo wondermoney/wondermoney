@@ -5,7 +5,10 @@ import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-/** One fixed row for focused tasks. Leave the safe area to the enclosing screen. */
+/**
+ * One fixed row for focused tasks. Leave the safe area to the enclosing screen. The title gets
+ * half the row and may take a second line; the actions share the rest and stay on one line.
+ */
 export function FormBar({
   title,
   onClose,
@@ -46,7 +49,7 @@ export function FormBar({
         style={({ pressed }) => [styles.action, (pressed || closeDisabled) && styles.dim]}
         testID={testID ? `${testID}-close` : undefined}
       >
-        <Text tone="primary" variant="action">{onSave ? t('common.cancel') : t('common.close')}</Text>
+        <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{onSave ? t('common.cancel') : t('common.close')}</Text>
       </Pressable>
       <View style={styles.titleSlot}>
         {title ? <Text accessibilityRole="header" align="center" variant="title">{title}</Text> : null}
@@ -61,7 +64,7 @@ export function FormBar({
           style={({ pressed }) => [styles.action, styles.end, (pressed || saveDisabled) && styles.dim]}
           testID={testID ? `${testID}-save` : undefined}
         >
-          {saving ? <ActivityIndicator color={palette.primary} /> : <Text align="right" tone="primary" variant="action">{submitLabel}</Text>}
+          {saving ? <ActivityIndicator color={palette.primary} /> : <Text adjustsFontSizeToFit align="right" minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{submitLabel}</Text>}
         </Pressable>
       ) : <View style={styles.action} />}
     </View>
@@ -86,5 +89,7 @@ const styles = StyleSheet.create({
   },
   end: { alignItems: 'flex-end' },
   dim: { opacity: 0.5 },
-  titleSlot: { flex: 2, minWidth: 0 },
+  // Yoga hands out each minWidth before the flex shares, so the title's is also twice an
+  // action's. With 0 here it got a third of the row and broke long words.
+  titleSlot: { flex: 2, minWidth: themeTokens.touchTarget.minimum * 2 },
 })

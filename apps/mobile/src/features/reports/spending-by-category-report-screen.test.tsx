@@ -10,8 +10,8 @@ import { useReportFilters } from './use-report-filters'
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
 
-const renderWithI18n = async (props: Omit<React.ComponentProps<typeof SpendingByCategoryReportScreen>, 'filterState' | 'filterOptions' | 'exportState' | 'onExport'>) => {
-  const i18n = await initMobileI18n('en')
+const renderWithI18n = async (props: Omit<React.ComponentProps<typeof SpendingByCategoryReportScreen>, 'filterState' | 'filterOptions' | 'exportState' | 'onExport'>, language: Parameters<typeof initMobileI18n>[0] = 'en') => {
+  const i18n = await initMobileI18n(language)
   const filterStateHook = await renderHook(() => useReportFilters())
   return render(
     <I18nextProvider i18n={i18n}>
@@ -31,6 +31,13 @@ describe('SpendingByCategoryReportScreen', () => {
     expect(view.getByLabelText('Total spent, €150.00')).toBeTruthy()
     expect(view.getByLabelText('Groceries, €150.00')).toBeTruthy()
     expect(view.getByText('vs. prior period')).toBeOnTheScreen()
+  })
+
+  it('names spending without a category in the app language', async () => {
+    const report = mapSpendingByCategoryReport({ data: [row('-1', 42.3, 'Uncategorized')] }, undefined, 'Sonstige')
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() }, 'de')
+    expect(view.getByText('Ohne Kategorie')).toBeOnTheScreen()
+    expect(view.queryByText('Uncategorized')).toBeNull()
   })
 
   it('signs a rise in spending and marks it destructive', async () => {

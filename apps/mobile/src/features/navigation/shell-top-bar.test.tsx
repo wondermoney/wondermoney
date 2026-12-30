@@ -1,6 +1,6 @@
 import { I18nextProvider } from 'react-i18next'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
 import { router, Slot } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 
@@ -113,6 +113,24 @@ describe('ShellTopBar', () => {
     await fireEvent.press(screen.getByTestId('section-tab-accounts.overview'))
     expect(rendered.getPathname()).toBe('/accounts')
     expect(screen.getByText('accounts screen')).toBeOnTheScreen()
+  })
+
+  it('scrolls the section tabs so the current page is in view', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined)
+    const layout = (x: number, width: number) => ({ nativeEvent: { layout: { x, y: 0, width, height: 44 } } })
+    await renderShell('/accounts')
+    await fireEvent(screen.getByTestId('section-tabs-scroll'), 'layout', layout(0, 375))
+    await fireEvent(screen.getByTestId('section-tab-accounts.overview'), 'layout', layout(16, 65))
+    await fireEvent(screen.getByTestId('section-tab-accounts.transactions'), 'layout', layout(105, 95))
+    await fireEvent(screen.getByTestId('section-tab-accounts.recurring'), 'layout', layout(224, 150))
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false })
+
+    await fireEvent.press(screen.getByTestId('section-tab-accounts.recurring'))
+    // The tab ends at 374 and keeps the 16pt page margin after it.
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 15, animated: false })
+    await fireEvent.press(screen.getByTestId('section-tab-accounts.overview'))
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false })
+    scrollTo.mockRestore()
   })
 
   it('keeps the bar on a detail page and hides it on a flow', async () => {

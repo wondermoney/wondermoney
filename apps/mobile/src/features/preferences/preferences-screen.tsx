@@ -19,7 +19,7 @@ import { AiHiddenSection } from './ai-hidden-section'
 import { PreviewFeaturesSection } from './preview-features-section'
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark']
-const LANGUAGES: readonly LanguagePreference[] = ['device', 'en', 'pt-PT', 'es', 'it', 'fr']
+const LANGUAGES: readonly LanguagePreference[] = ['device', 'en', 'pt-PT', 'es', 'it', 'fr', 'de']
 
 /**
  * Settings › Appearance (web `components/settings/Appearance.tsx`): the section head,

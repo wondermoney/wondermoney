@@ -84,16 +84,14 @@ If `develop` moves on while you work, rebase your branch onto it and force-push:
 `git fetch upstream && git rebase upstream/develop`, where `upstream` is this repository.
 
 User-facing text goes through the translation files; please don't hardcode strings. The
-web app and the mobile app speak English, Portuguese, Spanish and Italian, and the web app
-speaks French too. Every key must exist in all of an app's locales with the same ICU
-placeholders (`{name}`, plural and select arguments). The emails and the API's own text speak
-all five and German, which neither app has yet: nobody can choose it, and a German email's
-links open the web app in English. Every documentation page and `meta.json` entry must exist in
-`en`, `pt` and `es`; Italian is being added [page by page](#italian-documentation), and a French
-or German account gets the English docs and privacy links. CI enforces this: the web and mobile
-i18n tests, the email copy check, the API's copy test and the docs locale-parity check fail with
-the locale, file and key to fix. If you can't translate, add the English text to every locale
-and say so in the pull request.
+web app, the mobile app, the emails and the API's own text speak English, Portuguese, Spanish,
+Italian, French and German. Every key must exist in all of an app's locales with the same ICU
+placeholders (`{name}`, plural and select arguments). Every documentation page and `meta.json`
+entry must exist in `en`, `pt` and `es`; Italian is being added [page by
+page](#italian-documentation), and a French or German account gets the English docs and privacy
+links. CI enforces this: the web and mobile i18n tests, the email copy check, the API's copy
+test and the docs locale-parity check fail with the locale, file and key to fix. If you can't
+translate, add the English text to every locale and say so in the pull request.
 
 Portuguese copy is European Portuguese (pt-PT) and addresses the reader as **tu**, in the
 web app, the mobile app, emails, the docs and the marketing site. Write the verb in the
@@ -237,7 +235,8 @@ masculine meant for everyone ("der Nutzer"). "Sie", "Ihr" and "Ihnen" always tak
 
 The email check and the API's copy test fail on "du" and its forms, on "Nutzer:in" and the like, on
 "Bitte", on straight and English quotation marks, on "Email", on a dash between clauses and on a
-missing no-break space before `%` and `€`.
+missing no-break space before `%` and `€`. The `de-form-of-address` tests of the web app
+and the mobile app do the same for `apps/web/messages/de` and `de.json`.
 
 ### Italian documentation
 

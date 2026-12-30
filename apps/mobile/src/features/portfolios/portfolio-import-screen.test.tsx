@@ -76,7 +76,7 @@ describe('PortfolioImportScreen', () => {
     expect(props.onReset).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('rechecks a timed-out preview and offers manual columns in %s', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('rechecks a timed-out preview and offers manual columns in %s', async (locale) => {
     const { view, props, i18n } = await renderScreen({ phase: 'failed', reason: 'timeout' }, { palette: themeTokens.colors.dark }, locale)
     await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioImport.recheck') }))
     expect(props.onRetryPreview).toHaveBeenCalledTimes(1)
@@ -147,7 +147,7 @@ describe('PortfolioImportScreen', () => {
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['en', 'pt-PT', 'es', 'it', 'fr'])('announces a failed match and offers another try on the same file in %s', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'it', 'fr', 'de'])('announces a failed match and offers another try on the same file in %s', async (locale) => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
     const { props, view, i18n } = await renderScreen({ phase: 'failed', reason: 'unmapped-columns', matchProblem: 'match_failed', matchRetried: true }, {}, locale)
 

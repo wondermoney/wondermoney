@@ -28,6 +28,7 @@ import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { midPhrase } from '@/lib/formatters/mid-phrase'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
@@ -345,7 +346,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
 
 const typeLabel = (row: RecurringRowViewModel, t: TFunction) => t(`recurring.type.${row.type}`)
 /** What it is and how often it comes: "Bill, monthly". */
-const describe = (row: RecurringRowViewModel, t: TFunction, locale: string) => `${typeLabel(row, t)}, ${cadenceLabel(row, t).toLocaleLowerCase(locale)}`
+const describe = (row: RecurringRowViewModel, t: TFunction, locale: string) => `${typeLabel(row, t)}, ${midPhrase(cadenceLabel(row, t), locale)}`
 const cadenceLabel = (row: RecurringRowViewModel, t: TFunction) => t(`recurring.cadence.${row.cadence}`)
 
 function money(value: number, currency: string | null, locale: string, hidden: boolean) {
@@ -700,7 +701,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const currentCategory = categoryOptions.find((option) => option.value === (categoryKey ?? 0))?.label ?? row.categoryName ?? t('recurring.editor.noCategory')
   const errorFor = (field: Validation['field']) => (validation?.field === field ? validation.message : null)
   const amountRow = (label: string, value: string, onChange: (next: string) => void, field: Validation['field']) => (
-    <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0.00" value={value} />
+    <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0" value={value} />
   )
   // A flow inside the screen: the form bar's ✕ closes it, ✓ saves.
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>

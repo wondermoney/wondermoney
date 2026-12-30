@@ -209,6 +209,7 @@ describe('TransactionOcrScreen', () => {
     ['pt-PT', 'Este recibo já estava guardado. Se alteraste alguma coisa entretanto, edita a transação.'],
     ['it', 'Questa ricevuta era già stata salvata. Se hai modificato qualcosa nel frattempo, modifica la transazione.'],
     ['fr', 'Ce reçu était déjà enregistré. Si vous avez changé quelque chose depuis, modifiez la transaction.'],
+    ['de', 'Dieser Beleg war schon gespeichert. Wenn Sie seitdem etwas geändert haben, bearbeiten Sie die Transaktion.'],
   ])('says a receipt was already saved, and offers the same ways on: %s', async (language, message) => {
     const onBack = jest.fn()
     const { view } = await renderScreen({ phase: 'succeeded', alreadySaved: true }, { onBack }, language)

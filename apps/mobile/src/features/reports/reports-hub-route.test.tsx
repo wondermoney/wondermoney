@@ -243,7 +243,7 @@ describe('monthly review in Reports', () => {
     expect((await renderRoute()).getByText(/Monthly review/)).toBeOnTheScreen()
   })
 
-  it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('names the month and both controls in %s', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('names the month and both controls in %s', async (locale) => {
     const i18n = await initMobileI18n(locale)
     const view = await renderRoute(locale)
     const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(2026, 11, 1))

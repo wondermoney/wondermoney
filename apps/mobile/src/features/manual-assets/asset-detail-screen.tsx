@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   header: { gap: themeTokens.spacing[4] },
   figure: { paddingTop: themeTokens.spacing[4], gap: themeTokens.spacing[6] },
   change: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
-  actions: { flexDirection: 'row', gap: themeTokens.spacing[2] },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   fact: { flexDirection: 'row', justifyContent: 'space-between', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], borderBottomWidth: StyleSheet.hairlineWidth },
   firstFact: { paddingTop: 0 },
   factLabel: { flexShrink: 0 },

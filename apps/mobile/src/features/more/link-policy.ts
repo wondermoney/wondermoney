@@ -19,8 +19,8 @@ export const selfHostingDocs = {
 } as const
 
 /**
- * The self-hosting guide in the app's language: pt-PT reads the pt docs, and Italian and
- * French, which this guide is not written in, or anything unknown reads en.
+ * The self-hosting guide in the app's language: pt-PT reads the pt docs, and Italian,
+ * French and German, which this guide is not written in, or anything unknown reads en.
  */
 export function selfHostingDocsUrl(locale: string): string {
   const base = locale.trim().toLowerCase().split(/[-_]/)[0]

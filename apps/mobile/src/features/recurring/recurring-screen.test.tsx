@@ -256,6 +256,19 @@ describe('RecurringScreen', () => {
   })
 })
 
+describe('RecurringScreen in German', () => {
+  it.each([
+    ['biweekly', /^Abo, alle zwei Wochen/],
+    // A cadence this build does not know.
+    ['daily', /^Abo, unbekannte Häufigkeit/],
+  ])('keeps the capital of nouns in how often a payment comes (%s)', async (cadence, words) => {
+    const i18n = await initMobileI18n('de')
+    const response = recurringItemsResponseSchema.parse({ items: [{ ...recurringItemFixture, cadence, confidenceScore: 80, status: 'candidate' }] })
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: mapRecurringItems(response), summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
+    expect(view.getAllByText(words).length).toBeGreaterThan(0)
+  })
+})
+
 describe('RecurringScreen with values this build does not know', () => {
   it('renders a row whose type, cadence and status are new to this build', async () => {
     const i18n = await initMobileI18n('en')

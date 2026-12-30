@@ -183,8 +183,9 @@ export function SettingsGroup({ children, testID }: { children: ReactNode; testI
 
 /**
  * A settings row that goes somewhere: a 56pt row with an optional leading glyph,
- * a 14/500 label, an optional muted value and a trailing chevron (or the
- * external-link glyph when it leaves the app). Put it in a `SettingsGroup`.
+ * a 14/500 label (up to two lines, for long translations and large text), an optional muted
+ * value and a trailing chevron (or the external-link glyph when it leaves the app). Put it in
+ * a `SettingsGroup`.
  */
 export function SettingsNavRow({ variant = 'setting', label, icon, value, count, onPress, accessibilityLabel, external = false, busy = false, destructive = false, trailing = true, testID }: {
   variant?: 'setting' | 'destination'
@@ -230,7 +231,7 @@ export function SettingsNavRow({ variant = 'setting', label, icon, value, count,
       ) : icon ? (
         <Icon color={destructive ? palette.destructiveText : palette.foreground} name={icon} size={themeTokens.size.iconSmall} />
       ) : null}
-      <Text numberOfLines={1} style={styles.navLabel} tone={destructive ? 'destructive' : 'default'} variant="metaStrong">{label}</Text>
+      <Text numberOfLines={2} style={styles.navLabel} tone={destructive ? 'destructive' : 'default'} variant="metaStrong">{label}</Text>
       {value ? <Text numberOfLines={1} style={styles.navValue} tone="muted" variant="body">{value}</Text> : null}
       {count !== undefined && count > 0 ? (
         <View style={[styles.count, { backgroundColor: palette.secondary, borderColor: palette.border }]} testID={testID ? `${testID}-count` : undefined}>

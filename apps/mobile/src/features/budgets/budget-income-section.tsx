@@ -9,6 +9,7 @@ import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
+import { midPhrase } from '@/lib/formatters/mid-phrase'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 
@@ -56,7 +57,7 @@ export function BudgetIncomeSection({ incomes, planned, currency, locale, disabl
               // What is paid each time, where that is not the monthly figure beside it.
               const payment = recurrence === null || recurrence === 'MONTHLY'
                 ? null
-                : `${formatMoney(incomePayment(amount, occurrencesPerYear[recurrence], currency), { locale, currency })}, ${t(`budgetMonth.recurrence.${recurrence}`).toLocaleLowerCase(locale)}`
+                : `${formatMoney(incomePayment(amount, occurrencesPerYear[recurrence], currency), { locale, currency })}, ${midPhrase(t(`budgetMonth.recurrence.${recurrence}`), locale)}`
               return (
                 <ListRow
                   accessibilityLabel={[name, payment, t('budgetIncome.aMonth', { amount: monthly })].filter(Boolean).join(', ')}

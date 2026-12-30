@@ -34,7 +34,7 @@ describe('a holding whose price is the last one stored', () => {
     expect(current?.priceStale).toBe(false)
   })
 
-  it.each(['en', 'pt-PT', 'es', 'it', 'fr'])('says so under the price on the holding detail (%s)', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'it', 'fr', 'de'])('says so under the price on the holding detail (%s)', async (locale) => {
     const { i18n, view } = await renderDetail(locale, { ...holding, priceStale: true })
     expect(view.getByText(i18n.t('holdingDetail.priceStale'))).toBeOnTheScreen()
     expect(view.getByLabelText(i18n.t('holdingDetail.priceStale'), { exact: false })).toBeOnTheScreen()
@@ -56,7 +56,7 @@ describe('a holding whose symbol the provider does not recognise, with no price 
     expect(pending?.symbolUnrecognised).toBe(false)
   })
 
-  it.each(['en', 'pt-PT', 'es', 'it', 'fr'])('says so where the price would be on the holding detail (%s)', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'it', 'fr', 'de'])('says so where the price would be on the holding detail (%s)', async (locale) => {
     const { i18n, view } = await renderDetail(locale, { ...unpriced, symbolUnrecognised: true })
     expect(view.getByText(i18n.t('holdingDetail.symbolUnrecognised'))).toBeOnTheScreen()
     expect(view.getByLabelText(i18n.t('holdingDetail.symbolUnrecognised'), { exact: false })).toBeOnTheScreen()

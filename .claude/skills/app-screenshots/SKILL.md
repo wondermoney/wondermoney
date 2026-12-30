@@ -69,7 +69,7 @@ story, captioned and framed afterwards, never published as the gallery.
   --batteryLevel 100`; Android demo mode (`adb -s "$SERIAL" shell settings put global sysui_demo_allowed 1`, then the
   `com.android.systemui.demo` broadcasts).
 - **Language.** Settings → Appearance → Language in the app; its entries are endonyms
-  (`Português (Portugal)`, `Español`, `Italiano`, `Français`, `English`), so they can be tapped by label
+  (`Português (Portugal)`, `Español`, `Italiano`, `Français`, `Deutsch`, `English`), so they can be tapped by label
   in every language. The choice is kept on the device, so it survives a reseed or a switch of
   database.
 - **Intro frames (08, 08b) per language.** Only use a disposable simulator created for this run. The intro shows only on a device nobody has signed
@@ -111,8 +111,8 @@ pnpm --filter @wondermoney/mobile store:compose \
   --in <scratch>/store-shots --out <scratch>/store-composed   # [--locale it] [--target …]
 ```
 
-Give absolute paths: the script runs in `apps/mobile`. French has captions, but
-`screenshots:seed` names nothing in French yet: until it does, pass `--locale` for the languages
+Give absolute paths: the script runs in `apps/mobile`. French and German have captions, but
+`screenshots:seed` names nothing in them yet: until it does, pass `--locale` for the languages
 you captured. A run filtered with `--locale` or
 `--target` rewrites `index.html` with only what it composed.
 
@@ -156,16 +156,16 @@ The key ID and issuer ID are the `ascApiKeyId` and `ascApiKeyIssuerId` of the re
 `--locale <folder>` limits either store to some languages; `--dry-run` lists what would change.
 
 - **Google Play** opens an edit and, for each store listing whose language maps to a composed
-  folder (en → en-US, en-GB; pt-PT; es → es-ES, es-419; it → it-IT; fr → fr-FR), deletes all phone
+  folder (en → en-US, en-GB; pt-PT; es → es-ES, es-419; it → it-IT; fr → fr-FR; de → de-DE), deletes all phone
   screenshots and the feature graphic and uploads the new ones. Tablet images, icons and texts
   stay. Listings with no folder are reported and left alone, and the script never adds a
-  listing language: an Italian or French listing has to be added in the Play Console first. It then
+  listing language: an Italian, French or German listing has to be added in the Play Console first. It then
   validates and commits the edit. With managed publishing off, the change goes live after
   Google's review.
 - **App Store** screenshots can change only on a version that is not in review or live
   (PREPARE_FOR_SUBMISSION or a rejected state). `--check` lists the versions and their states.
   The script never creates a version or cancels a review: upload once the next version exists
-  in App Store Connect. For each localization (en-US, en-GB, pt-PT, es-ES, es-MX, it, fr-FR) it
+  in App Store Connect. For each localization (en-US, en-GB, pt-PT, es-ES, es-MX, it, fr-FR, de-DE) it
   replaces the `APP_IPHONE_67` set (the 6.9" display, 1320×2868) and the
   `APP_IPAD_PRO_3GEN_129` set (13" iPad) through the reserve, upload, commit flow, waits for
   Apple to process each image and sets the order. It deletes the localization's

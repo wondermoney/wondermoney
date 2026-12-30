@@ -6,11 +6,12 @@ describe('resolveSignupLocale', () => {
     expect(resolveSignupLocale(() => [{ languageCode: 'es' }])).toBe('es')
     expect(resolveSignupLocale(() => [{ languageCode: 'it' }])).toBe('it')
     expect(resolveSignupLocale(() => [{ languageCode: 'fr' }])).toBe('fr')
+    expect(resolveSignupLocale(() => [{ languageCode: 'de' }])).toBe('de')
     expect(resolveSignupLocale(() => [{ languageCode: 'en' }])).toBe('en')
   })
 
   it('defaults to en for unsupported or missing languages', () => {
-    expect(resolveSignupLocale(() => [{ languageCode: 'de' }])).toBe('en')
+    expect(resolveSignupLocale(() => [{ languageCode: 'nl' }])).toBe('en')
     expect(resolveSignupLocale(() => [{ languageCode: null }])).toBe('en')
     expect(resolveSignupLocale(() => [])).toBe('en')
   })
@@ -29,11 +30,14 @@ describe('toSignupLocale', () => {
     ['fr', 'fr'],
     ['fr-FR', 'fr'],
     ['fr_CA', 'fr'],
+    ['de', 'de'],
+    ['de-DE', 'de'],
+    ['de_AT', 'de'],
   ])('maps the app language %s to %s', (tag, locale) => {
     expect(toSignupLocale(tag)).toBe(locale)
   })
 
-  it.each([['de'], [''], [null], [undefined]])('falls back to en for %s', (tag) => {
+  it.each([['nl'], [''], [null], [undefined]])('falls back to en for %s', (tag) => {
     expect(toSignupLocale(tag)).toBe('en')
   })
 })
