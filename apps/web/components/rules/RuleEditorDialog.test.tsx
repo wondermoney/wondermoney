@@ -1,0 +1,298 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+
+import type { Rule, RuleAction, RuleCondition } from "@/lib/api/rule/useRules";
+
+import enCommon from "../../messages/en/common.json";
+import enReports from "../../messages/en/reports.json";
+import enRules from "../../messages/en/rules.json";
+import enTransactions from "../../messages/en/transactions.json";
+import ptCommon from "../../messages/pt/common.json";
+import ptReports from "../../messages/pt/reports.json";
+import ptRules from "../../messages/pt/rules.json";
+import ptTransactions from "../../messages/pt/transactions.json";
+import { RuleEditorDialog } from "./RuleEditorDialog";
+
+const api = vi.hoisted(() => ({ patch: vi.fn(), post: vi.fn() }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+
+vi.mock("@/lib/api/api", () => ({ default: api }));
+vi.mock("sonner", () => ({ toast }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/lib/api/account/useTransactionMerchants", () => ({
+  default: () => ({ data: { transactionMerchants: [{ name: "Bakery" }] } }),
+}));
+vi.mock("@/lib/api/tag/useTags", () => ({
+  MAX_TAGS_PER_TRANSACTION: 50,
+  tagsKey: ["tags"],
+  default: () => ({
+    data: { tags: [{ tagKey: 1, name: "Work", color: "#94a3b8" }] },
+    isLoading: false,
+    isError: false,
+  }),
+  getTags: vi.fn(),
+  useCreateTag: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock("./useRuleLookups", () => ({
+  useRuleLookups: () => ({
+    categories: [],
+    lookups: {
+      account: (key: number) => ({ 1: "Checking", 2: "Savings" })[key],
+      amount: String,
+      category: () => undefined,
+      tag: (key: number) => ({ 1: "Work" })[key],
+      transactionType: String,
+    },
+    options: {
+      accounts: [
+        { value: "1", label: "Checking" },
+        { value: "2", label: "Savings" },
+      ],
+      categories: [],
+      currencies: [],
+      transactionTypes: [],
+    },
+  }),
+}));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  window.matchMedia ??= ((query: string) => ({
+    addEventListener: () => {},
+    matches: true,
+    media: query,
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+});
+
+beforeEach(() => {
+  for (const mock of [api.patch, api.post, toast.error, toast.success])
+    mock.mockReset();
+});
+afterEach(cleanup);
+
+const preview = { data: { matchCount: 1, changeCount: 1, transactions: [] } };
+
+/** The API's answer when something the rule names was not found. */
+const notFound = (path?: string, code = "rule_reference_not_found") => ({
+  response: {
+    status: 400,
+    data: {
+      code,
+      message: `Validation error: Merchant not found at "${path}"`,
+      ...(path === undefined ? {} : { details: { path } }),
+    },
+  },
+});
+
+const description: RuleCondition = {
+  field: "description",
+  operator: "contains",
+  source: "cleaned",
+  value: "BAKERY",
+};
+const setMerchant: RuleAction = { type: "set_merchant", merchantId: 9 };
+
+const messagesOf = {
+  en: { ...enCommon, ...enReports, ...enRules, ...enTransactions },
+  pt: { ...ptCommon, ...ptReports, ...ptRules, ...ptTransactions },
+};
+
+function renderEditor({
+  conditions = [description],
+  actions = [{ type: "mark_reviewed" }, setMerchant],
+  locale = "en",
+}: {
+  conditions?: RuleCondition[];
+  actions?: RuleAction[];
+  locale?: "en" | "pt";
+} = {}) {
+  const rule: Rule = {
+    ruleKey: 7,
+    name: "Bread",
+    active: true,
+    match: "all",
+    stopProcessing: false,
+    position: 0,
+    ownerAppuserKey: 1,
+    conditions,
+    actions,
+  };
+  const onOpenChange = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale={locale} messages={messagesOf[locale]}>
+        <RuleEditorDialog open onOpenChange={onOpenChange} rule={rule} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  return { onOpenChange, user: userEvent.setup() };
+}
+
+/** The condition or action row holding the control with this label. */
+const rowOf = (label: string) =>
+  within(screen.getByRole("combobox", { name: label }).closest("li")!);
+const panel = () => within(screen.getByRole("region"));
+const save = () => screen.getByRole("button", { name: "Save rule" });
+
+const chooseMerchant = "Choose another merchant, or change the action.";
+
+it("says beside the action what to change when saving does not find its merchant, and keeps the edits", async () => {
+  api.post.mockResolvedValue(preview);
+  api.patch.mockRejectedValue(notFound("body.actions[1].merchantId"));
+  const { onOpenChange, user } = renderEditor();
+  const name = screen.getByLabelText("Name");
+  await user.clear(name);
+  await user.type(name, "Bread and cakes");
+
+  await user.click(save());
+
+  expect(
+    (await rowOf("Action 2").findByRole("alert")).textContent,
+  ).toBe(chooseMerchant);
+  expect(rowOf("Action 1").queryByRole("alert")).toBe(null);
+  expect(toast.error).toHaveBeenCalledWith("The rule could not be saved.", {
+    description: chooseMerchant,
+  });
+  expect(onOpenChange).not.toHaveBeenCalled();
+  expect((name as HTMLInputElement).value).toBe("Bread and cakes");
+  expect(document.body.textContent).not.toContain("Validation error");
+});
+
+it("says the same in the preview as beside the action, and stops once another merchant is chosen", async () => {
+  api.post.mockImplementation((_url: string, draft: { actions: object[] }) =>
+    draft.actions.some((action) => "merchantId" in action)
+      ? Promise.reject(notFound("body.actions[1].merchantId"))
+      : Promise.resolve(preview),
+  );
+  const { user } = renderEditor();
+
+  expect(await panel().findByText(chooseMerchant)).toBeTruthy();
+  expect(rowOf("Action 2").getByRole("alert").textContent).toBe(chooseMerchant);
+
+  await user.click(screen.getByText("The merchant saved with this rule"));
+  await user.click(await screen.findByRole("option", { name: "Bakery" }));
+
+  expect(await panel().findByText("1 transaction matches")).toBeTruthy();
+  expect(screen.queryByText(chooseMerchant)).toBe(null);
+});
+
+it("replaces an account that was not found with the one chosen next", async () => {
+  const missing = 9;
+  api.post.mockImplementation(
+    (_url: string, draft: { conditions: { values?: number[] }[] }) =>
+      draft.conditions[1]?.values?.includes(missing)
+        ? Promise.reject(notFound("body.conditions[1].values"))
+        : Promise.resolve(preview),
+  );
+  const { user } = renderEditor({
+    conditions: [
+      description,
+      { field: "account", operator: "in", values: [1, missing] },
+    ],
+  });
+
+  const message = "Choose another account, or change the condition.";
+  expect(await panel().findByText(message)).toBeTruthy();
+  expect(
+    rowOf("Value for condition 2").getByRole("alert").textContent,
+  ).toBe(message);
+
+  await user.click(
+    screen.getByRole("combobox", { name: "Value for condition 2" }),
+  );
+  await user.click(await screen.findByRole("option", { name: "Savings" }));
+
+  await waitFor(() =>
+    expect(api.post.mock.lastCall?.[1]).toMatchObject({
+      conditions: [{ field: "description" }, { values: [1, 2] }],
+    }),
+  );
+  expect(await panel().findByText("1 transaction matches")).toBeTruthy();
+});
+
+it("replaces a tag that was not found with the one chosen next", async () => {
+  api.post.mockImplementation(
+    (_url: string, draft: { actions: { tagIds?: number[] }[] }) =>
+      draft.actions[0]?.tagIds?.includes(9)
+        ? Promise.reject(notFound("body.actions[0].tagIds"))
+        : Promise.resolve(preview),
+  );
+  const { user } = renderEditor({ actions: [{ type: "add_tags", tagIds: [9] }] });
+  expect(
+    await panel().findByText("Choose another tag, or change the action."),
+  ).toBeTruthy();
+
+  await user.click(screen.getByRole("combobox", {
+      name: enTransactions.transactionTags["picker-label"],
+    }));
+  await user.click(await screen.findByRole("option", { name: /Work/ }));
+
+  await waitFor(() =>
+    expect(api.post.mock.lastCall?.[1]).toMatchObject({
+      actions: [{ type: "add_tags", tagIds: [1] }],
+    }),
+  );
+});
+
+it("says it in the person's language", async () => {
+  api.post.mockRejectedValue(notFound("body.actions[0].categoryId"));
+  renderEditor({
+    actions: [{ type: "set_category", categoryId: 9 }],
+    locale: "pt",
+  });
+
+  expect(
+    await panel().findByText("Escolhe outra categoria ou altera a ação."),
+  ).toBeTruthy();
+});
+
+it.each<[string, string | undefined]>([
+  ["no path", undefined],
+  ["a path it does not know", "body.name"],
+  ["a row the rule does not have", "body.actions[5].merchantId"],
+])("gives one general message for %s", async (_label, path) => {
+  api.post.mockResolvedValue(preview);
+  api.patch.mockRejectedValue(notFound(path));
+  const { user } = renderEditor();
+
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith("The rule could not be saved.", {
+      description:
+        "Something in this rule wasn't found. Check its conditions and actions.",
+    }),
+  );
+  expect(screen.queryByRole("alert")).toBe(null);
+});
+
+it("shows only its own words when an older server sends no code for it", async () => {
+  const older = notFound(undefined, "bad_request");
+  api.post.mockRejectedValue(older);
+  api.patch.mockRejectedValue(older);
+  const { user } = renderEditor();
+
+  expect(
+    await panel().findByText("The preview is not available right now."),
+  ).toBeTruthy();
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith("The rule could not be saved.", {
+      description: undefined,
+    }),
+  );
+  expect(document.body.textContent).not.toContain("Validation error");
+});

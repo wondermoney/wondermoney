@@ -6439,7 +6439,10 @@
       "amountInvalid": "Introduce un importe de 0 o más, con un máximo de 4 decimales.",
       "rangeInvalid": "«Desde» no puede ser mayor que «Hasta».",
       "categoryRequired": "Elige una categoría.",
-      "merchantRequired": "Escribe el nombre de un comercio."
+      "merchantRequired": "Escribe el nombre de un comercio.",
+      "categoryNotFound": "Elige otra categoría o cambia la acción.",
+      "merchantNotFound": "Elige otro comercio o cambia la acción.",
+      "notFound": "No se encontró algo de esta regla. Revisa sus condiciones y acciones."
     },
     "preview": {
       "title": "Vista previa",

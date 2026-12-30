@@ -33,6 +33,8 @@ export type ApiErrorOptions = Readonly<{
   matchLinks?: readonly MatchLink[]
   /** `http` only: `details.addressIndex`, which address of a crypto wallet write the error is about. */
   addressIndex?: number
+  /** `http` 4xx only: `details.path`, where in the request what was refused is (`body.actions[0].merchantId`). */
+  requestPath?: string
   /** `invalid-response` only: the route template and schema paths of the response that failed (`contract-drift.ts`). */
   contractDrift?: ContractDrift
 }>
@@ -81,6 +83,8 @@ export class ApiError extends Error {
   readonly matchLinks?: readonly MatchLink[]
   /** `http` only: the index of the crypto wallet address a 400 is about (`details.addressIndex`). */
   readonly addressIndex?: number
+  /** `http` 4xx only: where in the request what was refused is (`details.path`); field names and positions, never a value. */
+  readonly requestPath?: string
   /**
    * `invalid-response` only: which endpoint's response failed its schema, and where. Built from the
    * route template and the schema's own field names, never from the response (`contract-drift.ts`),
@@ -100,6 +104,7 @@ export class ApiError extends Error {
     if (options?.serverCode !== undefined) Object.defineProperty(this, 'serverCode', { value: options.serverCode, enumerable: false, configurable: true })
     if (options?.matchLinks !== undefined) Object.defineProperty(this, 'matchLinks', { value: options.matchLinks, enumerable: false, configurable: true })
     if (options?.addressIndex !== undefined) Object.defineProperty(this, 'addressIndex', { value: options.addressIndex, enumerable: false, configurable: true })
+    if (options?.requestPath !== undefined) Object.defineProperty(this, 'requestPath', { value: options.requestPath, enumerable: false, configurable: true })
     if (drift !== undefined) Object.defineProperty(this, 'contractDrift', { value: drift, enumerable: false, configurable: true })
   }
 }

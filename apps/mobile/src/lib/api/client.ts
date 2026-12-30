@@ -159,6 +159,9 @@ const MAX_SERVER_MESSAGE_LENGTH = 500
 /** The shape of the API's `ERROR_CODE` values; anything else is not kept. */
 const SERVER_CODE = /^[a-z][a-z0-9_]{0,63}$/
 
+/** Where in a request a refused value is (`body.actions[0].merchantId`); anything else is not kept. */
+const REQUEST_PATH = /^body(?:\.[A-Za-z]{1,40}|\[\d{1,4}\]){1,6}$/
+
 const readBadRequest = (response: HttpResponse): { serverCode?: string; serverMessage?: string } | undefined => {
   const envelope = parseCommonErrorEnvelope(response.body)
   const message = envelope?.message?.trim()
@@ -199,11 +202,14 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
   // A refused match names what the bank's transaction is linked to, by kinds from a fixed list.
   const sentLinks = envelope?.details?.links
   const matchLinks = typeof sentLinks === 'string' ? MATCH_LINKS.filter((link) => sentLinks.split(',').includes(link)) : []
+  const path = envelope?.details?.path
+  const requestPath = typeof path === 'string' && REQUEST_PATH.test(path) ? path : undefined
   if (serverCode === undefined && addressIndex === undefined) throw new ApiError('http', response.status)
   throw new ApiError('http', response.status, {
     ...(serverCode === undefined ? {} : { serverCode }),
     ...(addressIndex === undefined ? {} : { addressIndex }),
     ...(matchLinks.length === 0 ? {} : { matchLinks }),
+    ...(requestPath === undefined ? {} : { requestPath }),
   })
 }
 

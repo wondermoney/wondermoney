@@ -155,7 +155,10 @@
       "values-required": "Choose at least one.",
       "category-required": "Choose a category.",
       "merchant-required": "Choose or type a merchant.",
-      "tags-required": "Choose at least one tag."
+      "tags-required": "Choose at least one tag.",
+      "action-not-found": "{field, select, category {Choose another category} merchant {Choose another merchant} tags {Choose another tag} other {Choose another value}}, or change the action.",
+      "condition-not-found": "{field, select, account {Choose another account} category {Choose another category} other {Choose another value}}, or change the condition.",
+      "rule-not-found": "Something in this rule wasn't found. Check its conditions and actions."
     },
     "from-transaction": "Create rule",
     "from-transaction-hint": "Handle transactions like this one automatically.",

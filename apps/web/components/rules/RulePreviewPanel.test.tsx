@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { RuleDraft, RulePreview } from "@/lib/api/rule/useRules";
 
 import messages from "../../messages/en/rules.json";
-import { RulePreviewPanel } from "./RulePreviewPanel";
+import { RulePreviewPanel, useDraftPreview } from "./RulePreviewPanel";
 
 const preview = vi.hoisted(() => ({
   data: { matchCount: 6, changeCount: 4, transactions: [] } as RulePreview,
@@ -15,7 +15,7 @@ const preview = vi.hoisted(() => ({
 vi.mock("@/lib/api/rule/useRules", () => ({
   useRulePreview: () => ({
     data: preview.data,
-    isError: false,
+    error: null,
     isFetching: false,
   }),
 }));
@@ -30,6 +30,10 @@ const lookups = {
   transactionType: String,
 };
 
+function Panel({ draft }: { draft: RuleDraft }) {
+  return <RulePreviewPanel preview={useDraftPreview(draft)} lookups={lookups} />;
+}
+
 it("hides the previous rule's match count as soon as a condition changes", () => {
   const panel = (value: string) => {
     const draft: RuleDraft = {
@@ -39,7 +43,7 @@ it("hides the previous rule's match count as soon as a condition changes", () =>
     };
     return (
       <NextIntlClientProvider locale="en" messages={messages}>
-        <RulePreviewPanel draft={draft} lookups={lookups} />
+        <Panel draft={draft} />
       </NextIntlClientProvider>
     );
   };
@@ -72,13 +76,12 @@ it("says a merchant is set when the preview comes without its name", () => {
   };
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <RulePreviewPanel
+      <Panel
         draft={{
           match: "all",
           conditions: [{ field: "merchant", operator: "equals", value: "x" }],
           actions: [{ type: "set_merchant", merchantId: 9 }],
         }}
-        lookups={lookups}
       />
     </NextIntlClientProvider>,
   );

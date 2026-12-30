@@ -6439,7 +6439,10 @@
       "amountInvalid": "Enter an amount of 0 or more, with at most 4 decimals.",
       "rangeInvalid": "\"From\" must not be more than \"To\".",
       "categoryRequired": "Choose a category.",
-      "merchantRequired": "Type a merchant name."
+      "merchantRequired": "Type a merchant name.",
+      "categoryNotFound": "Choose another category, or change the action.",
+      "merchantNotFound": "Choose another merchant, or change the action.",
+      "notFound": "Something in this rule wasn't found. Check its conditions and actions."
     },
     "preview": {
       "title": "Preview",

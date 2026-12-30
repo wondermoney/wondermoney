@@ -275,6 +275,19 @@ describe('API client', () => {
     expect(Object.keys(error as object)).not.toContain('serverCode')
   })
 
+  it('keeps where in the request a 400 is about, never its message', async () => {
+    const { client } = setup(async () => ({ status: 400, body: { code: 'rule_reference_not_found', message: 'Merchant not found', details: { path: 'body.actions[0].merchantId' } } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ code: 'http', status: 400, serverCode: 'rule_reference_not_found', requestPath: 'body.actions[0].merchantId' })
+    expect((error as Error).message).not.toContain('Merchant')
+  })
+
+  it.each(['the merchant Corner shop', 'body.actions[0] = 5', 7])('keeps no request path for %s', async (path) => {
+    const { client } = setup(async () => ({ status: 400, body: { code: 'rule_reference_not_found', details: { path } } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
+    expect((error as ApiError).requestPath).toBeUndefined()
+  })
+
   it.each([
     ['a code that is not an identifier', { code: 'Not An Identifier', details: { addressIndex: 'x' } }],
     ['no envelope', 'Bad request'],

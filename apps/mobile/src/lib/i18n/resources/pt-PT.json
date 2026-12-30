@@ -6439,7 +6439,10 @@
       "amountInvalid": "Introduz um montante de 0 ou mais, com no máximo 4 casas decimais.",
       "rangeInvalid": "\"De\" não pode ser superior a \"Até\".",
       "categoryRequired": "Escolhe uma categoria.",
-      "merchantRequired": "Escreve o nome de um comerciante."
+      "merchantRequired": "Escreve o nome de um comerciante.",
+      "categoryNotFound": "Escolhe outra categoria ou altera a ação.",
+      "merchantNotFound": "Escolhe outro comerciante ou altera a ação.",
+      "notFound": "Algo nesta regra não foi encontrado. Verifica as condições e as ações."
     },
     "preview": {
       "title": "Pré-visualização",

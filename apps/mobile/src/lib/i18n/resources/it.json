@@ -6439,7 +6439,10 @@
       "amountInvalid": "Inserisci un importo pari o superiore a 0, con al massimo 4 decimali.",
       "rangeInvalid": "\"Da\" non può essere maggiore di \"A\".",
       "categoryRequired": "Scegli una categoria.",
-      "merchantRequired": "Scrivi il nome di un commerciante."
+      "merchantRequired": "Scrivi il nome di un commerciante.",
+      "categoryNotFound": "Scegli un'altra categoria o cambia l'azione.",
+      "merchantNotFound": "Scegli un altro commerciante o cambia l'azione.",
+      "notFound": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni."
     },
     "preview": {
       "title": "Anteprima",

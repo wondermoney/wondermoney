@@ -230,6 +230,44 @@ describe('rules', () => {
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
 
+    it.each<[string, (n: Refs) => Record<string, unknown>, string, string]>([
+      ['category action', (n) => ({ actions: [hide, { categoryId: n.category, type: 'set_category' }] }), 'body.actions[1].categoryId', 'Category'],
+      ['merchant action', (n) => ({ actions: [{ merchantId: n.merchant, type: 'set_merchant' }] }), 'body.actions[0].merchantId', 'Merchant'],
+      ['tag action', (n) => ({ actions: [{ tagIds: [n.tag], type: 'add_tags' }] }), 'body.actions[0].tagIds', 'Tag'],
+      ['account condition', (n) => ({ conditions: [netflix, { field: 'account', operator: 'in', values: [n.account] }] }), 'body.conditions[1].values', 'Account'],
+      ['category condition', (n) => ({ conditions: [{ field: 'category', operator: 'in', values: [n.category] }] }), 'body.conditions[0].values', 'Category'],
+      ['currency condition', () => ({ conditions: [{ field: 'currency', operator: 'in', values: ['ZZZ'] }] }), 'body.conditions[0].values', 'Currency'],
+      ['transaction type condition', () => ({ conditions: [{ field: 'transactionType', operator: 'in', values: ['NOWHERE'] }] }), 'body.conditions[0].values', 'Transaction type'],
+    ])('answers a %s that is not found with the code and the path, the same on create, update and preview', async (_label, body, path, what) => {
+      const { neighbour, owner } = await households();
+      const rule = await create(owner.appuser);
+      const em = db.em();
+      const gone = { account: await addAccount(em, owner), category: await addCategory(em, owner, 'Gone'), merchant: await addMerchant(em, owner, 'Gone'), tag: await addTag(owner, 'Gone') };
+      for (const entity of Object.values(gone)) entity.deletedAt = new Date();
+      await em.persist(Object.values(gone)).flush();
+      const unknown: Refs = { account: 2_000_000_000, category: 2_000_000_000, merchant: 2_000_000_000, tag: 2_000_000_000 };
+      const deleted: Refs = { account: gone.account.accountKey, category: gone.category.categoryKey, merchant: gone.merchant.transactionMerchantKey, tag: gone.tag.tagKey };
+      const theirs: Refs = {
+        account: neighbour.account.accountKey,
+        category: (await addCategory(db.em(), neighbour, 'Theirs')).categoryKey,
+        merchant: (await addMerchant(db.em(), neighbour, 'Theirs')).transactionMerchantKey,
+        tag: (await addTag(neighbour, 'Theirs')).tagKey,
+      };
+
+      for (const refs of [unknown, deleted, theirs]) {
+        const draft = { actions: [hide], conditions: [netflix], ...body(refs) };
+        const as = rules.as(owner.appuser);
+        for (const response of [
+          await as.post('/v1/rule').send({ ...draft, name: 'New' }),
+          await as.patch(`/v1/rule/${rule.ruleKey}`).send(draft),
+          await as.post('/v1/rule/preview').send(draft),
+        ]) {
+          expect(response.status).toBe(400);
+          expect(response.body).toEqual({ code: 'rule_reference_not_found', details: { path }, message: `Validation error: ${what} not found at "${path}"` });
+        }
+      }
+    });
+
     it('does not let the partner name the owner\'s private account', async () => {
       const { partner, privateAccount } = await households();
 

@@ -155,7 +155,10 @@
       "values-required": "Scegline almeno uno.",
       "category-required": "Scegli una categoria.",
       "merchant-required": "Scegli o scrivi un commerciante.",
-      "tags-required": "Scegli almeno un tag."
+      "tags-required": "Scegli almeno un tag.",
+      "action-not-found": "{field, select, category {Scegli un'altra categoria} merchant {Scegli un altro commerciante} tags {Scegli un altro tag} other {Scegli un altro valore}} o cambia l'azione.",
+      "condition-not-found": "{field, select, account {Scegli un altro conto} category {Scegli un'altra categoria} other {Scegli un altro valore}} o cambia la condizione.",
+      "rule-not-found": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni."
     },
     "from-transaction": "Crea regola",
     "from-transaction-hint": "Gestisci in automatico le transazioni come questa.",

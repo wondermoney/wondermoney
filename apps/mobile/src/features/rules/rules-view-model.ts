@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 
+import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput, parseExactNumberInput } from '@/lib/formatters/decimal-input'
 
 import {
@@ -377,4 +378,21 @@ export function ruleEditorDraft(form: RuleEditorForm, locale: string): RuleDraft
   if (!conversion.ok) return null
   const { match, conditions, actions } = conversion.input
   return { match, conditions, actions }
+}
+
+/** Something the rule names was not found: the message, and the action it is about when the API says. */
+export type RuleNotFound = Readonly<{ problem: 'categoryNotFound' | 'merchantNotFound' | 'notFound'; actionId?: string }>
+
+/**
+ * What to change when the API answers that something in the rule was not found, or null for any
+ * other error. `form` is the one that was sent: the API names an action by its position in it.
+ * The conditions this editor shows name nothing that can be missing.
+ */
+export function ruleNotFound(error: unknown, form: Pick<RuleEditorForm, 'actions'>): RuleNotFound | null {
+  if (!(error instanceof ApiError) || error.serverCode !== 'rule_reference_not_found') return null
+  const index = /^body\.actions\[(\d+)\]/.exec(error.requestPath ?? '')?.[1]
+  const action = index === undefined ? undefined : form.actions[Number(index)]
+  if (action?.type === 'set_category') return { problem: 'categoryNotFound', actionId: action.id }
+  if (action?.type === 'set_merchant') return { problem: 'merchantNotFound', actionId: action.id }
+  return { problem: 'notFound' }
 }

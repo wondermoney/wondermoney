@@ -155,7 +155,10 @@
       "values-required": "Choisissez au moins un élément.",
       "category-required": "Choisissez une catégorie.",
       "merchant-required": "Choisissez ou saisissez un commerçant.",
-      "tags-required": "Choisissez au moins une étiquette."
+      "tags-required": "Choisissez au moins une étiquette.",
+      "action-not-found": "{field, select, category {Choisissez une autre catégorie} merchant {Choisissez un autre commerçant} tags {Choisissez une autre étiquette} other {Choisissez une autre valeur}} ou modifiez l’action.",
+      "condition-not-found": "{field, select, account {Choisissez un autre compte} category {Choisissez une autre catégorie} other {Choisissez une autre valeur}} ou modifiez la condition.",
+      "rule-not-found": "Un élément de cette règle est introuvable. Vérifiez ses conditions et ses actions."
     },
     "from-transaction": "Créer une règle",
     "from-transaction-hint": "Traiter automatiquement les transactions comme celle-ci.",
