@@ -102,7 +102,7 @@
     "connecting": "Wird verbunden…",
     "finished": "Ihre Konten sind verbunden. Neue Transaktionen erscheinen nach der ersten Synchronisierung.",
     "back": "Zurück zu den Bankanbindungen",
-    "review-unavailable": "Diese Prüfung konnte nicht geöffnet werden. Versuchen Sie es erneut. Wenn sie abgelaufen ist, verbinden Sie die Bank neu.",
+    "review-unavailable": "Diese Prüfung konnte nicht geöffnet werden. Versuchen Sie es erneut. Ist die Prüfung abgelaufen, verbinden Sie die Bank neu.",
     "retry": "Erneut versuchen",
     "review-changed": "Die Auswahl der Konten hat sich geändert. Laden Sie sie neu, um den aktuellen Stand zu sehen.",
     "reload": "Neu laden",
