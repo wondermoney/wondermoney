@@ -75,7 +75,7 @@ at build time, so a page's server render and its hydration see the same dictiona
 - Keep localization structural and typed: locale values and route maps use literal types/`satisfies`.
 - Locale page files remain thin; shared behavior belongs in route/static-path helpers or page archetypes.
 - Hydrate React islands only when interaction requires it; prefer Astro/server-rendered markup otherwise.
-- Preserve canonical URLs, hreflang alternates, structured data, and localized slugs together.
+- Preserve canonical URLs, hreflang alternates, structured data, and localized slugs together. `x-default` is the English page.
 - Public claims and the offer are guarded: `src/lib/claimsAlignment.test.ts` and
   `scripts/check-offer-alignment.mjs` (both run by `pnpm test`) fail on unsupported product
   claims or a stale offer in any locale. A competitor's cells on a comparison page
