@@ -66,10 +66,12 @@ the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-bos
 
 ## Branches
 
-- `develop` is the default branch: open pull requests against it. `main` is the release
-  branch and changes only through the release pull request from `develop`, which
-  `.github/workflows/release-pr.yml` keeps open and current. Merge it with a merge commit
-  (squash and rebase are blocked); merging deploys production. Never push to `main` directly.
+- `develop` is the default branch: open pull requests against it. They merge through a merge
+  queue (`gh pr merge <n> --auto`, without `--delete-branch`), which runs the full CI again
+  first. `main` is the release branch and changes only through the release pull request from
+  `develop`, which `.github/workflows/release-pr.yml` keeps open and current. Merge it with a
+  merge commit (squash and rebase are blocked); merging deploys production. Never push to
+  `main` directly.
 - The API applies pending migrations when it starts. Take a database backup before
   releasing a constraint-changing or destructive migration.
 - Maintainers deploy the hosted instance separately; its hostnames, resource names and

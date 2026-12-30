@@ -16,6 +16,11 @@ on:
   # second full set of runners on every merge to develop.
   pull_request:
     branches-ignore: [main]
+  # develop's merge queue: tests a pull request on top of develop and the ones queued before it,
+  # and merges it only if this passes. It checks everything, like a push, because the tested
+  # commit becomes develop's head, which the release pull request is judged by. Without this
+  # trigger the required check would never report and nothing could merge.
+  merge_group:
   push:
     branches: [develop, main]
   workflow_dispatch:
