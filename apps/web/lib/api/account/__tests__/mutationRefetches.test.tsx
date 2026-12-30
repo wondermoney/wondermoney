@@ -64,7 +64,7 @@ test("deleting one transaction refreshes the same screens as a bulk delete", asy
   assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
 });
 
-test("deleting an account refreshes cash flow, net worth, spending, budgets, reports and the paged lists, once each", async () => {
+test("deleting an account refreshes cash flow, net worth, spending, budgets, reports, the paged lists and the merchants, once each", async () => {
   apiMock.delete.mockResolvedValue({ data: undefined });
 
   const { refetched, twice } = await screensRefetchedBy((client) =>
@@ -72,7 +72,7 @@ test("deleting an account refreshes cash flow, net worth, spending, budgets, rep
   );
 
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder([...MOVED_SCREENS, "merchants"]));
 });
 
 test("reordering accounts refetches the accounts list and Home's cards only", async () => {
