@@ -28,6 +28,7 @@ Cosa fa il ricalcolo:
 
 - Un conto manuale o importato parte dal saldo iniziale e aggiunge ogni transazione contabilizzata in ordine di data. Il risultato diventa il saldo del conto.
 - Un conto collegato alla banca va a ritroso dal saldo indicato dalla banca, che non viene mai modificato.
+- Se un conto perde il collegamento con la banca, mantiene l’ultimo saldo comunicato dalla banca. I nuovi pagamenti che inserisci o importi in seguito modificano quel saldo. Una sincronizzazione tardiva o un nuovo tasso di cambio per un pagamento già conteggiato dalla banca modifica il saldo iniziale, a meno che tu non lo abbia impostato manualmente.
 - Gli importi salvati senza un tasso di cambio vengono convertiti di nuovo dove ora esiste un tasso, e il saldo nella tua valuta viene aggiornato all'ultimo tasso.
 - Una transazione ancora in una valuta diversa da quella del conto viene [convertita nella valuta del conto](/it/docs/accounts-transactions/currencies-exchange-rates#purchases-in-another-currency-than-the-account), e il suo importo resta come originale. Se manca un tasso di cambio, smette di contare nel saldo, se ci contava, finché non ne arriva uno.
 - Nient'altro cambia nelle transazioni (date, descrizioni, categorie), e su un conto già corretto non cambia nulla, quindi puoi ripetere l'operazione senza rischi.

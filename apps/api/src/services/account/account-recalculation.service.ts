@@ -17,9 +17,10 @@ import backgroundOperationService from '@service/operations/background-operation
 import type { JobLease } from '@service/operations/job-lease';
 import { finishLeasedJob } from '@service/operations/leased-job';
 import type { Enqueue } from '@service/queue/enqueue';
-import { isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { isBankLinkedAccount, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { ERROR_CODE, TooManyRequestsError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -109,6 +110,13 @@ export async function recalculateAccount(
     const before = { appuserCurrencyBalance: account.appuserCurrencyBalance ?? null, balance: account.balance ?? null };
     const rows = await loadChainRows(tx, account, { transactionDate: { $ne: null } });
     const stored = new Map(rows.map((row) => [row.transactionKey, snapshot(row)]));
+
+    // Older disconnects kept the session's account id and the first bank figure as the opening.
+    // Recover it from the balance still on file, before any conversion changes what the rows add.
+    if (!isBankLinkedAccount(account) && account.accountId && account.balance != null && account.openingBalanceStatedAt == null && rows.some(isBankSyncedTransaction)) {
+      account.openingBalance = openingFromTail(rows, { appuserCurrencyBalance: null, balance: account.balance }).balance;
+      account.openingBalanceDate ??= account.createdAt;
+    }
 
     const settled = await restateForeignRows(tx, account, { now, rows: 'all', source: ACCOUNT_RECALCULATION_AUDIT_SOURCE });
     const { reconverted } = await reconvertAccountRows(tx, account, ACCOUNT_RECALCULATION_AUDIT_SOURCE);

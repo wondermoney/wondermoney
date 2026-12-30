@@ -16,7 +16,7 @@ import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
 import type { BankBalance } from '@service/account/account-initial-sync-account.service';
 import { pairCertain } from '@service/account/card-date-correction';
-import { SYNC_BATCH_ROWS, type SyncedRow, SyncedRowBatch } from '@service/account/synced-row-batch';
+import { endUnlinkedBankRows, SYNC_BATCH_ROWS, type SyncedRow, SyncedRowBatch } from '@service/account/synced-row-batch';
 import { BankConnectionNotFoundError, type BankReportedErrorCode, ConsentExpiredError } from '@service/bank-providers/errors';
 import type {
   BankConnectionRef,
@@ -1890,9 +1890,13 @@ async function writeHeld(em: EntityManager, account: Account, row: Transaction, 
     const column = row.enableBankingTransactionId == null ? 'nordigenInternalTransactionId' : 'enableBankingTransactionId';
     const id = row[column];
     const holder = id == null ? null : await tx.findOne(Transaction, { accountKey: { accountKey: account.accountKey }, [column]: id }, { disableIdentityMap: true, fields: ['transactionKey'], filters: false });
-    if (id == null || holder?.transactionKey === row.transactionKey) return write(tx);
-    written = holder && await tx.findOneOrFail(Transaction, { transactionKey: holder.transactionKey }, { filters: false });
-    if (written) await tx.persist(Object.assign(written, changes)).flush();
+    if (id == null || holder?.transactionKey === row.transactionKey) await write(tx);
+    else {
+      written = holder && await tx.findOneOrFail(Transaction, { transactionKey: holder.transactionKey }, { filters: false });
+      if (written) await tx.persist(Object.assign(written, changes)).flush();
+    }
+    // A void can remove a booked row outside the batch. Read the chain fresh in this transaction.
+    if (written && 'balance' in changes) await endUnlinkedBankRows(tx.fork({ keepTransactionContext: true }), tenantKey, account.accountKey);
   }));
   return written;
 }
