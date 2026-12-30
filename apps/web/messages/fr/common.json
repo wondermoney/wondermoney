@@ -2676,6 +2676,11 @@
     "saveError": "Cette modification n’a pas pu être confirmée. Vos préférences sont en cours d’actualisation depuis le serveur."
   },
   "forecast": {
+    "shortfall": "Le solde pourrait passer sous zéro le {date}",
+    "estimate": "Les dépenses ou les revenus non enregistrés peuvent modifier cette estimation.",
+    "review": "Vérifier les paiements",
+    "through": "Paiements jusqu’au {date}",
+    "dismiss": "Masquer",
     "lowPoint": "Solde le plus bas des {days} prochains jours",
     "notCounted": "Non comptées dans les rapports",
     "projected": "Prévu",

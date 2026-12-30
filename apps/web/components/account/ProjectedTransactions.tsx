@@ -76,10 +76,7 @@ export default function ProjectedTransactions({
   return (
     <section
       aria-label={t("forecast.projectedTransactions")}
-      className={cn(
-        "border-border border-b",
-        className,
-      )}
+      className={cn("border-border border-b", className)}
     >
       <details className="group">
         <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-md py-2 text-sm focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
@@ -97,36 +94,40 @@ export default function ProjectedTransactions({
             {t("forecast.notCounted")}
           </span>
         </summary>
-        <ul className="divide-border border-border divide-y border-t">
-          {rows.map((occurrence) => (
-            <li
-              key={occurrence.key}
-              className="flex items-center gap-3 py-3"
-            >
-              <DateBlock
-                date={transactionDisplayDate(`${occurrence.date}T00:00:00.000Z`)}
-                className="text-muted-foreground"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <p className="text-foreground truncate text-sm font-medium">
-                    {occurrence.name}
-                  </p>
-                  <InstallmentBadge installment={occurrence.installment} />
-                </div>
-                <p className="text-muted-foreground text-xs">
-                  {t("forecast.projected")}
-                </p>
-              </div>
-              <Amount
-                value={-occurrence.amount}
-                currency={occurrence.currency}
-                className="text-muted-foreground shrink-0 font-mono text-sm"
-              />
-            </li>
-          ))}
-        </ul>
+        <ProjectedList rows={rows} />
       </details>
     </section>
+  );
+}
+
+export function ProjectedList({ rows }: { rows: ProjectedRow[] }) {
+  const t = useTranslations();
+  return (
+    <ul className="divide-border border-border divide-y border-t">
+      {rows.map((occurrence) => (
+        <li key={occurrence.key} className="flex items-center gap-3 py-3">
+          <DateBlock
+            date={transactionDisplayDate(`${occurrence.date}T00:00:00.000Z`)}
+            className="text-muted-foreground"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="text-foreground truncate text-sm font-medium">
+                {occurrence.name}
+              </p>
+              <InstallmentBadge installment={occurrence.installment} />
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {t("forecast.projected")}
+            </p>
+          </div>
+          <Amount
+            value={-occurrence.amount}
+            currency={occurrence.currency}
+            className="text-muted-foreground shrink-0 font-mono text-sm"
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

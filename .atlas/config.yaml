@@ -71,3 +71,14 @@ journeys:
       - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
       - apps/mobile/src/features/accounts/account-detail-screen.tsx
       - apps/mobile/src/features/accounts/account-detail-route.tsx
+  forecast-shortfall:
+    title: Review payments behind a forecast shortfall
+    screens: [forecast-shortfall, forecast-payments]
+    flows: { web: forecast-shortfall-web }
+    sources:
+      - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
+      - apps/web/components/account/ForecastShortfall.tsx
+      - apps/web/components/account/ProjectedTransactions.tsx
+      - apps/mobile/src/features/accounts/account-detail-route.tsx
+      - apps/mobile/src/features/accounts/forecast-card.tsx
+      - packages/shared/lib/account-shortfall

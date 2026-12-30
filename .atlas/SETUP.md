@@ -155,3 +155,13 @@ Check the date, explanation and Review bank connections in both themes with amou
 In an authenticated fixture, follow the action to the connections list and stop there.
 Repeat as a viewer and as an editor without the connection. Expect guidance only.
 Clear the date and refresh. The whole notice should disappear.
+
+## Account forecast shortfall
+
+For `forecast-shortfall`, open synthetic account 42 in English, with amounts visible.
+Use an open manual checking account and a complete 30-day forecast starting today UTC.
+Start at 35 in the account currency. Schedule Water, Power, Phone, Transit and Later bill
+for 10 each on successive days from today. The first negative balance is −5 on the fourth
+day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
+Review payments must show Water through Transit and omit Later bill. Close and dismiss.
+The ordinary forecast should remain. Check hidden amounts and a lost read share separately.

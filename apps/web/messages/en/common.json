@@ -2678,6 +2678,11 @@
     "saveError": "This change could not be confirmed. Your preferences are being refreshed from the server."
   },
   "forecast": {
+    "shortfall": "Balance could fall below zero on {date}",
+    "estimate": "Unrecorded spending or income could change this estimate.",
+    "review": "Review payments",
+    "through": "Payments through {date}",
+    "dismiss": "Dismiss",
     "lowPoint": "Low point in the next {days} days",
     "notCounted": "Not counted in reports",
     "projected": "Projected",

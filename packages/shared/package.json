@@ -21,6 +21,7 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.js"
     },
+    "./account-shortfall": "./lib/account-shortfall/index.ts",
     "./bank-sync": "./lib/bank-sync/index.ts",
     "./enable-banking": "./lib/enable-banking/index.ts",
     "./crypto-wallet": "./lib/crypto-wallet/index.ts",

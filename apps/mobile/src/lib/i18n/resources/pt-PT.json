@@ -817,6 +817,11 @@
     }
   },
   "accountForecast": {
+    "shortfall": "O saldo pode ficar negativo a {{date}}",
+    "estimate": "As despesas ou os rendimentos que ainda não registaste podem alterar esta estimativa.",
+    "review": "Rever pagamentos",
+    "through": "Pagamentos até {{date}}",
+    "dismiss": "Dispensar",
     "lowPoint": "Ponto mais baixo nos próximos {{days}} dias",
     "unavailable": "Ainda não há dados suficientes para prever esta conta.",
     "next": "Próximos pagamentos previstos",

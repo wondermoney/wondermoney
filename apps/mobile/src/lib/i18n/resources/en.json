@@ -817,6 +817,11 @@
     }
   },
   "accountForecast": {
+    "shortfall": "Balance could fall below zero on {{date}}",
+    "estimate": "Unrecorded spending or income could change this estimate.",
+    "review": "Review payments",
+    "through": "Payments through {{date}}",
+    "dismiss": "Dismiss",
     "lowPoint": "Low point in the next {{days}} days",
     "unavailable": "Not enough data to project this account yet.",
     "next": "Next expected payments",

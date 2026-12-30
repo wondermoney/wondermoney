@@ -2678,6 +2678,11 @@
     "saveError": "Non è stato possibile confermare questa modifica. Stiamo ricaricando le tue preferenze dal server."
   },
   "forecast": {
+    "shortfall": "Il saldo potrebbe scendere sotto zero il {date}",
+    "estimate": "Le spese o le entrate non registrate possono cambiare questa stima.",
+    "review": "Controlla i pagamenti",
+    "through": "Pagamenti fino al {date}",
+    "dismiss": "Ignora",
     "lowPoint": "Punto più basso nei prossimi {days} giorni",
     "notCounted": "Non incluso nei report",
     "projected": "Previsto",
