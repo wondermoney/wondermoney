@@ -3,11 +3,14 @@ import { closeSync, existsSync, openSync, readFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { parse } from 'yaml'
 import { runtimeEnv } from './database.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
+import { fixtureNames } from './fixtures.mjs'
+import { appPath, targetFlags } from './mobile.mjs'
 
-const usage = `pnpm wm env up [--fixture owner|anon] [--worker] [--api-only] [--minutes 120]
+const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--device ios|android] [--app PATH]
+pnpm wm env warm [--install] [--cold]
+pnpm wm env fixtures [--journey ID]
 pnpm wm env status | reset | down
 pnpm wm env capture --journey budget-change [--profile desktop,phone]`
 
@@ -16,16 +19,16 @@ async function up(options) {
   const file = openSync(join(dir, 'services.log'), 'wx', 0o600)
   const child = fork(new URL('./supervisor.mjs', import.meta.url), [JSON.stringify(options)], {
     detached: true,
-    env: runtimeEnv(),
+    env: { ...runtimeEnv(), ...sdkEnv() },
     execArgv: [],
     stdio: ['ignore', file, file, 'ipc'],
   })
   closeSync(file)
-  child.unref()
   return new Promise((resolve, reject) => {
     child.once('error', reject)
     child.once('exit', () => reject(Error('Supervisor exited. Run pnpm wm env down.')))
     child.once('message', (message) => {
+      child.unref()
       child.disconnect()
       resolve(message)
     })
@@ -67,7 +70,10 @@ async function warm(info, path) {
   const headers = {}
   if (info.storage) {
     const state = JSON.parse(readFileSync(info.storage, 'utf8'))
-    headers.cookie = state.cookies.map((c) => c.name + '=' + c.value).join('; ')
+    headers.cookie = state.cookies
+      .filter((c) => c.path === '/')
+      .map((c) => c.name + '=' + c.value)
+      .join('; ')
   }
   let url = new URL(path, info.web)
   for (let i = 0; i < 5 && url.origin === info.web; i++) {
@@ -84,36 +90,57 @@ async function warm(info, path) {
   }
 }
 
+function sdkEnv() {
+  const { ANDROID_HOME, ANDROID_SDK_ROOT, JAVA_HOME } = process.env
+  return { ANDROID_HOME, ANDROID_SDK_ROOT, JAVA_HOME }
+}
+
 async function capture(info, journey, profile = 'desktop,phone') {
-  if (info.phase !== 'ready' || !info.web) throw Error('Start a web environment first')
-  if (!journey || !profile.split(',').every((p) => ['phone', 'desktop'].includes(p))) throw Error(usage)
-  const flags = ['--profile', profile, '--web-port', new URL(info.web).port, '--json']
+  const { parse } = await import('yaml')
+  if (!journey) throw Error(usage)
+  const flags = targetFlags(info, profile)
   const catalog = JSON.parse(
     execFileSync('atlas', ['catalog', '--journey', journey, '--profile', profile, '--json']),
   )
   const selected = catalog.journeys.find((j) => j.id === journey)
   if (!selected || !profile.split(',').every((p) => selected.targets.some((t) => t.profile === p)))
-    throw Error('Missing requested web profile for ' + journey)
+    throw Error('Missing requested profile for ' + journey)
   if (!selected.targets.every((t) => t.fixture === info.fixture)) throw Error('Wrong fixture for ' + journey)
-  execFileSync('atlas', ['doctor', '--live', ...flags], { stdio: ['ignore', 'ignore', 'inherit'] })
+  try {
+    execFileSync('atlas', ['doctor', '--live', ...flags], { stdio: ['ignore', 'pipe', 'inherit'] })
+  } catch (error) {
+    if (error.stdout) console.error(error.stdout.toString())
+    throw error
+  }
+  const captureEnv = {
+    ...runtimeEnv(),
+    ...sdkEnv(),
+    NODE_OPTIONS: '--require=' + JSON.stringify(resolve('.atlas/fixtures/controls.cjs')),
+    ATLAS_FIXTURE_DEVICES: info.fixture !== 'anon' ? info.device?.id : undefined,
+  }
+  if (!flags.includes('--web-port')) {
+    execFileSync('atlas', ['capture', '--journey', journey, ...flags], { stdio: 'inherit', env: captureEnv })
+    return
+  }
   const paths = new Set(['/'])
   let customIds = false
-  for (const { flow } of selected.targets) {
+  for (const { flow, profile } of selected.targets) {
+    if (!['desktop', 'phone'].includes(profile)) continue
     const source = readFileSync(flow, 'utf8')
     if (source.includes('atlas-')) customIds = true
-    const first = parse(source).steps[0]?.open
-    if (typeof first === 'string' && first.startsWith('/')) paths.add(first)
+    for (const { open } of parse(source).steps)
+      if (typeof open === 'string' && open.startsWith('/') && !open.includes('/auth/complete'))
+        paths.add(open)
   }
   for (const path of paths) await warm(info, path)
   execFileSync('atlas', ['capture', '--journey', journey, ...flags], {
     stdio: 'inherit',
     env: {
-      ...runtimeEnv(),
+      ...captureEnv,
       ATLAS_WEB_ORIGIN: info.web,
       ATLAS_API_ORIGIN: info.api,
       ATLAS_WEB_STATE: info.storage,
       ATLAS_WEB_NATIVE_IDS: customIds ? '0' : '1',
-      NODE_OPTIONS: '--require=' + JSON.stringify(resolve('.atlas/fixtures/controls.cjs')),
     },
   })
 }
@@ -125,6 +152,10 @@ async function main() {
       fixture: { type: 'string' },
       worker: { type: 'boolean' },
       'api-only': { type: 'boolean' },
+      cold: { type: 'boolean' },
+      install: { type: 'boolean' },
+      device: { type: 'string' },
+      app: { type: 'string' },
       minutes: { type: 'string' },
       journey: { type: 'string' },
       profile: { type: 'string' },
@@ -136,20 +167,58 @@ async function main() {
   if (
     group !== 'env' ||
     positionals.length !== 2 ||
-    !['up', 'down', 'status', 'capture', 'reset'].includes(action)
+    !['up', 'warm', 'fixtures', 'down', 'status', 'capture', 'reset'].includes(action)
   )
     throw Error(usage)
-  const allowed = { up: ['fixture', 'worker', 'api-only', 'minutes'], capture: ['journey', 'profile'] }
+  const allowed = {
+    up: ['fixture', 'worker', 'api-only', 'minutes', 'cold', 'device', 'app'],
+    warm: ['install', 'cold'],
+    fixtures: ['journey'],
+    capture: ['journey', 'profile'],
+  }
   if (Object.keys(values).some((key) => !allowed[action]?.includes(key))) throw Error(usage)
+  if (action === 'fixtures') {
+    const rows = readFileSync('.atlas/inventory/matrix.tsv', 'utf8')
+      .trimEnd()
+      .split('\n')
+      .slice(1)
+      .map((row) => row.split('\t'))
+    const manual = [...new Set(rows.map((row) => row[3]))].filter((name) => !fixtureNames.includes(name))
+    const targets = values.journey
+      ? rows
+          .filter((row) => row[1] === values.journey)
+          .map(([, journey, profile, fixture, state]) => ({
+            journey,
+            profile,
+            fixture,
+            state,
+            managed: fixtureNames.includes(fixture),
+          }))
+      : undefined
+    if (targets && !targets.length) throw Error('Unknown journey')
+    return console.log(JSON.stringify({ fixtures: fixtureNames, manual, targets }, null, 2))
+  }
+  const app = appPath(values.device, values.app)
   const minutes = Number(values.minutes ?? 120)
   const fixture = values.fixture ?? 'owner'
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !['owner', 'anon'].includes(fixture))
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !fixtureNames.includes(fixture))
     throw Error(usage)
   prepare()
-  if (action === 'up' || action === 'down') await collectPending()
+  const warm = action === 'warm'
+  if (warm || action === 'up' || action === 'down') await collectPending()
   const result =
-    action === 'up'
-      ? await up({ fixture, apiOnly: values['api-only'], worker: values.worker, minutes })
+    warm || action === 'up'
+      ? await up({
+          fixture,
+          app,
+          device: values.device,
+          warm,
+          install: values.install,
+          cold: values.cold,
+          apiOnly: warm || values['api-only'],
+          worker: values.worker,
+          minutes,
+        })
       : await request(action === 'capture' ? 'keep' : action)
   if (result.error) throw Error(result.error)
   if (action === 'capture') return capture(result, values.journey, values.profile)

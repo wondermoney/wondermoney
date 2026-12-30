@@ -1,0 +1,88 @@
+# QA starting states
+
+Use the [workspace guide](README.md) for prerequisites and cleanup. The
+[Atlas matrix](../../.atlas/inventory/matrix.tsv) lists each journey’s profiles,
+starting state and captures. Check the fixture and the active workspace before starting.
+
+```sh
+pnpm wm env fixtures --journey role-viewer
+pnpm wm env status
+pnpm wm env up --fixture viewer
+pnpm wm env capture --journey role-viewer --profile desktop,phone
+pnpm wm env down
+```
+
+Only run `down` or `reset` on a stack you started. Each new stack gets a private
+database, and each new login uses a unique `test-<uuid>@wonder.money` address
+and random password. The cache contains the baseline development seed only.
+Fixture setup runs after restore, before cloning the working database. A reset
+restores that starting state and signs in again. Use a new stack for a different
+fixture or identity. Discard old browser contexts and never share browser state
+between stacks. Keep passwords, cookies, device sessions and evidence outside Git.
+
+## Accounts and households
+
+| Fixture | What is ready |
+|---|---|
+| `anon` | Signed out on an initialized instance. |
+| `owner` | Default writable reviewer household with the sample data, setup complete and tips dismissed. See the [fixture guide](../../.atlas/fixtures/README.md) for journey-specific data and client prerequisites. |
+| `viewer` | Accepted viewer membership in the reviewer household. The shared ActivoBank current account at key 7 has read access. |
+| `member`, `manager` | Accepted member or household admin membership respectively. Both have write access to shared current account 11. |
+| `admin` | A new instance administrator. The authenticated bank sync health request must succeed. |
+| `empty` | Untouched onboarding, no tips marked complete and no accounts. Uses a fresh identity equivalent to the development Empty user. |
+| `blank` | Setup and tips complete, no accounts or financial records. |
+| `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. For native manual entry, navigate to the manual account form first. |
+| `joindesk`, `joinphone`, `joinios`, `joinandroid` | A new viewer has joined a new accountless household. Web receives the one-use guide cookie for `/en/join` from its own authenticated join scope. On native, the guide still needs to be open after an in-app acceptance. |
+| `wizarddesk`, `wizardphone` | Setup complete, first-save tips enabled. No accounts, portfolios or budgets. |
+
+For role and join flows, the fixture writes the accepted membership directly.
+It never sends an invitation. The supervisor checks the signed-in member’s
+role and account access or validates the accountless join guide. These journeys
+do not test invitation delivery or submission.
+
+For the wizard flows, use one profile at a time. Run `create-account` before
+`first-expense`, and `create-portfolio` before `first-investment`. Keep the
+same workspace between each pair. The first account and portfolio keys are
+16 and 13 on desktop, 17 and 14 on phone. Start `budget-planning` from a reset
+fixture. The private template reserves these keys by skipping unused sequence
+values. If the seed already used a required key, preparation stops. Check the
+seed and matching Atlas paths before retrying.
+
+## Focused financial examples
+
+These are writable, setup-complete EUR households. Each has one manual checking
+account except `waiting-key`, which has no account. Dates are relative to the
+UTC day on which the stack was created.
+
+| Fixture | What is ready |
+|---|---|
+| `spend` | Spending selected in onboarding. A single booked, uncategorized €30 Corner shop expense today against a €1,000 opening balance. |
+| `weekly` | One unreviewed booked payment. Private web storage includes a recent visit for this membership and no weekly marker. Open Home first. Native still needs a recent visit in SecureStore. |
+| `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |
+| `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
+| `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
+| `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
+| `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
+
+**Stop at the import option for `waiting-key`.** There is no object store.
+Uploads will fail locally. Do not activate the key, register the certificate,
+connect a bank or upload a statement. No external provider account is needed.
+
+## Remaining prerequisites
+
+Two catalog fixtures are unavailable in the managed runner.
+
+- `mfa` requires a live native second-factor challenge before a full session
+  exists. Start a challenge in a dedicated local client and stop before typing.
+- `overrun` requires the [controlled budget and clock](../../.atlas/SETUP.md#category-over-budget)
+  for January 2027, including quarterly planning, carry-in and spending.
+  Use the isolated component fixture with that clock.
+
+The other fixture names describe starting data. They do not guarantee every
+journey’s extra prerequisites, such as an aged client visit for `return-review`,
+an interrupted bank connection, an actual upload store or a native sheet already
+open. See [Atlas setup](../../.atlas/SETUP.md) and check the returned run.
+
+Run `node --test scripts/qa/fixtures.test.mjs` for offline coverage of plans,
+credentials, access checks, handoffs and local-only configuration. The tests
+use simulated API responses. Live sign-in and screen checks require an owned stack.

@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+import { adb, allocateDevice, removeDevice, verifyDevice } from './devices.mjs'
+
+// Hermetic tool shims. Never launch simctl or an SDK on the test host.
+function tools(t) {
+  const home = mkdtempSync(join(tmpdir(), 'qa-device-'))
+  const sdk = join(home, 'sdk')
+  const root = join(home, '.wondermoney', 'qa')
+  const original = { ...process.env }
+  const env = {
+    HOME: home,
+    PATH: home + ':/usr/bin:/bin',
+    ANDROID_HOME: sdk,
+    ANDROID_SERIAL: 'personal',
+    ADB_SERVER_SOCKET: 'tcp:remote:5037',
+  }
+  Object.assign(process.env, env)
+  t.after(() => {
+    for (const key of Object.keys(env)) {
+      if (original[key] === undefined) delete process.env[key]
+      else process.env[key] = original[key]
+    }
+    rmSync(home, { recursive: true, force: true })
+  })
+  assert.equal(homedir(), home)
+  function stub(path, script) {
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '#!/bin/sh\nset -eu\n' + script, { mode: 0o700 })
+  }
+  return { home, sdk, root, stub, log: () => readFileSync(join(home, 'commands'), 'utf8') }
+}
+
+test('invalid owners and selectors can never address a real device', async () => {
+  const owner = randomUUID()
+  for (const bad of [
+    { platform: 'web', owner, id: null },
+    { platform: 'ios', owner: '../escape', id: null },
+    { platform: 'ios', owner, id: 'booted' },
+    { platform: 'android', owner, id: 'personal' },
+    { platform: 'android', owner, id: 'emulator-5555' },
+    { platform: 'android', owner, id: 'emulator-7778' },
+    { platform: 'android', owner, id: 'emulator-5554', pid: -1 },
+  ]) {
+    await assert.rejects(removeDevice(bad), /Invalid/)
+    await assert.rejects(verifyDevice(bad), /Invalid/)
+  }
+})
+
+test('iOS records before creation and boot, verifies both identities and recovers pending creates', async (t) => {
+  const { home, stub, log } = tools(t)
+  const owner = randomUUID()
+  const id = randomUUID()
+  const name = 'wm-qa-' + owner
+  const devices = join(home, 'devices')
+  const list = (...entries) => writeFileSync(devices, JSON.stringify({ devices: { ios: entries } }))
+  list()
+  stub(
+    join(home, 'xcrun'),
+    `
+    echo "$*" >> "$HOME/commands"
+    case "$2" in
+      list)
+        if [ "$3" = runtimes ]; then
+          echo '{"runtimes":[{"name":"iOS 26","version":"26","identifier":"ios26","isAvailable":true,"supportedDeviceTypes":[{"productFamily":"iPhone","identifier":"iphone"}]}]}'
+        else cat "$HOME/devices"; fi ;;
+      create)
+        test "$3" = '${name}'
+        echo '{"devices":{"ios":[{"name":"${name}","udid":"${id}","state":"Booted"}]}}' > "$HOME/devices"
+        echo '${id}' ;;
+      delete) echo '{"devices":{}}' > "$HOME/devices" ;;
+    esac
+  `,
+  )
+  const updates = []
+  const device = await allocateDevice('ios', owner, (d) => {
+    assert.doesNotMatch(log(), d.id ? /simctl boot/ : /simctl create/)
+    updates.push(d)
+  })
+  assert.deepEqual(updates, [
+    { platform: 'ios', owner, id: null },
+    { platform: 'ios', owner, id },
+  ])
+  assert.match(log(), new RegExp('simctl bootstatus ' + id + ' -b'))
+  assert(await verifyDevice(device))
+  await assert.rejects(allocateDevice('ios', owner, assert.fail), /already exists/)
+  list({ name: 'personal', udid: id })
+  await assert.rejects(verifyDevice(device), /identity changed/)
+  await assert.rejects(removeDevice(device), /identity changed/)
+  list({ name, udid: id }, { name, udid: randomUUID() })
+  await assert.rejects(removeDevice(updates[0]), /identity changed/)
+  assert.doesNotMatch(log(), /shutdown|delete/)
+  list({ name, udid: id, state: 'Booted' })
+  await removeDevice(updates[0])
+  await removeDevice(device)
+  assert.deepEqual(
+    log()
+      .split('\n')
+      .filter((cmd) => /shutdown|delete/.test(cmd)),
+    ['simctl shutdown ' + id, 'simctl delete ' + id],
+  )
+})
+
+function androidTools(t) {
+  const fixture = tools(t)
+  const { sdk, stub } = fixture
+  const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
+  const image = join(sdk, 'system-images', 'android-36', 'google_apis', abi)
+  mkdirSync(image, { recursive: true })
+  writeFileSync(join(image, 'system.img'), '')
+  stub(
+    join(sdk, 'cmdline-tools/latest/bin/avdmanager'),
+    `
+    read answer
+    test "$answer" = no
+    test "$ANDROID_AVD_HOME" = "$HOME/.wondermoney/qa/$4"
+    test "$6" = 'system-images;android-36;google_apis;${abi}'
+    echo "$4" > "$ANDROID_AVD_HOME/name"
+  `,
+  )
+  stub(
+    join(sdk, 'emulator/emulator'),
+    `
+    while [ -d "$ANDROID_AVD_HOME" ] && [ ! -f "$ANDROID_AVD_HOME/stop" ]; do sleep 0.1; done
+  `,
+  )
+  stub(
+    join(sdk, 'platform-tools/adb'),
+    `
+    test "$1" = -s
+    test -z "\${ANDROID_SERIAL-}\${ADB_SERVER_SOCKET-}"
+    dir="$HOME/.wondermoney/qa/$2.lock"
+    echo "$*" >> "$HOME/commands"
+    case "$3 $4" in
+      'emu avd') cat "$dir/name"; echo OK ;;
+      'shell getprop') echo 1 ;;
+      'emu kill') touch "$dir/stop" ;;
+    esac
+  `,
+  )
+  return fixture
+}
+
+test('Android reserves across worktrees and never acts on a reassigned emulator', async (t) => {
+  const { root, log } = androidTools(t)
+  const owner = randomUUID()
+  const home = join(root, 'wm-qa-' + owner)
+  let collision, saved
+  const device = await allocateDevice('android', owner, (d) => {
+    saved = JSON.parse(JSON.stringify(d))
+    if (d.id && !collision) {
+      collision = join(root, d.id + '.lock')
+      symlinkSync('another-worktree', collision)
+    }
+  })
+  assert.deepEqual(saved, device)
+  assert.match(device.id, /^emulator-\d+$/)
+  assert(await verifyDevice(device))
+  const reservation = join(root, device.id + '.lock')
+  rmSync(reservation)
+  symlinkSync('another-worktree', reservation)
+  await assert.rejects(verifyDevice(saved), /reservation/)
+  await assert.rejects(removeDevice(saved), /reservation/)
+  rmSync(reservation)
+  symlinkSync(home, reservation)
+  await assert.rejects(removeDevice({ ...saved, id: null }), /serial changed/)
+  writeFileSync(join(home, 'name'), 'personal\n')
+  await assert.rejects(verifyDevice(saved), /identity changed/)
+  await assert.rejects(adb(saved, 'install', 'test.apk'), /identity changed/)
+  await assert.rejects(removeDevice(saved), /identity changed/)
+  assert.doesNotMatch(log(), /install|kill/)
+  writeFileSync(join(home, 'name'), 'wm-qa-' + owner + '\n')
+  await removeDevice(saved)
+  await removeDevice(saved)
+  assert(!existsSync(home))
+  assert.equal(readlinkSync(collision), 'another-worktree')
+  assert.equal(
+    log()
+      .split('\n')
+      .filter((cmd) => cmd.endsWith('emu kill')).length,
+    1,
+  )
+  for (const cmd of log().trim().split('\n')) assert(cmd.startsWith('-s ' + device.id + ' '))
+})
+
+test('interrupted Android setup removes only its private directory and rejects symlinks', async (t) => {
+  const { sdk, root, stub } = androidTools(t)
+  const owner = randomUUID()
+  stub(join(sdk, 'cmdline-tools/latest/bin/avdmanager'), 'read answer; exit 1')
+  let pending
+  await assert.rejects(
+    allocateDevice('android', owner, (d) => {
+      pending = d
+    }),
+    /Command failed/,
+  )
+  assert.deepEqual(pending, { platform: 'android', owner, id: null })
+  const path = join(root, 'wm-qa-' + owner)
+  await removeDevice(pending)
+  assert(!existsSync(path))
+  symlinkSync(sdk, path)
+  await assert.rejects(removeDevice(pending), /private QA directory/)
+  assert(existsSync(sdk))
+})
+
+test('a failed lease write leaves no AVD and a pre-existing directory is never adopted', async (t) => {
+  const { root } = androidTools(t)
+  const owner = randomUUID()
+  const home = join(root, 'wm-qa-' + owner)
+  await assert.rejects(
+    allocateDevice('android', owner, () => {
+      throw Error('lease unavailable')
+    }),
+    /lease unavailable/,
+  )
+  assert(!existsSync(home))
+  mkdirSync(home, { mode: 0o700 })
+  await assert.rejects(allocateDevice('android', owner, assert.fail), { code: 'EEXIST' })
+  assert(existsSync(home))
+})

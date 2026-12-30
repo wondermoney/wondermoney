@@ -92,7 +92,7 @@ test('duplicate startup fails and down recovers a dead controller without signal
 test('invalid selectors and lifetime fail before allocating anything', (t) => {
   const options = workspace(t)
   for (const args of [
-    ['--fixture', 'admin'],
+    ['--fixture', 'unknown-fixture'],
     ['--minutes', '0'],
     ['--minutes', 'NaN'],
     ['--minutes', '1500'],

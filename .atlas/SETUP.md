@@ -17,10 +17,13 @@ Neither flow exercises authenticated screens. Check
 
 ## Start a managed workspace
 
-For the local `owner` or `anon` web fixtures, start with the
+For managed local fixtures on web or a dedicated device, start with the
 [workspace commands](../scripts/qa/README.md). Use a separate checkout per agent.
 Check the phase before starting. Never reset or stop another session's environment.
-After installing dependencies and building the shared libraries, an owner smoke run is
+Run `pnpm wm env warm --install` in a fresh checkout. Use
+`pnpm wm env fixtures --journey ID` to look up starting states, then choose
+the exact [fixture](../scripts/qa/FIXTURES.md) and, for native, a
+[disposable device](../scripts/qa/DEVICES.md). An owner smoke run is
 
 ```sh
 pnpm wm env up
@@ -29,7 +32,7 @@ pnpm wm env capture --journey budget-change --profile desktop,phone
 
 Inspect the returned run in Trazo and sync the OpenPencil boards. Use `pnpm wm env reset`
 for a clean copy of this stack's seed and a new session. Finish with `pnpm wm env down`
-even if capture fails. Keep browser state outside Git. For other scenarios, devices or
+even if capture fails. Keep browser state outside Git. For manual scenarios or
 stacks with special service requirements use the procedures below.
 
 ## Start a private stack

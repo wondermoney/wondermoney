@@ -4,6 +4,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { host, runtimeEnv, verifyDatabase } from './database.mjs'
+import { fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
 
 export function checkWeb() {
   // Next loads dotenv independently of the API, including untracked overrides.
@@ -87,7 +88,7 @@ export async function authenticate(dir, api, web, account) {
   const result = await request(api.url + '/api/auth/sign-in/email', {
     method: 'POST',
     headers: { Origin: web.url, 'Content-Type': 'application/json' },
-    body: JSON.stringify(account),
+    body: JSON.stringify({ email: account.email, password: account.password }),
   })
   const cookies = result.headers.getSetCookie().map((line) => {
     const pair = line.split(';')[0]
@@ -113,13 +114,23 @@ export async function authenticate(dir, api, web, account) {
     body: '{}',
   })
   const file = join(dir, 'storage.json')
-  writeFileSync(file, JSON.stringify({ cookies, origins: [] }), { mode: 0o600 })
+  const state = await fixtureStorage(account.fixture, {
+    cookies,
+    origin: web.url,
+    read: async (path) => (await request(api.url + path, { headers })).json(),
+  })
+  writeFileSync(file, JSON.stringify(state), { mode: 0o600 })
   return file
 }
 
 export async function launch({ db, env, api, web, worker, apiOnly, dir, account, services, unexpectedExit }) {
   await verifyDatabase(db)
-  const app = { ...env, DB_DATABASE: 'wm_work', PGBOSS_MIGRATE: 'true' }
+  const app = {
+    ...env,
+    ...fixtureRuntimeEnv(account?.fixture, api.url),
+    DB_DATABASE: 'wm_work',
+    PGBOSS_MIGRATE: 'true',
+  }
   api.release()
   services.api = startService('api', app, unexpectedExit)
   await services.api.ready

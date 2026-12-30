@@ -1,17 +1,22 @@
 // One process per worktree. Only its direct children and verified container
 // belong to this session. Credentials live in memory and private browser state.
 import { createServer } from 'node:net'
+import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { rmSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cloneDatabase, provision, verifyDatabase } from './database.mjs'
 import { checkWeb, launch, reservePort } from './services.mjs'
 import { dir, release, save, socket } from './lease.mjs'
 import { seed } from './seed.mjs'
+import { allocateDevice, verifyDevice } from './devices.mjs'
+import { configureDevice } from './mobile.mjs'
 
-let db, api, web, storage, timer
+let db, api, web, storage, timer, device
 const services = {}
 const options = JSON.parse(process.argv[2])
+const startedAt = Date.now()
+const stats = { timings: {} }
 const lifetime = options.minutes * 60000
 let phase = 'starting'
 let lastActivity
@@ -24,10 +29,12 @@ function status() {
   if (phase === 'stopped') return { phase }
   return {
     phase,
+    ...stats,
     fixture: options.fixture,
     generation,
     api: api?.url,
     origin: web?.url,
+    device: device && { platform: device.platform, id: device.id, appInstalled: !!options.app },
     web: options.apiOnly ? undefined : web?.url,
     worker: !!services.worker,
     storage,
@@ -58,6 +65,7 @@ async function reset() {
   storage = await launch(launchOptions)
   if (stopping) return
   generation++
+  if (generation === 1) stats.timings.startupMs = Date.now() - startedAt
   phase = 'ready'
   arm()
 }
@@ -74,7 +82,7 @@ function shutdown() {
       api?.release()
       web?.release()
       try {
-        await release(db)
+        await release(db, device)
       } finally {
         setTimeout(() => process.exit(), 200).unref()
       }
@@ -89,6 +97,8 @@ const server = createServer((client) => {
     client.setTimeout(0)
     try {
       const action = data.toString()
+      if (phase === 'ready' && device && ['status', 'keep', 'reset'].includes(action))
+        await verifyDevice(device)
       if (action === 'status') {
         if (phase === 'ready') await verifyDatabase(db)
       } else {
@@ -118,6 +128,12 @@ async function main() {
   save()
   server.listen(socket)
   await once(server, 'listening')
+  if (options.warm) {
+    const prepare = (args) =>
+      execFileSync('pnpm', args, { stdio: ['ignore', 'ignore', 'inherit'], timeout: 600000 })
+    if (options.install) prepare(['install', '--frozen-lockfile', '--prefer-offline'])
+    prepare(['build:lib'])
+  }
   if (!options.apiOnly) checkWeb()
   api = await reservePort()
   web = await reservePort()
@@ -127,7 +143,26 @@ async function main() {
   })
   if (stopping) return
   Object.assign(env, { APP_URL: web.url, BETTER_AUTH_URL: api.url, PORT: String(api.port) })
-  const account = await seed(db, env, options.fixture)
+  const account = await seed(db, env, options, stats)
+  if (stopping || options.warm) return
+  if (options.device) {
+    const boot = Date.now()
+    device = await allocateDevice(options.device, db.owner, (record) => {
+      device = record
+      save(db, device)
+    })
+    await configureDevice(device, api.port, options.app)
+    if (account) {
+      // Only a native lease needs a manual sign-in. Never expose credentials in argv or status.
+      stats.nativeLoginFile = join(dir, 'native-login.json')
+      writeFileSync(
+        stats.nativeLoginFile,
+        JSON.stringify({ email: account.email, password: account.password }),
+        { flag: 'wx', mode: 0o600 },
+      )
+    }
+    stats.timings.deviceMs = Date.now() - boot
+  }
   if (stopping) return
   launchOptions = {
     ...options,
@@ -152,7 +187,10 @@ process.on('SIGINT', () => shutdown())
 try {
   operation = main()
   await operation
-  if (process.connected) process.send(stopping ? { error: 'Startup interrupted' } : status())
+  if (options.warm && !stopping) {
+    await shutdown()
+    if (process.connected) process.send({ phase: 'stopped', ...stats })
+  } else if (process.connected) process.send(stopping ? { error: 'Startup interrupted' } : status())
   else await shutdown()
 } catch (error) {
   console.error(error)
