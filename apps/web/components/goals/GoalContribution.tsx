@@ -1,7 +1,6 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 import {
   type Contribution,
   contributionKey,
@@ -75,7 +74,6 @@ function Review({
     goals.data?.goals ?? [],
     capacity.data,
     accounts.data?.currencyCode,
-    currencyDecimals,
   );
   const waiting =
     !preview &&
@@ -123,7 +121,6 @@ function Review({
           list.data.goals,
           balance.data,
           accounts.data?.currencyCode,
-          currencyDecimals,
         ),
       )
     );
@@ -140,11 +137,7 @@ function Review({
           <div className="flex flex-wrap gap-x-2" key={field}>
             <dt className="text-muted-foreground">{t(field)}</dt>
             <dd>
-              <Amount
-                value={offer[field]}
-                maximumFractionDigits={4}
-                currency={offer.currencyCode}
-              />
+              <Amount value={offer[field]} currency={offer.currencyCode} />
             </dd>
           </div>
         ))}

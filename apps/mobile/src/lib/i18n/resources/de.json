@@ -3695,7 +3695,7 @@
       "title": "Interne Rücklage",
       "helper": "Passen Sie die geplante Zuweisung in WonderMoney an. Eine Überweisung wird dabei nie ausgelöst",
       "amount": "Betrag",
-      "amountHint": "Geben Sie einen positiven Betrag in {{currency}} mit höchstens vier Nachkommastellen ein",
+      "amountHint": "Geben Sie einen positiven Betrag in {{currency}} ein. Die kleinste Einheit ist {{amount}}",
       "assign": "Dem Ziel zuweisen",
       "move-out": "Aus dem Ziel entnehmen",
       "working": "Rücklage wird aktualisiert",
@@ -3715,7 +3715,7 @@
         "move-out": "{{amount}} aus dem Ziel {{goal}} entnommen"
       },
       "failures": {
-        "validation": "Geben Sie einen positiven Betrag mit höchstens vier Nachkommastellen ein",
+        "validation": "Geben Sie einen Betrag über null ein. Die kleinste Einheit ist {{amount}}",
         "insufficient-reserve": "Der Betrag darf die verfügbare Rücklage nicht übersteigen. Aktualisieren Sie, bevor Sie einen anderen Betrag versuchen",
         "demo": "In der Demo können Sie nichts ändern. Die Rücklage ist unverändert",
         "read-only": "$t(common.householdReadOnly)",

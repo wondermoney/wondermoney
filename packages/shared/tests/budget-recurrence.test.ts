@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, incomePayment, isOverPlan, leftToPlan, monthlyIncomeAmount, shareInSmallestAmounts, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
+import { amountPerOccurrence, amountToUse, currencyDecimals, currencyFractionDigits, incomePayment, isOverPlan, leftToPlan, monthlyIncomeAmount, roundDownToCurrency, shareInSmallestAmounts, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -43,6 +43,43 @@ describe('currencyDecimals', () => {
     ['toString', 2],
   ])('reads %s as %i', (currency, expected) => {
     expect(currencyDecimals(currency)).toBe(expected);
+  });
+});
+
+describe('roundDownToCurrency', () => {
+  it.each([
+    ['a converted balance', 3503.1648, 'EUR', 3503.16],
+    ['never up to a cent that is not there', 3503.1668, 'EUR', 3503.16],
+    ['all of an amount in cents', 8.29, 'EUR', 8.29],
+    ['the last cent of a float subtraction', 1.2 - 1.1, 'EUR', 0.1],
+    ['whole yen', 666.67, 'JPY', 666],
+    ['three decimals', 1.2349, 'KWD', 1.234],
+    ['four decimals', 1.2349, 'CLF', 1.2349],
+    ['a large amount', 123_456_789.9999, 'EUR', 123_456_789.99],
+    ['less than a cent', 0.0099, 'EUR', 0],
+    ['two decimals for an unknown currency', 3503.1668, '', 3503.16],
+  ])('keeps %s', (_label, amount, currency, expected) => {
+    expect(roundDownToCurrency(amount, currency)).toBe(expected);
+  });
+
+  it('gives back every amount already in the smallest unit', () => {
+    for (let cents = 0; cents < 20_000; cents += 1) expect(roundDownToCurrency(cents / 100, 'EUR')).toBe(cents / 100);
+  });
+});
+
+describe('amountToUse', () => {
+  it.each([
+    ['part of the limit', 5, 6.0068, 'EUR', 5],
+    ['all of it when the limit is typed as it is shown', 6, 6.0068, 'EUR', 6.0068],
+    ['all of a yen limit', 666, 666.67, 'JPY', 666.67],
+    ['all of a limit in cents', 12.34, 12.34, 'EUR', 12.34],
+    ['the exact limit, which can be less than a cent', 0.0068, 0.0068, 'EUR', 0.0068],
+    ['nothing with more decimals than the currency', 12.3399, 12.34, 'EUR', null],
+    ['nothing in hundredths of a yen', 12.5, 666.67, 'JPY', null],
+    ['three decimals of a dinar', 1.234, 5, 'KWD', 1.234],
+    ['an amount above the limit, for the caller to refuse', 7, 6.0068, 'EUR', 7],
+  ])('uses %s', (_label, typed, limit, currency, expected) => {
+    expect(amountToUse(typed, limit, currency)).toBe(expected);
   });
 });
 

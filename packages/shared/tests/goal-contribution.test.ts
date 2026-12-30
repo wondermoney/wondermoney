@@ -1,4 +1,3 @@
-import { currencyDecimals } from '../lib/budget-recurrence';
 import { contributionKey, goalContribution, stillCurrent } from '../lib/goal-contribution';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +11,7 @@ const goal = {
 };
 const capacity = { availableToAssign: 500, isComplete: true, unconvertedAccounts: 0 };
 const offer = (goals = [goal], available = capacity, currency = 'EUR') =>
-  goalContribution(goals, available, currency, currencyDecimals);
+  goalContribution(goals, available, currency);
 
 describe('monthly contribution', () => {
   it('uses the server shortfall once for partial funding, including a deadline in its last month', () => {
@@ -35,17 +34,32 @@ describe('monthly contribution', () => {
     expect(offer([goal], { ...capacity, availableToAssign: 0.0099 })).toBeNull();
   });
 
+  it.each([
+    ['EUR', { available: 3503.16, remaining: 8000.12, monthly: 4000.98 }],
+    ['JPY', { available: 3503, remaining: 8000, monthly: 4000 }],
+    ['KWD', { available: 3503.166, remaining: 8000.123, monthly: 4000.987 }],
+  ])('shows no figure past the decimals of %s and offers the lowest one shown', (currency, shown) => {
+    const result = offer([{ ...goal, currencyCode: currency, targetAmount: 9000, summary: { ...summary, remainingToTarget: 8000.1234, monthlyShortfall: 4000.9876 } }], { ...capacity, availableToAssign: 3503.1668 }, currency);
+    expect(result).toMatchObject({ ...shown, amount: shown.available });
+  });
+
+  it('keeps a review current when only a fraction of a cent of the converted balance moved', () => {
+    const before = offer([goal], { ...capacity, availableToAssign: 20.1648 })!;
+    expect(stillCurrent(before, offer([goal], { ...capacity, availableToAssign: 20.1612 }))).toBe(true);
+    expect(stillCurrent(before, offer([goal], { ...capacity, availableToAssign: 20.1599 }))).toBe(false);
+  });
+
   it('skips inactive, invalid, complete and foreign-currency goals and incomplete balances', () => {
     for (const status of ['completed', 'paused', 'archived', 'unknown']) expect(offer([{ ...goal, status }])).toBeNull();
     for (const patch of [{ type: 'debt_paydown' }, { type: undefined }, { priority: undefined }, { currencyCode: 'USD' }, { summary: undefined }]) {
-      expect(goalContribution([{ ...goal, ...patch }], capacity, 'EUR', currencyDecimals)).toBeNull();
+      expect(goalContribution([{ ...goal, ...patch }], capacity, 'EUR')).toBeNull();
     }
     for (const patch of [{ status: 'funded' }, { monthlyShortfall: null }, { requiredMonthlyContribution: null },
       { assignedThisMonth: NaN }, { progressPercentage: 100 }, { monthlyShortfall: 0 }, { remainingToTarget: 0 }]) {
-      expect(goalContribution([{ ...goal, summary: { ...summary, ...patch } }], capacity, 'EUR', currencyDecimals)).toBeNull();
+      expect(goalContribution([{ ...goal, summary: { ...summary, ...patch } }], capacity, 'EUR')).toBeNull();
     }
     for (const patch of [{ isComplete: false }, { isComplete: undefined }, { unconvertedAccounts: 1 }, { availableToAssign: Infinity }, { availableToAssign: 0 }]) {
-      expect(goalContribution([goal], { ...capacity, ...patch }, 'EUR', currencyDecimals)).toBeNull();
+      expect(goalContribution([goal], { ...capacity, ...patch }, 'EUR')).toBeNull();
     }
   });
 

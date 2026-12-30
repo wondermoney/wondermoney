@@ -39,12 +39,37 @@ const DECIMALS_BY_CURRENCY: ReadonlyMap<string, number> = new Map(
   }).flatMap(([decimals, codes]) => codes.split(' ').map((code): [string, number] => [code, Number(decimals)])),
 );
 
+/** The money columns' scale: amounts are counted in units of 0.0001. */
+const UNIT_DECIMALS = 4;
+
 /**
  * How many decimals a currency has: 2 for EUR, 0 for JPY, 3 for KWD. An unknown code counts as 2.
  * The one source of it for amounts the clients round or show.
  */
 export function currencyDecimals(currency: string): number {
   return DECIMALS_BY_CURRENCY.get(currency) ?? 2;
+}
+
+/**
+ * An amount that can be used up (an available balance, a limit), without what is below the smallest
+ * amount of `currency`: 3503.1668 EUR is 3503.16. Rounded to the nearest cent it would read as more
+ * than there is. Cut from the decimal digits, so no cent is lost to floating point. Not for amounts
+ * below zero.
+ */
+export function roundDownToCurrency(amount: number, currency: string): number {
+  const digits = amount.toFixed(UNIT_DECIMALS);
+  return Number(digits.slice(0, digits.length - UNIT_DECIMALS + currencyDecimals(currency)));
+}
+
+/**
+ * What to use of `limit` for a typed amount, or null when the amount has more decimals than `currency`.
+ * The limit as it is shown means all of it: 6.00 of 6.0068 EUR takes 6.0068, where the rest would be too
+ * small to see or to type. The exact limit is taken too, as it can be less than a cent. An amount above
+ * the limit comes back as typed, for the caller to refuse.
+ */
+export function amountToUse(typed: number, limit: number, currency: string): number | null {
+  if (typed === limit || typed === roundDownToCurrency(limit, currency)) return limit;
+  return typed === roundDownToCurrency(typed, currency) ? typed : null;
 }
 
 /**
@@ -132,9 +157,6 @@ export function unitPriceDigits(price: number | null | undefined, currency: stri
   // 20 is the most every runtime's `Intl.NumberFormat` takes: newer ones allow 100.
   return { maximumFractionDigits: Math.min(20, 3 - exponent) };
 }
-
-/** The money columns' scale: amounts are counted in units of 0.0001. */
-const UNIT_DECIMALS = 4;
 
 /**
  * Share `magnitude` (positive, in units of 0.0001) out by `weights` (positive), in smallest amounts

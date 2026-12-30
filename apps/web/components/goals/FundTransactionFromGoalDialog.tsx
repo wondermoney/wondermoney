@@ -1,6 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  amountToUse,
+  roundDownToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -89,6 +93,12 @@ export default function FundTransactionFromGoalDialog({
         findGoal(goalKey)?.summary?.availableAmount ?? maxAmount,
       ),
     );
+  const formatLimit = (value: number) =>
+    formatGoalCurrency(
+      roundDownToCurrency(value, currencyCode ?? ""),
+      currencyCode,
+      locale,
+    );
   const form = useForm<FormValues>({
     resolver: zodResolver(
       z
@@ -114,8 +124,14 @@ export default function FundTransactionFromGoalDialog({
               code: "custom",
               path: ["amount"],
               message: t("goals.fund-transaction-amount-max", {
-                amount: limit,
+                amount: formatLimit(limit),
               }),
+            });
+          } else if (amountToUse(amount, limit, currencyCode ?? "") === null) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["amount"],
+              message: t("invalid-amount"),
             });
           }
         }),
@@ -130,7 +146,7 @@ export default function FundTransactionFromGoalDialog({
   const selectedGoalKey = findGoal(watchedGoalKey)?.goalKey;
   const mutation = useFundGoalTransaction(selectedGoalKey ?? 0);
   const limit = fundingLimit(watchedGoalKey);
-  const formattedMax = formatGoalCurrency(limit, currencyCode, locale);
+  const formattedMax = formatLimit(limit);
 
   useEffect(() => {
     if (!isOpen) form.reset();
@@ -148,10 +164,16 @@ export default function FundTransactionFromGoalDialog({
 
   const onSubmit = async (values: FormValues) => {
     if (isError || !selectedGoalKey) return;
+    const amount = amountToUse(
+      parseLocaleNumber(values.amount, locale) ?? Number.NaN,
+      fundingLimit(values.goalKey),
+      currencyCode ?? "",
+    );
+    if (amount === null) return;
     try {
       await mutation.mutateAsync(
         {
-          amount: parseLocaleNumber(values.amount, locale) ?? Number.NaN,
+          amount,
           transactionKey,
         },
         { onSuccess: () => onOpenChange(false) },

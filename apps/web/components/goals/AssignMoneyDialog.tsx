@@ -1,6 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  amountToUse,
+  roundDownToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
 import type { Contribution } from "@wondermoney/shared/goal-contribution";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
@@ -56,15 +60,18 @@ export default function AssignMoneyDialog({
   const submitting = useRef(false);
   const active = useRef(false);
   const initialAmount = formatLocaleNumberInput(review?.offer.amount, locale);
-  const availableToAssign = availableQuery.data?.availableToAssign ?? 0;
+  const availableToAssign = roundDownToCurrency(
+    availableQuery.data?.availableToAssign ?? 0,
+    currencyCode ?? "",
+  );
+  const maxAmount = review?.offer.amount ?? availableToAssign;
   // Typed in the user's locale ("1.234,56" for pt and es); unreadable input is
   // an error, never another number.
   const amountSchema = zLocaleNumber(locale, t("invalid-amount")).pipe(
     z
       .number()
       .gt(0, { message: t("goals.amount-must-be-positive") })
-      .multipleOf(0.0001, t("invalid-amount"))
-      .max(review?.offer.amount ?? availableToAssign, {
+      .max(maxAmount, {
         message: review
           ? t("goals.contribution.limit", {
               amount: formatGoalCurrency(
@@ -80,7 +87,11 @@ export default function AssignMoneyDialog({
                 locale,
               ),
             }),
-      }),
+      })
+      .refine(
+        (amount) => amountToUse(amount, maxAmount, currencyCode ?? "") !== null,
+        t("invalid-amount"),
+      ),
   );
   const form = useForm<FormValues, undefined, { amount: number }>({
     resolver: zodResolver(z.object({ amount: amountSchema })),
@@ -188,7 +199,6 @@ export default function AssignMoneyDialog({
                       <Amount
                         value={availableToAssign}
                         currency={currencyCode ?? null}
-                        maximumFractionDigits={review ? 4 : undefined}
                       />
                     ) : (
                       "—"

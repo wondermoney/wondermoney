@@ -81,7 +81,7 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
       targetAmount: 100,
       summary: {
         assignedThisMonth: 6,
-        availableAmount: 6,
+        availableAmount: 6.0068,
         fundedHistorically: 6,
         monthlyShortfall: null,
         progressPercentage: 6,
@@ -102,17 +102,24 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
   await user.click(submit);
   expect(
     await screen.findByText(
-      messages.goals["fund-transaction-amount-max"].replace("{amount}", "6"),
+      messages.goals["fund-transaction-amount-max"].replace("{amount}", "€6.00"),
     ),
   ).toBeTruthy();
   expect(state.fund).not.toHaveBeenCalled();
 
   await user.clear(input);
+  await user.type(input, "5.9999");
+  await user.click(submit);
+  expect(await screen.findByText(messages["invalid-amount"])).toBeTruthy();
+  expect(state.fund).not.toHaveBeenCalled();
+
+  // The limit as it is shown spends all there is, so nothing too small to see stays in the goal.
+  await user.clear(input);
   await user.type(input, "6");
   await user.click(submit);
   await waitFor(() =>
     expect(state.fund).toHaveBeenCalledWith(
-      { amount: 6, transactionKey: 3 },
+      { amount: 6.0068, transactionKey: 3 },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     ),
   );

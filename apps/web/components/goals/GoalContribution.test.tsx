@@ -160,6 +160,20 @@ it("opens the editable assignment, cancels and sends a single smaller amount onl
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("offers no more than a converted balance holds, and shows it in cents", async () => {
+  balance = 12.3478;
+  show();
+  fireEvent.click(await review());
+  expect(document.body.textContent).toContain("€12.34");
+  expect(document.body.textContent).not.toMatch(/12\.347|12\.35/);
+  const input = screen.getByRole<HTMLInputElement>("textbox");
+  expect(input.value).toBe("12.34");
+  fireEvent.change(input, { target: { value: "12.35" } });
+  fireEvent.click(submit());
+  await screen.findByText(en.goals.contribution.limit.replace("{amount}", "€12.34"));
+  expect(api.post).not.toHaveBeenCalled();
+});
+
 it("rechecks a changed balance and discards the old amount without a write", async () => {
   show("pt");
   const button = () =>
