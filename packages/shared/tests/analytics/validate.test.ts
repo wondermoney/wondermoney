@@ -124,6 +124,14 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('counts welcome actions without adding an optional send or accepting recipient details', () => {
+    for (const campaign of ['welcome_setup', 'welcome_home']) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', 'email_link_opened', { campaign })).toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'web', 'email_link_opened', { campaign, owner: 'Example' })).not.toEqual([]);
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, 'server', 'comms_email_sent', { campaign, category: 'growth', locale: 'EN' })).not.toEqual([]);
+    }
+  });
+
   it('refuses free-form campaign, push, nudge and demo attribution data', () => {
     for (const [surface, event, properties] of [
       ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'DE' }],

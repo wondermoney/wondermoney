@@ -29,11 +29,11 @@ export type EmailCampaign = (typeof EMAIL_CAMPAIGNS)[number];
  * An app link of an optional email, marked with the email it is in. The one place that decides the
  * source and the medium, which are the same for every email: a template names only its campaign.
  * The link's own query parameters stay. The unsubscribe, settings and privacy links of the footer
- * are not marked, nor is any link of an account email.
+ * are not marked, nor is any account link except the welcome action when enabled.
  *
  * `nextPath` adds the app path as `next`, last, so nothing in the link can replace it.
  */
-export function campaignUrl(destinationUrl: string, campaign: EmailCampaign, nextPath?: string): string {
+export function campaignUrl(destinationUrl: string, campaign: EmailCampaign | "welcome_setup" | "welcome_home", nextPath?: string): string {
   const url = new URL(destinationUrl);
 
   url.searchParams.set("utm_source", "wondermoney");

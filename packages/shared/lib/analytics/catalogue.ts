@@ -1,4 +1,4 @@
-import { ANALYTICS_EMAIL_CAMPAIGNS } from './email-campaigns';
+import { ANALYTICS_EMAIL_CAMPAIGNS, WELCOME_CAMPAIGNS } from './email-campaigns';
 import { featureScreens } from './feature-screens';
 import type {
   AnalyticsCatalogue,
@@ -1284,14 +1284,14 @@ export const ANALYTICS_EVENTS = {
   },
   email_link_opened: {
     description:
-      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
+      'The person opened the web or mobile app from a link in one of the optional emails, once per opening. On web, someone signed out is counted when the page opens after they sign in. The transactional welcome counts only its verified signed-in web action during the first week (welcome_setup for Accounts, welcome_home for Home). Other account and security links and opening the email itself are never tracked.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'retention',
     properties: {
       campaign: {
         type: 'enum',
-        values: ANALYTICS_EMAIL_CAMPAIGNS,
+        values: [...ANALYTICS_EMAIL_CAMPAIGNS, ...WELCOME_CAMPAIGNS],
         description: 'Which email the link was in, never whose.',
       },
     },
