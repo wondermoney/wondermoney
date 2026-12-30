@@ -45,6 +45,19 @@ journeys:
       - apps/mobile/src/features/transactions/first-spending-insight.tsx
       - apps/mobile/src/features/transactions/review-category-picker.tsx
       - packages/shared/lib/first-spending
+  budget-overrun:
+    title: Review an overspent category in the current budget month
+    screens: [budget-overrun, budget-plan-preview]
+    flows: { web: budget-overrun-web }
+    sources:
+      - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+      - apps/web/components/budget/BudgetOverrunReview.tsx
+      - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+      - apps/mobile/src/features/budgets/budget-month-route.tsx
+      - apps/mobile/src/features/budgets/budget-month-screen.tsx
+      - apps/mobile/src/features/budgets/budget-overrun-review.tsx
+      - apps/mobile/src/features/budgets/budget-category-editor.tsx
+      - packages/shared/lib/budget-recurrence
   recurring-review:
     title: Review recurring payments from Budgets
     screens: [budget-review-link, recurring-queue]
@@ -71,16 +84,3 @@ journeys:
       - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
       - apps/mobile/src/features/accounts/account-detail-screen.tsx
       - apps/mobile/src/features/accounts/account-detail-route.tsx
-  budget-overrun:
-    title: Review an overspent category in the current budget month
-    screens: [budget-overrun, budget-plan-preview]
-    flows: { web: budget-overrun-web }
-    sources:
-      - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
-      - apps/web/components/budget/BudgetOverrunReview.tsx
-      - apps/web/components/budget/BudgetCategoryEditSheet.tsx
-      - apps/mobile/src/features/budgets/budget-month-route.tsx
-      - apps/mobile/src/features/budgets/budget-month-screen.tsx
-      - apps/mobile/src/features/budgets/budget-overrun-review.tsx
-      - apps/mobile/src/features/budgets/budget-category-editor.tsx
-      - packages/shared/lib/budget-recurrence
