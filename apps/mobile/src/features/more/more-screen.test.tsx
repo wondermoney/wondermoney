@@ -9,8 +9,11 @@ import { MoreScreen } from './more-screen'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(undefined) }))
 
-async function renderScreen(overrides: Partial<React.ComponentProps<typeof MoreScreen>> = {}) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(
+  overrides: Partial<React.ComponentProps<typeof MoreScreen>> = {},
+  language: Parameters<typeof initMobileI18n>[0] = 'en',
+) {
+  const i18n = await initMobileI18n(language)
   const props = {
     appInfo: { version: '1.0.0', environment: 'local' as const },
     appVersion: { version: '1.0.0', buildNumber: null, updateId: null },
@@ -117,6 +120,20 @@ describe('MoreScreen', () => {
     expect(StyleSheet.flatten(row.props.style).minHeight).toBeGreaterThanOrEqual(44)
     await fireEvent.press(row)
     expect(onLogout).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['de', 'Nutzungsbedingungen (auf Englisch)'],
+    ['fr', 'Conditions d’utilisation (en anglais)'],
+  ] as const)('gives a long %s label a second line, in a row that can grow', async (language, label) => {
+    const { view } = await renderScreen({}, language)
+    const text = view.getByText(label)
+    expect(text.props.numberOfLines).toBe(2)
+    const row = view.getByRole('button', { name: new RegExp(`^${label.replace(/[()]/g, '\\$&')}`) })
+    const style = StyleSheet.flatten(row.props.style)
+    expect(style.minHeight).toBeGreaterThanOrEqual(44)
+    expect(style.height).toBeUndefined()
+    expect(style.alignItems).toBe('center')
   })
 
   it('shows only functional rows and approved non-sensitive app information', async () => {
