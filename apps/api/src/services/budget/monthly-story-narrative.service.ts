@@ -21,7 +21,7 @@ interface PromptClient {
 }
 
 /** The language the polish is asked for, named for the model; every narrative language has one. */
-const LANGUAGE_NAME: Readonly<Record<NarrativeLanguage, string>> = { en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', pt: 'European Portuguese' };
+const LANGUAGE_NAME: Readonly<Record<NarrativeLanguage, string>> = { de: 'German, addressing the reader as "Sie"', en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', pt: 'European Portuguese' };
 
 const NARRATIVE_SCHEMA = jsonSchema({
   additionalProperties: false,

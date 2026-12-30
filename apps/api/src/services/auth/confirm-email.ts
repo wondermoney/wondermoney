@@ -6,6 +6,7 @@ import type { CopyLocale } from '@utils/account-language';
 import { callbackLocale } from './auth-email-language';
 
 const copy: Record<CopyLocale, { button: string; note: string; title: string }> = {
+  de: { button: 'Bestätigen und fortfahren', note: 'Wenn Sie nichts angefordert haben, können Sie diese Seite schließen.', title: 'E-Mail-Adresse bestätigen' },
   en: { button: 'Confirm and continue', note: "If you didn't request this, you can close this page.", title: 'Confirm your email address' },
   es: { button: 'Confirmar y continuar', note: 'Si no lo has solicitado, puedes cerrar esta página.', title: 'Confirma tu dirección de correo' },
   fr: { button: 'Confirmer et continuer', note: 'Si vous n’avez rien demandé, vous pouvez fermer cette page.', title: 'Confirmez votre adresse e-mail' },
