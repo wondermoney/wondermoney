@@ -35,7 +35,8 @@ export const fixtures = {
     separatePhone: true,
     review: 'enrolled',
   },
-  weekly: { balance: 1000 },
+  weekly: { balance: 1000, visitAgeMs: 60000 },
+  returning: { balance: 1000, visitAgeMs: 31 * 86400000 },
   'waiting-key': {},
   monthly: { balance: 1000 },
   overrun: { balance: 1000 },
@@ -104,8 +105,8 @@ export function moneyPlan(fixture, now) {
       entries.push(entry(prior(months, 5), 1800, 'Salary'))
       entries.push(entry(prior(months, 12), months === 2 ? -900 : -750, 'Rent'))
     }
-  } else if (fixture === 'weekly' || fixture === 'spend') {
-    entries.push(entry(day(0), -30, 'Corner shop', fixture !== 'weekly'))
+  } else if (fixtures[fixture]?.visitAgeMs || fixture === 'spend') {
+    entries.push(entry(day(0), -30, 'Corner shop', fixture === 'spend'))
   } else if (fixture === 'shortfall') {
     for (const [offset, name] of ['Water', 'Power', 'Phone', 'Transit', 'Later bill'].entries())
       bills.push({ name, date: day(offset), amount: 10, cadence: 'quarterly' })

@@ -70,7 +70,7 @@ native-navigation:
     - apps/mobile/src/app/(app)/(tabs)/index.tsx
 return-review:
   title: Pick up one transaction review on Home
-  fixture: owner
+  fixture: returning
   precondition: Scoped visit aged 31 days and one editable payment awaiting review
   screens:
     - return-review

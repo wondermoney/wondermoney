@@ -283,6 +283,14 @@ that a missing target fails even when a nearby label has the same words.
 
 ## Return review
 
+Run `pnpm wm env up --fixture returning`, then
+`pnpm wm env capture --journey return-review --profile desktop,phone`.
+Each fresh web context starts with its own local copy of the signed-in membership’s
+31-day-old visit and a dismissed checklist. Check for “Pick up where you left off.”
+The weekly prompt shares both buttons. For native, use the
+[one-time visit setup](../scripts/qa/DEVICES.md#home-visits) on a fresh test device.
+For manual setup, follow the steps below.
+
 Use an English writable synthetic account with at least one editable transaction awaiting
 review, the latest transactions section visible and no outstanding bank or import notices.
 Visit once to create the local record. In the disposable fixture, move only the `at` value

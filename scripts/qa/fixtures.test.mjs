@@ -378,8 +378,18 @@ test('storage distinguishes the instance admin, accountless members and weekly v
   assert(Number(dismissed?.value) > Date.now())
   assert.equal(JSON.parse(record.value).scope, profile.reviewScope)
   assert.ok(Math.abs(Date.now() - JSON.parse(record.value).at - 60000) < 5000)
+  const returning = await fixtureStorage('returning', options)
+  const [previous, checklist] = returning.origins[0].localStorage
+  assert.equal(returning.origins[0].origin, origin)
+  assert.equal(previous.name, record.name)
+  const visit = JSON.parse(previous.value)
+  assert.equal(visit.scope, profile.reviewScope)
+  assert.ok(Math.abs(Date.now() - visit.at - 31 * 86400000) < 5000)
+  assert.equal(checklist.name, dismissed.name)
+  assert(Number(checklist.value) > Date.now())
   profile.demo = true
   await assert.rejects(fixtureStorage('weekly', options), /membership scope/)
+  await assert.rejects(fixtureStorage('returning', options), /membership scope/)
 })
 
 test('cash-flow windows, scheduled shortfalls and settled charges use UTC calendar days', () => {
@@ -395,6 +405,7 @@ test('cash-flow windows, scheduled shortfalls and settled charges use UTC calend
     rows('weekly').map((item) => item.reviewed),
     [false],
   )
+  assert.deepEqual(rows('returning'), rows('weekly'))
   assert.equal(rows('spend')[0].amount, -30)
   const { bills } = moneyPlan('shortfall', today)
   assert.deepEqual(

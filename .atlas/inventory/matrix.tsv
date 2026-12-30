@@ -71,10 +71,10 @@ home	quick-access	desktop	owner		.atlas/modules/home/flows/quick-access.flow.yam
 home	quick-access	phone	owner		.atlas/modules/home/flows/quick-access.flow.yaml	nav-start, hidden-balances, user-menu, user-options, search-home, search-dialog
 home	native-navigation	ios	owner		.atlas/modules/home/flows/native-navigation.flow.yaml	native-tools, native-concealed, native-visible, native-search
 home	native-navigation	android	owner		.atlas/modules/home/flows/native-navigation.flow.yaml	native-tools, native-concealed, native-visible, native-search
-home	return-review	desktop	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review-web.flow.yaml	return-review
-home	return-review	phone	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review-web.flow.yaml	return-review
-home	return-review	ios	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review.flow.yaml	return-review
-home	return-review	android	owner	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review.flow.yaml	return-review
+home	return-review	desktop	returning	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review-web.flow.yaml	return-review
+home	return-review	phone	returning	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review-web.flow.yaml	return-review
+home	return-review	ios	returning	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review.flow.yaml	return-review
+home	return-review	android	returning	Scoped visit aged 31 days and one editable payment awaiting review	.atlas/modules/home/flows/return-review.flow.yaml	return-review
 home	weekly-review	desktop	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review-web.flow.yaml	weekly-review
 home	weekly-review	phone	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review-web.flow.yaml	weekly-review
 home	weekly-review	ios	weekly	Recent visit, one editable payment awaiting review and no weekly marker	.atlas/modules/home/flows/weekly-review.flow.yaml	weekly-review

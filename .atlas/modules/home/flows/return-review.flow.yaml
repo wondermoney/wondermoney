@@ -2,6 +2,7 @@ name: return-review
 title: Pick up one transaction review on Home
 steps:
   - on: app
-    open: /
+    do:
+      - scroll: { to: Not now }
     screen: return-review
-    landmarks: [Review now, Not now]
+    landmarks: [Pick up where you left off. Start with one transaction waiting for review., Review now, Not now]

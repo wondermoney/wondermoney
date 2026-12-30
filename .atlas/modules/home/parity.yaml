@@ -123,6 +123,8 @@ native-search:
         - Search
 return-review:
   checks:
+    - label: Return after a long absence
+      any: [Pick up where you left off. Start with one transaction waiting for review.]
     - label: Review waiting transactions
       any:
         - Review now
