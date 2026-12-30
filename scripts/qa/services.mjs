@@ -28,7 +28,7 @@ export function startService(role, env, onStop) {
   const child = fork('scripts/qa-server.mjs', [], {
     cwd: web ? 'apps/web' : 'apps/api',
     env,
-    execArgv: web ? [] : ['--import', 'tsx'],
+    execArgv: web ? [] : ['--import', 'tsx/esm'],
     stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
   })
   let stopping = false

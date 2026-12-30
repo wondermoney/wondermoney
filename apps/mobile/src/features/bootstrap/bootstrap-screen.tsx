@@ -5,8 +5,6 @@ import { Button } from '@/components/ui/button'
 import { themeTokens } from '@/theme/tokens'
 
 export type BootstrapScreenProps = {
-  status: 'loading' | 'recoverable-error'
-  loadingLabel: string
   errorLabel: string
   /** Under the error: what went wrong and what to do. */
   errorDetail?: string
@@ -17,8 +15,6 @@ export type BootstrapScreenProps = {
 }
 
 export function BootstrapScreen({
-  status,
-  loadingLabel,
   errorLabel,
   errorDetail,
   retryLabel,
@@ -31,41 +27,23 @@ export function BootstrapScreen({
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView testID="bootstrap-scroll" contentContainerStyle={styles.content}>
-        {status === 'loading' ? (
-          <View
+        <View style={styles.state}>
+          <View style={[styles.errorRule, { backgroundColor: palette.destructive }]} />
+          <Text
             accessible
-            accessibilityLabel={loadingLabel}
-            accessibilityRole="progressbar"
-            style={styles.state}
+            accessibilityLabel={errorLabel}
+            accessibilityRole="alert"
+            allowFontScaling
+            style={[styles.message, { color: palette.foreground }]}
           >
-            <View accessible={false} style={styles.loadingRuleGroup}>
-              <View style={[styles.loadingRule, styles.loadingRuleLong, { backgroundColor: palette.border }]} />
-              <View style={[styles.loadingRule, styles.loadingRuleShort, { backgroundColor: palette.border }]} />
-              <View style={[styles.loadingRule, styles.loadingRuleMedium, { backgroundColor: palette.border }]} />
-            </View>
-            <Text allowFontScaling style={[styles.message, { color: palette.mutedForeground }]}>
-              {loadingLabel}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.state}>
-            <View style={[styles.errorRule, { backgroundColor: palette.destructive }]} />
-            <Text
-              accessible
-              accessibilityLabel={errorLabel}
-              accessibilityRole="alert"
-              allowFontScaling
-              style={[styles.message, { color: palette.foreground }]}
-            >
-              {errorLabel}
-            </Text>
-            {errorDetail ? (
-              <Text allowFontScaling style={[styles.message, { color: palette.mutedForeground }]}>{errorDetail}</Text>
-            ) : null}
-            {onRetry ? <Button block label={retryLabel} onPress={onRetry} /> : null}
-            {otherAction ? <Button block label={otherAction.label} onPress={otherAction.onPress} variant="ghost" /> : null}
-          </View>
-        )}
+            {errorLabel}
+          </Text>
+          {errorDetail ? (
+            <Text allowFontScaling style={[styles.message, { color: palette.mutedForeground }]}>{errorDetail}</Text>
+          ) : null}
+          {onRetry ? <Button block label={retryLabel} onPress={onRetry} /> : null}
+          {otherAction ? <Button block label={otherAction.label} onPress={otherAction.onPress} variant="ghost" /> : null}
+        </View>
       </ScrollView>
     </SafeAreaView>
   )
@@ -86,23 +64,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     alignItems: 'flex-start',
     gap: themeTokens.spacing[4],
-  },
-  loadingRuleGroup: {
-    width: 48,
-    gap: themeTokens.spacing[2],
-  },
-  loadingRule: {
-    height: 2,
-    borderRadius: themeTokens.radius.pill,
-  },
-  loadingRuleLong: {
-    width: 48,
-  },
-  loadingRuleMedium: {
-    width: 36,
-  },
-  loadingRuleShort: {
-    width: 24,
   },
   errorRule: {
     width: 32,

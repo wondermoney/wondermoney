@@ -4998,15 +4998,15 @@
       "credentialRequired": {
         "sharedUnavailable": "This server's shared bank connection covers one household only, so yours needs its own key."
       },
-      "activated": "Your Enable Banking key is active. Choose your bank to connect it.",
+      "activated": "Your Enable Banking key is active.",
       "guidance": {
         "firstBank": {
           "title": "Choose the bank you linked in Enable Banking",
-          "message": "Your Enable Banking application only shares accounts linked to it. Pick the bank you linked when you activated it. For another bank, open your application in Enable Banking, select “Link accounts”, then come back."
+          "message": "For another bank, link it there first with “Link accounts”."
         },
         "moreBanks": {
           "title": "First, link the bank in Enable Banking",
-          "message": "Your Enable Banking application only shares accounts linked to it. Before you pick a new bank, or a new account at a bank you already use, open your application in Enable Banking, select “Link accounts” and link it. Already linked? Pick your bank."
+          "message": "Open your application there and select “Link accounts”. Already linked? Pick your bank."
         },
         "open": "Open Enable Banking"
       }
@@ -5040,50 +5040,48 @@
     },
     "keySetup": {
       "heading": "Set up bank sync",
-      "helper": "Register your own free Enable Banking application, once. WonderMoney creates its key and keeps it encrypted on this server; you never see it.",
       "stepOf": "Step {{number}} of {{total}}",
       "steps": {
-        "sign_in": "Sign in to Enable Banking",
+        "sign_in": "Get a free Enable Banking account",
         "create_application": "Create the application",
         "activate": "Activate by linking accounts",
         "application_id": "Paste the application ID",
         "done": "Choose your bank"
       },
-      "continue": "Continue",
       "previous": "Back",
       "openHint": {
         "ios": "Opens Enable Banking in Safari",
         "android": "Opens Enable Banking in a browser tab"
       },
       "signIn": {
-        "body": "Enable Banking connects your bank to WonderMoney, read-only. Enter your email there: it emails you a sign-in link, with no password to create.",
-        "why": "Before linking a bank, create a separate, free Enable Banking account and a provider application for personal use. Banks only share data with registered apps.",
-        "mailHint": "Open the emailed link on this phone, then come back here.",
-        "open": "Open Enable Banking"
+        "body": "Enter your email there, then open the emailed link on this phone.",
+        "why": "Banks only share data with registered apps. Enable Banking registers yours, free and read-only.",
+        "open": "Open Enable Banking",
+        "done": "I'm signed in"
       },
       "create": {
-        "certificateIntro": "WonderMoney creates the key and gives you its certificate, the public half, to register with your application.",
+        "certificateIntro": "First, WonderMoney creates a certificate. Enable Banking uses it to recognise your application.",
         "createCertificate": "Create certificate",
         "recreate": "Create a new certificate",
         "replaceTitle": "Create a new certificate?",
         "replaceMessage": "The certificate you already uploaded to Enable Banking will stop working. You'll have to upload the new one to your application there as well.",
         "replaceConfirm": "Create a new certificate",
         "pendingNotice": "A certificate is waiting until {{date}}, but this server can't show it again. If you didn't upload it to Enable Banking, create a new one.",
-        "waitingSame": "This certificate waits for its application ID until {{date}}. If you already uploaded it to Enable Banking, continue.",
         "copyCertificate": "Copy certificate",
         "shareCertificate": "Share certificate",
         "shareTitle": "Enable Banking certificate",
         "shareFailed": "Couldn't open the share sheet. Copy the certificate instead.",
-        "certificateHint": "On a phone, copying works best: paste the certificate into “Public certificate in PEM format” in Enable Banking. Share it to save it in Files or send it to a computer.",
-        "productionTitle": "Choose Production",
-        "productionMessage": "Set Environment to Production. A Sandbox application never reaches a real bank.",
-        "formIntro": "In Enable Banking, open “API applications” and scroll to “Add a new application”. Copy each value into the field with the same name: with Production chosen, the form needs all of them.",
-        "keyChoice": "In step 2 of the form, choose “Generate outside the browser and import public certificate”. Skip the OpenSSL commands, paste the certificate into “Public certificate in PEM format”, then select “Register”.",
-        "openControlPanel": "Open Control Panel",
+        "productionMessage": "Choose this one. Sandbox never reaches a real bank.",
+        "formIntro": "In Enable Banking, open “API applications” and find “Add a new application”. Copy these into the form.",
         "switchHint": {
-          "ios": "Enable Banking opens in Safari. Switch between Safari and WonderMoney to copy each value: the form stays as you left it.",
-          "android": "Enable Banking opens in a browser tab. To paste the next value, come back here to copy it, then return to that tab from your recent apps: the form stays in it."
-        }
+          "ios": "The form stays open in Safari while you copy.",
+          "android": "The form stays open in your recent apps while you copy."
+        },
+        "keyChoiceLabel": "Step 2 of the form",
+        "keyChoiceHint": "Choose this one and skip the OpenSSL commands.",
+        "copyCertificateFailed": "Couldn't copy. Share the certificate from “Other options” instead.",
+        "register": "Then select “Register” in the form.",
+        "done": "I've registered it"
       },
       "fields": {
         "environment": "Environment",
@@ -5093,22 +5091,22 @@
         "description": "Application description",
         "gdprEmail": "Email for data protection matters",
         "privacyUrl": "Privacy URL of the application",
-        "termsUrl": "Terms URL of the application",
-        "gdprEmailHint": "Your own email: the application is yours."
+        "termsUrl": "Terms URL of the application"
       },
       "copyValue": "Copy {{field}}",
       "copied": "Copied.",
       "copyFailed": "Couldn't copy. Press and hold the value to copy it instead.",
       "activate": {
-        "body": "On the application's page in Enable Banking, choose “Activate by linking accounts” and link one of your own bank accounts. That activates it for your personal use.",
-        "warning": "Not “Request activation”: that is for businesses, and asks for company checks.",
+        "body": "On your application's page, choose “Activate by linking accounts” and link one of your own bank accounts.",
+        "warning": "Not “Request activation”: that one is for businesses.",
         "refused": {
           "title": "Enable Banking refused this application. Usually that means:",
           "unfinished": "The activation isn't finished yet.",
           "requested": "“Request activation” was chosen instead of “Activate by linking accounts”.",
           "linking": "Linking your bank account is still in progress at the bank.",
           "then": "Finish linking your account in Enable Banking. Your ID is still here, so you can check it and try again."
-        }
+        },
+        "done": "I've linked an account"
       },
       "troubleshooting": {
         "title": "The key is still waiting for activation",
@@ -5119,7 +5117,7 @@
         "import": "Import a bank statement instead"
       },
       "applicationId": {
-        "body": "Copy the application ID from the application's page in Enable Banking, then paste it here.",
+        "body": "Copy it from your application's page in Enable Banking.",
         "label": "Application ID",
         "placeholder": "e.g. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
         "paste": "Paste",
@@ -5133,7 +5131,6 @@
           "production": "It's the Production application you activated by linking accounts.",
           "pem": "If your browser downloaded a .pem file when you registered the application, use that key instead. You won't need to link your bank again."
         },
-        "waiting": "The certificate waits for its application ID until {{date}}.",
         "submit": "Activate",
         "submitting": "Activating…",
         "retrying": "Enable Banking is still setting up your application. Trying again…",
@@ -5183,31 +5180,28 @@
         "failed": "Couldn't load the values to enter in Enable Banking. Check your connection and try again.",
         "missing": "This server didn't send the values to enter in Enable Banking. Try again, or ask the person who runs it."
       },
-      "handoff": {
-        "signInReturn": "Enable Banking opens outside WonderMoney. After opening its emailed sign-in link on this phone, switch back to this setup and continue to Create the application.",
-        "createReturn": "Create the application in Enable Banking, then return here and continue to activation. Keep this setup open to copy the values and certificate.",
-        "activateReturn": "Finish linking your own account in Enable Banking to activate the application. Then return to WonderMoney, continue to Application ID, and paste the ID from the application's page.",
-        "resume": "You can close this setup and reopen Connect a bank to continue. A saved certificate stays available until its expiry."
-      },
       "import": {
         "action": "Import a statement instead",
-        "hint": "No bank key needed: upload a file exported from your bank. You can connect a bank later."
+        "hint": "Upload a file from your bank. No key needed."
       },
       "manual": {
         "action": "Add an account manually instead",
-        "hint": "Start with a balance you update yourself, then import a statement or add transactions. You can connect a bank later."
+        "hint": "Start with a balance you update yourself."
       },
       "computer": {
         "action": "Finish on a computer",
-        "hint": "Every step works on this phone. If you'd rather use a computer, send yourself a link to this step.",
         "shareTitle": "Finish setting up your bank key",
         "failed": "Couldn't open the share sheet. You can carry on here, or open WonderMoney in a browser and continue from Home.",
         "emailAction": "Email me a link to finish on a computer",
-        "emailHint": "Only if you'd like to: every step works on this phone.",
         "sent": "Sent to {{email}}. Sign in with the same account to reopen this step, or continue here.",
         "emailRateLimited": "You've asked for this email several times. Try again later, share the link instead, or carry on here.",
         "emailFailed": "Couldn't send the email. Try again, share the link instead, or carry on here.",
         "shareInstead": "Share the link instead"
+      },
+      "options": {
+        "action": "Other options",
+        "resume": "You can close this setup and continue later.",
+        "keptUntil": "Your certificate is kept until {{date}}."
       }
     },
     "existingAccountOffers": {

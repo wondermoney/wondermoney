@@ -29,7 +29,7 @@ type FakeServer = Readonly<{
 }>
 const mockServers = new Map<string, FakeServer>()
 
-jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(), hideAsync: jest.fn(async () => undefined) }))
+jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(), setOptions: jest.fn(), hideAsync: jest.fn(async () => undefined) }))
 jest.mock('@sentry/react-native', () => ({ __esModule: true, init: jest.fn(), captureException: jest.fn() }))
 jest.mock('@/lib/server/server-connection', () => {
   let saved: string | null = null

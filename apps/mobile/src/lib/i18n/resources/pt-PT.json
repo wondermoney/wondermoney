@@ -4998,15 +4998,15 @@
       "credentialRequired": {
         "sharedUnavailable": "A ligação bancária partilhada deste servidor só serve um agregado, por isso o teu precisa da sua própria chave."
       },
-      "activated": "A tua chave da Enable Banking está ativa. Escolhe o teu banco para o ligares.",
+      "activated": "A tua chave da Enable Banking está ativa.",
       "guidance": {
         "firstBank": {
           "title": "Escolhe o banco que ligaste na Enable Banking",
-          "message": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela. Escolhe o banco que ligaste quando a ativaste. Para outro banco, abre a tua aplicação na Enable Banking, escolhe “Link accounts” e volta aqui."
+          "message": "Para outro banco, liga-o lá primeiro com “Link accounts”."
         },
         "moreBanks": {
           "title": "Primeiro, liga o banco na Enable Banking",
-          "message": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela. Antes de escolheres um banco novo, ou uma conta nova num banco que já usas, abre a tua aplicação na Enable Banking, escolhe “Link accounts” e liga-o lá. Já o fizeste? Escolhe o teu banco."
+          "message": "Abre lá a tua aplicação e escolhe “Link accounts”. Já o fizeste? Escolhe o teu banco."
         },
         "open": "Abrir a Enable Banking"
       }
@@ -5040,50 +5040,48 @@
     },
     "keySetup": {
       "heading": "Configurar a sincronização bancária",
-      "helper": "Regista a tua própria aplicação gratuita da Enable Banking, uma única vez. O WonderMoney cria a chave e guarda-a encriptada neste servidor; nunca a vês.",
       "stepOf": "Passo {{number}} de {{total}}",
       "steps": {
-        "sign_in": "Inicia sessão na Enable Banking",
+        "sign_in": "Cria uma conta gratuita na Enable Banking",
         "create_application": "Cria a aplicação",
         "activate": "Ativa-a ligando contas",
         "application_id": "Cola o ID da aplicação",
         "done": "Escolhe o teu banco"
       },
-      "continue": "Continuar",
       "previous": "Voltar",
       "openHint": {
         "ios": "Abre a Enable Banking no Safari",
         "android": "Abre a Enable Banking num separador do navegador"
       },
       "signIn": {
-        "body": "A Enable Banking liga o teu banco ao WonderMoney, só para leitura. Introduz lá o teu email: recebes uma ligação para iniciar sessão, sem palavra-passe para criar.",
-        "why": "Antes de ligares um banco, cria uma conta gratuita na Enable Banking, separada da tua conta do WonderMoney, e uma aplicação para uso pessoal. Os bancos só partilham dados com aplicações registadas.",
-        "mailHint": "Abre a ligação do email neste telemóvel e volta aqui.",
-        "open": "Abrir a Enable Banking"
+        "body": "Introduz lá o teu email e abre neste telemóvel a ligação que receberes.",
+        "why": "Os bancos só partilham dados com aplicações registadas. A Enable Banking regista a tua, grátis e só para leitura.",
+        "open": "Abrir a Enable Banking",
+        "done": "Já iniciei sessão"
       },
       "create": {
-        "certificateIntro": "O WonderMoney cria a chave e dá-te o certificado, a metade pública, para registares com a tua aplicação.",
+        "certificateIntro": "Primeiro, o WonderMoney cria um certificado. A Enable Banking usa-o para reconhecer a tua aplicação.",
         "createCertificate": "Criar certificado",
         "recreate": "Criar um novo certificado",
         "replaceTitle": "Criar um novo certificado?",
         "replaceMessage": "O certificado que já registaste na Enable Banking deixa de funcionar. Vais ter de registar também o novo na tua aplicação lá.",
         "replaceConfirm": "Criar um novo certificado",
         "pendingNotice": "Há um certificado à espera até {{date}}, mas este servidor não o consegue mostrar novamente. Se não o registaste na Enable Banking, cria um novo.",
-        "waitingSame": "Este certificado espera pelo ID da aplicação até {{date}}. Se já o registaste na Enable Banking, continua.",
         "copyCertificate": "Copiar certificado",
         "shareCertificate": "Partilhar certificado",
         "shareTitle": "Certificado da Enable Banking",
         "shareFailed": "Não foi possível abrir a partilha. Copia o certificado em vez disso.",
-        "certificateHint": "Num telemóvel, copiar é o que funciona melhor: cola o certificado em “Public certificate in PEM format” na Enable Banking. Partilha-o para o guardares em Ficheiros ou o enviares para um computador.",
-        "productionTitle": "Escolhe Production",
-        "productionMessage": "Define Environment como Production. Uma aplicação Sandbox nunca chega a um banco real.",
-        "formIntro": "Na Enable Banking, abre “API applications” e desce até “Add a new application”. Copia cada valor para o campo com o mesmo nome: com Production escolhido, o formulário precisa de todos.",
-        "keyChoice": "No passo 2 do formulário, escolhe “Generate outside the browser and import public certificate”. Ignora os comandos OpenSSL, cola o certificado em “Public certificate in PEM format” e seleciona “Register”.",
-        "openControlPanel": "Abrir o Control Panel",
+        "productionMessage": "Escolhe esta opção. Sandbox nunca chega a um banco real.",
+        "formIntro": "Na Enable Banking, abre “API applications” e procura “Add a new application”. Copia estes dados para o formulário.",
         "switchHint": {
-          "ios": "A Enable Banking abre no Safari. Alterna entre o Safari e o WonderMoney para copiares cada valor: o formulário fica como o deixaste.",
-          "android": "A Enable Banking abre num separador do navegador. Para colares o valor seguinte, volta aqui para o copiares e regressa a esse separador pelas apps recentes: o formulário continua lá."
-        }
+          "ios": "O formulário continua aberto no Safari enquanto copias.",
+          "android": "O formulário continua aberto nas apps recentes enquanto copias."
+        },
+        "keyChoiceLabel": "Passo 2 do formulário",
+        "keyChoiceHint": "Escolhe esta opção e ignora os comandos OpenSSL.",
+        "copyCertificateFailed": "Não foi possível copiar. Partilha o certificado em “Outras opções”.",
+        "register": "Depois, seleciona “Register” no formulário.",
+        "done": "Já a registei"
       },
       "fields": {
         "environment": "Ambiente",
@@ -5093,22 +5091,22 @@
         "description": "Application description",
         "gdprEmail": "Email for data protection matters",
         "privacyUrl": "Privacy URL of the application",
-        "termsUrl": "Terms URL of the application",
-        "gdprEmailHint": "O teu próprio email: a aplicação é tua."
+        "termsUrl": "Terms URL of the application"
       },
       "copyValue": "Copiar {{field}}",
       "copied": "Copiado.",
       "copyFailed": "Não foi possível copiar. Mantém o valor premido para o copiares.",
       "activate": {
-        "body": "Na página da aplicação na Enable Banking, escolhe “Activate by linking accounts” e liga uma das tuas próprias contas bancárias. Assim fica ativa para o teu uso pessoal.",
-        "warning": "Não “Request activation”: essa é para empresas e pede verificações da empresa.",
+        "body": "Na página da tua aplicação, escolhe “Activate by linking accounts” e liga uma das tuas próprias contas bancárias.",
+        "warning": "Não “Request activation”: essa opção é para empresas.",
         "refused": {
           "title": "A Enable Banking recusou esta aplicação. Normalmente, isto significa que:",
           "unfinished": "A ativação ainda não terminou.",
           "requested": "Foi escolhido “Request activation” em vez de “Activate by linking accounts”.",
           "linking": "A ligação da tua conta bancária ainda está em curso no banco.",
           "then": "Termina de associar a tua conta na Enable Banking. O ID continua aqui. Podes verificá-lo e tentar novamente."
-        }
+        },
+        "done": "Já liguei uma conta"
       },
       "troubleshooting": {
         "title": "A chave ainda aguarda ativação",
@@ -5119,7 +5117,7 @@
         "import": "Importar um extrato bancário em alternativa"
       },
       "applicationId": {
-        "body": "Copia o ID da aplicação da página dela na Enable Banking e cola-o aqui.",
+        "body": "Copia-o da página da tua aplicação na Enable Banking.",
         "label": "ID da aplicação",
         "placeholder": "p. ex. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
         "paste": "Colar",
@@ -5133,7 +5131,6 @@
           "production": "É a aplicação de Production que ativaste ao ligar contas.",
           "pem": "Se o navegador descarregou um ficheiro .pem quando registaste a aplicação, usa essa chave. Não precisas de voltar a ligar o teu banco."
         },
-        "waiting": "O certificado espera pelo ID da aplicação até {{date}}.",
         "submit": "Ativar",
         "submitting": "A ativar…",
         "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",
@@ -5183,31 +5180,28 @@
         "failed": "Não foi possível carregar os valores a introduzir na Enable Banking. Verifica a tua ligação e tenta novamente.",
         "missing": "Este servidor não enviou os valores a introduzir na Enable Banking. Tenta novamente ou pergunta a quem o gere."
       },
-      "handoff": {
-        "signInReturn": "A Enable Banking abre fora do WonderMoney. Depois de abrires a ligação de início de sessão enviada por email neste telemóvel, volta a esta configuração e avança para Criar a aplicação.",
-        "createReturn": "Cria a aplicação na Enable Banking, depois volta aqui e avança para a ativação. Mantém esta configuração aberta para copiares os valores e o certificado.",
-        "activateReturn": "Conclui a ligação da tua própria conta na Enable Banking para ativares a aplicação. Depois volta ao WonderMoney, avança para ID da aplicação e cola o ID da página da aplicação.",
-        "resume": "Podes fechar esta configuração e voltar a abrir Ligar um banco para continuar. Um certificado guardado mantém-se disponível até expirar."
-      },
       "import": {
         "action": "Importar um extrato",
-        "hint": "Não precisas de chave bancária: carrega um ficheiro exportado do teu banco. Podes ligar um banco mais tarde."
+        "hint": "Carrega um ficheiro do teu banco. Não precisas de chave."
       },
       "manual": {
         "action": "Adicionar uma conta manualmente",
-        "hint": "Começa com um saldo que atualizas manualmente e depois importa um extrato ou adiciona transações. Podes ligar um banco mais tarde."
+        "hint": "Começa com um saldo que atualizas manualmente."
       },
       "computer": {
         "action": "Terminar num computador",
-        "hint": "Podes fazer todos os passos neste telemóvel. Se preferires usar um computador, envia para ti uma ligação para este passo.",
         "shareTitle": "Terminar a configuração da tua chave bancária",
         "failed": "Não foi possível abrir a partilha. Podes continuar aqui, ou abrir o WonderMoney num navegador e continuar a partir do Início.",
         "emailAction": "Enviar-me uma ligação para terminar num computador",
-        "emailHint": "Só se preferires: podes fazer todos os passos neste telemóvel.",
         "sent": "Enviada para {{email}}. Inicia sessão com a mesma conta para retomar este passo ou continua aqui.",
         "emailRateLimited": "Já pediste este email várias vezes. Tenta novamente mais tarde, partilha a ligação ou continua aqui.",
         "emailFailed": "Não foi possível enviar o email. Tenta novamente, partilha a ligação ou continua aqui.",
         "shareInstead": "Partilhar a ligação"
+      },
+      "options": {
+        "action": "Outras opções",
+        "resume": "Podes fechar esta configuração e continuar mais tarde.",
+        "keptUntil": "O teu certificado fica guardado até {{date}}."
       }
     },
     "existingAccountOffers": {

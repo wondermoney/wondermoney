@@ -98,7 +98,9 @@ describe('AppProviders', () => {
       </AppProviders>,
     )
 
-    expect(view.getByText('A carregar')).toBeOnTheScreen()
+    // The splash's own picture, named for a screen reader: never a page that says it is loading.
+    expect(view.getByRole('progressbar', { name: 'A carregar' })).toBeOnTheScreen()
+    expect(view.queryByText('A carregar')).not.toBeOnTheScreen()
 
     await act(async () => session.emit({ status: 'recoverable-error' }))
 
@@ -286,7 +288,7 @@ describe('AppProviders', () => {
         <Shell />
       </AppProviders>,
     )
-    view.getByText('Loading')
+    view.getByRole('progressbar', { name: 'Loading' })
     await act(async () => first.emit({ status: 'recoverable-error' }))
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
 
@@ -331,7 +333,7 @@ describe('AppProviders', () => {
         <Shell />
       </AppProviders>,
     )
-    view.getByText('Loading')
+    view.getByRole('progressbar', { name: 'Loading' })
 
     await act(async () => session.emit({ status: 'ready', session: null }))
     expect(view.getByText('Refresh|Loading')).toBeOnTheScreen()
@@ -349,7 +351,7 @@ describe('AppProviders', () => {
         <Shell />
       </AppProviders>,
     )
-    view.getByText('Loading')
+    view.getByRole('progressbar', { name: 'Loading' })
 
     expect(session.start).toHaveBeenCalledTimes(1)
     expect(session.subscribe).toHaveBeenCalledTimes(1)
@@ -358,24 +360,16 @@ describe('AppProviders', () => {
     expect(session.dispose).toHaveBeenCalledTimes(1)
   })
 
-  it('calls onReady once after translations can render', async () => {
-    const onReady = jest.fn()
+  it('leaves the splash up while the session is read', async () => {
+    const onStartFailed = jest.fn()
     const session = lifecycle()
-    const factory = () => session
     const view = await render(
-      <AppProviders locale="en" createSessionLifecycle={factory} onReady={onReady}>
+      <AppProviders locale="en" createSessionLifecycle={() => session} onStartFailed={onStartFailed}>
         <Shell />
       </AppProviders>,
     )
-    view.getByText('Loading')
-    expect(onReady).toHaveBeenCalledTimes(1)
-
-    await view.rerender(
-      <AppProviders locale="en" createSessionLifecycle={factory} onReady={onReady}>
-        <Shell />
-      </AppProviders>,
-    )
-    expect(onReady).toHaveBeenCalledTimes(1)
+    view.getByRole('progressbar', { name: 'Loading' })
+    expect(onStartFailed).not.toHaveBeenCalled()
   })
 
   it('exposes only the ready lifecycle session to descendants', async () => {

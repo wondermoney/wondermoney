@@ -2954,7 +2954,6 @@
       "fieldDataProtectionEmail": "Email for data protection matters",
       "fieldPrivacyUrl": "Privacy URL of the application",
       "fieldTermsUrl": "Terms URL of the application",
-      "dataProtectionEmailHint": "La tua email: l'applicazione è tua.",
       "copyValue": "Copia {field}",
       "applicationIdPlaceholder": "es. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Attiva",
@@ -2981,20 +2980,18 @@
       "next": "Avanti",
       "signIn": {
         "title": "Accedi a Enable Banking",
-        "why": "Prima di collegare una banca, crea un account gratuito su Enable Banking, separato dal tuo account WonderMoney, e un'applicazione per uso personale. Le banche condividono i dati solo con applicazioni registrate.",
-        "body": "Inserisci la tua email nella pagina di accesso e apri il link che ti invia. Non serve una password.",
+        "why": "Le banche condividono i dati solo con applicazioni registrate. Enable Banking registra la tua, gratis e in sola lettura.",
+        "body": "Inserisci lì la tua email, poi apri il link che ricevi. Non serve una password.",
         "open": "Apri Enable Banking"
       },
       "create": {
         "title": "Crea l'applicazione",
-        "body": "Nel Control Panel, apri “API applications” e scorri fino a “Add a new application”. Compila il modulo dall'alto in basso: questi valori ne seguono l'ordine.",
+        "body": "Apri “API applications” e cerca “Add a new application”. Copia questi valori nel modulo.",
         "environment": "Environment: Production",
-        "environmentWhy": "Non Sandbox. Un'applicazione Sandbox non raggiunge mai una banca reale.",
-        "allFieldsRequired": "Con Production selezionato, il modulo richiede tutti i campi.",
+        "environmentWhy": "Scegli questa opzione. Sandbox non raggiunge mai una banca reale.",
         "certificate": "Certificato pubblico",
-        "certificateHint": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”. Incolla questo certificato in “Public certificate in PEM format”, poi seleziona “Register”.",
+        "certificateHint": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”, incolla questo certificato, poi seleziona “Register”.",
         "waiting": "Un certificato è in attesa fino al {date}, ma questo server non può mostrarlo di nuovo. Se non l'hai registrato su Enable Banking, creane uno nuovo.",
-        "waitingSame": "Questo certificato attende l'ID dell'applicazione fino al {date}. Se l'hai già registrato su Enable Banking, continua.",
         "haveKey": "Ho già una chiave",
         "replace": {
           "title": "Creare un nuovo certificato?",
@@ -3005,18 +3002,15 @@
       },
       "activate": {
         "title": "Attiva l'applicazione",
-        "body": "Dopo l'invio, la pagina dell'applicazione mostra due pulsanti.",
-        "link": "Activate by linking accounts",
-        "linkHint": "Scegli questo e collega uno dei tuoi conti bancari.",
-        "request": "Request activation",
-        "requestHint": "Saltalo: è per le aziende e richiede la verifica aziendale.",
+        "body": "Nella pagina della tua applicazione, scegli “Activate by linking accounts” e collega uno dei tuoi conti bancari.",
         "refused": {
           "title": "Enable Banking ha rifiutato questa applicazione. Di solito significa che:",
           "unfinished": "L'attivazione non è ancora completata.",
           "requested": "È stato scelto \"Request activation\" invece di \"Activate by linking accounts\".",
           "linking": "Il collegamento del tuo conto bancario è ancora in corso presso la banca.",
           "then": "Completa il collegamento del conto in Enable Banking. L’ID è ancora qui. Puoi controllarlo e riprovare."
-        }
+        },
+        "warning": "Non “Request activation”: quella è per le aziende."
       },
       "troubleshooting": {
         "title": "La chiave è ancora in attesa di attivazione",
@@ -3029,7 +3023,6 @@
       "applicationId": {
         "title": "Incolla l'ID dell'applicazione",
         "label": "ID dell'applicazione",
-        "hint": "Si trova in alto nella pagina dell'applicazione.",
         "invalid": "Non sembra un ID dell'applicazione. Copialo dalla pagina dell'applicazione su Enable Banking.",
         "notFound": {
           "title": "Enable Banking non riconosce questo ID dell'applicazione con questo certificato. Controlla che:",
@@ -3046,7 +3039,8 @@
         "revisit": "Vai al passaggio {step}: {title}",
         "pem": "Sembra una chiave o un certificato. Copia l’ID dell’applicazione dalla parte superiore della sua pagina in Enable Banking.",
         "review": "Verifica ID",
-        "retry": "Riprova"
+        "retry": "Riprova",
+        "body": "Copialo dalla pagina della tua applicazione su Enable Banking."
       },
       "done": {
         "title": "La sincronizzazione bancaria è pronta",
@@ -3059,26 +3053,23 @@
         "action": "Accedi di nuovo"
       },
       "handoff": {
-        "openControlPanel": "Apri il pannello di controllo",
-        "signInReturn": "Enable Banking si apre fuori da WonderMoney. Dopo aver aperto il link di accesso ricevuto via email, torna a questa configurazione e continua con Crea l'applicazione.",
-        "createReturn": "Crea l'applicazione su Enable Banking, poi torna qui e continua con l'attivazione. Tieni aperta questa configurazione per copiare i valori e il certificato.",
-        "activateReturn": "Completa il collegamento del tuo conto su Enable Banking per attivare l'applicazione. Poi torna su WonderMoney, continua con ID applicazione e incolla l'ID dalla pagina dell'applicazione.",
-        "applicationIdReturn": "Torna da Enable Banking con l'ID applicazione. Incollalo qui per completare la configurazione, poi scegli la tua banca su WonderMoney.",
-        "resume": "Puoi chiudere questa configurazione e riaprire Collega una banca per continuare. Un certificato salvato resta disponibile fino alla scadenza."
+        "openControlPanel": "Apri il pannello di controllo"
       },
       "import": {
-        "action": "Importa un estratto conto",
-        "hint": "Non serve una chiave bancaria: carica un file esportato dalla tua banca. Puoi collegare una banca in seguito."
+        "action": "Importa un estratto conto"
       },
       "manual": {
-        "action": "Aggiungi un conto manualmente",
-        "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
+        "action": "Aggiungi un conto manualmente"
       },
       "floating": {
         "open": "Tieni i passaggi in primo piano",
-        "openHint": "Mostra questi passaggi in una piccola finestra che resta sopra Enable Banking mentre compili il suo modulo.",
         "active": "I passaggi sono in una piccola finestra sopra le altre. Chiudila, o riporta qui i passaggi, quando hai finito.",
         "bringBack": "Riporta qui i passaggi"
+      },
+      "options": {
+        "action": "Altre opzioni",
+        "resume": "Puoi chiudere questa configurazione e continuare più tardi.",
+        "keptUntil": "Puoi chiudere questa configurazione e continuare più tardi. Il tuo certificato viene conservato fino al {date}."
       }
     }
   },

@@ -156,6 +156,8 @@ export type NetWorthScreenProps = {
   onLinkPortfolio?: (portfolioId: number, accountLink: PortfolioAccountLinkInput) => Promise<PortfolioLinkSaveResult>
   /** Called when a finger touches the page, before anything it does there. */
   onTouch?: () => void
+  /** False while Home opens: a placeholder stands in for the whole page (`useFirstArrangement`). */
+  arranged?: boolean
   /** Opens "Customize home"; omitted where the affordance should not show. */
   onCustomize?: () => void
   /** Whose home this is: everyone, one member or Shared. Omitted (a household of one), not shown. */
@@ -172,7 +174,7 @@ export type NetWorthScreenProps = {
  * one section, not the page.
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
-  const { state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
+  const { arranged = true, state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
   const checklist = sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null
   const { i18n, t } = useTranslation()
   const palette = usePalette()
@@ -257,6 +259,14 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
         upcoming={sections.upcoming}
       />
     ),
+  }
+
+  if (!arranged) {
+    return (
+      <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: palette.background }]}>
+        <View style={styles.content}><View style={styles.page}><HeroSkeleton /></View></View>
+      </SafeAreaView>
+    )
   }
 
   return (
@@ -376,11 +386,7 @@ export function NetWorthHero({ answer, state, sections, today, locale, onRefresh
     return (
       <View style={styles.hero}>
         {header}
-        <View accessible accessibilityLabel={t('netWorth.loading')} accessibilityRole="progressbar" style={styles.heroSkeleton}>
-          {[{ width: 288, height: 64 }, { width: 256, height: 20 }, { width: 320, height: 48 }, { width: '100%' as const, height: 176 }].map((size, index) => (
-            <View key={index} style={[styles.skeleton, { width: size.width, height: size.height, backgroundColor: palette.muted }]} />
-          ))}
-        </View>
+        <HeroSkeleton />
       </View>
     )
   }
@@ -529,6 +535,18 @@ export function NetWorthHero({ answer, state, sections, today, locale, onRefresh
           <Button label={t('netWorth.viewTrend')} onPress={onViewHistory} trailingIcon="chevron-right" variant="link" />
         </View>
       ) : null}
+    </View>
+  )
+}
+
+function HeroSkeleton() {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  return (
+    <View accessible accessibilityLabel={t('netWorth.loading')} accessibilityRole="progressbar" style={styles.heroSkeleton} testID="home-skeleton">
+      {[{ width: 288, height: 64 }, { width: 256, height: 20 }, { width: 320, height: 48 }, { width: '100%' as const, height: 176 }].map((size, index) => (
+        <View key={index} style={[styles.skeleton, { width: size.width, height: size.height, backgroundColor: palette.muted }]} />
+      ))}
     </View>
   )
 }

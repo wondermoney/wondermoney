@@ -8,6 +8,8 @@ import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { useFirstScreenReady } from './first-screen'
+
 /**
  * A link that names no page of the app. It stands outside `(app)` and says nothing about an
  * account, so it needs no sign-in or unlock; Home goes through the guards and the app lock.
@@ -16,6 +18,7 @@ export function NotFoundScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const palette = usePalette()
+  useFirstScreenReady()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <ScrollView contentContainerStyle={styles.content}>

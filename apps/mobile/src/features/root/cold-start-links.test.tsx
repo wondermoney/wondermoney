@@ -25,6 +25,7 @@ import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
 import { getAppLockPreference } from '@/lib/security/app-lock-preference'
 
+import { useFirstScreenReady } from './first-screen'
 import { RootRouter } from './root-router'
 
 jest.mock('@/lib/auth/provision-app-user', () => ({ provisionAppUser: jest.fn() }))
@@ -92,11 +93,17 @@ function Access() {
   )
 }
 
+/** A page that stands in for a real one: like them, it says when it can be shown. */
+function Page({ name }: { name: string }) {
+  useFirstScreenReady()
+  return <Text>{name}</Text>
+}
+
 /** Reads its invite once, when it opens, as the sign-up and join screens do. */
 function InviteScreen({ name, take }: { name: string; take: () => string | null }) {
   const [token] = useState(take)
   if (token) invitesRead.push(token)
-  return <Text>{name}</Text>
+  return <Page name={name} />
 }
 let invitesRead: string[] = []
 
@@ -187,14 +194,14 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     access: Access,
     '+not-found': NotFoundRoute,
     'onboarding/_layout': OnboardingLayout,
-    'onboarding/create-account': () => <Text>create-account screen</Text>,
-    'onboarding/index': () => <Text>onboarding screen</Text>,
+    'onboarding/create-account': () => <Page name="create-account screen" />,
+    'onboarding/index': () => <Page name="onboarding screen" />,
     example: ExampleDataRoute,
     '(app)/_layout': () => <AuthenticatedRouteBoundary><AppLockGate><Stack /></AppLockGate></AuthenticatedRouteBoundary>,
     '(app)/(tabs)/_layout': () => <Stack />,
-    '(app)/(tabs)/index': () => <Text>home screen</Text>,
-    '(app)/goals/index': () => <Text>goals screen</Text>,
-    '(app)/more/banking/index': () => <Text>banking screen</Text>,
+    '(app)/(tabs)/index': () => <Page name="home screen" />,
+    '(app)/goals/index': () => <Page name="goals screen" />,
+    '(app)/more/banking/index': () => <Page name="banking screen" />,
     '(app)/settings/household/join': () => <InviteScreen name="join screen" take={takeJoinInviteToken} />,
   }, { initialUrl: route.replace('wondermoney://', '/') })
   return {

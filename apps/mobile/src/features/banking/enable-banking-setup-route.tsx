@@ -14,6 +14,7 @@ import { useConfirmedFeature, useEnableBankingSetup, useWebAppUrl } from '@/lib/
 
 import { bankKeyLinkEmailFailure, bankKeySetupWebUrl } from './bank-key-handoff'
 import type { BankKeyHandoff } from './bank-key-handoff-action'
+import { BankSetupLoading } from './bank-setup-loading'
 import { copyText, openControlPanel, pickKeyFile, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
 import { EnableBankingSetupScreen, type EnableBankingSetupGate } from './enable-banking-setup-screen'
 import {
@@ -103,7 +104,9 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   })
 
   // The resume point and the gate are read once both are known; the screen keeps its own step after.
-  if (credential.isLoading || session.isLoading || householdQuery.isLoading) return null
+  if (credential.isLoading || session.isLoading || householdQuery.isLoading) {
+    return <BankSetupLoading onBack={onBack} onboardingVersion={onboardingVersion} />
+  }
 
   // The certificate made in this visit, else the waiting key's as the server keeps it: coming back
   // later copies or shares the same certificate again instead of making a new one.
@@ -179,7 +182,6 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
       valuesStatus={setup.status}
       onRetryValues={setup.retry}
       certificatePem={certificatePem}
-      certificateMadeHere={madeHere !== null}
       pendingExpiresAt={madeHere ? null : pendingCertificateExpiry(credential.data ?? undefined)}
       creatingCertificate={createCertificate.isPending}
       activating={activate.isPending}

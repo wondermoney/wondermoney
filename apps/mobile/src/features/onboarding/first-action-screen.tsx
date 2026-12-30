@@ -82,8 +82,6 @@ export function FirstActionScreen(props: Props) {
     }
   }
 
-  if (security) return <IntroSecurity focused={props.focused} onClose={() => setSecurity(false)} />
-
   const copy = action ?? (readOnly ? 'viewer' : 'choose')
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: palette.background }]}>
@@ -164,6 +162,7 @@ export function FirstActionScreen(props: Props) {
           </>
         )}
       </ScrollView>
+      <IntroSecurity onClose={() => setSecurity(false)} visible={security} />
     </SafeAreaView>
   )
 }

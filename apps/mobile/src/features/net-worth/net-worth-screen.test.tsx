@@ -86,6 +86,12 @@ async function renderScreen(overrides: Partial<NetWorthScreenProps> = {}, sectio
 }
 
 describe('NetWorthScreen (Home)', () => {
+  it('draws one placeholder, and none of the sections, until it knows what stands on the page', async () => {
+    const { view } = await renderScreen({ arranged: false })
+    expect(view.getByTestId('home-skeleton')).toBeOnTheScreen()
+    expect(view.queryAllByRole('header')).toHaveLength(0)
+  })
+
   it('leads with net worth, its freshness, the changes since last month and over the history, and own/owe', async () => {
     const { view } = await renderScreen()
     expect(view.getByRole('header', { name: 'Net worth' })).toBeOnTheScreen()

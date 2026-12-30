@@ -1,19 +1,29 @@
-import { Stack } from 'expo-router'
-import { useState } from 'react'
+import { Stack, usePathname } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
+import { useOptionalAppLock } from '@/components/providers/app-lock-provider'
 import { type ProductRouteState, useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useInviteDeepLink } from '@/features/auth/use-invite-deep-link'
 import { useRecoveryDeepLink } from '@/features/auth/use-recovery-deep-link'
-import { BootstrapScreen } from '@/features/bootstrap/bootstrap-screen'
+import { LaunchScreen } from '@/features/bootstrap/launch-screen'
+import { useHideNativeSplash } from '@/features/bootstrap/native-splash'
 import { StartupErrorScreen } from '@/features/bootstrap/startup-error-screen'
 import { useFeatureScreenAnalytics } from '@/features/navigation/screen-analytics'
 import { useOnboardingGoalsUpload } from '@/features/onboarding/use-onboarding-goals'
 import { useTelemetryPreferences } from '@/features/preferences/use-telemetry-preferences'
 
+import { FirstScreenContext } from './first-screen'
+import { LaunchCover } from './launch-cover'
 import { useEarlyLink } from './use-early-link'
 import { useEmailLinkAnalytics } from './use-email-link-analytics'
+
+/**
+ * The longest the cover waits for a first screen. A slow answer about onboarding must not keep
+ * anyone from the app, whose own pages load and fail on their own.
+ */
+export const FIRST_SCREEN_LIMIT_MS = 6000
 
 /**
  * Mounts the navigator only once the app knows whether someone is signed in. The guards redirect
@@ -25,6 +35,7 @@ import { useEmailLinkAnalytics } from './use-email-link-analytics'
  * the start waits for a retry, and the link with it.
  */
 export function RootRouter() {
+  const { t } = useTranslation()
   // Above the guards: the switches and the identity must apply before onboarding, which is outside `(app)`.
   useTelemetryPreferences()
   // Above the guards for the same reason: the goals the signed-out intro asked for are uploaded
@@ -36,16 +47,37 @@ export function RootRouter() {
   const [answer, setAnswer] = useState(answered ? status : null)
   if (answered && answer !== status) setAnswer(status)
 
-  if (answer === null) return routeState.status === 'unreachable' ? <StartupErrorScreen onRetry={retryActivation} /> : <AccountCheck />
+  if (answer === null) return routeState.status === 'unreachable' ? <StartupErrorScreen onRetry={retryActivation} /> : <LaunchScreen label={t('loading')} />
   return <GuardedRoutes checking={!answered} status={answer} />
 }
 
-function AccountCheck() {
-  const { t } = useTranslation()
-  return <BootstrapScreen errorLabel={t('error')} loadingLabel={t('loading')} retryLabel={t('retry')} status="loading" />
+/**
+ * Whether the launch cover is up: while an account check runs, and then until the first screen says
+ * it is ready (`useFirstScreenReady`), so signing in goes from the form to that screen in one step.
+ * The app lock's own screen is a first screen too, and the wait goes on once it opens.
+ */
+function useLaunchCover(checking: boolean, status: ProductRouteState['status']) {
+  const { runtime } = useProductRuntime()
+  const lock = useOptionalAppLock()
+  const pathname = usePathname()
+  const [opened, setOpened] = useState<typeof runtime>(null)
+  const report = useCallback(() => setOpened(runtime), [runtime])
+  const locked = lock?.isLoaded === true && lock.enabled && lock.locked
+  const waiting = status === 'authenticated' && !checking && !!runtime && opened !== runtime && !locked
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(report, FIRST_SCREEN_LIMIT_MS)
+    return () => clearTimeout(timer)
+  }, [report, waiting])
+  // Signed out, the start opens the protected index and is sent on to the first signed-out screen.
+  const redirecting = status === 'signed-out' && pathname === '/'
+  return { covered: checking || waiting || redirecting, report }
 }
 
 function GuardedRoutes({ checking, status }: { checking: boolean; status: ProductRouteState['status'] }) {
+  const { t } = useTranslation()
+  const { covered, report } = useLaunchCover(checking, status)
+  useHideNativeSplash(!covered)
   // These navigate, so they mount with the navigator.
   useRecoveryDeepLink()
   useInviteDeepLink()
@@ -65,8 +97,8 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
     || status === 'sign-out-failed'
 
   return (
-    <View style={styles.fill}>
-      <View accessibilityElementsHidden={checking} importantForAccessibility={checking ? 'no-hide-descendants' : 'auto'} style={styles.fill}>
+    <FirstScreenContext.Provider value={report}><View style={styles.fill}>
+      <View accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} style={styles.fill}>
         <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
           <Stack.Protected guard={signedOut}>
             <Stack.Screen name="welcome" />
@@ -87,9 +119,9 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
           </Stack.Protected>
         </Stack>
       </View>
-      {/* Covers the form someone just signed in with, until the account check answers. */}
-      {checking ? <View style={StyleSheet.absoluteFill}><AccountCheck /></View> : null}
-    </View>
+      {/* Covers the form someone just signed in with, and what loads after it. */}
+      <LaunchCover label={t('loading')} visible={covered} />
+    </View></FirstScreenContext.Provider>
   )
 }
 
