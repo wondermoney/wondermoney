@@ -19,8 +19,10 @@ export function toIntlLocale(lang: Lang): string {
 
 export type MoneyOptions = {
 	currency?: "EUR" | "USD" | "GBP"
-	/** Fixed fraction digits (default 0). */
+	/** Fixed fraction digits (default 0; a compact figure shows up to 2, only where it has them). */
 	decimals?: number
+	/** More digits than `decimals`, shown only where the value has them, e.g. the steps of a price axis. */
+	maxDecimals?: number
 	/** "always" prefixes a plus on gains. */
 	sign?: "auto" | "always"
 	/** Compact notation for large figures, e.g. a market cap. */
@@ -30,14 +32,15 @@ export type MoneyOptions = {
 export function formatMoney(
 	lang: Lang,
 	value: number,
-	{ currency = "EUR", decimals = 0, sign = "auto", compact = false }: MoneyOptions = {},
+	{ currency = "EUR", decimals, maxDecimals, sign = "auto", compact = false }: MoneyOptions = {},
 ): string {
 	return new Intl.NumberFormat(toIntlLocale(lang), {
 		style: "currency",
 		currency,
 		notation: compact ? "compact" : "standard",
-		minimumFractionDigits: decimals,
-		maximumFractionDigits: decimals,
+		minimumFractionDigits: decimals ?? 0,
+		// Rounding 1.3 million to "1M" would make a chart's even lines read as uneven.
+		maximumFractionDigits: maxDecimals ?? decimals ?? (compact ? 2 : 0),
 		signDisplay: sign,
 	}).format(value)
 }

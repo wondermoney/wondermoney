@@ -258,7 +258,7 @@ The app's radius scale, from one `--radius: 0.5rem`: `sm` 4px (badges), `md` 6px
 - Composed and minimal — pages are fully visible on load, never staged in with scroll-reveal choreography.
 - Accordions open by animating `grid-template-rows` 0fr→1fr, never `height`; bars grow by `transform: scaleX`, never `width`.
 - Charts draw at once, with no entry animation: a calculator's chart redraws on every input change and must never be caught half-drawn. Recharts is imported from `src/components/shared/charts.tsx`, whose series default to `isAnimationActive={false}`; ESLint rejects an import from `recharts` anywhere else.
-- A chart's value axis is as wide as its longest label (the `YAxis` in the same file): a fixed width that fits "340 mil €" cuts "340.000 €", so a chart sets none.
+- A chart's value axis is as wide as its longest label (the `YAxis` in the same file): a fixed width that fits "340 mil €" cuts "340.000 €", so a chart sets none. Its labels are never rounded to the point that even lines read as uneven: "1.3M", not "1M", and "2M", not "2.0M" (`formatMoney` with `compact`).
 - One exception: a one-time number count-up on trust-bar/stat elements, playing once on first viewport entry and respecting `prefers-reduced-motion`.
 - Micro-interactions only: hover states, instant `focus-visible` rings (never animated in), button press states, dropdown/accordion open-close. One exception: a content page's subject figure answers the pointer (the jar fills as the pointer rises), with the kernel's springs and its 700ms tween. It never plays on its own: no tour, no autoplay.
 - Easing: `cubic-bezier(0.16, 1, 0.3, 1)` — no bounce, no overshoot, no parallax, no autoplay.

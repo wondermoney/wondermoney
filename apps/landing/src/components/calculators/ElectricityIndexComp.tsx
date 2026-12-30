@@ -336,7 +336,7 @@ function IndexSection() {
             <XAxis dataKey="label" tick={{ fontSize: 12 }} minTickGap={32} />
             <YAxis
               domain={[0, "auto"]}
-              tickFormatter={(value: number) => formatMoney(locale, value, { decimals: 2 })}
+              tickFormatter={(value: number) => formatMoney(locale, value, { decimals: 2, maxDecimals: 3 })}
               tick={{ fontSize: 12 }}
             />
             <Tooltip
