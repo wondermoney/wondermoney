@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { monthReview, monthReviewKey } from '../lib/month-review';
+import { monthReview, monthReviewKey, monthReviewScope, monthReviewVisit } from '../lib/month-review';
 
 const december = { month: '2026-12-01T00:00:00.000Z', income: 100, expenses: 80 };
 const november = { ...december, month: '2026-11-01T00:00:00.000Z', expenses: 85 };
@@ -66,4 +66,73 @@ describe('previous month in Reports', () => {
     expect(monthReviewKey({ ...household, members: [{ ...owner, appuserKey: 7 }, viewer] }, '2026-12')).not.toBe(key);
     expect(monthReviewKey(household, '2027-01')).not.toBe(key);
   });
+});
+
+describe('only a visible result reached from the monthly card completes a visit', () => {
+  const review = monthReview(response, filters, now)!;
+  const selected = { ...filters, fromDate: review.from.toISOString(), toDate: review.to.toISOString() };
+  const report = { ...response, data: [december], filters: selected };
+  const household = { members: [{ appuserKey: 3, role: 'owner' }, { appuserKey: 5, role: 'viewer' }], viewerAppuserKey: 5 };
+  const scope = monthReviewScope(household)!;
+
+  it('distinguishes a loaded, visible destination from intent, direct entry and re-renders', () => {
+    const actions: string[] = [];
+    const visit = monthReviewVisit(action => actions.push(action));
+    visit.observe(scope, selected, report, true);
+    expect(actions).toEqual([]);
+    visit.show(scope, review);
+    visit.show(scope, review);
+    visit.select('clicked', scope, review, filters);
+    visit.select('clicked', scope, review, filters);
+    visit.observe(scope, selected, 'waiting', true);
+    visit.observe(scope, selected, report, false);
+    expect(actions).toEqual(['shown', 'clicked']);
+    visit.observe(scope, selected, report, true);
+    visit.observe(scope, selected, report, true);
+    expect(actions).toEqual(['shown', 'clicked', 'completed']);
+  });
+
+  it('expires the click even when the exact result arrives after a long wait', () => {
+    const send = vi.fn();
+    const visit = monthReviewVisit(send);
+    vi.useFakeTimers();
+    try {
+      visit.select('clicked', scope, review, filters);
+      vi.advanceTimersByTime(15 * 60_000);
+      visit.observe(scope, selected, report, true);
+      expect(send.mock.calls.flat()).toEqual(['shown', 'clicked']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(['dismissed', 'away', 'hidden', 'role', 'server', 'member', 'other range', 'partial', 'currency', 'empty',
+    'mismatched month', 'wider result', 'failed', 'other filter', 'transfers', 'calendar', 'missing rate'])(
+    'does not revive an invalidated visit after %s', reason => {
+      const actions: string[] = [];
+      const visit = monthReviewVisit(action => actions.push(action));
+      const action = reason === 'dismissed' ? 'dismissed' : 'clicked';
+      visit.select(action, scope, review, filters);
+      const changed = structuredClone(report);
+      const request = structuredClone(selected);
+      let access: string | null = scope;
+      if (reason === 'away') visit.leave();
+      if (reason === 'hidden') access = null;
+      if (reason === 'role') access = monthReviewScope({ ...household, members: [household.members[0]!, { appuserKey: 5, role: 'admin' }] })!;
+      if (reason === 'server') access = scope + '.another';
+      if (reason === 'member') changed.filters.memberKeys = [];
+      if (reason === 'other range') request.fromDate = filters.fromDate;
+      if (reason === 'partial') changed.completeness.isComplete = false;
+      if (reason === 'currency') changed.completeness.currencyCode = 'EUR';
+      if (reason === 'empty') changed.data = [];
+      if (reason === 'mismatched month') changed.data = [november];
+      if (reason === 'wider result') changed.data.push(november);
+      if (reason === 'other filter') request.accountKeys = [];
+      if (reason === 'transfers') Object.assign(changed.filters, { includeTransfers: true });
+      if (reason === 'calendar') request.timezone = 'different';
+      if (reason === 'missing rate') changed.completeness.unconvertedTransactions = 1;
+      visit.observe(access, request, reason === 'failed' ? null : changed, true);
+      visit.observe(scope, selected, report, true);
+      expect(actions).toEqual(['shown', action]);
+    });
 });

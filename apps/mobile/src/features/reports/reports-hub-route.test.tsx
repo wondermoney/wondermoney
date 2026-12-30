@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
+import { AppState } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -30,8 +31,11 @@ jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () =
 jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: mockServer }) }))
 jest.mock('@/lib/privacy/privacy-mode', () => ({ usePrivacyMode: () => ({ hidden: mockHidden }) }))
 
+const mockTrack = jest.fn()
+const initialAppState = AppState.currentState
+jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
 const mockReplace = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-report-filter-options', () => ({
   useReportFilterOptions: () => ({
     accounts: [], categories: [], merchants: [], currencies: [],
@@ -134,6 +138,8 @@ describe('monthly review in Reports', () => {
   beforeEach(() => {
     jest.useFakeTimers()
     jest.setSystemTime(new Date('2027-01-01T05:15:00Z'))
+    mockTrack.mockClear()
+    AppState.currentState = 'active'
     mockStore.clear()
     mockHidden = false
     mockServer = 'http://127.0.0.1:3100'
@@ -155,6 +161,7 @@ describe('monthly review in Reports', () => {
   })
 
   afterEach(() => {
+    AppState.currentState = initialAppState
     mockReport = undefined
     jest.useRealTimers()
   })
@@ -167,6 +174,19 @@ describe('monthly review in Reports', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Close filters' }))
     expect(view.getByRole('header', { name: /December 2026/ })).toBeOnTheScreen()
     expect(view.getByText(/lower than in November 2026/)).toBeOnTheScreen()
+    let card = view.getByText(/lower than in November 2026/).parent
+    while (card && !card.props.onLayout) card = card.parent
+    const reports = card?.parent
+    let scroll = reports?.parent
+    while (scroll && !scroll.props.onScroll) scroll = scroll.parent
+    if (!card || !reports || !scroll) throw new Error('Missing layout')
+    const layout = (y: number, height: number) => ({ nativeEvent: { layout: { y, height } } })
+    await fireEvent(scroll, 'layout', layout(0, 500))
+    await fireEvent(reports, 'layout', layout(140, 1800))
+    await fireEvent(card, 'layout', layout(520, 200))
+    expect(mockTrack).not.toHaveBeenCalled()
+    await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 400 } } })
+    expect(mockTrack).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: 'View monthly report' }))
     expect(Object.fromEntries(request)).toMatchObject({
       memberKeys: 'shared', timezone: 'America/New_York',
@@ -174,6 +194,11 @@ describe('monthly review in Reports', () => {
     })
     expect(view.getByRole('button', { name: 'Date range, Dec 1, 2026 – Dec 31, 2026' })).toBeOnTheScreen()
     expect(view.getByLabelText('Cash flow, £493.00')).toBeOnTheScreen()
+    expect(mockTrack).toHaveBeenCalledTimes(2)
+    await fireEvent(scroll, 'scroll', { nativeEvent: { contentOffset: { y: 0 } } })
+    expect(mockTrack.mock.calls).toEqual(['shown', 'clicked', 'completed'].map(action => [
+      'in_app_nudge_interacted', { action, nudge: 'monthly_review' },
+    ]))
     expect(view.queryByText(/Monthly review/)).toBeNull()
   })
 
@@ -186,6 +211,7 @@ describe('monthly review in Reports', () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Dismiss monthly review' }))
     expect(view.queryByText(/Monthly review/)).toBeNull()
+    expect(mockTrack.mock.calls.map(([, event]) => event.action)).toEqual(['shown', 'dismissed'])
     expect([...mockStore.values()]).toEqual([expect.stringMatching(/^\d+$/)])
     await view.unmount()
     const reopened = await renderRoute()

@@ -309,6 +309,7 @@ export function NetWorthRoute() {
     weeklySummaryBlocked: !reviewReady || reviewBlocked,
     catchUp: returning?.offeredAt || (!spendingPreview && returning?.weekly) ? {
       visit: returning.visit,
+      role: members.viewerRole,
       weekly: returning.weekly,
       promoted: returning.promoted,
       ready: reviewReady && (!returning.weekly || weeklyReady),

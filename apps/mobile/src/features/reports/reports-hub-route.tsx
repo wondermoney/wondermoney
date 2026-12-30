@@ -125,6 +125,9 @@ export function ReportsHubRoute() {
 
   return (
     <ReportsHubScreen
+      reviewResult={cashflowQuery.error || cashflowQuery.isAccessTransition ? null
+        : cashflowQuery.isLoading || cashflowQuery.isFetching ? 'waiting'
+          : cashflowState.status === 'loaded' && cashflowState.report.points.length ? cashflowQuery.data ?? null : null}
       review={cashflowState.status === 'loaded' && !cashflowState.stale && !cashflowState.refreshing && cashflowQuery.data
         ? monthReview(cashflowQuery.data, filters) : null}
       preset={filterState.preset}

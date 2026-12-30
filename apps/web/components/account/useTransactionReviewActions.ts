@@ -52,6 +52,7 @@ export function useTransactionReviewActions() {
     if (transactions.length === 0) return;
 
     const transactionIds = toTransactionIds(transactions);
+    const weeklySaved = returning?.visit.beginWeeklySave();
     setPending(transactions, true);
 
     try {
@@ -59,6 +60,7 @@ export function useTransactionReviewActions() {
         transactionIds,
         reviewed: true,
       });
+      weeklySaved?.();
       returning?.visit.complete();
       void invalidateTransactionQueries(queryClient);
       toast.success(
@@ -85,6 +87,7 @@ export function useTransactionReviewActions() {
     if (transactions.length === 0) return;
 
     const transactionIds = toTransactionIds(transactions);
+    const weeklySaved = returning?.visit.beginWeeklySave();
     setPending(transactions, true);
 
     try {
@@ -93,6 +96,7 @@ export function useTransactionReviewActions() {
         categoryId,
         reviewed: true,
       });
+      weeklySaved?.();
       returning?.visit.complete();
       // A new category moves the totals, reports, budgets, bills and groups too.
       void invalidateRetypedTransactions(queryClient);

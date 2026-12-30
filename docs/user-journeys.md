@@ -1293,10 +1293,10 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Audience and conditions | A direct visit to Home after a recent visit in the same account and household. The [return review](#return-review) access and bank checks pass, setup is complete, Latest transactions shows a real transaction and the fresh inbox summary confirms editable work. Solo households and Everyone qualify. The check-in shows no amounts or names |
 | Timing and frequency | At most once per local Monday to Sunday on that browser or phone. Before display, save and verify the Monday date under the instance and opaque account and household scope. This limit survives sign-out. Dismissal, following the link, leaving Home, backgrounding or losing eligibility ends the offer |
 | Never when | First visit, unknown scope or access, demo, viewer, member filter, stale or failed review, missing local storage or browser locking, onboarding, directed arrival, household join, bank or import recovery, other active Home prompts or a [return review](#return-review) that week |
-| Consent | Local UI state only. No analytics, email or push needed. [Weekly insights](#weekly-insights) runs independently |
+| Consent | Local UI state determines eligibility. Usage analytics is optional. [Weekly insights](#weekly-insights) runs independently |
 | Action | The usual review row moves under the lead. Review now opens the web inbox or the mobile unreviewed list. Not now restores the ordinary row |
 | Languages | All five |
-| How we know it works | Synthetic `ReturnReview.test.tsx` and `return-review.test.tsx` check weekly navigation and dismissal without tracking. `transaction-review-inbox.http.test.ts` checks the saved review and excludes read-only rows. Opening the inbox leaves work pending. The separate `return_review` event cannot measure this weekly action. |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` with `weekly_review` counts shown, clicked and dismissed. Only the first successful mark as reviewed from this link counts as completed. [Review outcomes](analytics/review-outcomes.md) separates it from ordinary access and `return_review`. |
 | Code | `packages/shared/lib/return-visit`, `apps/web/components/home-overview/WeeklyReview.tsx`, `apps/mobile/src/features/net-worth/net-worth-route.tsx`, `apps/mobile/src/features/net-worth/return-review.tsx` |
 
 #### Return review
@@ -1335,10 +1335,10 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Audience and conditions | A signed-in member, including a viewer, opens Reports. The reporting time zone matches the device and the selected range includes the previous calendar month. Cash flow has activity in that month and confirms the filters, currency and completeness |
 | Timing and frequency | Below cash flow while eligible. Dismissing hides it for that month on this browser or device for that person and household. The next month is a new choice |
 | Never when | Amounts hidden, demo, membership unavailable, report loading or failed, missing rates, unknown calendar or scope, transfers or pending transactions included, month missing or cut short, or already viewing just that month |
-| Consent | Optional in the app, independent of the monthly story and all messaging preferences. Only the dismissal is stored locally. No new analytics |
+| Consent | Optional in the app, independent of messaging preferences. Only dismissal is stored locally. Usage analytics is optional. |
 | Action | “View monthly report” sets the range to that month, keeps the other filters and returns to cash flow. Without earlier history the same action works without a comparison |
 | Languages | All five |
-| How we know it works | Synthetic `MonthReview.test.tsx` and `reports-hub-route.test.tsx` check that cash flow shows the selected month’s result with the same member filter. A Reports screen view cannot establish that range or what the person read. |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` with `monthly_review` counts shown, clicked and dismissed. Completed means the requested month of cash flow became visible with the same filters and amounts unmasked. [Review outcomes](analytics/review-outcomes.md) measures a visit, without inferring any further action. |
 | Code | `packages/shared/lib/month-review`, `apps/web/components/reports/MonthReview.tsx`, `apps/mobile/src/features/reports/month-review.tsx` |
 
 #### AI connections (web)
