@@ -127,10 +127,10 @@ describe('analyticsEventProblems', () => {
     }
   });
 
-  it('allows the recurring review journey without any payment details', () => {
+  it.each(['recurring_review', 'weekly_review', 'monthly_review'])('allows %s without any payment details', nudge => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
-        const properties = { nudge: 'recurring_review', action };
+        const properties = { nudge, action };
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', properties)).toEqual([]);
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, 'in_app_nudge_interacted', { ...properties, merchant: 'Example' })).not.toEqual([]);
       }

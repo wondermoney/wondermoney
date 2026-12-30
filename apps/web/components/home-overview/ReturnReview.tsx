@@ -6,12 +6,13 @@ import {
   type WeeklyReview,
 } from "@wondermoney/shared/return-visit";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { isBankKeyWaiting } from "@/components/activation/BankKeyWaitingCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Link } from "@/components/ui/Link";
+import { Link } from "@/i18n/navigation";
+import { useReviewVisibility } from "@/lib/analytics/useReviewVisibility";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useBankingAlerts from "@/lib/api/banking/useBankingAlerts";
@@ -114,22 +115,28 @@ export function ReturnReview({
       active = false;
     };
   }, [visit, eligible, blocked, ready, weekly, promoted]);
+  const card = useRef<HTMLDivElement>(null);
+  useReviewVisibility(card, !!visible && weekly === "shown", () => visit.showWeekly());
   if (!visible) return null;
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+    <Card ref={card} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
       <p>{t(weekly ? "weekly" : "catch-up")}</p>
       <div className="flex flex-wrap gap-2">
         <Link
           href="/accounts/transactions/review"
           className={buttonVariants({ variant: "secondary" })}
-          onClick={() => visit.stop("clicked")}
+          onClick={(event) => visit.stop(
+            "clicked",
+            document.hidden ? null : role,
+            !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey),
+          )}
         >
           {t("review-now")}
         </Link>
         <Button
           type="button"
           variant="ghost"
-          onClick={() => visit.stop("dismissed")}
+          onClick={() => visit.stop("dismissed", document.hidden ? null : role)}
         >
           {t("not-now")}
         </Button>

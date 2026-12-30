@@ -76,3 +76,64 @@ export function monthReviewKey(household: {
   if (!owner || !viewer || !['owner', 'admin', 'member', 'viewer'].includes(viewer.role)) return null;
   return `month-review.${owner.appuserKey}.${viewer.appuserKey}.${period}`;
 }
+
+type Household = Parameters<typeof monthReviewKey>[0];
+
+/** Local only. Unlike a dismissal, an in-flight visit cannot survive a role change. */
+export function monthReviewScope(household: Household) {
+  const role = household?.members.find(member => member.appuserKey === household.viewerAppuserKey)?.role;
+  return role && monthReviewKey(household, role);
+}
+
+export type MonthlyResult = Cashflow | 'waiting' | null;
+type Action = 'shown' | 'clicked' | 'dismissed' | 'completed';
+
+/** One Reports screen. Never persist or send the membership, filters, month or currency. */
+export function monthReviewVisit(send: (action: Action) => void) {
+  let shown: string | null = null;
+  let selected = false;
+  let target: { scope: string; filters: Filters; currency: string; period: string; at: number } | null = null;
+  function show(scope: string, review: MonthReview) {
+    const key = scope + '.' + review.period;
+    if (shown === key) return;
+    shown = key;
+    selected = false;
+    send('shown');
+  }
+  function leave() {
+    target = null;
+    shown = null;
+  }
+  return {
+    show,
+    leave,
+    select(action: 'clicked' | 'dismissed', scope: string, review: MonthReview, filters: Filters) {
+      // A press can precede the first intersection callback.
+      show(scope, review);
+      if (selected) return;
+      selected = true;
+      send(action);
+      target = action === 'clicked' ? {
+        scope, currency: review.currency, period: review.period, at: Date.now(),
+        filters: { ...filters, fromDate: review.from.toISOString(), toDate: review.to.toISOString() },
+      } : null;
+    },
+    observe(scope: string | null, filters: Filters, result: MonthlyResult, visible: boolean) {
+      if (!scope) return leave();
+      if (!target) return;
+      const elapsed = Date.now() - target.at;
+      if (target.scope !== scope || elapsed < 0 || elapsed >= 15 * 60_000 || !matches(target.filters, filters)
+        || filters.timezone !== Intl.DateTimeFormat().resolvedOptions().timeZone || result === null) return leave();
+      if (result === 'waiting') return;
+      const row = result.data[0];
+      if (!result.filters || !matches(target.filters, result.filters)
+        || result.completeness?.currencyCode !== target.currency || !result.completeness.isComplete
+        || result.completeness.unconvertedTransactions !== 0 || result.data.length !== 1
+        || !row || row.month.slice(0, 7) !== target.period || !Number.isFinite(row.income) || !Number.isFinite(row.expenses)
+        || (!row.income && !row.expenses)) return leave();
+      if (!visible) return;
+      leave();
+      send('completed');
+    },
+  };
+}

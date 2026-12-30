@@ -265,17 +265,18 @@ export function CashflowReport({ fallback }: { fallback?: ReactNode }) {
   return (
     <>
       {report}
-      {review ? (
-        <MonthlyReview
-          fallback={fallback}
-          review={review}
-          onOpen={() => {
-            setDateRange({ from: review.from, to: review.to });
-            lead.current?.focus({ preventScroll: true });
-            lead.current?.scrollIntoView?.({ block: "start" });
-          }}
-        />
-      ) : loading || isFetching ? null : fallback}
+      <MonthlyReview
+        fallback={loading || isFetching ? null : fallback}
+        review={review}
+        filters={filters}
+        lead={lead}
+        result={error ? null : loading || isFetching ? "waiting" : chartData.length && data ? data : null}
+        onOpen={(review) => {
+          setDateRange({ from: review.from, to: review.to });
+          lead.current?.focus({ preventScroll: true });
+          lead.current?.scrollIntoView?.({ block: "start" });
+        }}
+      />
     </>
   );
 }

@@ -40,14 +40,14 @@ vi.mock("@/i18n/navigation", () => ({
     href,
   }: {
     children: ReactNode;
-    onClick: () => void;
+    onClick: (event: React.MouseEvent) => void;
     href: string;
   }) => (
     <a
       href={href}
       onClick={(event) => {
         event.preventDefault();
-        onClick();
+        onClick(event);
       }}
     >
       {children}
@@ -177,6 +177,7 @@ afterEach(() => {
   localStorage.clear();
   Reflect.deleteProperty(navigator, "locks");
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 test.each([
@@ -290,7 +291,9 @@ test.each(["en", "pt", "es", "fr", "it"])("weekly check-in links to the inbox wi
   assert.equal(link.getAttribute("href"), "/accounts/transactions/review");
   fireEvent.click(link);
   assert.equal(screen.queryByRole("link"), null);
-  assert.equal(state.track.mock.calls.length, 0);
+  assert.deepEqual(state.track.mock.calls, ["shown", "clicked"].map((action) => [
+    "in_app_nudge_interacted", { action, nudge: "weekly_review" },
+  ]));
 });
 
 test.each(["cached", "failed", "empty", "onboarding", "setup", "role", "read", "offer", "import", "alert", "instance", "companion", "insight", "directed"])(
@@ -326,7 +329,9 @@ test("dismissal and loss of access both end a weekly offer across foreground cha
     assert.equal(screen.queryByRole("link"), null);
     view.unmount();
   }
-  assert.equal(state.track.mock.calls.length, 0);
+  assert.deepEqual(state.track.mock.calls, ["shown", "dismissed"].map((action) => [
+    "in_app_nudge_interacted", { action, nudge: "weekly_review" },
+  ]));
 });
 
 test("a personal key is no blocker when the server key covers this household", () => {
@@ -353,4 +358,27 @@ test("weekly review skips browsers without a reliable cross-tab claim", () => {
   render(<App weekly />);
   assert.equal(screen.queryByRole("link"), null);
   assert.equal(localStorage.length, 1);
+});
+
+test("weekly claims wait for the viewport and drop stale callbacks after losing access", () => {
+  recentVisit();
+  let observe!: (visible: boolean) => void;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: object[]) => void) {
+      observe = (visible) => callback([{ isIntersecting: visible, intersectionRatio: visible ? 1 : 0 }]);
+    }
+    observe() {}
+    disconnect() {}
+  });
+  const view = render(<App weekly />);
+  observe(false);
+  assert.equal(state.track.mock.calls.length, 0);
+  observe(true);
+  observe(true);
+  state.viewer = true;
+  view.rerender(<App weekly />);
+  observe(true);
+  assert.deepEqual(state.track.mock.calls, [
+    ["in_app_nudge_interacted", { action: "shown", nudge: "weekly_review" }],
+  ]);
 });

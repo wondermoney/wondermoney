@@ -24,7 +24,12 @@ export function ReturnVisitProvider({ children }: { children: ReactNode }) {
   const review = pathname === '/accounts/transactions' && params.filter === 'unreviewed'
   const redirected = useRef(false)
   const visit = useMemo(() => new ReturnVisit(SecureStore, server && scope ? `${server}/${scope}` : '', action =>
-    captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'return_review', action })), [server, scope])
+    captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'return_review', action }),
+    action => captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'weekly_review', action })), [server, scope])
+  const plainInbox = review && Object.keys(params).length === 1
+  useEffect(() => {
+    if (review && !plainInbox) visit.cancelWeekly()
+  }, [visit, review, plainInbox])
   const weekly = useSyncExternalStore(visit.subscribe, visit.weeklySnapshot)
   const promoted = useSyncExternalStore(visit.subscribe, visit.promotedSnapshot)
   const offeredAt = useSyncExternalStore(visit.subscribe, visit.snapshot)

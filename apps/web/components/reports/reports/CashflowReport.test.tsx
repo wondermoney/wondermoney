@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
   isPlaceholderData: false,
 }));
 
+vi.mock("@/lib/api/household/useHousehold", () => ({ default: () => ({}) }));
+vi.mock("@/lib/api/user/useProfile", () => ({ default: () => ({}) }));
 vi.mock("@/lib/api/reports/cashflow", () => ({
   default: () => ({
     data: state.response,
