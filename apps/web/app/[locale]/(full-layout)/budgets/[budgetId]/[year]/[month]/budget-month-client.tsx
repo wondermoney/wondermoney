@@ -11,6 +11,7 @@ import {
 } from "@/components/budget/BudgetIncomeSection";
 import { BudgetLead } from "@/components/budget/BudgetLead";
 import { BudgetMonthNavigator } from "@/components/budget/BudgetMonthNavigator";
+import { BudgetOverrunReview } from "@/components/budget/BudgetOverrunReview";
 import BudgetTableMonth from "@/components/budget/BudgetTable";
 import { BudgetYearSummary } from "@/components/budget/BudgetYearSummary";
 import GoalsBudgetSection from "@/components/goals/GoalsBudgetSection";
@@ -177,6 +178,19 @@ export default function BudgetMonthClient({
             </p>
           ) : null}
         </BudgetLead>
+        {overPlanCount > 0 &&
+        budgetCategoriesData.completeness?.isComplete &&
+        data &&
+        totalPlanned !== undefined &&
+        budgetCategoriesData.budget.budgetKey === budgetKey &&
+        budgetCategoriesData.budget.year === year &&
+        budgetCategoriesData.budget.month === month ? (
+          <BudgetOverrunReview
+            data={budgetCategoriesData}
+            rows={data}
+            totalPlanned={totalPlanned}
+          />
+        ) : null}
       </div>
       <Section id="budget-categories-heading" title={t("budgetPage.categories")}>
         <BudgetTableMonth

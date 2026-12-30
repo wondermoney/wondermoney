@@ -76,6 +76,24 @@ uncategorized-spending:
       any: [Show all transactions]
   notes:
     - Check that the list contains only missing categories for the same dates. Choose a category, check the review and cancel without saving.
+budget-overrun:
+  checks:
+    - label: Review plan
+      any: [Review plan]
+    - label: View transactions
+      any: [View transactions]
+    - label: Dismiss
+      any: [Dismiss for this month]
+  notes:
+    - Start with a current writable synthetic budget, visible amounts and an overspent category.
+budget-plan-preview:
+  checks:
+    - label: Preview
+      any: [Preview for this month]
+    - label: Total
+      any: [Total planned]
+  notes:
+    - Stop before saving. Check that applying the edit to later months requires an explicit choice.
 budget-review-link:
   checks:
     - label: Review detected recurring payments

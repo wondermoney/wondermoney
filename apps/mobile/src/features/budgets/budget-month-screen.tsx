@@ -37,6 +37,7 @@ export type BudgetMonthViewState =
 
 export type BudgetMonthScreenProps = {
   pushOffer?: React.ReactNode
+  overrunReview?: React.ReactNode
   state: BudgetMonthViewState
   onBack: () => void
   onRetry: () => void | Promise<void>
@@ -64,7 +65,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [showUnplanned, setShowUnplanned] = useState(false)
@@ -128,6 +129,7 @@ export function BudgetMonthScreen({ state, pushOffer, onBack, onRetry, onPreviou
             view="month"
           />
           {pushOffer}
+          {overrunReview}
           <Section title={t('budgetMonth.categories')} variant="open">
             <View>
               {budget.categories.length === 0 ? (

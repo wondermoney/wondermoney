@@ -110,6 +110,17 @@ your port reversals and dispose of your temporary devices. Recheck the container
 label before stopping only that container. Remove private secrets and logs. Report what ran,
 missing coverage, evidence paths and any resources left running.
 
+## Category over budget
+
+Use an isolated English component fixture for `budget-overrun`. On web serve it at
+`/en/budgets/7/2027/1` with the fixture clock in January 2027 before the 25th. Use a
+writable synthetic budget starting on the 25th, one quarterly category at 300, 20
+carried in, 125 spent and both completeness checks passing. Show amounts and start
+undismissed. On native, start on the equivalent current budget month with the review
+visible. Capture through the preview only. In a separate test, type 345, check that
+the remaining amount changes from −5 to 10 and cancel. Check a month-only save and
+the refreshed category separately with the budget review tests.
+
 ## First budget from spending
 
 Use a fresh writable English fixture per client, with the spending goal, no previous

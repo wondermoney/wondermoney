@@ -1,0 +1,11 @@
+name: budget-overrun
+title: Review an overspent category
+steps:
+  - on: app
+    screen: budget-overrun
+    landmarks: [Review plan, View transactions]
+  - on: app
+    do:
+      - tap: Review plan
+    screen: budget-plan-preview
+    landmarks: [Preview for this month, Total planned]

@@ -6476,6 +6476,18 @@
     "jointTitle": "Compte joint",
     "jointHelper": "Ses dépenses sont comptées dans « Partagé ». Cela ne change pas qui peut le voir."
   },
+  "budgetReview": {
+    "helper": "Indiquez le montant par occurrence. Les dépenses enregistrées restent inchangées.",
+    "review": "Revoir le budget",
+    "spending": "Voir les transactions",
+    "dismiss": "Masquer pour ce mois",
+    "spent": "Dépenses à ce jour",
+    "available": "Disponible ce mois-ci",
+    "preview": "Aperçu de ce mois",
+    "remaining": "Reste dans la catégorie",
+    "total": "Total prévu",
+    "gap": "Au-delà des revenus"
+  },
   "budgetPage": {
     "leftLine": "restant à dépenser en {{month}}",
     "leftLineDays_one": "restant à dépenser en {{month}}, encore {{count}} jour",

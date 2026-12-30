@@ -1,4 +1,16 @@
 {
+  "budgetReview": {
+    "helper": "Introduz o valor por ocorrência. Alterar o plano mantém as despesas registadas.",
+    "review": "Rever plano",
+    "spending": "Ver transações",
+    "dismiss": "Ocultar este mês",
+    "spent": "Gasto até agora",
+    "available": "Disponível este mês",
+    "preview": "Pré-visualização deste mês",
+    "remaining": "Restante na categoria",
+    "total": "Total planeado",
+    "gap": "Acima do rendimento"
+  },
   "budgetPage": {
     "spent": "Gasto",
     "planned": "Planeado",

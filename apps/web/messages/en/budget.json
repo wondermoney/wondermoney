@@ -1,4 +1,16 @@
 {
+  "budgetReview": {
+    "helper": "Enter the amount per occurrence. Changing the plan leaves recorded spending unchanged.",
+    "review": "Review plan",
+    "spending": "View transactions",
+    "dismiss": "Dismiss for this month",
+    "spent": "Spent so far",
+    "available": "Available this month",
+    "preview": "Preview for this month",
+    "remaining": "Left in category",
+    "total": "Total planned",
+    "gap": "Over income"
+  },
   "budgetPage": {
     "spent": "Spent",
     "planned": "Planned",

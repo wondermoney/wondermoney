@@ -6476,6 +6476,18 @@
     "jointTitle": "Conta conjunta",
     "jointHelper": "Os gastos desta conta contam como partilhados. Não muda quem a pode ver."
   },
+  "budgetReview": {
+    "helper": "Introduz o valor por ocorrência. Alterar o plano mantém as despesas registadas.",
+    "review": "Rever plano",
+    "spending": "Ver transações",
+    "dismiss": "Ocultar este mês",
+    "spent": "Gasto até agora",
+    "available": "Disponível este mês",
+    "preview": "Pré-visualização deste mês",
+    "remaining": "Restante na categoria",
+    "total": "Total planeado",
+    "gap": "Acima do rendimento"
+  },
   "budgetPage": {
     "leftLine": "por gastar em {{month}}",
     "leftLineDays_one": "por gastar em {{month}}, falta {{count}} dia",
