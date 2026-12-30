@@ -57,8 +57,9 @@ the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-bos
 - `.pnpmfile.cjs` drops better-auth's optional next/expo peers so they stay out of the API's
   production closure and image. Every Dockerfile that runs `pnpm install` copies it.
 - Never import another app's source; `packages/*` are the shared code.
-- Test accounts, on any server, use `test+<uuid>@example.invalid`, so analytics leaves them out:
-  see the `test-accounts` skill before creating one.
+- **Every test account uses the address `test-<uuid>@wonder.money`**, with a new UUID each time, on
+  any server and in any script or fixture that signs up. Any other address is counted as a real
+  person in analytics. Read the `test-accounts` skill before creating one.
 - Commit messages through a file (`git commit -F`) or a quoted heredoc: backticks inside a
   double-quoted `-m` are executed by the shell.
 

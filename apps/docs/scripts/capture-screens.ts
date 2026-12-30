@@ -29,7 +29,7 @@
  * script replaces with the options above. A page or section `user` names the
  * account to sign in as. The configs use `docs`: a regular account in a
  * household filled with the sample data, created once with
- *   pnpm --filter @wondermoney/api review:seed:dev -- --email test+docs@example.test
+ *   pnpm --filter @wondermoney/api review:seed:dev -- --email 'test-<uuid>@wonder.money'
  * whose printed password goes in `DOCS_SCREENS_USER_DOCS_PASSWORD` (and the
  * address in `DOCS_SCREENS_USER_DOCS_EMAIL`). Rename it in Settings → Profile
  * (the seed calls it "App Reviewer"; the sidebar shows the name). Any `user` name reads

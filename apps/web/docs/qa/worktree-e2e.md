@@ -226,7 +226,7 @@ uncaught application error still fails the test.
 ## Privacy mode spec
 
 `cypress/e2e/privacy-mode.cy.ts` uses the same local API and disposable database,
-but not the worker or S3. It signs up a fresh `test+<uuid>@example.invalid` user,
+but not the worker or S3. It signs up a fresh `test-<uuid>@wonder.money` user,
 seeds one offline account, turns privacy mode on and fails if any main route
 shows a currency symbol touching a digit. Enable it with
 `E2E_PRIVACY_MODE_ENABLED=1` alongside `E2E_API_BASE_URL`.

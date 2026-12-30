@@ -116,8 +116,8 @@ Postgres, API, worker and S3-compatible store, set up as in `docs/qa/worktree-e2
 (`E2E_API_PORT=3101 pnpm e2e:worktree:preflight` for that setup). Pass
 environment on the command line, not through a `.env` that may point at a shared database.
 `cypress/support/better-auth.ts` signs up through `/api/auth/sign-up/email` and provisions the
-user with `POST /v1/auth/callback`. Use a fresh account per run, as in the
-`test-accounts` skill (`.claude/skills/test-accounts/SKILL.md`).
+user with `POST /v1/auth/callback`. Use a fresh `test-<uuid>@wonder.money` account per run, as in
+the `test-accounts` skill (`.claude/skills/test-accounts/SKILL.md`).
 
 `pnpm qa:smoke` (`scripts/e2e-smoke-agent-browser.sh`) drives a real browser against a live
 deployment (`WM_BASE_URL`, `WM_EMAIL`, `WM_PASSWORD`) with an existing account; its header

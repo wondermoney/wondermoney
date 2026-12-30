@@ -62,7 +62,7 @@ date the sample data up to today; the password and two-factor setting stay as th
 handing the account to a new reviewer, pass `--reset-password`: a new password, and the previous
 reviewer's sessions, OAuth grants, passkeys, social logins and two-factor removed.
 `--disable-2fa` only turns two-factor off. `review:seed:dev` does the same from source on a local
-database; give it a test address, `test+<uuid>@example.invalid`.
+database; give it a test address, `test-<uuid>@wonder.money`.
 
 ## `.env` decides which database you touch
 
