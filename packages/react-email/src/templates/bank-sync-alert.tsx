@@ -319,6 +319,64 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     unsubscribe: "Se désabonner des alertes de connexion bancaire",
     footer: (brand) => `Vous recevez cet e-mail car une banque est connectée à votre compte ${brand}.`,
   },
+  de: {
+    kinds: {
+      access_ended: {
+        subject: (bank, brand) => `${brand} hat keinen Zugriff mehr auf ${bank}`,
+        preheader: (_bank, date) => `Die Einwilligung ist am ${date} abgelaufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben.`,
+        heading: "Verbinden Sie Ihre Bank neu",
+        intro: (bank, brand, date) =>
+          `Die Einwilligung, mit der ${brand} Ihre Konten bei ${bank} lesen durfte, ist am ${date} abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.`,
+      },
+      consent_expiring_7d: {
+        subject: (bank, _brand, date) => `Ihre Einwilligung für ${bank} läuft am ${date} ab`,
+        preheader: (bank, date) => `Verbinden Sie ${bank} vor dem ${date} neu, damit die Synchronisierung weiterläuft.`,
+        heading: "Erneuern Sie Ihre Bankanbindung",
+        intro: (bank, brand, date) =>
+          `${brand} kann Ihre Konten bei ${bank} bis zum ${date} lesen. Danach werden neue Transaktionen und Salden nicht mehr synchronisiert. Die Bank neu zu verbinden dauert eine Minute. Konten und Verlauf bleiben erhalten.`,
+      },
+      consent_expiring_1d: {
+        subject: (bank) => `Ihre Einwilligung für ${bank} läuft in weniger als 24 Stunden ab`,
+        preheader: (bank, date) => `Die Einwilligung für ${bank} läuft am ${date} ab. Verbinden Sie die Bank jetzt neu, damit die Synchronisierung weiterläuft.`,
+        heading: "Ihre Bankanbindung läuft bald ab",
+        intro: (bank, _brand, date) =>
+          `Ihre Einwilligung für ${bank} läuft am ${date} ab. Verbinden Sie die Bank jetzt neu, damit neue Transaktionen und Salden weiter synchronisiert werden. Konten und Verlauf bleiben erhalten.`,
+      },
+      consent_revoked: {
+        subject: (bank, brand) => `${bank} teilt keine Daten mehr mit ${brand}`,
+        preheader: (bank) => `${bank} hat die Verbindung vorzeitig beendet. Verbinden Sie die Bank neu, um die Synchronisierung fortzusetzen.`,
+        heading: "Ihre Bank hat die Verbindung beendet",
+        intro: (bank, brand) =>
+          `${bank} hat den Zugriff von ${brand} vorzeitig beendet. Ihre Konten dort werden deshalb nicht mehr aktualisiert. Verbinden Sie die Bank neu, um die Synchronisierung fortzusetzen. Konten und Verlauf bleiben erhalten.`,
+      },
+      sync_failing: {
+        subject: (bank) => `${bank} kann nicht aktualisiert werden`,
+        preheader: (bank, date) => `${bank} wurde seit dem ${date} nicht synchronisiert. Meist hilft es, die Bank neu zu verbinden.`,
+        heading: "Ihre Bank wird nicht synchronisiert",
+        intro: (bank, _brand, date) =>
+          `Wir konnten Ihre Konten bei ${bank} seit dem ${date} nicht aktualisieren. Meist hilft es, die Bank neu zu verbinden. Falls das Problem bestehen bleibt, prüfen Sie Ihren Enable-Banking-Schlüssel in den Einstellungen.`,
+      },
+    },
+    syncFailingAtProvider: {
+      subject: (bank) => `${bank}: Ihre Enable-Banking-Anwendung ist nicht mehr aktiv`,
+      preheader: (bank, date) => `${bank} wurde seit dem ${date} nicht synchronisiert. Ihre Enable-Banking-Anwendung ist nicht mehr aktiv.`,
+      heading: "Ihre Enable-Banking-Anwendung ist nicht aktiv",
+      intro: (bank, _brand, date) =>
+        `Wir konnten Ihre Konten bei ${bank} seit dem ${date} nicht aktualisieren, weil Ihre Anwendung laut Enable Banking nicht mehr aktiv ist. Nur die Bank neu zu verbinden hilft hier nicht. Reaktivieren Sie die Anwendung im „Control Panel“ von Enable Banking. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie dann jede Bank neu.`,
+    },
+    syncFailingBankNotResponding: {
+      subject: (bank) => `${bank} antwortet nicht`,
+      preheader: (bank, date) => `${bank} antwortet seit dem ${date} nicht. Falls das so bleibt, kann es helfen, die Bank neu zu verbinden.`,
+      heading: "Ihre Bank antwortet nicht",
+      intro: (bank, _brand, date) =>
+        `Wir konnten Ihre Konten bei ${bank} seit dem ${date} nicht aktualisieren, weil die Bank nicht antwortet. Meist liegt das an der Bank und löst sich von selbst. Wir versuchen es weiter. Falls das Problem bestehen bleibt, kann es helfen, die Bank neu zu verbinden.`,
+    },
+    cta: "Bank neu verbinden",
+    ctaAtProvider: "Anbieter der Bankanbindung öffnen",
+    reconnectAtProvider: { lead: "Neuen Schlüssel hinzugefügt?", link: "Banken neu verbinden" },
+    unsubscribe: "Warnungen zur Bankanbindung abbestellen",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil eine Bank mit Ihrem ${brand}-Konto verbunden ist.`,
+  },
 };
 
 /** The date the copy of `kind` names: the consent end, past or to come, or the first failed sync. */

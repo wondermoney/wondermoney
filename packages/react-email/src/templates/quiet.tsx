@@ -114,6 +114,19 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Vous recevez cet e-mail car vous n’avez pas utilisé ${brand} depuis quelques semaines.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
+  de: {
+    subject: "Neues in Ihren Konten",
+    preheader: "Seit Ihrem letzten Besuch sind neue Transaktionen angekommen.",
+    heading: "Während Ihrer Abwesenheit",
+    news: ({ accounts, brand, transactions, written }) =>
+      `Seit Ihrem letzten Besuch in ${brand} ${transactions === 1 ? "ist" : "sind"} ${written} ${transactions === 1 ? "neue Transaktion" : "neue Transaktionen"} in ${accounts === 1 ? "einem" : accounts} Ihrer Konten angekommen.`,
+    nextStep: "Sehen Sie kurz nach und korrigieren Sie Kategorien, die nicht stimmen: Ihre Berichte und Budgets richten sich danach.",
+    seldom: "Wir senden diese E-Mail höchstens einmal in sechs Monaten. Sie können sie mit dem Link unten oder in Ihren Benachrichtigungseinstellungen abbestellen.",
+    reply: "Funktioniert etwas nicht? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.",
+    cta: "Transaktionen ansehen",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie ${brand} seit einigen Wochen nicht genutzt haben.`,
+    unsubscribe: "Tipps für den Einstieg abbestellen",
+  },
 };
 
 export const getQuietSubject = (props: Pick<QuietEmailProps, "language">) => COPY[props.language].subject;

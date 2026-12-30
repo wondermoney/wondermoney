@@ -104,3 +104,24 @@ Se désabonner des e-mails de récupération de compte https://app.wonder.money/
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: So importieren Sie eine CSV-Datei
+Preheader: Die Spaltenüberschriften gehören in die erste Zeile.
+
+Guten Tag,
+
+
+SO IMPORTIEREN SIE EINE CSV-DATEI
+
+Exportieren Sie bei Ihrer Bank oder Ihrem Broker eine CSV-Datei mit den Spaltenüberschriften in der ersten Zeile. Falls auf der Startseite noch ein Import zu prüfen ist, wählen Sie dort „Import fortsetzen“.
+
+Startseite öffnen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=import_recovery
+
+Diese Adresse hat E-Mails zu unvollständigen Synchronisierungen abonniert. Unten können Sie sie abbestellen.
+
+E-Mails zu unvollständigen Synchronisierungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

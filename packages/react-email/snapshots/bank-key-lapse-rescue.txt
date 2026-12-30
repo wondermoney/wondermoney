@@ -174,3 +174,38 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ihr Enable-Banking-Schlüssel ist abgelaufen
+Preheader: Importieren Sie einen Kontoauszug ohne Schlüssel oder erstellen Sie jederzeit einen neuen.
+
+Guten Tag Marta,
+
+
+IHR ENABLE-BANKING-SCHLÜSSEL IST ABGELAUFEN
+
+Der Enable-Banking-Schlüssel, den Sie in WonderMoney erstellt haben, ist nach 7 Tagen ohne Aktivierung abgelaufen. Ihre Transaktionen können Sie auch ohne Schlüssel importieren.
+
+1
+
+Kontoauszug importieren https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Laden Sie bei Ihrer Bank einen Kontoauszug als CSV-Datei herunter und importieren Sie ihn in Ihr Konto.
+
+2
+
+Neuen Enable-Banking-Schlüssel erstellen https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Erstellen Sie ein neues Zertifikat und registrieren Sie es bei Enable Banking, wenn Ihre Bank automatisch synchronisiert werden soll.
+
+Wenn Sie Hilfe mit Enable Banking brauchen, antworten Sie auf diese E-Mail und schreiben Sie uns, wo es hakt.
+
+Kontoauszug importieren https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Sie erhalten diese E-Mail, weil ein Enable-Banking-Schlüssel in Ihrem WonderMoney-Konto abgelaufen ist, bevor Transaktionen hinzugefügt wurden.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

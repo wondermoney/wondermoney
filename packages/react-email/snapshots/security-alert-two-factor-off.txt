@@ -154,3 +154,34 @@ Réglages https://app.wonder.money/en/settings?tab=security
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Zwei-Faktor-Authentifizierung für Ihr WonderMoney-Konto ausgeschaltet
+Preheader: Bei der Anmeldung wird kein Code mehr abgefragt.
+
+Guten Tag Marta,
+
+
+DIE ZWEI-FAKTOR-AUTHENTIFIZIERUNG IST AUSGESCHALTET
+
+Die Zwei-Faktor-Authentifizierung wurde für Ihr WonderMoney-Konto ausgeschaltet. Bei der Anmeldung mit Passwort wird kein Code mehr abgefragt.
+
+Sicherheitseinstellungen prüfen https://app.wonder.money/en/settings?tab=security
+
+Zeitpunkt: 30. November 2026 um 14:05 UTC
+
+Gerät: Ein Browser auf Linux
+
+Falls Sie das waren, müssen Sie nichts weiter tun.
+
+Falls Sie es nicht waren, setzen Sie Ihr Passwort sofort auf der Anmeldeseite zurück. Öffnen Sie danach Ihre Sicherheitseinstellungen, melden Sie die Geräte ab, die Sie nicht kennen, und prüfen Sie Ihre Zwei-Faktor-Authentifizierung und Ihre Passkeys.
+
+Brauchen Sie Hilfe? Antworten Sie auf diese E-Mail.
+
+Sie erhalten diese E-Mail, weil sie die Sicherheit Ihres WonderMoney-Kontos betrifft. Sicherheits-E-Mails werden immer gesendet.
+
+Einstellungen https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

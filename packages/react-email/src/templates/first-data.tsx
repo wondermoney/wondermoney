@@ -70,6 +70,12 @@ const frenchArrival = (brand: string, transactions: number, written: string, pla
     ? `1 transaction a été ajoutée dans ${brand}. Elle date du ${since}.`
     : `${written} transactions de ${places} ont été ajoutées dans ${brand}. La plus ancienne date du ${since}.`;
 
+/** German too: "die älteste" has nothing to compare, and the verb follows the number. */
+const germanArrival = (brand: string, transactions: number, written: string, places: string, since: string) =>
+  transactions === 1
+    ? `1 Transaktion vom ${since} ist in ${brand} angekommen.`
+    : `${written} Transaktionen aus ${places} sind in ${brand} angekommen. Die älteste ist vom ${since}.`;
+
 export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   en: {
     accounts: {
@@ -186,6 +192,29 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     ctaPortfolio: "Voir votre portefeuille",
     footer: (brand) => `Vous recevez cet e-mail car votre première synchronisation bancaire ou votre premier import dans ${brand} a apporté des transactions.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
+  },
+  de: {
+    accounts: {
+      subject: "Ihre ersten Transaktionen sind da",
+      preheader: "Sehen Sie nach, was angekommen ist, und prüfen Sie die Kategorien.",
+      arrived: ({ brand, places, since, transactions, written }) =>
+        germanArrival(brand, transactions, written, count(places, "Konto", "Konten"), since),
+      nextStep: "Gehen Sie als Nächstes die Transaktionen durch und korrigieren Sie Kategorien, die nicht stimmen: Ihre Berichte und Budgets richten sich danach.",
+    },
+    portfolios: {
+      subject: "Ihre ersten Investment-Transaktionen sind da",
+      preheader: "Sehen Sie nach, was angekommen ist und ob etwas fehlt.",
+      arrived: ({ brand, places, since, transactions, written }) =>
+        germanArrival(brand, transactions, written, count(places, "Portfolio", "Portfolios"), since),
+      nextStep: "Prüfen Sie als Nächstes, ob etwas fehlt: Ihre Positionen und Renditen werden aus diesen Transaktionen berechnet.",
+    },
+    heading: "Ihre Transaktionen sind da",
+    once: "Wir senden diese E-Mail nur einmal.",
+    reply: "Stimmt etwas nicht? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.",
+    cta: "Transaktionen ansehen",
+    ctaPortfolio: "Portfolio ansehen",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil mit Ihrer ersten Banksynchronisierung oder Ihrem ersten Import in ${brand} Transaktionen angekommen sind.`,
+    unsubscribe: "Tipps für den Einstieg abbestellen",
   },
 };
 

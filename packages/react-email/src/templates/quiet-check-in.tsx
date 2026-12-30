@@ -47,6 +47,14 @@ export const COPY = {
     cta: "Aller à l’accueil",
     footer: "Vous recevez cet e-mail car les conseils de prise en main sont activés.",
   },
+  de: {
+    subject: "Zwei Minuten für Ihren Monat",
+    preheader: "Die Startseite zeigt Ihren Monat bis heute.",
+    heading: "Wie läuft Ihr Monat?",
+    body: "Sehen Sie sich Ihren Monat auf der Startseite an. Falls eine Transaktion fehlt, wählen Sie das Konto aus, um sie hinzuzufügen.",
+    cta: "Startseite öffnen",
+    footer: "Sie erhalten diese E-Mail, weil die Tipps für den Einstieg eingeschaltet sind.",
+  },
 } satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
 
 export default function QuietCheckInEmail({ brandName, ctaUrl, language, settingsUrl, unsubscribeUrl }: QuietCheckInEmailProps) {

@@ -183,6 +183,32 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Vous recevez cet e-mail car une clé Enable Banking en attente sur votre compte ${brand} a expiré avant l’ajout de transactions.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
+  de: {
+    subject: "Ihr Enable-Banking-Schlüssel ist abgelaufen",
+    withImport: {
+      preheader: "Importieren Sie einen Kontoauszug ohne Schlüssel oder erstellen Sie jederzeit einen neuen.",
+      heading: "Ihr Enable-Banking-Schlüssel ist abgelaufen",
+      intro: (brand) => `Der Enable-Banking-Schlüssel, den Sie in ${brand} erstellt haben, ist nach 7 Tagen ohne Aktivierung abgelaufen. Ihre Transaktionen können Sie auch ohne Schlüssel importieren.`,
+      cta: "Kontoauszug importieren",
+    },
+    noImport: {
+      preheader: "Erstellen Sie ein neues Zertifikat, sobald Sie Ihre Bank verbinden möchten.",
+      heading: "Ihr Enable-Banking-Schlüssel ist abgelaufen",
+      intro: (brand) => `Der Enable-Banking-Schlüssel, den Sie in ${brand} erstellt haben, ist nach 7 Tagen ohne Aktivierung abgelaufen. Sie können jederzeit ein neues Zertifikat erstellen, um Ihre Bank zu verbinden.`,
+      cta: "Neuen Schlüssel erstellen",
+    },
+    importStatement: {
+      label: "Kontoauszug importieren",
+      detail: "Laden Sie bei Ihrer Bank einen Kontoauszug als CSV-Datei herunter und importieren Sie ihn in Ihr Konto.",
+    },
+    freshKey: {
+      label: "Neuen Enable-Banking-Schlüssel erstellen",
+      detail: "Erstellen Sie ein neues Zertifikat und registrieren Sie es bei Enable Banking, wenn Ihre Bank automatisch synchronisiert werden soll.",
+    },
+    reply: "Wenn Sie Hilfe mit Enable Banking brauchen, antworten Sie auf diese E-Mail und schreiben Sie uns, wo es hakt.",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil ein Enable-Banking-Schlüssel in Ihrem ${brand}-Konto abgelaufen ist, bevor Transaktionen hinzugefügt wurden.`,
+    unsubscribe: "Tipps für den Einstieg abbestellen",
+  },
 };
 
 const leadCopy = ({ importUrl, language }: Pick<BankKeyLapseRescueEmailProps, "importUrl" | "language">): LeadCopy =>

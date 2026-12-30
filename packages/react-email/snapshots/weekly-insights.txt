@@ -224,3 +224,48 @@ Se désabonner du résumé de la semaine https://app.wonder.money/en/unsubscribe
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ihr Wochenrückblick
+Preheader: Ausgaben, größte Kategorie und Budgetstand der abgeschlossenen Woche.
+
+Guten Tag Marta,
+
+
+IHR WOCHENRÜCKBLICK
+
+Das Wichtigste zu Ihren Ausgaben in der Woche vom 6. bis 12. Juli 2026.
+
+Ausgaben insgesamt
+
+Im Vergleich zur Vorwoche: 8,04 % weniger
+
+€436.80
+
+----------------------------------------
+
+Größte Kategorie
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Budgets
+
+Einige Kategorien haben ihr Budget fast ausgeschöpft
+
+Auf Grundlage der derzeit verfügbaren Transaktionen.
+
+In der vollständigen Übersicht können Sie die enthaltenen Transaktionen prüfen und Details zu den gezeigten Kategorien und Budgets sehen.
+
+Übersicht ansehen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fde
+
+Sie erhalten diese E-Mail, weil der Wochenrückblick in WonderMoney eingeschaltet ist.
+
+Wochenrückblick abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications · Datenschutz (auf Englisch) https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

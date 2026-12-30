@@ -52,6 +52,14 @@ export const COPY = {
     footer: "Cette adresse est abonnée aux e-mails de récupération de compte. Vous pouvez vous désabonner ci-dessous.",
     unsubscribe: "Se désabonner des e-mails de récupération de compte",
   },
+  de: {
+    subject: "So importieren Sie eine CSV-Datei",
+    preview: "Die Spaltenüberschriften gehören in die erste Zeile.",
+    body: "Exportieren Sie bei Ihrer Bank oder Ihrem Broker eine CSV-Datei mit den Spaltenüberschriften in der ersten Zeile. Falls auf der Startseite noch ein Import zu prüfen ist, wählen Sie dort „Import fortsetzen“.",
+    cta: "Startseite öffnen",
+    footer: "Diese Adresse hat E-Mails zu unvollständigen Synchronisierungen abonniert. Unten können Sie sie abbestellen.",
+    unsubscribe: "E-Mails zu unvollständigen Synchronisierungen abbestellen",
+  },
 };
 
 export const getImportRecoverySubject = ({ language }: ImportRecoveryEmailProps) => COPY[language].subject;

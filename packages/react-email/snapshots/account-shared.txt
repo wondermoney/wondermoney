@@ -114,3 +114,26 @@ Réglages https://app.wonder.money/en/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Rui sieht jetzt „Joint current account“
+Preheader: Rui hat dasselbe Bankkonto mit WonderMoney verbunden und nutzt nun Ihr Konto, statt eine zweite Kopie anzulegen. Dieses Mitglied kann deshalb „Joint current account“, den Saldo und die Transaktionen ansehen.
+
+Guten Tag Marta,
+
+
+RUI SIEHT JETZT „JOINT CURRENT ACCOUNT“
+
+Rui hat dasselbe Bankkonto mit WonderMoney verbunden und nutzt nun Ihr Konto, statt eine zweite Kopie anzulegen. Dieses Mitglied kann deshalb „Joint current account“, den Saldo und die Transaktionen ansehen.
+
+Ändern kann es dort nichts. Sie bestimmen, wer dieses Konto sieht: Öffnen Sie die Einstellungen zum Teilen, um auch das Bearbeiten zu erlauben oder das Konto wieder zu verbergen.
+
+Prüfen, wer dieses Konto sieht https://app.wonder.money/en/accounts?edit=42
+
+Sie erhalten diese E-Mail, weil Ihnen dieses Konto in Ihrem WonderMoney-Haushalt gehört.
+
+Einstellungen https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

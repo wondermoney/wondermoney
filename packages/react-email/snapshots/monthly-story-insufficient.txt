@@ -254,3 +254,54 @@ Se désabonner du bilan du mois https://app.wonder.money/en/unsubscribe?token=EX
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ihr Monat in Zahlen: July 2026
+Preheader: Im July 2026 hatten Sie €2,400.00 Einnahmen und €1,830.00 Ausgaben.
+
+Guten Tag Marta,
+
+
+IHR MONAT IN ZAHLEN
+
+Im July 2026 hatten Sie €2,400.00 Einnahmen und €1,830.00 Ausgaben. Sobald drei frühere Monate zum Vergleich vorliegen, zeigt diese E-Mail auch, was anders war als üblich.
+
+July 2026
+
+----------------------------------------
+
+Einnahmen
+
+€2,400.00
+
+Ausgaben
+
+€1,830.00
+
+Ihre größten Kategorien
+
+----------------------------------------
+
+Rent
+
+€850.00
+
+Groceries
+
+€312.40
+
+Restaurants
+
+€148.20
+
+Auf Grundlage der derzeit verfügbaren Transaktionen.
+
+Berichte ansehen https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fde%2Freports
+
+Sie erhalten diese E-Mail, weil der Monatsrückblick in WonderMoney eingeschaltet ist.
+
+Monatsrückblick abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications · Datenschutz (auf Englisch) https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

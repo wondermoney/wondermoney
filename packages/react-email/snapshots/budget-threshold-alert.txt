@@ -434,3 +434,90 @@ Se désabonner des alertes de budget https://app.wonder.money/en/unsubscribe?tok
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Einige Kategorien liegen über dem Budget
+Preheader: Einige Kategorien liegen über dem für diesen Monat geplanten Betrag.
+
+Guten Tag Marta,
+
+
+KATEGORIEN, DIE SIE PRÜFEN SOLLTEN
+
+Hier ist die Übersicht für July 2026. Sie zeigt die Kategorien, die 80 % oder 100 % des geplanten Betrags erreicht haben.
+
+Groceries
+
+Home
+
+107% · über dem Budget
+
+Ausgegeben / geplant
+
+€428.30 / €400.00
+
+Überschreitung
+
+€28.30
+
+----------------------------------------
+
+Transport
+
+Monthly costs
+
+100% · ausgeschöpft
+
+Ausgegeben / geplant
+
+€120.00 / €120.00
+
+Übrig
+
+€0.00
+
+----------------------------------------
+
+Activities
+
+Family
+
+80% · fast ausgeschöpft
+
+Ausgegeben / geplant
+
+€72.00 / €90.00
+
+Noch übrig
+
+€18.00
+
+----------------------------------------
+
+Eating out
+
+Home
+
+83% · fast ausgeschöpft
+
+Ausgegeben / geplant
+
+€82.50 / €100.00
+
+Noch übrig
+
+€17.50
+
+Die Beträge beruhen auf den derzeit verfügbaren Transaktionen. Prüfen Sie die Transaktionen in jeder Kategorie, um sicherzugehen, dass die Übersicht stimmt.
+
+Diese E-Mail kann Kategorien aus mehreren Budgets enthalten, damit Sie nicht mehrere Benachrichtigungen am selben Tag erhalten.
+
+Budgets ansehen https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fde%2Fbudgets
+
+Sie erhalten diese E-Mail, weil Budgetwarnungen in WonderMoney eingeschaltet sind.
+
+Budgetwarnungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications · Datenschutz (auf Englisch) https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

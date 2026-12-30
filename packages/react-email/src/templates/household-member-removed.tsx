@@ -69,6 +69,17 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     ],
     footer: (brand) => `Vous recevez cet e-mail car votre accès à un foyer ${brand} a été retiré.`,
   },
+  de: {
+    subject: (brand) => `Sie wurden aus Ihrem ${brand}-Haushalt entfernt`,
+    preheader: "Sie haben keinen Zugriff mehr auf diesen Haushalt.",
+    heading: "Sie wurden aus dem Haushalt entfernt",
+    signedOut: "Sie wurden auf allen Ihren Geräten abgemeldet.",
+    body: [
+      () => "Die Konten und Transaktionen, die Sie hinzugefügt haben, bleiben im Haushalt. Ihre Bankanbindungen dort wurden getrennt.",
+      (brand) => `Ihr ${brand}-Konto gehört weiterhin Ihnen. Wenn Sie sich wieder anmelden, haben Sie einen eigenen Haushalt.`,
+    ],
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie aus einem Haushalt in ${brand} entfernt wurden.`,
+  },
 };
 
 export const getHouseholdMemberRemovedSubject = (props: Pick<HouseholdMemberRemovedEmailProps, "brandName" | "language">) =>

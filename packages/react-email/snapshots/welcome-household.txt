@@ -134,3 +134,30 @@ Réglages https://app.wonder.money/en/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Willkommen bei WonderMoney
+Preheader: Sie gehören jetzt zum Haushalt von Marta.
+
+Guten Tag Tomás,
+
+
+WILLKOMMEN BEI WONDERMONEY
+
+Sie gehören jetzt in WonderMoney zum Haushalt von Marta. Die mit Ihnen geteilten Konten, Budgets und Ziele sind schon da.
+
+WonderMoney ist kostenlos und Open Source: keine Werbung, keine Bezahlversion, und Ihre Daten werden nie verkauft.
+
+Wir überfüllen Ihren Posteingang nicht. Sie erhalten nur E-Mails zu Ihren eigenen Finanzen, etwa Budgetwarnungen und Ihren Wochenrückblick, und können jede davon in den Einstellungen abbestellen.
+
+WonderMoney entsteht gemeinsam mit den Menschen, die es nutzen. Antworten Sie auf diese E-Mail, wenn Ihnen ein Fehler auffällt, Sie eine Idee haben oder etwas unklar ist. Wir lesen jede Nachricht, und so wird die App besser.
+
+WonderMoney öffnen https://app.wonder.money/en
+
+Sie erhalten diese E-Mail, weil Sie sich bei WonderMoney registriert haben.
+
+Einstellungen https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

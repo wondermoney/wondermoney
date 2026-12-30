@@ -135,6 +135,30 @@ export const COPY: Record<TransactionalEmailLanguage, PlanCopy & { footer: strin
     footer: "Vous recevez ce conseil une seule fois pour vous aider à démarrer.",
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
+  de: {
+    budget: {
+      heading: "Erstellen Sie ein Budget aus Ihren Ausgaben",
+      body: "Beginnen Sie mit einer Kategorie, die Sie oft verwenden. Beim Einrichten können Sie Vorschläge ansehen, sobald genug Ausgaben vorliegen.",
+      cta: "Budget erstellen",
+    },
+    card: {
+      heading: "Behalten Sie Ihre Kreditkarte im Blick",
+      body: "Fügen Sie Ihre Karte als Konto hinzu und legen Sie Abrechnungs- und Zahlungstag fest. Dann sehen Sie, wann die nächste Zahlung fällig ist.",
+      cta: "Kreditkarte hinzufügen",
+    },
+    goal: {
+      heading: "Wählen Sie Ihr erstes Ziel",
+      body: "Worauf möchten Sie sparen, oder welche Schulden möchten Sie abbezahlen? Legen Sie einen Zielbetrag fest, um Ihren Fortschritt zu verfolgen.",
+      cta: "Ziel erstellen",
+    },
+    portfolio: {
+      heading: "Alle Ihre Investments an einem Ort",
+      body: "Erstellen Sie ein Portfolio und fügen Sie Ihr erstes Investment hinzu, um die Wertentwicklung zu verfolgen.",
+      cta: "Portfolio erstellen",
+    },
+    footer: "Sie erhalten diesen Tipp einmalig. Er soll Ihnen den Einstieg erleichtern.",
+    unsubscribe: "Tipps für den Einstieg abbestellen",
+  },
 };
 
 export default function GoalFirstPlanEmail(props: GoalFirstPlanEmailProps) {

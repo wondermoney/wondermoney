@@ -104,3 +104,24 @@ Se désabonner des alertes de connexion bancaire https://app.wonder.money/en/uns
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: WonderMoney hat keinen Zugriff mehr auf Example Bank
+Preheader: Die Einwilligung ist am 3 November abgelaufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben.
+
+Guten Tag Marta,
+
+
+VERBINDEN SIE IHRE BANK NEU
+
+Die Einwilligung, mit der WonderMoney Ihre Konten bei Example Bank lesen durfte, ist am 3 November abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.
+
+Bank neu verbinden https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Sie erhalten diese E-Mail, weil eine Bank mit Ihrem WonderMoney-Konto verbunden ist.
+
+Warnungen zur Bankanbindung abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

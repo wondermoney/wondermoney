@@ -174,3 +174,38 @@ Se désabonner des e-mails sur les synchronisations incomplètes https://app.won
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Die erste Synchronisierung Ihrer Bank ist unvollständig
+Preheader: Ihre Bank ist verbunden, aber die erste Synchronisierung ist fehlgeschlagen oder hat nur einen Teil Ihrer Daten geladen. Ihre Konten in WonderMoney sind deshalb möglicherweise unvollständig.
+
+Guten Tag,
+
+
+VERVOLLSTÄNDIGEN SIE IHRE BANKDATEN
+
+Ihre Bank ist verbunden, aber die erste Synchronisierung ist fehlgeschlagen oder hat nur einen Teil Ihrer Daten geladen. Ihre Konten in WonderMoney sind deshalb möglicherweise unvollständig.
+
+1
+
+Erste Synchronisierung unvollständig
+
+Mit Example Bank verbunden
+
+2
+
+Konten prüfen
+
+Sehen Sie nach, was angekommen ist und was fehlt
+
+Die Schaltfläche öffnet Ihre Konten. Falls etwas fehlt, können Sie die Bank dort neu verbinden.
+
+Konten ansehen https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
+
+Sie erhalten diese E-Mail, weil die erste Synchronisierung einer Bank, die Sie in WonderMoney verbunden haben, nicht vollständig war.
+
+E-Mails zu unvollständigen Synchronisierungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

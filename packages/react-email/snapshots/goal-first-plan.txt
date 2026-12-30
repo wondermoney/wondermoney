@@ -104,3 +104,24 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Erstellen Sie ein Budget aus Ihren Ausgaben
+Preheader: Beginnen Sie mit einer Kategorie, die Sie oft verwenden. Beim Einrichten können Sie Vorschläge ansehen, sobald genug Ausgaben vorliegen.
+
+Guten Tag,
+
+
+ERSTELLEN SIE EIN BUDGET AUS IHREN AUSGABEN
+
+Beginnen Sie mit einer Kategorie, die Sie oft verwenden. Beim Einrichten können Sie Vorschläge ansehen, sobald genug Ausgaben vorliegen.
+
+Budget erstellen https://app.wonder.money/en/budgets/wizard/visibility?from=spending&utm_source=wondermoney&utm_medium=email&utm_campaign=goal_first_plan
+
+Sie erhalten diesen Tipp einmalig. Er soll Ihnen den Einstieg erleichtern.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

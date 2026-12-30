@@ -114,3 +114,26 @@ Se désabonner des alertes de connexion bancaire https://app.wonder.money/en/uns
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Example Bank: Ihre Enable-Banking-Anwendung ist nicht mehr aktiv
+Preheader: Example Bank wurde seit dem 3 November nicht synchronisiert. Ihre Enable-Banking-Anwendung ist nicht mehr aktiv.
+
+Guten Tag Marta,
+
+
+IHRE ENABLE-BANKING-ANWENDUNG IST NICHT AKTIV
+
+Wir konnten Ihre Konten bei Example Bank seit dem 3 November nicht aktualisieren, weil Ihre Anwendung laut Enable Banking nicht mehr aktiv ist. Nur die Bank neu zu verbinden hilft hier nicht. Reaktivieren Sie die Anwendung im „Control Panel“ von Enable Banking. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie dann jede Bank neu.
+
+Anbieter der Bankanbindung öffnen https://app.wonder.money/en/settings?tab=bank-provider&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Neuen Schlüssel hinzugefügt? Banken neu verbinden https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
+
+Sie erhalten diese E-Mail, weil eine Bank mit Ihrem WonderMoney-Konto verbunden ist.
+
+Warnungen zur Bankanbindung abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

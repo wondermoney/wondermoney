@@ -163,6 +163,37 @@ export const COPY = {
       "Cet e-mail peut réunir des catégories de plusieurs budgets, pour éviter plusieurs notifications le même jour.",
     ],
   },
+  de: {
+    subject: {
+      empty: "Neues zu Ihren Budgets",
+      over: "Einige Kategorien liegen über dem Budget",
+      atLimit: "Einige Kategorien haben ihr Budget ausgeschöpft",
+      near: "Einige Kategorien haben ihr Budget fast ausgeschöpft",
+    },
+    preheader: {
+      empty: "Prüfen Sie die Beträge und Transaktionen in Ihren Budgets.",
+      over: "Einige Kategorien liegen über dem für diesen Monat geplanten Betrag.",
+      atLimit: "Einige Kategorien haben den für diesen Monat geplanten Betrag erreicht.",
+      near: "Einige Kategorien haben den für diesen Monat geplanten Betrag fast erreicht.",
+    },
+    status: {
+      near: { suffix: "fast ausgeschöpft", secondaryLabel: "Noch übrig", ariaState: "Budget fast ausgeschöpft" },
+      at_limit: { suffix: "ausgeschöpft", secondaryLabel: "Übrig", ariaState: "Budget ausgeschöpft" },
+      over: { suffix: "über dem Budget", secondaryLabel: "Überschreitung", ariaState: "über dem Budget" },
+    },
+    usedOverPlanned: "Ausgegeben / geplant",
+    ariaOf: "von",
+    ariaCategoriesIncluded: (count: number) => `${count} ${count === 1 ? "Kategorie" : "Kategorien"} enthalten`,
+    heading: "Kategorien, die Sie prüfen sollten",
+    intro: (periodLabel: string) => `Hier ist die Übersicht für ${periodLabel}. Sie zeigt die Kategorien, die 80\u00a0% oder 100\u00a0% des geplanten Betrags erreicht haben.`,
+    ctaLabel: "Budgets ansehen",
+    footer: (brand: string) => `Sie erhalten diese E-Mail, weil Budgetwarnungen in ${brand} eingeschaltet sind.`,
+    unsubscribe: "Budgetwarnungen abbestellen",
+    bodyParagraphs: [
+      "Die Beträge beruhen auf den derzeit verfügbaren Transaktionen. Prüfen Sie die Transaktionen in jeder Kategorie, um sicherzugehen, dass die Übersicht stimmt.",
+      "Diese E-Mail kann Kategorien aus mehreren Budgets enthalten, damit Sie nicht mehrere Benachrichtigungen am selben Tag erhalten.",
+    ],
+  },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
 export function getBudgetThresholdSubject(
