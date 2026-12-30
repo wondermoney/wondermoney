@@ -70,6 +70,51 @@ export function isOverPlan(spent: number, planned: number, currency: string): bo
   return zeroIfUnshown(planned - spent, currency) < 0;
 }
 
+/** A budget income is kept with its currency's decimals, two at least: a monthly equivalent is a share, not a payment. */
+const incomeDecimals = (currency: string) => Math.max(2, currencyDecimals(currency));
+
+/** Half away from zero, on the decimal the number shows: 1.005 is 1.01, not the 1.00 its binary form gives. */
+function roundTo(amount: number, decimals: number): number {
+  const scale = 10 ** decimals;
+  return Math.round(Number((amount * scale).toPrecision(15))) / scale;
+}
+
+/** What a budget keeps for an income of `payment` paid `paymentsPerYear` times: its monthly equivalent. */
+export function monthlyIncomeAmount(payment: number, paymentsPerYear: number, currency: string): number {
+  return roundTo((payment * paymentsPerYear) / MONTHS_IN_YEAR, incomeDecimals(currency));
+}
+
+/**
+ * The payment behind a kept monthly equivalent, to fill an income's editor: 183.33 once a year is
+ * 2,200, not the 2,199.96 that multiplying back gives. It is the amount with the fewest decimals
+ * that the budget would keep as the same monthly equivalent, so an income entered by its payment is
+ * saved unchanged by an editor that changes nothing. Only the monthly equivalent is kept, so cents in
+ * a payment made less often than monthly can differ: 1,234.56 once a year reads back as 1,234.60.
+ */
+export function incomePayment(monthlyAmount: number, paymentsPerYear: number, currency: string): number {
+  const payment = (monthlyAmount * MONTHS_IN_YEAR) / paymentsPerYear;
+  const decimals = incomeDecimals(currency);
+  for (let digits = 0; digits < decimals; digits += 1) {
+    const candidate = roundTo(payment, digits);
+    if (monthlyIncomeAmount(candidate, paymentsPerYear, currency) === roundTo(monthlyAmount, decimals)) return candidate;
+  }
+  return roundTo(payment, decimals);
+}
+
+/**
+ * What a month's income leaves to plan: negative when the plan asks for more than comes in, null
+ * without an income to plan from. `incomes` are monthly equivalents and `planned` the month's plan,
+ * without what rollover carried in. Each kept income can be half a smallest amount off, so a
+ * difference that rounding alone explains is 0: a plan that uses every cent is not over.
+ */
+export function leftToPlan(incomes: readonly { amount: number }[], planned: number, currency: string): number | null {
+  const income = incomes.reduce((sum, { amount }) => sum + amount, 0);
+  if (income <= 0) return null;
+  const left = income - planned;
+  const rounding = (incomes.length * 0.5) / 10 ** incomeDecimals(currency);
+  return Math.abs(left) <= rounding + 1e-6 ? 0 : zeroIfUnshown(left, currency);
+}
+
 /**
  * The fraction digits a price per unit needs, on top of the currency's own: what web and mobile
  * pass to their money formatters for a quote, a holding's price or an average buy price.

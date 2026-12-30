@@ -44,6 +44,22 @@
     "of-amount": "de {amount}",
     "categories": "Categorias"
   },
+  "budgetIncome": {
+    "title": "Rendimento",
+    "add": "Adicionar rendimento",
+    "monthly": "Rendimento por mês",
+    "left": "Por planear",
+    "over": "Planeaste mais <money></money> por mês do que o teu rendimento.",
+    "review": "Rever o rendimento",
+    "empty": "Adiciona o teu rendimento para veres quanto falta planear.",
+    "payment": "<money></money>, {times}",
+    "edit": "Editar {name}",
+    "delete": "Eliminar {name}",
+    "delete-title": "Eliminar {name}?",
+    "delete-description": "Os valores das categorias e as tuas transações ficam como estão.",
+    "saved": "Rendimento guardado",
+    "deleted": "Rendimento eliminado"
+  },
   "budgetForecast": {
     "title": "Previsão",
     "months-label": "Meses a mostrar",

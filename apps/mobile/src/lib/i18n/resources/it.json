@@ -3114,6 +3114,31 @@
     "scopeForward": "Il mese selezionato e tutti quelli successivi",
     "confirmMessage": "Applicare questo importo e questa ricorrenza da {{start}} in poi, anche negli anni seguenti? I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno."
   },
+  "budgetIncome": {
+    "title": "Entrate",
+    "empty": "Aggiungi le tue entrate per vedere quanto resta da pianificare.",
+    "over": "Hai pianificato {{amount}} al mese in più delle tue entrate.",
+    "aMonth": "{{amount}} al mese",
+    "monthly": "Entrate al mese",
+    "left": "Da pianificare",
+    "editTitle": "Modifica entrata",
+    "helper": "Conta in tutti i mesi di questo budget. Gli importi delle categorie non cambiano.",
+    "amountError": "Inserisci un importo superiore a 0.",
+    "save": "Salva entrata",
+    "delete": "Elimina entrata",
+    "deleteTitle": "Eliminare {{name}}?",
+    "deleteMessage": "Gli importi delle categorie e le tue transazioni non cambiano.",
+    "loadError": "Impossibile caricare le entrate di questo budget.",
+    "failures": {
+      "demo": "La modalità demo è in sola lettura. L'entrata non è stata modificata.",
+      "read-only": "$t(common.householdReadOnly)",
+      "access": "Non hai più l'accesso per modificare questo budget.",
+      "not-found": "Questa entrata non è più nel budget.",
+      "unknown": "Non è stato possibile confermare la modifica. Controlla le entrate del budget prima di riprovare.",
+      "invalid": "Inserisci un nome e un importo superiore a 0.",
+      "general": "Impossibile salvare l'entrata. Riprova."
+    }
+  },
   "budgetCreate": {
     "title": "Crea budget",
     "inventoryLoading": "Caricamento dell'elenco dei budget",

@@ -78,10 +78,11 @@ export function currentPage(section: ShellSection, pathname: string): ShellSecti
 const FLOW_SEGMENT = /\/(create|edit|import|scan|connect|add|transaction-create)(\/|$)/
 /**
  * Flows whose last segment is a noun rather than a verb: a budget's linked
- * accounts, a portfolio's settings, asset valuation, wallet and household invitations.
+ * accounts or income, a portfolio's settings, asset valuation, wallet and household invitations.
  */
 const FLOW_ROUTES = [
   /^\/budgets\/[^/]+\/accounts\/?$/,
+  /^\/budgets\/[^/]+\/income\/?$/,
   /^\/portfolio\/[^/]+\/settings\/?$/,
   /^\/assets\/[^/]+\/value\/?$/,
   /^\/assets\/crypto-wallet\/?$/,

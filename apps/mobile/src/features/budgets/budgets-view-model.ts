@@ -53,6 +53,14 @@ export type BudgetCategoryChildViewModel = BudgetCategoryViewModel & Readonly<{
   rawAmount: number
 }>
 
+/** `amount` is the monthly equivalent. `id` is null on a server that does not send it: the income can then only be read. */
+export type BudgetIncomeViewModel = Readonly<{
+  id: number | null
+  name: string
+  amount: number
+  recurrence: BudgetRecurrence | null
+}>
+
 export type BudgetViewModel = Readonly<{
   id: number
   name: string
@@ -63,7 +71,7 @@ export type BudgetViewModel = Readonly<{
   totals: BudgetPlanTotals
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
-  incomes: readonly Readonly<{ name: string; amount: number }>[]
+  incomes: readonly BudgetIncomeViewModel[]
   /** The day of the month the budget's months start on (1: the calendar month). */
   periodStartDay: number
   /** The days this month covers; null when the server does not say. */
@@ -200,7 +208,7 @@ export function mapBudget(dto: BudgetDto & { rolloverComplete?: boolean }, t: TF
     totals,
     categories,
     accounts: mapBudgetAccounts(dto.accounts),
-    incomes: dto.incomes.map((income) => ({ name: income.name, amount: income.amount })),
+    incomes: dto.incomes.map((income) => ({ id: income.budgetTemplateIncomeKey ?? null, name: income.name, amount: income.amount, recurrence: income.recurrency })),
     periodStartDay: dto.periodStartDay,
     period: dto.period ?? null,
     rolloverCarriesOverspend: dto.rolloverCarriesOverspend,

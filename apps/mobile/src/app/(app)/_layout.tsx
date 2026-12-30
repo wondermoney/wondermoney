@@ -78,6 +78,7 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="budgets/[budgetId]/[year]/[month]" />
           <Stack.Screen name="budgets/[budgetId]/edit" />
           <Stack.Screen name="budgets/[budgetId]/categories/add" />
+          <Stack.Screen name="budgets/[budgetId]/income" />
           <Stack.Screen name="loans/index" />
           <Stack.Screen name="loans/[loanId]" />
           <Stack.Screen name="loans/[loanId]/edit" />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, isOverPlan, shareInSmallestAmounts, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
+import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, incomePayment, isOverPlan, leftToPlan, monthlyIncomeAmount, shareInSmallestAmounts, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -126,5 +126,53 @@ describe('shareInSmallestAmounts', () => {
         }
       }
     }
+  });
+});
+
+describe('a budget income, kept as its monthly equivalent', () => {
+  it.each([
+    [2200, 1, 'EUR', 183.33],
+    [1000, 14, 'EUR', 1166.67],
+    [2200, 1, 'JPY', 183.33],
+    [2200, 1, 'KWD', 183.333],
+    [1.005, 12, 'EUR', 1.01],
+  ])('keeps %s paid %s times a year in %s as %s a month', (payment, times, currency, monthly) => {
+    expect(monthlyIncomeAmount(payment, times, currency)).toBe(monthly);
+  });
+
+  it.each([
+    [183.33, 1, 'EUR', 2200],
+    [1166.67, 14, 'EUR', 1000],
+    [1234.56, 12, 'EUR', 1234.56],
+    [183.333, 1, 'KWD', 2200],
+  ])('reads %s a month, paid %s times a year in %s, back as %s', (monthly, times, currency, payment) => {
+    expect(incomePayment(monthly, times, currency)).toBe(payment);
+  });
+
+  it('keeps the same amount when an income is saved unchanged, whatever was typed', () => {
+    for (const times of [1, 2, 4, 12, 14]) {
+      for (let cents = 1; cents < 400_000; cents += 137) {
+        const kept = monthlyIncomeAmount(cents / 100, times, 'EUR');
+        expect(monthlyIncomeAmount(incomePayment(kept, times, 'EUR'), times, 'EUR')).toBe(kept);
+      }
+    }
+  });
+});
+
+describe('leftToPlan', () => {
+  it('is what the plan leaves of the income, negative when it asks for more', () => {
+    expect(leftToPlan([{ amount: 2000 }, { amount: 300 }], 1800, 'EUR')).toBe(500);
+    expect(leftToPlan([{ amount: 2000 }], 2150, 'EUR')).toBe(-150);
+  });
+
+  it('says nothing without an income', () => {
+    expect(leftToPlan([], 500, 'EUR')).toBeNull();
+    expect(leftToPlan([{ amount: 0 }], 500, 'EUR')).toBeNull();
+  });
+
+  it('does not call a plan over for what rounding the incomes left out', () => {
+    // Three incomes of 100 a year are kept as 8.33 each; the plan spends the same 300 a year.
+    expect(leftToPlan([{ amount: 8.33 }, { amount: 8.33 }, { amount: 8.33 }], 300 / 12, 'EUR')).toBe(0);
+    expect(leftToPlan([{ amount: 25 }], 25.01, 'EUR')).toBeLessThan(0);
   });
 });

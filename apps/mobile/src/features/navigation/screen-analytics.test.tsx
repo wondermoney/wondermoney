@@ -48,6 +48,7 @@ describe('resolveFeatureScreen', () => {
     ['/budgets/b_9/2026', 'budget_year'],
     ['/budgets/b_9/2026/03', 'budget_month'],
     ['/budgets/b_9/categories/add', 'budget_add_category'],
+    ['/budgets/b_9/income', 'budget_income'],
     ['/loans/c_1/edit', 'loan_edit'],
     ['/groups/g_4', 'expense_group_detail'],
     ['/goals/g_1', 'goal_detail'],

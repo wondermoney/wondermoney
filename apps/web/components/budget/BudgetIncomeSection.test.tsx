@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+import assert from "node:assert/strict";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+
+import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+
+import budgetMessages from "../../messages/en/budget.json";
+import commonMessages from "../../messages/en/common.json";
+import { BudgetIncomeSection, OverIncomeWarning } from "./BudgetIncomeSection";
+
+const mocks = vi.hoisted(() => ({
+  post: vi.fn(),
+  patch: vi.fn(),
+  delete: vi.fn(),
+  refresh: vi.fn(),
+  viewer: false,
+}));
+vi.mock("@/lib/api/api", () => ({
+  default: { post: mocks.post, patch: mocks.patch, delete: mocks.delete },
+}));
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => mocks.viewer,
+}));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+  window.matchMedia ??= ((query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+});
+beforeEach(() => {
+  mocks.viewer = false;
+  for (const mock of [mocks.post, mocks.patch, mocks.delete, mocks.refresh])
+    mock.mockReset().mockResolvedValue({ data: {} });
+});
+afterEach(cleanup);
+
+const salary: BudgetIncome = {
+  budgetTemplateIncomeKey: 4,
+  name: "Salary",
+  amount: 2000,
+  recurrency: "MONTHLY",
+};
+// 2,200 once a year, as the budget keeps it.
+const allowance: BudgetIncome = {
+  budgetTemplateIncomeKey: 5,
+  name: "Allowance",
+  amount: 183.33,
+  recurrency: "ANNUALLY",
+};
+
+function renderIncome(incomes: BudgetIncome[], planned = 1500) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider
+        locale="en"
+        messages={{ ...commonMessages, ...budgetMessages }}
+      >
+        <OverIncomeWarning
+          incomes={incomes}
+          planned={planned}
+          currency="EUR"
+        />
+        <BudgetIncomeSection
+          budgetKey={9}
+          incomes={incomes}
+          planned={planned}
+          currency="EUR"
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+const amountField = () =>
+  within(screen.getByRole("dialog")).getByLabelText(/^Amount/);
+
+test("shows what the plan leaves of the income, without a warning", () => {
+  renderIncome([salary, allowance]);
+
+  const section = screen.getByRole("region", { name: "Income" });
+  assert.match(section.textContent ?? "", /Left to plan€683\.33/);
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("warns by how much a plan passes the income", () => {
+  renderIncome([salary], 2150);
+
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /€150\.00 a month more than your income/,
+  );
+});
+
+test("does not warn when there is no income to compare with", () => {
+  renderIncome([]);
+
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("edits a yearly income by its payment and saves the monthly equivalent", async () => {
+  const user = renderIncome([salary, allowance]);
+  await user.click(screen.getByRole("button", { name: "Edit Allowance" }));
+  assert.match((amountField() as HTMLInputElement).value, /^2,?200$/);
+
+  await user.clear(amountField());
+  await user.type(amountField(), "1200");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.deepEqual(mocks.patch.mock.calls, [
+    [
+      "/v1/budget/9/incomes/5",
+      {
+        name: "Allowance",
+        amount: 100,
+        isRecurrent: true,
+        recurrency: "ANNUALLY",
+      },
+    ],
+  ]);
+  assert.equal(mocks.refresh.mock.calls.length, 1);
+});
+
+test("keeps the dialog and what was typed when saving fails", async () => {
+  mocks.patch.mockRejectedValue(new Error("offline"));
+  const user = renderIncome([salary]);
+  await user.click(screen.getByRole("button", { name: "Edit Salary" }));
+  await user.clear(amountField());
+  await user.type(amountField(), "1800");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => assert.equal(mocks.patch.mock.calls.length, 1));
+  assert.match((amountField() as HTMLInputElement).value, /1,?800/);
+  assert.equal(mocks.refresh.mock.calls.length, 0);
+});
+
+test("deletes an income only once confirmed", async () => {
+  const user = renderIncome([salary]);
+  await user.click(screen.getByRole("button", { name: "Delete Salary" }));
+  assert.equal(mocks.delete.mock.calls.length, 0);
+
+  await user.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Delete",
+    }),
+  );
+  await waitFor(() =>
+    assert.deepEqual(mocks.delete.mock.calls, [["/v1/budget/9/incomes/4"]]),
+  );
+});
+
+test("leaves the actions out for a viewer", () => {
+  mocks.viewer = true;
+  renderIncome([salary]);
+
+  assert.equal(screen.queryByRole("button"), null);
+});
