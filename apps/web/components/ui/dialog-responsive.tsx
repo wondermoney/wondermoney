@@ -200,7 +200,10 @@ export function DrawerDialog({
         )}
       >
         {focused ? (
-          <DrawerHeader className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] sm:text-center">
+          // The submit's column grows to its longest word. With enlarged text
+          // (under 20rem) there is no room for that, so the label breaks anywhere,
+          // as the title always may: it can hold a name someone typed.
+          <DrawerHeader className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] min-[20rem]:max-[23rem]:gap-1 min-[20rem]:grid-cols-[1fr_1.6fr_minmax(min-content,1fr)] sm:text-center">
             <DrawerClose asChild>
               <Button
                 type="button"
@@ -218,7 +221,7 @@ export function DrawerDialog({
               {title}
             </DrawerTitle>
             {headerAction && (
-              <div className="[&>button]:text-primary min-w-0 justify-self-end [&>button]:h-auto [&>button]:min-h-11 [&>button]:max-w-full [&>button]:min-w-11 [&>button]:bg-transparent [&>button]:p-0 [&>button]:[overflow-wrap:anywhere] [&>button]:whitespace-normal">
+              <div className="[&>button]:text-primary min-w-0 justify-self-end [&>button]:h-auto [&>button]:min-h-11 [&>button]:max-w-full [&>button]:min-w-11 [&>button]:bg-transparent [&>button]:gap-y-1 [&>button]:p-0 [&>button]:[overflow-wrap:anywhere] [&>button]:whitespace-normal max-[23rem]:[&>button]:flex-wrap min-[20rem]:[&>button]:wrap-break-word">
                 {footer}
               </div>
             )}
