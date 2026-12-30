@@ -143,3 +143,25 @@ test('offer choices overlap, repeated actions count once and earlier writes cann
   assert.deepEqual([account.clicked, account.chose_connect, account.chose_add], [1, 1, 1]);
   assert.deepEqual([key.clicked, key.chose_continue, key.chose_import], [1, 1, 1]);
 });
+
+test('inactive application notices only credit web links and later Enable Banking starts or links', () => {
+  const name = 'bank_app_inactive_notice';
+  const web = nudge(0, name, undefined, 'web');
+  const mobile = nudge(0, name);
+  const start = (provider, time) => [time, 'bank_connection_started', { surface: 'mobile', provider }];
+  const guide = nudge(1, name, 'guide', 'web');
+  const [phone, browser] = report(recovery, [
+    [web, web, guide, guide, nudge(2, name, 'settings', 'web'), start(eb, 3), link(eb, 4)],
+    [web, nudge(1, name, undefined, 'web'), start(sf, 2), link(sf, 3)],
+    [web, nudge(1, name, 'retry', 'web'), start(eb, -1), link(eb, week)],
+    [nudge(1, name, undefined, 'web'), nudge(2, name, 'guide', 'web'), link(eb, 3)],
+    [mobile, nudge(1, name, 'settings'), guide, start(eb, 2), link(sf, 3)],
+    [mobile, link(eb, 2)],
+  ]);
+  assert.equal(browser.cohort, name);
+  assert.deepEqual([browser.observed, browser.eligible, browser.repeat_viewers, browser.clicked,
+    browser.chose_guide, browser.chose_settings, browser.started, browser.linked, browser.linked_after_start],
+    [4, 3, 1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([phone.eligible, phone.clicked, phone.chose_settings, phone.chose_guide, phone.started,
+    phone.linked, phone.linked_after_start], [2, 0, 0, 0, 1, 1, 0]);
+});

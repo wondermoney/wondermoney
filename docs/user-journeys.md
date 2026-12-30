@@ -1511,7 +1511,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Reactivate the application in Enable Banking or register a new one and add its key. The web notice links to the setup guide and, outside onboarding, bank provider settings. Mobile gives instructions |
 | Languages | All five |
-| How we know it works | Synthetic `bank-link-credential-step.test.tsx` and `connect-bank-screen.test.tsx` check recovery guidance, including no guarded settings link during onboarding. A subsequent `bank_connection_completed` records a link but cannot identify recovery from this notice. Reactivation at the provider is external. |
+| How we know it works | With usage analytics enabled, `in_app_nudge_interacted` records `bank_app_inactive_notice` once in view and web clicks on the guide or settings where available. Mobile records no notice click. [Setup outcomes](analytics/setup-outcomes.md) treats a later Enable Banking `bank_connection_started` or `bank_connection_completed` as a proxy. Neither establishes provider reactivation. |
 | Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
 
 #### Bank key troubleshooting

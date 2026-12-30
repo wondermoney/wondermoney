@@ -39,7 +39,7 @@ export function useCardViewport(display: unknown = true) {
 
 /** Display tokens distinguish successive notices without sending or storing their contents. */
 export function useSetupImpression(
-  nudge: 'waiting_bank_key_card' | 'empty_account_actions' | 'bank_setup_help',
+  nudge: 'waiting_bank_key_card' | 'empty_account_actions' | 'bank_setup_help' | 'bank_app_inactive_notice',
   display: unknown,
   visible: boolean,
   onShown?: () => void,

@@ -230,7 +230,7 @@ const AccountAddSyncModal: React.FC<AccountAddSyncModalProps> = ({
                   </div>
                 ) : createRequisitionError &&
                   isBankApplicationInactiveError(createRequisitionFailure) ? (
-                  <BankApplicationInactiveNotice />
+                  <BankApplicationInactiveNotice visible={isOpen && !wizardOpen} />
                 ) : createRequisitionError ? (
                   <p className="text-destructive-text text-sm" role="alert">
                     {t("bank-connection-redirect-error")}
@@ -280,7 +280,7 @@ const AccountAddSyncModal: React.FC<AccountAddSyncModalProps> = ({
               {isFetching && bankListLoading ? (
                 <Spinner />
               ) : isBankApplicationInactiveError(bankListError) ? (
-                <BankApplicationInactiveNotice />
+                <BankApplicationInactiveNotice visible={isOpen && !wizardOpen} />
               ) : country && bankListData ? (
                 <BankList bankList={bankListData} onClick={setBankId} />
               ) : null}

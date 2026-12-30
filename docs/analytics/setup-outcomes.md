@@ -57,6 +57,7 @@ the impression. Service outcomes may follow on another device.
 |---|---|
 | `manual_key_failure` | `bank_key_activation_failed` with `automatic=false` and reason `credential_refused` or `application_not_found`. Compare `shown_help / eligible` and `activated_after_help / shown_help`. Automatic success can precede any guidance. Missing automatic flags stay out. |
 | `bank_setup_help` | First visible actionable explanation after retries stop, including cancellation. Compare `clicked` and `retried_manually` per eligible viewer, then `activated_after_retry / retried_manually`. A valid user retry can itself start automatic checks. `bank_key_activated` includes generated and pasted keys and cannot identify which check succeeded. |
+| `bank_app_inactive_notice` | Enable Banking reports an inactive application when listing banks or starting a connection. Use `chose_guide / eligible` and `chose_settings / eligible` on web only. Onboarding omits settings, so its availability is unknown in the combined denominator. Mobile supplies instructions only. Compare `started / eligible` and `linked / eligible` on each surface for a later Enable Banking start or link. Both are proxies. A new application can replace the old one and reactivation at the provider is unobservable. |
 | `waiting_bank_key_card` | Continue or import per eligible viewer. An automatic handoff link is neither. See [the handoff report](bank-key-handoff.md) for email requests. |
 | `empty_account_actions` | Add, import or connect per eligible viewer. Connecting adds a separate account. `write_after_click / clicked` is later manual or import evidence only. |
 | `simplefin_failure`, `enable_banking_failure` | `bank_connection_failed` before or during linking, including a start refusal or no accounts shared. Compare `started` and `linked` per eligible identity and `linked_after_start / started` for another observed same-provider attempt. Closing mobile bank consent can still lead to a completed link. |
@@ -72,7 +73,7 @@ A later attempt may finish after a terminal failure. Sync events lack a provider
 connection identifier. Even a matching provider on a later link cannot establish that
 the original account recovered. Ignore columns inapplicable to an anchor.
 
-The three client offers use `in_app_nudge_interacted` with `action=shown` or `clicked`.
+The four client offers use `in_app_nudge_interacted` with `action=shown` or `clicked`.
 Impressions require foreground viewport intersection. Rerenders and scrolling back do
 not repeat a display. Earlier waiting and empty account events counted mounts. For
 `bank_setup_help`, one response can produce one impression and the next deliberate
@@ -80,7 +81,7 @@ not repeat a display. Earlier waiting and empty account events counted mounts. F
 credential contents, form completion, closing, and background retries send no help action.
 Only the next action within 30 minutes can earn a help click. This requires a confirmed
 Enable Banking capability and the same local person and household scope. Clients missing
-that scope skip help measurement. No scope or timer value goes into events.
+that scope skip help and inactive notice measurement. No scope or timer value goes into events.
 The report counts same-surface clicks after the impression, including attempts later
 cancelled. Divide each `chose_*` count by eligible viewers. Multiple choices can
 overlap. The query cannot verify attention or pair individual displays with clicks.

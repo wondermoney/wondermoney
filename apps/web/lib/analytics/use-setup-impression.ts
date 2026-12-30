@@ -2,7 +2,7 @@ import { useCallback, useRef } from "react";
 
 import { track } from "./track";
 
-type SetupNudge = "bank_setup_help" | "waiting_bank_key_card" | "empty_account_actions";
+type SetupNudge = "bank_app_inactive_notice" | "bank_setup_help" | "waiting_bank_key_card" | "empty_account_actions";
 
 /** Observe the actual notice, including when the wizard moves to another document.
  * The display token stays local. Covering a card or scrolling away does not reset it. */

@@ -269,6 +269,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'bank_alert_banner',
   'waiting_bank_key_card',
   'bank_setup_help',
+  'bank_app_inactive_notice',
   'import_resume',
   'import_guidance',
   'empty_account_actions',
@@ -1369,8 +1370,8 @@ export const ANALYTICS_EVENTS = {
       choice: {
         type: 'enum',
         optional: true,
-        values: ['add', 'import', 'connect', 'retry', 'existing_key'],
-        description: 'Empty account action, waiting key import, or bank_setup_help recovery choice: retry setup, open the existing key form, add manually or import.',
+        values: ['add', 'import', 'connect', 'retry', 'existing_key', 'guide', 'settings'],
+        description: 'Empty account action, waiting key import, bank_setup_help recovery (retry, existing_key, add or import), or a web bank_app_inactive_notice link (guide or settings).',
       },
     },
   },

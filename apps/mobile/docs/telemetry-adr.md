@@ -59,7 +59,10 @@ Only the next action within 30 minutes in the same local membership can count.
 Opening the existing key form is the last observed step on that form. No input, error,
 provider response, credential, account or household value is included. Automatic retries
 send no click. Waiting key and empty account impressions also require viewport visibility,
-screen focus and foreground. The API remains responsible for outcomes.
+screen focus and foreground. A distinct `bank_app_inactive_notice` records `shown` once
+per visible inactive application notice when listing banks or starting a connection.
+The guide and settings choices exist only on web. Mobile records no notice click.
+The API remains responsible for outcomes.
 
 **Record (2026-12-30, #2310)** The shared `in_app_nudge_interacted` catalogue adds
 `page_tour` and an optional `feature` drawn from four existing screen labels for web tours.

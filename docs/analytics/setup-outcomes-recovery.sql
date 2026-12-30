@@ -13,7 +13,7 @@ WITH
       AND distinct_id != '' AND timestamp <= now()
       AND ((properties.surface IN ('web', 'mobile')
           AND (event = 'bank_connection_started' OR (event = 'in_app_nudge_interacted'
-            AND properties.nudge IN ('bank_setup_help', 'waiting_bank_key_card', 'empty_account_actions'))))
+            AND properties.nudge IN ('bank_app_inactive_notice', 'bank_setup_help', 'waiting_bank_key_card', 'empty_account_actions'))))
         OR (properties.surface = 'server' AND event IN (
           'bank_key_activation_failed', 'bank_key_activated', 'bank_key_certificate_created',
           'bank_key_setup_abandoned', 'bank_connection_failed', 'bank_connection_completed',
@@ -42,7 +42,7 @@ WITH
       h.is_final AS is_final, h.import_kind AS import_kind,
       (a.cohort IN ('empty_account_actions', 'initial_sync_failure') AND h.provider IN ('simplefin', 'enable_banking'))
         OR (a.cohort = 'simplefin_failure' AND h.provider = 'simplefin')
-        OR (a.cohort IN ('enable_banking_failure', 'manual_key_failure', 'bank_setup_help', 'waiting_bank_key_card')
+        OR (a.cohort IN ('enable_banking_failure', 'bank_app_inactive_notice', 'manual_key_failure', 'bank_setup_help', 'waiting_bank_key_card')
           AND h.provider = 'enable_banking') AS matching_provider,
       min(CASE WHEN a.cohort IN ('bank_setup_help', 'waiting_bank_key_card', 'manual_key_failure')
           AND h.event IN ('bank_key_certificate_created', 'bank_key_setup_abandoned')
@@ -55,6 +55,7 @@ WITH
   attempts AS (
     SELECT *, CASE WHEN signal = 'in_app_nudge_interacted' AND nudge = cohort
         AND action = 'clicked' AND client = surface AND observed_at > anchor_at
+        AND (cohort != 'bank_app_inactive_notice' OR (client = 'web' AND choice IN ('guide', 'settings')))
       THEN coalesce(choice, 'continue') END AS chosen
     FROM followup
     WHERE observed_at < stop_at OR observed_at = anchor_at
@@ -68,6 +69,8 @@ WITH
       min(CASE WHEN chosen IS NOT NULL THEN observed_at END) AS clicked_at,
       min(CASE WHEN chosen = 'retry' THEN observed_at END) AS retry_at,
       count(CASE WHEN chosen = 'continue' AND cohort = 'waiting_bank_key_card' THEN 1 END) AS continued,
+      count(CASE WHEN chosen = 'guide' THEN 1 END) AS picked_guide,
+      count(CASE WHEN chosen = 'settings' THEN 1 END) AS picked_settings,
       count(CASE WHEN chosen = 'existing_key' THEN 1 END) AS existing_key,
       count(CASE WHEN chosen = 'import' THEN 1 END) AS picked_import,
       count(CASE WHEN chosen = 'add' THEN 1 END) AS picked_add,
@@ -95,6 +98,8 @@ SELECT cohort, surface, count(*) AS observed,
     AND (activated_at IS NULL OR help_at < activated_at) THEN 1 END) AS shown_help,
   count(CASE WHEN mature AND clicked_at IS NOT NULL THEN 1 END) AS clicked,
   count(CASE WHEN mature AND continued > 0 THEN 1 END) AS chose_continue,
+  count(CASE WHEN mature AND picked_guide > 0 THEN 1 END) AS chose_guide,
+  count(CASE WHEN mature AND picked_settings > 0 THEN 1 END) AS chose_settings,
   count(CASE WHEN mature AND existing_key > 0 THEN 1 END) AS chose_existing_key,
   count(CASE WHEN mature AND picked_import > 0 THEN 1 END) AS chose_import,
   count(CASE WHEN mature AND picked_add > 0 THEN 1 END) AS chose_add,
