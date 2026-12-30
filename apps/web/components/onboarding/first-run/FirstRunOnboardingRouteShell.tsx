@@ -15,7 +15,9 @@ import {
   markFirstRunStarted,
   patchFirstRunState,
 } from "@/lib/onboarding/firstRunOnboarding";
+import { claimSignupGoal } from "@/lib/onboarding/signup-goal";
 
+import FirstAction from "./FirstAction";
 import FirstRunOnboardingShell from "./FirstRunOnboardingShell";
 
 const FirstRunOnboardingFooterContext = createContext<
@@ -48,14 +50,19 @@ export default function FirstRunOnboardingRouteShell({
   const viewedStepsRef = useRef<Set<string>>(new Set());
 
   const currentStep = getFirstRunStepFromPathname(pathname) ?? "welcome";
-  const currentStepIndex = Math.max(0, FIRST_RUN_STEPS.indexOf(currentStep));
+  const state = canRender && user?.id ? getFirstRunState(user.id) : null;
+  const currentStepIndex = state?.fromSignup
+    ? 3
+    : Math.max(0, FIRST_RUN_STEPS.indexOf(currentStep));
+  const totalSteps = state?.fromSignup ? 4 : FIRST_RUN_STEPS.length;
   const progressLabel = t("progress", {
     current: currentStepIndex + 1,
-    total: FIRST_RUN_STEPS.length,
+    total: totalSteps,
   });
   const stepLabel = t(`stepLabels.${currentStep}`);
 
-  const hasBackStep = currentStepIndex > 0 && currentStep !== "completion";
+  const hasBackStep =
+    !state?.fromSignup && currentStepIndex > 0 && currentStep !== "completion";
 
   // canRender gates the step until this effect has read and persisted the
   // first-run state (localStorage) and recorded analytics; it has to flip
@@ -67,6 +74,7 @@ export default function FirstRunOnboardingRouteShell({
       return;
     }
 
+    if (currentStep === "account") claimSignupGoal(user.id);
     const previousState = getFirstRunState(user.id);
     if (previousState.status === "completed") {
       setCanRender(false);
@@ -93,13 +101,24 @@ export default function FirstRunOnboardingRouteShell({
 
   if (!canRender) return null;
 
+  if (
+    state?.fromSignup &&
+    state.selectedGoals[0] &&
+    currentStep === "account" &&
+    user?.id
+  ) {
+    return (
+      <FirstAction initialGoal={state.selectedGoals[0]} userId={user.id} />
+    );
+  }
+
   if (hasBackStep) {
     const previousStep = FIRST_RUN_STEPS[currentStepIndex - 1];
 
     return (
       <FirstRunOnboardingShell
         stepIndex={currentStepIndex}
-        totalSteps={FIRST_RUN_STEPS.length}
+        totalSteps={totalSteps}
         stepLabel={stepLabel}
         progressLabel={progressLabel}
         footerActions={footer}
@@ -118,7 +137,7 @@ export default function FirstRunOnboardingRouteShell({
   return (
     <FirstRunOnboardingShell
       stepIndex={currentStepIndex}
-      totalSteps={FIRST_RUN_STEPS.length}
+      totalSteps={totalSteps}
       stepLabel={stepLabel}
       progressLabel={progressLabel}
       footerActions={footer}

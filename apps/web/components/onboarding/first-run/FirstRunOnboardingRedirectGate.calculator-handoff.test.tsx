@@ -7,6 +7,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import FirstRunOnboardingRedirectGate from "./FirstRunOnboardingRedirectGate";
 
 const h = vi.hoisted(() => ({ pathname: "/", replace: vi.fn() }));
+vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({default:()=>({data:{}})}));
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => h.pathname,

@@ -6,7 +6,7 @@ import {
   toggleOnboardingGoal,
 } from '@wondermoney/shared/onboarding-goals'
 import * as SecureStore from 'expo-secure-store'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -19,7 +19,7 @@ import { usePalette } from '@/theme/use-palette'
  * "What do you want to improve first?": the goals step of the first-run journey, which the
  * signed-out intro (#799) asks before sign-up. The goal list is shared with web
  * (`@wondermoney/shared/onboarding-goals`). Only the signed-out intro keeps its answer on the
- * phone (`useSavedGoals`), since no account exists yet; once someone signs in it is saved on the
+ * phone (`saveIntroGoal`), since no account exists yet; once someone signs in it is saved on the
  * account and the phone's copy is forgotten, as it is on sign-out (`use-onboarding-goals.ts`); until
  * then the first signed-in person claims it, so it never reaches anyone else's account. The
  * signed-in journey's ticks stay in the screen (`useGoalsDraft`), so they can never reach whoever
@@ -130,21 +130,14 @@ export function useGoalsDraft(accountGoals?: readonly string[], introGoals: read
   return [goals, toggle, picked] as const
 }
 
-/** The signed-out intro: the goals kept on the phone and a toggle that saves each change there. */
-export function useSavedGoals(): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void] {
-  const [goals, setGoals] = useState<OnboardingGoal[]>([])
-  useEffect(() => {
-    if (process.env.NODE_ENV === 'test') return
-    void readStoredGoals().then((stored) => { if (stored.length > 0) setGoals(stored) })
-  }, [])
-  const toggle = (goal: OnboardingGoal) => {
-    setGoals((current) => {
-      const next = toggleOnboardingGoal(current, goal)
-      void SecureStore.setItemAsync(GOALS_KEY, JSON.stringify(next)).catch(() => undefined)
-      return next
-    })
+/** One new choice replaces an earlier draft. "Decide later" must clear it, too. */
+export async function saveIntroGoal(goal: OnboardingGoal | null): Promise<void> {
+  if (!goal) return clearStoredGoals()
+  try {
+    await SecureStore.setItemAsync(GOALS_KEY, JSON.stringify([goal]))
+  } catch {
+    // Registration remains available even if secure storage isn't.
   }
-  return [goals, toggle] as const
 }
 
 export function GoalOptions({ goals, onToggle }: { goals: readonly OnboardingGoal[]; onToggle: (goal: OnboardingGoal) => void }) {

@@ -1,4 +1,66 @@
 {
+  "signupJourney": {
+    "progress": {
+      "welcome": "Benvenuto",
+      "goals": "Obiettivi",
+      "register": "Registrazione"
+    },
+    "step": "Passaggio {step} di 4",
+    "welcomeTitle": "I tuoi soldi in un solo posto",
+    "welcomeDescription": "Riunisci conti e investimenti per vedere cosa possiedi e quanto devi.",
+    "start": "Inizia",
+    "haveAccount": "Ho già un account",
+    "example": "Esempio",
+    "everyday": "Spese quotidiane",
+    "goalTitle": "Qual è il tuo obiettivo principale?",
+    "goalDescription": "Scegline uno per iniziare. Puoi cambiarlo in seguito.",
+    "registerTitle": "Crea il tuo account",
+    "yourGoal": "Il tuo obiettivo",
+    "emailTitle": "Inserisci il tuo indirizzo email e scegli una password.",
+    "google": "Continua con Google",
+    "email": "Continua con email",
+    "member": "Hai già un account? Accedi",
+    "goals": {
+      "all_in_one": "Vedere tutto in un solo posto",
+      "spending": "Capire come spendo",
+      "budget": "Creare un budget",
+      "credit_card": "Gestire una carta di credito",
+      "investments_net_worth": "Monitorare i miei investimenti",
+      "financial_freedom": "Risparmiare per un obiettivo",
+      "exploring": "Decidi più tardi"
+    },
+    "actions": {
+      "all_in_one": "Salva il tuo obiettivo e collega la tua banca.",
+      "spending": "Salva il tuo obiettivo e inizia a monitorare le tue spese.",
+      "budget": "Salva il tuo obiettivo e crea un budget.",
+      "credit_card": "Salva il tuo obiettivo e aggiungi una carta di credito.",
+      "investments_net_worth": "Salva il tuo obiettivo e crea un portafoglio.",
+      "financial_freedom": "Salva il tuo obiettivo e decidi quanto risparmiare.",
+      "exploring": "Esplora {instanceName} e scegli un obiettivo in seguito.",
+      "manual": "Salva il tuo obiettivo e aggiungi un conto manualmente."
+    },
+    "security": {
+      "title": "Come proteggiamo i tuoi dati",
+      "description": "Collegare una banca è sempre facoltativo.",
+      "reassurance": "{instanceName} non può spostare i tuoi soldi",
+      "access": {
+        "title": "Open Banking in sola lettura",
+        "body": "In Europa, Enable Banking usa l’Open Banking ai sensi della direttiva PSD2 per leggere saldi e movimenti. {instanceName} non può effettuare pagamenti."
+      },
+      "approval": {
+        "title": "Accedi alla tua banca",
+        "body": "La tua banca verifica la tua identità e ti chiede di autorizzare l’accesso. {instanceName} non vede mai la tua password bancaria."
+      },
+      "encryption": {
+        "title": "Quali dati sono cifrati",
+        "body": "HTTPS cifra i dati in transito. La chiave privata di connessione a Enable Banking viene salvata in forma cifrata."
+      },
+      "disconnect": {
+        "title": "Puoi scollegare la banca quando vuoi",
+        "body": "Quando la scolleghi, le importazioni si interrompono. I dati già importati restano in {instanceName}."
+      }
+    }
+  },
   "milestones": {
     "first_budget": "Primo budget salvato. Puoi modificare il piano quando vuoi.",
     "goal_reached": "Obiettivo raggiunto — archivialo o fissa il prossimo traguardo."

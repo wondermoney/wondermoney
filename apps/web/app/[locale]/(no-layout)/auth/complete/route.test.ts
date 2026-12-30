@@ -262,3 +262,18 @@ test("an invited single sign-on signup hands off only the confirmed scope outsid
   assert.equal(response.cookies.get("wm-joined")?.value, scope);
   assert.ok(!location.href.includes(scope) && !location.href.includes("synthetic"));
 });
+
+test("only a newly provisioned provider account receives the signup flow id", async () => {
+  stubSession(true);
+  const flow = "f84a2f14-65b4-40e5-bc50-4ae247574d07";
+  const next = encodeURIComponent("/en/home?signup_flow=injected&tab=first");
+  const query = `?signup_flow=${flow}&next=${next}`;
+  assert.equal((await completeWith(query)).searchParams.has("signup_flow"), false);
+  apiPost.mockResolvedValue({ data: { outcome: "signup", method: "google" } });
+  const result = await completeWith(query);
+  assert.equal((await completeWith(`?signup_flow=${flow}`)).pathname, "/en/onboarding/account");
+  assert.equal(result.searchParams.get("signup_flow"), flow);
+  assert.equal(result.searchParams.get("tab"), "first");
+  assert.equal((await completeWith(`?next=${next}`)).searchParams.has("signup_flow"), false);
+  assert.equal((await completeWith(`${query}&invite=token`)).searchParams.has("signup_flow"), false);
+});

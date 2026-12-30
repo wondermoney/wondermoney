@@ -18,13 +18,17 @@ const mockBlockAccess = jest.fn()
 const mockServer: { demo: boolean; oidc: { name: string } | null; passkey: boolean; passwordSignIn: boolean } = { demo: false, oidc: null, passkey: false, passwordSignIn: true }
 const mockSignInWithPasskey = jest.fn()
 const mockReplace = jest.fn()
+const mockHrefs = new Set<string>()
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ replace: mockReplace, canGoBack: () => false, back: jest.fn() }),
-  Link: ({ children }: { children: React.ReactNode }) => children,
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => {
+    mockHrefs.add(href)
+    return children
+  },
 }))
 
 const mockServerSwitch = { usesDefaultServer: true }
@@ -103,6 +107,7 @@ async function submitCredentials(view: Awaited<ReturnType<typeof renderRoute>>) 
 
 describe('SignInRoute', () => {
   beforeEach(() => {
+    mockHrefs.clear()
     captured.mockClear()
     mockSignInWithPassword.mockReset()
     mockPairConfirm.mockReset()
@@ -121,6 +126,15 @@ describe('SignInRoute', () => {
     mockBlockAccess.mockReset()
     mockRememberSignedIn.mockReset()
     mockServerSwitch.usesDefaultServer = true
+  })
+
+  it.each([
+    [true, '/welcome?via=signup'],
+    [false, '/sign-up'],
+  ] as const)('shows the hosted intro only on the default server (default=%s)', async (usesDefaultServer, href) => {
+    mockServerSwitch.usesDefaultServer = usesDefaultServer
+    await renderRoute()
+    expect(mockHrefs).toContain(href)
   })
 
   it('sends no analytics for an accepted sign-in: the server records it as login', async () => {

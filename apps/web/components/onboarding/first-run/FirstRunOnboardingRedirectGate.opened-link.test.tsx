@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   resolved: true,
   user: { id: "new-user" } as null | { id: string },
 }));
+vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({default:()=>({data:{}})}));
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => h.pathname,

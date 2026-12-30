@@ -1,0 +1,28 @@
+name: sign-up-web
+title: Choose a goal and register with email
+steps:
+  - on: app
+    open: /en/auth/signup
+    screen: sign-up-welcome
+    landmarks: [{ id: signup-start }]
+  - on: app
+    do:
+      - tap: { id: signup-start }
+    screen: sign-up-goals
+    landmarks: [See everything in one place]
+  - on: app
+    do:
+      - tap: { id: signup-goal-all_in_one }
+    screen: sign-up-registration
+    landmarks: [Continue with email]
+  - on: app
+    do:
+      - tap: How we protect your data
+    screen: sign-up-security
+    landmarks: [Read-only Open Banking]
+  - on: app
+    do:
+      - tap: Got it
+      - tap: { id: signup-email }
+    screen: sign-up
+    landmarks: [Join now]

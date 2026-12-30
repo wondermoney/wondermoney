@@ -16,6 +16,7 @@ jest.mock('@/lib/telemetry/telemetry-preference', () => ({
 }))
 
 const mockReplace = jest.fn()
+const mockBack = jest.fn()
 const mockSignUp = jest.fn()
 const mockValidateHouseholdInvite = jest.fn()
 let capturedSignUpProps: Record<string, unknown> | null = null
@@ -27,7 +28,7 @@ const mockActivation: { error: 'provision-failed' | null } = { error: null }
 const mockSearchParams: { from_demo?: string; via?: string } = {}
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, canGoBack: () => true, back: mockBack }),
   Link: ({ children }: { children: React.ReactNode }) => children,
 }))
 
@@ -259,6 +260,9 @@ describe('SignUpRoute', () => {
     await renderRoute()
     await waitFor(() => expect(capturedSignUpProps).not.toBeNull())
     expect(capturedSignUpProps?.footer).toBeUndefined()
+    const back = capturedSignUpProps?.onBack as () => void
+    back()
+    expect(mockBack).toHaveBeenCalled()
   })
 
   it('re-arms the invite token before a native provider sign-up too', async () => {

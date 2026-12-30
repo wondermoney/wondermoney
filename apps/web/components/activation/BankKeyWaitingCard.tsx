@@ -34,6 +34,22 @@ function parseSetupStep(value: string | null): EnableBankingSetupStep | null {
   return ENABLE_BANKING_SETUP_STEPS.find((step) => step === value) ?? null;
 }
 
+export function useBankKeyWaiting() {
+  const enableBanking = useFeature(
+    (features) =>
+      features.bankSyncProviders?.includes("enable_banking") ?? true,
+  );
+  const { data: credential, isSuccess } = useEnableBankingCredential({
+    enabled: enableBanking,
+  });
+  // The server's shared key covers the household: a personal key waiting is not needed to link.
+  const { credentialRequired, loading } = useBankLinkCredential({ enabled: enableBanking });
+  const viewer = useIsHouseholdViewer();
+  const waiting =
+    isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
+  return { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess };
+}
+
 /**
  * Home's notice for a bank key that waits for activation: while the person's generated Enable
  * Banking key is pending and none of theirs is active, it says so, with the day it lapses, and
@@ -50,18 +66,7 @@ function parseSetupStep(value: string | null): EnableBankingSetupStep | null {
 export function BankKeyWaitingCard() {
   const t = useTranslations("homeOverview.bankKeyWaiting");
   const format = useFormatter();
-  const enableBanking = useFeature(
-    (features) =>
-      features.bankSyncProviders?.includes("enable_banking") ?? true,
-  );
-  const { data: credential, isSuccess } = useEnableBankingCredential({
-    enabled: enableBanking,
-  });
-  // The server's shared key covers the household: a personal key waiting is not needed to link.
-  const { credentialRequired, loading } = useBankLinkCredential({ enabled: enableBanking });
-  const viewer = useIsHouseholdViewer();
-  const waiting =
-    isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
+  const { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess } = useBankKeyWaiting();
   useTrackNudgeShown("waiting_bank_key_card", waiting);
   const [wizardOpen, setWizardOpen] = useState(false);
   // Once opened, the setup stays mounted: closing it can hand over to the manual form or the import.

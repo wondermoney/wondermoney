@@ -40,10 +40,8 @@ describe('mobile comms and onboarding telemetry', () => {
     const view = await render(
       <I18nextProvider i18n={i18n}>
         <IntroScreen
-          goals={[]}
           onSignIn={jest.fn()}
-          onToggleGoal={jest.fn()}
-          saveActions={null}
+          saveActions={() => null}
         />
       </I18nextProvider>,
     )
@@ -51,10 +49,10 @@ describe('mobile comms and onboarding telemetry', () => {
     expect(mockCapture).toHaveBeenCalledWith('onboarding_step_viewed', { step: 'welcome' })
 
     await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
-    expect(mockCapture).toHaveBeenCalledWith('onboarding_step_viewed', { step: 'budget' })
+    expect(mockCapture).toHaveBeenCalledWith('onboarding_step_viewed', { step: 'goals' })
 
-    await fireEvent.press(view.getByRole('button', { name: 'Skip' }))
-    expect(mockCapture).toHaveBeenCalledWith('onboarding_step_skipped', { step: 'budget' })
+    await fireEvent.press(view.getByRole('button', { name: 'Decide later' }))
+    expect(mockCapture).toHaveBeenCalledWith('onboarding_step_skipped', { step: 'goals' })
     expect(mockCapture).toHaveBeenCalledWith('onboarding_step_viewed', { step: 'save' })
   })
 

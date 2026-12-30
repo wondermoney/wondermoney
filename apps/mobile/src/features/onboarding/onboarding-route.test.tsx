@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 
+import type { OnboardingScreenProps } from './onboarding-screen'
 import type { OnboardingProgress } from './onboarding-progress'
 import { OnboardingRoute } from './onboarding-route'
 
@@ -66,13 +67,15 @@ jest.mock('./use-has-writable-account', () => ({
   useHasWritableAccount: () => mockHasWritableAccount,
 }))
 
-let capturedOnCreateAccount: ((from: 'account' | 'no-bank') => void) | undefined
+let capturedOnCreateAccount: OnboardingScreenProps['onCreateAccount'] | undefined
+let capturedActivation: Pick<OnboardingScreenProps, 'onCreate' | 'onSkip' | 'afterIntro'>
 let capturedOnImportStatement: ((from?: 'account' | 'no-bank') => void | Promise<void>) | undefined
 let capturedOnConnectBank: (() => void | Promise<void>) | undefined
 let capturedProgress: { progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void } = {}
 let capturedScreen: { resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[] } = {}
 jest.mock('./onboarding-screen', () => ({
-  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: (from?: 'account' | 'no-bank') => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[]; progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void }) => {
+  OnboardingScreen: (props: OnboardingScreenProps) => {
+    capturedActivation = props
     capturedProgress = { progress: props.progress, onProgress: props.onProgress }
     capturedOnCreateAccount = props.onCreateAccount
     capturedOnImportStatement = props.onImportStatement
@@ -200,6 +203,13 @@ describe('OnboardingRoute — create-account navigation', () => {
     expect(mockPush).not.toHaveBeenCalledWith(expect.objectContaining({ params: expect.anything() }))
   })
 
+  it('uses the account editor to finish adding a card after a manual account', async () => {
+    await render(<OnboardingRoute />)
+    capturedOnCreateAccount?.('account', 'card')
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/create-account?version=7&from=account&then=card')
+    expect(mockCompleteOnboarding).not.toHaveBeenCalled()
+  })
+
   it('opens the bank picker with the journey version, without completing onboarding', async () => {
     await render(<OnboardingRoute />)
     await capturedOnConnectBank?.()
@@ -268,5 +278,51 @@ describe('OnboardingRoute — create-account navigation', () => {
     await render(<OnboardingRoute />)
     expect(capturedScreen.accountGoals).toEqual(['budget', 'spending'])
     mockAccountGoals = undefined
+  })
+})
+
+describe('leaving the first action', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockCanGoBack.mockReturnValue(true)
+    mockLoadedBootstrap = makeBootstrap({ supportedActions: ['skip'] })
+    mockPrincipalId = 'new-user'
+    mockAccountGoals = ['budget']
+  })
+
+  afterEach(() => {
+    mockPrincipalId = 'person'
+    mockAccountGoals = undefined
+  })
+
+  it.each([
+    ['budget', '/budgets/create'],
+    ['portfolio', '/portfolio/create'],
+    ['goal', '/goals/create'],
+    ['skip', '/'],
+  ] as const)('opens %s after the server records completion, even with sign-up history', async (action, href) => {
+    const route = await render(<OnboardingRoute />)
+    expect(capturedActivation.afterIntro).toBe(true)
+    await act(async () => {
+      if (action === 'skip') await capturedActivation.onSkip()
+      else await capturedActivation.onCreate?.(action)
+    })
+    expect(mockCompleteOnboarding).toHaveBeenCalledWith({ version: 7 })
+    expect(mockReplace).not.toHaveBeenCalled()
+    mockLoadedBootstrap = makeBootstrap({ completed: true })
+    await route.rerender(<OnboardingRoute />)
+    expect(mockReplace).toHaveBeenCalledWith(href)
+    expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  it('does not open a creation flow on failure or carry that destination into a retry', async () => {
+    const route = await render(<OnboardingRoute />)
+    mockCompleteOnboarding.mockRejectedValueOnce(new Error('offline'))
+    await act(async () => { await capturedActivation.onCreate?.('budget') })
+    expect(mockReplace).not.toHaveBeenCalled()
+    await act(async () => { await capturedActivation.onSkip() })
+    mockLoadedBootstrap = makeBootstrap({ completed: true })
+    await route.rerender(<OnboardingRoute />)
+    expect(mockReplace).toHaveBeenCalledWith('/')
   })
 })

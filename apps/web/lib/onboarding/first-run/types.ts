@@ -43,6 +43,8 @@ export interface FirstRunOnboardingState {
    * answered before goals were kept there (`components/onboarding/OnboardingGoalsUpload.tsx`).
    */
   selectedGoals: OnboardingGoal[];
+  /** This registration already covered the welcome and goal screens before authentication. */
+  fromSignup?: true;
   accountStep: FirstRunAccountStep;
   budgetStep: FirstRunBudgetStep;
   portfolioStep: FirstRunPortfolioStep;

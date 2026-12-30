@@ -8,7 +8,10 @@ import { getFirstRunState, patchFirstRunState } from "@/lib/onboarding/firstRunO
 
 import FirstRunOnboardingRedirectGate from "./FirstRunOnboardingRedirectGate";
 
-const h = vi.hoisted(() => ({ replace: vi.fn() }));
+const h = vi.hoisted(() => ({ replace: vi.fn(), hasAccount: true }));
+vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
+  default:()=>({data:{onboardingGoals:["investments_net_worth"]}}),
+}));
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/settings",
@@ -17,7 +20,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/auth/user-context", () => ({ useUser: () => ({ id: "user-1" }) }));
 // The bank connection created the user's first accounts before redirecting.
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [{ accountKey: 1 }] }, isFetched: true }),
+  default: () => ({ data: { accounts: h.hasAccount ? [{ accountKey: 1 }] : [] }, isFetched: true }),
 }));
 vi.mock("@/lib/api/user/useCompleteVersionedOnboarding", () => ({
   useOnboardingBootstrap: () => ({ data: { onboarding: { completed: false } }, isSuccess: true }),
@@ -46,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   h.replace.mockClear();
+  h.hasAccount=true;
   window.history.replaceState(null, "", "/");
 });
 
@@ -69,4 +73,13 @@ test("outside that return, having accounts still finishes the first run", () => 
   renderGateAt("/en/settings");
 
   assert.equal(getFirstRunState("user-1").status, "completed");
+});
+
+test("unfinished signup on another device resumes the first action with the saved goal", () => {
+  h.hasAccount=false;
+  window.localStorage.clear();
+  renderGateAt("/en/settings");
+  assert.deepEqual(h.replace.mock.calls,[["/onboarding/account"]]);
+  assert.deepEqual(getFirstRunState("user-1").selectedGoals,["investments_net_worth"]);
+  assert.equal(getFirstRunState("user-1").fromSignup,true);
 });

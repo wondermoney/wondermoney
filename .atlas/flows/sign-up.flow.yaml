@@ -1,0 +1,28 @@
+name: sign-up
+title: Choose a goal and register with email
+steps:
+  - on: app
+    open: /welcome?via=signup
+    screen: sign-up-welcome
+    landmarks: [Get started]
+  - on: app
+    do:
+      - tap: Get started
+    screen: sign-up-goals
+    landmarks: [See everything in one place]
+  - on: app
+    do:
+      - tap: See everything in one place
+    screen: sign-up-registration
+    landmarks: [Continue with email]
+  - on: app
+    do:
+      - tap: How we protect your data
+    screen: sign-up-security
+    landmarks: [Read-only Open Banking]
+  - on: app
+    do:
+      - tap: Got it
+      - tap: Continue with email
+    screen: sign-up
+    landmarks: [Join now]

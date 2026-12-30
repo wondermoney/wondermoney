@@ -1,5 +1,71 @@
 {
   "onboarding": {
+    "firstAction": {
+      "step": "First action",
+      "saveError": "Couldn’t save your goal. Please try again.",
+      "later": "Finish later",
+      "change": "Change goal",
+      "other": "Other ways to start",
+      "all": "All starting points",
+      "choose": {
+        "title": "Choose a starting point",
+        "description": "Choose one thing to try, or come back later."
+      },
+      "viewer": {
+        "title": "Your household",
+        "description": "You can view your household’s finances. A member with editing access can add accounts.",
+        "cta": "Go to Home"
+      },
+      "connect": {
+        "title": "Connect your bank",
+        "description": "See your latest balances and transactions in one place.",
+        "readOnly": "Read-only Open Banking",
+        "consent": "WonderMoney can’t move money. You sign in at your bank and can disconnect anytime.",
+        "setup": "Set up Enable Banking once",
+        "setupHint": "Set up your connection in a new tab, then return here to finish.",
+        "approve": "Approve access at your bank",
+        "approveHint": "Choose your bank and confirm the accounts you want to share.",
+        "setupCta": "Set up Enable Banking",
+        "cta": "Choose your bank"
+      },
+      "import": {
+        "title": "Import a statement",
+        "description": "Name the account first, then choose a statement from your bank.",
+        "ready": "Choose a statement from your bank to see where your money goes.",
+        "hint": "You can review the entries before importing. No bank connection needed.",
+        "cta": "Add an account to import into"
+      },
+      "manual": {
+        "title": "Add an account manually",
+        "description": "Give your account a name and choose its currency.",
+        "hint": "Add transactions by hand to start tracking your spending.",
+        "cta": "Add an account"
+      },
+      "budget": {
+        "title": "Set a monthly budget",
+        "description": "Start with your household size and income to plan this month’s spending.",
+        "hint": "As you add purchases, you’ll see how much is left to spend.",
+        "cta": "Create a budget"
+      },
+      "portfolio": {
+        "title": "Add a portfolio",
+        "description": "Choose a name and currency for your investments.",
+        "hint": "You can add your first investment after creating the portfolio. No bank connection needed.",
+        "cta": "Create a portfolio"
+      },
+      "card": {
+        "title": "Add a credit card",
+        "description": "Add an account for the card, then set the statement and payment dates.",
+        "hint": "Set your statement dates to track payments. You don’t need your card number.",
+        "cta": "Add a card account"
+      },
+      "goal": {
+        "title": "Set a savings target",
+        "description": "Give your goal a name and a target amount.",
+        "hint": "This tracks your progress. It won’t transfer money or open a bank account.",
+        "cta": "Create a goal"
+      }
+    },
     "firstRun": {
       "progress": "Step {current} of {total}",
       "recommended": "Recommended",

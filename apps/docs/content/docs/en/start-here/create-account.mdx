@@ -1,67 +1,55 @@
 ---
 title: Create an account
-description: Create your WonderMoney account, pick your country, and add your first account.
+description: Choose a goal, register with WonderMoney and start with a task that fits your goal.
 ---
 
-Create your account with the same email you will use to sign in later. After you sign up, a short setup asks what you want to work on first, explains read-only bank access, and offers to add your first account before you reach the dashboard.
-
-<DocsImage
-  src="/images/docs/start-here/create-account-signup-form.png"
-  alt="Create your WonderMoney account form with email and password fields, a Join now button, and a Google button."
-  width={1440}
-  height={900}
-  caption="The sign-up form, empty."
-/>
+You can choose what to work on before you register. The balance on the welcome screen is an example. Connecting a bank is optional.
 
 ## Before you start
 
-Make sure you can access the inbox for the email address you plan to use. If your household already uses WonderMoney, open the invite email someone in your household sent you and sign up from its link.
+If someone invited you to a household, follow the link in their email and use the invited address. The link can take you straight to registration. Viewers can see the household’s finances. Someone with editing access needs to add accounts.
+
+On a self-hosted server, the first person to complete server setup becomes the administrator. The server may require an invitation or single sign-on. If you connect the mobile app to your own server, it opens sign-in and may take you straight to registration when you choose to create an account.
 
 ## Steps
 
-1. Open the signup form.
-2. Enter your email address and a password of at least 8 characters. The form does not ask for a name. In the mobile app, you also repeat the password and accept the terms.
-3. Select **Join now**. You are signed in straight away, and the setup opens.
-4. Select **Start setup**, choose up to 2 goals, and read the privacy step. You can skip the goals.
-5. In the account step, pick your country and add your first account, or select **Skip this step**, then finish the setup.
+1. If you see the sign-in screen, select **Create an account**. On the welcome screen, select **Get started**.
+2. Select one goal to continue, or choose **Decide later**. You can go back and change your choice.
+3. Review your goal and choose a registration method at the bottom of the screen. **How we protect your data** explains bank access and encryption. Available methods depend on the server and device and may include Google, Apple on iOS or single sign-on.
+4. After registration, start the suggested task or select **Finish later** at the top right to go to Home.
 
-Where the server offers them, the sign-up page also has **Google** and single sign-on under **Or continue with**. On the first setup screen, **Restore from an export** loads the data from another WonderMoney server or from an export you kept, in place of starting from scratch.
+To register by email, select **Continue with email** in step 3. Use an inbox you can access and a password of at least 8 characters. In the mobile app, repeat the password and accept the terms. Select **Join now**.
 
-## Pick your country
+<DocsImage
+  src="/images/docs/start-here/create-account-signup-form.png"
+  alt="Registration shows the selected goal, See everything in one place, and the Continue with email button."
+  width={1440}
+  height={900}
+  caption="Step 3 on a server with email registration only."
+/>
 
-The country selector is part of the account step. Choose the country where your bank operates; WonderMoney uses it to show the right banks and connection options. The selector, **Where is your bank?**, appears once an Enable Banking key is available; until then the step explains that linking a bank needs your own key first. See [Connect your first bank account](/en/docs/start-here/connect-first-bank-account).
+## What opens next
+
+| Your choice | First task |
+| --- | --- |
+| See everything in one place | Connect a bank or add an account manually. |
+| Understand my spending | Add an account if needed, then review a statement before importing it. |
+| Build a budget | Plan this month’s spending. |
+| Manage a credit card | Add the card account and set statement and payment dates. |
+| Track my investments | Create a portfolio and choose its currency. |
+| Save for a goal | Name your goal and set a target amount. |
+| Decide later | Choose from the available tasks or leave setup for later. On the web, you can also choose **Restore from an export** here. |
 
 ## Add your first account
 
-You can add an account by connecting a bank directly from this step, or by creating an offline account that you update manually.
+If you connect a bank through Enable Banking, you may need to set up a key first. Choose the country where the bank operates, select your bank and approve read-only access at the bank. WonderMoney can’t move money. See [Connect your first bank account](/en/docs/start-here/connect-first-bank-account).
 
-- **Connect a bank inline:** choose your bank, approve access with the provider, and wait for the first sync. See [Connect bank account](/en/docs/accounts-transactions/connect-bank-account).
-- **Add an offline account:** select **Add account manually** and enter the account name and current balance. See [Manual offline account](/en/docs/accounts-transactions/manual-offline-account).
-- **Skip this step:** the step then offers the two ways in that need no bank: **Import a statement**, which adds the account and then opens the import, and **Add an account by hand**. **Skip for now** continues without an account. In the mobile app, **Skip setup** on the account step offers the same choice.
-- **Later, from the dashboard:** until you have an account, the dashboard shows the same two options and **Connect a bank**. You can also add one from **Accounts**.
-
-## If you leave the flow
-
-The redirect from sign-in to the app validates your onboarding state on the server, so an out-of-date page cannot leave you stuck. If approval takes you away to Enable Banking and back, onboarding resumes from the right step and the sync status keeps updating until the connection is ready.
-
-## Finish onboarding
-
-Reaching the final onboarding step marks your first run complete, so the dashboard renders normally on the next sign-in.
-
-If you added an account by hand, the completion screen shows **Add your transactions** beside **Go to dashboard**. It opens the new account's page, where you can add transactions one by one or import a statement. In the mobile app, adding the account by hand finishes the setup and opens the new account's page straight away.
-
-## Review your account
-
-After signup, check that your email address is correct and that you can reach the dashboard. The email address can't be changed afterwards: **Settings → Profile** shows it but does not let you edit it. If the account was created with the wrong email, sign out and create a new account with the address you want to keep.
+If your server doesn’t offer bank sync or statement uploads, you can [add an account manually](/en/docs/accounts-transactions/manual-offline-account) and enter transactions yourself. You can also add accounts later from **Accounts**.
 
 ## Common issues
 
-- The email is already in use.
-- The password is shorter than 8 characters.
-- The inbox does not receive the confirmation or reset message.
-- The browser kept an old session open.
-- The onboarding does not advance after returning from the bank approval page.
-
+- If your email is already in use, sign in or reset your password. Check the address before registering because you can’t change it in your profile later.
+- If registration is unavailable, check that you opened the right server and ask the person who runs it how to join.
 
 ## Related links
 

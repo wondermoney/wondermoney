@@ -5,6 +5,8 @@ export type OnboardingStep = 'welcome' | 'goals' | 'privacy' | 'account'
 export type OnboardingProgress = Readonly<{
   step: OnboardingStep
   noBank: boolean
+  /** Resume the fourth step when a goal was chosen before registration. */
+  activation?: boolean
   /** The goals ticked and not saved yet; null until something is ticked. */
   goals: readonly OnboardingGoal[] | null
 }>

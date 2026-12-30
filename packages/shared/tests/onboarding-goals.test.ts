@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  firstAction,
   MAX_ONBOARDING_GOALS,
   normalizeOnboardingGoals,
   ONBOARDING_GOAL_IDS,
   onboardingGoalsToUpload,
   planSteps,
   setupChecklist,
+  startingPoints,
   toggleOnboardingGoal,
 } from '../lib/onboarding-goals';
 
@@ -91,5 +93,44 @@ describe('first plan', () => {
       choices: ['card', 'goal'], next: 'goal', steps: ['goal', 'budget', 'portfolio', 'card', 'account', 'transactions'],
     });
     expect(setupChecklist(goals, { ...done, goal: true }).next).toBeUndefined();
+  });
+});
+
+describe('first action after registration and on empty Home', () => {
+  const available = startingPoints({ fileStorage: true });
+
+  it.each([
+    ['all_in_one', 'connect'],
+    ['spending', 'import'],
+    ['budget', 'budget'],
+    ['credit_card', 'card'],
+    ['investments_net_worth', 'portfolio'],
+    ['financial_freedom', 'goal'],
+    ['exploring', null],
+    ['unknown', null],
+  ] as const)('maps %s to its first action', (goal, expected) => {
+    expect(firstAction([goal], available)).toBe(expected);
+  });
+
+  it('keeps older choices in stored order, with no default on a deferred choice', () => {
+    expect(firstAction(['future', 'credit_card', 'budget'], available)).toBe('card');
+    expect(firstAction([], available)).toBeNull();
+    expect(firstAction(undefined, available)).toBeNull();
+  });
+
+  it('offers manual entry when the server does not store files or support a bank link', () => {
+    const actions = startingPoints({ fileStorage: false, connect: false });
+    expect(actions).not.toContain('import');
+    expect(actions).not.toContain('connect');
+    expect(firstAction(['spending'], actions)).toBe('manual');
+    expect(firstAction(['all_in_one'], actions)).toBe('manual');
+  });
+
+  it('respects disabled account creation and required setup', () => {
+    const actions = startingPoints({ fileStorage: true, manual: false, canLeave: false });
+    expect(actions).toEqual(['connect']);
+    expect(firstAction(['budget'], actions)).toBeNull();
+    expect(firstAction(['credit_card'], actions)).toBeNull();
+    expect(firstAction(['spending'], actions)).toBeNull();
   });
 });

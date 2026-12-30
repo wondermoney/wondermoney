@@ -1,5 +1,71 @@
 {
   "onboarding": {
+    "firstAction": {
+      "step": "Première action",
+      "saveError": "Impossible d’enregistrer votre objectif. Réessayez.",
+      "later": "Terminer plus tard",
+      "change": "Changer d’objectif",
+      "other": "Autres façons de commencer",
+      "all": "Toutes les options",
+      "choose": {
+        "title": "Par où commencer ?",
+        "description": "Essayez une option ou revenez plus tard."
+      },
+      "viewer": {
+        "title": "Votre foyer",
+        "description": "Vous pouvez consulter les finances de votre foyer. Un membre disposant des droits de modification peut ajouter des comptes.",
+        "cta": "Aller à l’accueil"
+      },
+      "connect": {
+        "title": "Connectez votre banque",
+        "description": "Retrouvez vos soldes et vos dernières opérations au même endroit.",
+        "readOnly": "Open Banking en lecture seule",
+        "consent": "WonderMoney ne peut pas déplacer votre argent. Vous vous identifiez auprès de votre banque et pouvez la déconnecter à tout moment.",
+        "setup": "Configurez Enable Banking une seule fois",
+        "setupHint": "Configurez la connexion dans un nouvel onglet, puis revenez ici pour terminer.",
+        "approve": "Autorisez l’accès auprès de votre banque",
+        "approveHint": "Choisissez votre banque et confirmez les comptes à partager.",
+        "setupCta": "Configurer Enable Banking",
+        "cta": "Choisir une banque"
+      },
+      "import": {
+        "title": "Importer un relevé",
+        "description": "Nommez d’abord le compte, puis choisissez un relevé bancaire.",
+        "ready": "Choisissez un relevé bancaire pour voir où va votre argent.",
+        "hint": "Vous pouvez vérifier les opérations avant l’importation, sans connecter votre banque.",
+        "cta": "Ajouter un compte pour l’importation"
+      },
+      "manual": {
+        "title": "Ajouter un compte manuellement",
+        "description": "Nommez votre compte et choisissez sa devise.",
+        "hint": "Ajoutez des opérations à la main pour suivre vos dépenses.",
+        "cta": "Ajouter un compte"
+      },
+      "budget": {
+        "title": "Définissez un budget mensuel",
+        "description": "Indiquez la taille de votre foyer et vos revenus pour prévoir vos dépenses du mois.",
+        "hint": "Au fil de vos achats, vous verrez combien il vous reste à dépenser.",
+        "cta": "Créer un budget"
+      },
+      "portfolio": {
+        "title": "Ajouter un portefeuille",
+        "description": "Choisissez un nom et une devise pour vos investissements.",
+        "hint": "Après avoir créé le portefeuille, vous pourrez ajouter votre premier investissement sans connecter votre banque.",
+        "cta": "Créer un portefeuille"
+      },
+      "card": {
+        "title": "Ajouter une carte de crédit",
+        "description": "Ajoutez un compte pour la carte, puis définissez les dates de clôture et de paiement.",
+        "hint": "Indiquez les dates de vos relevés pour suivre les paiements. Le numéro de carte est inutile.",
+        "cta": "Ajouter un compte de carte"
+      },
+      "goal": {
+        "title": "Fixez un objectif d’épargne",
+        "description": "Nommez votre objectif et indiquez le montant à atteindre.",
+        "hint": "Vous pourrez suivre vos progrès. Aucun transfert ni aucune ouverture de compte bancaire.",
+        "cta": "Créer un objectif"
+      }
+    },
     "firstRun": {
       "progress": "Étape {current} sur {total}",
       "recommended": "Recommandé",

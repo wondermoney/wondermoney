@@ -260,47 +260,66 @@
     },
     "intro": {
       "progress": "Paso {{current}} de {{total}}",
-      "skip": "Saltar",
       "back": "Atrás",
-      "continue": "Continuar",
       "welcome": {
-        "headline": "Todo tu dinero en un solo lugar.",
-        "description": "Cuentas, presupuestos e inversiones juntos. Gratis y de código abierto.",
+        "headline": "Tu dinero en un solo lugar",
+        "description": "Reúne tus cuentas e inversiones para ver lo que tienes y lo que debes.",
         "start": "Empezar",
         "haveAccount": "Ya tengo una cuenta",
         "example": "Ejemplo",
         "netWorth": "Patrimonio neto",
-        "thisMonth": "{{amount}} este mes",
         "accounts": {
-          "everyday": "Cuenta corriente",
-          "savings": "Ahorros",
-          "etf": "Cartera de ETF"
+          "everyday": "Día a día",
+          "portfolio": "Cartera"
         }
       },
-      "budget": {
-        "headline": "Mira a dónde va tu dinero.",
-        "description": "Los presupuestos se rellenan con tus transacciones, para que sepas cuánto te queda antes de fin de mes.",
-        "title": "Presupuesto de este mes",
-        "of": "{{spent}} de {{planned}}",
-        "categories": {
-          "groceries": "Supermercado",
-          "eatingOut": "Comer fuera",
-          "transport": "Transporte",
-          "subscriptions": "Suscripciones"
+      "goals": {
+        "headline": "¿Cuál es tu objetivo principal?",
+        "description": "Elige uno para empezar. Puedes cambiarlo más adelante.",
+        "selected": "Tu objetivo",
+        "later": "Decidir más tarde",
+        "options": {
+          "all_in_one": "Ver todo en un solo lugar",
+          "spending": "Entender mis gastos",
+          "budget": "Crear un presupuesto",
+          "credit_card": "Gestionar una tarjeta de crédito",
+          "investments_net_worth": "Seguir mis inversiones",
+          "financial_freedom": "Ahorrar para un objetivo",
+          "exploring": "Decidir más tarde"
         }
-      },
-      "privacy": {
-        "openSource": "Código abierto. Lee el código o ejecútalo en tu propio servidor."
       },
       "save": {
-        "headline": "Guarda tu configuración",
-        "description": "Crea una cuenta gratuita para guardar tus objetivos y ver tu dinero en cualquier dispositivo.",
         "email": "Continuar con email",
+        "or": "o",
+        "signIn": "¿Ya tienes cuenta? Inicia sesión",
+        "next": {
+          "all_in_one": "Guarda tu objetivo y conecta tu banco.",
+          "spending": "Guarda tu objetivo y empieza a controlar tus gastos.",
+          "budget": "Guarda tu objetivo y crea un presupuesto.",
+          "credit_card": "Guarda tu objetivo y añade una tarjeta de crédito.",
+          "investments_net_worth": "Guarda tu objetivo y crea una cartera.",
+          "financial_freedom": "Guarda tu objetivo y fija cuánto quieres ahorrar.",
+          "exploring": "Explora WonderMoney y elige un objetivo más adelante."
+        },
         "termsBefore": "Al continuar, aceptas los",
         "termsBetween": "y la",
         "termsAfter": ".",
         "notReady": "¿Aún no?",
         "sampleData": "Explorar con datos de ejemplo"
+      },
+      "security": {
+        "title": "Cómo protegemos tus datos",
+        "reassurance": "WonderMoney no puede mover tu dinero",
+        "optional": "Conectar un banco siempre es opcional.",
+        "readOnlyTitle": "Open Banking de solo lectura",
+        "readOnly": "En Europa, Enable Banking usa Open Banking bajo la normativa PSD2 para consultar saldos y movimientos. WonderMoney no puede realizar pagos.",
+        "bankLoginTitle": "Inicias sesión en tu banco",
+        "bankLogin": "Tu banco verifica tu identidad y te pide autorización para dar acceso. WonderMoney nunca ve tu contraseña bancaria.",
+        "encryptionTitle": "Qué se cifra",
+        "encryption": "HTTPS cifra los datos en tránsito. La clave privada de conexión a Enable Banking se almacena cifrada.",
+        "disconnectTitle": "Desconecta tu banco cuando quieras",
+        "disconnect": "Al desconectarlo, se detienen las importaciones. Los datos ya importados permanecen en WonderMoney.",
+        "done": "Entendido"
       }
     },
     "signInSteps": {
@@ -4552,6 +4571,70 @@
     }
   },
   "onboarding": {
+    "firstAction": {
+      "later": "Terminar más tarde",
+      "change": "Cambiar objetivo",
+      "other": "Otras formas de empezar",
+      "all": "Todas las opciones",
+      "choose": {
+        "title": "Elige por dónde empezar",
+        "description": "Prueba una opción o vuelve más tarde."
+      },
+      "viewer": {
+        "title": "Tu hogar",
+        "description": "Puedes ver las finanzas de tu hogar. Un miembro con permiso de edición puede añadir cuentas.",
+        "cta": "Ir a Inicio"
+      },
+      "connect": {
+        "title": "Conecta tu banco",
+        "description": "Consulta tus saldos y movimientos recientes en un solo lugar.",
+        "readOnly": "Open Banking de solo lectura",
+        "consent": "WonderMoney no puede mover dinero. Inicias sesión en tu banco y puedes desconectarlo cuando quieras.",
+        "setup": "Configura Enable Banking una vez",
+        "setupHint": "Sigue los pasos en el navegador y vuelve aquí para terminar.",
+        "approve": "Autoriza el acceso en tu banco",
+        "approveHint": "Elige tu banco y confirma las cuentas que quieres compartir.",
+        "setupCta": "Configurar Enable Banking",
+        "cta": "Elegir banco"
+      },
+      "import": {
+        "title": "Importar un extracto",
+        "description": "Primero pon un nombre a la cuenta y elige un extracto de tu banco.",
+        "ready": "Elige un extracto bancario para ver en qué gastas.",
+        "hint": "Puedes revisar los movimientos antes de importarlos. No hace falta conectar el banco.",
+        "cta": "Añadir una cuenta para la importación"
+      },
+      "manual": {
+        "title": "Añadir una cuenta manualmente",
+        "description": "Pon un nombre a tu cuenta y elige la moneda.",
+        "hint": "Añade movimientos a mano para empezar a seguir tus gastos.",
+        "cta": "Añadir una cuenta"
+      },
+      "budget": {
+        "title": "Define un presupuesto mensual",
+        "description": "Indica cuántas personas hay en tu hogar y tus ingresos para planificar los gastos del mes.",
+        "hint": "Al añadir compras verás cuánto te queda para gastar.",
+        "cta": "Crear un presupuesto"
+      },
+      "portfolio": {
+        "title": "Añadir una cartera",
+        "description": "Elige un nombre y una moneda para tus inversiones.",
+        "hint": "Puedes añadir tu primera inversión después de crear la cartera, sin conectar el banco.",
+        "cta": "Crear una cartera"
+      },
+      "card": {
+        "title": "Añadir una tarjeta de crédito",
+        "description": "Añade una cuenta para la tarjeta y activa Tarjeta de crédito en los ajustes.",
+        "hint": "Define las fechas de los extractos para seguir los pagos. No necesitas el número de la tarjeta.",
+        "cta": "Añadir una cuenta de tarjeta"
+      },
+      "goal": {
+        "title": "Fija un objetivo de ahorro",
+        "description": "Pon un nombre a tu objetivo e indica una cantidad.",
+        "hint": "Podrás seguir tu progreso. No se transferirá dinero ni se abrirá una cuenta.",
+        "cta": "Crear un objetivo"
+      }
+    },
     "firstRun": {
       "progress": "Paso {{current}} de {{total}}",
       "back": "Atrás",

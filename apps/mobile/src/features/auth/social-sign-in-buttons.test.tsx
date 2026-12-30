@@ -69,6 +69,15 @@ describe('SocialSignInButtons', () => {
     expect(view.queryByText('or')).not.toBeOnTheScreen()
   })
 
+  it('separates the provider block from email only when both are available', async () => {
+    const { view } = await renderButtons({ divider: 'after' })
+    expect(view.getByText('or')).toBeOnTheScreen()
+    await view.unmount()
+    const { view: noEmail } = await renderButtons({ divider: 'none' })
+    expect(noEmail.queryByText('or')).toBeNull()
+    expect(noEmail.getByText('Continue with Google')).toBeOnTheScreen()
+  })
+
   it('reports the pressed provider to the caller', async () => {
     const { view, props } = await renderButtons()
 

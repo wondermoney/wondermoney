@@ -28,7 +28,7 @@ import { usePalette } from '@/theme/use-palette'
  */
 
 /** WonderMoney wordmark, one asset per theme as web's `Logo` (each matches that mode's primary). */
-export function AuthLogo() {
+export function AuthLogo({ compact = false }: { compact?: boolean }) {
   const dark = useColorScheme() === 'dark'
   return (
     <Image
@@ -37,7 +37,7 @@ export function AuthLogo() {
       source={dark
         ? require('@/assets/images/wondermoney-logo-dark.png')
         : require('@/assets/images/wondermoney-logo.png')}
-      style={authFormStyles.logo}
+      style={compact ? authFormStyles.compactLogo : authFormStyles.logo}
     />
   )
 }
@@ -252,6 +252,7 @@ export const authFormStyles = StyleSheet.create({
     paddingVertical: themeTokens.spacing[6],
   },
   panel: { width: '100%', maxWidth: 512, alignSelf: 'center', gap: themeTokens.spacing[8] },
+  compactLogo: { width: 96, height: 32 },
   logo: { width: 146, height: 54 },
   headingGroup: { gap: themeTokens.spacing[2] },
   subtitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1] },

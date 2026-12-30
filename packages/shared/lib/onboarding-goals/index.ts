@@ -75,6 +75,52 @@ export function onboardingGoalsToUpload(
 }
 
 export type PlanStep = 'budget' | 'card' | 'goal' | 'portfolio';
+export type FirstAction = PlanStep | 'connect' | 'manual' | 'import';
+
+const firstActionForGoal: Record<OnboardingGoal, FirstAction | null> = {
+  all_in_one: 'connect',
+  spending: 'import',
+  budget: 'budget',
+  credit_card: 'card',
+  investments_net_worth: 'portfolio',
+  financial_freedom: 'goal',
+  exploring: null,
+};
+
+/** Earlier clients saved a list. Respect its order without replacing that list on the account. */
+export function firstAction(
+  goals: readonly string[] | null | undefined,
+  available: readonly FirstAction[],
+): FirstAction | null {
+  const [goal] = normalizeOnboardingGoals(goals);
+  if (!goal) return null;
+  const preferred = firstActionForGoal[goal];
+  if (preferred && available.includes(preferred)) return preferred;
+  // A server without file storage can still start tracking spending in a manual account.
+  return (preferred === 'import' || preferred === 'connect') && available.includes('manual') ? 'manual' : null;
+}
+
+/** Only offer starting points that the server permits and the app can currently open. */
+export function startingPoints({
+  connect = true, manual = true, fileStorage, canLeave = true,
+}: {
+  connect?: boolean;
+  manual?: boolean;
+  fileStorage: boolean;
+  canLeave?: boolean;
+}): FirstAction[] {
+  const actions: FirstAction[] = [];
+  if (connect) actions.push('connect');
+  if (manual) {
+    if (fileStorage) actions.push('import');
+    actions.push('manual');
+  }
+  if (canLeave) actions.push('portfolio');
+  if (manual) actions.push('card');
+  if (canLeave) actions.push('budget', 'goal');
+  return actions;
+}
+
 export type SetupStep = 'account' | 'transactions' | PlanStep;
 
 const planForGoal: Record<OnboardingGoal, PlanStep> = {

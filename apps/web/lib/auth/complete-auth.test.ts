@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
 import { ANALYTICS_CONSENT_KEY } from "@/lib/analytics/consent";
+import { consumeSignupGoal } from "@/lib/onboarding/signup-goal";
 
 import { completeAuthAndRedirect } from "./complete-auth";
 
@@ -127,4 +128,18 @@ test("only an invitation that actually joined during signup opens guidance", asy
   assert.equal(url.searchParams.get("joined"), "1");
   assert.equal(url.searchParams.get("signup_completed"), "1");
   assert.ok(!url.href.includes("synthetic") && !url.href.includes(mocked.joinScope));
+});
+
+test("only a newly provisioned email account receives the selected signup goal", async () => {
+  const signup = () => completeAuthAndRedirect("en", {}, "signup_form", null, {
+    accountId: ACCOUNT_ID,
+    signupGoal: "budget",
+  });
+  await signup();
+  assert.equal(new URL(assign.mock.calls.at(-1)?.[0], window.location.origin).pathname, "/en/onboarding/account");
+  assert.equal(consumeSignupGoal(ACCOUNT_ID), "budget");
+  assert.deepEqual(mocked.requestBody, {locale:"en"});
+  mocked.outcome = "login";
+  await signup();
+  assert.equal(consumeSignupGoal(ACCOUNT_ID), null);
 });

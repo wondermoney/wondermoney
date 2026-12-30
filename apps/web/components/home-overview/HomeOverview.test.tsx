@@ -6,12 +6,17 @@ import { dashboardLayoutForGoals } from "@wondermoney/shared/dashboard-layout";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import commonMessages from "../../messages/en/common.json";
 import enMessages from "../../messages/en/home.json";
 import { HomeOverview } from "./HomeOverview";
 
 const state = vi.hoisted(() => ({
   preferences: {} as Record<string, unknown>,
   noAccounts: true,
+  emptySheet: false,
+  hasPortfolio: false,
+  hasPlan: false,
+  firstGoal: undefined as string | undefined,
   readOnly: false,
   heroHidesEmptyAction: undefined as boolean | undefined,
   checklistHidesAccount: undefined as boolean | undefined,
@@ -58,8 +63,12 @@ vi.mock("@/components/activation/SetupChecklistCard", () => ({
   },
 }));
 vi.mock("@/components/activation/NoAccountsCard", () => ({
-  NoAccountsCard: () => <div data-testid="no-accounts-card" />,
+  NoAccountsCard: ({goal, hideOptions}: {goal?: string; hideOptions?:boolean}) =>
+    hideOptions ? null : <div data-testid="no-accounts-card">{goal}</div>,
   useNoAccountsCardShown: () => state.noAccounts,
+}));
+vi.mock("@/components/goals/GoalCard", () => ({
+  default: () => <div data-testid="goal-progress"/>,
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [] }, isSuccess: true }),
@@ -74,16 +83,16 @@ vi.mock("@/lib/api/account/useTransactions", () => ({
   },
 }));
 vi.mock("@/lib/api/goals/useGoals", () => ({
-  default: () => ({ data: { goals: [] } }),
+  default: () => ({ data: { goals: state.hasPlan ? [{goalKey:1}] : [] } }),
 }));
 vi.mock("@/lib/api/budget/useBudgetsFull", () => ({
   default: () => ({ data: { budgets: [] } }),
 }));
 vi.mock("@/lib/api/net-worth/useNetWorth", () => ({
-  default: () => ({ data: undefined, isLoading: false, isError: false }),
+  default: () => ({ data: state.emptySheet ? {netWorth:{netWorth:0, rows:[]}} : undefined, isLoading: false, isError: false }),
 }));
 vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
-  default: () => ({ data: { portfolios: [] }, isSuccess: true }),
+  default: () => ({ data: { portfolios: state.hasPortfolio ? [{portfolioKey:1,balance:0}] : [] }, isSuccess: true }),
 }));
 
 vi.mock("./NetWorthHero", () => ({
@@ -137,6 +146,10 @@ vi.mock("./LatestTransactionsSection", () => ({
 afterEach(() => {
   cleanup();
   state.noAccounts = true;
+  state.emptySheet = false;
+  state.hasPortfolio = false;
+  state.hasPlan = false;
+  state.firstGoal = undefined;
   state.readOnly = false;
   state.heroHidesEmptyAction = undefined;
   state.checklistHidesAccount = undefined;
@@ -150,10 +163,10 @@ function renderHome(dashboardLayout?: { id: string; hidden: boolean }[]) {
   state.preferences = {
     isPending: false,
     isError: false,
-    data: { previewFeatures: false, dashboardLayout },
+    data: { previewFeatures: false, dashboardLayout, onboardingGoals: state.firstGoal ? [state.firstGoal] : [] },
   };
   render(
-    <NextIntlClientProvider locale="en" messages={enMessages}>
+    <NextIntlClientProvider locale="en" messages={{...enMessages,...commonMessages}}>
       <HomeOverview />
     </NextIntlClientProvider>,
   );
@@ -234,6 +247,31 @@ test("with an account, net worth keeps its empty-state button", () => {
 
   assert.equal(state.heroHidesEmptyAction, false);
   assert.equal(state.checklistHidesAccount, false);
+});
+
+test("after finish later the saved goal replaces empty reports and the checklist", () => {
+  state.emptySheet = true;
+  state.firstGoal = "budget";
+  renderHome();
+  assert.equal(screen.getByTestId("no-accounts-card").textContent, "budget");
+  assert.deepEqual(renderedSections(), []);
+  assert.equal(state.checklistHasTransactions, undefined);
+});
+
+test("a portfolio without investments offers its first transaction instead of bank setup", () => {
+  state.emptySheet = true;
+  state.hasPortfolio = true;
+  renderHome();
+  assert.equal(screen.queryByTestId("no-accounts-card"), null);
+  assert.ok(screen.getByRole("button",{name:commonMessages["add-transaction"]}));
+});
+
+test("a saved goal without bank accounts shows progress instead of asking for a second goal", () => {
+  state.emptySheet = true;
+  state.hasPlan = true;
+  renderHome();
+  assert.equal(screen.queryByTestId("no-accounts-card"),null);
+  assert.ok(screen.getByTestId("goal-progress"));
 });
 
 test("the checklist asks for transactions until a real one exists, not an opening balance", () => {

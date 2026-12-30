@@ -44,6 +44,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
   sharedUnavailable: boolean
   /** The bank picker as it was opened, to come back to after signing in again. */
   returnHref: ReturnAfterSignInHref
+  onboardingVersion?: number | null
   onBack: () => void
   onChooseManual?: () => void
   onChooseImport?: () => void
@@ -60,7 +61,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
  * credential, sends the authenticator code when the server asks for it, and on a stale session
  * signs out and comes back here afterwards.
  */
-export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack, onChooseManual, onChooseImport, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
+export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, returnHref, onBack, onChooseManual, onChooseImport, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
   const { t, i18n } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
   const webAppUrl = useWebAppUrl()
@@ -178,6 +179,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       manualFailures={manualFailures}
       onEditApplicationId={() => setFailure(null)}
       askForCode={askForCode}
+      onboardingVersion={onboardingVersion}
       onBack={onBack}
       onChooseManual={onChooseManual}
       onChooseImport={onChooseImport}

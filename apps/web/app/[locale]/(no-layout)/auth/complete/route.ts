@@ -21,6 +21,7 @@ import {
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { expireBetterAuthCookies } from "@/lib/auth/stale-session";
 import { isJoinScope, JOIN_COOKIE, joinCookiePath, joinGuidePath } from "@/lib/household/join-guide";
+import { SIGNUP_FLOW_PARAM } from "@/lib/onboarding/signup-goal";
 
 type AuthCallbackResponse = {
   joinScope?: string;
@@ -100,6 +101,7 @@ async function completeAuth(request: NextRequest) {
   );
   const mfaUrl = new URL(withNextParam(`/${locale}/auth/mfa`, next), safeOrigin);
   const successUrl = new URL(next ?? `/${locale}`, safeOrigin);
+  successUrl.searchParams.delete(SIGNUP_FLOW_PARAM);
   // Markers on `next` itself would let a crafted link fake a signup event.
   for (const param of SIGNUP_COMPLETION_QUERY_PARAMS) {
     successUrl.searchParams.delete(param);
@@ -170,11 +172,21 @@ async function completeAuth(request: NextRequest) {
       },
     );
 
+    const flow = request.nextUrl.searchParams.get(SIGNUP_FLOW_PARAM);
+    if (
+      callbackResult?.outcome === "signup" &&
+      !inviteToken &&
+      flow &&
+      /^[a-f0-9-]{36}$/u.test(flow)
+    ) {
+      if (!next) successUrl.pathname = `/${locale}/onboarding/account`;
+      successUrl.searchParams.set(SIGNUP_FLOW_PARAM, flow);
+    }
     if (shouldMarkAuthCompleteSignup(callbackResult)) {
       successUrl.searchParams.set("signup_completed", "1");
       successUrl.searchParams.set(
         "signup_method",
-        callbackResult.method ?? "oauth",
+        callbackResult?.method ?? "oauth",
       );
       successUrl.searchParams.set("signup_source", "auth_complete");
     }

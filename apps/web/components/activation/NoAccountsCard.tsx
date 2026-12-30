@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  type FirstAction,
+  type OnboardingGoal,
+  planPaths,
+  startingPoints,
+} from "@wondermoney/shared/onboarding-goals";
 import { FileText, Landmark, Pencil } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -14,12 +20,15 @@ import StatementImportFlow, {
 import { ExampleDataOption } from "@/components/example/ExampleDataOption";
 import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableBankingSetupWizard";
 import { useSimplefinAvailable } from "@/components/settings/Connections/SimplefinConnectButton";
+import { useRouter } from "@/i18n/navigation";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import useAccounts from "@/lib/api/account/useAccounts";
 import { useFeature, useInstanceKnown } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
+import { CardAccountSetup } from "./CardAccountSetup";
+import { EmptyHome } from "./EmptyHome";
 import { NoAccountOptionList } from "./NoAccountOptions";
 
 /**
@@ -41,8 +50,12 @@ import { NoAccountOptionList } from "./NoAccountOptions";
  * An account added by hand opens on its own page, which offers its first transactions: a
  * statement to import or one to add.
  */
-export function NoAccountsCard() {
+export function NoAccountsCard({
+  goal,
+  hideOptions = false,
+}: { goal?: OnboardingGoal; hideOptions?: boolean } = {}) {
   const t = useTranslations("homeOverview.noAccounts");
+  const router = useRouter();
   const openCreatedAccount = useOpenCreatedAccount();
   const { visible, canImport } = useAccountOptions();
   const headingId = useId();
@@ -50,6 +63,7 @@ export function NoAccountsCard() {
   const [addOpen, setAddOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   // Asked only while the card shows, so a household with accounts makes no request for it.
@@ -95,7 +109,8 @@ export function NoAccountsCard() {
   }
 
   if (
-    !visible &&
+    (!visible || hideOptions) &&
+    !cardOpen &&
     !addOpen &&
     !syncOpen &&
     !manualOpen &&
@@ -104,9 +119,35 @@ export function NoAccountsCard() {
   )
     return null;
 
+  const startAction = (action: FirstAction) => {
+    switch (action) {
+      case "connect":
+        return setConnectRequested(true);
+      case "manual":
+        return setManualOpen(true);
+      case "import":
+        return setImportOpen(true);
+      case "card":
+        return setCardOpen(true);
+      case "budget":
+        return router.push("/budgets/wizard/visibility");
+      default:
+        return router.push(planPaths[action]);
+    }
+  };
+
   return (
     <>
-      {visible ? (
+      {visible && !hideOptions && goal ? (
+        <EmptyHome
+          goal={goal}
+          actions={startingPoints({
+            connect: enableBankingAvailable || simplefinAvailable,
+            fileStorage: importAvailable,
+          })}
+          start={startAction}
+        />
+      ) : visible && !hideOptions ? (
         <section
           aria-labelledby={headingId}
           className="flex flex-col gap-2 pt-2"
@@ -177,6 +218,15 @@ export function NoAccountsCard() {
         closeModal={() => setManualOpen(false)}
         onSuccess={openCreatedAccount}
       />
+      {cardOpen && (
+        <CardAccountSetup
+          onCancel={() => setCardOpen(false)}
+          onDone={(account) => {
+            setCardOpen(false);
+            openCreatedAccount(account);
+          }}
+        />
+      )}
       {importAvailable ? (
         <StatementImportFlow
           open={importOpen}
@@ -200,5 +250,8 @@ function useAccountOptions() {
   const { data, isSuccess } = useAccounts();
   const viewer = useIsHouseholdViewer();
   const canImport = isSuccess && !viewer;
-  return { canImport, visible: canImport && (data?.accounts?.length ?? 0) === 0 };
+  return {
+    canImport,
+    visible: canImport && (data?.accounts?.length ?? 0) === 0,
+  };
 }
