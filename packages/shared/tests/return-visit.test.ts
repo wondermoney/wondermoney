@@ -122,6 +122,46 @@ describe('weekly review', () => {
     expect(track).not.toHaveBeenCalled();
   });
 
+  it.each(['saved', 'dismissed', 'sign-out', 'ordinary', 'background', 'away', 'role', 'delayed route', 'expired', 'other window'])(
+    'weekly attribution stays on the linked visit and consumes only its first success (%s)', reason => {
+      const weekly = vi.fn();
+      const scope = 'local/person-household';
+      recordVisit(store, scope, sunday - 1);
+      const visit = new ReturnVisit(store, scope, track, weekly);
+      const unsubscribe = visit.subscribe(() => {});
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(sunday);
+        visit.open('home');
+        visit.claimWeekly();
+        expect(weekly).not.toHaveBeenCalled();
+        visit.showWeekly();
+        visit.showWeekly();
+        const action = reason === 'dismissed' ? 'dismissed' : 'clicked';
+        visit.stop(action, 'member', reason !== 'other window');
+        expect(visit.beginWeeklySave()).toBeUndefined();
+        if (reason === 'ordinary') visit.cancelWeekly();
+        if (reason === 'delayed route') vi.advanceTimersByTime(30_000);
+        visit.open('review');
+        const saved = visit.beginWeeklySave();
+        const duplicate = visit.beginWeeklySave();
+        if (reason === 'sign-out') unsubscribe();
+        if (reason === 'background') visit.close();
+        if (reason === 'away') { visit.open('other'); visit.open('review'); }
+        if (reason === 'role') { visit.checkWeeklyRole('admin'); visit.checkWeeklyRole('member'); }
+        if (reason === 'expired') vi.advanceTimersByTime(15 * 60_000);
+        expect(weekly.mock.calls.flat()).toEqual(['shown', action]);
+        saved?.();
+        duplicate?.();
+        visit.complete();
+        expect(weekly.mock.calls.flat()).toEqual(reason === 'saved' ? ['shown', action, 'completed'] : ['shown', action]);
+        expect(track).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('reserves nothing on a directed arrival and gives the 30-day return the entire week', () => {
     const visit = new ReturnVisit(store, 'local/person-household', track);
     visit.open('other', sunday);

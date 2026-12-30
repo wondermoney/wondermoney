@@ -24,11 +24,12 @@ import { useTransactionReviewActions } from "./useTransactionReviewActions";
 const state = vi.hoisted(() => ({
   edit: vi.fn(),
   complete: vi.fn(),
+  weeklySaved: vi.fn(),
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock("@/lib/home/ReturnVisitProvider", () => ({
-  useReturnVisit: () => ({ visit: { complete: state.complete } }),
+  useReturnVisit: () => ({ visit: { beginWeeklySave: () => state.weeklySaved, complete: state.complete } }),
 }));
 vi.mock("@/lib/api/account/useEditTransactions", () => ({
   default: () => ({ mutateAsync: state.edit }),
@@ -38,6 +39,7 @@ vi.mock("sonner", () => ({ toast: state.toast }));
 afterEach(() => {
   state.edit.mockReset();
   state.complete.mockReset();
+  state.weeklySaved.mockReset();
   state.toast.mockReset();
   state.toast.success.mockReset();
 });
@@ -90,9 +92,11 @@ test("only successful reviews complete a return offer", async () => {
   state.edit.mockRejectedValueOnce(new Error("offline"));
   await act(() => result.current.approveTransactions(rows));
   assert.equal(state.complete.mock.calls.length, 0);
+  assert.equal(state.weeklySaved.mock.calls.length, 0);
   state.edit.mockResolvedValueOnce({});
   await act(() => result.current.approveTransactions(rows));
   assert.equal(state.complete.mock.calls.length, 1);
+  assert.equal(state.weeklySaved.mock.calls.length, 1);
 });
 
 test("categorizing from the review inbox offers the rule the update suggests", async () => {

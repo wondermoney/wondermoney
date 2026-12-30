@@ -1,7 +1,7 @@
 import type { ReturnVisit, WeeklyReview } from '@wondermoney/shared/return-visit'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { AppState, type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -11,7 +11,10 @@ import { useTransactionReviewSummary } from '@/features/transactions/use-transac
 import { themeTokens } from '@/theme/tokens'
 
 /** Only a fresh inbox can displace the ordinary row, including after a long background stay. */
-export function ReturnReview({ visit, blocked, ready, weekly, promoted, onNavigate }: {
+export function ReturnReview({ visit, blocked, ready, weekly, promoted, onNavigate, role, inView, onLayout }: {
+  role?: string | null
+  inView?: boolean
+  onLayout?: (event: LayoutChangeEvent) => void
   weekly?: WeeklyReview
   promoted: boolean
   visit: ReturnVisit
@@ -32,19 +35,30 @@ export function ReturnReview({ visit, blocked, ready, weekly, promoted, onNaviga
       else visit.show()
     } else if (blocked || settled || promoted) visit.stop()
   }, [visit, eligible, blocked, settled, weekly, promoted])
+  const [measured, setMeasured] = useState(false)
+  useEffect(() => {
+    if (eligible && promoted && weekly === 'shown' && measured && inView && AppState.currentState === 'active') visit.showWeekly()
+  }, [eligible, promoted, weekly, measured, inView, visit])
   if (!eligible || !promoted) return null
-  return (
+  const weeklyRole = () => AppState.currentState === 'active' ? role : null
+  const card = (
     <Card style={styles.card}>
       <Text variant="body">{t(weekly ? 'home.latest.weekly' : 'home.latest.catchUp')}</Text>
       <View style={styles.actions}>
         <Button label={t('home.latest.reviewNow')} onPress={() => {
-          visit.stop('clicked')
+          visit.stop('clicked', weeklyRole())
           onNavigate('/accounts/transactions?filter=unreviewed')
         }} variant="secondary" />
-        <Button label={t('home.latest.notNow')} onPress={() => visit.stop('dismissed')} variant="ghost" />
+        <Button label={t('home.latest.notNow')} onPress={() => visit.stop('dismissed', weeklyRole())} variant="ghost" />
       </View>
     </Card>
   )
+  return weekly ? (
+    <View onLayout={event => {
+      onLayout?.(event)
+      setMeasured(true)
+    }}>{card}</View>
+  ) : card
 }
 
 const styles = StyleSheet.create({

@@ -66,6 +66,13 @@ account, household, merchant, amount or count is included.
 `return_review`. The `completed` action requires a successful transaction review after following
 the offer. The local visit, scope, transaction details and review count stay out of analytics.
 
+**Record (2026-12-30, #2307)** `in_app_nudge_interacted` accepts `weekly_review` and
+`monthly_review`. Both use `shown` for a visible offer, `clicked` for its primary action and
+`dismissed` for explicit dismissal. Weekly `completed` requires a successful mark as reviewed
+from the linked ledger. Monthly `completed` means the matching, unmasked cash flow result
+became visible. No scope, filters, dates, amounts, identifiers or other properties are added.
+See [review outcomes](../../../docs/analytics/review-outcomes.md).
+
 **Record (2026-12-29, #2188)** Import help uses `in_app_nudge_interacted` with
 `import_guidance` and a fixed action when shown or opened. The support address, message,
 file information, import identifier and errors stay out of analytics.
