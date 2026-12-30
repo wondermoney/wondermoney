@@ -13,7 +13,8 @@ steps:
     do:
       - tap: View monthly report
       - wait: { for: Last month, timeout: 30000 }
-      - scroll: { to: Reports }
+      # Scrolling to the heading leaves the period picker under the sticky phone header.
+      - scroll: up
       - wait: { ms: 2200 }
     screen: monthly-cashflow
     landmarks: [Last month, Money in less money out in this period]
