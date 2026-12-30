@@ -155,7 +155,7 @@ jobs:
           if [ "$verified_merge" = true ]; then
             journeys=false
           elif [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
-            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|scripts/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
+            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|scripts/qa/|scripts/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
               journeys=false
             fi
           fi
@@ -176,7 +176,7 @@ jobs:
           persist-credentials: false
       - id: workspace
         uses: ./.github/actions/setup-workspace
-      - run: node --test .atlas/catalog.test.mjs
+      - run: node --test .atlas/catalog.test.mjs scripts/qa/environment.test.mjs
       - name: Check definitions and indexes, list journeys for review
         id: catalog
         if: "!cancelled() && steps.workspace.outcome == 'success'"

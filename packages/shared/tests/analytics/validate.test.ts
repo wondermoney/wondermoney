@@ -114,6 +114,19 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('accepts budget review choices without accepting budget tour labels or paths as choices', () => {
+    const event = 'in_app_nudge_interacted';
+    const click = { nudge: 'budget_overrun', action: 'clicked' };
+    for (const surface of ['web', 'mobile'] as const) {
+      for (const choice of ['plan', 'transactions']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, choice })).toEqual([]);
+      }
+      for (const choice of ['budget_month', 'budget_year', '/accounts/transactions']) {
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, choice })).not.toEqual([]);
+      }
+    }
+  });
+
   it.each(['recurring_review', 'weekly_review', 'monthly_review'])('allows %s without any payment details', nudge => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {
@@ -159,6 +172,8 @@ describe('analyticsEventProblems', () => {
         ['household_join', 'clicked'],
         ['first_spending', 'completed'],
         ['recurring_review', 'completed'],
+        ['budget_overrun', 'completed'],
+        ['goal_contribution', 'completed'],
         ['return_review', 'completed'],
       ]) {
         expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { nudge, action })).toEqual([]);

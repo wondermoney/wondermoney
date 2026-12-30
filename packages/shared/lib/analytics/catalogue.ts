@@ -258,6 +258,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'page_tour',
   'recurring_review',
   'first_budget',
+  'budget_overrun',
+  'goal_contribution',
   'goal_reached',
   'setup_checklist',
   'mobile_companion',
@@ -1359,7 +1361,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters.',
+        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review.',
       },
       feature: {
         type: 'enum',
@@ -1370,8 +1372,8 @@ export const ANALYTICS_EVENTS = {
       choice: {
         type: 'enum',
         optional: true,
-        values: ['add', 'import', 'connect'],
-        description: 'The option clicked on an empty manual account, or `import` for the statement import offered under the waiting bank key card.',
+        values: ['add', 'import', 'connect', 'plan', 'transactions'],
+        description: 'The option clicked on an empty manual account, or `import` for the statement import offered under the waiting bank key card. A budget_overrun click distinguishes `plan` from `transactions`.',
       },
     },
   },
