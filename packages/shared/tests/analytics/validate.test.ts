@@ -100,6 +100,22 @@ describe('analyticsEventProblems', () => {
     expect(analyticsEventProblems(ANALYTICS_EVENTS, 'mobile', 'rating_prompt_requested', { rating: 5 })).not.toEqual([]);
   });
 
+  it('accepts setup help choices on clients and rejects credentials, provider text and identifiers', () => {
+    const event = 'in_app_nudge_interacted';
+    const shown = { nudge: 'bank_setup_help', action: 'shown' };
+    expect(analyticsEventProblems(ANALYTICS_EVENTS, 'server', event, shown)).not.toEqual([]);
+    for (const surface of ['web', 'mobile'] as const) {
+      expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, shown)).toEqual([]);
+      for (const choice of ['retry', 'existing_key', 'add', 'import']) {
+        const click = { ...shown, action: 'clicked', choice };
+        expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, click)).toEqual([]);
+        for (const extra of [{ choice: 'provider error' }, { token: 'example' }, { accountId: 1 }, { amount: 1 }]) {
+          expect(analyticsEventProblems(ANALYTICS_EVENTS, surface, event, { ...click, ...extra })).not.toEqual([]);
+        }
+      }
+    }
+  });
+
   it('allows the recurring review journey without any payment details', () => {
     for (const surface of ['web', 'mobile'] as const) {
       for (const action of ['shown', 'clicked', 'dismissed', 'completed']) {

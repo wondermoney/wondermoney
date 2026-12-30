@@ -1,7 +1,7 @@
 import { looksLikePem } from '@wondermoney/shared/enable-banking'
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Alert, AppState, Platform, StyleSheet, View } from 'react-native'
 
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,8 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { SettingsField, SettingsInput, SettingsNotice } from '@/features/more/settings-ui'
 import { normalizeTotpCode } from '@/lib/auth/mfa-code'
+import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { useCardViewport, useSetupImpression } from '@/lib/telemetry/use-card-viewport'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -45,6 +47,7 @@ export type EnableBankingSetupGate = 'steps' | 'read-only' | 'sign-in-again'
 export type EnableBankingSetupValuesStatus = 'loading' | 'failed' | 'missing' | 'ready'
 
 export type EnableBankingSetupScreenProps = Readonly<{
+  measureHelp?: boolean
   gate: EnableBankingSetupGate
   /** Where the setup opens (`initialEnableBankingSetupStep`). */
   initialStep: EnableBankingSetupScreenStepId
@@ -248,15 +251,31 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     </>
   )
 
+  const actionable = failure && enableBankingSetupFailureLanding(failure.reason) === step
+  const help = actionable && props.gate === 'steps' && !ownKeyOpen && !props.retrying ? failure : null
+  const viewport = useCardViewport(help)
+  const recovery = useRef(false)
+  useSetupImpression('bank_setup_help', help, !!props.measureHelp && viewport.inView, recovery)
+  useEffect(() => {
+    if (!props.measureHelp || !props.manualFailures || props.gate !== 'steps') recovery.current = false
+  }, [props.gate, props.manualFailures, props.measureHelp])
+  function chooseRecovery(choice: 'retry' | 'existing_key' | 'add' | 'import') {
+    if (!recovery.current || !props.measureHelp || AppState.currentState !== 'active') return
+    recovery.current = false
+    captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'bank_setup_help', action: 'clicked', choice })
+  }
+
   /** An explained failure: what it usually means, as a list, under its title. */
   const explainedFailure = (title: string, items: readonly string[], after: ReactNode) => (
-    <SettingsNotice
-      alert
-      action={after}
-      message={items.map((item) => `\u2022 ${item}`).join('\n')}
-      title={title}
-      tone="destructive"
-    />
+    <View onLayout={viewport.onCardLayout} testID="bank-setup-help">
+      <SettingsNotice
+        alert
+        action={after}
+        message={items.map((item) => `\u2022 ${item}`).join('\n')}
+        title={title}
+        tone="destructive"
+      />
+    </View>
   )
 
   // Replacing a waiting certificate stops the one already uploaded from working: confirmed first.
@@ -347,12 +366,16 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     <Button
       disabled={busy || props.retrying}
       label={label}
-      onPress={() => { setNotice(null); setCopyState(NO_COPIES); setOwnKeyOpen(true) }}
+      onPress={() => {
+        if (help) chooseRecovery('existing_key')
+        setNotice(null)
+        setCopyState(NO_COPIES)
+        setOwnKeyOpen(true)
+      }}
       variant={variant}
     />
   )
 
-  const actionable = failure && enableBankingSetupFailureLanding(failure.reason) === step
   const manualFailures = props.manualFailures ?? 0
   const retry = manualFailures > 0 || failure?.reason === 'network' || failure?.reason === 'unavailable'
   const alternativeAction = props.onChooseImport ?? props.onChooseManual
@@ -360,33 +383,38 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     <Button
       disabled={busy}
       label={t(props.onChooseImport ? 'banking.keySetup.troubleshooting.import' : 'banking.keySetup.manual.action')}
-      onPress={alternativeAction}
+      onPress={() => {
+        chooseRecovery(props.onChooseImport ? 'import' : 'add')
+        alternativeAction()
+      }}
       variant="ghost"
     />
   ) : null
 
   const troubleshooting = manualFailures >= 2 && actionable ? (
-    <SettingsNotice
-      title={t('banking.keySetup.troubleshooting.title')}
-      message={[
-        t('banking.keySetup.troubleshooting.delay'),
-        t('banking.keySetup.troubleshooting.environment'),
-        t('banking.keySetup.troubleshooting.link'),
-      ].map((item) => `• ${item}`).join('\n')}
-      action={(
-        <View style={styles.group}>
-          {ownKeyButton('ghost', t('banking.keySetup.troubleshooting.paste'))}
-          {props.onChooseImport ? (
-            <Button disabled={busy} label={t('banking.keySetup.troubleshooting.import')} onPress={props.onChooseImport} variant="ghost" />
-          ) : null}
-        </View>
-      )}
-    />
+    <View onLayout={viewport.onCardLayout} testID="bank-setup-help">
+      <SettingsNotice
+        title={t('banking.keySetup.troubleshooting.title')}
+        message={[
+          t('banking.keySetup.troubleshooting.delay'),
+          t('banking.keySetup.troubleshooting.environment'),
+          t('banking.keySetup.troubleshooting.link'),
+        ].map((item) => `• ${item}`).join('\n')}
+        action={(
+          <View style={styles.group}>
+            {ownKeyButton('ghost', t('banking.keySetup.troubleshooting.paste'))}
+            {props.onChooseImport ? (
+              <Button disabled={busy} label={t('banking.keySetup.troubleshooting.import')} onPress={() => { chooseRecovery('import'); props.onChooseImport?.() }} variant="ghost" />
+            ) : null}
+          </View>
+        )}
+      />
+    </View>
   ) : null
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormScrollView ref={scroll} contentContainerStyle={styles.content}>
+      <FormScrollView onLayout={viewport.onLayout} onScroll={viewport.onScroll} ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? shown : props.gate}`}>
           <BankSetupNavigation disabled={busy || props.retrying} onBack={props.onBack} onboardingVersion={props.onboardingVersion} />
           {props.gate === 'sign-in-again' ? (
@@ -644,6 +672,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                     setApplicationId(extracted)
                     const totp = code()
                     setTotpCode('')
+                    chooseRecovery('retry')
                     props.onActivate(extracted, totp)
                   }}
                 />,
@@ -662,7 +691,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
               ) : null}
               {alternative && !props.onChooseImport ? null : (
                 <>
-                  <Button disabled={busy || props.retrying} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
+                  <Button disabled={busy || props.retrying} label={t('banking.keySetup.manual.action')} onPress={() => { if (help) chooseRecovery('add'); props.onChooseManual?.() }} variant="ghost" />
                   <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
                 </>
               )}

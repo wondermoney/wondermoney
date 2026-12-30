@@ -56,7 +56,7 @@ import type { NetWorthRowDto } from './net-worth-contract'
 import { ReturnReview } from './return-review'
 import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
-import { useCardViewport } from './use-first-account-choices'
+import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
@@ -184,7 +184,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     }
   }, [onRefresh])
 
-  const viewport = useCardViewport()
+  const waiting = sections.bankKeyWaiting
+  const viewport = useCardViewport(waiting ? 'waiting' : 'choices')
   const loaded = state.status === 'loaded' || state.status === 'refresh-error' ? state.data : null
   // Null until the net worth names it: the sections below load on their own, and an amount without
   // a currency beats one in the wrong currency.
@@ -256,7 +257,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
       <ScrollView
         contentContainerStyle={styles.content}
         onLayout={viewport.onLayout}
-        onScroll={starting ? viewport.onScroll : undefined}
+        onScroll={starting || waiting ? viewport.onScroll : undefined}
         refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
@@ -270,6 +271,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
 
           {sections.bankKeyWaiting ? (
             <BankKeyWaitingCard
+              onLayout={viewport.onCardLayout}
+              visible={Boolean(sections.homeFocused && sections.measureChoices && viewport.inView)}
               importAvailable={Boolean(nothingYet && noAccounts?.importAvailable)}
               locale={locale}
               model={sections.bankKeyWaiting}

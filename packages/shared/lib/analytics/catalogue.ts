@@ -267,6 +267,7 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'passkey_offer',
   'bank_alert_banner',
   'waiting_bank_key_card',
+  'bank_setup_help',
   'import_resume',
   'import_guidance',
   'empty_account_actions',
@@ -1361,8 +1362,8 @@ export const ANALYTICS_EVENTS = {
       choice: {
         type: 'enum',
         optional: true,
-        values: ['add', 'import', 'connect'],
-        description: 'The option clicked on an empty manual account, or `import` for the statement import offered under the waiting bank key card.',
+        values: ['add', 'import', 'connect', 'retry', 'existing_key'],
+        description: 'Empty account action, waiting key import, or bank_setup_help recovery choice: retry setup, open the existing key form, add manually or import.',
       },
     },
   },

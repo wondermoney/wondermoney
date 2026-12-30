@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { type ClipboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type ClipboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
@@ -22,6 +22,7 @@ import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineMod
 import StatementImportFlow, {
   useStatementImportAvailable,
 } from "@/components/account/StatementImportFlow";
+import { useConfirmedWriter } from "@/components/activation/useFirstAccountChoices";
 import { Alert } from "@/components/ui/Alert";
 import {
   AlertDialog,
@@ -43,6 +44,7 @@ import { writableAccounts } from "@/lib/account/account-access";
 import { createdAccountHref } from "@/lib/account/offline-account-success";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import { track } from "@/lib/analytics/track";
+import { useSetupImpression } from "@/lib/analytics/use-setup-impression";
 import useAccounts from "@/lib/api/account/useAccounts";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { useEnableBankingSetup } from "@/lib/api/instance/useInstance";
@@ -197,6 +199,9 @@ export default function EnableBankingSetupWizard({
   const [totpAsked, setTotpAsked] = useState(false);
   const [certificateError, setCertificateError] = useState<string | null>(null);
   const [manualFailures, setManualFailures] = useState(0);
+  const writer = useConfirmedWriter();
+  // Only the next manual attempt in this setup can follow an actionable refusal.
+  const recovery = useRef<{ user: string; expiry: string | null } | null>(null);
   const [activateError, setActivateError] = useState<{
     kind: "invalid" | EnableBankingErrorKey;
     message: string;
@@ -253,6 +258,20 @@ export default function EnableBankingSetupWizard({
   const needsSignIn = Boolean(step && step !== STEP.done && !sessionFresh);
   const shownStep = open && !needsSignIn ? step : null;
 
+  const actionableError = activateError?.kind === "errorApplicationNotFound" || activateError?.kind === "errorRefused";
+  const canMeasureHelp = Boolean(writer && userId && shownStep && !retrying && !replaceOpen);
+  const beginRecovery = useCallback(() => {
+    if (userId) recovery.current = { user: userId, expiry: pendingExpiresAt };
+  }, [pendingExpiresAt, userId]);
+  const helpRef = useSetupImpression("bank_setup_help", activateError, canMeasureHelp && actionableError, beginRecovery);
+  const chooseRecovery = (choice: "retry" | "existing_key" | "add" | "import") => {
+    const attempt = recovery.current;
+    recovery.current = null;
+    if (canMeasureHelp && attempt && attempt.user === userId && attempt.expiry === pendingExpiresAt) {
+      track("in_app_nudge_interacted", { nudge: "bank_setup_help", action: "clicked", choice });
+    }
+  };
+
   // Once per opening, then once per step shown in it: a re-render, or coming back to a step,
   // sends nothing more. Closing starts the count again.
   const tracked = useRef<{
@@ -264,6 +283,7 @@ export default function EnableBankingSetupWizard({
   });
   useEffect(() => {
     if (!open) {
+      recovery.current = null;
       tracked.current = { started: false, steps: new Set() };
       return;
     }
@@ -306,6 +326,7 @@ export default function EnableBankingSetupWizard({
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       disposeRetries();
+      recovery.current = null;
       setChosenStep(null);
       setManualFailures(0);
       setApplicationId("");
@@ -327,6 +348,7 @@ export default function EnableBankingSetupWizard({
   };
 
   const onCreateCertificate = () => {
+    recovery.current = null;
     setCertificateError(null);
     createCertificate.mutate(takeTotpInput(), {
       onSuccess: (created) => {
@@ -415,6 +437,7 @@ export default function EnableBankingSetupWizard({
       });
       return;
     }
+    chooseRecovery("retry");
     setApplicationId(extracted);
     setActivateError(null);
     const totp = takeTotpInput();
@@ -470,6 +493,7 @@ export default function EnableBankingSetupWizard({
   };
 
   const openPasteForm = () => {
+    if (actionableError) chooseRecovery("existing_key");
     handleOpenChange(false);
     setPasteId(extractApplicationId(applicationId) ?? "");
   };
@@ -641,12 +665,14 @@ export default function EnableBankingSetupWizard({
   );
 
   const chooseImport = () => {
+    if (actionableError) chooseRecovery("import");
     handleOpenChange(false);
     if (onChooseImport) onChooseImport();
     else setImportOpen(true);
   };
 
   const chooseManual = () => {
+    if (actionableError) chooseRecovery("add");
     handleOpenChange(false);
     if (onChooseManual) onChooseManual();
     else setManualOpen(true);
@@ -656,8 +682,8 @@ export default function EnableBankingSetupWizard({
   const unknownId = activateError?.kind === "errorApplicationNotFound";
   const refused = activateError?.kind === "errorRefused";
   const inputError = activateError?.kind === "invalid" || unknownId;
-  const actionable = unknownId || refused;
-  const firstRecovery = actionable && manualFailures < 2;
+
+  const firstRecovery = actionableError && manualFailures < 2;
   const alternative = firstRecovery ? (
     <Button
       type="button"
@@ -668,8 +694,8 @@ export default function EnableBankingSetupWizard({
       {t(importAvailable ? "troubleshooting.import" : "manual.action")}
     </Button>
   ) : null;
-  const troubleshooting = manualFailures >= 2 && actionable ? (
-    <Alert role="status" className="flex flex-col gap-2 text-sm">
+  const troubleshooting = manualFailures >= 2 && actionableError ? (
+    <Alert ref={helpRef} role="status" className="flex flex-col gap-2 text-sm">
       <p id={errorId} className="font-medium">{t("troubleshooting.title")}</p>
       {checkList([
         t("troubleshooting.delay"),
@@ -924,7 +950,7 @@ export default function EnableBankingSetupWizard({
       <div className="flex flex-col gap-4">
         {/* First, since the step opens at its top: it is why the person is back here. */}
         {troubleshooting ?? (refused ? (
-          <Alert variant="destructive" className="text-sm">
+          <Alert ref={helpRef} variant="destructive" className="text-sm">
             <div className="flex flex-col gap-2">
               <p className="font-medium">{t("activate.refused.title")}</p>
               {checkList([
@@ -1048,7 +1074,7 @@ export default function EnableBankingSetupWizard({
           </div>
         ) : null}
         {troubleshooting ?? (activateError ? (
-          <div className="flex flex-col gap-2">
+          <div ref={helpRef} className="flex flex-col gap-2">
             <p
               id={errorId}
               role="alert"

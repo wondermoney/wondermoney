@@ -18,6 +18,8 @@ import AccountClient from "../account-client";
  * instead.
  */
 
+vi.mock("@/components/activation/useFirstAccountChoices", () => ({ useConfirmedWriter: () => true }));
+
 const h = vi.hoisted(() => ({
   forecast: null as ReturnType<typeof forecast> | null,
   forecastError: false,
@@ -233,6 +235,7 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   h.transactions = [];
   h.forecast = null;
   h.forecastError = false;
@@ -291,6 +294,11 @@ function pageElement(initialStart?: string) {
 }
 
 test("an account with no transactions offers a statement to import, one to add, or the bank instead", async () => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
   renderPage();
 
   await userEvent.click(option("Import a statement")!);
@@ -358,6 +366,7 @@ test("on a server whose only bank provider is SimpleFIN, connecting opens Simple
   assert.equal(h.bankOpen, false);
 
   cleanup();
+  vi.unstubAllGlobals();
   h.bankSyncProviders = [];
   renderPage();
   assert.equal(option("Connect your bank instead"), null);
@@ -390,11 +399,13 @@ test("an account that holds an investment portfolio has started: no list, and th
   assert.equal(screen.queryByTestId("empty-account-actions"), null);
 
   cleanup();
+  vi.unstubAllGlobals();
   h.portfolios = { status: "success", linkedAccountKeys: [8] };
   renderPage();
   screen.getByTestId("empty-account-actions");
 
   cleanup();
+  vi.unstubAllGlobals();
   h.portfoliosEnabled = [];
   h.transactions = [{ transactionKey: 12 }];
   renderPage();
@@ -409,6 +420,7 @@ test("the list waits for the portfolios, and shows anyway when they cannot be re
   assert.equal(screen.queryByTestId("empty-account-actions"), null);
 
   cleanup();
+  vi.unstubAllGlobals();
   h.portfolios = { status: "error", linkedAccountKeys: [] };
   renderPage();
   screen.getByTestId("empty-account-actions");
@@ -437,6 +449,7 @@ test("a link with ?start=add or ?start=import opens that, once, and leaves the a
   assert.equal(window.location.search, "");
 
   cleanup();
+  vi.unstubAllGlobals();
   h.addOpen = false;
   renderPage("import");
   assert.equal(h.importOpen, true);
@@ -449,6 +462,7 @@ test("a ?start= link opens nothing on an account the viewer cannot change, nor a
   assert.equal(h.addOpen, false);
 
   cleanup();
+  vi.unstubAllGlobals();
   h.myAccess = "owner";
   h.importAvailable = false;
   renderPage("import");

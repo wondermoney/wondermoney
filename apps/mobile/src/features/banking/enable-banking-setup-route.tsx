@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useIsFocused } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -70,7 +71,10 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
   // The data protection email Enable Banking's form asks for: the person's own.
-  const email = useProfile().data?.profile.emailAddress ?? null
+  const profile = useProfile().data?.profile
+  const email = profile?.emailAddress ?? null
+  const focused = useIsFocused()
+  const providerEnabled = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
   const householdQuery = useHousehold()
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
@@ -162,6 +166,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
 
   return (
     <EnableBankingSetupScreen
+      measureHelp={focused && providerEnabled && profile?.demo === false && household.roleConfirmed}
       gate={gate}
       initialStep={initialEnableBankingSetupStep(credential.data ?? undefined)}
       sharedUnavailable={sharedUnavailable}

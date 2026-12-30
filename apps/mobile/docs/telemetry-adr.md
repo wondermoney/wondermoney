@@ -52,6 +52,14 @@ only the app sees. SimpleFIN's `bank_connection_started` is sent with the token,
 (`signup`, `login`), so the catalogue keeps nine mobile events. `docs/analytics-events.md` lists
 the old names and what replaced them.
 
+**Record (2026-12-30, #2306)** The existing `in_app_nudge_interacted` records
+`bank_setup_help` when actionable Enable Banking guidance enters view (`shown`) and on
+deliberate recovery (`clicked`, with `choice` of `retry`, `existing_key`, `import` or `add`).
+Opening the existing key form is the last observed step on that form. No input, error,
+provider response, credential, account or household value is included. Automatic retries
+send no click. Waiting key and empty account impressions also require viewport visibility,
+screen focus and foreground. The API remains responsible for outcomes.
+
 **Record (2026-12-29, #2225)** The existing `in_app_nudge_interacted` event accepts
 `first_spending`. A click opens the filtered review. The new `completed` action records the
 client receiving a successful response to a confirmed category choice in that review.

@@ -1195,7 +1195,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | The card works with usage analytics off. Measurement follows the existing usage analytics choice |
 | Action | Add by hand, import a statement with file storage or connect a bank where offered. Changing a goal and opening the list select no account action |
 | Languages | All five |
-| How we know it works | `first_account_choices_viewed` records the available choices once per exposure. `first_account_choice_selected` records a press. Compare separately with `bank_key_setup_started` from `home_card`, `first_account_created` and [first data](analytics/activation-reporting.md#first-account-choices-on-empty-home) |
+| How we know it works | `first_account_choices_viewed` records the available choices once per exposure. `first_account_choice_selected` records a press. Compare separately with `bank_key_setup_started` from `home_card`, `first_account_created` and [first data](analytics/activation-reporting.md#first-account-choices-on-empty-home). [Setup outcomes](analytics/setup-outcomes.md) compares offered paths with later saves and reports booked data separately |
 | Code | `apps/web/components/activation/NoAccountsCard.tsx`, `apps/web/components/activation/EmptyHome.tsx`, `apps/mobile/src/features/net-worth/no-accounts-card.tsx` |
 
 #### Example data
@@ -1377,7 +1377,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Under the balance, add a transaction here, choose a statement from device files (with file storage), or connect the bank as a separate account where available. CSV works without AI. Both apps offer PDF when the server can read it and AI is visible. Reading pages with AI requires an explicit choice and may require email verification. Review the rows and acknowledge any balance mismatch before importing |
 | Languages | All five |
-| How we know it works | With usage analytics on, `in_app_nudge_interacted` records when `empty_account_actions` is shown and which option is clicked (add, import or connect) on web and mobile. The import and bank connection events cover the next steps |
+| How we know it works | With usage analytics on, `in_app_nudge_interacted` records when `empty_account_actions` enters view and which option is clicked (add, import or connect) on web and mobile. The import and bank connection events cover the next steps |
 | Code | `apps/web/components/account/EmptyAccountActions.tsx`, `apps/mobile/src/features/accounts/empty-account-actions.tsx` |
 
 #### Two-factor challenge
@@ -1525,7 +1525,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | Inline in the setup the person opened. Analytics settings never affect the help. No new email or push |
 | Action | Copy the application ID from the Control Panel or paste a complete private key. Check that the Production application uses this certificate and has a linked account. Review the retained ID and try again, import a statement where available or add an account by hand. The phone still offers the optional [computer handoff](#bank-key-setup-link) |
 | Languages | English, Portuguese, Spanish, Italian and French |
-| How we know it works | [Bank key setup funnel](analytics/bank-key-setup-funnel.sql) counts `bank_key_activation_failed` for those two reasons with `automatic` false followed by `bank_key_activated` before replacement or lapse. `activated_after_retry` includes automatic success and pasted keys, split by certificate platform. Local errors and notice views send nothing |
+| How we know it works | [Setup outcomes](analytics/setup-outcomes.md) separates manual `bank_key_activation_failed`, visible `bank_setup_help` and the next deliberate choice (`in_app_nudge_interacted`), then `bank_key_activated`, linking and full sync. Automatic retries send no click. Local validation and credential input stay private |
 | Code | `apps/web/components/settings/BankProvider/EnableBankingSetupWizard.tsx` and `EnableBankingKeySetupDialog.tsx`, `apps/mobile/src/features/banking/enable-banking-setup-route.tsx`, `enable-banking-setup-screen.tsx` and `bank-key-own-key-form.tsx`, `packages/shared/lib/enable-banking/index.ts` |
 
 #### Waiting bank key card
@@ -1539,7 +1539,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | None asked |
 | Action | Continue, at the step where they left off. On an empty Home, where this card hides the ways to add a first account, a row below it starts a statement import when file storage is available |
 | Languages | All five |
-| How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card`; the import adds `choice: import`); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
+| How we know it works | `in_app_nudge_interacted` (`waiting_bank_key_card` on entering view, with `choice: import` on an import press); [`bank-key-setup-funnel.sql`](analytics/bank-key-setup-funnel.sql); `bank_key_setup_abandoned` counts the lapsed ones |
 | Code | `apps/web/components/activation/BankKeyWaitingCard.tsx`, `apps/web/components/activation/EmptyHome.tsx`, `apps/mobile/src/features/net-worth/bank-key-waiting-card.tsx` |
 
 #### Statement file and column preview
