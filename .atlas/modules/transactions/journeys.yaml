@@ -107,6 +107,9 @@ imports:
     - apps/web/components/portfolio
     - apps/web/components/import
     - apps/web/components/layout/PageActionsMenu.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/accounts-client.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/portfolio-client.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
     - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
 native-ledger:
