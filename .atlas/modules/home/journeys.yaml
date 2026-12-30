@@ -78,6 +78,13 @@ return-review:
     web: return-review-web
   sources:
     - apps/web/components/home-overview/ReturnReview.tsx
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/web/components/home-overview/LatestTransactionsSection.tsx
+    - apps/web/components/home-overview/ImportResumeBanner.tsx
+    - apps/web/lib/home/ReturnVisitProvider.tsx
+    - apps/mobile/src/features/net-worth/net-worth-route.tsx
+    - apps/mobile/src/features/net-worth/return-visit-provider.tsx
+    - apps/mobile/src/features/transactions/transaction-import-resume.ts
     - apps/mobile/src/features/net-worth/return-review.tsx
     - packages/shared/lib/return-visit
 weekly-review:
@@ -90,6 +97,8 @@ weekly-review:
     web: weekly-review-web
   sources:
     - apps/web/components/home-overview/WeeklyReview.tsx
+    - apps/web/components/home-overview/ImportResumeBanner.tsx
+    - apps/mobile/src/features/transactions/transaction-import-resume.ts
     - apps/web/components/home-overview/HomeOverview.tsx
     - apps/web/components/home-overview/ReturnReview.tsx
     - apps/web/components/home-overview/LatestTransactionsSection.tsx

@@ -229,13 +229,13 @@ apps/mobile/src/features/net-worth/home-sections.tsx	states	RowsSkeleton, Sectio
 apps/mobile/src/features/net-worth/net-worth-history-route.tsx	states	isLoading	native-history
 apps/mobile/src/features/net-worth/net-worth-history-screen.tsx	navigation	PageHeader	native-history
 apps/mobile/src/features/net-worth/net-worth-history-screen.tsx	states	EmptyState, SelfLoading, SelfStaleBanner	native-history
-apps/mobile/src/features/net-worth/net-worth-route.tsx	states	isLoading, isSuccess, useBankAlertBanner	native-history, weekly-review
+apps/mobile/src/features/net-worth/net-worth-route.tsx	states	isLoading, isSuccess, useBankAlertBanner	native-history, return-review, weekly-review
 apps/mobile/src/features/net-worth/net-worth-screen.tsx	navigation	PageHeader	native-history, overview, waiting-bank-import
 apps/mobile/src/features/net-worth/net-worth-screen.tsx	states	BankAlertBanner, Banner, SectionEmpty, heroSkeleton	native-history, overview, waiting-bank-import
 apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx	dialogs	Sheet	native-history
 apps/mobile/src/features/net-worth/portfolio-link-suggestion.tsx	states	Notice, setPending	native-history
 apps/mobile/src/features/net-worth/return-review.tsx	states	isSuccess	native-history, return-review, weekly-review
-apps/mobile/src/features/net-worth/return-visit-provider.tsx	states	isSuccess	native-history, weekly-review
+apps/mobile/src/features/net-worth/return-visit-provider.tsx	states	isSuccess	native-history, return-review, weekly-review
 apps/mobile/src/features/notifications/notifications-route.tsx	states	isLoading, isPending, onSuccess	personal-settings
 apps/mobile/src/features/notifications/notifications-screen.tsx	states	SelfLoading, SelfStaleBanner, SettingsNotice	personal-settings
 apps/mobile/src/features/notifications/push-offer.tsx	states	Notice	personal-settings
@@ -742,13 +742,13 @@ apps/web/components/home-overview/CreditCardsSection.tsx	states	RowsSkeleton, is
 apps/web/components/home-overview/CustomizeHomeSheet.tsx	dialogs	Sheet	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/CustomizeHomeSheet.tsx	navigation	SheetHeader	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/CustomizeHomeSheet.tsx	states	isPending	customize, empty-household, overview, privacy-persistence
-apps/web/components/home-overview/HomeOverview.tsx	dialogs	CustomizeHomeSheet, PortfolioTransactionAddModal	customize, empty-household, overview, privacy-persistence, weekly-review
-apps/web/components/home-overview/HomeOverview.tsx	states	BankAlertsBanner, ImportResumeBanner, LegacyBankMigrationBanner, hideEmpty, isPending, isSuccess	customize, empty-household, overview, privacy-persistence, weekly-review
-apps/web/components/home-overview/ImportResumeBanner.tsx	states	ImportResumeBanner, setExpired	customize, empty-household, overview, privacy-persistence
+apps/web/components/home-overview/HomeOverview.tsx	dialogs	CustomizeHomeSheet, PortfolioTransactionAddModal	customize, empty-household, overview, privacy-persistence, return-review, weekly-review
+apps/web/components/home-overview/HomeOverview.tsx	states	BankAlertsBanner, ImportResumeBanner, LegacyBankMigrationBanner, hideEmpty, isPending, isSuccess	customize, empty-household, overview, privacy-persistence, return-review, weekly-review
+apps/web/components/home-overview/ImportResumeBanner.tsx	states	ImportResumeBanner, setExpired	customize, empty-household, overview, privacy-persistence, return-review, weekly-review
 apps/web/components/home-overview/InsightsSection.tsx	navigation	Link	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/InsightsSection.tsx	states	RowsSkeleton, isPending	customize, empty-household, overview, privacy-persistence
-apps/web/components/home-overview/LatestTransactionsSection.tsx	navigation	Link	customize, empty-household, overview, privacy-persistence, weekly-review
-apps/web/components/home-overview/LatestTransactionsSection.tsx	states	Loading, RowsSkeleton, SectionEmpty, Skeleton, UnconvertedAmountsNotice, hideEmpty, isPending	customize, empty-household, overview, privacy-persistence, weekly-review
+apps/web/components/home-overview/LatestTransactionsSection.tsx	navigation	Link	customize, empty-household, overview, privacy-persistence, return-review, weekly-review
+apps/web/components/home-overview/LatestTransactionsSection.tsx	states	RowsSkeleton, SectionEmpty, Skeleton, UnconvertedAmountsNotice, hideEmpty, isError, isPending	customize, empty-household, overview, privacy-persistence, return-review, weekly-review
 apps/web/components/home-overview/LegacyBankMigrationBanner.tsx	navigation	Link	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/LegacyBankMigrationBanner.tsx	states	LegacyBankMigrationBanner	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/LoansSection.tsx	navigation	Link	customize, empty-household, overview, privacy-persistence

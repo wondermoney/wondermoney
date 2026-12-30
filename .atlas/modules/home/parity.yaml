@@ -132,6 +132,7 @@ return-review:
   notes:
     - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
     - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+    - Confirm that a promoted review suppresses the other Home prompts and the duplicate review row. Verify that a viewer or a person with only read access sees no review offer.
 weekly-review:
   checks:
     - label: Review waiting transactions
@@ -142,6 +143,7 @@ weekly-review:
         - Not now
   notes:
     - Open English Home directly after a recent visit. Use one editable transaction, a completed setup and no competing prompts. Expect just one Review now action.
+    - Check that the weekly offer waits for higher priority recovery prompts to clear. Repeat with the latest transactions section hidden and verify the offer stays hidden.
 privacy-entry:
   checks:
     - label: Language

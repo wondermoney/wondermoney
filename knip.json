@@ -10,8 +10,9 @@
   "workspaces": {
     ".": {
       "entry": [],
-      "project": [],
+      "project": [".atlas/*.mjs"],
       "ignoreBinaries": [
+        "atlas",
         "cypress",
         "expo"
       ]
