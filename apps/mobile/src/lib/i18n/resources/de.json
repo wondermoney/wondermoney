@@ -2616,7 +2616,7 @@
       "personName": "Name",
       "personNameNumbered": "Name von Person {{number}}",
       "personNameRequired": "Jede Person braucht einen Namen.",
-      "personEmail": "E-Mail-Adresse (optional)",
+      "personEmail": "E-Mail (optional)",
       "personEmailNumbered": "E-Mail-Adresse von Person {{number}} (optional)",
       "emailInvalid": "Diese E-Mail-Adresse scheint nicht zu stimmen.",
       "remove": "Entfernen",
