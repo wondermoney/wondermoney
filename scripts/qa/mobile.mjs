@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
+import timers from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { runtimeEnv } from './database.mjs'
 import { adb, verifyDevice } from './devices.mjs'
@@ -70,8 +70,16 @@ export async function ensureApiRoutes(device, port) {
 export async function captureAndroid(info, keep, capture, warn = console.error) {
   async function check() {
     let current = await keep()
-    if (current.error?.includes('device offline')) {
-      await delay(1200)
+    // A reconnect can briefly remove the serial or leave ADB negotiating.
+    // An unauthorized device or failed ownership check must stop immediately.
+    const transient = [
+      'device offline',
+      'device still authorizing',
+      "device '" + info.device.id + "' not found",
+    ]
+    for (const wait of [300, 900, 1800]) {
+      if (!transient.some((message) => current.error?.includes(message))) break
+      await timers.setTimeout(wait)
       current = await keep()
     }
     if (current.error) throw Error(current.error)
