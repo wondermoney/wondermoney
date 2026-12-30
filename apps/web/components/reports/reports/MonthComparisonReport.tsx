@@ -105,7 +105,7 @@ export function MonthComparisonReport() {
   );
 
   const monthPickers = (
-    <div className="flex w-full flex-wrap gap-3 sm:w-auto">
+    <div className="flex w-full flex-wrap gap-3 sm:grid sm:w-auto sm:grid-cols-2">
       <MonthPicker
         className="min-w-36 flex-1"
         id="month-comparison-base"
