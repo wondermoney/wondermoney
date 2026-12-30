@@ -13,6 +13,7 @@ export type AccountSummary = CanonicalAccountSummary;
 
 export interface GetAccountResponse {
   account: AccountSummary;
+  canReviewBankConnection?: boolean;
 }
 
 export function normalizeAccountResponse(response: unknown): GetAccountResponse {
@@ -24,7 +25,12 @@ export function normalizeAccountResponse(response: unknown): GetAccountResponse 
     accounts: [(response as Record<string, unknown>).account],
   });
 
-  return { account: accounts[0] };
+  return {
+    account: accounts[0],
+    canReviewBankConnection:
+      "canReviewBankConnection" in response &&
+      response.canReviewBankConnection === true,
+  };
 }
 
 export async function getAccount(

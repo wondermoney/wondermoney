@@ -31,7 +31,8 @@ export function useAccount(accountId: number | null) {
   const error = query.error instanceof ApiError ? query.error : null
   const isNotFound = error?.code === 'http' && error.status === 404
   const isAccessTransition = error?.code === 'mfa-required'
-  const suppressData = error?.code === 'invalid-response' || isNotFound || isAccessTransition
+  const accessDenied = error?.code === 'auth-session' || error?.status === 401 || error?.status === 403
+  const suppressData = error?.code === 'invalid-response' || isNotFound || isAccessTransition || accessDenied
   const data = suppressData ? undefined : query.data
 
   return {

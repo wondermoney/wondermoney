@@ -94,7 +94,7 @@ describe('useAccount', () => {
     third.client.clear()
   })
 
-  it.each(['invalid-response', 'mfa-required'] as const)(
+  it.each(['invalid-response', 'mfa-required', 'auth-session'] as const)(
     'suppresses cached detail for %s and transitions access when required',
     async (code) => {
       mockRead.mockResolvedValueOnce(value).mockRejectedValueOnce(new ApiError(code))
@@ -103,8 +103,8 @@ describe('useAccount', () => {
       await waitFor(() => expect(hook.result.current.data).toEqual(value))
       await act(async () => { await hook.result.current.refetch() })
       await waitFor(() => expect(hook.result.current.data).toBeUndefined())
-      expect(hook.result.current.isAccessTransition).toBe(code !== 'invalid-response')
-      expect(mockBlockAccess).toHaveBeenCalledTimes(code === 'invalid-response' ? 0 : 1)
+      expect(hook.result.current.isAccessTransition).toBe(code === 'mfa-required')
+      expect(mockBlockAccess).toHaveBeenCalledTimes(code === 'mfa-required' ? 1 : 0)
       await hook.unmount()
       client.clear()
     },

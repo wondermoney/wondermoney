@@ -103,3 +103,9 @@ return-review:
   notes:
     - Start on English Home with a writable synthetic account, a matching local visit at least 30 days old, one reviewable transaction and no competing alerts.
     - Reset the local visit before each capture. Web opens the inbox and mobile opens the unreviewed ledger.
+unavailable-account:
+  checks:
+    - label: Review bank connections
+      any: [Review bank connections]
+  notes:
+    - Use an English synthetic account with a valid unavailable date and a manageable connection. Check the date and both possible causes. Only the text guidance should appear for a viewer.

@@ -217,7 +217,7 @@ flowchart TD
 | Syncs failing for 2 days | One alert, push and banner, if it is something the person can act on or the bank is not answering | The banner stays until dismissed or fixed |
 | Syncs failing for another reason | Nothing by email or push. The [account sync badge](#account-sync-badge) turns old after a day | Nothing |
 | The first sync after connecting failed | [Bank recovery](#bank-recovery) email an hour later for eligible failures | Nothing more |
-| The bank stopped sharing one account | [Account bank unavailable notice](#account-bank-unavailable-notice) with the date | Stays until the bank gives access again |
+| The bank stopped sharing one account | [Account bank unavailable notice](#account-bank-unavailable-notice) with the date and a next step | Stays until the bank gives access again |
 | Enable Banking refused an inactive application | [Bank application inactive notice](#bank-application-inactive-notice) | They cannot connect a bank with that application |
 | The person left the bank's page before finishing | A [notice](#bank-connection-result) when they come back | Nothing by email: no connection was made |
 | The key is refused or the application ID is unknown | [Bank key troubleshooting](#bank-key-troubleshooting) after the first failed check, with more help after two manual failures | Automatic retries never count |
@@ -1439,15 +1439,15 @@ accounts.
 
 | Field | |
 |---|---|
-| Purpose | Identify the account the bank stopped sharing and say since when |
-| Audience and conditions | They open a linked account that may have closed at the bank or no longer be covered by their consent |
-| Timing and frequency | On the account page until the bank gives access again. The web [account sync badge](#account-sync-badge) shows a shorter warning in the list |
-| Never when | The account has no valid `bankUnavailableSince` date |
-| Consent | None asked |
-| Action | None |
+| Purpose | Show when the bank first reported the account unavailable. It may have stopped sharing the account or the account may have closed |
+| Audience and conditions | Anyone who can see this linked account on web or mobile, including with amounts hidden |
+| Timing and frequency | On account detail until the bank shares the account again. The web [account sync badge](#account-sync-badge) stays brief |
+| Never when | The account is hidden, manual or has no valid `bankUnavailableSince` date |
+| Consent | No separate consent to show this notice. No new notifications or analytics |
+| Action | Review bank connections opens Settings → Connections on web or More → Bank connections on mobile. Only for an open account when the server confirms the person manages the current connection and supports the provider. A member can manage their own connection even with a read share. Household viewers cannot. Otherwise, check with the bank or whoever linked the account. Opening the list starts no sync or bank visit |
 | Languages | All five |
-| How we know it works | Not measured |
-| Code | `apps/web/components/account/AccountBankUnavailable.tsx`, `apps/mobile/src/features/accounts/account-detail-screen.tsx` |
+| How we know it works | No events collected. In a consented test with synthetic data, count once per eligible visit whether the person reaches the list from the notice. Divide by visits that offered the action. Separately count cases where a later sync receives transactions (even an empty list) for the same account and clears the date. Losing visibility, unlinking or opening the list alone never counts as recovery. Keep only aggregate counts, without identifiers, dates, amounts, URLs or provider details |
+| Code | `apps/api/src/controller/account/accounts.ts`, `apps/web/components/account/AccountBankUnavailable.tsx`, `apps/mobile/src/features/accounts/account-detail-screen.tsx` |
 
 #### Joint account question
 

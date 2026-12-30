@@ -1,9 +1,10 @@
-import { fireEvent, render, within } from '@testing-library/react-native'
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { formatCurrency } from '@/lib/formatters/financial'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { AccountDetailScreen, type AccountDetailData } from './account-detail-screen'
 import { touchHeight } from '@/test/touch-target'
@@ -38,7 +39,7 @@ const openBanking: AccountDetailData = {
   csvImportFormat: null,
 }
 
-async function renderScreen(state: React.ComponentProps<typeof AccountDetailScreen>['state'], extra: Partial<React.ComponentProps<typeof AccountDetailScreen>> = {}) {
+async function renderScreen(state: React.ComponentProps<typeof AccountDetailScreen>['state'], extra: Partial<React.ComponentProps<typeof AccountDetailScreen>> = {}, hidden = false) {
   const i18n = await initMobileI18n('en')
   const back = jest.fn()
   const retry = jest.fn()
@@ -58,6 +59,7 @@ async function renderScreen(state: React.ComponentProps<typeof AccountDetailScre
         {...extra}
       />
     </I18nextProvider>,
+    hidden ? { wrapper: PrivacyModeProvider } : undefined,
   )
   return { view, back, retry, logout, edit }
 }
@@ -134,14 +136,49 @@ describe('AccountDetailScreen', () => {
     expect(hint).not.toHaveTextContent(/Jul 20/)
   })
 
-  it('says on the account that its bank no longer gives access to it, and since when', async () => {
-    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, bankUnavailableSince: new Date(2026, 11, 1, 6).toISOString() } })
-    expect(view.getByTestId('account-bank-unavailable')).toHaveTextContent(/has not been available at your bank since Dec 1, 2026/)
+  const unavailable = { ...openBanking, bankUnavailableSince: new Date(2026, 11, 1, 12).toISOString() }
+
+  it('dates the notice and offers a labelled review only on request', async () => {
+    const onReviewBankConnection = jest.fn()
+    const { view } = await renderScreen({ status: 'loaded', data: unavailable }, { onReviewBankConnection })
+    expect(view.getByTestId('account-bank-unavailable')).toHaveTextContent(/Dec 1, 2026.*stopped sharing.*closed/)
+    const review = view.getByRole('button', { name: 'Review bank connections' })
+    expect(touchHeight(review)).toBeGreaterThanOrEqual(44)
+    expect(onReviewBankConnection).not.toHaveBeenCalled()
+    await fireEvent.press(review)
+    expect(onReviewBankConnection).toHaveBeenCalledTimes(1)
   })
 
-  it('says nothing of the kind while the bank gives access to the account', async () => {
-    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, bankUnavailableSince: null } })
+  it.each([
+    { myAccess: 'write', isOwnedByViewer: false },
+    { myAccess: 'read', isOwnedByViewer: true },
+    { myAccess: 'owner', isOwnedByViewer: true },
+  ] as const)('gives anonymous guidance without a usable action for %j', async (access) => {
+    const data = { ...unavailable, ...access, ownerFirstName: 'Example', isPrivate: true }
+    const { view } = await renderScreen({ status: 'loaded', data })
+    const notice = view.getByTestId('account-bank-unavailable')
+    expect(notice).toHaveTextContent(/Check with the bank/)
+    expect(notice).not.toHaveTextContent(/Example|100|Wonder Bank/)
+    expect(view.queryByRole('button', { name: /bank connections/i })).toBeNull()
+  })
+
+  it('allows a member to review their own connection while their account share stays read-only', async () => {
+    const data = { ...unavailable, isOwnedByViewer: false, myAccess: 'read' as const }
+    const { view } = await renderScreen({ status: 'loaded', data }, { onReviewBankConnection: jest.fn(), onCreateTransaction: jest.fn() })
+    expect(view.getByRole('button', { name: 'Review bank connections' })).toBeOnTheScreen()
+    expect(view.queryByTestId('account-add-transaction')).toBeNull()
+  })
+
+  it('keeps the review action accessible without revealing masked amounts', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: unavailable }, { onReviewBankConnection: jest.fn() }, true)
+    await waitFor(() => expect(renderedText(view.toJSON())).not.toMatch(/90[.,]25|100[.,]00/))
+    expect(view.getByRole('button', { name: 'Review bank connections' })).toBeOnTheScreen()
+  })
+
+  it.each([null, undefined, 'garbage'])('hides the notice and action without a valid date (%s)', async (bankUnavailableSince) => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, bankUnavailableSince } }, { onReviewBankConnection: jest.fn() })
     expect(view.queryByTestId('account-bank-unavailable')).toBeNull()
+    expect(view.queryByRole('button', { name: /bank connections/i })).toBeNull()
   })
 
   it('shows no as-of line while the balance is the bank\u2019s own', async () => {

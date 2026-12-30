@@ -29,6 +29,10 @@ const h = vi.hoisted(() => ({
   bankOpen: false,
   simplefinOpen: false,
   bankSyncProviders: ["enable_banking"] as string[],
+  householdViewer: false,
+  canReview: true,
+  accountError: null as null | { response: { status: number } },
+  listed: true,
   bankUnavailableSince: null as null | string,
   closed: false,
   portfolios: {
@@ -45,7 +49,7 @@ const account = () => ({
   source: h.source,
   closed: h.closed,
   isPrivate: false,
-  isOwnedByViewer: true,
+  isOwnedByViewer: h.myAccess === "owner",
   balance: 100,
   appuserCurrencyBalance: 100,
   fxStatus: "exact",
@@ -59,14 +63,24 @@ const account = () => ({
   syncStatus: null,
 });
 
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => h.householdViewer,
+}));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/lib/api/user-preferences/useAiHidden", () => ({ default: () => h.hidden }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/lib/api/account/useAccount", () => ({
-  default: () => ({ data: { account: account() }, isLoading: false }),
+  default: () => ({
+    data: { account: account(), canReviewBankConnection: h.canReview },
+    error: h.accountError,
+    isLoading: false,
+  }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [account()] }, isLoading: false }),
+  default: () => ({
+    data: { accounts: h.listed ? [account()] : [] },
+    isLoading: false,
+  }),
 }));
 vi.mock("@/lib/api/account/useAccountTransactions", () => ({
   default: () => ({
@@ -143,6 +157,7 @@ vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
 }));
 vi.mock("@/lib/api/instance/useInstance", () => {
   const features = () => ({
+    bankSync: h.instanceKnown,
     bankSyncProviders: h.bankSyncProviders,
     fileStorage: h.importAvailable,
   });
@@ -224,6 +239,10 @@ afterEach(() => {
   h.bankOpen = false;
   h.simplefinOpen = false;
   h.bankSyncProviders = ["enable_banking"];
+  h.householdViewer = false;
+  h.canReview = true;
+  h.listed = true;
+  h.accountError = null;
   h.bankUnavailableSince = null;
   h.closed = false;
   h.portfolios = { status: "success", linkedAccountKeys: [] };
@@ -235,9 +254,17 @@ const option = (name: string) =>
   screen.queryByRole("button", { name: new RegExp(`^${name}`) });
 
 function renderPage(initialStart?: string) {
+  return render(pageElement(initialStart));
+}
+
+function pageElement(initialStart?: string) {
   const empty = {} as never;
-  render(
-    <NextIntlClientProvider locale="en" messages={commonMessages}>
+  return (
+    <NextIntlClientProvider
+      locale="en"
+      messages={commonMessages}
+      timeZone="UTC"
+    >
       <AccountClient
         accountId={7}
         serverRenderedAt={0}
@@ -249,7 +276,7 @@ function renderPage(initialStart?: string) {
         initialForecastData={empty}
         initialStart={initialStart}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 }
 
@@ -418,20 +445,71 @@ test("a ?start= link opens nothing on an account the viewer cannot change, nor a
   assert.equal(h.importOpen, false);
 });
 
-test("an account its bank no longer gives access to says so on its page, with since when", () => {
+test("only the holder of a manageable connection can follow the dated notice to settings", () => {
   h.source = "open_banking";
   h.bankUnavailableSince = "2026-12-01T06:00:00.000Z";
-  renderPage();
+  const page = renderPage();
+  const notice = screen.getByTestId("account-bank-unavailable");
+  assert.match(notice.textContent ?? "", /Dec 1, 2026/);
+  assert.match(notice.textContent ?? "", /stopped sharing.*closed/);
+  const review = screen.getByRole("link", { name: "Review bank connections" });
+  review.focus();
+  assert.equal(document.activeElement, review);
+  assert.equal(review.getAttribute("href"), "/settings?tab=connections");
+  assert.equal(h.bankOpen, false);
+  assert.equal(h.track.mock.calls.length, 0);
 
-  assert.match(
-    screen.getByTestId("account-bank-unavailable").textContent ?? "",
-    /has not been available at your bank since Dec 1, 2026/,
-  );
+  h.bankUnavailableSince = null;
+  page.rerender(pageElement());
+  assert.ok(!screen.queryByTestId("account-bank-unavailable"));
+  assert.equal(screen.queryByRole("link", { name: /bank connections/i }), null);
+});
+
+test.each([
+  { myAccess: "write", canReview: false },
+  { myAccess: "owner", canReview: false },
+  { myAccess: "read", householdViewer: true },
+  { myAccess: "read", canReview: false },
+  { bankSyncProviders: ["simplefin"] },
+  { instanceKnown: false },
+  { closed: true },
+] as const)(
+  "gives guidance without an unusable control for %j",
+  (overrides) => {
+    h.source = "open_banking";
+    h.bankUnavailableSince = "2026-12-01T06:00:00.000Z";
+    Object.assign(h, overrides);
+    renderPage();
+    const notice = screen.getByTestId("account-bank-unavailable");
+    assert.match(notice.textContent ?? "", /Check with the bank/);
+    assert.equal(notice.querySelector("a, button"), null);
+  },
+);
+
+test("a member with a read share can review their own bank connection", () => {
+  h.source = "open_banking";
+  h.myAccess = "read";
+  h.bankUnavailableSince = "2026-12-01T06:00:00.000Z";
+  renderPage();
+  assert.ok(screen.getByRole("link", { name: "Review bank connections" }));
+});
+
+test("drops cached detail when access is lost", () => {
+  h.source = "open_banking";
+  h.bankUnavailableSince = "2026-12-01T06:00:00.000Z";
+  const page = renderPage();
+  h.accountError = { response: { status: 404 } };
+  page.rerender(pageElement());
+  assert.ok(!screen.queryByTestId("account-bank-unavailable"));
+  h.accountError = null;
+  h.listed = false;
+  page.rerender(pageElement());
+  assert.ok(!screen.queryByText("Cash"));
 });
 
 test("an account its bank still gives access to says nothing of the kind", () => {
   h.source = "open_banking";
   renderPage();
 
-  assert.equal(screen.queryByTestId("account-bank-unavailable"), null);
+  assert.ok(!screen.queryByTestId("account-bank-unavailable"));
 });

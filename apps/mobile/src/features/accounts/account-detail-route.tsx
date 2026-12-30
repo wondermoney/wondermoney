@@ -1,6 +1,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
@@ -57,6 +58,8 @@ export function AccountDetailRoute() {
   const readsPdf = useConfirmedFeature((features) => Boolean(features.statementImport))
   const aiHidden = useAiHiddenPreference()
   const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? true)
+  const { readOnly } = useHouseholdMembers()
+  const bankReviewAvailable = useConfirmedFeature((features) => features.bankSync && features.bankSyncProviders?.includes('enable_banking'))
   const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
   const bankHref = enableBanking ? connectBankHref('add_account') : simplefin ? '/more/banking/simplefin/connect' as Href : null
   // No fromDate, as web's account page: the API's default period and its
@@ -147,6 +150,10 @@ export function AccountDetailRoute() {
       onCreateTransaction={() => router.push({ pathname: '/accounts/transactions/create', params: { accountId: String(accountId) } })}
       pdfAvailable={readsPdf && !aiHidden}
       onConnectBank={query.data?.account.source === 'manual' && bankHref ? () => router.push(bankHref) : undefined}
+      onReviewBankConnection={state.status === 'loaded' && state.data.bankUnavailableSince
+        && query.data?.canReviewBankConnection === true && bankReviewAvailable && !readOnly
+        ? () => router.push('/more/banking' as Href)
+        : undefined}
       holdsPortfolio={holdsPortfolio !== false}
       onImportTransactions={importAvailable && query.data?.account.source === 'manual'
         ? () => router.push({ pathname: '/accounts/transactions/import', params: { accountId: String(accountId) } })
