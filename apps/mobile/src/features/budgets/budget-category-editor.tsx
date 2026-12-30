@@ -107,7 +107,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
           ['total', preview.total],
           ['gap', preview.gap],
         ] as const).map(([label, amount]) => amount === null ? null : (
-          <View key={label} accessible style={styles.figure}>
+          <View key={label} accessible style={styles.figure} testID={`budget-review-${label}`}>
             <Text style={[textStyles.body, { color: palette.foreground }]}>{t(`budgetReview.${label}`)}</Text>
             <Text style={[textStyles.amount, { color: amount < 0 ? palette.destructiveText : palette.foreground }]}>{formatMoney(amount, { currency, locale })}</Text>
           </View>

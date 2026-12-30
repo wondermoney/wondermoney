@@ -105,6 +105,12 @@ Use `--android "$SERIAL"` on Android. Run doctor for the selected native profile
 add them and their device selectors to the same capture command for a cross-platform run.
 Review the returned run ID with `review-parity`. A phone-width browser counts as web only.
 
+For authenticated native reviews, confirm that a cold launch still opens the synthetic
+household on Home. Trazo 0.3.3 requests `clearState: true` on relaunch. Use an authenticated
+test build or a run-scoped Maestro launch that preserves this dedicated app’s state.
+If the welcome screen appears, stop and check the session before retrying. Never put
+credentials or session tokens in the flow.
+
 On success or failure close your own sessions, stop the exact processes you launched, undo
 your port reversals and dispose of your temporary devices. Recheck the container ID and owner
 label before stopping only that container. Remove private secrets and logs. Report what ran,
@@ -116,8 +122,9 @@ Use an isolated English component fixture for `budget-overrun`. On web serve it 
 `/en/budgets/7/2027/1` with the fixture clock in January 2027 before the 25th. Use a
 writable synthetic budget starting on the 25th, one quarterly category at 300, 20
 carried in, 125 spent and both completeness checks passing. Show amounts and start
-undismissed. On native, start on the equivalent current budget month with the review
-visible. Capture through the preview only. In a separate test, type 345, check that
+undismissed. On native, put the writable budget first in Budgets with the review
+available for its current month. The flow opens that row and scrolls to the actions.
+Capture through the preview only. In a separate test, type 345, check that
 the remaining amount changes from −5 to 10 and cancel. Check a month-only save and
 the refreshed category separately with the budget review tests.
 
@@ -196,7 +203,9 @@ a fresh fixture and review a transaction. The usual review row returns after dis
 Use a separate English synthetic fixture per profile with a writable account, one
 transaction awaiting review, Latest transactions visible and setup complete. Keep Home
 free of other prompts. Start with a recent matching visit under 30 days old and no
-weekly marker for this membership. Open Home directly. For layout only, an isolated
+weekly marker for this membership. Launch directly into Home. On native a second
+deep link can consume the visit, so scroll to the actions on the initial screen.
+For layout only, an isolated
 Home review component with synthetic responses and a fresh browser context suffices.
 Check both themes, hidden amounts and large text. Dismiss, background and reopen.
 The ordinary inbox row should remain and the check-in should stay gone this week.
@@ -216,9 +225,11 @@ Clear the date and refresh. The whole notice should disappear.
 
 ## Account forecast shortfall
 
-For `forecast-shortfall`, open synthetic account 42 in English, with amounts visible.
+For `forecast-shortfall`, use English with amounts visible. Web opens synthetic account 42.
+On native put the synthetic checking account first in Accounts.
 Use an open manual checking account and a complete 30-day forecast starting today UTC.
-Start at 35 in the account currency. Schedule Water, Power, Phone, Transit and Later bill
+Start at €35. The iOS accessibility row groups the name and amount.
+Schedule Water, Power, Phone, Transit and Later bill
 for 10 each on successive days from today. The first negative balance is −5 on the fourth
 day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.

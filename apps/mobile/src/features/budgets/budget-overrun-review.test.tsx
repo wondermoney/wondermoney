@@ -64,6 +64,7 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   expect(view.getByText('€10.00')).toBeOnTheScreen()
   expect(view.getByText('€15.00')).toBeOnTheScreen()
   expect(view.getAllByText('€120.00')).toHaveLength(2)
+  expect(view.getByTestId('budget-review-total')).toHaveTextContent('Total planned€120.00')
   await fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') }))
   expect(save).not.toHaveBeenCalled()
   await open()

@@ -3,6 +3,8 @@ title: Inspect a changed recurring charge
 steps:
   - on: app
     open: /accounts/recurring
+    do:
+      - scroll: { to: Dismiss change }
     screen: recurring-change
     landmarks: [Payment amount changed, View series, Dismiss change]
   - on: app

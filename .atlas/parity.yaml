@@ -121,7 +121,7 @@ budget-plan-preview:
     - label: Preview
       any: [Preview for this month]
     - label: Total
-      any: [Total planned]
+      any: [Total planned, budget-review-total]
   notes:
     - Stop before saving. Check that applying the edit to later months requires an explicit choice.
 budget-review-link:
@@ -286,7 +286,7 @@ forecast-shortfall:
 forecast-payments:
   checks:
     - label: Crossing payment
-      any: [Transit]
+      any: [Transit, "Transit, -€10.00"]
     - label: Close
       any: [Close]
   notes:
