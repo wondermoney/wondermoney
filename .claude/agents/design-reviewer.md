@@ -35,6 +35,10 @@ Open every screenshot in the directory with the Read tool. For each one:
 
 ## Report
 
+For Atlas runs, include the run IDs and verified links to Trazo for QA and OpenPencil for
+design review. Report gaps in either tool. Only create a custom dashboard, HTML report or
+viewer on explicit request.
+
 One section per screen that has findings, in the order of the files. Each finding: where on the
 screen, the rule it breaks (quote the `DESIGN.md` line, or say "consistency", "theme" or
 "parity" and name the screen it disagrees with), and the change that fixes it, naming the

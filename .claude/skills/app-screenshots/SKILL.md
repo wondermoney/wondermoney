@@ -15,7 +15,7 @@ evidence in a private directory outside the repository. Clean up after failures 
    before promising coverage. For routine UI changes go directly to `capture-screens` and
    `review-parity`. Use `discover-journeys` to map missing states when in scope.
 2. Use the same synthetic household across platforms. Choose the demo for read-only
-   screens and a disposable writable user for edits. List missing seed data in the report.
+   screens and a disposable writable user for edits. Mention any missing seed data.
 3. For each requested theme capture the same states at desktop (1440), phone web (390),
    iOS and Android. Use Atlas for configured flows. For uncoded interactions, use a
    dedicated browser context and `atlas device` with the exact device selector. Check the
@@ -24,9 +24,11 @@ evidence in a private directory outside the repository. Clean up after failures 
    their themes. Review the images against the design guides and
    [review checklist](../../agents/design-reviewer.md). Report unsupported routes, missing
    captures and thin data separately from findings.
-5. Produce a local report with `atlas report --run <id> --json` for each Atlas run. For a
-   full gallery group the platforms by screen with a light/dark toggle, findings and a
-   summary by severity. Only publish or replace a gallery when explicitly requested.
+5. Use `review-parity` for QA in Trazo and `sync-openpencil` for design review. Pass
+   the same verified IDs to `atlas review --run <ids> --json` and `atlas sync --run <ids> --json`.
+   Keep each theme and revision identifiable. Summarize findings by severity and report
+   tool gaps. Only build a custom viewer or HTML report, publish or replace a gallery
+   when explicitly requested.
 
 Any other account you create follows the `test-accounts` skill.
 
@@ -173,7 +175,7 @@ The key ID and issuer ID are the `ascApiKeyId` and `ascApiKeyIssuerId` of the re
 
 ## Done
 
-For a gallery, account for every requested screen, platform and theme, link the local report
-and list coverage gaps and recurring findings. Update `screens.md` when routes change.
+For a gallery, account for every requested screen, platform and theme. Link the verified Trazo
+view and OpenPencil boards. List coverage gaps and recurring findings. Update `screens.md` when routes change.
 For store images, give the contact sheet path and flag missing device or language coverage.
 State what was cleaned up and the next step. Capture alone never authorizes publication.
