@@ -385,7 +385,7 @@ export default function BankSyncAlertEmail(props: BankSyncAlertEmailProps) {
       {atProvider ? (
         <Text className="m-0 font-sans text-[14px] leading-[22px] text-[#4b5563]">
           {t.reconnectAtProvider.lead}{" "}
-          <Link href={campaignUrl(props.reconnectUrl, "bank_connection_alert")} className="text-[#7c3aed] underline">
+          <Link href={campaignUrl(props.reconnectUrl, "bank_connection_alert")} className="text-[#6044b5] underline">
             {t.reconnectAtProvider.link}
           </Link>
         </Text>

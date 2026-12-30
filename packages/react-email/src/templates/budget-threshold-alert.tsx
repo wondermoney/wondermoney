@@ -219,7 +219,7 @@ function BudgetItemRow({ item, language }: { item: BudgetThresholdItem; language
         <Column align="right" style={{ verticalAlign: "top", width: "142px" }}>
           <Text
             className="m-0 font-sans text-[11px] font-medium leading-[17px]"
-            style={{ color: item.state === "over" ? "#b42318" : "#6d28d9" }}
+            style={{ color: item.state === "over" ? "#b42318" : "#6044b5" }}
           >
             {statusCopy.status}
           </Text>

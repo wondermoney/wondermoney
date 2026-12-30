@@ -227,8 +227,8 @@ function comparisonBarWidths(html: string, backgroundColor: string): number[] {
   return [...html.matchAll(new RegExp(`width="(\\d+)%" style="background-color:${backgroundColor}[^"]*"`, "g"))].map((match) => Number(match[1]));
 }
 
-const ptIncomeBaselineWidths = comparisonBarWidths(monthlyStoryRendered.html, "#ede9fe");
-const ptIncomeSubjectWidths = comparisonBarWidths(monthlyStoryRendered.html, "#7c3aed");
+const ptIncomeBaselineWidths = comparisonBarWidths(monthlyStoryRendered.html, "#efecf8");
+const ptIncomeSubjectWidths = comparisonBarWidths(monthlyStoryRendered.html, "#6044b5");
 assert.equal(ptIncomeBaselineWidths[0], 100, "pt-PT income baseline bar width should be 100% (it is the larger value)");
 assert.equal(ptIncomeSubjectWidths[0], 67, "pt-PT income subject bar width should be ~67% (800/1200), not inverted or zeroed");
 
@@ -240,8 +240,8 @@ const monthlyStoryEnRendered = await renderMonthlyStory({
   formattedIncomeBaseline: "$1,200.00",
   formattedIncomeSubject: "$800.00",
 });
-const enIncomeBaselineWidths = comparisonBarWidths(monthlyStoryEnRendered.html, "#ede9fe");
-const enIncomeSubjectWidths = comparisonBarWidths(monthlyStoryEnRendered.html, "#7c3aed");
+const enIncomeBaselineWidths = comparisonBarWidths(monthlyStoryEnRendered.html, "#efecf8");
+const enIncomeSubjectWidths = comparisonBarWidths(monthlyStoryEnRendered.html, "#6044b5");
 assert.equal(enIncomeBaselineWidths[0], 100, "en income baseline bar width should be 100%");
 assert.equal(enIncomeSubjectWidths[0], 67, "en income subject bar width should be ~67% (800/1200)");
 
@@ -830,8 +830,8 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   for (const fragment of ["Ingresos vs. lo habitual", "Lo que más cambió", "Pagos recurrentes", "Tasa de ahorro", "antes 28%", "Ver tus informes"]) {
     assert.ok(story.text.includes(fragment), `Spanish monthly story missing: ${fragment}`);
   }
-  assert.equal(comparisonBarWidths(story.html, "#ede9fe")[0], 100, "es income baseline bar width should be 100%");
-  assert.equal(comparisonBarWidths(story.html, "#7c3aed")[0], 67, "es income subject bar width should be ~67% (800/1200)");
+  assert.equal(comparisonBarWidths(story.html, "#efecf8")[0], 100, "es income baseline bar width should be 100%");
+  assert.equal(comparisonBarWidths(story.html, "#6044b5")[0], 67, "es income subject bar width should be ~67% (800/1200)");
   assert.match(story.html, /next=%2Fes%2Freports/);
   const thin = await renderMonthlyStory({ ...monthlyStoryInsufficientProps, ...esUrls, ctaUrl: "https://app.wonder.money/es/reports", language: "es", monthsNeeded: 1 });
   assert.equal(thin.subject, "Preparando tu resumen financiero");
@@ -890,8 +890,8 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   for (const fragment of ["Entrate rispetto al solito", "Cosa è cambiato di più", "Pagamenti ricorrenti", "Tasso di risparmio", "prima 28%", "Vedi i tuoi report"]) {
     assert.ok(story.text.includes(fragment), `Italian monthly story missing: ${fragment}`);
   }
-  assert.equal(comparisonBarWidths(story.html, "#ede9fe")[0], 100, "it income baseline bar width should be 100%");
-  assert.equal(comparisonBarWidths(story.html, "#7c3aed")[0], 67, "it income subject bar width should be ~67% (800/1200)");
+  assert.equal(comparisonBarWidths(story.html, "#efecf8")[0], 100, "it income baseline bar width should be 100%");
+  assert.equal(comparisonBarWidths(story.html, "#6044b5")[0], 67, "it income subject bar width should be ~67% (800/1200)");
   assert.match(story.html, /next=%2Fit%2Freports/);
   const thin = await renderMonthlyStory({ ...monthlyStoryInsufficientProps, ...itUrls, ctaUrl: "https://app.wonder.money/it/reports", language: "it", monthsNeeded: 1 });
   assert.equal(thin.subject, "Stiamo preparando la tua storia finanziaria");
@@ -965,8 +965,8 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 
   const story = await renderMonthlyStory({ ...monthlyStorySufficientProps, ...urls, ctaUrl: "https://app.wonder.money/en/reports", appLocale: "en", language: "fr", monthLabel: "juillet 2026", formattedIncomeBaseline: "1\u202f200,00\u00a0€", formattedIncomeSubject: "800,00\u00a0€" });
   assert.equal(story.subject, "Votre bilan du mois\u202f: juillet 2026");
-  assert.equal(comparisonBarWidths(story.html, "#ede9fe")[0], 100, "fr income baseline bar width should be 100%");
-  assert.equal(comparisonBarWidths(story.html, "#7c3aed")[0], 67, "fr income subject bar width should be ~67% (800/1200)");
+  assert.equal(comparisonBarWidths(story.html, "#efecf8")[0], 100, "fr income baseline bar width should be 100%");
+  assert.equal(comparisonBarWidths(story.html, "#6044b5")[0], 67, "fr income subject bar width should be ~67% (800/1200)");
   // The links follow `appLocale`, not the email's language.
   assert.match(story.html, /next=%2Fen%2Freports/);
 }

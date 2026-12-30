@@ -9,7 +9,7 @@ const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
 
 const COLORS = {
-  accent: "#7C3AED",
+  accent: "#6044b5",
   background: "#FFFFFF",
   headline: "#171717",
   label: "#8A8A8A",
