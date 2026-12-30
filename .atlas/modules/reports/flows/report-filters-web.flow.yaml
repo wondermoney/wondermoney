@@ -4,13 +4,12 @@ steps:
 - on: app
   open: /en/reports
   do:
-  - wait:
-      for: Cash flow
-  - wait:
-      ms: 1400
+  - wait: { for: Money in less money out in this period, timeout: 25000 }
+  - wait: { ms: 1400 }
   screen: reports
   landmarks:
   - Cash flow
+  - Money in less money out in this period
 - on: app
   do:
   - tap: Filters
