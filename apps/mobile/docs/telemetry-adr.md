@@ -61,6 +61,12 @@ Mobile sends neither. Mobile screen visits and authenticated activity keep their
 client receiving a successful response to a confirmed category choice in that review.
 No additional properties, financial details, identifiers or text are sent.
 
+**Record (2026-12-30, #2308)** `in_app_nudge_interacted` accepts `budget_overrun`
+and `goal_contribution` with the existing actions. Budget clicks distinguish `plan` and
+`transactions` in the optional `choice` enum. Completion requires a successful response
+to a changed plan or confirmed reservation through the review. No figures, scope,
+identifiers, text or error details are sent.
+
 **Record (2026-12-29, #2229)** The Budgets link uses `in_app_nudge_interacted` with
 `recurring_review` and `shown`, `clicked`, `dismissed` or `completed`. Completion is the
 client receiving success for a queue decision after this entry path. No outcome, series,

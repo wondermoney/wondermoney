@@ -1,6 +1,6 @@
 import { budgetReview, onBudgetReviewExpiry } from '@wondermoney/shared/budget-recurrence'
 import { useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -15,6 +15,7 @@ import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { getBetterAuthStoragePrefix } from '@/lib/auth/cookie-prefix'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { usePlanningReview } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -61,10 +62,13 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
   const currency = budget.currencyCode
   const money = (value: number) => formatMoney(value, { currency, locale })
   const { line, over, expiresAt, range, canEdit } = review
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<{ saved: () => void } | null>(null)
   const [expired, setExpired] = useState(false)
   useEffect(() => onBudgetReviewExpiry(expiresAt, () => setExpired(true)), [expiresAt])
   const { loaded, dismissed, dismiss } = useTimedDismissal(scope, 32 * 86_400_000)
+  const { review: tracking, onLayout } = usePlanningReview('budget_overrun', loaded && !dismissed && !expired, !!editing)
+  const accounts = budget.accounts.map(a => a.id).join(',')
+  useLayoutEffect(() => tracking.cancel, [tracking, accounts, currency, line.rawAmount, line.recurrence, line.rolloverEnabled])
   if (!loaded || dismissed || expired) return null
 
   if (editing && canEdit) {
@@ -72,12 +76,18 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
       child={line} currency={currency} locale={locale} palette={palette} pending={pending}
       year={budget.year} month={budget.month} suggestion={suggestions?.get(line.id)}
       review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, expiresAt }}
-      onSave={value => onSave(line.id, value)} onCancel={() => setEditing(false)}
+      onSave={async value => {
+        await onSave(line.id, value)
+        if (value.amount !== line.rawAmount || value.recurrency !== line.recurrence || value.rolloverEnabled !== undefined) {
+          editing.saved()
+        }
+      }}
+      onCancel={() => { tracking.cancel(); setEditing(null) }}
     />
   }
 
   return (
-    <View style={[styles.review, { borderColor: palette.border }]}>
+    <View onLayout={onLayout} style={[styles.review, { borderColor: palette.border }]}>
       <View style={styles.body}>
         <View style={styles.row}>
           <EntityMark icon={{ name: line.icon, bgColor: line.bgColor, textColor: line.textColor }} size="sm" />
@@ -91,14 +101,17 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
             phrase={amount => t(line.rolledOver < 0 ? 'budgetMonth.rolledOverOverspent' : 'budgetMonth.rolledOverSurplus', { amount })} />
         ) : null}
         <View style={styles.row}>
-          {canEdit ? <Button label={t('budgetReview.review')} variant="secondary" disabled={pending} onPress={() => setEditing(true)} /> : null}
-          <Button label={t('budgetReview.spending')} variant="link" disabled={pending} onPress={() => router.push({
-            pathname: '/accounts/transactions',
-            params: { ...range, categoryKeys: String(line.id), accountKeys: budget.accounts.map(a => a.id).join(',') },
-          })} />
+          {canEdit ? <Button label={t('budgetReview.review')} variant="secondary" disabled={pending} onPress={() => setEditing({ saved: tracking.open(expiresAt) })} /> : null}
+          <Button label={t('budgetReview.spending')} variant="link" disabled={pending} onPress={() => {
+            tracking.transactions()
+            router.push({
+              pathname: '/accounts/transactions',
+              params: { ...range, categoryKeys: String(line.id), accountKeys: accounts },
+            })
+          }} />
         </View>
       </View>
-      <IconButton icon="x" accessibilityLabel={t('budgetReview.dismiss')} onPress={dismiss} />
+      <IconButton icon="x" accessibilityLabel={t('budgetReview.dismiss')} onPress={() => { tracking.dismiss(); dismiss() }} />
     </View>
   )
 }
