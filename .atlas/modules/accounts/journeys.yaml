@@ -82,13 +82,15 @@ card-plan:
     - apps/mobile/src/app/(app)/accounts/[accountId]/installments/[planId].tsx
 unavailable-account:
   title: Review an unavailable account's bank connection
-  fixture: owner
+  fixture: unavailable
   precondition: Account 42 with interrupted bank access and review permission
   screens:
     - unavailable-account
   flows:
     web: unavailable-account-web
   sources:
+    - apps/api/src/controller/account/accounts.ts
+    - apps/api/src/controller/banking-connections.ts
     - apps/web/components/account/AccountBankUnavailable.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
     - apps/mobile/src/features/accounts/account-detail-screen.tsx

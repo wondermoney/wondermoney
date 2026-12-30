@@ -29,17 +29,18 @@ on each client. Run mutating flows once per fresh profile, separately from read-
   assigned IDs before continuing. These flows save accounts, payments, portfolios and trades.
 - `spend` has a manual account and a single visible, booked, uncategorized expense in the
   current month. The example uses a €1,000 opening balance and a €30 Corner shop purchase.
+- [`unavailable`](../SETUP.md#unavailable-account) gives the owner permission to review
+  the expired Example Bank connection on account 42. Stop at the connections list.
 - See [Setup](../SETUP.md) for `overrun`, `shortfall`, `weekly`, `monthly`, `contribution`,
   `changed-charge` and `waiting-key`. Use the journey's precondition in addition to the role.
-  For example, return review needs an aged visit and unavailable account needs a synthetic
-  interrupted connection.
+  For example, return review needs an aged visit.
 
 Numbers in paths and landmarks are **fixture-specific keys**. Check the entity and
 access on the disposable API. The managed `owner` seed has current account 7,
 Family credit card 10, laptop plan 2, Acme transaction 332, household budget 2,
 salary 3, emergency goal 2, Porto dinner group 2, home mortgage 7, home property 3,
-long-term portfolio 7, AAPL asset 11 and custom category 36. It has no interrupted
-bank connection. Account 42 in the unavailable-account example needs separate setup.
+long-term portfolio 7, AAPL asset 11 and custom category 36. The separate `unavailable`
+and `shortfall` fixtures each reserve account 42 in their own disposable database.
 Member and manager paths use account 11. First-write examples use accounts 11 and 12
 and portfolios 13 and 14. Update only the matching flow and checks when a key changes.
 An expired link in a recovery flow is intentionally inert. Never submit it.

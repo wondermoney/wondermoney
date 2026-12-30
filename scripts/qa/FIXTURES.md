@@ -51,9 +51,9 @@ seed and matching Atlas paths before retrying.
 
 ## Focused financial examples
 
-These are writable, setup-complete EUR households. Each has one manual checking
-account except `waiting-key`, which has no account. Dates are relative to the
-UTC day on which the stack was created.
+These are writable, setup-complete EUR households. Most have a manual checking
+account and dates relative to the UTC day the stack was created. `waiting-key`
+has no account. `unavailable` uses a bank-linked account and a fixed date.
 
 | Fixture | What is ready |
 |---|---|
@@ -62,9 +62,14 @@ UTC day on which the stack was created.
 | `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |
 | `overrun` | [Grocery plan](../../.atlas/SETUP.md#category-over-budget) starts on the 25th UTC. The previous month carries €20 forward. Spending of €125 exceeds this month’s €100 share of a quarterly €300 plan plus the carry-in by €5. |
 | `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
+| `unavailable` | [Account 42](../../.atlas/SETUP.md#unavailable-account) is open but unavailable since December 1, 2026. The owner can review the expired synthetic Example Bank connection. Web starts with amounts hidden. |
 | `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
 | `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
+
+**Stop at the connections list for `unavailable`.** The fixture enables the
+Enable Banking UI locally with no provider credentials or session. It rejects
+`--worker`. Do not reconnect or add a bank key.
 
 **Stop at the import option for `waiting-key`.** There is no object store.
 Uploads will fail locally. Do not activate the key, register the certificate,
@@ -102,8 +107,8 @@ pnpm wm env down
 
 The runner prepares starting data for every fixture in the catalog. Check each
 journey’s extra prerequisites, such as an aged client visit for `return-review`,
-an interrupted bank connection, an actual upload store or a native sheet already
-open. See [Atlas setup](../../.atlas/SETUP.md) and check the returned run.
+an actual upload store or a native sheet already open. See
+[Atlas setup](../../.atlas/SETUP.md) and check the returned run.
 
 Run `node --test scripts/qa/fixtures.test.mjs scripts/qa/spending.test.mjs` for offline coverage of plans,
 credentials, access checks, handoffs and local-only configuration. The tests

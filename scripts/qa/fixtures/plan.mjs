@@ -40,6 +40,7 @@ export const fixtures = {
   monthly: { balance: 1000 },
   overrun: { balance: 1000 },
   contribution: { balance: 1000 },
+  unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
 }

@@ -308,14 +308,21 @@ Mark the transaction reviewed and refresh. Check that the row and its count disa
 
 ## Unavailable account
 
-For `unavailable-account`, use an English synthetic fixture at `/en/accounts/42` on web
-or open account 42 on native. Use an open bank account with `bankUnavailableSince` set
-to `2026-12-01T12:00:00Z`, Enable Banking enabled and `canReviewBankConnection` true on
-the detail response. An isolated account header fixture is sufficient for layout checks.
-Check the date, explanation and Review bank connections in both themes with amounts hidden.
-In an authenticated fixture, follow the action to the connections list and stop there.
-Repeat as a viewer and as an editor without the connection. Expect guidance only.
-Clear the date and refresh. The whole notice should disappear.
+Start `pnpm wm env up --fixture unavailable` and run
+`pnpm wm env capture --journey unavailable-account --profile desktop,phone`.
+The English owner has an open checking account at `/en/accounts/42` on web or
+`/accounts/42` on native. Its synthetic Example Bank connection expired on
+December 1, 2026. Setup verifies `bankUnavailableSince` is `2026-12-01T12:00:00Z`
+and `canReviewBankConnection` is true on the account detail response.
+
+Web starts with amounts hidden. Hide them on native before capture. Check the
+date, both possible causes and **Review bank connections** in both themes.
+Follow the action to the connections list and stop at Example Bank. Do not
+reconnect or configure a provider. The fixture has no bank credentials or
+provider session and rejects `--worker`. Run `pnpm wm env down` when done.
+
+Use separate tests for a viewer and an editor without the connection. Expect
+guidance only. Clear the date and refresh to check that the notice disappears.
 
 ## Account forecast shortfall
 

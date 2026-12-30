@@ -115,10 +115,10 @@ accounts	card-plan	desktop	owner		.atlas/modules/accounts/flows/card-plan-web.fl
 accounts	card-plan	phone	owner		.atlas/modules/accounts/flows/card-plan-web.flow.yaml	credit-card, installment-plan, installment-options
 accounts	card-plan	ios	owner		.atlas/modules/accounts/flows/card-plan.flow.yaml	credit-card, installment-plan, installment-options
 accounts	card-plan	android	owner		.atlas/modules/accounts/flows/card-plan.flow.yaml	credit-card, installment-plan, installment-options
-accounts	unavailable-account	desktop	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
-accounts	unavailable-account	phone	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
-accounts	unavailable-account	ios	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
-accounts	unavailable-account	android	owner	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
+accounts	unavailable-account	desktop	unavailable	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
+accounts	unavailable-account	phone	unavailable	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account-web.flow.yaml	unavailable-account
+accounts	unavailable-account	ios	unavailable	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
+accounts	unavailable-account	android	unavailable	Account 42 with interrupted bank access and review permission	.atlas/modules/accounts/flows/unavailable-account.flow.yaml	unavailable-account
 accounts	forecast-shortfall	desktop	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
 accounts	forecast-shortfall	phone	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall-web.flow.yaml	forecast-shortfall, forecast-payments
 accounts	forecast-shortfall	ios	shortfall	Manual account with a projected shortfall and five scheduled payments. Use account 42 on web and the first checking account on native.	.atlas/modules/accounts/flows/forecast-shortfall.flow.yaml	forecast-shortfall, forecast-payments
