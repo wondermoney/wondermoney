@@ -2,12 +2,14 @@
 
 import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 import { exactSum, roundedUnits } from "@wondermoney/shared/decimal";
+import { answerReport } from "@wondermoney/shared/first-answer";
 import { previousReportRange } from "@wondermoney/shared/report-range";
 import { format } from "date-fns";
 import { AlertCircle, PieChart } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 
+import { ReportAnswer } from "@/components/activation/ReportAnswer";
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import {
   type ReportFilters,
@@ -91,6 +93,9 @@ export function SpendingByCategoryReport() {
     () => periodTotal(data),
     [data],
   );
+
+  const list = useRef<HTMLOListElement>(null);
+  const report = !isPlaceholderData && answerReport(filters, currentTotal, currencyKey, data?.completeness?.isComplete);
 
   const priorTotal = useMemo(
     () => periodTotal(priorData),
@@ -200,39 +205,42 @@ export function SpendingByCategoryReport() {
           description={t("noData.description")}
         />
       ) : (
-        <ol className="gap-16 lg:columns-2">
-          {rows.map((row, index) => (
-            <li
-              key={row.key}
-              className="flex break-inside-avoid items-center gap-3 pb-4"
-            >
-              <CategoryTile category={row.tile} index={index} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-foreground truncate font-medium">
-                    {row.name}
-                  </span>
-                  <ReportAmount
-                    value={row.amount}
-                    currencyKey={currencyKey}
-                    className="shrink-0 font-mono whitespace-nowrap"
-                  />
-                </div>
-                <div
-                  className="bg-border mt-2 h-1.5 overflow-hidden rounded-full"
-                  aria-hidden="true"
-                >
+        <>
+          {report && <ReportAnswer report={report} list={list} />}
+          <ol ref={list} className="gap-16 lg:columns-2">
+            {rows.map((row, index) => (
+              <li
+                key={row.key}
+                className="flex break-inside-avoid items-center gap-3 pb-4"
+              >
+                <CategoryTile category={row.tile} index={index} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-4 text-sm">
+                    <span className="text-foreground truncate font-medium">
+                      {row.name}
+                    </span>
+                    <ReportAmount
+                      value={row.amount}
+                      currencyKey={currencyKey}
+                      className="shrink-0 font-mono whitespace-nowrap"
+                    />
+                  </div>
                   <div
-                    className="bg-chart-1 h-full rounded-full"
-                    style={{
-                      width: `${largest > 0 ? Math.max(0, (row.amount / largest) * 100) : 0}%`,
-                    }}
-                  />
+                    className="bg-border mt-2 h-1.5 overflow-hidden rounded-full"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="bg-chart-1 h-full rounded-full"
+                      style={{
+                        width: `${largest > 0 ? Math.max(0, (row.amount / largest) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
       {!isPending && !error ? (
         <UnconvertedAmountsNotice

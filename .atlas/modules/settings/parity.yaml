@@ -122,3 +122,21 @@ invalid-join:
     - label: This invite isn't valid
       any:
         - This invite isn't valid
+reminder-on:
+  checks:
+    - label: Weekly reminders
+      any: [Weekly reminders]
+    - label: Active phone
+      any: [Reminders are on for this phone., Reminders are on for your chosen phone.]
+    - label: Turn off reminders
+      any: [Turn off reminders]
+    - label: Email preferences
+      any: [Manage email]
+reminder-off:
+  checks:
+    - label: Weekly reminders
+      any: [Weekly reminders]
+    - label: Enable on a phone
+      any: [Get weekly reminders, "To turn reminders on, open Settings → Appearance → Preview features on your phone."]
+    - label: Email preferences
+      any: [Manage email]

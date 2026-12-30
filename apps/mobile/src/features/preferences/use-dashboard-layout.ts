@@ -19,6 +19,7 @@ export function useDashboardLayout() {
 
   return {
     layout: mergeDashboardLayout(query.data?.dashboardLayout),
+    previewFeatures: query.data?.previewFeatures,
     onboardingGoals: query.data?.onboardingGoals,
     storedLayout: query.data?.dashboardLayout,
     isLoading: query.isLoading,

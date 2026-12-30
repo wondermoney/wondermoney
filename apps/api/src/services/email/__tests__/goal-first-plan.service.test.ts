@@ -53,6 +53,19 @@ describe('a first plan after activation', () => {
     expect(await run()).toMatchObject({ sent: 0 });
   });
 
+  it('withholds the spending fallback during the preview and preserves a separate goal', async () => {
+    const send = provider();
+    for (const onboardingGoals of [['spending'], ['spending', 'financial_freedom']]) {
+      const em = db.em();
+      const home = await activated(4, onboardingGoals, em);
+      home.appuser.preferences = { onboardingGoals, previewFeatures: true };
+      await em.flush();
+    }
+    await activated(4, ['spending']);
+    expect(await run(send)).toMatchObject({ sent: 2 });
+    expect(send.mock.calls).toEqual([[expect.objectContaining({ step: 'goal' })], [expect.objectContaining({ step: 'budget' })]]);
+  });
+
   it('ignores a different member’s personal budget but respects household plans and own data only', async () => {
     const em = db.em();
     const personal = await activated(4, ['investments_net_worth'], em);

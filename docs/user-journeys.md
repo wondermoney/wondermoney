@@ -187,7 +187,7 @@ flowchart TD
 | Step | Email | Push | In the apps |
 |---|---|---|---|
 | Transactions await review | None | None | [Review status](#review-status) in Latest transactions |
-| A new week | [Weekly insights](#weekly-insights) unless Monday is the 1st | None | [Weekly Home check-in](#weekly-home-check-in) on an eligible visit |
+| A new week | [Weekly insights](#weekly-insights) unless Monday is the 1st | [Weekly review reminder](#weekly-review-reminder) on the chosen phone | [Weekly spending summary](#weekly-spending-summary) in the spending preview, otherwise the [Weekly Home check-in](#weekly-home-check-in) on an eligible visit |
 | A new month | [Monthly story](#monthly-story) | None | [Monthly review in Reports](#monthly-review-in-reports) |
 | Last month's statement is missing | [Import reminder](#import-reminder) | None | None |
 | Creates a first budget | None | None | [Budget alerts offer](#budget-alerts-offer-mobile) |
@@ -918,6 +918,7 @@ name on the lock screen. "Pause all" does not stop push.
 | [Budget push](#budget-push) | Warn before a budget runs out | Daily check |
 | [Bank push](#bank-push) | Keep the data coming | Daily check |
 | [Card payment push](#card-payment-push) | Avoid a missed payment | Up to three days before |
+| [Weekly review reminder](#weekly-review-reminder) | Revisit the last week of spending | Monday at 09:00 Lisbon time |
 | [Test notification](#test-notification) | Check the phone gets them | On request |
 
 #### Budget push
@@ -962,6 +963,20 @@ name on the lock screen. "Pause all" does not stop push.
 | How we know it works | `comms_push_sent`, `push_offer_shown`, `push_category_toggled` and `push_notification_opened` (`creditCardDueReminders`) |
 | Code | `services/push/push-messages.ts`, `services/account/credit-card-due-reminder.service.ts` |
 
+#### Weekly review reminder
+
+| Field | |
+|---|---|
+| Purpose | Tell someone their weekly spending summary is ready without putting financial details on the lock screen. |
+| Audience and conditions | A writable member of a regular household who chose Spending, uses the preview, has finished a review and opted in on a supported phone. |
+| Timing and frequency | Monday at 09:00 in Europe/Lisbon. One delivery attempt per membership, registration and eligible week. Pending jobs expire after Monday. |
+| Never when | No qualifying activity, incomplete data, pending imports or sync, paused or disabled progress, completed or skipped weeks, including reopened skips. The worker checks consent, membership, device and session again before dispatch. |
+| Consent | Off by default. After a completed review, the app offers reminders once. Enabling requires permission on the chosen phone. Change this under Settings → Appearance → Preview features. Web can turn it off. Weekly email remains independent. |
+| Action | The notification opens the current review or its completed summary after sign-in. A skipped week stays skipped. Stale or unauthorized links return Home. |
+| Languages | All five |
+| How we know it works | The category `weeklyReview` distinguishes offers, toggles, Expo acceptances and opens. An acceptance does not confirm delivery. |
+| Code | `services/home-progress/weekly-reminder.ts`, `jobs/push-send.worker.ts`, `apps/mobile/src/features/notifications/weekly-reminder.tsx` |
+
 #### Test notification
 
 | Field | |
@@ -1000,6 +1015,8 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Example data](#example-data) | Web, mobile | Leaving it, or the first account exists |
 | [Setup checklist](#setup-checklist) | Web, mobile | Hidden for 14 days, or all done |
 | [Review status](#review-status) | Web, mobile | No editable rows left or another review replaces it |
+| [First spending answer](#first-spending-answer) | Web, mobile | Paused for 14 days, hidden in Settings or cleared with Done |
+| [Weekly spending summary](#weekly-spending-summary) | Web, mobile | Finish, skip, hide in Settings or reach the next Monday. Review history stays in Reports. |
 | [Weekly Home check-in](#weekly-home-check-in) | Web, mobile | Dismissed, followed, leaving Home or no eligible review left |
 | [Return review](#return-review) | Web, mobile | Dismissed, followed, leaving Home or no review left |
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
@@ -1212,6 +1229,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | `example_data_opened`, by where it was opened. It counts neither as onboarding done nor as a first account |
 | Code | `apps/web/components/example/`, `apps/web/lib/example/`, `apps/mobile/src/features/example-data/`, `apps/api/src/middleware/example-household.ts` |
 
+#### First spending answer
+
+| Field | |
+|---|---|
+| Purpose | Let someone finish setup by answering “Where did my money go?” |
+| Audience and conditions | Preview features enabled, spending among the saved goals, a visible account and unfinished setup. Either goal position qualifies. The existing checklist remains available on older servers. |
+| Timing and frequency | On Home with Everyone selected. Later pauses the card across devices for 14 days. Resume ends the pause. The switch under Appearance and Preview features hides it until enabled again. |
+| Never when | Demo, household viewer, existing checklist dismissal or completed setup. Hidden amounts withhold the breakdown. An unfinished import, sync in progress or missing conversion holds up completion. |
+| Consent | The person turns on Preview features. No push permission. Suppress the default spending-to-budget email in the preview when there is no separate plan goal. |
+| Action | A visible account earns the first step, a posted spending payment the second. See my spending reveals the category breakdown for the latest populated month in the last year. Seeing the result earns the third step. Viewing the same unfiltered month in Reports also counts. When no recent month qualifies, choose a full older month there. Inspect any category. Done clears the card for this member and household. The transaction inbox is unchanged. |
+| Languages | All five |
+| How we know it works | The `first_answer` nudge records display, opening, pause and successful reveal. The API records personal progress independently of analytics. |
+| Code | `apps/api/src/services/home-progress`, `packages/shared/lib/first-answer`, `apps/web/components/activation/FirstAnswer.tsx`, `apps/mobile/src/features/net-worth/first-answer.tsx` |
+
 #### Setup checklist
 
 | Field | |
@@ -1240,11 +1271,25 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | Not measured separately from the weekly and return offers |
 | Code | `apps/web/components/home-overview/LatestTransactionsSection.tsx`, `apps/mobile/src/features/net-worth/home-cashflow.tsx`, `apps/mobile/src/features/net-worth/net-worth-route.tsx`, `services/transaction/transaction-review-summary.service.ts` |
 
+#### Weekly spending summary
+
+| Field | |
+|---|---|
+| Purpose | Let someone see a full week of spending and build a record of the weeks they chose to review. |
+| Audience and conditions | A writable member of a regular household with Preview features on, Spending among their goals and a recorded first answer. Home uses Everyone and a visible Latest transactions section. Reports also offers the summary and personal history. |
+| Timing and frequency | Take the first complete Monday through Sunday after the answer, using Lisbon time. Offer the summary the following Monday. Each Monday replaces the available period. Bookings that arrive later in the week can make it eligible. |
+| Never when | No qualifying posted spending or incomplete data means no new invitation. Pause, turning the feature off, bank recovery and the return prompt take priority on Home. Hidden amounts withhold the breakdown. The ordinary inbox stays available, including when a member skips a week. |
+| Consent | Part of the spending preview. The [weekly review reminder](#weekly-review-reminder) needs a separate opt-in. The weekly email setting stays independent. |
+| Action | **Review my week** opens the totals and categories. A comparison appears only for a comparable preceding week. Back keeps the week ready. **Finish review** counts once across devices, in the month of the Monday it opened. **Skip this week** leaves the count alone and allows reopening until the next Monday. No action changes the transaction inbox. History recalculates totals from records the member can still see. |
+| Languages | All five |
+| How we know it works | The `weekly_spending_summary` nudge tracks Home impressions and openings. The API emits `weekly_review_finished` or `weekly_review_skipped` for a new decision. Progress works independently of analytics. |
+| Code | `apps/api/src/services/home-progress/weekly-reviews.ts`, `packages/shared/lib/first-answer`, `apps/web/components/activation/WeeklySummary.tsx`, `apps/mobile/src/features/net-worth/weekly-summary.tsx` |
+
 #### Weekly Home check-in
 
 | Field | |
 |---|---|
-| Purpose | Help someone review one waiting transaction during a regular visit |
+| Purpose | Help someone outside the spending preview review one waiting transaction during a regular visit |
 | Audience and conditions | A direct visit to Home after a recent visit in the same account and household. The [return review](#return-review) access and bank checks pass, setup is complete, Latest transactions shows a real transaction and the fresh inbox summary confirms editable work. Solo households and Everyone qualify. The check-in shows no amounts or names |
 | Timing and frequency | At most once per local Monday to Sunday on that browser or phone. Before display, save and verify the Monday date under the instance and opaque account and household scope. This limit survives sign-out. Dismissal, following the link, leaving Home, backgrounding or losing eligibility ends the offer |
 | Never when | First visit, unknown scope or access, demo, viewer, member filter, stale or failed review, missing local storage or browser locking, onboarding, directed arrival, household join, bank or import recovery, other active Home prompts or a [return review](#return-review) that week |

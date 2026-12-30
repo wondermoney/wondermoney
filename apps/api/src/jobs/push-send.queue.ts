@@ -32,7 +32,18 @@ const notificationSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('test') }).strict(),
 ]);
 
+const weeklyPayload = z.strictObject({
+  appuserKey: z.int().positive(),
+  membershipKey: z.int().positive(),
+  pushDeviceKey: z.int().positive(),
+  ref: z.string().regex(/^[a-f0-9]{64}$/),
+  type: z.literal('weekly'),
+});
+export type WeeklyPayload = z.infer<typeof weeklyPayload>;
+
 const payloadSchema = z.discriminatedUnion('type', [
+  weeklyPayload,
+  z.strictObject({ after: z.int().nonnegative().optional(), type: z.literal('weekly-sweep') }),
   z.object({ appuserKey: z.number().int().positive(), notification: notificationSchema, type: z.literal('send') }).strict(),
   z.object({
     tickets: z.array(z.object({
@@ -60,6 +71,13 @@ export const ensurePushSendQueue = async (boss: Pick<PgBossLike, 'createQueue'>)
     retryLimit: 3,
   });
 };
+
+export const scheduleWeeklyReview = (boss: Pick<PgBossLike, 'schedule'>) =>
+  boss.schedule(PUSH_SEND_QUEUE, '0 9 * * 1', { type: 'weekly-sweep' }, {
+    key: 'weekly-review',
+    singletonKey: 'weekly-review',
+    tz: 'Europe/Lisbon',
+  });
 
 export function enqueuePushReceiptCheck(tickets: Extract<PushSendPayload, { type: 'receipts' }>['tickets'], at: Date, deps: { enqueue: Enqueue }): Promise<unknown> {
   return deps.enqueue.sendAfter(PUSH_SEND_QUEUE, parsePushSendPayload({ tickets, type: 'receipts' }), undefined, at);

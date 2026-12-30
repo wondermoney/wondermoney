@@ -67,6 +67,7 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="home/customize" />
           <Stack.Screen name="net-worth/history" />
+          <Stack.Screen name="weekly-review/[ref]" />
           <Stack.Screen name="accounts/[accountId]" />
           <Stack.Screen name="accounts/create" />
           <Stack.Screen name="accounts/transactions" />

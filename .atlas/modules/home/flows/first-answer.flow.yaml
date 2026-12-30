@@ -1,0 +1,17 @@
+name: first-answer
+title: See where posted payments went
+steps:
+  - on: app
+    open: /
+    screen: spending-ready
+    landmarks: [See my spending, Later]
+  - on: app
+    do:
+      - tap: See my spending
+    screen: spending-answer
+    landmarks: [Setup complete, Done]
+  - on: app
+    do:
+      - tap: 'Groceries, €184.00'
+    screen: spending-payments
+    landmarks: [Back to spending, Done]

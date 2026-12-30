@@ -30,6 +30,9 @@ vi.mock("@/lib/api/reports/spendingByCategory", () => ({
 vi.mock("@/lib/api/category/useCategories", () => ({
   default: () => ({ data: { categories: [] } }),
 }));
+vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
+  default: () => ({ data: { previewFeatures: false } }),
+}));
 vi.mock("@/components/reports/filters/useReportFilters", () => ({
   useReportFilters: () => ({ filters: state.dates }),
 }));

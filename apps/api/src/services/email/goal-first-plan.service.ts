@@ -56,7 +56,9 @@ export async function sendGoalFirstPlans(deps: {
   const due = eligible(now);
   const recipients = await em.getConnection().execute<Recipient[]>(
     `select a.appuser_key as "appuserKey", a.email_address as "emailAddress", a.external_user_id as "externalUserId",
-            a.language, a.analytics_objected_at as "analyticsObjectedAt", a.preferences->'onboardingGoals' as goals,
+            a.language, a.analytics_objected_at as "analyticsObjectedAt", case when a.preferences @> '{"previewFeatures":true,"onboardingGoals":["spending"]}'::jsonb
+              then (a.preferences->'onboardingGoals') - 'spending'
+              else a.preferences->'onboardingGoals' end as goals,
             exists (
               select 1 from appuser_tenant m join account c on c.tenant_key = m.tenant_key
                 join credit_card_detail d on d.account_key = c.account_key and d.tenant_key = c.tenant_key
@@ -122,6 +124,11 @@ function eligible(now: Date) {
       ...idle.params, ...gap.params, ...cap.params,
     ],
     sql: `a.goal_first_plan_claimed = false and a.deleted_at is null and a.record_active and a.account_type <> ?
+      and not (coalesce(a.preferences @> '{"previewFeatures":true,"onboardingGoals":["spending"]}'::jsonb, false)
+        and not a.preferences @> '{"onboardingGoals":["budget"]}'::jsonb
+        and not a.preferences @> '{"onboardingGoals":["credit_card"]}'::jsonb
+        and not a.preferences @> '{"onboardingGoals":["financial_freedom"]}'::jsonb
+        and not a.preferences @> '{"onboardingGoals":["investments_net_worth"]}'::jsonb)
       and a.marketing_opt_out is null and a.last_activation_email_at is null
       and a.last_used_on < ?
       and not exists (select 1 from better_auth.session s where s."userId" = a.external_user_id and s."updatedAt" > ?)

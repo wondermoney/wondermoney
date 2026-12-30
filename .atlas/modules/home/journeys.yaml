@@ -156,3 +156,65 @@ help:
   sources:
     - apps/web/components/faq
     - apps/web/app/[locale]/(no-layout)/faq/page.tsx
+setup-checklist:
+  title: Follow the spending goal from Home to budget setup
+  fixture: spending-checklist
+  precondition: Spending goal, posted expenses and no budget with Preview features off
+  screens: [setup-home, setup-expanded, setup-next]
+  flows: { web: setup-checklist-web }
+  sources:
+    - packages/shared/lib/onboarding-goals
+    - apps/web/components/activation/SetupChecklistCard.tsx
+    - apps/mobile/src/features/net-worth/home-sections.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/wizard
+    - apps/mobile/src/features/budgets/budget-create-screen.tsx
+    - apps/mobile/src/features/net-worth/use-setup-checklist-dismissal.ts
+first-answer:
+  title: See where posted payments went
+  fixture: spending-answer
+  precondition: Writable member with the spending preview, a settled Everyday statement and no first answer
+  screens: [spending-ready, spending-answer, spending-payments]
+  flows: { web: first-answer-web }
+  sources:
+    - packages/shared/lib/first-answer
+    - apps/api/src/services/home-progress
+    - apps/web/components/activation/FirstAnswer.tsx
+    - apps/mobile/src/features/net-worth/first-answer.tsx
+    - apps/web/components/reports/reports/SpendingByCategoryReport.tsx
+    - apps/web/components/reports/sankey/sankey-layout.ts
+    - apps/mobile/src/features/reports/spending-by-category-report-screen.tsx
+    - apps/mobile/src/features/preferences/use-dashboard-layout.ts
+    - apps/mobile/src/features/preferences/use-preview-features.ts
+weekly-spending-summary:
+  title: Review a week of posted spending
+  fixture: spending-week
+  precondition: January 12 test clock with a finished review and a second eligible week
+  screens: [summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history]
+  flows: { web: weekly-spending-summary-web }
+  sources:
+    - packages/shared/lib/first-answer
+    - apps/api/src/services/home-progress/weekly-reviews.ts
+    - apps/web/components/activation/WeeklySummary.tsx
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/mobile/src/features/net-worth/weekly-summary.tsx
+    - apps/mobile/src/features/net-worth/weekly-review-contract.ts
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+    - apps/mobile/src/features/reports/reports-hub-screen.tsx
+    - apps/mobile/src/app/(app)/weekly-review/[ref].tsx
+    - apps/mobile/src/features/navigation/screen-analytics.ts
+    - apps/mobile/src/app/(app)/_layout.tsx
+    - apps/mobile/src/features/notifications/push-deep-link.ts
+    - apps/mobile/src/features/notifications/use-push-lifecycle.ts
+weekly-reminder-offer:
+  title: Choose a weekly reminder after finishing a review
+  profiles: [ios, android]
+  fixture: review-offer
+  precondition: Finished review with weekly email on, no prior offer and simulated permission on request
+  screens: [reminder-offer, reminder-confirmed]
+  sources:
+    - apps/mobile/src/features/net-worth/weekly-summary.tsx
+    - apps/mobile/src/features/notifications/weekly-reminder.tsx
+    - apps/mobile/src/features/notifications/push-registration.ts
+    - apps/mobile/src/features/notifications/push-contract.ts
+    - apps/mobile/src/lib/push/push-device.ts

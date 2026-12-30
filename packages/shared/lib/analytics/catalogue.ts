@@ -242,9 +242,10 @@ export const ANALYTICS_EMAIL_CATEGORIES = [
 export type AnalyticsEmailCategory = (typeof ANALYTICS_EMAIL_CATEGORIES)[number];
 
 /**
- * The push notification categories (`PUSH_CATEGORIES` in the API; an API test keeps the two equal).
+ * Account-wide categories plus the phone-specific weekly reminder.
  */
 export const ANALYTICS_PUSH_CATEGORIES = [
+  'weeklyReview',
   'budgetAlerts',
   'bankSyncAlerts',
   'creditCardDueReminders',
@@ -266,6 +267,8 @@ export const ANALYTICS_IN_APP_NUDGES = [
   'mobile_companion',
   'home_insights',
   'first_spending',
+  'first_answer',
+  'weekly_spending_summary',
   'rule_suggestion',
   'ready_made_rules',
   'passkey_offer',
@@ -497,6 +500,20 @@ export const ANALYTICS_EVENTS = {
       },
       platform: authPlatform,
     },
+  },
+  weekly_review_finished: {
+    description: 'A member finished a weekly spending summary. Emitted once after the decision commits.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {},
+  },
+  weekly_review_skipped: {
+    description: 'A member explicitly skipped a weekly spending summary.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {},
   },
   user_active: {
     description:
@@ -1365,7 +1382,7 @@ export const ANALYTICS_EVENTS = {
       action: {
         type: 'enum',
         values: ANALYTICS_IN_APP_NUDGE_ACTIONS,
-        description: 'Shown, clicked, dismissed or completed. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review. For forecast_shortfall and recurring_change, it means the requested payment list or matching series became visible.',
+        description: 'Shown, clicked, dismissed or completed. For first_answer, completion follows viewing a populated breakdown. For first_spending, completion follows a successful response to a confirmed category choice. For recurring_review, it follows a successful Confirm or Not recurring decision in the queue opened from Budgets. For return_review and weekly_review, it follows the first successful mark as reviewed in the inbox opened from that Home offer. For monthly_review, it means the requested month of cash flow became visible with the same filters. For budget_overrun and goal_contribution, completion requires a successful response to a changed plan or confirmed reservation from that review. For forecast_shortfall and recurring_change, it means the requested payment list or matching series became visible.',
       },
       feature: {
         type: 'enum',

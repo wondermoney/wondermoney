@@ -1,9 +1,13 @@
+import { offersFirstAnswer } from '@wondermoney/shared/first-answer'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
 import { SettingsGroup, SettingsNotice, SettingsSection } from '@/features/more/settings-ui'
+
+import { WeeklyReminder } from '@/features/notifications/weekly-reminder'
+import { FirstAnswer } from '@/features/net-worth/first-answer'
 
 import { usePreviewFeatures } from './use-preview-features'
 
@@ -31,6 +35,7 @@ export function PreviewFeaturesSection() {
           testID="preferences-preview-features"
           value={preview.enabled}
         />
+        {offersFirstAnswer(preview.enabled, preview.onboardingGoals) && <><FirstAnswer settings /><WeeklyReminder settings /></>}
       </SettingsGroup>
 
       {preview.isLoadError ? (

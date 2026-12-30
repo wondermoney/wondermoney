@@ -30,6 +30,7 @@ export function usePushNotificationNavigation() {
       if (category) captureAnalyticsEvent('push_notification_opened', { category })
       void Notifications.clearLastNotificationResponseAsync().catch(() => undefined)
       if (href) router.push(href)
+      else if (typeof request.content.data?.url === 'string' && request.content.data.url.startsWith('/weekly-review')) router.replace('/')
     }
     void Notifications.getLastNotificationResponseAsync().then(open).catch(() => undefined)
     const subscription = Notifications.addNotificationResponseReceivedListener(open)

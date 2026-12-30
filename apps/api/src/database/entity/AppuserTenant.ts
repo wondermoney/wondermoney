@@ -1,11 +1,13 @@
 import { EntityRepositoryType } from '@mikro-orm/core';
 import type { Rel } from '@mikro-orm/core';
 import { Entity, Enum, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import type { AnswerRecord } from '@wondermoney/shared';
 
 import { AppuserTenantRepository } from '../repositories/AppuserTenantRepository';
 
 import { Appuser } from './Appuser';
 import { Base } from './BaseEntity';
+import { PushDevice } from './PushDevice';
 import { Tenant } from './Tenant';
 
 /**
@@ -37,6 +39,10 @@ export class AppuserTenant extends Base {
 
   [EntityRepositoryType]: AppuserTenantRepository;
 
+  /** Personal milestones only. Recompute amounts and access on every read. */
+  @Property({ columnType: 'jsonb', hidden: true, nullable: true, type: 'json' })
+  homeProgress?: AnswerRecord | null;
+
   @Property()
   recordActive = true;
 
@@ -49,4 +55,11 @@ export class AppuserTenant extends Base {
 
   @ManyToOne({ cascade: [], entity: () => Tenant, fieldName: 'tenant_key' })
   tenantKey: Rel<Tenant>;
+
+  /** One explicitly selected installation per household. Session cleanup deletes its device. */
+  @ManyToOne({ cascade: [], deleteRule: 'set null', entity: () => PushDevice, fieldName: 'weekly_device_key', hidden: true, index: true, nullable: true })
+  weeklyDevice?: null | Rel<PushDevice>;
+
+  @Property({ columnType: 'timestamptz', hidden: true, nullable: true })
+  weeklyOfferAt?: Date | null;
 }

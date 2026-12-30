@@ -8,6 +8,8 @@ import { inTimeZone } from '@/test/time-zone'
 import { createCashflowEndpoint, type ReportFilters } from './reports-contract'
 import { ReportsHubRoute } from './reports-hub-route'
 
+jest.mock('@/features/net-worth/weekly-summary', () => ({ WeeklyReviewHistory: () => null }))
+
 // Real CartesianChart/Line render onto a Skia canvas, unavailable in this project's jest
 // environment — same rationale/mock as portfolio-performance-chart.test.tsx.
 jest.mock('victory-native', () => ({

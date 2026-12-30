@@ -38,6 +38,9 @@ vi.mock("@/components/activation/McpDiscoveryCard", () => ({
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [{ accountKey: 7 }] } }),
 }));
+vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
+  default: () => ({ data: { previewFeatures: false } }),
+}));
 vi.mock("@/components/reports/filters/ReportFiltersBar", () => ({ ReportFiltersBar: () => null }));
 vi.mock("@/components/reports/reports", async () => ({
   ...await import("./reports/CashflowReport"),

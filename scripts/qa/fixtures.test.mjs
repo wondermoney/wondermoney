@@ -27,6 +27,16 @@ function harness() {
   return { actions, env, execute, review }
 }
 
+const manualFixtures = [
+  'mfa',
+  'overrun',
+  'review-enrolled',
+  'review-offer',
+  'spending-answer',
+  'spending-checklist',
+  'spending-week',
+]
+
 test('every Atlas fixture is supported or has an explicit external prerequisite', () => {
   const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
   const names = new Set(
@@ -36,8 +46,10 @@ test('every Atlas fixture is supported or has an explicit external prerequisite'
       .slice(1)
       .map((row) => row.split('\t')[3]),
   )
-  assert.deepEqual(new Set([...fixtureNames, 'mfa', 'overrun']), names)
-  assert.deepEqual([...names].filter((name) => !fixtureNames.includes(name)).sort(), ['mfa', 'overrun'])
+  const guide = readFileSync(new URL('./FIXTURES.md', import.meta.url), 'utf8')
+  for (const name of manualFixtures) assert.ok(guide.includes('- `' + name + '` '), name)
+  assert.deepEqual(new Set([...fixtureNames, ...manualFixtures]), names)
+  assert.deepEqual([...names].filter((name) => !fixtureNames.includes(name)).sort(), manualFixtures)
 })
 
 test('reserved keys match the actual web deep links, including both first-save sequences', () => {
@@ -77,7 +89,7 @@ test('reserved keys match the actual web deep links, including both first-save s
 
 test('unavailable fixtures and non-template targets fail before any setup', async () => {
   const h = harness()
-  for (const fixture of ['mfa', 'overrun', 'toString', '']) {
+  for (const fixture of [...manualFixtures, 'toString', '']) {
     await assert.rejects(prepareFixture(fixture, h), /Unsupported QA fixture/)
   }
   for (const overrides of [

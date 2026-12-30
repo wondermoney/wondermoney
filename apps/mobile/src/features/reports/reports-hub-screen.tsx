@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native'
 
 import { PageHeader } from '@/components/ui/page-header'
+import { WeeklyReviewHistory } from '@/features/net-worth/weekly-summary'
 import { themeTokens } from '@/theme/tokens'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
@@ -90,6 +91,7 @@ export function ReportsHubScreen({
             <ReportFiltersBar filterOptions={filterOptions} filterState={filterState} onSelectPreset={onSelectPreset} preset={preset} />
           </View>
           <View style={sharedStyles.reports} onLayout={viewport.onContainerLayout}>
+            <WeeklyReviewHistory />
             <CashflowReportBody {...cashflow} />
             {reviewResult !== undefined && (
               <MonthlyReview
@@ -103,7 +105,7 @@ export function ReportsHubScreen({
                 }}
               />
             )}
-            <SpendingByCategoryReportBody {...spendingByCategory} categoryMarks={categoryMarks} />
+            <SpendingByCategoryReportBody filters={filterState.filters} {...spendingByCategory} categoryMarks={categoryMarks} />
             <SpendingVsNormal query={normal} categoryMarks={categoryMarks} />
             <SankeyReportBody {...sankey} />
             <MonthComparisonReportBody {...monthComparison} categoryMarks={categoryMarks} />

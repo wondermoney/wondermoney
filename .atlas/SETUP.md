@@ -110,6 +110,74 @@ a matching session, successful invite callback and `GET /v1/household/join-guide
 Opening the guide URL alone intentionally skips it. For native, start the capture with the
 sheet already open after a fresh acceptance. Keep tokens and session data out of flows.
 
+### Spending checklist on Home
+
+The `setup-checklist` journey starts with an **authenticated fixture**. For a clean
+client use `--journey sign-in`. Selecting every journey without a fixture will stop at login.
+
+Use an onboarded, writable test member with `all_in_one` and `spending` selected in
+that order. Record one account and posted expenses. Leave budgets and portfolios
+empty and the setup prompt active. Match the user, locale, theme and data on every
+client. To reproduce the exploration, start with €1,696 and record €184 for groceries
+(7 payments), €132 for dining (6) and €100 for public transport (5). Check that Home
+shows €1,280 and two completed steps. The flow stops before saving any budget.
+
+The stock CLI starts fresh clients. It has no project setting for these sessions.
+For the local review a private test harness supplied authentication as follows.
+
+- On web, install the synthetic session cookies on the owned loopback origin in
+  each new Playwright context before navigation to `/en/home`. The app redirects to
+  the localized dashboard.
+- On native, replace the first uncaptured sign-in step in a **private flow copy**
+  with the app’s pairing link. Supply a fresh single-use code per simulator through
+  Trazo’s environment values, confirm the local server, then wait for Net worth.
+  A device with an existing session may already be on Home. Use dedicated devices.
+- Leave the remaining steps unchanged. The native `home-overview` step records
+  placement before scrolling. The three matched states start at `setup-home`.
+  Web shows the collapsed action immediately. Native scrolls to the action.
+  Keep credentials, generated flow copies, pairing links and test sessions outside Git.
+
+After providing the authenticated setup, select `--journey setup-checklist` and
+`--profile desktop,phone,ios,android`, with the temporary web port and both device
+selectors. Without that harness use the saved report for the existing review.
+Comparison, reporting and OpenPencil sync use the saved run and need no session.
+
+### First spending answer
+
+For `first-answer`, enable Preview features for a new writable member who chose
+spending. Use the same Everyday statement as `setup-checklist` in a recent
+month, with English, EUR and visible amounts. Keep the member filter on Everyone
+and finish sync before opening Home. Use a separate equivalent member per
+profile. For an isolated layout check, mount the production FirstAnswer card
+with synthetic profile and progress responses, starting at `ready` each launch.
+The three captures end at the seven grocery payments. Check each amount, the
+€184 subtotal and the €416 report total. Inspect dark mode and a narrow screen too.
+
+For a handoff check use a single member on two clients with the same API.
+Reveal on web and foreground the phone. Check that the phone shows 3/3,
+tap Done, then refocus web. Check that the card clears. Repeat with Later and
+Resume, a balance without payments, a pending import and hidden amounts.
+An isolated component capture cannot establish persistence or account access.
+
+### Weekly spending summary
+
+Use a fresh equivalent membership on each client for `weekly-spending-summary`.
+Set English, EUR, Everyone, Preview features, spending as a goal and visible amounts.
+Use a December 28 first answer and a January 12, 2026 test clock. Finish the review
+for December 29 through January 4 (€39, €23 and €20). Book €43 for groceries,
+€27 for dining out and €24 for transport in the next week. Keep the inbox empty.
+
+Start at Home. Check one January completion, skip and reopen, then read the €94
+summary and the €12 increase against the €82 week. Back must leave it ready.
+Finish and open history. Confirm two completions. A second run needs new members.
+The `weekly-review` flow checks the separate transaction inbox prompt.
+
+### Weekly reminder
+
+For `weekly-reminder-offer`, start on the completed review with a fresh membership on each native profile. The offer must be unclaimed, email enabled and push off. Simulate a permission grant only after tapping “Get weekly reminders”. The test server must confirm enrollment before the phone shows success. Reset the offer between runs.
+
+For `weekly-reminder`, use one equivalent test membership per profile with the spending preview on, a finished review, an active weekly email and an enrolled phone. Start in Appearance at Preview features. Confirm the timing and email status, turn phone reminders off and check the email setting remains on. Only native clients can enroll. Use a test push provider and simulated permission on the dedicated builds. Check real permission and delivery separately on an authorized physical test phone.
+
 ## Capture and finish
 
 ```sh

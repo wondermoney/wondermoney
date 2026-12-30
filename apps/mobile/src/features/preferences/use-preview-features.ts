@@ -18,6 +18,7 @@ export function usePreviewFeatures() {
   const mutation = useUpdateUserPreferences()
 
   return {
+    onboardingGoals: query.data?.onboardingGoals,
     enabled: query.data?.previewFeatures ?? false,
     isLoading: query.isLoading,
     isLoadError: query.isError,

@@ -19,6 +19,7 @@ export * from './amount-expression';
 export * from './budget-recurrence';
 export * from './loan-repayment';
 export * from './dashboard-layout';
+export * from './first-answer';
 export * from './report-range';
 export * from './rule-presets';
 export * from './crypto-wallet';

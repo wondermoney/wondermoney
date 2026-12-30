@@ -29,14 +29,14 @@ web	apps/web/app/[locale]/(full-layout)/home/page.tsx	/home	customize / dashboar
 web	apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx	/loans/[loanId]	allocations / loan-match-entry, debt / loan-detail	19	—
 web	apps/web/app/[locale]/(full-layout)/loans/page.tsx	/loans	debt / loan-entry, debt / loans, empty-planning / empty-loans, privacy-persistence / masked-loans	18	privacy-mode.cy.ts
 web	apps/web/app/[locale]/(full-layout)/more/page.tsx	/more	overview / more	—	—
-web	apps/web/app/[locale]/(full-layout)/page.tsx	/	overview, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import	—	—
+web	apps/web/app/[locale]/(full-layout)/page.tsx	/	overview, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import, setup-checklist / setup-home, first-answer / spending-ready, weekly-spending-summary / summary-ready	—	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/holdings/page.tsx	/portfolio/[portfolioId]/holdings	trade / portfolio-holdings	22	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/page.tsx	/portfolio/[portfolioId]	first-investment / investment-start, investments / portfolio-detail, trade / trade-entry	21	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/transactions/page.tsx	/portfolio/[portfolioId]/transactions	investments / portfolio-transactions	23	—
 web	apps/web/app/[locale]/(full-layout)/portfolio/page.tsx	/portfolio	create-portfolio / portfolio-entry, empty-household / empty-portfolio, imports / import-investment-entry, investments / portfolio, privacy-persistence / masked-portfolio	20	e2e-smoke-agent-browser.sh, privacy-mode.cy.ts
 web	apps/web/app/[locale]/(full-layout)/portfolio/transactions/page.tsx	/portfolio/transactions	investments / all-trades	—	e2e-smoke-agent-browser.sh
-web	apps/web/app/[locale]/(full-layout)/reports/page.tsx	/reports	empty-planning / empty-reports, net-worth-history-detail / net-worth-history, privacy-persistence / masked-reports, report-filters / reports, report-months-detail / report-months, report-normal-detail / report-normal, report-plan-detail / report-plan, report-portfolio-detail / report-portfolio, report-sankey-detail / report-sankey, report-sections / report-cashflow, report-spending-detail / report-spending, monthly-review / monthly-review, monthly-review / monthly-cashflow	33,34,35,36	privacy-mode.cy.ts
-web	apps/web/app/[locale]/(full-layout)/settings/page.tsx	/settings	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters	37,38,39,40,41,42	privacy-mode.cy.ts, assistant.cy.ts
+web	apps/web/app/[locale]/(full-layout)/reports/page.tsx	/reports	empty-planning / empty-reports, net-worth-history-detail / net-worth-history, privacy-persistence / masked-reports, report-filters / reports, report-months-detail / report-months, report-normal-detail / report-normal, report-plan-detail / report-plan, report-portfolio-detail / report-portfolio, report-sankey-detail / report-sankey, report-sections / report-cashflow, report-spending-detail / report-spending, monthly-review / monthly-review, monthly-review / monthly-cashflow, weekly-spending-summary / summary-history	33,34,35,36	privacy-mode.cy.ts
+web	apps/web/app/[locale]/(full-layout)/settings/page.tsx	/settings	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters, weekly-reminder / reminder-on	37,38,39,40,41,42	privacy-mode.cy.ts, assistant.cy.ts
 web	apps/web/app/[locale]/(no-layout)/auth/auth-code-error/page.tsx	/auth/auth-code-error	auth-recovery / provider-failure	—	—
 web	apps/web/app/[locale]/(no-layout)/auth/check-email/page.tsx	/auth/check-email	auth-recovery / verify-email	—	—
 web	apps/web/app/[locale]/(no-layout)/auth/forgot/page.tsx	/auth/forgot	auth-recovery / forgot-password	—	—
@@ -63,10 +63,10 @@ web	apps/web/app/[locale]/(no-layout)/onboarding/welcome/page.tsx	/onboarding/we
 web	apps/web/app/[locale]/(no-layout)/setup/page.tsx	/setup	access-guards / initialized-setup	—	—
 web	apps/web/app/[locale]/(no-layout)/unsubscribe/page.tsx	/unsubscribe	auth-recovery / expired-unsubscribe	—	—
 web	apps/web/app/[locale]/[...rest]/page.tsx	/[...rest]	missing-link	—	—
-web	apps/web/app/page.tsx	/	overview, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import	—	—
+web	apps/web/app/page.tsx	/	overview, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import, setup-checklist / setup-home, first-answer / spending-ready, weekly-spending-summary / summary-ready	—	—
 native	apps/mobile/src/app/(app)/(tabs)/accounts.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts	03	—
 native	apps/mobile/src/app/(app)/(tabs)/budgets.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review	12	—
-native	apps/mobile/src/app/(app)/(tabs)/index.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import	02	—
+native	apps/mobile/src/app/(app)/(tabs)/index.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import, setup-checklist / setup-home, first-answer / spending-ready, weekly-spending-summary / summary-ready, weekly-reminder-offer / reminder-offer	02	—
 native	apps/mobile/src/app/(app)/(tabs)/more.tsx	/more	overview / more	—	—
 native	apps/mobile/src/app/(app)/(tabs)/portfolio.tsx	/portfolio	investments / portfolio, native-empty / start-investments	20	—
 native	apps/mobile/src/app/(app)/accounts/[accountId]/edit.tsx	/accounts/[accountId]/edit	account-change / account-edit	—	—
@@ -125,7 +125,7 @@ native	apps/mobile/src/app/(app)/portfolio/activity.tsx	/portfolio/activity	inve
 native	apps/mobile/src/app/(app)/portfolio/create.tsx	/portfolio/create	native-portfolio / portfolio-new	—	—
 native	apps/mobile/src/app/(app)/reports/budget-vs-actual.tsx	/reports/budget-vs-actual	report-plan-detail / report-plan	—	—
 native	apps/mobile/src/app/(app)/reports/cashflow.tsx	/reports/cashflow	native-report-options / native-flow-entry, report-filters / report-options, report-sections / report-cashflow	34	—
-native	apps/mobile/src/app/(app)/reports/index.tsx	/reports	native-empty-planning / start-reports, report-filters / reports, monthly-review / monthly-review, monthly-review / monthly-cashflow	33	—
+native	apps/mobile/src/app/(app)/reports/index.tsx	/reports	native-empty-planning / start-reports, report-filters / reports, monthly-review / monthly-review, monthly-review / monthly-cashflow, weekly-spending-summary / summary-history	33	—
 native	apps/mobile/src/app/(app)/reports/month-comparison.tsx	/reports/month-comparison	report-months-detail / report-months	—	—
 native	apps/mobile/src/app/(app)/reports/net-worth-history.tsx	/reports/net-worth-history	net-worth-history-detail / net-worth-history	36	—
 native	apps/mobile/src/app/(app)/reports/portfolio-performance.tsx	/reports/portfolio-performance	report-portfolio-detail / report-portfolio	—	—
@@ -137,12 +137,13 @@ native	apps/mobile/src/app/(app)/settings/categories.tsx	/settings/categories	mo
 native	apps/mobile/src/app/(app)/settings/household/join.tsx	/settings/household/join	native-personal / invalid-join	—	—
 native	apps/mobile/src/app/(app)/settings/household.tsx	/settings/household	money-settings / settings-household, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household	38	—
 native	apps/mobile/src/app/(app)/settings/notifications.tsx	/settings/notifications	personal-settings / settings-notifications	—	—
-native	apps/mobile/src/app/(app)/settings/preferences.tsx	/settings/preferences	personal-settings / settings-appearance	—	—
+native	apps/mobile/src/app/(app)/settings/preferences.tsx	/settings/preferences	personal-settings / settings-appearance, weekly-reminder / reminder-on	—	—
 native	apps/mobile/src/app/(app)/settings/privacy.tsx	/settings/privacy	personal-settings / settings-privacy	—	—
 native	apps/mobile/src/app/(app)/settings/profile/edit.tsx	/settings/profile/edit	native-personal / profile-edit	—	—
 native	apps/mobile/src/app/(app)/settings/profile.tsx	/settings/profile	personal-settings / settings	37	—
 native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules	40	—
 native	apps/mobile/src/app/(app)/settings/security.tsx	/settings/security	personal-settings / settings-security	41	—
+native	apps/mobile/src/app/(app)/weekly-review/[ref].tsx	/weekly-review/[ref]	weekly-spending-summary / summary-breakdown, weekly-spending-summary / summary-complete, weekly-spending-summary / summary-skip	—	—
 native	apps/mobile/src/app/+native-intent.tsx	/+native-intent	native-recovery, native-errors (link dispatcher)	—	—
 native	apps/mobile/src/app/+not-found.tsx	/+not-found	native-errors	—	—
 native	apps/mobile/src/app/_sitemap.tsx	/_sitemap	native-errors, native-errors / hidden-sitemap	—	—

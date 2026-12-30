@@ -25,6 +25,7 @@ import { Tenant } from '@entity/Tenant';
 import { BankWait, FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { Watchlist } from '@entity/Watchlist';
+import { WeeklySpendingReview } from '@entity/WeeklySpendingReview';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
 import { reconvertFx } from '@service/currency/fx-reconvert.service';
 import { EXPORT_FORMAT_VERSION } from '@service/data-export/export-format';
@@ -992,6 +993,31 @@ describe('household restore', () => {
         await em.flush();
         return { housemate, housemateOwn: { ...housemate.preferences }, target };
       }
+
+      it('restores personal review history with new references and no previous account scope', async () => {
+        const em = db.em();
+        const { owner } = await richHousehold(em);
+        const member = await em.findOneOrFail(AppuserTenant, { appuserKey: owner.appuser, tenantKey: owner.tenant });
+        member.homeProgress = { revision: 1, seen: { at: '2025-12-28T12:00:00.000Z', from: '2025-12-01', to: '2025-12-28' } };
+        const finishedAt = new Date('2026-01-05T12:00:00Z');
+        const weekStart = '2025-12-29';
+        const ref = 'a'.repeat(64);
+        em.create(WeeklySpendingReview, { finishedAt, membership: member, ref, revision: 1, scope: 'b'.repeat(64), weekStart });
+        await em.flush();
+
+        const parsed = await parsedExportOf(scopeOf(owner));
+        expect(parsed.rows.preferences[0]?.weeklyReviews).toEqual([{ finishedAt: finishedAt.toISOString(), reopenedAt: null, skippedAt: null, weekStart }]);
+        const { target } = await targetWithMembers();
+        await restore(scopeOf(target), parsed);
+
+        const rows = await em.fork().find(WeeklySpendingReview, { membership: { tenantKey: target.tenant } }, { populate: ['membership'] });
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.membership.appuserKey.appuserKey).toBe(target.appuser.appuserKey);
+        expect(rows[0]?.membership.homeProgress).toEqual(member.homeProgress);
+        expect(rows[0]).toMatchObject({ finishedAt, scope: null, weekStart });
+        expect(rows[0]?.ref).toMatch(/^[a-f0-9]{64}$/);
+        expect(rows[0]?.ref).not.toBe(ref);
+      });
 
       it("restores the exporter's home layout, goals and switches onto the restoring member alone", async () => {
         const { owner } = await richHousehold(db.em());

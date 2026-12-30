@@ -83,6 +83,20 @@ home	privacy-persistence	desktop	owner		.atlas/modules/home/flows/privacy-persis
 home	privacy-persistence	phone	owner		.atlas/modules/home/flows/privacy-persistence.flow.yaml	privacy-entry, privacy-toggle, masked-home, masked-accounts, masked-payments, masked-recurring, masked-budget, masked-goals, masked-loans, masked-portfolio, masked-reports
 home	help	desktop	owner		.atlas/modules/home/flows/help.flow.yaml	faq
 home	help	phone	owner		.atlas/modules/home/flows/help.flow.yaml	faq
+home	setup-checklist	desktop	spending-checklist	Spending goal, posted expenses and no budget with Preview features off	.atlas/modules/home/flows/setup-checklist-web.flow.yaml	setup-home, setup-expanded, setup-next
+home	setup-checklist	phone	spending-checklist	Spending goal, posted expenses and no budget with Preview features off	.atlas/modules/home/flows/setup-checklist-web.flow.yaml	setup-home, setup-expanded, setup-next
+home	setup-checklist	ios	spending-checklist	Spending goal, posted expenses and no budget with Preview features off	.atlas/modules/home/flows/setup-checklist.flow.yaml	setup-home, setup-expanded, setup-next
+home	setup-checklist	android	spending-checklist	Spending goal, posted expenses and no budget with Preview features off	.atlas/modules/home/flows/setup-checklist.flow.yaml	setup-home, setup-expanded, setup-next
+home	first-answer	desktop	spending-answer	Writable member with the spending preview, a settled Everyday statement and no first answer	.atlas/modules/home/flows/first-answer-web.flow.yaml	spending-ready, spending-answer, spending-payments
+home	first-answer	phone	spending-answer	Writable member with the spending preview, a settled Everyday statement and no first answer	.atlas/modules/home/flows/first-answer-web.flow.yaml	spending-ready, spending-answer, spending-payments
+home	first-answer	ios	spending-answer	Writable member with the spending preview, a settled Everyday statement and no first answer	.atlas/modules/home/flows/first-answer.flow.yaml	spending-ready, spending-answer, spending-payments
+home	first-answer	android	spending-answer	Writable member with the spending preview, a settled Everyday statement and no first answer	.atlas/modules/home/flows/first-answer.flow.yaml	spending-ready, spending-answer, spending-payments
+home	weekly-spending-summary	desktop	spending-week	January 12 test clock with a finished review and a second eligible week	.atlas/modules/home/flows/weekly-spending-summary-web.flow.yaml	summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history
+home	weekly-spending-summary	phone	spending-week	January 12 test clock with a finished review and a second eligible week	.atlas/modules/home/flows/weekly-spending-summary-web.flow.yaml	summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history
+home	weekly-spending-summary	ios	spending-week	January 12 test clock with a finished review and a second eligible week	.atlas/modules/home/flows/weekly-spending-summary.flow.yaml	summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history
+home	weekly-spending-summary	android	spending-week	January 12 test clock with a finished review and a second eligible week	.atlas/modules/home/flows/weekly-spending-summary.flow.yaml	summary-ready, summary-skip, summary-reopened, summary-breakdown, summary-back, summary-complete, summary-history
+home	weekly-reminder-offer	ios	review-offer	Finished review with weekly email on, no prior offer and simulated permission on request	.atlas/modules/home/flows/weekly-reminder-offer.flow.yaml	reminder-offer, reminder-confirmed
+home	weekly-reminder-offer	android	review-offer	Finished review with weekly email on, no prior offer and simulated permission on request	.atlas/modules/home/flows/weekly-reminder-offer.flow.yaml	reminder-offer, reminder-confirmed
 accounts	cash-accounts	desktop	owner		.atlas/modules/accounts/flows/cash-accounts-web.flow.yaml	accounts, account-detail, account-activity
 accounts	cash-accounts	phone	owner		.atlas/modules/accounts/flows/cash-accounts-web.flow.yaml	accounts, account-detail, account-activity
 accounts	cash-accounts	ios	owner		.atlas/modules/accounts/flows/cash-accounts.flow.yaml	accounts, account-detail, account-activity
@@ -261,6 +275,10 @@ settings	classify	desktop	owner		.atlas/modules/settings/flows/classify.flow.yam
 settings	classify	phone	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create
 settings	native-personal	ios	owner		.atlas/modules/settings/flows/native-personal.flow.yaml	profile-edit, new-category, edit-category, invalid-join
 settings	native-personal	android	owner		.atlas/modules/settings/flows/native-personal.flow.yaml	profile-edit, new-category, edit-category, invalid-join
+settings	weekly-reminder	desktop	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder-web.flow.yaml	reminder-on, reminder-off
+settings	weekly-reminder	phone	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder-web.flow.yaml	reminder-on, reminder-off
+settings	weekly-reminder	ios	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
+settings	weekly-reminder	android	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
 administration	instance-admin	desktop	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
 administration	instance-admin	phone	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
 administration	guardrails	desktop	owner		.atlas/modules/administration/flows/guardrails.flow.yaml	missing-account, restricted-admin, expired-goal, expired-budget

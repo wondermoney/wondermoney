@@ -1,0 +1,38 @@
+name: weekly-spending-summary-web
+title: Skip, reopen and finish a spending review
+steps:
+  - on: app
+    open: /en/home
+    screen: summary-ready
+    landmarks: [Review my week, Skip this week]
+  - on: app
+    do:
+      - tap: Skip this week
+    screen: summary-skip
+    landmarks: [Reopen this week, Past reviews still count.]
+  - on: app
+    do:
+      - tap: Reopen this week
+    screen: summary-reopened
+    landmarks: [Review my week, Skip this week]
+  - on: app
+    do:
+      - tap: Review my week
+    screen: summary-breakdown
+    landmarks: [Finish review, Groceries, Back]
+  - on: app
+    do:
+      - tap: Back
+    screen: summary-back
+    landmarks: [Review my week, Skip this week]
+  - on: app
+    do:
+      - tap: Review my week
+      - tap: Finish review
+    screen: summary-complete
+    landmarks: [View summary, Review history]
+  - on: app
+    do:
+      - tap: Review history
+    screen: summary-history
+    landmarks: [View summary, Review history]
