@@ -71,3 +71,16 @@ journeys:
       - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
       - apps/mobile/src/features/accounts/account-detail-screen.tsx
       - apps/mobile/src/features/accounts/account-detail-route.tsx
+  budget-overrun:
+    title: Review an overspent category in the current budget month
+    screens: [budget-overrun, budget-plan-preview]
+    flows: { web: budget-overrun-web }
+    sources:
+      - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+      - apps/web/components/budget/BudgetOverrunReview.tsx
+      - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+      - apps/mobile/src/features/budgets/budget-month-route.tsx
+      - apps/mobile/src/features/budgets/budget-month-screen.tsx
+      - apps/mobile/src/features/budgets/budget-overrun-review.tsx
+      - apps/mobile/src/features/budgets/budget-category-editor.tsx
+      - packages/shared/lib/budget-recurrence

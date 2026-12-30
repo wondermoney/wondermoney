@@ -8,7 +8,7 @@ import { DEFAULT_RANGE_DAYS, presetRange } from './transactions-date-range'
 /** The first value of a search param, which expo-router may hand back as an array. */
 export const firstParam = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value)
 
-export type TransactionsRouteParams = { accountId?: string | string[]; categoryKeys?: string | string[]; filter?: string | string[]; focus?: string | string[]; fromDate?: string | string[]; timezone?: string | string[]; toDate?: string | string[] }
+export type TransactionsRouteParams = { accountId?: string | string[]; accountKeys?: string | string[]; categoryKeys?: string | string[]; filter?: string | string[]; focus?: string | string[]; fromDate?: string | string[]; timezone?: string | string[]; toDate?: string | string[] }
 
 /** The row a followed link opens on (`?focus=<id>`), or null. */
 export function focusParam(params: TransactionsRouteParams): number | null {
@@ -41,16 +41,19 @@ export function initialFilters(params: TransactionsRouteParams, reviewOnly: bool
   const toDate = firstParam(params.toDate)
   // A followed link opens on the linked row's day, in both directions, transfers included.
   if (focusParam(params) !== null) return fromDate && toDate ? { fromDate, toDate, limit: 100 } : presetRange(DEFAULT_RANGE_DAYS)
-  const categoryIds = (firstParam(params.categoryKeys) ?? '')
+  const ids = (param?: string | string[]) => (firstParam(param) ?? '')
     .split(',')
     .map(Number)
     .filter((value) => Number.isSafeInteger(value) && value > 0)
+  const categoryIds = ids(params.categoryKeys)
+  const accountIds = ids(params.accountKeys)
   const timeZone = supportedTimeZone(firstParam(params.timezone))
   if (!fromDate && !toDate && categoryIds.length === 0) return presetRange(DEFAULT_RANGE_DAYS)
   return {
     ...(fromDate ? { fromDate } : {}),
     ...(toDate ? { toDate } : {}),
     ...(timeZone && (fromDate || toDate) ? { timeZone } : {}),
+    ...(accountIds.length > 0 ? { accountIds } : {}),
     ...(categoryIds.length > 0 ? { categoryIds } : {}),
     excludeNonSpending: true,
     excludeTransfers: true,

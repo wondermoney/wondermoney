@@ -109,3 +109,21 @@ unavailable-account:
       any: [Review bank connections]
   notes:
     - Use an English synthetic account with a valid unavailable date and a manageable connection. Check the date and both possible causes. Only the text guidance should appear for a viewer.
+budget-overrun:
+  checks:
+    - label: Review plan
+      any: [Review plan]
+    - label: View transactions
+      any: [View transactions]
+    - label: Dismiss
+      any: [Dismiss for this month]
+  notes:
+    - Start with a current writable synthetic budget, visible amounts and an overspent category.
+budget-plan-preview:
+  checks:
+    - label: Preview
+      any: [Preview for this month]
+    - label: Total
+      any: [Total planned]
+  notes:
+    - Stop before saving. Check that applying the edit to later months requires an explicit choice.

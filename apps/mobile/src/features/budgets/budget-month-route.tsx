@@ -8,7 +8,8 @@ import { useHousehold } from '@/features/household/use-household'
 import { ApiError } from '@/lib/api/errors'
 
 import { BudgetMonthScreen, type BudgetMonthViewState } from './budget-month-screen'
-import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
+import { BudgetOverrunReview } from './budget-overrun-review'
+import { type BudgetCategoryWrite, parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
 import { adjacentBudgetPeriod, mapBudget, mapBudgetYear } from './budgets-view-model'
 import { FirstBudgetPushOffer } from './first-budget-push-offer'
 import { FirstBudgetReview } from './first-budget-review'
@@ -64,6 +65,10 @@ export function BudgetMonthRoute() {
   const suggestions = matchesMonth && suggestionsQuery.data
     ? new Map(suggestionsQuery.data.categories.map((suggestion) => [suggestion.categoryKey, suggestion]))
     : undefined
+  const saveCategory = async (categoryId: number, value: BudgetCategoryWrite) => {
+    if (budgetId === null || year === null || month === null) return
+    await categoryMutation.mutateAsync({ budgetId, year, month, categoryId, value })
+  }
   return <BudgetMonthScreen
     state={state}
     pushOffer={(
@@ -95,7 +100,12 @@ export function BudgetMonthRoute() {
     onOpenGoals={() => router.push('/goals')}
     suggestions={suggestions}
     categoryPending={anyCategoryMutationPending}
-    onSaveCategory={async (categoryId, value) => { if (budgetId === null || year === null || month === null) return; await categoryMutation.mutateAsync({ budgetId, year, month, categoryId, value }) }}
+    onSaveCategory={saveCategory}
+    overrunReview={state.status === 'loaded' && !state.refreshing && query.data?.completeness?.isComplete === true &&
+      query.data.completeness.currencyCode === state.budget.currencyCode && query.data.budget.budgetKey === budgetId &&
+      query.data.budget.year === year && query.data.budget.month === month ? (
+        <BudgetOverrunReview budget={state.budget} pending={anyCategoryMutationPending} suggestions={suggestions} onSave={saveCategory} />
+      ) : null}
     onRemoveCategory={async (categoryId, scope) => { if (budgetId === null || year === null || month === null) return; await categoryDeleteMutation.mutateAsync({ budgetId, categoryId, scope, year, month }) }}
      onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
     onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch(), goals.refetch()]) }}

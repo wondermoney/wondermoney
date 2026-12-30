@@ -6470,6 +6470,18 @@
     "jointTitle": "Conto cointestato",
     "jointHelper": "Le sue spese contano come Condiviso. Non cambia chi può vederlo."
   },
+  "budgetReview": {
+    "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",
+    "review": "Rivedi il piano",
+    "spending": "Vedi transazioni",
+    "dismiss": "Nascondi per questo mese",
+    "spent": "Speso finora",
+    "available": "Disponibile questo mese",
+    "preview": "Anteprima di questo mese",
+    "remaining": "Residuo della categoria",
+    "total": "Totale pianificato",
+    "gap": "Oltre le entrate"
+  },
   "budgetPage": {
     "leftLine": "da spendere a {{month}}",
     "leftLineDays_one": "da spendere a {{month}}, manca {{count}} giorno",

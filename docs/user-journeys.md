@@ -147,6 +147,7 @@ flowchart LR
 | Checks a budget | Review detected recurring payments | The same | [Recurring expense review](#recurring-expense-review) |
 | Plans category amounts | Suggestions in the budget wizard and category editor | First-budget review and category editor | [Budget suggestions card](#budget-suggestions-card) |
 | Uses the app regularly or arrives from an AI assistant | Reports offers a read-only connection | None | [AI connections](#ai-connections-web) |
+| Opens the current budget month over a category limit | Review the plan or transactions | The same | [Category over budget](#category-over-budget) |
 | Saves a first budget | Confirmation on Budgets | Confirmation and an optional [budget alerts offer](#budget-alerts-offer-mobile) | [First budget saved](#first-budget-saved) |
 | Reaches a savings or debt target | Confirmation beside the goal | The same | [Goal reached](#goal-reached) |
 | Creates a first goal | None | None | None |
@@ -974,6 +975,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Return review](#return-review) | Web, mobile | Dismissed, followed, leaving Home or no review left |
 | [Mobile companion](#mobile-companion) | Web | Hidden for 90 days, or when the app is in use |
 | [AI connections](#ai-connections-web) | Web | Dismissed, connected or AI hidden |
+| [Category over budget](#category-over-budget) | Web, mobile | No actual overrun left, period ends, access changes or dismissed for this budget month |
 | [First budget saved](#first-budget-saved) | Web, mobile | Leaving the first view of the saved budget |
 | [Goal reached](#goal-reached) | Web, mobile | The goal is no longer active or falls below target |
 | [Empty account actions](#empty-account-actions) | Web, mobile | The first transaction |
@@ -1202,6 +1204,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All five |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` with `ai_connections` records shown, clicked and dismissed |
 | Code | `apps/web/components/activation/McpDiscoveryCard.tsx`, `apps/web/lib/reports/mcp-discovery.ts`, `apps/api/src/controller/mcp.ts` |
+
+#### Category over budget
+
+| Field | |
+|---|---|
+| Purpose | Explain one actual overrun and let the person check the transactions or adjust the plan |
+| Audience and conditions | Anyone who can see the personal or household budget. On opening its current month, show the largest category excess where net spending is positive and exceeds the monthly equivalent plus carry by a visible amount. A zero plan counts. Viewers can only review transactions |
+| Timing and frequency | One at a time until refreshed figures resolve it, access changes or the budget’s own UTC period ends. Dismissal stays on this device for this person, household, budget and period |
+| Never when | A projection alone, equal amounts, refunds that clear the excess, a stale month, incomplete spending or rollover, missing category recurrence, unknown access, demo or hidden amounts |
+| Consent | In the app only. No new tracking, email or push. No automatic changes |
+| Action | View transactions for the category, linked accounts and budget dates, or open Review plan. Preview remaining, total planned and any known income gap. Save changes only this month unless the person explicitly selects following months |
+| Languages | All five |
+| How we know it works | Synthetic tests open the scoped ledger, cancel without writing, confirm the category and month sent on save and check the review disappears after a refreshed plan covers unchanged spending. Opening the editor alone counts for nothing |
+| Code | `packages/shared/tests/budget-review.test.ts`, `apps/web/components/budget/BudgetOverrunReview.test.tsx`, `apps/mobile/src/features/budgets/budget-overrun-review.test.tsx` |
 
 #### First budget saved
 

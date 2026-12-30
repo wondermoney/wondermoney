@@ -1,4 +1,16 @@
 {
+  "budgetReview": {
+    "helper": "Indiquez le montant par occurrence. Les dépenses enregistrées restent inchangées.",
+    "review": "Revoir le budget",
+    "spending": "Voir les transactions",
+    "dismiss": "Masquer pour ce mois",
+    "spent": "Dépenses à ce jour",
+    "available": "Disponible ce mois-ci",
+    "preview": "Aperçu de ce mois",
+    "remaining": "Reste dans la catégorie",
+    "total": "Total prévu",
+    "gap": "Au-delà des revenus"
+  },
   "budgetPage": {
     "spent": "Dépensé",
     "planned": "Prévu",
