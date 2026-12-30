@@ -17,7 +17,7 @@ steps:
   landmarks:
   - Add existing category
 - on: app
-  open: /budgets/2/income
+  open: /budgets/2/income?year=2026&month=12
   screen: budget-earnings
   landmarks:
-  - Income
+  - Add income
