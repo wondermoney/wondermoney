@@ -103,7 +103,7 @@ const FRENCH_RULES: ReadonlyArray<[RegExp, string]> = [
 
 const GERMAN_RULES: ReadonlyArray<[RegExp, string]> = [
   [/(?<!\p{L})(?:du|dich|dir|dein(?:e[mnrs]?)?|euch|euer|eure[mnrs]?)(?!\p{L})/iu, 'addresses the reader as "du"; use "Sie"'],
-  [/\p{L}(?:[:*_·]|\/-?|\()in(?:nen)?(?!\p{L})|\p{Ll}In(?:nen)?(?!\p{L})/u, "writes both genders; reword it so nothing names the reader's"],
+  [/\p{L}(?:[:*_·]|\/-?|\()in(?:nen)?(?!\p{L})|\p{Ll}Innen(?!\p{L})/u, "writes both genders; reword it so nothing names the reader's"],
   [/(?<!\p{L})bitte(?!\p{L})/iu, 'says "Bitte"; leave it out'],
   [/['"”]/u, "has a straight or English quotation mark; use „…“, and ’ for an apostrophe"],
   [/ [–—-] /u, "has a dash between clauses; use a comma, a colon or a new sentence"],

@@ -138,6 +138,7 @@ describe('push sending', () => {
     [SupportedLanguages.ES, 'es'],
     [SupportedLanguages.IT, 'it'],
     [SupportedLanguages.FR, 'fr'],
+    [SupportedLanguages.DE, 'de'],
   ] as const)('writes to a %s account in its own language', async (language, pushLanguage) => {
     const em = db.em();
     const household = await seedHousehold(em);

@@ -28,6 +28,7 @@ import { EmailNotificationPreferenceService, type EmailNotificationPreferenceSta
 import { EmailCategory } from '@service/email/email-preferences';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
 import { sendImportReminderEmail } from '@service/email/import-reminder.service';
+import { accountLocale } from '@utils/account-language';
 import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
 
 // The senders that take no transport of their own hand their message to this one.
@@ -190,7 +191,7 @@ function optOutApp() {
 }
 
 /** The web app's locale the links open in. */
-const LOCALE: Record<SupportedLanguages, string> = { EN: 'en', ES: 'es', FR: 'fr', IT: 'it', PT: 'pt' };
+const LOCALE: Record<SupportedLanguages, string> = { DE: accountLocale(SupportedLanguages.DE), EN: 'en', ES: 'es', FR: 'fr', IT: 'it', PT: 'pt' };
 
 /**
  * The two ways out of a notification email: the footer's link to the web app's confirmation page,

@@ -14,7 +14,7 @@ const baseFacts = () => ({
   spendingSubject: '1400',
 });
 
-const LANGUAGES: NarrativeLanguage[] = ['en', 'pt', 'es', 'it', 'fr'];
+const LANGUAGES: NarrativeLanguage[] = ['en', 'pt', 'es', 'it', 'fr', 'de'];
 
 describe('buildNarrativeSkeleton', () => {
   it('uses the same translated names as the monthly category table', () => {
@@ -63,7 +63,7 @@ describe('buildNarrativeSkeleton', () => {
     it('omits the savings-rate sentence when savingsRateSubject is null (zero income)', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: null, savingsRateSubject: null };
       const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language, 'EUR');
-      expect(skeleton.sentences.every((s) => !/poupança|ahorro|risparmio|épargne|savings/i.test(s))).toBe(true);
+      expect(skeleton.sentences.every((s) => !/poupança|ahorro|risparmio|épargne|sparquote|savings/i.test(s))).toBe(true);
     });
   });
 
@@ -105,9 +105,9 @@ describe('buildNarrativeSkeleton', () => {
   // savingsRate/netWorth are guaranteed to appear in `sentences`, genuinely asserting their
   // copy in each language rather than relying on it "theoretically" being defined.
   describe.each(LANGUAGES)('language=%s — isolated low-score drivers actually asserted', (language) => {
-    const savingsRateWord = { en: /savings/i, es: /tasa de ahorro/i, fr: /taux d’épargne/i, it: /tasso di risparmio/i, pt: /poupança/i }[language];
-    const netWorthWord = { en: /net worth/i, es: /patrimonio neto/i, fr: /patrimoine net/i, it: /patrimonio netto/i, pt: /património/i }[language];
-    const monthLabel = { en: 'July 2026', es: 'julio de 2026', fr: 'juillet 2026', it: 'luglio 2026', pt: 'julho de 2026' }[language];
+    const savingsRateWord = { de: /sparquote/i, en: /savings/i, es: /tasa de ahorro/i, fr: /taux d’épargne/i, it: /tasso di risparmio/i, pt: /poupança/i }[language];
+    const netWorthWord = { de: /nettovermögen/i, en: /net worth/i, es: /patrimonio neto/i, fr: /patrimoine net/i, it: /patrimonio netto/i, pt: /património/i }[language];
+    const monthLabel = { de: 'Juli 2026', en: 'July 2026', es: 'julio de 2026', fr: 'juillet 2026', it: 'luglio 2026', pt: 'julho de 2026' }[language];
 
     it('produces the savings-rate-up sentence in the correct language when savingsRate is the only material change', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: '20.00', savingsRateSubject: '25.00' };
@@ -136,6 +136,17 @@ describe('buildNarrativeSkeleton', () => {
       expect(skeleton.sentences.some((s) => netWorthWord.test(s))).toBe(true);
       expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0\u202f]?000/u);
     });
+  });
+
+  it('writes the German sentences in German, with the same figures as the other languages', () => {
+    const facts = { ...baseFacts(), budgetPressure: 'over' as const, incomeSubject: '1800', savingsRateBaseline: '28.50', savingsRateSubject: '19.00', spendingSubject: '1820' };
+    const german = buildNarrativeSkeleton(facts, null, 'Juli 2026', 'de', 'EUR').sentences;
+    expect(german).toEqual(expect.arrayContaining([
+      'Einige Kategorien haben das geplante Budget überschritten.',
+      'Ihre Sparquote ist von 28,50\u00a0% auf 19,00\u00a0% gesunken.',
+      'Im Juli 2026 haben Sie 420,00\u00a0€ mehr ausgegeben als üblich: insgesamt 1.820,00\u00a0€.',
+      'Ihre Einnahmen lagen 200,00\u00a0€ unter dem üblichen Niveau.',
+    ]));
   });
 
   it('writes the Spanish sentences in Spanish, with the same figures as the other languages', () => {

@@ -6,14 +6,14 @@ import { categoryLabel } from '@service/budget/category-label';
 import { buildNarrativeSkeleton } from '@service/budget/monthly-story-narrative-skeleton';
 import { CALENDAR_TEXT } from '@service/calendar/calendar-feed.service';
 import { ENCRYPTED_EXPORT_README } from '@service/data-export/export-format';
-import { type PushNotification, renderPush } from '@service/push/push-messages';
+import { type PushNotification, renderPush, renderWeekly } from '@service/push/push-messages';
 import { importedAccountName } from '@service/transaction-import/imported-account-name';
 import { accountLocale, COPY_LOCALES, copyLocale, type CopyLocale, formatEmailDay, formatEmailPercent, WEB_LOCALES } from '@utils/account-language';
 import { SIGNUP_ROUTE_LOCALES } from '@validators/auth';
 
 /*
- * Every text the server writes for a person has copy in every account language, and French copy
- * keeps CONTRIBUTING.md's rules. The emails' own copy is checked in `packages/react-email`
+ * Every text the server writes for a person has copy in every account language, and French and
+ * German copy keep CONTRIBUTING.md's rules. The emails' own copy is checked in `packages/react-email`
  * (`pnpm check:copy`). A new language fails here until it has its own text everywhere.
  */
 const LANGUAGES = Object.values(SupportedLanguages);
@@ -117,6 +117,39 @@ describe('French copy', () => {
     expect(formatEmailDay(first, 'es', 'UTC')).toBe('1 de diciembre');
     expect(formatEmailPercent('12.5', 'fr')).toBe('12,5\u00a0%');
     expect(formatEmailPercent('12.5', 'pt')).toBe('12.5%');
+  });
+});
+
+describe('German copy', () => {
+  const NOT_GERMAN: readonly (readonly [RegExp, string])[] = [
+    [/(?<!\p{L})(?:du|dich|dir|dein(?:e[mnrs]?)?|euch|euer|eure[mnrs]?)(?!\p{L})/iu, 'addresses the reader as "du"'],
+    [/\p{L}(?:[:*_·(]|\/-?)in(?:nen)?(?!\p{L})|\p{Ll}Innen(?!\p{L})/u, 'writes both genders'],
+    [/(?<!\p{L})bitte(?!\p{L})/iu, 'says "Bitte"'],
+    [/['"”]/u, 'has a straight or English quotation mark'],
+    [/ [–—-] /u, 'has a dash between clauses'],
+    [/[^\u00a0][%€]/u, 'lacks the no-break space before a symbol'],
+    [/\d\.\d\d?(?!\d)/u, 'has a decimal point'],
+    [/(?<![\p{L}-])(?:email|mails?(?!\p{L}))/iu, 'writes "Email" or "Mail"'],
+    [/\u00ad/u, 'has a soft hyphen'],
+  ];
+  const readme = ENCRYPTED_EXPORT_README.split(/\n-{3,}\n/u).find((section) => section.trim().startsWith('WonderMoney-Datenexport')) ?? '';
+
+  it('says Sie, without a gender, in German typography', () => {
+    const texts = [...Object.values(textsIn(SupportedLanguages.DE)).flat(), renderWeekly('ref', 'de').body, readme];
+    expect(readme).not.toBe('');
+    const problems = texts.flatMap((text) => NOT_GERMAN.filter(([pattern]) => pattern.test(text)).map(([, problem]) => `${problem}: ${text}`));
+    expect(problems).toEqual([]);
+  });
+
+  it('names the categories in German', () => {
+    expect(categoryLabel('GROCERIES', true, 'de')).toBe('Lebensmittel');
+    expect(categoryLabel('RENT_MORTGAGE', true, 'de')).toBe('Miete und Immobilienkredit');
+    expect(categoryLabel('Meine Einkäufe', false, 'de')).toBe('Meine Einkäufe');
+  });
+
+  it('writes days as ordinals, and percentages with a comma and a space', () => {
+    expect(formatEmailDay(new Date('2026-12-01T12:00:00Z'), 'de', 'UTC')).toBe('1. Dezember');
+    expect(formatEmailPercent('12.5', 'de')).toBe('12,5\u00a0%');
   });
 });
 

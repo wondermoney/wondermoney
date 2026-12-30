@@ -24,7 +24,7 @@ describe('PATCH /v1/user/:userId language', () => {
 
   const languageOf = async (appuser: Appuser) => (await db.em().findOne(Appuser, { appuserKey: appuser.appuserKey }))?.language;
 
-  it.each([SupportedLanguages.ES, SupportedLanguages.PT, SupportedLanguages.IT, SupportedLanguages.FR, SupportedLanguages.EN])('sets the account language to %s', async (language) => {
+  it.each([SupportedLanguages.ES, SupportedLanguages.PT, SupportedLanguages.IT, SupportedLanguages.FR, SupportedLanguages.DE, SupportedLanguages.EN])('sets the account language to %s', async (language) => {
     const { appuser } = await seedHousehold(db.em());
 
     const response = await http.as(appuser).patch(`/v1/user/${appuser.externalUserId}`).send({ language });
@@ -36,7 +36,7 @@ describe('PATCH /v1/user/:userId language', () => {
   it('refuses a language the server writes nothing in and keeps the old one', async () => {
     const { appuser } = await seedHousehold(db.em());
 
-    const response = await http.as(appuser).patch(`/v1/user/${appuser.externalUserId}`).send({ language: 'DE' });
+    const response = await http.as(appuser).patch(`/v1/user/${appuser.externalUserId}`).send({ language: 'NL' });
 
     expect(response.status).toBe(400);
     expect(await languageOf(appuser)).toBe(SupportedLanguages.EN);
