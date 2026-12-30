@@ -3,6 +3,7 @@
   "en": {
     "01": "All your money in one place",
     "02": "Connect your banks. Transactions arrive on their own",
+    "02b": "See how your investments are doing",
     "03": "Budgets that keep you on track",
     "04": "See where your money goes",
     "05": "Save for what matters",
@@ -14,6 +15,7 @@
   "pt-PT": {
     "01": "Todo o teu dinheiro num só lugar",
     "02": "Liga os teus bancos. As transações chegam sozinhas",
+    "02b": "Vê como estão os teus investimentos",
     "03": "Orçamentos que te mantêm no rumo certo",
     "04": "Vê para onde vai o teu dinheiro",
     "05": "Poupa para o que importa",
@@ -25,6 +27,7 @@
   "es": {
     "01": "Todo tu dinero en un solo lugar",
     "02": "Conecta tus bancos. Las transacciones llegan solas",
+    "02b": "Mira cómo van tus inversiones",
     "03": "Presupuestos que te mantienen en el buen camino",
     "04": "Mira a dónde va tu dinero",
     "05": "Ahorra para lo que importa",
@@ -36,6 +39,7 @@
   "it": {
     "01": "Tutti i tuoi soldi in un unico posto",
     "02": "Collega le tue banche. Le transazioni arrivano da sole",
+    "02b": "Scopri come vanno i tuoi investimenti",
     "03": "Budget che ti tengono in carreggiata",
     "04": "Scopri dove vanno i tuoi soldi",
     "05": "Risparmia per ciò che conta",
@@ -47,6 +51,7 @@
   "fr": {
     "01": "Tout votre argent au même endroit",
     "02": "Connectez vos banques. Les transactions arrivent automatiquement",
+    "02b": "Suivez vos investissements",
     "03": "Des budgets pour garder le cap",
     "04": "Voyez où va votre argent",
     "05": "Épargnez pour ce qui compte",
@@ -58,6 +63,7 @@
   "de": {
     "01": "Ihr ganzes Geld an einem Ort",
     "02": "Verbinden Sie Ihre Banken. Transaktionen kommen automatisch",
+    "02b": "Behalten Sie Ihre Anlagen im Blick",
     "03": "Budgets, mit denen Sie im Plan bleiben",
     "04": "Sehen Sie, wohin Ihr Geld geht",
     "05": "Sparen Sie für das, was zählt",

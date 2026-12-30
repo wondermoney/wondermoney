@@ -40,11 +40,16 @@ The App Store and Google Play set (issue #795) is a different run: raw mobile sc
 story, captioned and framed afterwards, never published as the gallery.
 
 - **Data.** On the local database, after the development seed, `pnpm screenshots:seed:dev --
-  --locale <en|pt-PT|es|it>` in `apps/api` builds the household (Ana and Rui, Portuguese
+  --locale <en|pt-PT|es|it>` in `apps/api` builds the store household (Ana and Rui, Portuguese
   merchants, budgets just under their limits, a goal about half way, bank connections, pending
   changes from an MCP client). Sign in as `ana@example.com`. Rerun it with each language before
   that language's captures: it names the household's own accounts, goals and budget in it.
   Late in the month gives the fullest budgets.
+- **Pan-European English social & ad captures.** Run `pnpm screenshots:seed:eu:dev` (or
+  `pnpm screenshots:seed:dev -- --profile eu --locale en`) in `apps/api` to seed a separate
+  pan-European multi-currency household (`Clara & Lukas`, sign in as `clara@example.com`) with
+  EUR, GBP, CHF, and USD accounts (N26, Revolut, Wise, UBS, bunq), DEGIRO / Interactive Brokers /
+  Trade Republic portfolios, and European merchants for automated social/ad screenshots.
 - **Budgets frame early in the month.** The seed fits the budget limits to the spending of the
   month of `--as-of-date` (default today), so in the first days of a month most categories show
   nothing spent. Then capture frame 03 from a second database seeded as of the last day of the
