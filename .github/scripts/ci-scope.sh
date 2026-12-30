@@ -2,7 +2,7 @@
 # A pull request confined to scripts/qa/ and .atlas/ sets qa_only=true. The catalog job
 # covers these tools and no workspace jobs start. Otherwise `affected` supplies Turbo's scope:
 #   - empty: the full run. Pushes (develop and main, which the release pull request and the API
-#     deploys gate on), manual runs, and pull requests that change anything outside apps/ and
+#     deploys gate on), develop's merge queue, manual runs, and pull requests that change anything outside apps/ and
 #     packages/ other than Markdown (the lockfile, root configuration, workflows and scripts).
 #   - `--affected`: a pull request that changes only apps/ and packages/. Turbo then runs a task
 #     only in the packages the change touches and the packages that depend on them, comparing

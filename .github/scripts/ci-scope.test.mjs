@@ -87,14 +87,14 @@ test('a change under either QA root qualifies, including a deletion', (t) => {
   assert.equal(scope().qa_only, 'true')
 })
 
-test('pushes, manual runs and missing or empty diffs cannot opt into QA-only CI', (t) => {
+test('pushes, the merge queue, manual runs and missing or empty diffs cannot opt into QA-only CI', (t) => {
   const { commit, scope } = fixture(t)
   commit()
   assert.deepEqual(scope(), { affected: '' })
   commit()
   assert.deepEqual(scope(), { affected: '' })
   commit('scripts/qa/task.mjs')
-  for (const event of ['push', 'workflow_dispatch']) assert.deepEqual(scope(event), { affected: '' })
+  for (const event of ['push', 'merge_group', 'workflow_dispatch']) assert.deepEqual(scope(event), { affected: '' })
 })
 
 test('moving deployment files into QA tooling keeps all original checks', (t) => {

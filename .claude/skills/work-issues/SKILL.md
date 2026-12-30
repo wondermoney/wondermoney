@@ -41,10 +41,13 @@ number): the moment a lane frees up, fill it.
    `enhancement`, `bug`, `security`, `self-hosting`, `translations`, `documentation`) and the
    area labels. The release notes are grouped by these labels, so every pull request gets one.
 
-6. **Merge when green.** `gh pr checks <n> --watch`, then
-   `gh pr merge <n> --merge --delete-branch`. On a failed check, read the log
-   (`gh run view <id> --log-failed`) and send the failure to the worker. A pull request that
-   conflicts after another merge goes back to its worker to rebase and verify again.
+6. **Merge when green.** `gh pr merge <n> --auto` once the review is done: when its checks pass
+   it joins `develop`'s merge queue, which runs CI again on top of the pull requests ahead of it
+   and then merges. The queue refuses `--delete-branch`: delete the remote branch after
+   `gh pr view <n> --json state` says `MERGED`. On a failed check, in the pull request or the
+   queue, read the log (`gh run view <id> --log-failed`) and send the failure to the worker, then
+   queue it again. A pull request that conflicts after another merge goes back to its worker to
+   rebase and verify again.
 
 7. **Close the lane.** `git worktree remove ../t<issue>` and delete the local branch. File an
    issue for each follow-up the worker or reviewer named, linked to its epic, in the form the
