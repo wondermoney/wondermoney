@@ -14,7 +14,7 @@ import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 import { toTransactionFacts, TRANSACTION_FACTS_POPULATE } from './rule-application.service';
 import { type EvaluableRule, evaluateRules, type PlannedChanges } from './rule-engine';
 import { namesAMerchant, type RuleAction, type RuleCondition, type RuleMatch } from './rule-schema';
-import { type Actor, assertReferencesVisible, findRuleMerchantKeys, merchantKeysOf } from './rule.service';
+import { type Actor, assertReferencesVisible, findKeptMerchantKeysOfDraft, merchantKeysOf } from './rule.service';
 
 /**
  * What an unsaved rule would do to the household's existing transactions, for the rule editor.
@@ -79,10 +79,11 @@ const BATCH_SIZE = 500;
 
 /**
  * A merchant key in the draft follows the merchant list, as in a new rule, unless a rule of the
- * household already has it: the editor previews a saved rule too, and does not say which.
+ * household has it and could keep it if saved as the draft is: the editor previews a saved rule too,
+ * and does not say which.
  */
 export async function previewRule(em: EntityManager, actor: Actor, draft: RuleDraft, options: { limit?: number } = {}): Promise<RulePreview> {
-  const keptMerchantKeys = merchantKeysOf(draft.actions).length > 0 ? await findRuleMerchantKeys(em, actor.tenantKey) : [];
+  const keptMerchantKeys = merchantKeysOf(draft.actions).length > 0 ? await findKeptMerchantKeysOfDraft(em, actor, draft) : [];
   await assertReferencesVisible(em, actor, draft.conditions, draft.actions, keptMerchantKeys);
   const limit = options.limit ?? DEFAULT_PREVIEW_LIMIT;
   const rule: EvaluableRule = { ...draft, active: true, ownerAppuserKey: actor.appuserKey, position: 0, ruleKey: 0, stopProcessing: false, tenantKey: actor.tenantKey };

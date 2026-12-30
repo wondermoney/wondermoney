@@ -129,6 +129,95 @@ describe('the merchant a rule names', () => {
       expect((await patch(owner, rule.ruleKey, { actions: [setMerchant(keyOf(clinic))] })).status).toBe(200);
     });
 
+    const elsewhere = [{ field: 'description', operator: 'contains', source: 'cleaned', value: 'bakery' }];
+
+    it.each<[string, Record<string, unknown>]>([
+      ['the conditions', { conditions: elsewhere }],
+      ['the match mode', { match: 'any' }],
+      ['the conditions, switching the rule on', { active: true, conditions: elsewhere }],
+      ['one of two conditions, and the name', { conditions: [...conditions, ...elsewhere], name: 'Wider' }],
+      ['the conditions, sending the actions along', { actions: [{ type: 'mark_reviewed' }], conditions: elsewhere }],
+    ])('is not found when a member who is not shown it changes %s', async (_label, body) => {
+      const { clinic, owner, partner } = await world();
+      const rule = await create(owner, keyOf(clinic));
+      await patch(owner, rule.ruleKey, { active: false }).expect(200);
+      const before = (await listed(owner))[0]!;
+      const unknown = answer(await post(partner, UNKNOWN_KEY));
+
+      const sent = body['actions'] ? { ...body, actions: [setMerchant(keyOf(clinic)), { type: 'mark_reviewed' }] } : body;
+      expect(answer(await patch(partner, rule.ruleKey, sent))).toEqual(unknown);
+      expect((await listed(owner))[0]).toEqual(before);
+
+      // A member who is shown the merchant changes the same.
+      expect((await patch(owner, rule.ruleKey, sent)).status).toBe(200);
+    });
+
+    it('does not come back to a rule that a member who is not shown it changed without it', async () => {
+      const { clinic, owner, partner } = await world();
+      const rule = await create(owner, keyOf(clinic));
+      const unknown = answer(await post(partner, UNKNOWN_KEY));
+
+      await patch(partner, rule.ruleKey, { actions: [{ type: 'mark_reviewed' }], conditions: elsewhere }).expect(200);
+
+      expect(answer(await patch(partner, rule.ruleKey, { actions: [setMerchant(keyOf(clinic))] }))).toEqual(unknown);
+      expect((await listed(owner))[0]).toMatchObject({ actions: [{ type: 'mark_reviewed' }], conditions: elsewhere });
+    });
+
+    it('stays when the same rule is sent back, whatever it matches on, and when its other actions change', async () => {
+      const { clinic, household, owner, partner } = await world();
+      const everyKind = [
+        { field: 'description', operator: 'contains', value: ' Groceries ' },
+        { field: 'merchant', operator: 'equals', value: 'Shop' },
+        { field: 'amount', max: 20.5, min: 1, operator: 'between' },
+        { field: 'direction', operator: 'is', value: 'out' },
+        { field: 'account', operator: 'in', values: [household.account.accountKey, household.account.accountKey] },
+        { field: 'category', operator: 'not_in', values: ['uncategorized'] },
+        { field: 'currency', operator: 'in', values: ['eur'] },
+      ];
+      const { body } = await rules.as(owner).post('/v1/rule').send({ actions: [setMerchant(keyOf(clinic))], conditions: everyKind, match: 'any', name: 'Every kind' }).expect(201);
+      const { ruleKey } = body.rule as RuleDto;
+      const opened = (await rules.as(partner).get('/v1/rule')).body.rules[0] as Record<string, unknown>;
+
+      for (const sent of [everyKind, opened['conditions']]) {
+        expect((await patch(partner, ruleKey, { actions: opened['actions'], conditions: sent, match: 'any', name: 'Same' })).status).toBe(200);
+      }
+      const added = await patch(partner, ruleKey, { actions: [setMerchant(keyOf(clinic)), { type: 'mark_reviewed' }] });
+      expect(added.status).toBe(200);
+      expect((await rules.as(partner).put('/v1/rule/order').send({ ruleIds: [ruleKey] })).status).toBe(200);
+      expect((await listed(owner))[0]).toMatchObject({ actions: [setMerchant(keyOf(clinic)), { type: 'mark_reviewed' }], conditions: opened['conditions'] });
+    });
+
+    it('is previewed as it would be saved: not found once the draft matches something else', async () => {
+      const { clinic, owner, partner } = await world();
+      await create(owner, keyOf(clinic));
+      const draft = (merchantId: number, changes: Record<string, unknown>) => ({ actions: [setMerchant(merchantId)], conditions, ...changes });
+      const send = (user: Appuser, merchantId: number, changes: Record<string, unknown>) => rules.as(user).post('/v1/rule/preview').send(draft(merchantId, changes));
+
+      for (const changes of [{ conditions: elsewhere }, { match: 'any' }]) {
+        expect(answer(await send(partner, keyOf(clinic), changes))).toEqual(answer(await send(partner, UNKNOWN_KEY, changes)));
+        expect((await send(owner, keyOf(clinic), changes)).status).toBe(200);
+      }
+    });
+
+    it('lets a member who knows it from a deleted account change what the rule matches', async () => {
+      const { bakery, household, owner, partner } = await world();
+      const rule = await create(owner, keyOf(bakery));
+      await deleteAccount(household.account);
+
+      expect((await rules.as(partner).post('/v1/rule/preview').send({ actions: [setMerchant(keyOf(bakery))], conditions: elsewhere })).status).toBe(200);
+      expect((await patch(partner, rule.ruleKey, { conditions: elsewhere, match: 'any' })).body.rule).toMatchObject({ actions: [setMerchant(keyOf(bakery))], conditions: elsewhere, match: 'any' });
+    });
+
+    it('is applied only to what the rule matches, whatever else the request asks for', async () => {
+      const { bakery, groceries, owner, partner } = await world();
+      const rule = await create(owner, keyOf(bakery));
+
+      const applied = await rules.as(partner).post(`/v1/rule/${rule.ruleKey}/apply`).send({ conditions: elsewhere, dryRun: true, match: 'any' });
+
+      expect(applied.body).toEqual({ changeCount: 1 });
+      expect((await preview(partner, keyOf(bakery))).body).toMatchObject({ transactions: [{ transactionKey: groceries.transactionKey }] });
+    });
+
     it('is replaced only by a merchant the member is shown, whatever another rule names', async () => {
       const { bakery, clinic, owner, partner, theirs } = await world();
       const rule = await create(owner, keyOf(bakery));

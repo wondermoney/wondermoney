@@ -1,4 +1,6 @@
-import { UniqueConstraintViolationException } from '@mikro-orm/core';
+import { isDeepStrictEqual } from 'node:util';
+
+import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { Account } from '@entity/Account';
@@ -10,12 +12,12 @@ import { Tenant } from '@entity/Tenant';
 import { TransactionType } from '@entity/TransactionType';
 import { writableAccountWhere } from '@service/account/account-access';
 import { findAssignableCategory } from '@service/transaction/household-category';
-import { findListedMerchant } from '@service/transaction/merchant-visibility';
+import { findListedMerchant, findMerchantNames } from '@service/transaction/merchant-visibility';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import type { CreateRuleInput, UpdateRuleInput } from '@validators/rule';
 
-import { RULE_DEFINITION_VERSION, type RuleAction, type RuleCondition, type RuleMatch, UNCATEGORIZED } from './rule-schema';
+import { RULE_DEFINITION_VERSION, type RuleAction, type RuleCondition, ruleConditionsSchema, type RuleMatch, UNCATEGORIZED } from './rule-schema';
 
 /**
  * Managing a household's rules: create, change, delete and reorder.
@@ -25,8 +27,8 @@ import { RULE_DEFINITION_VERSION, type RuleAction, type RuleCondition, type Rule
  * owner can see in the household, and an account one they can change; a reference that is not is
  * refused with a 400 naming the condition or action, whether it is unknown, deleted, another
  * household's, a merchant the merchant list leaves out for the owner, or a private account the owner
- * cannot see or can only view. A merchant the rule already has stays, whoever saves it. Running rules
- * lives elsewhere (`rule-application.service.ts`).
+ * cannot see or can only view. A merchant the rule already has can stay ({@link findKeptMerchantKeys}).
+ * Running rules lives elsewhere (`rule-application.service.ts`).
  */
 
 /** Bounds the rules evaluated per transaction. */
@@ -82,9 +84,32 @@ async function findLiveRules(em: EntityManager, tenantKey: number): Promise<Rule
 export const merchantKeysOf = (actions: readonly RuleAction[]): number[] =>
   actions.flatMap((action) => (action.type === 'set_merchant' && action.merchantId !== undefined ? [action.merchantId] : []));
 
-/** The merchants the household's live rules name by key. */
-export async function findRuleMerchantKeys(em: EntityManager, tenantKey: number): Promise<number[]> {
-  return (await findLiveRules(em, tenantKey)).flatMap((rule) => merchantKeysOf(rule.actions));
+/** What a rule matches: its conditions and match mode, without what it does. */
+interface RuleMatching {
+  conditions: RuleCondition[];
+  match: RuleMatchMode;
+}
+
+/** Whether both match the same, conditions compared as the validator normalises them. */
+function matchTheSame(one: RuleMatching, other: RuleMatching): boolean {
+  const normalised = (conditions: RuleCondition[]) => ruleConditionsSchema.safeParse(conditions).data ?? conditions;
+  return one.match === other.match && isDeepStrictEqual(normalised(one.conditions), normalised(other.conditions));
+}
+
+/**
+ * The merchants of `rules` that a rule the actor saves with `matching` can keep: every one of a rule
+ * that matches the same, and otherwise those whose name the actor may be told. A rule that comes to
+ * match other transactions names its merchant as new.
+ */
+async function findKeptMerchantKeys(em: EntityManager, actor: Actor, rules: readonly Rule[], matching: RuleMatching): Promise<number[]> {
+  const unchanged = rules.filter((rule) => matchTheSame(rule, matching)).flatMap((rule) => merchantKeysOf(rule.actions));
+  const names = await findMerchantNames(em, actor.tenantKey, actor.appuserKey, rules.flatMap((rule) => merchantKeysOf(rule.actions)));
+  return [...unchanged, ...names.keys()];
+}
+
+/** The merchants an unsaved rule can name because a live rule of the household has them ({@link findKeptMerchantKeys}). */
+export async function findKeptMerchantKeysOfDraft(em: EntityManager, actor: Actor, draft: { conditions: RuleCondition[]; match: RuleMatch }): Promise<number[]> {
+  return findKeptMerchantKeys(em, actor, await findLiveRules(em, actor.tenantKey), { conditions: draft.conditions, match: toMatchMode(draft.match) });
 }
 
 /** A new rule runs after every existing one. */
@@ -122,9 +147,16 @@ export async function createRule(em: EntityManager, actor: Actor, input: CreateR
  * rule at that member's private account while it still acts as them. Renaming the rule, switching
  * it off, changing its stop setting, or sending the values it already has keeps its owner: the stop
  * setting only changes how the owner's own rules combine, as reordering and deleting do.
+ *
+ * The rule is locked while it is judged and written, so of two edits at once the second is judged
+ * against what the first one left.
  */
 export async function updateRule(em: EntityManager, actor: Actor, ruleKey: number, input: UpdateRuleInput): Promise<RuleDto> {
-  const rule = await findLiveRule(em, actor.tenantKey, ruleKey);
+  return em.transactional((txEm) => updateLockedRule(txEm, actor, ruleKey, input));
+}
+
+async function updateLockedRule(em: EntityManager, actor: Actor, ruleKey: number, input: UpdateRuleInput): Promise<RuleDto> {
+  const rule = await findLiveRule(em, actor.tenantKey, ruleKey, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
   const match = input.match === undefined ? undefined : toMatchMode(input.match);
   const widens = input.conditions !== undefined
     || input.actions !== undefined
@@ -133,7 +165,8 @@ export async function updateRule(em: EntityManager, actor: Actor, ruleKey: numbe
   if (widens) {
     const conditions = input.conditions ?? rule.conditions;
     const actions = input.actions ?? rule.actions;
-    await assertReferencesVisible(em, actor, conditions, actions, merchantKeysOf(rule.actions));
+    const kept = await findKeptMerchantKeys(em, actor, [rule], { conditions, match: match ?? rule.match });
+    await assertReferencesVisible(em, actor, conditions, actions, kept);
     rule.conditions = conditions;
     rule.actions = actions;
     rule.ownerAppuserKey = getRef(em, Appuser, actor.appuserKey);
@@ -175,8 +208,8 @@ export async function reorderRules(em: EntityManager, actor: Actor, ruleKeys: nu
   });
 }
 
-async function findLiveRule(em: EntityManager, tenantKey: number, ruleKey: number): Promise<Rule> {
-  const rule = await em.findOne(Rule, { deletedAt: null, ruleKey, tenantKey: getRef(em, Tenant, tenantKey) });
+async function findLiveRule(em: EntityManager, tenantKey: number, ruleKey: number, options: { lockMode?: LockMode.PESSIMISTIC_WRITE; refresh?: boolean } = {}): Promise<Rule> {
+  const rule = await em.findOne(Rule, { deletedAt: null, ruleKey, tenantKey: getRef(em, Tenant, tenantKey) }, options);
   if (!rule) throw new NotFoundError('Rule not found');
   return rule;
 }
@@ -186,7 +219,7 @@ async function findLiveRule(em: EntityManager, tenantKey: number, ruleKey: numbe
  * cannot change: a rule acts only on accounts its owner can change, so an account they can only
  * view would leave the rule silently doing nothing there. The message names the offending
  * condition or action, like a validation error. `keptMerchantKeys` are merchants a rule already
- * there has: they are not new, so they are not looked at.
+ * there has and can keep ({@link findKeptMerchantKeys}), so they are not looked at.
  */
 export async function assertReferencesVisible(em: EntityManager, actor: Actor, conditions: RuleCondition[], actions: RuleAction[], keptMerchantKeys: readonly number[] = []): Promise<void> {
   const refuse = (path: string, what: string) => {
