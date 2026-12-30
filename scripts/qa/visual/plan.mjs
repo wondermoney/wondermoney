@@ -16,6 +16,7 @@ export const reviewed = new Map(
     'waiting-bank-import': 'waiting-key',
     overview: 'owner',
     'cash-accounts': 'owner',
+    'account-setup': 'owner',
     'account-change': 'owner',
     'forecast-shortfall': 'shortfall',
     ledger: 'owner',

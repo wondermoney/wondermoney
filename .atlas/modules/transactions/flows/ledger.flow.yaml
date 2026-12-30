@@ -8,9 +8,14 @@ steps:
   - Bills & subscriptions
 - on: app
   open: /accounts/transactions
+  do:
+  - wait: { for: Add transaction, timeout: 20000 }
+  - wait: { for: Filters, timeout: 20000 }
   screen: transactions
   landmarks:
   - Transactions
+  - Add transaction
+  - Filters
 - on: app
   do:
   - tap: Filters
