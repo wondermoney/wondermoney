@@ -1,23 +1,32 @@
-# CI for QA tooling
+# What CI runs, and when
 
-`Affected apps` compares the pull request merge commit with its first parent.
-When every changed path is under `scripts/qa/` or `.atlas/`, CI starts five jobs
-for an ordinary same-repository PR.
+`.github/scripts/ci-scope.mjs` decides what each run of `ci.yml` needs. The `Affected apps`
+job runs it, and every other job is gated on its outputs.
 
-1. **Affected apps** records the decision in the run summary.
-2. **Leak check** scans the commits and repository as usual.
-3. **Screen and journey catalog** runs the scope tests, catalog tests, all
-   `scripts/qa/*.test.mjs` files and the catalog check against the base.
-4. **Update Atlas PR comment** publishes from a separate job with no checkout.
-   Forks and Dependabot keep the summary only.
-5. **Type-check, lint, test and build** remains the required check. It waits for
-   every job and rejects failures and cancellations.
+| Run | Checks |
+|---|---|
+| Pull request | Type-check, lint, unit tests and builds of the packages the change affects |
+| Merge queue | The same on top of `develop`, plus the API database tests |
+| Push to `develop` or `main` | Nothing again if CI already passed this code, otherwise everything |
+| Nightly, on `develop` | Everything, with coverage, the perf tier, the self-hosting install, the Helm chart and the advisory reports |
+| Run workflow | Everything, with coverage and the perf tier. The install and chart jobs are optional |
 
-Renames count on both sides. A change outside these directories takes the
-normal workspace path. That includes app QA servers, workflow changes and
-dependency updates. A missing base or empty diff uses the full workspace.
-Pushes and manual runs keep their existing rules. The merge queue checks
-everything, whatever changed.
+- A change is `HEAD^1..HEAD`: both a pull request and the merge queue check out a merge
+  commit whose first parent is the base. Renames count on both sides.
+- Pull requests from forks and pull requests that need a full run also run the database tests.
+  For any other pull request, run them early with **Run workflow** on its branch.
+- The lockfile, root configuration, `ci.yml` and any path the script has no rule for are a full
+  run. When a test starts to read a file outside its own package, add a rule for that file.
+- `develop`'s head is the commit the merge queue tested, and a release's merge commit has the
+  tree of `develop`'s head. That is why their pushes have nothing left to check. The queue must
+  stay on the "all green" strategy, as each entry's run checks only that entry.
+- The nightly run is the net under all of this. When it fails, `develop`'s head has a failed
+  required check, so the release pull request is blocked until a later run passes.
+
+## QA tooling
+
+When every changed path is under `scripts/qa/` or `.atlas/`, only the catalog job, the leak
+check, the Atlas comment (pull requests from this repository) and the two bookkeeping jobs run.
 
 The catalog job uses a frozen root-only install in its own runner. It needs
 Node, the root YAML parser, Git, Bash and jq. Keep QA tests independent of app
@@ -31,7 +40,6 @@ run the same tests and compare the catalog with the target branch.
 ```sh
 node --test .atlas/catalog.test.mjs .github/scripts/ci-scope.test.mjs scripts/qa/*.test.mjs
 node .atlas/catalog.mjs --base origin/develop
-shellcheck .github/scripts/ci-scope.sh
 actionlint .github/workflows/ci.yml
 ```
 

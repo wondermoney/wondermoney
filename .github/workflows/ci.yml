@@ -1,11 +1,17 @@
 name: CI
 
-# Runs on every pull request (forks included: no secrets needed) and on the long-lived
-# branches, on GitHub-hosted runners (free for public repositories). Turbo runs each task only in
-# the packages that have it. Pushes and manual runs check everything; a pull request that changes
-# only apps/ and packages/ checks the packages it affects and skips the jobs of the apps it does
-# not (.github/scripts/ci-scope.sh, the "Affected apps" job). PRs confined to scripts/qa/
-# and .atlas/ run the catalog and QA tests without starting workspace jobs. See .github/QA-CI.md.
+# What runs when (.github/scripts/ci-scope.mjs decides; .github/QA-CI.md explains it):
+#
+#   Pull request   type-check, lint, unit tests and builds of the packages the change affects.
+#   Merge queue    the same, on top of develop, plus the API's database tests.
+#   Push           nothing again when CI already passed this code: develop's head is the commit the
+#                  merge queue tested, a release has develop's tree. Otherwise everything.
+#   Nightly        everything, on develop: also coverage, the perf tier, the self-hosting install,
+#                  the chart, and the reports that never fail a run. It writes the caches the other
+#                  runs restore. "Run workflow" does the same, with the two image jobs optional.
+#
+# GitHub-hosted runners are free for public repositories, but only 20 run at once: a job that has
+# nothing to do delays the ones that have.
 #
 # "Type-check, lint, test and build", the last job, is the one check to wait on: it needs every
 # other job and passes only when none of them failed or was cancelled.
@@ -17,10 +23,12 @@ on:
   pull_request:
     branches-ignore: [main]
   # develop's merge queue: tests a pull request on top of develop and the ones queued before it,
-  # and merges it only if this passes. It checks everything, like a push, because the tested
-  # commit becomes develop's head, which the release pull request is judged by. Without this
-  # trigger the required check would never report and nothing could merge.
+  # and merges it only if this passes. The tested commit becomes develop's head, which the release
+  # pull request is judged by. Without this trigger the required check would never report and
+  # nothing could merge.
   merge_group:
+  schedule:
+    - cron: '41 3 * * *'
   push:
     branches: [develop, main]
   workflow_dispatch:
@@ -38,138 +46,59 @@ permissions:
   contents: read
 
 # Pull requests and develop pushes cancel superseded runs so merge bursts do not saturate the
-# 20-runner pool (only develop's latest commit matters for the release PR and staging deploy).
-# Pushes to main keep a group per commit and never cancel in-flight runs, so production deploy
-# gates always observe a completed check on the exact commit being released.
+# 20-runner pool. Pushes to main keep a group per commit and never cancel in-flight runs, so
+# production deploy gates always observe a completed check on the exact commit being released. The
+# nightly run has a group of its own, so a merge does not cancel it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   # Where turbo keeps its local cache, which the jobs below carry between runs.
   TURBO_CACHE_DIR: .turbo/cache
-  # What `turbo run --affected` compares against: on a pull request's merge commit, the base
-  # branch (ci-scope.sh passes --affected only on pull requests).
-  TURBO_SCM_BASE: HEAD^1
+  # Other branches can restore only what these two save. A merge queue branch is never seen again.
+  SHARED_CACHE: ${{ github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' }}
 
 jobs:
-  # Which apps a pull request affects, for gating every job that does not need to boot a runner
-  # on an unrelated change. On a push to main whose merge commit has the exact same tree as its
-  # develop parent (HEAD^2) and whose develop parent already passed a full CI run, the workspace
-  # jobs are skipped so production deploys do not wait for a duplicate ~10-minute run on
-  # identical code (selfhost, chart and leak-check still run when applicable).
+  # What this run needs, for gating every other job, so none boots a runner to do nothing.
   changes:
     name: Affected apps
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
+      # Reads CI's runs, to see whether a push was checked already.
       actions: read
       contents: read
     outputs:
-      api: ${{ steps.apps.outputs.api }}
-      web: ${{ steps.apps.outputs.web }}
-      mobile: ${{ steps.apps.outputs.mobile }}
-      docs: ${{ steps.apps.outputs.docs }}
-      lint_rest: ${{ steps.apps.outputs.lint_rest }}
-      test_rest: ${{ steps.apps.outputs.test_rest }}
-      build_rest: ${{ steps.apps.outputs.build_rest }}
-      selfhost: ${{ steps.apps.outputs.selfhost }}
-      chart: ${{ steps.apps.outputs.chart }}
-      verified_merge: ${{ steps.apps.outputs.verified_merge }}
-      journeys: ${{ steps.apps.outputs.journeys }}
+      filters: ${{ steps.scope.outputs.filters }}
+      test_filters: ${{ steps.scope.outputs.test_filters }}
+      full: ${{ steps.scope.outputs.full }}
+      deep: ${{ steps.scope.outputs.deep }}
+      api: ${{ steps.scope.outputs.api }}
+      api_unit: ${{ steps.scope.outputs.api_unit }}
+      api_db: ${{ steps.scope.outputs.api_db }}
+      api_extras: ${{ steps.scope.outputs.api_extras }}
+      web: ${{ steps.scope.outputs.web }}
+      mobile: ${{ steps.scope.outputs.mobile }}
+      docs: ${{ steps.scope.outputs.docs }}
+      lint_rest: ${{ steps.scope.outputs.lint_rest }}
+      test_rest: ${{ steps.scope.outputs.test_rest }}
+      build_rest: ${{ steps.scope.outputs.build_rest }}
+      selfhost: ${{ steps.scope.outputs.selfhost }}
+      chart: ${{ steps.scope.outputs.chart }}
+      journeys: ${{ steps.scope.outputs.journeys }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
       - id: scope
-        run: .github/scripts/ci-scope.sh
-      - id: apps
         env:
-          AFFECTED: ${{ steps.scope.outputs.affected }}
-          QA_ONLY: ${{ steps.scope.outputs.qa_only }}
           GH_TOKEN: ${{ github.token }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           RUN_SELFHOST: ${{ inputs.run_selfhost }}
           RUN_CHART: ${{ inputs.run_chart }}
-        run: |
-          set -euo pipefail
-          verified_merge=false
-          if [ "${GITHUB_EVENT_NAME:-}" = push ] && [ "${GITHUB_REF:-}" = refs/heads/main ]; then
-            if p2=$(git rev-parse -q --verify 'HEAD^2' 2>/dev/null) && git diff --quiet "$p2" HEAD; then
-              verified_url=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$p2" \
-                --json event,headBranch,conclusion,url \
-                --jq '[.[] | select(.conclusion == "success" and .headBranch == "develop" and (.event == "push" or .event == "workflow_dispatch"))][0].url // empty' || true)
-              if [ -n "$verified_url" ]; then
-                verified_merge=true
-                echo "Skipping duplicate workspace checks: main merge tree matches verified develop commit ${p2:0:9} (${verified_url})." | tee -a "$GITHUB_STEP_SUMMARY"
-              fi
-            fi
-          fi
-          echo "verified_merge=$verified_merge" >> "$GITHUB_OUTPUT"
-
-          if [ "$verified_merge" = true ]; then
-            packages='[]'
-          elif [ "$QA_ONLY" = true ]; then
-            echo "QA tooling only. Running the catalog and QA tests." >> "$GITHUB_STEP_SUMMARY"
-            packages='[]'
-          elif [ -z "$AFFECTED" ]; then
-            packages='["@wondermoney/api","@wondermoney/web","@wondermoney/mobile","@wondermoney/docs","@wondermoney/landing","@wondermoney/indexnow","@wondermoney/react-email","@wondermoney/shared"]'
-          else
-            # `turbo ls` reads the workspace's manifests and lockfile, not node_modules: the turbo
-            # version the lockfile pins, run through npx on the runner's own Node, answers in a
-            # few seconds instead of the ~45 that a pnpm install took on this job, which every
-            # gated job below waits for.
-            turbo=$(awk '/^  \.:$/ { root = 1; next } root && /^      turbo:$/ { getline; getline; print $2; exit }' pnpm-lock.yaml)
-            [ -n "$turbo" ] || { echo "::error::No turbo version for the workspace root in pnpm-lock.yaml"; exit 1; }
-            packages=$(npx --yes "turbo@$turbo" ls --affected --output=json | sed -n '/^{/,$p' | jq -c '[.packages.items[].name]')
-          fi
-          echo "Affected: $packages"
-          {
-            for app in api web mobile docs; do
-              echo "$app=$(jq -r --arg p "@wondermoney/$app" 'index($p) != null' <<<"$packages")"
-            done
-            echo "lint_rest=$(jq -r '[.[] | select(. != "@wondermoney/api")] | length > 0' <<<"$packages")"
-            echo "test_rest=$(jq -r '[.[] | select(. != "@wondermoney/api" and . != "@wondermoney/mobile")] | length > 0' <<<"$packages")"
-            echo "build_rest=$(jq -r '[.[] | select(. != "@wondermoney/web" and . != "@wondermoney/mobile" and . != "@wondermoney/indexnow")] | length > 0' <<<"$packages")"
-          } >> "$GITHUB_OUTPUT"
-
-          # The self-hosting files the installer and the compose file live in, and the two
-          # workflows that ship them. A run with no base commit to compare against runs the jobs.
-          selfhost=false
-          if [ "${RUN_SELFHOST:-false}" = true ]; then
-            selfhost=true
-          elif changed=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null); then
-            if grep -qE '^(apps/api/deploy/selfhost/|\.github/workflows/(ci|publish-images)\.yml$)' <<<"$changed"; then
-              selfhost=true
-            fi
-          else
-            selfhost=true
-          fi
-          echo "selfhost=$selfhost" >> "$GITHUB_OUTPUT"
-
-          # The Helm chart and its kind test, for the chart job: it builds images too.
-          chart=false
-          if [ "${RUN_CHART:-false}" = true ]; then
-            chart=true
-          elif changed=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null); then
-            if grep -qE '^(charts/|\.github/scripts/chart-kind-test\.sh$)' <<<"$changed"; then
-              chart=true
-            fi
-          else
-            chart=true
-          fi
-          echo "chart=$chart" >> "$GITHUB_OUTPUT"
-
-          # A Markdown-only edit can stale the generated catalog without touching an app.
-          journeys=true
-          if [ "$verified_merge" = true ]; then
-            journeys=false
-          elif [ "$QA_ONLY" != true ] && [ "$GITHUB_EVENT_NAME" = pull_request ] && paths=$(git diff --no-renames --name-only HEAD^1 HEAD); then
-            if ! grep -qE '^(\.atlas/|apps/(web|mobile|api)/|packages/shared/|\.github/workflows/ci\.yml$|\.github/scripts/ci-scope\.(sh|test\.mjs)$|scripts/qa/|scripts/(lockfile-changes|verify-changed|vitest-related-count)(\.test)?\.mjs$|package\.json$|pnpm-lock\.yaml$)' <<<"$paths"; then
-              journeys=false
-            fi
-          fi
-          echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
+        run: node .github/scripts/ci-scope.mjs
 
   journeys:
     name: Screen and journey catalog
@@ -267,10 +196,11 @@ jobs:
   # check. Each job is gated on `changes` so a scoped PR does not boot runners just to execute
   # zero Turbo tasks.
   #
-  # Each of these jobs keeps turbo's cache between runs with actions/cache, keyed by job, resolved
-  # Node version and commit; a run restores the newest entry of its branch or of the base branch.
-  # On a full run the prune step then drops the entries this run did not use, so the cache does not
-  # grow; an affected-only pull request run keeps them all, as it used only some.
+  # Each of these jobs keeps turbo's cache between runs, keyed by job, resolved Node version and
+  # commit; a run restores the newest entry of its branch or of develop. On a full run the prune
+  # step then drops the entries this run did not use, so the cache does not grow. The merge queue
+  # saves nothing, as no other run could restore it: that kept the repository above its 10 GB of
+  # caches and evicted the useful ones.
   lint-api:
     name: Type-check and lint (API)
     needs: changes
@@ -279,26 +209,23 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scope
-        run: .github/scripts/ci-scope.sh
       - id: node
         uses: ./.github/actions/setup-workspace
-      - uses: actions/cache@v6
+      - id: turbo
+        uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
           key: turbo-lint-api-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
           restore-keys: turbo-lint-api-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
       # Limit concurrency so the type-check and typed lint heaps fit on the runner.
-      - run: pnpm turbo run type-check lint ${{ steps.scope.outputs.affected }} --filter='@wondermoney/api' --concurrency=2 --summarize
-      - if: steps.scope.outputs.affected == ''
+      - run: pnpm turbo run type-check lint --filter='@wondermoney/api' --concurrency=2 --summarize
+      - if: needs.changes.outputs.full == 'true'
         run: .github/scripts/prune-turbo-cache.sh
-      # Reporting-only dead-code/unused-export scan when lint-rest is skipped (API-only PRs).
-      - name: Check unused code and dependencies (knip)
-        if: needs.changes.outputs.lint_rest != 'true'
-        continue-on-error: true
-        run: pnpm knip
+      - if: github.event_name != 'merge_group'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
 
   lint-rest:
     name: Type-check and lint (everything else)
@@ -308,24 +235,27 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scope
-        run: .github/scripts/ci-scope.sh
       - id: node
         uses: ./.github/actions/setup-workspace
         with:
           docs: ${{ needs.changes.outputs.docs == 'true' }}
-      - uses: actions/cache@v6
+      - id: turbo
+        uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
           key: turbo-lint-rest-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
           restore-keys: turbo-lint-rest-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
-      - run: pnpm turbo run type-check lint ${{ steps.scope.outputs.affected }} --filter='!@wondermoney/api' --concurrency=2 --summarize
-      - if: steps.scope.outputs.affected == ''
+      - run: pnpm turbo run type-check lint ${{ needs.changes.outputs.filters }} --filter='!@wondermoney/api' --concurrency=2 --summarize
+      - if: needs.changes.outputs.full == 'true'
         run: .github/scripts/prune-turbo-cache.sh
+      - if: github.event_name != 'merge_group'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
       # Reporting-only dead-code and unused-dependency scan.
       - name: Check unused code and dependencies (knip)
+        if: needs.changes.outputs.deep == 'true'
         continue-on-error: true
         run: pnpm knip
 
@@ -346,9 +276,8 @@ jobs:
       - name: shellcheck
         run: shellcheck -s sh apps/api/deploy/selfhost/install.sh apps/api/deploy/selfhost/generate-env.sh apps/api/deploy/selfhost/backup/backup.sh
 
-  # The tests of every package but the API (the "API tests" jobs, on runners of their own:
-  # sharing a runner with other packages' tests pushed some past their timeouts) and the mobile
-  # app (the next job).
+  # The tests of every package but the API, the web app and the mobile app, which have jobs of
+  # their own: on one runner, the web and landing suites took each other's cores.
   test:
     name: Tests
     needs: changes
@@ -357,60 +286,99 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scope
-        run: .github/scripts/ci-scope.sh
       - id: node
         uses: ./.github/actions/setup-workspace
         with:
-          # This job runs on every develop push, so it is the one that saves node_modules for Node 26.
+          # The one job that saves node_modules for Node 26, on develop and main.
           save: 'true'
-      - uses: actions/cache@v6
+      - id: turbo
+        uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
           key: turbo-test-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
           restore-keys: turbo-test-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
       # Vitest's default is one worker fewer than the cores, while the main process mostly waits:
       # a worker per core is faster on a runner that runs nothing else.
-      - run: VITEST_MAX_WORKERS=$(nproc) pnpm turbo run test ${{ steps.scope.outputs.affected }} --filter='!@wondermoney/api' --filter='!@wondermoney/mobile' --summarize
-      - if: steps.scope.outputs.affected == ''
+      - run: VITEST_MAX_WORKERS=$(nproc) pnpm turbo run test ${{ needs.changes.outputs.test_filters }} --filter='!@wondermoney/api' --filter='!@wondermoney/mobile' --filter='!@wondermoney/web' --summarize
+      - if: needs.changes.outputs.full == 'true'
         run: .github/scripts/prune-turbo-cache.sh
+      - if: github.event_name != 'merge_group'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
 
-  # Only when the mobile app is affected: on a pull request that leaves it alone, turbo would run
-  # nothing here, after the same minute and a half of setup on a runner other jobs are queued for.
-  mobile-test:
-    name: Mobile tests
+  web-test:
+    name: Web tests
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scope
-        run: .github/scripts/ci-scope.sh
       - id: node
         uses: ./.github/actions/setup-workspace
-      - uses: actions/cache@v6
+      - id: turbo
+        uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
-          key: turbo-mobile-test-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
-          restore-keys: turbo-mobile-test-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
+          key: turbo-web-test-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
+          restore-keys: turbo-web-test-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
+      - run: VITEST_MAX_WORKERS=$(nproc) pnpm turbo run test --filter=@wondermoney/web --summarize
+      - if: needs.changes.outputs.full == 'true'
+        run: .github/scripts/prune-turbo-cache.sh
+      - if: github.event_name != 'merge_group'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
+
+  mobile-test:
+    name: Mobile tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - id: node
+        uses: ./.github/actions/setup-workspace
+      - id: turbo
+        uses: actions/cache/restore@v6
+        with:
+          path: .turbo/cache
+          key: turbo-mobile-test-${{ matrix.shard }}-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
+          restore-keys: turbo-mobile-test-${{ matrix.shard }}-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
+      - name: Validate EAS configuration syntax
+        run: node -e "JSON.parse(require('node:fs').readFileSync('apps/mobile/eas.json', 'utf8'))"
       # Jest's transform cache: the Babel output for the app and for React Native's untranspiled
       # modules. Entries are keyed by file content and transform config, so a stale one is never
       # used. Started afresh when the lockfile changes, so it does not grow without bound.
-      - uses: actions/cache@v6
+      - id: jest
+        uses: actions/cache/restore@v6
         with:
           path: apps/mobile/node_modules/.cache/jest
-          key: jest-mobile-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: jest-mobile-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          key: jest-mobile-${{ matrix.shard }}-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: jest-mobile-${{ matrix.shard }}-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
       # jest.config.js's maxWorkers (25%, for a busy development machine) is one worker on a
       # four-vCPU runner; this runner runs nothing else.
-      - run: pnpm turbo run test ${{ steps.scope.outputs.affected }} --filter=@wondermoney/mobile --summarize -- --maxWorkers="$(nproc)" --cacheDirectory=node_modules/.cache/jest
-      - if: steps.scope.outputs.affected == ''
+      - run: pnpm turbo run test --filter=@wondermoney/mobile --summarize -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --maxWorkers="$(nproc)" --cacheDirectory=node_modules/.cache/jest
+      - if: needs.changes.outputs.full == 'true'
         run: .github/scripts/prune-turbo-cache.sh
+      - if: github.event_name != 'merge_group'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
+      - if: env.SHARED_CACHE == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: apps/mobile/node_modules/.cache/jest
+          key: ${{ steps.jest.outputs.cache-primary-key }}
 
   # The web app on one runner, everything else on another: on one runner the Next.js builds and the
   # API compile had to run one at a time, as they don't fit in memory together. Split into two
@@ -423,19 +391,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scope
-        run: .github/scripts/ci-scope.sh
       - id: node
         uses: ./.github/actions/setup-workspace
-      - uses: actions/cache@v6
+      - id: turbo
+        uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
           key: turbo-build-web-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
           restore-keys: turbo-build-web-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
       # Next.js's own build cache (webpack's persistent cache), for builds turbo cannot replay.
-      # Restored on every run, saved only by pushes so pull requests don't bloat the cache.
+      # Restored on every run, saved only on develop and main so pull requests don't bloat the cache.
       - id: next-cache
         uses: actions/cache/restore@v6
         with:
@@ -443,13 +408,18 @@ jobs:
           key: next-web-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: next-web-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Build
-        run: pnpm turbo run build ${{ steps.scope.outputs.affected }} --filter='@wondermoney/web' --concurrency=1 --summarize
+        run: pnpm turbo run build --filter='@wondermoney/web' --concurrency=1 --summarize
         env:
           SKIP_ENV_VALIDATION: '1'
-      - if: steps.scope.outputs.affected == ''
+      - if: needs.changes.outputs.full == 'true'
         run: .github/scripts/prune-turbo-cache.sh
+      - if: github.event_name != 'merge_group'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
       - id: next-built
-        if: github.event_name == 'push'
+        if: env.SHARED_CACHE == 'true'
         run: |
           built=$(jq -s '[.[].tasks[] | select(.taskId == "@wondermoney/web#build" and .cache.status == "MISS")] | length > 0' .turbo/runs/*.json)
           echo "built=$built" >> "$GITHUB_OUTPUT"
@@ -467,15 +437,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scope
-        run: .github/scripts/ci-scope.sh
       - id: node
         uses: ./.github/actions/setup-workspace
         with:
           docs: ${{ needs.changes.outputs.docs == 'true' }}
-      - uses: actions/cache@v6
+      - id: turbo
+        uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
           key: turbo-build-rest-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
@@ -488,14 +455,19 @@ jobs:
           key: next-rest-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: next-rest-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Build
-        run: pnpm turbo run build ${{ steps.scope.outputs.affected }} --filter='!@wondermoney/web' --concurrency=1 --summarize
+        run: pnpm turbo run build ${{ needs.changes.outputs.filters }} --filter='!@wondermoney/web' --concurrency=1 --summarize
         env:
           SKIP_ENV_VALIDATION: '1'
           NEXT_PUBLIC_SITE_URL: https://docs.wonder.money
-      - if: steps.scope.outputs.affected == ''
+      - if: needs.changes.outputs.full == 'true'
         run: .github/scripts/prune-turbo-cache.sh
+      - if: env.SHARED_CACHE == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo.outputs.cache-primary-key }}
       - id: next-built
-        if: github.event_name == 'push' && needs.changes.outputs.docs == 'true'
+        if: env.SHARED_CACHE == 'true' && needs.changes.outputs.docs == 'true'
         run: |
           built=$(jq -s '[.[].tasks[] | select(.taskId == "@wondermoney/docs#build" and .cache.status == "MISS")] | length > 0' .turbo/runs/*.json)
           echo "built=$built" >> "$GITHUB_OUTPUT"
@@ -767,7 +739,7 @@ jobs:
   api:
     name: API extras
     needs: changes
-    if: needs.changes.outputs.api == 'true'
+    if: needs.changes.outputs.api_extras == 'true'
     runs-on: ubuntu-latest
     # Typically 2-3 minutes; the timeout is there to catch a hang.
     timeout-minutes: 10
@@ -819,8 +791,7 @@ jobs:
         run: pnpm run mcp-registry:check
       # The ChatGPT plugin package (integrations/chatgpt-plugin) against its schemas and OpenAI's
       # submission rules, and its review cases against the read tools, so renaming a tool cannot
-      # leave the listing naming one that is gone. A pull request that changes only the package
-      # reaches outside apps/ and packages/, so it gets the full run and this job.
+      # leave the listing naming one that is gone.
       - name: Check the ChatGPT plugin package
         run: pnpm run chatgpt-plugin:check
       - name: Check the OpenAPI spec is not stale
@@ -854,16 +825,17 @@ jobs:
           fi
       # Reporting-only: known, triaged advisories remain in the production tree.
       - name: Audit production dependencies
+        if: needs.changes.outputs.deep == 'true'
         continue-on-error: true
         run: pnpm audit --prod --audit-level high
 
   # Split the API suite by Vitest project so the slower DB tests can run on more runners
-  # and the unit tests can skip Postgres. "API coverage" merges every shard's blob report
-  # and enforces the thresholds once on the whole suite.
+  # and the unit tests can skip Postgres. Nightly and manual runs also record coverage: "API
+  # coverage" merges every shard's blob report and enforces the thresholds once on the whole suite.
   api-unit-tests:
     name: API unit tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
-    if: needs.changes.outputs.api == 'true'
+    if: needs.changes.outputs.api_unit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -884,8 +856,14 @@ jobs:
         env:
           VITEST_COVERAGE_PARTIAL: '1'
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: pnpm exec vitest run --project unit --coverage --shard="$SHARD" --reporter=dot --reporter=blob --outputFile.blob=".vitest/blob/unit-${{ matrix.shard }}.json"
-      - uses: actions/upload-artifact@v7
+          COVERAGE: ${{ needs.changes.outputs.deep }}
+          BLOB: .vitest/blob/unit-${{ matrix.shard }}.json
+        run: |
+          args=(--project unit --shard="$SHARD" --reporter=dot)
+          if [ "$COVERAGE" = true ]; then args+=(--coverage --reporter=blob --outputFile.blob="$BLOB"); fi
+          pnpm exec vitest run "${args[@]}"
+      - if: needs.changes.outputs.deep == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: api-test-blob-unit-${{ matrix.shard }}
           path: apps/api/.vitest/blob
@@ -893,10 +871,13 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # In the merge queue, not on a pull request from this repository (ci-scope.mjs, `api_db`): the
+  # author ran the related ones (`pnpm verify:changed`), and what is left to catch is two changes
+  # that break together, which only the queue sees.
   api-db-tests:
     name: API DB tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
-    if: needs.changes.outputs.api == 'true'
+    if: needs.changes.outputs.api_db == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -932,8 +913,14 @@ jobs:
           TEST_POSTGRES_URL: postgres://postgres:ci@localhost:5432/wmdb
           VITEST_COVERAGE_PARTIAL: '1'
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: pnpm exec vitest run --project db --coverage --shard="$SHARD" --reporter=dot --reporter=blob --outputFile.blob=".vitest/blob/db-${{ matrix.shard }}.json"
-      - uses: actions/upload-artifact@v7
+          COVERAGE: ${{ needs.changes.outputs.deep }}
+          BLOB: .vitest/blob/db-${{ matrix.shard }}.json
+        run: |
+          args=(--project db --shard="$SHARD" --reporter=dot)
+          if [ "$COVERAGE" = true ]; then args+=(--coverage --reporter=blob --outputFile.blob="$BLOB"); fi
+          pnpm exec vitest run "${args[@]}"
+      - if: needs.changes.outputs.deep == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: api-test-blob-db-${{ matrix.shard }}
           path: apps/api/.vitest/blob
@@ -943,7 +930,8 @@ jobs:
 
   api-coverage:
     name: API coverage
-    needs: [api-unit-tests, api-db-tests]
+    needs: [changes, api-unit-tests, api-db-tests]
+    if: needs.changes.outputs.deep == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -965,11 +953,11 @@ jobs:
   # The API's perf tier (issue #316): the suite's elapsed-time assertions (the large-import
   # tests), kept out of the default run so a loaded machine can't fail them. `test:perf` sets
   # VITEST_PERF=1 itself and records no coverage. It runs on a runner of its own, beside the
-  # shards, so no other work on the machine skews its timings.
+  # shards, so no other work on the machine skews its timings. Nightly and manual runs only.
   api-perf:
     name: API perf tier
     needs: changes
-    if: needs.changes.outputs.api == 'true'
+    if: needs.changes.outputs.deep == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -1033,10 +1021,11 @@ jobs:
           path: apps/web/cypress/screenshots
           if-no-files-found: ignore
 
+  # Reports on the mobile dependencies. Nothing here fails a run, so only nightly and manual ones do it.
   mobile:
     name: Mobile extras
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: needs.changes.outputs.deep == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -1050,8 +1039,6 @@ jobs:
           node-version-file: apps/mobile/.nvmrc
           # The only job on Node 24, so it saves that node_modules.
           save: 'true'
-      - name: Validate EAS configuration syntax
-        run: node -e "JSON.parse(require('node:fs').readFileSync('eas.json', 'utf8'))"
       # Reported, not enforced, for the same reason as Expo Doctor below: Expo's SDK patch
       # releases make it fail with no change here. Act on it with `npx expo install --fix`.
       - name: Check Expo dependency compatibility
@@ -1068,14 +1055,14 @@ jobs:
   # keeps the name of the single job the parallel ones above replaced, so that setting, the
   # release pull request and anything else that looks for it by name still find it). It needs
   # every other job in this file and passes when none of them failed or was cancelled. A job
-  # skipped by its gate (an app the pull request doesn't affect, the self-hosting or chart files
-  # untouched) counts as passed: a job is skipped otherwise only when a job it needs failed, and
+  # skipped by its gate (an app the change doesn't affect, the self-hosting or chart files
+  # untouched, a push the merge queue already checked) counts as passed: a job is skipped otherwise only when a job it needs failed, and
   # that job is in the list too. "Affected apps", which the gates read, must have succeeded.
   #
   # Every job must be listed in needs: the first step fails, naming it, when one is not.
   checks:
     name: Type-check, lint, test and build
-    needs: [changes, journeys, journey-comment, lint-api, lint-rest, shellcheck, test, mobile-test, build-web, build-rest, install, chart, leak-check, api, api-unit-tests, api-db-tests, api-coverage, api-perf, web-e2e, mobile]
+    needs: [changes, journeys, journey-comment, lint-api, lint-rest, shellcheck, test, web-test, mobile-test, build-web, build-rest, install, chart, leak-check, api, api-unit-tests, api-db-tests, api-coverage, api-perf, web-e2e, mobile]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

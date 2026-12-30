@@ -41,8 +41,8 @@ Turborepo runs a task only in packages that define it. `build` depends on `build
 Before pushing, run `pnpm verify:changed` once, after rebasing onto develop: it runs the related
 tests, type-check, lint and the CI-only checks (leak check, gitleaks, docs build, OpenAPI,
 migrations) for the packages the branch touches and, when the lockfile changed, the type-check
-and the tests a changed dependency can break for the packages it affects. CI runs the full suites. The
-`verify-changed` skill (`.claude/skills/verify-changed/SKILL.md`) has the loop, the test-worker
+and the tests a changed dependency can break for the packages it affects. CI runs the suites of
+the affected packages. The `verify-changed` skill (`.claude/skills/verify-changed/SKILL.md`) has the loop, the test-worker
 budget for parallel worktrees, and the conventions that otherwise fail late: migration order,
 the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-boss names.
 
@@ -67,9 +67,9 @@ the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-bos
 ## Branches
 
 - `develop` is the default branch: open pull requests against it. They merge through a merge
-  queue (`gh pr merge <n> --auto`, without `--delete-branch`), which runs the full CI again
-  first. `main` is the release branch and changes only through the release pull request from
-  `develop`, which `.github/workflows/release-pr.yml` keeps open and current. Merge it with a
+  queue (`gh pr merge <n> --auto`, without `--delete-branch`), which runs CI again
+  first, with the API's database tests (`.github/QA-CI.md`). `main` is the release branch and
+  changes only through the release pull request from `develop`, which `.github/workflows/release-pr.yml` keeps open and current. Merge it with a
   merge commit (squash and rebase are blocked); merging deploys production. Never push to
   `main` directly.
 - The API applies pending migrations when it starts. Take a database backup before

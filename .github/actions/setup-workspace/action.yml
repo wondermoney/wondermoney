@@ -16,7 +16,7 @@ description: >-
 # generates the docs' .source, which their type-check, lint and build read), takes 20-40 s on its
 # own, so on a hit it runs only for a job that asks for it (`docs: 'true'`).
 #
-# Only jobs that pass `save: 'true'` save, and only on pushes: on a miss, every job of the run
+# Only jobs that pass `save: 'true'` save, and only on develop and main: on a miss, every job of the run
 # would otherwise spend ~10 s compressing the same 850 MB before finding the key taken, and
 # every pull request that changes the lockfile would add an entry of its own. A pull request
 # that changes the lockfile installs from the registry until it is merged.
@@ -34,7 +34,7 @@ inputs:
     description: The file that names the Node version.
     default: .nvmrc
   save:
-    description: "'true' to save node_modules on a miss, when the run is a push."
+    description: "'true' to save node_modules on a miss, when the run is on develop or main."
     default: 'false'
   docs:
     description: "'true' if the job checks or builds apps/docs, which need its generated .source."
@@ -68,7 +68,7 @@ runs:
       run: pnpm --filter @wondermoney/docs run postinstall
     # Straight after the install, before the job writes caches of its own under node_modules
     # (jest's transform cache, the API test harness's schemas), so those never end up in it.
-    - if: steps.modules.outputs.cache-hit != 'true' && inputs.save == 'true' && github.event_name == 'push'
+    - if: steps.modules.outputs.cache-hit != 'true' && inputs.save == 'true' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
       uses: actions/cache/save@v6
       with:
         path: |
