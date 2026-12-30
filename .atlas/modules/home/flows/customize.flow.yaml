@@ -6,6 +6,8 @@ steps:
   screen: dashboard
   landmarks:
   - Net worth
+  - id: net-worth-own
+  - id: net-worth-owe
 - on: app
   open: /home/customize
   screen: customize-home

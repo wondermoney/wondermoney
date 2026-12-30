@@ -2,7 +2,7 @@ name: customize-web
 title: Arrange the Home sections
 steps:
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
       for: You own

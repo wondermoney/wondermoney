@@ -35,7 +35,7 @@ customize:
     - apps/web/components/home-overview
     - apps/mobile/src/features/preferences
     - apps/mobile/src/app/(app)/(tabs)/index.tsx
-    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
     - apps/mobile/src/app/(app)/home/customize.tsx
 quick-access:
   title: Use search, privacy and the account menu
@@ -52,7 +52,7 @@ quick-access:
     - search-dialog
   sources:
     - apps/web/components/layout
-    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
 native-navigation:
   title: Inspect navigation, search and privacy
   profiles:
@@ -136,7 +136,7 @@ privacy-persistence:
     - apps/web/components/portfolio
     - apps/web/components/reports
     - apps/web/app/[locale]/(full-layout)/settings/page.tsx
-    - apps/web/app/[locale]/(full-layout)/home/page.tsx
+    - apps/web/app/[locale]/(full-layout)/page.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/page.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/recurring/page.tsx

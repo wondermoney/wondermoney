@@ -2,7 +2,7 @@ name: quick-access
 title: Use search, privacy and the account menu
 steps:
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
       for: You own
@@ -23,7 +23,7 @@ steps:
   landmarks:
   - Hidden amount
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
       for: You own
@@ -44,7 +44,7 @@ steps:
   landmarks:
   - Logout
 - on: app
-  open: /en/home
+  open: /en
   do:
   - wait:
       for: You own
