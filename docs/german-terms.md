@@ -53,6 +53,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | to review, needs review | zu prüfen | |
 | reviewed, mark as reviewed | geprüft, als geprüft markieren | never "überprüft" |
 | split (a transaction) | aufteilen, die Aufteilung | "auf Kategorien aufteilen"; (8) |
+| split line | der Posten, Posten | "Posten der Aufteilung" as a heading |
 | refund, reimbursement | die Erstattung | never "Rückerstattung"; reimbursed is "erstattet" |
 | duplicate | das Duplikat | |
 | possible match | möglicher Treffer | |
@@ -148,6 +149,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | savings certificate | das Sparzertifikat | |
 | liability | die Schulden | the total and a single one; (14) |
 | net worth | das Nettovermögen | never "Vermögen" alone |
+| equity (of an asset) | der Nettowert | the value minus the loans secured by it; "Eigenkapital" is the down payment |
 | balance sheet (the section of Home) | Vermögen und Schulden | "Bilanz" is a company's |
 | valuation | die Bewertung | |
 
@@ -217,6 +219,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | settlement | der Ausgleich | the list is "Ausgleichszahlungen"; never "Abrechnung" |
 | settled up | alles ausgeglichen | |
 | ownership (shares of an account) | der Anteil je Mitglied | never "Eigentum", which reads as real estate |
+| Shared (whom an amount counts for) | Gemeinsam | beside the names of the members; an account someone gave access to is "geteilt" |
 | you owe, you are owed | Sie schulden, Sie bekommen | "{name} schuldet Ihnen {amount}" |
 
 ## Bank connections
