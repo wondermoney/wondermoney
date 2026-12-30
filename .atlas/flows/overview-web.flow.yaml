@@ -1,0 +1,11 @@
+name: overview-web
+title: Check Home and More
+steps:
+  - on: app
+    open: /en/home
+    screen: home
+    landmarks: [Net worth, You own, You owe]
+  - on: app
+    open: /en/more
+    screen: more
+    landmarks: [Copy version info]

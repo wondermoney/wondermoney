@@ -1,0 +1,11 @@
+name: record-payment
+title: Start a manual expense
+steps:
+  - on: app
+    open: /accounts/transactions
+    screen: payment-entry
+    landmarks: [Add transaction]
+  - on: app
+    open: /accounts/transactions/create
+    screen: transaction-create
+    landmarks: [Add transaction, { id: transaction-create-category }]

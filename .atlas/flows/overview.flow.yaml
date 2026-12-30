@@ -1,0 +1,11 @@
+name: overview
+title: Check Home and More
+steps:
+  - on: app
+    open: /(tabs)
+    screen: home
+    landmarks: [Net worth, { id: net-worth-own }, { id: net-worth-owe }]
+  - on: app
+    open: /more
+    screen: more
+    landmarks: [More]

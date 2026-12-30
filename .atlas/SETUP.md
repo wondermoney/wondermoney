@@ -131,6 +131,41 @@ The first-save marker and wizard state live in memory. A cold link to a budget c
 reproduce this review. Keep this authenticated, mutating journey separate from the
 signed-out sign-in capture until a disposable account can be provisioned by the flow.
 
+## Accounts, budgets and iOS parity
+
+Use a fresh local development seed followed by one reviewer seed. Verify the IDs
+before running. The flows use the reviewer's shared current account (7) and
+household budget (2). If the keys differ, change the corresponding account URLs,
+budget URL and menu IDs in your local flows and checks together. Use an English
+build and dismiss first-visit tips.
+
+- For `overview`, `account-change`, `record-payment` and `budget-change`, start
+  as the reviewer with visible balances and write access. Open the list menu
+  for the intended row. On phone web, tapping the row itself still opens the
+  month. Cancel each editor without saving.
+- Capture `role-viewer` separately. Invite a fresh test user as a household
+  viewer and give the household a visible shared current account. Confirm the
+  role in Settings. Look for an unexpected Add account action on the overview,
+  then confirm the shared account is view-only. A read-only account owned by
+  another member does not make the signed-in person a household viewer.
+- For `recurring-review`, use the candidate described in parity.yaml. On iOS
+  focus the summary, Confirm, Not recurring and Edit details independently.
+  Check the merchant name. Cancel dismissal and editing, and confirm only on
+  a separate disposable candidate. A matched ID alone cannot establish that
+  VoiceOver can activate a button.
+
+Each authenticated capture needs a fresh browser context with a local test
+session or a dedicated signed-in native build. Supply the web session through
+a private loopback fixture as in Household join. Keep owner and viewer sessions
+separate. Check the actual role after each launch. Never put credentials in
+flow files or capture the password steps.
+
+For the iOS checks, repeat Home with different balances and change the category
+on an unsaved expense. The identifiers follow the two balance figures and the
+category selector while the spoken names include their values. More announces
+where each link opens and the account editor announces Save details. Check
+that a missing target fails even when a nearby label has the same words.
+
 ## Return review
 
 Use an English writable synthetic account with at least one editable transaction awaiting

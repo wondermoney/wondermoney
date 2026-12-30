@@ -454,11 +454,11 @@ export function NetWorthHero({ state, sections, today, locale, onRefresh, onLogo
           <Text tone="muted" variant="meta" testID="net-worth-unconverted-currencies">{t('netWorth.unconvertedCurrencies', { currencies: formatCurrencyList(data.unconvertedCurrencies, locale) })}</Text>
         ) : null}
         <View style={[styles.ownOwe, largeText && styles.ownOweStacked]}>
-          <View accessible accessibilityLabel={totalReading(t('home.sheet.own'), sheet.ownTotal)} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
+          <View accessible accessibilityLabel={totalReading(t('home.sheet.own'), sheet.ownTotal)} testID="net-worth-own" style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.own')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.ownTotal} />
           </View>
-          <View accessible accessibilityLabel={totalReading(t('home.sheet.owe'), sheet.oweTotal)} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
+          <View accessible accessibilityLabel={totalReading(t('home.sheet.owe'), sheet.oweTotal)} testID="net-worth-owe" style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.owe')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.oweTotal} />
           </View>

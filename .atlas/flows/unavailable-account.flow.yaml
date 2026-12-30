@@ -1,0 +1,7 @@
+name: unavailable-account
+title: Inspect bank access interruption
+steps:
+  - on: app
+    open: /accounts/42
+    screen: unavailable-account
+    landmarks: [{ id: account-bank-unavailable }]

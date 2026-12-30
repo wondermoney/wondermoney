@@ -1,0 +1,13 @@
+name: account-change-web
+title: Inspect account details without saving
+steps:
+  - on: app
+    open: /en/accounts
+    screen: manage-account
+    landmarks: [{ id: account-menu-7 }]
+  - on: app
+    do:
+      - tap: { id: account-menu-7 }
+      - tap: Edit
+    screen: account-edit
+    landmarks: [Edit account, Ownership]

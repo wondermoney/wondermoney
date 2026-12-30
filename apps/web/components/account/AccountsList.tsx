@@ -463,6 +463,7 @@ export default function AccountsList({
                 <Button
                   variant="ghost"
                   className="size-8 shrink-0 p-0 max-sm:size-11"
+                  data-testid={`account-menu-${account.accountKey}`}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
                 >
