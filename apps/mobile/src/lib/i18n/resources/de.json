@@ -797,7 +797,7 @@
     "optionsInvalid": "Kontooptionen konnten nicht geprüft werden",
     "optionsInvalidMessage": "Die Währungs- oder Bankdaten konnten nicht geprüft werden. Es wurde kein Konto erstellt.",
     "name": "Name des Kontos",
-    "namePlaceholder": "Zum Beispiel Bargeldreserve",
+    "namePlaceholder": "z. B. Bargeld",
     "currency": "Währung",
     "institution": "Bank",
     "institutionsLoading": "Banken werden geladen…",
@@ -915,7 +915,7 @@
     "confirm": "Neu berechnen",
     "running": "Salden werden neu berechnet…",
     "background": "Die Salden werden noch neu berechnet und danach aktualisiert.",
-    "alreadyCorrect": "Salden geprüft: Sie waren schon richtig.",
+    "alreadyCorrect": "Salden geprüft: Alle waren schon richtig.",
     "done_one": "Salden neu berechnet: {{count}} Transaktion korrigiert",
     "done_other": "Salden neu berechnet: {{count}} Transaktionen korrigiert",
     "balanceChange": "Saldo: {{before}} → {{after}}",
@@ -1140,7 +1140,7 @@
     "categoriesLoading": "Kategorien werden geladen",
     "categoriesError": "Kategorien konnten nicht geladen werden. Die ausgewählten Transaktionen sind unverändert",
     "confirmCategoryTitle": "Kategorie ändern?",
-    "confirmCategoryMessage": "{{count}} ausgewählten Transaktionen die Kategorie {{category}} zuweisen? Sie werden damit auch als geprüft markiert.",
+    "confirmCategoryMessage": "{{count}} ausgewählten Transaktionen die Kategorie {{category}} zuweisen? Damit sind sie auch als geprüft markiert.",
     "confirmCategory": "Kategorie zuweisen",
     "confirmReviewTitle": "Auswahl als geprüft markieren?",
     "confirmReviewMessage": "{{count}} ausgewählte Transaktionen als geprüft markieren?",
@@ -1425,7 +1425,7 @@
       "onlySyncedTitle_one": "Diese Transaktion stammt von Ihrer Bank",
       "onlySyncedTitle_other": "Diese Transaktionen stammen von Ihrer Bank",
       "deleteOnlySynced_one": "Sie lässt sich nicht löschen, weil die Bank sie erneut senden würde. Blenden Sie sie stattdessen aus, damit sie in Listen und Summen nicht vorkommt.",
-      "deleteOnlySynced_other": "Sie lassen sich nicht löschen, weil die Bank sie erneut senden würde. Blenden Sie sie stattdessen aus, damit sie in Listen und Summen nicht vorkommen.",
+      "deleteOnlySynced_other": "Diese Transaktionen lassen sich nicht löschen, weil die Bank sie erneut senden würde. Blenden Sie sie stattdessen aus, damit sie in Listen und Summen nicht vorkommen.",
       "confirmDelete_one": "{{count}} Transaktion löschen",
       "confirmDelete_other": "{{count}} Transaktionen löschen",
       "hideInstead_one": "Stattdessen ausblenden",
@@ -1754,7 +1754,7 @@
       "done_other": "{{count}} Transaktionen importiert, {{skipped}} übersprungen.",
       "doneFailed_one": "{{count}} Zeile konnte nicht importiert werden.",
       "doneFailed_other": "{{count}} Zeilen konnten nicht importiert werden.",
-      "detailsDeleted": "Die einzelnen Zeilen dieses Imports sind nicht mehr gespeichert: Sie werden 7 Tage nach einem Import gelöscht. Die importierten Transaktionen bleiben im Konto."
+      "detailsDeleted": "Die einzelnen Zeilen dieses Imports sind nicht mehr gespeichert: 7 Tage nach einem Import werden sie gelöscht. Die importierten Transaktionen bleiben im Konto."
     }
   },
   "transactionOcr": {
@@ -2099,7 +2099,7 @@
     },
     "locale": {
       "device": "Sprache des Geräts",
-      "en": "Englisch",
+      "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
       "it": "Italiano",
@@ -2657,7 +2657,7 @@
       "paidBy": "Bezahlt von {{name}}",
       "settlements": "Ausgleichszahlungen",
       "noSettlements": "Noch keine Ausgleichszahlungen.",
-      "paid": "{{from}} hat an {{to}} gezahlt",
+      "paid": "{{from}} an {{to}}",
       "adjustedSettlement": "{{from}} an {{to}}",
       "recordedSettlement": "{{amount}} erfasst",
       "linked": "Verknüpft",
@@ -2670,8 +2670,8 @@
       "deleteMessage": "Das lässt sich nicht rückgängig machen.",
       "notEmptyTitle": "In dieser Gruppe ist schon etwas erfasst",
       "notEmptyMessage": "Eine Gruppe mit geteilten Ausgaben oder Ausgleichszahlungen lässt sich nicht löschen. Archivieren Sie sie stattdessen, damit sie für neue Ausgaben nicht mehr erscheint.",
-      "isOwedLabel": "Bekommt",
-      "owesLabel": "Schuldet"
+      "isOwedLabel": "Guthaben",
+      "owesLabel": "Schulden"
     },
     "settlement": {
       "title": "Ausgleich erfassen",
@@ -2838,7 +2838,7 @@
     "valuationsTitle": "Bewertungen",
     "valuationsOnWeb": "Bewertungen korrigieren oder entfernen Sie in der Web-App von WonderMoney.",
     "manage": {
-      "edit": "Vermögenswert bearbeiten",
+      "edit": "Bearbeiten",
       "archive": "Archivieren",
       "unarchive": "Wiederherstellen",
       "delete": "Vermögenswert löschen",
@@ -3101,7 +3101,7 @@
     "unnamedAccount": "Konto ohne Namen",
     "manageAccounts": "Verknüpfte Konten verwalten",
     "edit": "Budgetdetails bearbeiten",
-    "addCategory": "Vorhandene Kategorie hinzufügen",
+    "addCategory": "Kategorie hinzufügen",
     "viewYear": "Jahr anzeigen",
     "recurrenceUnavailable": "Häufigkeit nicht verfügbar",
     "recurrence": {
@@ -3337,7 +3337,7 @@
     }
   },
   "budgetAddCategory": {
-    "title": "Vorhandene Kategorie hinzufügen",
+    "title": "Kategorie hinzufügen",
     "helper": "Wählen Sie aus Ihrer Liste eine Kategorie ohne Unterkategorien",
     "back": "Zurück zum Budget",
     "loading": "Verfügbare Kategorien werden geladen",
@@ -4570,7 +4570,7 @@
     "accountRecovery": {
       "title": "Hilfe bei Import und Synchronisierung",
       "description": "Eine E-Mail etwa eine Stunde nach einem nicht abgeschlossenen ersten Import oder einer fehlgeschlagenen oder unvollständigen ersten Synchronisierung.",
-      "detail": "Sicherheitswarnungen zu Ihrer Anmeldung gehören nicht dazu. Sie werden immer gesendet."
+      "detail": "Sicherheitswarnungen zu Ihrer Anmeldung gehören nicht dazu. Diese E-Mails senden wir immer."
     },
     "bankSyncAlerts": {
       "title": "Warnungen zu Bankanbindungen",
@@ -5981,7 +5981,7 @@
         "heading": "Experimentelle Funktionen",
         "description": "Probieren Sie Funktionen aus, bevor sie für alle bereit sind.",
         "label": "Experimentelle Funktionen einschalten",
-        "hint": "Experimentelle Funktionen sind noch nicht fertig. Sie können sich ändern, ausfallen oder ohne Ankündigung wegfallen.",
+        "hint": "Experimentelle Funktionen sind noch nicht fertig. Jede davon kann sich ändern, ausfallen oder ohne Ankündigung wegfallen.",
         "saving": "Wird gespeichert…",
         "saveError": "Speichern fehlgeschlagen. Versuchen Sie es erneut.",
         "loadError": "Ihre Einstellungen konnten nicht geladen werden."
@@ -6041,9 +6041,9 @@
       "maxDrawdown": "Braucht einen längeren Zeitraum",
       "riskLevel": "Für das Risiko sind 3 Monate Verlauf nötig"
     },
-    "byType": "Nach Art",
-    "bySector": "Nach Sektor",
-    "byAsset": "Nach Wertpapier",
+    "byType": "Art",
+    "bySector": "Sektor",
+    "byAsset": "Wertpapier",
     "allocationView": "Ansicht der Verteilung",
     "excludedFromTotals": "Nicht in den Summen",
     "gain": "Gewinn",
@@ -6326,7 +6326,7 @@
   },
   "rules": {
     "title": "Regeln",
-    "description": "Regeln räumen Transaktionen für Sie auf: Erfüllt eine Transaktion die Bedingungen einer Regel, werden deren Aktionen ausgeführt. Regeln laufen von oben nach unten und ändern nie, was Sie selbst festgelegt haben. Sie gelten für alle im Haushalt.",
+    "description": "Regeln räumen Transaktionen für Sie auf: Erfüllt eine Transaktion die Bedingungen einer Regel, werden deren Aktionen ausgeführt. Regeln laufen von oben nach unten und ändern nie, was Sie selbst festgelegt haben. Alle Regeln gelten für den ganzen Haushalt.",
     "back": "Zurück zu „Mehr“",
     "loading": "Regeln werden geladen",
     "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Regeln",
@@ -6626,7 +6626,7 @@
     "goalShort": "{{status}}, diesen Monat fehlen {{amount}}",
     "ofAmount": "von {{amount}}",
     "rolloverIncomplete": "Einige frühere Ausgaben konnten nicht umgerechnet werden. Ein übertragener Betrag ist daher vielleicht zu hoch.",
-    "amountLeft": "Noch {{money}} übrig",
+    "amountLeft": "{{money}} übrig",
     "amountOver": "{{money}} über Plan",
     "spentOf": "{{spent}} von {{planned}}",
     "noPlanCount_one": "{{count}} Kategorie, nichts ausgegeben",
