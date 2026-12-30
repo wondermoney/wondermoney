@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import api from "@/lib/api/api";
+import {
+  instanceFeatures,
+  queryClientWithInstance,
+} from "@/lib/api/instance/instance-fixture";
 
 import messages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
@@ -81,9 +85,40 @@ afterEach(() => {
   mutateAsync.mockClear();
 });
 
+test.each([true, false])(
+  "portfolio handoff links and buttons respect file storage (%s)",
+  (fileStorage) => {
+    for (const [role, props] of [
+      ["link", { importHref: "/en/portfolio/7/transactions" }],
+      ["button", { onImportTransactions: vi.fn() }],
+    ] as const) {
+      const view = render(
+        <QueryClientProvider
+          client={queryClientWithInstance(instanceFeatures({ fileStorage }))}
+        >
+          <NextIntlClientProvider locale="en" messages={messages}>
+            <PortfolioTransactionAddModal
+              isOpen
+              setOpen={() => {}}
+              trigger={null}
+              {...props}
+            />
+          </NextIntlClientProvider>
+        </QueryClientProvider>,
+      );
+      assert.equal(
+        Boolean(screen.queryByRole(role, { name: "Import transactions" })),
+        fileStorage,
+      );
+      assert.ok(screen.getByRole("button", { name: "Add transaction" }));
+      view.unmount();
+    }
+  },
+);
+
 function renderModal(locale = "en", localeMessages: object = messages) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClientWithInstance()}>
       <NextIntlClientProvider locale={locale} messages={localeMessages as typeof messages}>
         <PortfolioTransactionAddModal isOpen setOpen={() => {}} />
       </NextIntlClientProvider>

@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 
 type PageAction = {
   label: string;
@@ -40,7 +41,7 @@ export function useTimeframeOptions() {
 type Periods = ReturnType<typeof useTimeframeOptions>;
 
 interface PageActionsMenuProps {
-  actions: PageAction[];
+  actions: (PageAction | null)[];
   loading?: boolean;
   timeframe?: {
     options: Periods;
@@ -51,12 +52,13 @@ interface PageActionsMenuProps {
 
 /** Secondary tools share one overflow trigger beside the page's named action. */
 export function PageActionsMenu({
-  actions,
+  actions: options,
   timeframe,
   loading,
 }: PageActionsMenuProps) {
   const t = useTranslations();
   const pending = useRef<(() => void) | null>(null);
+  const actions = options.filter((action) => action !== null);
   if (!actions.length && !timeframe) return null;
 
   return (
@@ -128,14 +130,19 @@ export function PageActionsMenu({
   );
 }
 
+/** Both import dialogs need storage. Wait for the instance before offering either handoff. */
+export function useImportTransactionsAction(
+  onImport: () => void,
+): PageAction | null {
+  const t = useTranslations();
+  const available = useConfirmedFeature((features) => features.fileStorage);
+  return available
+    ? { icon: Upload, label: t("import-transactions"), onSelect: onImport }
+    : null;
+}
+
 /** Both account and investment ledgers keep Import beside their Add action. */
 export function ImportTransactionsMenu({ onImport }: { onImport: () => void }) {
-  const t = useTranslations();
-  return (
-    <PageActionsMenu
-      actions={[
-        { icon: Upload, label: t("import-transactions"), onSelect: onImport },
-      ]}
-    />
-  );
+  const action = useImportTransactionsAction(onImport);
+  return <PageActionsMenu actions={[action]} />;
 }

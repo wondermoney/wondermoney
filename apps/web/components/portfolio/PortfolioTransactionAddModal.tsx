@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/Form";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import useCreatePortfolioTransaction from "@/lib/api/portfolio/useCreatePortfolioTransaction";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
@@ -126,6 +127,7 @@ const PortfolioTransactionAddModal: React.FC<
   trigger,
 }) => {
   const t = useTranslations();
+  const canImport = useConfirmedFeature((features) => features.fileStorage);
   const notifyIfRateLimited = useRateLimitToast();
   const locale = useLocale();
   const formSchema = useMemo(() => createFormSchema(t, locale), [t, locale]);
@@ -282,8 +284,6 @@ const PortfolioTransactionAddModal: React.FC<
     setOpen(false);
   };
 
-  const handleImportTransactions = onImportTransactions;
-
   const selectableTransactionTypes = configsData?.financialTransactionTypes;
   const createTransactionMutation = useCreatePortfolioTransaction();
 
@@ -383,19 +383,19 @@ const PortfolioTransactionAddModal: React.FC<
       title={t("add-transaction")}
       footer={
         <>
-          {importHref ? (
+          {canImport && importHref ? (
             <Button asChild variant="ghost">
               <a href={importHref}>
                 <Download className="size-4" />
                 {t("import-transactions")}
               </a>
             </Button>
-          ) : onImportTransactions ? (
+          ) : canImport && onImportTransactions ? (
             <Button
               type="button"
               variant="ghost"
               disabled={isSubmitting}
-              onClick={handleImportTransactions}
+              onClick={onImportTransactions}
             >
               <Download className="size-4" />
               {t("import-transactions")}

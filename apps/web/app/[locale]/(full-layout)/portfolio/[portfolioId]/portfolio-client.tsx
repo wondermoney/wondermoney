@@ -1,13 +1,14 @@
 "use client";
 
 import { keepPreviousData } from "@tanstack/react-query";
-import { Plus, Settings, Upload } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import {
   PageActionsMenu,
+  useImportTransactionsAction,
   useTimeframeOptions,
 } from "@/components/layout/PageActionsMenu";
 import PortfolioAllocationEmptyState from "@/components/portfolio/PortfolioAllocationEmptyState";
@@ -70,6 +71,9 @@ export default function PortfolioClient({
   const [isTargetEditorOpen, setIsTargetEditorOpen] = useState(false);
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
   const [isImportTransactionOpen, setIsImportTransactionOpen] = useState(false);
+  const importAction = useImportTransactionsAction(() =>
+    setIsImportTransactionOpen(true),
+  );
 
   const { data: portfolioData, isLoading: isLoadingPortfolioData } =
     usePortfolio(portfolioId, {
@@ -144,11 +148,7 @@ export default function PortfolioClient({
           <>
             <PageActionsMenu
               actions={[
-                {
-                  icon: Upload,
-                  label: t("import-transactions"),
-                  onSelect: () => setIsImportTransactionOpen(true),
-                },
+                importAction,
                 {
                   icon: Settings,
                   label: t("portfolio-settings"),
