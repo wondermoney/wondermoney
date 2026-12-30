@@ -176,8 +176,16 @@ close the interactive Atlas session and run the managed capture. The test server
 must confirm enrollment before the phone shows success. Reset the offer between runs.
 
 Use `pnpm wm env up --fixture review-enrolled` for `weekly-reminder`. The workspace
-registers a synthetic phone in its authenticated local API and leaves weekly email
-enabled. Neither reminder fixture allows a delivery worker. Start in Appearance at Preview features. Confirm the timing and email status, turn phone reminders off and check the email setting remains on. Only native clients can enroll. Use a test push provider and simulated permission on the dedicated builds. Check real permission and delivery separately on an authorized physical test phone.
+registers a synthetic phone in its own local API session and leaves weekly email
+enabled. Use the same simulated device build for native capture. Sign in separately
+on the simulator. The app should say “your chosen phone” because the fixture
+registered the phone in a different session. The offer journey above checks
+“this phone” after enrolling from the app.
+
+Neither reminder fixture allows a delivery worker. Start in Appearance at Preview
+features. Confirm the timing and email status, turn phone reminders off and check
+the email setting remains on. Only native clients can enroll. Check real permission
+and delivery separately on an authorized physical test phone.
 
 ## Capture and finish
 
