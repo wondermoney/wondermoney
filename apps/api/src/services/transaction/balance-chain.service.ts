@@ -72,7 +72,7 @@ import { QueryOrder, raw, wrap } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { BankWait, FxStatus, Transaction } from '@entity/Transaction';
 import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { big, moneyEquals, toNumber } from '@utils/money';
 
@@ -514,13 +514,14 @@ export async function recalculateChainFromAccountBalance(
  */
 export async function deriveChainWithoutProviderBalance(em: ChainEntityManager, account: Account): Promise<(ChainRebuildResult & { derived: boolean }) | null> {
   const rows = await loadChainRows(em, account, { transactionDate: { $ne: null } });
-  const opening = openingFromFirstStoredBalance(rows);
+  const opening = derivedOpening(rows);
   if (!opening) {
     if (account.balance == null) return null;
     const rebuilt = await recalculateChainFromAccountBalance(em, account);
     return rebuilt.tail ? { changed: rebuilt.changed, derived: false, tail: rebuilt.tail } : null;
   }
 
+  recordBalanceContributions(rows, account);
   const before = rows.map((row) => row.balance);
   const tail = accumulateChain(rows, opening);
   const changed = rows.reduce((count, row, index) => {
@@ -529,6 +530,52 @@ export async function deriveChainWithoutProviderBalance(em: ChainEntityManager, 
   }, 0);
   await em.flush();
   return { changed, derived: true, tail };
+}
+
+/**
+ * A pending copy matched to an entry already in the balance joins the chain on posting. Back its
+ * amount out of the opening so it gets a running balance without moving the tail a second time.
+ * Rows before the first stored balance are already absorbed by the opening.
+ */
+function derivedOpening(rows: Transaction[]): ChainBalance | null {
+  const opening = openingFromFirstStoredBalance(rows);
+  if (!opening) return null;
+  const anchor = rows.findIndex((row) => row.balance != null);
+  const covered = rows.filter((row, index) => index > anchor && row.balance == null && row.balanceDerivation?.kind === 'pending');
+  return covered.length ? openingFromTail(covered, opening) : opening;
+}
+
+/**
+ * Remember which rebuild added each new row after the first stored balance, and which answers were
+ * already in force. Only the order among surviving rows matters. A bank figure supersedes all
+ * previous additions and starts the count over.
+ */
+function recordBalanceContributions(rows: Transaction[], account: Account): void {
+  let step = 1;
+  if (account.balanceDerivedAt) {
+    for (const { balanceDerivation: prior } of rows) {
+      if (prior && prior.kind !== 'pending') step = Math.max(step, prior.step + 1);
+    }
+  }
+  const anchor = rows.findIndex((row) => row.balance != null);
+  for (const [index, row] of rows.entries()) {
+    const prior = account.balanceDerivedAt ? row.balanceDerivation : null;
+    const added = index > anchor && row.balance == null;
+    if (row.balanceDerivation?.kind === 'pending') {
+      row.balanceDerivation = null;
+    } else if (row.bankWait === BankWait.IN_BALANCE) {
+      if (prior?.kind !== 'answered') row.balanceDerivation = { kind: 'answered', step };
+    } else if (added || prior?.kind === 'added') {
+      row.balanceDerivation = {
+        amount: chainAccountAmount(row) ?? 0,
+        kind: 'added',
+        ownerAmount: chainAppuserAmount(row) ?? null,
+        step: prior?.kind === 'added' && !added ? prior.step : step,
+      };
+    } else {
+      row.balanceDerivation = null;
+    }
+  }
 }
 
 /**
@@ -542,7 +589,7 @@ export async function deriveChainWithoutProviderBalance(em: ChainEntityManager, 
  */
 export async function derivedBalanceFromChain(em: ChainEntityManager, account: Account): Promise<null | number> {
   const rows = await loadChainRows(em, account, { transactionDate: { $ne: null } });
-  const opening = openingFromFirstStoredBalance(rows);
+  const opening = derivedOpening(rows);
   if (!opening) return null;
   return toNumber(rows.reduce((sum, row) => sum.plus(big(chainAccountAmount(row))), big(opening.balance)));
 }

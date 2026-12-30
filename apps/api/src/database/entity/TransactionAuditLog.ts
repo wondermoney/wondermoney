@@ -43,8 +43,6 @@ export enum TransactionAuditEventType {
  * ORM-subscriber fallback yet. Rows are never updated or deleted through the app.
  *
  * Some entries are read back, so pruning must spare them:
- * - the edits of `bankWait` on an entry that is in the bank's balance: matching it with the bank's copy asks
- *   when that was said (`answeredInBalanceAt` in `bank-wait.service.ts`);
  * - the `PENDING_PROMOTED` entries of the last `DEFAULT_PENDING_GRACE_DAYS`, whose former id tells it a
  *   pending the bank still lists beside its booked version (`earlierPromotionsOf` in
  *   `account-initial-sync-transaction.service.ts`);

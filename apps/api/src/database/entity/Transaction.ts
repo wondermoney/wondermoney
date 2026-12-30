@@ -78,6 +78,16 @@ export enum BankWait {
   UNANSWERED = 'unanswered',
 }
 
+/**
+ * What a balance derived without a bank figure counted. Steps order rebuilds of this account
+ * since the bank last sent a balance. An answer applies from the first rebuild that saw it.
+ * A matched pending payment already in the balance must not move it again on posting.
+ */
+export type BalanceDerivation =
+  | { amount: number; kind: 'added'; ownerAmount: null | number; step: number }
+  | { kind: 'answered'; step: number }
+  | { kind: 'pending' };
+
 @Check({ expression: `num_nonnulls("transfer_destination_account_key", "transfer_destination_portfolio_key", "transfer_destination_goal_key") <= 1`, name: 'transaction_transfer_destination_single_check' })
 @Check({ expression: `not ("attributed_to_shared" and "attributed_appuser_key" is not null)`, name: 'transaction_attribution_single_check' })
 @Entity()
@@ -287,6 +297,10 @@ export class Transaction extends Base {
   // This is nullable because we may not have the transaction date
   @Property({ columnType: 'numeric(18,4)', nullable: true })
   balance?: number;
+
+  /** Internal to bank sync and matching. See `deriveChainWithoutProviderBalance`. */
+  @Property({ columnType: 'jsonb', hidden: true, nullable: true })
+  balanceDerivation?: BalanceDerivation | null;
 
   /** Whether the bank's balance has this entry; see {@link BankWait}. Read it through `services/transaction/bank-wait.ts`. */
   @Enum({ items: () => BankWait, nullable: true })
