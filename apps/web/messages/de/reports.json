@@ -130,7 +130,7 @@
       },
       "portfolioPerformance": {
         "title": "Wertentwicklung der Portfolios",
-        "subtitle": "Wie sich der Wert jedes Portfolios im Zeitraum entwickelt hat, ohne Einzahlungen und Auszahlungen.",
+        "subtitle": "Wie sich der Wert jedes Portfolios im Zeitraum entwickelt hat, ohne Ein- und Auszahlungen.",
         "portfolio": "Portfolio",
         "startValue": "Anfangswert",
         "netContributions": "Nettoeinzahlungen",
@@ -142,7 +142,7 @@
         "noExchangeRate": "Noch kein Wechselkurs",
         "timeWeighted": "Zeitgewichtet",
         "moneyWeighted": "Geldgewichtet",
-        "timeWeightedDescription": "Wie sich die Investments entwickelt haben, unabhängig von Ihren Einzahlungen und Auszahlungen.",
+        "timeWeightedDescription": "Wie sich die Investments entwickelt haben, unabhängig von Ihren Ein- und Auszahlungen.",
         "moneyWeightedDescription": "Wie sich Ihr Geld entwickelt hat, je nachdem, wann Sie es eingezahlt oder abgehoben haben. Ab einem Jahr als Rendite pro Jahr.",
         "perYear": "pro Jahr",
         "returnUnavailable": "Der Verlauf reicht noch nicht aus",

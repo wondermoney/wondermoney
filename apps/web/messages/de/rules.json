@@ -99,7 +99,7 @@
       "direction": "Richtung",
       "account": "Konto",
       "category": "Kategorie",
-      "transactionType": "Art der Transaktion",
+      "transactionType": "Transaktionsart",
       "currency": "Währung"
     },
     "operators": {
