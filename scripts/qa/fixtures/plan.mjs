@@ -1,11 +1,12 @@
 import { overrunPlan } from './overrun.mjs'
 import { spendingPlan } from './spending.mjs'
 
-// Numeric keys here are the paths used by Atlas. They are reserved only on
-// the fresh private template, before the corresponding record is created.
+// Numeric keys here are the paths used by Atlas. Check the reviewer seed's
+// existing keys, and reserve new ones only on the fresh private template.
 export const fixtures = {
-  owner: {},
+  owner: { accountKey: 7 },
   anon: {},
+  mfa: {},
   viewer: { role: 'viewer', accountKey: 7 },
   member: { role: 'member', accountKey: 11 },
   manager: { role: 'admin', accountKey: 11 },

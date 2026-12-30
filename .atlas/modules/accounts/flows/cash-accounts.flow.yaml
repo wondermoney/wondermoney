@@ -7,12 +7,12 @@ steps:
   landmarks:
   - id: accounts-add
 - on: app
-  open: /accounts/11
+  open: /accounts/7
   screen: account-detail
   landmarks:
   - id: account-add-transaction
 - on: app
-  open: /accounts/11/transactions
+  open: /accounts/7/transactions
   screen: account-activity
   landmarks:
   - Transactions

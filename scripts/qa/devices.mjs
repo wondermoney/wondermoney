@@ -126,6 +126,13 @@ function sdk() {
   return root
 }
 
+// Use the supervisor's SDK selection for both Atlas doctor and capture.
+// In particular, do not switch to a different PATH adb between commands.
+export function androidToolPath() {
+  const tools = join(sdk(), 'platform-tools')
+  return existsSync(join(tools, 'adb')) ? tools + ':' + process.env.PATH : process.env.PATH
+}
+
 function systemImage(root) {
   const images = join(root, 'system-images')
   const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'

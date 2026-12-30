@@ -33,14 +33,35 @@ export async function configureDevice(device, port, app) {
     await run('get_app_container', device.id, appId, 'app')
     return
   }
-  // Only the newly allocated emulator receives this mapping. Removing the
-  // emulator removes the mapping and its private app data.
-  await adb(device, 'reverse', 'tcp:' + port, 'tcp:' + port)
   if (app) {
     await adb(device, 'install', app)
     if (!(await adb(device, 'shell', 'pm', 'path', appId)).startsWith('package:'))
       throw Error('Missing WonderMoney on the QA emulator')
   }
+  await ensureApiRoutes(device, port)
+}
+
+// A transport reconnect drops adb reverse entries even when the same AVD
+// comes back. Keep the ephemeral URL and the local build's loopback default
+// on this emulator only. Never replace another mapping, even in a race.
+export async function ensureApiRoutes(device, port) {
+  const target = 'tcp:' + port
+  const sources = new Set([target, 'tcp:3001'])
+  async function missing() {
+    const routes = await adb(device, 'reverse', '--list')
+    const absent = new Set(sources)
+    for (const row of routes.split(/\r?\n/)) {
+      const [, source, destination] = row.trim().split(/\s+/)
+      if (!sources.has(source)) continue
+      if (destination !== target) throw Error('Conflicting Android API mapping on ' + source)
+      absent.delete(source)
+    }
+    return absent
+  }
+  const absent = await missing()
+  for (const source of absent) await adb(device, 'reverse', '--no-rebind', source, target)
+  if (absent.size && (await missing()).size) throw Error('Android lost its local API mapping')
+  return absent.size > 0
 }
 
 export function targetFlags(info, profile) {

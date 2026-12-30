@@ -25,10 +25,11 @@ between stacks. Keep passwords, cookies, device sessions and evidence outside Gi
 | Fixture | What is ready |
 |---|---|
 | `anon` | Signed out on an initialized instance. |
-| `owner` | Default writable reviewer household with the sample data, setup complete and tips dismissed. See the [fixture guide](../../.atlas/fixtures/README.md) for journey-specific data and client prerequisites. |
+| `mfa` | A new user with authenticator verification enabled. Startup confirms a password alone cannot open a session. No browser storage is created. [Open the challenge on the leased device](DEVICES.md#two-factor-verification) before capture. |
+| `owner` | Default writable reviewer household with the sample data, setup complete and tips dismissed. Startup verifies the owner's ActivoBank current account at key 7. See the [fixture guide](../../.atlas/fixtures/README.md) for other keys and client prerequisites. |
 | `viewer` | Accepted viewer membership in the reviewer household. The shared ActivoBank current account at key 7 has read access. |
 | `member`, `manager` | Accepted member or household admin membership respectively. Both have write access to shared current account 11. |
-| `admin` | A new instance administrator. The health check and two browser profiles use all five admin requests allowed per 15 minutes. Warmup runs signed out. Use a fresh stack for another capture or wait for the window to reset. |
+| `admin` | A new instance administrator. Run `instance-admin` first for the healthy report. The health check and two browser profiles use all five requests allowed per 15 minutes. Warmup runs signed out. `instance-admin-retry` intentionally reaches the limit and can run immediately afterward. Start a fresh stack or wait for the window to reset for another healthy report. |
 | `empty` | Untouched onboarding, no tips marked complete and no accounts. Uses a fresh identity equivalent to the development Empty user. |
 | `blank` | Setup and tips complete, no accounts or financial records. |
 | `startdesk`, `startphone`, `startios`, `startandroid` | Fresh profiles at first setup. For native manual entry, navigate to the manual account form first. |
@@ -99,12 +100,7 @@ pnpm wm env down
 
 ## Remaining prerequisites
 
-These fixtures need manual setup before capture. The managed runner cannot prepare them.
-
-- `mfa` requires a live native second-factor challenge before a full session
-  exists. Start a challenge in a dedicated local client and stop before typing.
-
-The other fixture names describe starting data. They do not guarantee every
+The runner prepares starting data for every fixture in the catalog. Check each
 journey’s extra prerequisites, such as an aged client visit for `return-review`,
 an interrupted bank connection, an actual upload store or a native sheet already
 open. See [Atlas setup](../../.atlas/SETUP.md) and check the returned run.

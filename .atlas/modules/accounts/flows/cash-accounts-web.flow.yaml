@@ -12,7 +12,7 @@ steps:
   landmarks:
   - ActivoBank Current Account
 - on: app
-  open: /en/accounts/11
+  open: /en/accounts/7
   do:
   - wait:
       for: Account balance
@@ -22,7 +22,7 @@ steps:
   landmarks:
   - Account balance
 - on: app
-  open: /en/accounts/11/transactions
+  open: /en/accounts/7/transactions
   do:
   - wait:
       for: Filters
