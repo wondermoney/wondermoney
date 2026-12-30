@@ -40,16 +40,13 @@ The App Store and Google Play set (issue #795) is a different run: raw mobile sc
 story, captioned and framed afterwards, never published as the gallery.
 
 - **Data.** On the local database, after the development seed, `pnpm screenshots:seed:dev --
-  --locale <en|pt-PT|es|it>` in `apps/api` builds the store household (Ana and Rui, Portuguese
-  merchants, budgets just under their limits, a goal about half way, bank connections, pending
-  changes from an MCP client). Sign in as `ana@example.com`. Rerun it with each language before
-  that language's captures: it names the household's own accounts, goals and budget in it.
-  Late in the month gives the fullest budgets.
-- **Pan-European English social & ad captures.** Run `pnpm screenshots:seed:eu:dev` (or
-  `pnpm screenshots:seed:dev -- --profile eu --locale en`) in `apps/api` to seed a separate
-  pan-European multi-currency household (`Clara & Lukas`, sign in as `clara@example.com`) with
-  EUR, GBP, CHF, and USD accounts (N26, Revolut, Wise, UBS, bunq), DEGIRO / Interactive Brokers /
-  Trade Republic portfolios, and European merchants for automated social/ad screenshots.
+  --profile <store|eu> --locale <en|pt-PT|es|it|fr|de>` in `apps/api` builds a household with
+  budgets just under their limits, a goal about half way, bank connections, investments and
+  pending changes from an MCP client. Use `store` for pt-PT (Ana and Rui, Portuguese banks and
+  merchants, sign in as `ana@example.com`) and `eu` for every other language (Clara and Lukas,
+  banks and merchants found across Europe, accounts in EUR, GBP, CHF and USD, sign in as
+  `clara@example.com`). Rerun it with each language before that language's captures: it names the
+  household's own accounts, goals and budget in it. Late in the month gives the fullest budgets.
 - **Budgets frame early in the month.** The seed fits the budget limits to the spending of the
   month of `--as-of-date` (default today), so in the first days of a month most categories show
   nothing spent. Then capture frame 03 from a second database seeded as of the last day of the
@@ -90,6 +87,7 @@ story, captioned and framed afterwards, never published as the gallery.
   |---|---|---|
   | 01 | home | `(tabs)` |
   | 02 | bank-sync | `more/banking` |
+  | 02b | investments | `portfolio/<portfolioId>` |
   | 03 | budgets | `budgets/<budgetId>/<year>/<month>` |
   | 04 | spending | `reports/spending-by-category`, date range "Last month" |
   | 05 | goals | `goals` |
@@ -116,9 +114,7 @@ pnpm --filter @wondermoney/mobile store:compose \
   --in <scratch>/store-shots --out <scratch>/store-composed   # [--locale it] [--target …]
 ```
 
-Give absolute paths: the script runs in `apps/mobile`. French and German have captions, but
-`screenshots:seed` names nothing in them yet: until it does, pass `--locale` for the languages
-you captured. A run filtered with `--locale` or
+Give absolute paths: the script runs in `apps/mobile`. A run filtered with `--locale` or
 `--target` rewrites `index.html` with only what it composed.
 
 It writes `<out>/<target>/<locale>/<nn>.png` and an `index.html` contact sheet for the
@@ -126,9 +122,9 @@ maintainer's review, and refuses an output path inside the repository. Targets a
 
 | Target | Raw device | Size | Frames |
 |---|---|---|---|
-| `app-store-iphone-6.9` | `iphone-6.9` | 1320×2868 | all 9 (01–08, 08b) |
-| `app-store-ipad-13` | `ipad-13` | 2064×2752 | all 9 |
-| `google-play-phone` | `android-phone` | 1440×2560 (9:16) | 8: Play allows at most 8, so 05 goals is left out |
+| `app-store-iphone-6.9` | `iphone-6.9` | 1320×2868 | all 10 (01–08, 02b, 08b) |
+| `app-store-ipad-13` | `ipad-13` | 2064×2752 | all 10 |
+| `google-play-phone` | `android-phone` | 1440×2560 (9:16) | 8: Play allows at most 8, so 05 goals and 08 privacy are left out |
 | `google-play-feature-graphic` | `android-phone` 01 | 1024×500 | caption 01, with 08b under it |
 
 All are RGB PNGs without alpha, which both stores require. Every caption of one target and
@@ -145,7 +141,7 @@ Play Console.
 ### Upload the approved set
 
 Only after the maintainer approves the composed set, `apps/mobile/store-screenshots/upload.mjs`
-replaces the store images with it, in file-name order (01 … 08, 08b). Keys stay outside the
+replaces the store images with it, in file-name order (01, 02, 02b … 08, 08b). Keys stay outside the
 repository; the script reads them from paths in the environment:
 
 ```bash
