@@ -4,18 +4,10 @@ steps:
 - on: app
   open: /en/reports
   do:
-  - wait:
-      for:
-        id: spending-by-category-report
-  - wait:
-      ms: 1200
-  - scroll:
-      to:
-        id: spending-by-category-report
-  - wait:
-      for: Spending by category
-  - wait:
-      ms: 1400
+  - wait: { for: { id: atlas-spending-row } }
+  - scroll: { to: { id: atlas-spending-row } }
+  - wait: { for: { id: atlas-spending-visible } }
   screen: report-spending
   landmarks:
   - Spending by category
+  - id: atlas-spending-visible
