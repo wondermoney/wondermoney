@@ -23,7 +23,8 @@ WITH
   weeks AS (
     SELECT DISTINCT toStartOfWeek(timestamp, 1) AS week
     FROM events
-    WHERE event IN ('bank_key_setup_started', 'bank_key_setup_step_viewed', 'bank_key_certificate_created',
+    WHERE {filters.native(null)}
+      AND event IN ('bank_key_setup_started', 'bank_key_setup_step_viewed', 'bank_key_certificate_created',
         'bank_key_activation_failed', 'bank_key_activated', 'bank_key_setup_abandoned')
       AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
   ),
@@ -36,7 +37,8 @@ WITH
       countIf(event = 'bank_key_setup_step_viewed' AND properties.step = 'application_id') AS reached_application_id,
       countIf(event = 'bank_key_setup_step_viewed' AND properties.step = 'done') AS reached_done
     FROM events
-    WHERE event IN ('bank_key_setup_started', 'bank_key_setup_step_viewed')
+    WHERE {filters.native(null)}
+      AND event IN ('bank_key_setup_started', 'bank_key_setup_step_viewed')
       AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
     GROUP BY week
   ),
@@ -46,7 +48,8 @@ WITH
       min(timestamp) AS first_certificate_at,
       argMin(coalesce(properties.platform, 'web'), timestamp) AS platform
     FROM events
-    WHERE event = 'bank_key_certificate_created'
+    WHERE {filters.native(null)}
+      AND event = 'bank_key_certificate_created'
       AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
     GROUP BY distinct_id
   ),
@@ -100,7 +103,8 @@ WITH
     FROM (
       SELECT distinct_id, min(timestamp) AS first_pasted_at, argMin(coalesce(properties.platform, 'web'), timestamp) AS platform
       FROM events
-      WHERE event = 'bank_key_activated'
+      WHERE {filters.native(null)}
+        AND event = 'bank_key_activated'
         AND properties.method = 'pasted'
         AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
       GROUP BY distinct_id
@@ -128,7 +132,8 @@ WITH
         -- Absent before #1591, when every attempt was the person's own.
         coalesce(toString(properties.automatic), '') = 'true' AS automatic
       FROM events
-      WHERE event = 'bank_key_activation_failed'
+      WHERE {filters.native(null)}
+        AND event = 'bank_key_activation_failed'
         AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
     )
     GROUP BY week

@@ -12,7 +12,8 @@ SELECT
   countIf(event = 'bank_connection_failed' AND properties.step = 'start') AS failed_to_start,
   countIf(event = 'bank_connection_failed' AND coalesce(properties.step, 'link') = 'link') AS failed_to_link
 FROM events
-WHERE event IN ('bank_connection_started', 'bank_connection_abandoned', 'bank_connection_completed', 'bank_connection_failed')
+WHERE {filters.native(null)}
+  AND event IN ('bank_connection_started', 'bank_connection_abandoned', 'bank_connection_completed', 'bank_connection_failed')
   AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
 GROUP BY week, provider
 ORDER BY week, provider

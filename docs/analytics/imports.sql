@@ -15,7 +15,8 @@ SELECT
   countIf(event = 'import_failed' AND properties.step = 'review') AS failed_review,
   countIf(event = 'import_failed' AND properties.step = 'commit') AS failed_commit
 FROM events
-WHERE event IN ('import_started', 'import_mapped', 'import_reviewed', 'import_committed', 'import_failed')
+WHERE {filters.native(null)}
+  AND event IN ('import_started', 'import_mapped', 'import_reviewed', 'import_committed', 'import_failed')
   AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
 GROUP BY kind, format
 ORDER BY started DESC, committed DESC

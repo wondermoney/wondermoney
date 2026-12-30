@@ -6,7 +6,8 @@ WITH
   cohorts AS (
     SELECT distinct_id, toStartOfWeek(min(timestamp), 1) AS cohort_week
     FROM events
-    WHERE event = 'signup'
+    WHERE {filters.native(null)}
+      AND event = 'signup'
       AND timestamp >= toStartOfWeek(now() - INTERVAL 26 WEEK, 1)
     GROUP BY distinct_id
   ),
