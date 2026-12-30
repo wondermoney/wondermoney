@@ -6,7 +6,11 @@ describe('bankKeySetupWebUrl', () => {
     expect(bankKeySetupWebUrl('https://app.example.test/', 'pt-PT', 'create_application')).toBe('https://app.example.test/pt?bankKeyStep=create_application')
     expect(bankKeySetupWebUrl('https://money.example.test/app', 'es', 'activate')).toBe('https://money.example.test/app/es?bankKeyStep=activate')
     expect(bankKeySetupWebUrl('https://app.example.test', 'fr', 'activate')).toBe('https://app.example.test/fr?bankKeyStep=activate')
-    expect(bankKeySetupWebUrl('https://app.example.test', 'de', 'activate')).toBe('https://app.example.test/de?bankKeyStep=activate')
+  })
+
+  it('leaves German out of the link, which a web app without German has no page for', () => {
+    expect(bankKeySetupWebUrl('https://app.example.test', 'de', 'activate')).toBe('https://app.example.test/?bankKeyStep=activate')
+    expect(bankKeySetupWebUrl('https://money.example.test/app/', 'de', 'sign_in')).toBe('https://money.example.test/app?bankKeyStep=sign_in')
   })
 
   it.each(['sign_in', 'create_application', 'activate', 'application_id'] as const)('links the %s step', (step) => {
