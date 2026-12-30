@@ -436,7 +436,7 @@ Se désabonner des alertes de budget https://app.wonder.money/en/unsubscribe?tok
 WonderMoney · Radix Catch, Lda. · Portugal
 
 ## de
-Subject: Einige Kategorien liegen über dem Budget
+Subject: Einige Kategorien liegen über Plan
 Preheader: Einige Kategorien liegen über dem für diesen Monat geplanten Betrag.
 
 Guten Tag Marta,
@@ -444,19 +444,19 @@ Guten Tag Marta,
 
 KATEGORIEN, DIE SIE PRÜFEN SOLLTEN
 
-Hier ist die Übersicht für July 2026. Sie zeigt die Kategorien, die 80 % oder 100 % des geplanten Betrags erreicht haben.
+Hier ist die Übersicht für July 2026 mit den Kategorien, die 80 % oder 100 % des geplanten Betrags erreicht haben.
 
 Groceries
 
 Home
 
-107% · über dem Budget
+107% · über Plan
 
 Ausgegeben / geplant
 
 €428.30 / €400.00
 
-Überschreitung
+Über Plan
 
 €28.30
 

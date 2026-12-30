@@ -108,7 +108,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
   },
   de: {
     body: [
-      (brand) => `Ihre Bank ist verbunden, aber die erste Synchronisierung ist fehlgeschlagen oder hat nur einen Teil Ihrer Daten geladen. Ihre Konten in ${brand} sind deshalb möglicherweise unvollständig.`,
+      (brand) => `Ihre Bank ist verbunden, aber die erste Synchronisierung ist fehlgeschlagen oder hat nur einen Teil Ihrer Daten abgerufen. Ihre Konten in ${brand} sind deshalb möglicherweise unvollständig.`,
       "Die Schaltfläche öffnet Ihre Konten. Falls etwas fehlt, können Sie die Bank dort neu verbinden.",
     ],
     cta: "Konten ansehen",

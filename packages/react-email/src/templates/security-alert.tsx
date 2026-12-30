@@ -348,7 +348,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
         subject: (brand) => `Zwei-Faktor-Authentifizierung für Ihr ${brand}-Konto eingeschaltet`,
         preheader: "Bei der Anmeldung wird jetzt auch ein Code abgefragt.",
         heading: "Die Zwei-Faktor-Authentifizierung ist eingeschaltet",
-        intro: (brand) => `Die Zwei-Faktor-Authentifizierung wurde für Ihr ${brand}-Konto eingeschaltet. Bei der Anmeldung mit Passwort wird jetzt auch ein Code aus Ihrer Authenticator-App abgefragt.`,
+        intro: (brand) => `Die Zwei-Faktor-Authentifizierung wurde für Ihr ${brand}-Konto eingeschaltet. Bei der Anmeldung mit Passwort wird jetzt auch ein Code aus Ihrer Authentifizierungs-App abgefragt.`,
       },
       two_factor_disabled: {
         subject: (brand) => `Zwei-Faktor-Authentifizierung für Ihr ${brand}-Konto ausgeschaltet`,

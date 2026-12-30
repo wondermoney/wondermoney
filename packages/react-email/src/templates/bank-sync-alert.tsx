@@ -326,14 +326,14 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
         preheader: (_bank, date) => `Die Einwilligung ist am ${date} abgelaufen. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben.`,
         heading: "Verbinden Sie Ihre Bank neu",
         intro: (bank, brand, date) =>
-          `Die Einwilligung, mit der ${brand} Ihre Konten bei ${bank} lesen durfte, ist am ${date} abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.`,
+          `Die Einwilligung, mit der ${brand} Ihre Konten bei ${bank} abrufen durfte, ist am ${date} abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.`,
       },
       consent_expiring_7d: {
         subject: (bank, _brand, date) => `Ihre Einwilligung für ${bank} läuft am ${date} ab`,
         preheader: (bank, date) => `Verbinden Sie ${bank} vor dem ${date} neu, damit die Synchronisierung weiterläuft.`,
         heading: "Erneuern Sie Ihre Bankanbindung",
         intro: (bank, brand, date) =>
-          `${brand} kann Ihre Konten bei ${bank} bis zum ${date} lesen. Danach werden neue Transaktionen und Salden nicht mehr synchronisiert. Die Bank neu zu verbinden dauert eine Minute. Konten und Verlauf bleiben erhalten.`,
+          `${brand} kann Ihre Konten bei ${bank} bis zum ${date} abrufen. Danach werden neue Transaktionen und Salden nicht mehr synchronisiert. Die Bank neu zu verbinden dauert eine Minute. Konten und Verlauf bleiben erhalten.`,
       },
       consent_expiring_1d: {
         subject: (bank) => `Ihre Einwilligung für ${bank} läuft in weniger als 24 Stunden ab`,

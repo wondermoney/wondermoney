@@ -166,7 +166,7 @@ export const COPY = {
   de: {
     subject: {
       empty: "Neues zu Ihren Budgets",
-      over: "Einige Kategorien liegen über dem Budget",
+      over: "Einige Kategorien liegen über Plan",
       atLimit: "Einige Kategorien haben ihr Budget ausgeschöpft",
       near: "Einige Kategorien haben ihr Budget fast ausgeschöpft",
     },
@@ -179,13 +179,13 @@ export const COPY = {
     status: {
       near: { suffix: "fast ausgeschöpft", secondaryLabel: "Noch übrig", ariaState: "Budget fast ausgeschöpft" },
       at_limit: { suffix: "ausgeschöpft", secondaryLabel: "Übrig", ariaState: "Budget ausgeschöpft" },
-      over: { suffix: "über dem Budget", secondaryLabel: "Überschreitung", ariaState: "über dem Budget" },
+      over: { suffix: "über Plan", secondaryLabel: "Über Plan", ariaState: "über dem geplanten Betrag" },
     },
     usedOverPlanned: "Ausgegeben / geplant",
     ariaOf: "von",
     ariaCategoriesIncluded: (count: number) => `${count} ${count === 1 ? "Kategorie" : "Kategorien"} enthalten`,
     heading: "Kategorien, die Sie prüfen sollten",
-    intro: (periodLabel: string) => `Hier ist die Übersicht für ${periodLabel}. Sie zeigt die Kategorien, die 80\u00a0% oder 100\u00a0% des geplanten Betrags erreicht haben.`,
+    intro: (periodLabel: string) => `Hier ist die Übersicht für ${periodLabel} mit den Kategorien, die 80\u00a0% oder 100\u00a0% des geplanten Betrags erreicht haben.`,
     ctaLabel: "Budgets ansehen",
     footer: (brand: string) => `Sie erhalten diese E-Mail, weil Budgetwarnungen in ${brand} eingeschaltet sind.`,
     unsubscribe: "Budgetwarnungen abbestellen",

@@ -114,7 +114,7 @@ Guten Tag Marta,
 
 ERNEUERN SIE IHRE BANKANBINDUNG
 
-WonderMoney kann Ihre Konten bei Example Bank bis zum 16 November lesen. Danach werden neue Transaktionen und Salden nicht mehr synchronisiert. Die Bank neu zu verbinden dauert eine Minute. Konten und Verlauf bleiben erhalten.
+WonderMoney kann Ihre Konten bei Example Bank bis zum 16 November abrufen. Danach werden neue Transaktionen und Salden nicht mehr synchronisiert. Die Bank neu zu verbinden dauert eine Minute. Konten und Verlauf bleiben erhalten.
 
 Bank neu verbinden https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 

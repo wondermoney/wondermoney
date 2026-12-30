@@ -164,7 +164,7 @@ Guten Tag Marta,
 
 DIE ZWEI-FAKTOR-AUTHENTIFIZIERUNG IST EINGESCHALTET
 
-Die Zwei-Faktor-Authentifizierung wurde für Ihr WonderMoney-Konto eingeschaltet. Bei der Anmeldung mit Passwort wird jetzt auch ein Code aus Ihrer Authenticator-App abgefragt.
+Die Zwei-Faktor-Authentifizierung wurde für Ihr WonderMoney-Konto eingeschaltet. Bei der Anmeldung mit Passwort wird jetzt auch ein Code aus Ihrer Authentifizierungs-App abgefragt.
 
 Sicherheitseinstellungen prüfen https://app.wonder.money/en/settings?tab=security
 

@@ -114,7 +114,7 @@ Guten Tag Marta,
 
 VERBINDEN SIE IHRE BANK NEU
 
-Die Einwilligung, mit der WonderMoney Ihre Konten bei Example Bank lesen durfte, ist am 3 November abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.
+Die Einwilligung, mit der WonderMoney Ihre Konten bei Example Bank abrufen durfte, ist am 3 November abgelaufen. Neue Transaktionen und Salden kommen deshalb nicht mehr an. Verbinden Sie die Bank neu, damit Ihre Konten aktuell bleiben. Konten und Verlauf bleiben erhalten.
 
 Bank neu verbinden https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
