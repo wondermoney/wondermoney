@@ -1,9 +1,11 @@
 // Keep the shared Atlas captures of the web app current. CI runs this after merges to
 // develop (.github/workflows/atlas-captures.yml). See the README for running it by hand.
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { webBuild } from './services.mjs'
 
 const web = 'desktop,phone'
 const usage = `node scripts/qa/refresh.mjs plan [--all] [--shards 4]
@@ -117,6 +119,8 @@ async function stop() {
   }
 }
 
+const built = existsSync(webBuild)
+const up = (fixture) => wm('up', '--fixture', fixture, ...(built ? ['--built'] : []))
 const label = ({ journeys, profiles }) => journeys.join('+') + '/' + profiles.join(',')
 
 function captureJourney(id, profiles) {
@@ -131,17 +135,25 @@ function captureJourney(id, profiles) {
 async function run(group) {
   const [{ fixture }] = group
   const failed = []
-  let ready = attempt(fixture + ' startup', () => wm('up', '--fixture', fixture))
+  const begun = Date.now()
+  let ready = attempt(fixture + ' startup', () => up(fixture))
+  console.log('stack  ' + fixture, Math.round((Date.now() - begun) / 1000) + 's')
   for (const [i, task] of group.entries()) {
     const started = Date.now()
     // Some journeys save data. Give each one the original seed.
     if (ready && i && !attempt(fixture + ' reset', () => wm('reset'))) {
       await stop()
-      ready = attempt(fixture + ' restart', () => wm('up', '--fixture', fixture))
+      ready = attempt(fixture + ' restart', () => up(fixture))
     }
+    const ran = Date.now()
     const done = ready && task.journeys.every((id) => attempt(id, () => captureJourney(id, task.profiles)))
     if (!done) failed.push(task)
-    console.log((done ? 'ok     ' : 'failed ') + label(task), Math.round((Date.now() - started) / 1000) + 's')
+    const wait = Math.round((ran - started) / 1000)
+    console.log(
+      (done ? 'ok     ' : 'failed ') + label(task),
+      Math.round((Date.now() - started) / 1000) + 's',
+      '(reset ' + wait + 's)',
+    )
   }
   await stop()
   return failed
@@ -152,7 +164,7 @@ async function capture(tasks) {
     throw Error('Commit your changes first. Only captures of a commit can be shared.')
   const pass = async (list) => {
     const failed = []
-    for (const group of stacks(list)) failed.push(...(await run(group)))
+    for (const group of stacks(list, built ? Infinity : undefined)) failed.push(...(await run(group)))
     return failed
   }
   let failed = await pass(tasks)

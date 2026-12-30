@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cloneDatabase, provision, verifyDatabase } from './database.mjs'
-import { checkWeb, launch, reservePort } from './services.mjs'
+import { builtPorts, checkWeb, launch, reservePort } from './services.mjs'
 import { dir, release, save, socket } from './lease.mjs'
 import { seed } from './seed.mjs'
 import { allocateDevice, verifyDevice } from './devices.mjs'
@@ -157,9 +157,10 @@ async function main() {
     if (options.install) prepare(['install', '--frozen-lockfile', '--prefer-offline'])
     prepare(['build:lib'])
   }
-  if (!options.apiOnly) checkWeb()
-  api = await reservePort()
-  web = await reservePort()
+  if (!options.apiOnly) checkWeb(options.built ? 'production' : undefined)
+  const ports = options.built ? builtPorts() : {}
+  api = await reservePort(ports.api)
+  web = await reservePort(ports.web)
   const env = await provision((record) => {
     db = record
     save(db)
