@@ -40,7 +40,7 @@ export const ASSISTANT_SYSTEM_PROMPT = [
  * Portuguese is European Portuguese (`1234,56 €`), not Intl's Brazilian default for `pt`.
  */
 const FORMATTING_LOCALE: Readonly<Record<AssistantLocale, string>> = { de: 'de-DE', en: 'en', es: 'es', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT' };
-const LANGUAGE_NAME: Readonly<Record<AssistantLocale, string>> = { de: 'German, addressing the reader as "Sie"', en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', pt: 'European Portuguese' };
+const LANGUAGE_NAME: Readonly<Record<AssistantLocale, string>> = { de: 'German', en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', pt: 'European Portuguese' };
 
 interface StreamChatInput {
   appuserKey: number;
@@ -156,6 +156,7 @@ export function buildAssistantInstructions({ currency, locale }: { currency: str
     `Format every monetary amount in the currency its tool result names, following ${formattingLocale} conventions for the symbol, its position and the separators (for example, 1234.56 ${currency} is written ${example}).`,
     'Never use a currency symbol or code other than the one the data names, and never assume US dollars.',
     `Reply in the language the user writes in; if unclear, reply in ${LANGUAGE_NAME[locale]}.`,
+    'In German, always address the user as "Sie", never "du".',
   ].join(' ');
 }
 
