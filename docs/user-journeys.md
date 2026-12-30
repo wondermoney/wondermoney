@@ -453,8 +453,10 @@ What can still reach one person on the same day:
 Every entry has the same nine fields. "None" and "not measured" are answers, not gaps.
 
 **Languages.** "All five" means English (`en`), Portuguese (`pt`), Spanish (`es`), Italian (`it`)
-and French (`fr`). Both apps, emails and push notifications support all five. Emails and their links
-into the web app use the language of the person's account unless the entry says otherwise.
+and French (`fr`). Both apps, emails and push notifications support all five. Emails and push
+notifications also exist in German (`de`), which nobody can choose until the web app has it. Emails
+and their links into the web app use the language of the person's account unless the entry says
+otherwise; a German email's links open the web app in English until then.
 
 **How we know it works.** Opening an email is never tracked. For optional emails the API records
 provider-accepted sends as `comms_email_sent` (`campaign`, `category`, `locale`), and both the web
@@ -734,7 +736,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | An active or replacement key, previous personal data, an import or sync in progress, another optional email in three days or three in seven days. No demo, viewer, inactive account or server without an email provider |
 | Consent | Email category `GROWTH`, on by default. Pause all and the category unsubscribe both stop it. After claiming the email, check that the login has confirmed the exact delivery address. A missing, mismatched or unverified login still gets a general tip, with no name, identifiers or setup details |
 | Action | The general tip opens Home. A confirmed match gets the expiry explanation and links to import a statement or start a fresh key. Without file storage it only offers a fresh key |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | English, Portuguese, Spanish, Italian, French and German |
 | How we know it works | `bank_key_setup_abandoned` records the lapse. `comms_email_sent` and `email_link_opened` use campaign `bank_key_lapse_rescue` for the detailed email and campaign `activation_first_account` for the general tip |
 | Code | Template `bank-key-lapse-rescue`, template `lifecycle-tip`, `jobs/bank-sync-alert.worker.ts`, `services/email/bank-key-lapse-rescue.service.ts` |
 
@@ -874,7 +876,7 @@ for the links again. If the delivery address changed, the worker skips that pers
 | Never when | A completed import (even duplicates only), a successful bank sync (even empty), an active job, cancellation or expiry, a viewer, the demo, no storage or no email provider |
 | Consent | Email category `ACCOUNT_RECOVERY`, on by default. Pausing all optional email also stops it |
 | Action | Open Home to resume an available review or try a fresh CSV |
-| Languages | English, Portuguese, Spanish, Italian and French |
+| Languages | English, Portuguese, Spanish, Italian, French and German |
 | How we know it works | `comms_email_sent` on acceptance and `email_link_opened` with campaign `import_recovery`, followed by `import_committed` |
 | Code | Template `import-recovery`, `services/email/import-recovery.service.ts` |
 

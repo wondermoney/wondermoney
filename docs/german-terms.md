@@ -53,6 +53,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | refund, reimbursement | die Erstattung | never "Rückerstattung"; reimbursed is "erstattet" |
 | duplicate | das Duplikat | |
 | import | der Import, importieren | |
+| resume import | Import fortsetzen | a button |
 | bank statement (file) | der Kontoauszug, Kontoauszüge | |
 | bill | die Rechnung | |
 | subscription | das Abo | never "Abonnement" |
