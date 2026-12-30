@@ -9,16 +9,20 @@
 //
 // The change is everything between the merge base with the base ref and the working tree:
 // commits, staged and unstaged edits, and untracked files. A package is touched when a changed
-// path other than Markdown is under its directory.
+// path other than Markdown is under its directory. A package is affected when pnpm-lock.yaml
+// changed and something it depends on resolves differently (scripts/lockfile-changes.mjs).
 //   Tier 1: build:lib when a library package changed, then the tests related to the changed
-//           files (vitest related, jest --findRelatedTests).
-//   Tier 2: type-check of the touched packages and of the packages that depend on a changed
-//           library; ESLint on the changed files.
+//           files (vitest related, jest --findRelatedTests). For an affected package that is
+//           not touched: `pnpm install`, then its suite when that takes seconds, otherwise the
+//           tests related to the files that import a changed dependency of its package.json.
+//   Tier 2: type-check of the touched and the affected packages and of the packages that depend
+//           on a changed library; ESLint on the changed files.
 //   Tier 3: the checks that otherwise fail only in CI: leak-check.sh and gitleaks over the
 //           branch's commits, the docs build, the API's OpenAPI and swagger documents, the
 //           ChatGPT plugin package, the MCP Registry entry (server.json), and the migration
 //           chain and snapshot on a scratch database.
-// Every step runs, even after a failure; the exit code is 1 when any failed. Test workers come
+// Every step runs, even after a failure; the exit code is 1 when any failed. Tests a lockfile
+// change could break and that did not run are named with the command for them. Test workers come
 // from scripts/agent-env.mjs (cores divided by active worktrees).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -53,21 +57,26 @@ const FULL_SUITE_SCRIPTS = [['test:unit', 'test:db'], ['test']];
 const CODE = /\.(c|m)?(j|t)sx?$/;
 const LINTABLE = /\.(c|m)?(j|t)sx?$/;
 
+// The most test files a lockfile change runs in one package. A dependency such as the logger or
+// React reaches most of a suite; one worker takes about two seconds per API test file.
+const MAX_LOCKFILE_TEST_FILES = 100;
+
 /**
  * What each workspace package runs. `tests`: how tier 1 picks related tests ('vitest', 'jest',
  * 'script' to run its `test` script whole, or none). `lint`: 'files' (ESLint on the changed
  * files, with `lintArgs`), 'script' (its `lint` script whole) or none. `node`: a .nvmrc the
- * package's tooling must run under. A package missing here gets type-check and its `lint` script.
+ * package's tooling must run under. `quick`: the whole `test` script takes seconds, so a lockfile
+ * change runs all of it. A package missing here gets type-check and its `lint` script.
  */
 const PACKAGES = {
   'apps/api': { tests: 'vitest', lint: 'files', lintEnv: { NODE_OPTIONS: '--max-old-space-size=4096' } },
-  'apps/docs': { tests: 'vitest', lint: 'script', build: true },
+  'apps/docs': { tests: 'vitest', lint: 'script', build: true, quick: true },
   'apps/landing': { tests: 'vitest', lint: 'files', lintPattern: /\.(c|m)?(j|t)sx?$|\.astro$/ },
   'apps/mobile': { tests: 'jest', lint: 'files', node: 'apps/mobile/.nvmrc' },
   'apps/web': { tests: 'vitest', lint: 'files', lintArgs: ['--max-warnings=0'] },
-  'packages/react-email': { tests: 'script', library: true },
-  'packages/indexnow': { tests: 'vitest', lint: 'files' },
-  'packages/shared': { tests: 'vitest', lint: 'files', library: true },
+  'packages/react-email': { tests: 'script', library: true, quick: true },
+  'packages/indexnow': { tests: 'vitest', lint: 'files', quick: true },
+  'packages/shared': { tests: 'vitest', lint: 'files', library: true, quick: true },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -105,6 +114,30 @@ const libraries = touched.filter((pkg) => pkg.library);
 const dependsOn = (pkg, names) => Object.keys({ ...pkg.manifest.dependencies, ...pkg.manifest.devDependencies }).some((dep) => names.has(dep));
 const libraryNames = new Set(libraries.map((pkg) => pkg.name));
 const dependents = Object.values(workspace).filter((pkg) => !touchedNames.has(pkg.name) && dependsOn(pkg, libraryNames));
+
+// What a lockfile change reaches. Only then is the lockfile parsed.
+const lockfileChanged = changed.includes('pnpm-lock.yaml');
+const installChanged = lockfileChanged || changed.includes('pnpm-workspace.yaml');
+let affected = [];
+let importPattern;
+let testScope;
+if (lockfileChanged) {
+  const lockfile = await import('./lockfile-changes.mjs');
+  ({ importPattern, testScope } = lockfile);
+  try {
+    const before = lines(git('ls-tree', '--name-only', base, '--', 'pnpm-lock.yaml')).length > 0 ? git('show', `${base}:pnpm-lock.yaml`) : '';
+    const after = exists('pnpm-lock.yaml') ? readFileSync(join(ROOT, 'pnpm-lock.yaml'), 'utf8') : '';
+    affected = lockfile.affectedPackages(lockfile.parseLockfile(before), lockfile.parseLockfile(after));
+  } catch (error) {
+    console.error(`Cannot compare pnpm-lock.yaml with the one at ${base.slice(0, 10)}: ${error instanceof Error ? error.message : error}`);
+    process.exit(2);
+  }
+}
+const affectedRoot = affected.find((change) => change.dir === '.');
+const affectedPackages = affected.filter((change) => workspace[change.dir]).map((change) => ({ ...workspace[change.dir], change }));
+// A touched package keeps the checks of its own files.
+const affectedOnly = affectedPackages.filter((pkg) => !touchedNames.has(pkg.name));
+
 const rootFiles = changed.filter((file) => !/^(apps|packages)\//.test(file));
 const any = (pattern) => changed.some((file) => pattern.test(file));
 
@@ -130,6 +163,9 @@ function add(tier, label, command, options = {}) {
   steps.push({ tier, label, command, ...options });
 }
 const skip = (tier, label, reason) => steps.push({ tier, label, skip: reason });
+const shortName = (pkg) => pkg.name.replace('@wondermoney/', '');
+/** A row for something a lockfile change can break that this run leaves out. `what` names it in the last line. */
+const notRun = (tier, label, what, reason, command) => steps.push({ tier, label, skip: `NOT RUN, ${reason}: ${command}`, untested: what });
 
 function cmd(pkg, argv, extra = {}) {
   const { prefix, note } = nodeFor(pkg);
@@ -140,7 +176,12 @@ const inPkg = (pkg, file) => relative(pkg.dir, file);
 const existing = (pkg) => pkg.files.filter(exists);
 
 // Tier 1: related tests, after rebuilding a changed library the apps import from its dist/.
-if (libraries.length > 0) {
+// A lockfile change first brings node_modules up to date: without that the checks would pass
+// against the old versions. It also fails, as CI does, when the lockfile misses a manifest change.
+if (installChanged) {
+  add(1, 'install', { argv: ['pnpm', 'install', '--frozen-lockfile'], cwd: ROOT });
+}
+if (libraries.length > 0 || affectedOnly.some((pkg) => pkg.library)) {
   add(1, 'build:lib', { argv: ['pnpm', 'build:lib'], cwd: ROOT });
 }
 for (const pkg of touched) {
@@ -161,8 +202,50 @@ for (const pkg of touched) {
     add(1, label, cmd(pkg, ['pnpm', 'exec', 'jest', '--findRelatedTests', ...sources, '--passWithNoTests', `--maxWorkers=${env.maxWorkers}`]));
   }
 }
+
+/** How to run a package's whole `test` script. */
+const suiteCommand = (pkg) => `pnpm --filter ${pkg.name} test`;
+const listed = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '));
+
+for (const pkg of FULL ? [] : affectedOnly) {
+  const { direct } = pkg.change;
+  if (!pkg.scripts.test) continue;
+  const label = `${shortName(pkg)}: tests (lockfile)`;
+  const what = `${shortName(pkg)} tests`;
+  const pattern = pkg.quick ? null : importPattern(direct);
+  const importers = pattern
+    ? lines(git('ls-files', '--cached', '--others', '--exclude-standard', '--', pkg.dir))
+        .filter((file) => (CODE.test(file) || file.endsWith('.astro')) && exists(file) && pattern.test(readFileSync(join(ROOT, file), 'utf8')))
+        .map((file) => inPkg(pkg, file))
+    : [];
+  const scope = testScope(pkg.change, { quick: pkg.quick, importers });
+  if (scope === 'suite') {
+    add(1, label, cmd(pkg, ['pnpm', 'run', 'test']));
+  } else if (scope === 'none') {
+    notRun(1, label, what, direct.length > 0 ? `no source file imports ${listed(direct)}` : 'only packages below its dependencies changed', suiteCommand(pkg));
+  } else {
+    add(1, label, (run) => lockfileTests(run, pkg, importers), {
+      plan: `(${pkg.dir}) tests related to the ${importers.length} file${importers.length === 1 ? '' : 's'} importing ${listed(direct)}; above ${MAX_LOCKFILE_TEST_FILES} test files not run: ${suiteCommand(pkg)}`,
+    });
+  }
+}
+// A touched package runs what its own files call for. vitest runs everything on a changed
+// package.json, so only the others can miss a test of a dependency that changed.
+for (const pkg of FULL ? [] : affectedPackages) {
+  if (!touchedNames.has(pkg.name) || !pkg.scripts.test || pkg.tests === 'script') continue;
+  const { files } = touched.find((other) => other.name === pkg.name);
+  if (pkg.tests === 'vitest' && files.includes(`${pkg.dir}/package.json`)) continue;
+  notRun(1, `${shortName(pkg)}: tests (lockfile)`, `${shortName(pkg)} tests`, 'only the tests of its changed files ran', suiteCommand(pkg));
+}
+if (affectedRoot) {
+  const tests = ['.atlas', '.github/scripts', 'scripts', 'scripts/qa'].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((name) => name.endsWith('.test.mjs')).map((name) => `${dir}/${name}`));
+  add(1, 'root tools: tests (lockfile)', { argv: [process.execPath, '--test', ...tests], cwd: ROOT });
+}
+if (installChanged && affected.length === 0) {
+  notRun(1, 'install settings', 'the changed install settings', 'every package resolves to the same versions', 'pnpm type-check && pnpm test');
+}
 if (FULL) {
-  for (const pkg of touched) {
+  for (const pkg of [...touched, ...affectedOnly]) {
     const short = pkg.name.replace('@wondermoney/', '');
     if (pkg.tests === 'jest') {
       add(1, `${short}: full suite`, cmd(pkg, ['pnpm', 'exec', 'jest', `--maxWorkers=${env.maxWorkers}`]));
@@ -175,9 +258,11 @@ if (FULL) {
 }
 
 // Tier 2: type-check, lint.
-for (const pkg of [...touched, ...dependents]) {
+const dependentNames = new Set(dependents.map((pkg) => pkg.name));
+for (const pkg of [...touched, ...dependents, ...affectedOnly.filter((other) => !dependentNames.has(other.name))]) {
   const short = pkg.name.replace('@wondermoney/', '');
-  if (pkg.scripts['type-check']) add(2, `${short}: type-check${touchedNames.has(pkg.name) ? '' : ' (dependent)'}`, cmd(pkg, ['pnpm', 'run', 'type-check']));
+  const why = touchedNames.has(pkg.name) ? '' : dependentNames.has(pkg.name) ? ' (dependent)' : ' (lockfile)';
+  if (pkg.scripts['type-check']) add(2, `${short}: type-check${why}`, cmd(pkg, ['pnpm', 'run', 'type-check']));
 }
 for (const pkg of touched) {
   const short = pkg.name.replace('@wondermoney/', '');
@@ -189,8 +274,15 @@ for (const pkg of touched) {
     else add(2, `${short}: lint (${files.length} file${files.length === 1 ? '' : 's'})`, cmd(pkg, ['pnpm', 'exec', 'eslint', '--no-warn-ignored', ...(pkg.lintArgs ?? []), ...files], { env: pkg.lintEnv }));
   }
 }
+if (affectedOnly.length > 0) {
+  const filters = affectedOnly.filter((pkg) => pkg.scripts.lint || pkg.scripts.build).map((pkg) => `--filter=${pkg.name}`);
+  notRun(2, 'lint and builds (lockfile)', 'lint and builds', 'CI has them', `pnpm turbo run lint build ${filters.join(' ')}`);
+}
 
 // Tier 3: CI-only checks.
+if (any(/^scripts\/(lockfile-changes|verify-changed)[\w.-]*\.mjs$/)) {
+  add(3, 'lockfile comparison tests', { argv: [process.execPath, '--test', 'scripts/lockfile-changes.test.mjs'], cwd: ROOT });
+}
 if (any(/^(scripts\/qa\/|apps\/(api|web)\/scripts\/qa-server\.mjs$)/)) {
   const tests = readdirSync(join(ROOT, 'scripts/qa')).filter((name) => name.endsWith('.test.mjs')).map((name) => 'scripts/qa/' + name);
   add(3, 'QA environment tests', { argv: [process.execPath, '--test', ...tests], cwd: ROOT });
@@ -229,7 +321,24 @@ if (any(/^apps\/api\/src\/database\/(migrations|entity)\/|^apps\/api\/src\/mikro
 }
 
 // ---------------------------------------------------------------------------------------------
-// Tier 3 checks that need more than one command.
+// Checks that need more than one command. `run` runs one and tells whether it passed.
+
+/** Runs the tests that reach `files`, or none when they are too many: { skip, untested } says so. */
+function lockfileTests(run, pkg, files) {
+  const count = cmd(pkg, pkg.tests === 'jest' ? ['pnpm', 'exec', 'jest', '--listTests', '--findRelatedTests', ...files] : [process.execPath, join(ROOT, 'scripts/vitest-related-count.mjs'), ...files]);
+  const output = run.output(count);
+  if (output === null) return false;
+  const total = pkg.tests === 'jest' ? lines(output).filter((line) => line.startsWith('/')).length : Number(/^related test files: (\d+)$/m.exec(output)?.[1] ?? Number.NaN);
+  if (Number.isNaN(total)) {
+    console.error(`No count of the related test files in: ${output}`);
+    return false;
+  }
+  const untested = `${shortName(pkg)} tests`;
+  if (total === 0) return { skip: `NOT RUN, no test reaches the files that import a changed dependency: ${suiteCommand(pkg)}`, untested };
+  if (total > MAX_LOCKFILE_TEST_FILES) return { skip: `NOT RUN, ${total} related test files (limit ${MAX_LOCKFILE_TEST_FILES}): ${suiteCommand(pkg)}`, untested };
+  const related = pkg.tests === 'jest' ? ['jest', '--findRelatedTests', ...files, `--maxWorkers=${env.maxWorkers}`] : ['vitest', 'related', '--run', ...files];
+  return run(cmd(pkg, ['pnpm', 'exec', ...related])) && { note: `${total} related test files; all of them: ${suiteCommand(pkg)}`, untested: `the other ${untested}` };
+}
 
 /** Regenerates swagger.json the way CI does; a change means the committed one was stale. */
 function swaggerCheck(run) {
@@ -272,11 +381,18 @@ const show = (command) => `${command.cwd === ROOT ? '' : `(${relative(ROOT, comm
 console.log(`Base: ${BASE_REF} at ${base.slice(0, 10)} · ${commits} commit${commits === 1 ? '' : 's'} · ${changed.length} changed file${changed.length === 1 ? '' : 's'}${dirty ? ' (working tree not clean)' : ''}`);
 console.log(`Packages: ${touched.map((pkg) => `${pkg.name} (${pkg.files.length})`).join(', ') || 'none'}${rootFiles.length ? ` · ${rootFiles.length} outside apps/ and packages/` : ''}`);
 console.log(`Lanes: ${env.lanes} (${env.lanesSource}) · test workers: ${env.maxWorkers} (${env.maxWorkersSource}) · scratch database prefix: ${env.dbPrefix}`);
+if (affected.length > 0) {
+  const parts = affected.map(({ dir, direct, transitive }) => {
+    const reasons = [...(direct.length > 0 ? [listed(direct)] : []), ...(transitive.length > 0 ? [`below ${listed(transitive)}`] : [])];
+    return `${workspace[dir]?.name ?? 'root'} (${reasons.join('; ')})`;
+  });
+  console.log(`Lockfile: resolves differently for ${parts.join(', ')}`);
+}
 if (dirty) console.log('Note: gitleaks and the leak check read commits; commit before the last run.');
 
 if (DRY_RUN) {
   for (const step of steps) {
-    const what = step.skip ? `skip: ${step.skip}` : typeof step.command === 'function' ? `${step.command.name} (see scripts/verify-changed.mjs)` : show(step.command);
+    const what = step.skip ? `skip: ${step.skip}` : step.plan ? step.plan : typeof step.command === 'function' ? `${step.command.name} (see scripts/verify-changed.mjs)` : show(step.command);
     console.log(`  [${step.tier}] ${step.label.padEnd(44)} ${what}`);
   }
   process.exit(0);
@@ -290,6 +406,15 @@ function runCommand(command) {
   if (result.error) console.error(result.error.message);
   return result.status === 0;
 }
+/** Runs a command for its output, or null when it fails. */
+runCommand.output = (command) => {
+  if (command.note) console.log(`note: ${command.note}`);
+  console.log(`$ ${show(command)}`);
+  const result = spawnSync(command.argv[0], command.argv.slice(1), { cwd: command.cwd, encoding: 'utf8', env: { ...childEnv, ...command.env }, maxBuffer: 64 * 1024 * 1024 });
+  if (result.status === 0) return result.stdout;
+  console.error(result.error?.message ?? `${result.stdout}${result.stderr}`);
+  return null;
+};
 for (const step of steps) {
   if (step.skip) {
     results.push({ ...step, status: 'skip', note: step.skip, seconds: 0 });
@@ -304,7 +429,9 @@ for (const step of steps) {
     console.error(error instanceof Error ? error.message : error);
     ok = false;
   }
-  results.push({ ...step, note: step.command.note, seconds: (Date.now() - started) / 1000, status: ok ? 'pass' : 'FAIL' });
+  const seconds = (Date.now() - started) / 1000;
+  if (ok?.skip) results.push({ ...step, note: ok.skip, seconds, status: 'skip', untested: ok.untested });
+  else results.push({ ...step, note: ok?.note ?? step.command.note, seconds, status: ok ? 'pass' : 'FAIL', untested: ok?.untested });
 }
 
 console.log('\nverify:changed');
@@ -313,5 +440,7 @@ for (const r of results) {
 }
 const failed = results.filter((r) => r.status === 'FAIL').length;
 const total = results.reduce((sum, r) => sum + r.seconds, 0);
-console.log(failed ? `${failed} failed, ${total.toFixed(0)}s` : `All passed, ${total.toFixed(0)}s. Push and let CI run the full suites.`);
+const untested = [...new Set(results.map((r) => r.untested).filter(Boolean))];
+if (untested.length > 0) console.log(`The lockfile change was only partly tested. Not run: ${untested.join(', ')} (commands above).`);
+console.log(failed ? `${failed} failed, ${total.toFixed(0)}s` : `All passed${untested.length > 0 ? ' (only what ran)' : ''}, ${total.toFixed(0)}s. Push and let CI run the full suites.`);
 process.exit(failed ? 1 : 0);

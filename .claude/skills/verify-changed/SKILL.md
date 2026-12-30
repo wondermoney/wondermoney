@@ -51,6 +51,21 @@ paths (Markdown aside), and runs for those only. `--dry-run` prints the plan.
 Every step runs even after a failure; the exit code is 1 when any failed. Tier 3 reads commits,
 so commit before the run that counts.
 
+**Lockfile changes.** When `pnpm-lock.yaml` changed, the packages that resolve to something
+different, at any depth, are checked too, even with none of their files changed. The run installs
+first, then per package:
+
+- its `type-check`;
+- its whole `test` for docs, indexnow, react-email and shared, which take seconds;
+- for api, web, mobile and landing, the tests that reach a file importing a changed dependency of
+  its `package.json`, up to 100 test files. Nothing when only something deeper changed.
+
+A package whose own files changed too keeps the checks of the table. Whatever was left out has a
+`NOT RUN` row with the command for it, and `All passed (only what ran)` replaces `All passed`: run
+those commands when the update is risky, or leave them to CI. `--full` runs the affected packages'
+full suites. A `pnpm-workspace.yaml` change that resolves nothing differently (an `allowBuilds`
+entry, the linker) only gets the install and such a row.
+
 **Database.** Set `TEST_POSTGRES_URL` to the shared test Postgres (a server URL whose database
 already exists, such as `wmdb`) to run the DB-backed tests (`describe.runIf(TEST_POSTGRES_URL)`)
 and the migration check. Without it those tests skip and the summary marks the migration check
