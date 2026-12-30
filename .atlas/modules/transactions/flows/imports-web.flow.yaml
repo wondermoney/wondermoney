@@ -1,4 +1,4 @@
-name: imports
+name: imports-web
 title: Open import options and inspect file requirements
 steps:
 - on: app

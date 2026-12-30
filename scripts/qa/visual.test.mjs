@@ -14,7 +14,8 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { parse } from 'yaml'
-import { approvedFlow, eligible, select } from './visual/plan.mjs'
+import { definitions } from '../../.atlas/definitions.mjs'
+import { approvedFlow, eligible, reviewed, select } from './visual/plan.mjs'
 import { images } from './visual/capture.mjs'
 import { compare, readFrame, review } from './visual/run.mjs'
 
@@ -41,6 +42,17 @@ const catalog = {
     journey('ledger', 'other'),
   ],
 }
+
+test('every reviewed web fixture still matches both Atlas targets', () => {
+  const { journeys } = definitions()
+  for (const [id, fixture] of reviewed) {
+    const journey = journeys.find((j) => j.id === id)
+    for (const profile of ['desktop', 'phone']) {
+      const target = journey?.targets.find((t) => t.profile === profile)
+      assert.equal(target?.fixture, fixture, id + ' on ' + profile + ' needs a visual fixture review')
+    }
+  }
+})
 
 test('vetted flows match both web profiles, the fixture and every ordered screen', () => {
   const { summary } = select(catalog, ['.atlas/config.yaml'], () => true)

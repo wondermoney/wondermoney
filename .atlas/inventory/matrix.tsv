@@ -153,8 +153,8 @@ transactions	first-spending	desktop	spend	One recent uncategorized expense and a
 transactions	first-spending	phone	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending-web.flow.yaml	first-spending, uncategorized-spending
 transactions	first-spending	ios	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending.flow.yaml	first-spending, uncategorized-spending
 transactions	first-spending	android	spend	One recent uncategorized expense and an active spending goal	.atlas/modules/transactions/flows/first-spending.flow.yaml	first-spending, uncategorized-spending
-transactions	imports	desktop	imports		.atlas/modules/transactions/flows/imports.flow.yaml	import-entry, import-actions, transactions-import, import-investment-entry, portfolio-actions, portfolio-import
-transactions	imports	phone	imports		.atlas/modules/transactions/flows/imports.flow.yaml	import-entry, import-actions, transactions-import, import-investment-entry, portfolio-actions, portfolio-import
+transactions	imports	desktop	imports		.atlas/modules/transactions/flows/imports-web.flow.yaml	import-entry, import-actions, transactions-import, import-investment-entry, portfolio-actions, portfolio-import
+transactions	imports	phone	imports		.atlas/modules/transactions/flows/imports-web.flow.yaml	import-entry, import-actions, transactions-import, import-investment-entry, portfolio-actions, portfolio-import
 transactions	native-ledger	ios	owner		.atlas/modules/transactions/flows/native-ledger.flow.yaml	statement-import, receipt-scan, ledger-review, pending-changes
 transactions	native-ledger	android	owner		.atlas/modules/transactions/flows/native-ledger.flow.yaml	statement-import, receipt-scan, ledger-review, pending-changes
 transactions	native-edit	ios	owner		.atlas/modules/transactions/flows/native-edit.flow.yaml	payment-detail, payment-actions, payment-edit
