@@ -83,6 +83,35 @@ pnpm wm env down
 The managed capture preserves the open challenge on this device. If it has
 expired, start a new sign-in before capturing.
 
+## Weekly reminder offer
+
+Use a **disposable build checkout** with the same revision as the QA workspace.
+In that copy only, append this line to `apps/mobile/metro.config.js` after the
+existing export. Discard the build and copy when done. Never publish this build.
+
+```js
+require('../../scripts/qa/fixtures/reminder-metro.cjs')(module.exports)
+```
+
+Set `WM_QA_MOCK_NOTIFICATION_DEVICE=1`, `EXPO_PUBLIC_APP_ENV=local` and the
+loopback `EXPO_PUBLIC_API_BASE_URL` for the device as described above. Make a
+fresh bundle. Only the reminder's device check and notification provider are
+simulated. The provider starts with permission undetermined and grants it when
+requested. The app still has to register with the local API and enable reminders.
+
+Start a `review-offer` lease with the test device and no delivery worker.
+Sign in on the device. Home claims the prompt the first time it appears.
+Leave Home open and close the interactive Atlas session. Run
+
+```sh
+pnpm wm env capture --journey weekly-reminder-offer --profile "$PLATFORM"
+pnpm wm env down
+```
+
+Check that reminders are enabled for this phone and email remains on.
+This tests the in-app choice. Real permission prompts and delivery require
+an authorized physical device and a separate test.
+
 ## Ownership and recovery
 
 The lease records a random owner before boot and saves the assigned device ID.
@@ -95,7 +124,9 @@ never used to terminate a process.
 
 Android can lose its API mappings when adb reconnects. Reset and capture
 check the mappings on the verified emulator. Capture warns when it restores
-a missing route and rechecks after live doctor. A conflicting target aborts
+a missing route before or after live doctor. If a route disappeared while
+Trazo was running, the final check restores it and fails the command even if
+screenshots were recorded. A conflicting target aborts
 the operation. Status is read-only. After a transport failure, check the device,
 the app state and any writes before another capture. No journey is replayed
 automatically.

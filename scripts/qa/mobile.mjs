@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { runtimeEnv } from './database.mjs'
 import { adb, verifyDevice } from './devices.mjs'
@@ -62,6 +63,42 @@ export async function ensureApiRoutes(device, port) {
   for (const source of absent) await adb(device, 'reverse', '--no-rebind', source, target)
   if (absent.size && (await missing()).size) throw Error('Android lost its local API mapping')
   return absent.size > 0
+}
+
+// ADB can disconnect while Maestro starts, after a successful doctor. Retry
+// only the identity and routing check. The flow may already have written data.
+export async function captureAndroid(info, keep, capture, warn = console.error) {
+  async function check() {
+    let current = await keep()
+    if (current.error?.includes('device offline')) {
+      await delay(1200)
+      current = await keep()
+    }
+    if (current.error) throw Error(current.error)
+    if (
+      current.phase !== 'ready' ||
+      current.device?.id !== info.device.id ||
+      current.api !== info.api ||
+      current.generation !== info.generation
+    )
+      throw Error('QA environment changed during device capture')
+    return current.repaired
+  }
+  if (await check()) warn('Restored the QA emulator API mapping after doctor')
+  let failure
+  try {
+    await capture()
+  } catch (error) {
+    failure = error
+  }
+  try {
+    if (await check())
+      throw Error('Restored an API mapping lost during capture. Check app state and writes before repeating.')
+  } catch (error) {
+    if (!failure) throw error
+    warn(error.message)
+  }
+  if (failure) throw failure
 }
 
 export function targetFlags(info, profile) {
