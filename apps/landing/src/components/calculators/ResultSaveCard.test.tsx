@@ -84,9 +84,9 @@ describe("ResultSaveCard without a handoff", () => {
     });
   });
 
-  it("sends French and German pages to the app in English", () => {
+  it("sends German pages to the app in German", () => {
     renderCard({}, "de");
-    expect(screen.getByRole("link").getAttribute("href")).toBe("https://app.wonder.money/en/auth/signup");
+    expect(screen.getByRole("link").getAttribute("href")).toBe("https://app.wonder.money/de/auth/signup");
   });
 
   it("is what a tool shows when its result has nothing to carry", () => {

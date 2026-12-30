@@ -470,7 +470,7 @@
         "description": "Bankverbindungen nutzen Nur-Lese-Open-Banking über Enable Banking. WonderMoney kann keine Überweisungen veranlassen."
       },
       "netWorth": {
-        "name": "Vermögen",
+        "name": "Nettovermögen",
         "description": "Konten, Investitionen und Schulden in einer einzigen Zahl"
       },
       "financialMarkets": {
@@ -554,11 +554,11 @@
       "signup": {
         "default": "Behalten Sie Konten, Ausgaben und Pläne mit WonderMoney an einem Ort im Blick.",
         "budget": "Vergleichen Sie Ihre Ausgaben in WonderMoney mit Ihrem Monatsbudget.",
-        "dividends": "Verfolgen Sie die Dividenden Ihres Depots in WonderMoney.",
+        "dividends": "Verfolgen Sie die Dividenden Ihres Portfolios in WonderMoney.",
         "electricity": "Sehen Sie in WonderMoney, was Sie jeden Monat für Strom ausgeben.",
         "investments": "Verfolgen Sie Ihre Anlagen und deren Rendite in WonderMoney.",
         "loans": "Behalten Sie Ihre Kredite und die Restschuld in WonderMoney im Blick.",
-        "netWorth": "Sehen Sie in WonderMoney, wie sich Ihr Vermögen Monat für Monat entwickelt.",
+        "netWorth": "Sehen Sie in WonderMoney, wie sich Ihr Nettovermögen Monat für Monat entwickelt.",
         "savings": "Verfolgen Sie Ihre Ersparnisse und setzen Sie sich Ziele in WonderMoney."
       }
     },
@@ -859,11 +859,11 @@
       "nextStepCta": "Die Steuer in WonderMoney zurücklegen",
       "portfolio": {
         "title": "Portfolioverkäufe prüfen",
-        "intro": "Öffnen Sie in der App Portfolio → Realisierte Gewinne, wählen Sie 2026 und laden Sie die Datei zur Steuerprüfung herunter. Importieren Sie sie hier und gleichen Sie die Verkäufe ab, bevor Sie sie zur Schätzung hinzufügen.",
+        "intro": "Öffnen Sie in der App Portfolio → Realisierte Gewinne, wählen Sie 2026 und laden Sie die Verkäufe für die Schätzung herunter. Importieren Sie die Datei hier und gleichen Sie die Verkäufe ab, bevor Sie sie zur Schätzung hinzufügen.",
         "appLink": "Mein Portfolio öffnen",
-        "file": "Datei zur Steuerprüfung auswählen",
+        "file": "Datei mit den Verkäufen für die Schätzung auswählen",
         "privacy": "Die Datei wird in diesem Browser gelesen, ohne ihren Inhalt hochzuladen oder zu speichern. Neuladen löscht die Prüfung. Bewahren Sie die heruntergeladene Datei vertraulich auf.",
-        "invalid": "Wählen Sie eine gültige WonderMoney-JSON-Datei zur Steuerprüfung für 2026 (1–500 Verkäufe, höchstens 1 MB).",
+        "invalid": "Wählen Sie eine gültige WonderMoney-Datei mit Verkäufen aus 2026 (JSON, 1–500 Verkäufe, höchstens 1 MB).",
         "duplicate": "Diese Datei enthält bereits hinzugefügte Verkäufe. Wählen Sie Ersetzen für eine korrigierte Kopie oder schließen Sie diese Zeilen vor dem Anhängen aus.",
         "applied": "Geprüfte Zeilen hinzugefügt. Prüfen Sie unten die Verkäufe, das sonstige zu versteuernde Einkommen, frühere Verluste und den Broker.",
         "lots": "Lose und Daten: Portugiesisches FIFO gilt je Verwahrstelle und kann von der Portfoliomethode abweichen. Das Datum des ältesten verbrauchten Loses gilt nicht für alle Lose. Geben Sie das tatsächliche Kaufdatum ein; teilen Sie Verkäufe nach Kauflosen auf und gleichen Sie Überträge und Kapitalmaßnahmen mit Brokerbelegen ab.",
@@ -1920,7 +1920,7 @@
       },
       "cta": {
         "headline": "Behalten Sie dieses Darlehen neben Ihrem Budget im Blick",
-        "description": "Erfassen Sie die Hypothek in WonderMoney mit Zinssatz und Laufzeit, verknüpfen Sie die Monatsrate und sehen Sie, wie die Schuld neben Ihrem Budget und Ihrem Vermögen sinkt."
+        "description": "Erfassen Sie die Hypothek in WonderMoney mit Zinssatz und Laufzeit, verknüpfen Sie die Monatsrate und sehen Sie, wie die Schuld neben Ihrem Budget und Ihrem Nettovermögen sinkt."
       }
     },
     "earlyRepayment": {
@@ -2110,7 +2110,7 @@
       },
       "cta": {
         "headline": "Verfolgen Sie Ihre Restschuld im Lauf der Zeit",
-        "description": "Tragen Sie das Darlehen mit Restschuld, Zinssatz und Laufzeit in WonderMoney ein, verknüpfen Sie die Monatsrate und verfolgen Sie neben Ihrem Budget und Ihrem Vermögen, wie Ihre Restschuld sinkt."
+        "description": "Tragen Sie das Darlehen mit Restschuld, Zinssatz und Laufzeit in WonderMoney ein, verknüpfen Sie die Monatsrate und verfolgen Sie neben Ihrem Budget und Ihrem Nettovermögen, wie Ihre Restschuld sinkt."
       }
     },
     "mortgageTransfer": {
@@ -5321,7 +5321,7 @@
         "aheadTie": "Bis zum Alter von {{age}} Jahren haben beide Termine gleich viel ausgezahlt."
       },
       "nextStepHeadline": "Schließen Sie die Lücke mit eigenen Investitionen",
-      "nextStepDescription": "WonderMoney bündelt Ihr Portfolio und Ihr Vermögen an einem Ort, damit Sie sehen, wie weit Ihre Investitionen die Lücke decken.",
+      "nextStepDescription": "WonderMoney bündelt Ihr Portfolio und Ihr Nettovermögen an einem Ort, damit Sie sehen, wie weit Ihre Investitionen die Lücke decken.",
       "nextStepCta": "Die nötigen Investitionen für Ihre Lücke verfolgen",
       "guide": {
         "exampleTitle": "Rechenbeispiel",
@@ -5386,7 +5386,7 @@
       "pageDescription": "Geben Sie Ihr Geburtsdatum ein und sehen Sie, wann Sie das Regelalter für die Altersrente erreichen – per Portaria festgelegt oder geschätzt.",
       "subtitle": "Geben Sie Ihr Geburtsdatum ein und sehen Sie den Tag, an dem Sie das Regelalter für die Altersrente erreichen.",
       "nextStepHeadline": "Planen Sie die Jahre bis dahin",
-      "nextStepDescription": "WonderMoney bündelt Ihre Konten, Investitionen und Ihr Vermögen an einem Ort, damit Sie sehen, wie weit Sie von dem Einkommen entfernt sind, das Sie nach dem Berufsleben brauchen.",
+      "nextStepDescription": "WonderMoney bündelt Ihre Konten, Investitionen und Ihr Nettovermögen an einem Ort, damit Sie sehen, wie weit Sie von dem Einkommen entfernt sind, das Sie nach dem Berufsleben brauchen.",
       "nextStepCta": "Ruhestand planen",
       "fields": {
         "birth": "Geburtsdatum"
@@ -7846,7 +7846,7 @@
         "rate": "Zloty pro Euro (EZB)",
         "asOf": "Daten vom {{date}}. Diese Seite wurde am {{fetched}} erstellt. Quellen: Narodowy Bank Polski (Goldpreis) und Europäische Zentralbank (Euro-Referenzkurs)."
       },
-      "nextStepHeadline": "Gold zum Vermögen zählen",
+      "nextStepHeadline": "Gold zum Nettovermögen zählen",
       "nextStepDescription": "Gold, Schmuck und andere Dinge, die Sie besitzen, gehören zu Ihrem Vermögen. Erfassen Sie sie in WonderMoney neben Ihren Konten und Anlagen und sehen Sie das ganze Bild.",
       "nextStepCta": "Sachwerte ins Nettovermögen aufnehmen",
       "guide": {
@@ -9801,7 +9801,7 @@
       "groceries": "Lebensmittel",
       "transport": "Verkehr",
       "utilities": "Nebenkosten",
-      "income": "Einkommen",
+      "income": "Einnahmen",
       "home": "Haushalt",
       "shopping": "Einkaufen",
       "restaurants": "Restaurants",
@@ -9832,17 +9832,17 @@
       "account1": "Girokonto",
       "account2": "Sparkonto",
       "account3": "Kreditkarte",
-      "totalBalance": "Gesamtguthaben"
+      "totalBalance": "Gesamtsaldo"
     },
     "transactions": {
-      "title": "Aktuelle Transaktionen",
+      "title": "Letzte Transaktionen",
       "syncNote": "Automatisch synchronisiert über Open Banking"
     },
     "budgets": {
       "title": "Budgets",
       "spent": "Ausgegeben",
       "planned": "Geplant",
-      "leftLine": "im Januar noch verfügbar, noch {{days}} Tage",
+      "leftLine": "im Januar übrig, noch {{days}} Tage",
       "left": "Übrig",
       "today": "Heute, {{day}}.",
       "planSpent": "{{share}} des Plans ausgegeben",
@@ -9851,7 +9851,7 @@
     },
     "envelope": {
       "title": "Budget März",
-      "income": "Einkommen",
+      "income": "Einnahmen",
       "assigned": "Zugewiesen",
       "leftToAssign": "Noch zuzuweisen",
       "left": "übrig"
@@ -9863,11 +9863,11 @@
     },
     "portfolio": {
       "title": "Portfolio",
-      "sinceInvested": "seit Sie investieren",
-      "unrealized": "Nicht realisiert",
-      "realized": "Realisiert",
+      "sinceInvested": "seit dem Kauf",
+      "unrealized": "Noch nicht verkauft",
+      "realized": "Aus Verkäufen",
       "holdings": "Positionen",
-      "asset": "Anlage",
+      "asset": "Wertpapier",
       "gainLoss": "Gewinn/Verlust",
       "value": "Wert",
       "example": "Beispielwerte, keine Prognose."
@@ -9914,21 +9914,21 @@
       "neededThisMonth": "Diesen Monat nötig",
       "target": "Zielbetrag",
       "ofTarget": "von {{amount}}",
-      "remaining": "Offen",
-      "payoffBy": "Getilgt bis",
+      "remaining": "Noch offen",
+      "payoffBy": "Abbezahlt bis",
       "statusPaused": "Pausiert",
-      "typeDebtPaydown": "Schulden tilgen",
-      "typeSaveUp": "Sparen",
+      "typeDebtPaydown": "Schulden abbauen",
+      "typeSaveUp": "Ansparen",
       "goal1": "Urlaubsfonds",
       "goal2": "Eigenkapital",
       "goal3": "Kreditkarte tilgen",
       "goal4": "Neuwagen",
-      "goal5": "Notfallfonds"
+      "goal5": "Notgroschen"
     },
     "credits": {
       "title": "Kredite",
-      "outstandingDebt": "Restschuld",
-      "monthlyRepayments": "Monatliche Raten",
+      "outstandingDebt": "Restschuld insgesamt",
+      "monthlyRepayments": "Monatsraten",
       "interestAndFees": "Zinsen und Gebühren diesen Monat",
       "repaid": "{{percent}} getilgt",
       "repaidOf": "{{repaid}} von {{borrowed}}",
@@ -9938,23 +9938,23 @@
       "loan3": "Studienkredit",
       "loan4": "Hausrenovierung",
       "type": {
-        "mortgage": "Hypothek",
+        "mortgage": "Immobilienkredit",
         "auto": "Autokredit",
         "student": "Studienkredit",
         "personal": "Privatkredit"
       }
     },
     "netWorth": {
-      "title": "Vermögen",
-      "netWorth": "Vermögen",
+      "title": "Nettovermögen",
+      "netWorth": "Nettovermögen",
       "assets": "Vermögenswerte",
-      "liabilities": "Verbindlichkeiten",
+      "liabilities": "Schulden",
       "bankAccounts": "Bankkonten",
-      "investments": "Investitionen",
-      "mortgage": "Hypothek",
+      "investments": "Investments",
+      "mortgage": "Immobilienkredit",
       "carLoan": "Autokredit",
       "creditCard": "Kreditkarte",
-      "history": "Vermögensverlauf",
+      "history": "Verlauf des Nettovermögens",
       "historyPeriod": "Letzte 6 Monate",
       "changeLabel": "Veränderung in den letzten 6 Monaten",
       "chartTrend": "Nettovermögen, {{start}} bis {{end}}, gestiegen von {{from}} auf {{to}}"
@@ -9975,7 +9975,7 @@
       "fileName": "kontoauszug-oktober.csv",
       "rows": "{{count}} Zeilen",
       "statusNew": "Neu",
-      "statusExisting": "Bereits im Konto",
+      "statusExisting": "Schon im Konto",
       "statusDuplicate": "Mögliches Duplikat",
       "note": "Nichts wird importiert, bevor Sie bestätigen."
     },
@@ -9988,7 +9988,7 @@
       "gym": "Fitnessstudio",
       "paid": "Bezahlt",
       "due": "Fällig",
-      "projected": "Prognostiziert",
+      "projected": "Erwartet",
       "stillToPay": "Diesen Monat noch zu zahlen"
     },
     "assistant": {
@@ -9998,7 +9998,7 @@
       "proposalLabel": "Vorgeschlagene Änderung",
       "proposal": "3 Transaktionen als Lebensmittel kategorisieren",
       "apply": "Übernehmen",
-      "dismiss": "Verwerfen"
+      "dismiss": "Ablehnen"
     },
     "currencies": {
       "title": "Konten",
@@ -10110,7 +10110,7 @@
       "feature1": "Portfolio-Performance: Gewinne, Verluste, % Rendite",
       "feature2": "Portfolioverteilung nach Sektor und Region",
       "feature3": "Benchmark-Vergleich (z. B. vs. S&P 500)",
-      "feature4": "Mehrere Depots pro Konto",
+      "feature4": "Mehrere Portfolios pro Konto",
       "feature5": "Aktien, ETFs und andere börsennotierte Anlagen",
       "feature6": "Portfoliowert fließt direkt in Ihr Nettovermögen ein",
       "ctaHeadline": "Depot und Bankkonten gemeinsam verfolgen",
@@ -10292,7 +10292,7 @@
       "faq1Q": "Brauche ich einen eigenen Schlüssel für Enable Banking?",
       "faq1A": "Auf wonder.money ja: Sie registrieren einmal eine kostenlose Anwendung bei Enable Banking und hinterlegen ihren Schlüssel in den Einstellungen von WonderMoney; jede Bank, die Sie danach verbinden, nutzt ihn. Auf einem selbst gehosteten Server kann die Person, die ihn betreibt, einen für den ganzen Haushalt einrichten.",
       "faq2Q": "Was, wenn meine Bank nicht aufgeführt ist?",
-      "faq2A": "Legen Sie sie als nicht verbundenes Konto an und pflegen Sie den Saldo selbst, oder importieren Sie die Umsätze aus einer CSV-, OFX- oder QIF-Datei oder, wenn auf dem Server ein KI-Modell eingerichtet ist, aus einem PDF-Kontoauszug. Nicht verbundene Konten zählen in Budgets und Nettovermögen genauso wie verbundene.",
+      "faq2A": "Legen Sie sie als manuelles Konto an und pflegen Sie den Saldo selbst, oder importieren Sie die Umsätze aus einer CSV-, OFX- oder QIF-Datei oder, wenn auf dem Server ein KI-Modell eingerichtet ist, aus einem PDF-Kontoauszug. Manuelle Konten zählen in Budgets und Nettovermögen genauso wie verbundene.",
       "faq3Q": "Was passiert, wenn eine Bankverbindung abläuft?",
       "faq3A": "Die Einwilligung bei der Bank gilt für einen festen Zeitraum. Die Verbindungseinstellungen von WonderMoney zeigen, wann jede endet, und bieten in den letzten 14 Tagen an, sie zu erneuern: Sie bestätigen den Zugriff dann erneut bei Ihrer Bank."
     },
@@ -10364,7 +10364,7 @@
       "securityPoint1Title": "Passkeys",
       "securityPoint1Body": "Melden Sie sich mit Fingerabdruck, Gesicht oder Geräte-PIN an, statt ein Passwort einzugeben.",
       "securityPoint2Title": "Zwei-Faktor-Authentifizierung",
-      "securityPoint2Body": "Ein Code aus einer Authenticator-App nach Ihrem Passwort, mit Backup-Codes für den Fall, dass Sie Ihr Telefon verlieren.",
+      "securityPoint2Body": "Ein Code aus einer Authentifizierungs-App nach Ihrem Passwort, mit Backup-Codes für den Fall, dass Sie Ihr Telefon verlieren.",
       "securityPoint3Title": "App-Sperre",
       "securityPoint3Body": "Die mobile App fragt bei jedem Öffnen nach Face ID, Touch ID oder dem Gerätecode.",
       "securityPoint4Title": "Privatsphäremodus",
@@ -10550,7 +10550,7 @@
       "metaDescription": "Finanz-App für portugiesische Banken. WonderMoney verbindet sich per Open Banking mit Caixa, Millennium, Novo Banco und mehr. Budget, Vermögen, Investments.",
       "heroBadge": "Finanz-App Portugal",
       "heroTitle": "Die Finanz-App für portugiesische Banken",
-      "heroSubtitle": "Verbinden Sie sich über Open Banking mit CGD, Millennium, Novo Banco, Santander und mehr. Budgetieren, Nettovermögen verfolgen und Investments verwalten. Auf Portugiesisch oder Englisch.",
+      "heroSubtitle": "Verbinden Sie sich über Open Banking mit CGD, Millennium, Novo Banco, Santander und mehr. Budgetieren, Nettovermögen verfolgen und Investments verwalten. Auf Deutsch, Portugiesisch oder Englisch.",
       "featuresTitle": "Für Portugal entwickelt, für Sie gemacht",
       "featuresIntro": "Die Funktionen, die portugiesische Haushalte am häufigsten nutzen, von der Bankanbindung bis zu Umschlägen, Zielen und Berichten, die ein Familienbudget unter Kontrolle halten.",
       "feat1Title": "Abdeckung portugiesischer Banken",
@@ -10566,7 +10566,7 @@
       "pain2Title": "Manuelle CSV-Importe sind mühsam",
       "pain2Body": "Kontoauszüge herunterladen, Spalten formatieren, Dateien importieren. Das ist eine wöchentliche Routinearbeit, die die meisten innerhalb eines Monats aufgeben.",
       "pain3Title": "Keine portugiesische Sprachoption",
-      "pain3Body": "Viele Finanz-Apps sind nur auf Englisch und bieten keine Lokalisierung für Portugal. WonderMoney funktioniert auf Portugiesisch (PT-PT) und Englisch.",
+      "pain3Body": "Viele Finanz-Apps sind nur auf Englisch und bieten keine Lokalisierung für Portugal. WonderMoney funktioniert auf Portugiesisch (PT-PT), Englisch und Deutsch.",
       "ctaHeadline": "Testen Sie die Finanz-App für Portugal",
       "ctaBody": "WonderMoney ist kostenlos und Open Source. Nutzen Sie es auf wonder.money oder betreiben Sie es selbst."
     },
@@ -10659,7 +10659,7 @@
       "heroSubtitle": "Setzen Sie Ziele, verfolgen Sie Fortschritte und reservieren Sie Geld für das, was zählt. WonderMoney macht Zielplanung ruhig und konkret.",
       "howTitle": "Wie WonderMoney-Ziele funktionieren",
       "step1Title": "Beschreiben Sie, wofür Sie sparen",
-      "step1Body": "Urlaub, Eigenkapital, Notfallfonds oder Schuldenabbau — WonderMoney reserviert den richtigen Betrag in Ihrem Plan.",
+      "step1Body": "Urlaub, Eigenkapital, Notgroschen oder Schuldenabbau — WonderMoney reserviert den richtigen Betrag in Ihrem Plan.",
       "step2Title": "Verbinden Sie Ihre Bank",
       "step2Body": "Nur-Lese-Open-Banking verbindet Ihre Ziele mit Ihren echten Konten. Was Sie sehen, ist, was wirklich da ist.",
       "step3Title": "Beobachten Sie den Fortschritt",
@@ -10684,31 +10684,31 @@
       "researchSource": "Quelle: University of Stirling, Journal of Banking and Finance (2021)"
     },
     "featureNetWorth": {
-      "eyebrow": "Vermögen",
+      "eyebrow": "Nettovermögen",
       "metaTitle": "Vermögensverfolgung für Europa — WonderMoney",
-      "metaDescription": "Ihr ganzes finanzielles Bild an einem Ort. WonderMoney vereint Konten, Investitionen und Schulden in einer Zahl — Ihr Vermögen. Kostenlos und Open Source.",
+      "metaDescription": "Ihr ganzes finanzielles Bild an einem Ort. WonderMoney vereint Konten, Investitionen und Schulden in einer Zahl — Ihr Nettovermögen. Kostenlos und Open Source.",
       "heroTitle": "Ihr Finanzleben, in einer Zahl",
       "heroSubtitle": "WonderMoney vereint Ihre Konten, Investitionen und Schulden in einer einzigen Vermögenszahl. Sehen Sie das vollständige Bild, beobachten Sie das Wachstum und planen Sie mit Zuversicht.",
       "howTitle": "Wie die Vermögensverfolgung funktioniert",
       "step1Title": "Bringen Sie alles zusammen",
       "step1Body": "Verknüpfen Sie Ihre Bankkonten über Nur-Lese-Open-Banking: Sie melden sich bei Ihrer Bank an, und WonderMoney sieht Ihr Bank-Passwort nie. Kredite fügen Sie von Hand hinzu, Investitionen von Hand oder aus der Datei Ihres Brokers.",
       "step2Title": "Sehen Sie das vollständige Bild",
-      "step2Body": "Vermögenswerte minus Verbindlichkeiten, aktuell. WonderMoney zeigt Ihr Vermögen in einer einzigen ruhigen Zahl — keine Tabellen, keine Mathematik.",
+      "step2Body": "Vermögenswerte minus Verbindlichkeiten, aktuell. WonderMoney zeigt Ihr Nettovermögen in einer einzigen ruhigen Zahl — keine Tabellen, keine Mathematik.",
       "step3Title": "Beobachten Sie das Wachstum",
-      "step3Body": "Ein 6-Monats-Verlaufsdiagramm verfolgt die Entwicklung Ihres Vermögens. Geht rauf, geht runter, keine Überraschungen.",
-      "benefitsTitle": "Was Sie mit WonderMoney Vermögen machen können",
+      "step3Body": "Ein 6-Monats-Verlaufsdiagramm verfolgt die Entwicklung Ihres Nettovermögens. Geht rauf, geht runter, keine Überraschungen.",
+      "benefitsTitle": "Was Sie mit dem Nettovermögen in WonderMoney machen können",
       "benefit1": "Eine Zahl für Ihr gesamtes Finanzleben",
       "benefit2": "Vermögenswerte und Verbindlichkeiten in einer Ansicht",
       "benefit3": "6-Monats-Verlaufsdiagramm zur Fortschrittsverfolgung",
       "benefit4": "Ruhig nach Design — nie Geld bewegt, nie etwas verkauft",
       "faqTitle": "Häufig gestellte Fragen",
-      "faq1Q": "Was bedeutet \"Vermögen\" in WonderMoney?",
-      "faq1A": "Ihr Vermögen ist die Summe aller Ihrer Vermögenswerte (Bankkonten, Investitionen) minus Ihrer Verbindlichkeiten (Kredite, Kreditkarten). WonderMoney berechnet es automatisch aus den Konten, Investitionen und Krediten, die Sie verbinden oder hinzufügen.",
-      "faq2Q": "Wie oft wird mein Vermögen aktualisiert?",
-      "faq2A": "WonderMoney aktualisiert das Vermögen, wenn Ihre verbundenen Konten aktualisiert werden — normalerweise einmal täglich für Banksalden und häufiger für Investitionsportfolios. Das Verlaufsdiagramm verwendet monatliche Schnappschüsse.",
-      "faq3Q": "Kann ich Konten von meinem Vermögen ausschließen?",
+      "faq1Q": "Was bedeutet „Nettovermögen“ in WonderMoney?",
+      "faq1A": "Ihr Nettovermögen ist die Summe aller Ihrer Vermögenswerte (Bankkonten, Investitionen) minus Ihrer Verbindlichkeiten (Kredite, Kreditkarten). WonderMoney berechnet es automatisch aus den Konten, Investitionen und Krediten, die Sie verbinden oder hinzufügen.",
+      "faq2Q": "Wie oft wird mein Nettovermögen aktualisiert?",
+      "faq2A": "WonderMoney aktualisiert das Nettovermögen, wenn Ihre verbundenen Konten aktualisiert werden — normalerweise einmal täglich für Banksalden und häufiger für Investitionsportfolios. Das Verlaufsdiagramm verwendet monatliche Schnappschüsse.",
+      "faq3Q": "Kann ich Konten von meinem Nettovermögen ausschließen?",
       "faq3A": "Ja. Jedes Konto, Portfolio und jeder Kredit kann einzeln ein- oder ausgeschlossen werden. Das Dashboard zeigt die Gesamtsumme mit angewendetem Ausschluss.",
-      "ctaHeadline": "Sehen Sie heute Ihr Vermögen",
+      "ctaHeadline": "Sehen Sie heute Ihr Nettovermögen",
       "ctaBody": "WonderMoney ist kostenlos und Open Source. Nutzen Sie es auf wonder.money oder betreiben Sie es selbst.",
       "schemaName": "WonderMoney Vermögensverfolgung",
       "schemaDescription": "Sehen Sie Ihr vollständiges finanzielles Bild an einem Ort. WonderMoney vereint Konten, Investitionen und Schulden in einer einzigen Vermögenszahl. Kostenlos und Open Source."
@@ -10763,7 +10763,7 @@
       "benefit4": "Nur-Lese nach Design",
       "faqTitle": "Häufig gestellte Fragen",
       "faq1Q": "Welche Kreditarten unterstützt WonderMoney?",
-      "faq1A": "Hypotheken, Autokredite, Privatkredite, Studienkredite und andere Kredite.",
+      "faq1A": "Immobilienkredite, Autokredite, Privatkredite, Studienkredite und andere Kredite.",
       "faq2Q": "Sind meine Daten sicher?",
       "faq2A": "WonderMoney nutzt Nur-Lese-Open-Banking. Wir können keine Zahlungen auslösen, und Ihre Bankzugangsdaten werden bei Ihrer Bank eingegeben, nicht bei uns.",
       "faq3Q": "Führt WonderMoney Zahlungen für mich durch?",
@@ -10972,7 +10972,7 @@
       "heroTitle": "Gemeinsam Geld verwalten, Eigenes privat halten",
       "heroSubtitle": "Laden Sie die Menschen, mit denen Sie zusammenleben, in einen Haushalt ein. Jede Person meldet sich mit eigenem Login an, teilt die Konten, die sie auswählt, und sieht die Zahlen des Haushalts in ihrer eigenen Währung.",
       "schemaName": "WonderMoney Haushaltsfinanzen",
-      "schemaDescription": "Gemeinsame Haushaltsfinanzen mit einem Login für jede Person, vier Rollen, privaten Konten, einem Filter nach Mitglied, Eigentumsanteilen und Gruppen für geteilte Ausgaben.",
+      "schemaDescription": "Gemeinsame Haushaltsfinanzen mit einem Login für jede Person, vier Rollen, privaten Konten, einem Filter nach Mitglied, Anteilen je Mitglied und Gruppen für geteilte Ausgaben.",
       "whatTitle": "Ein Haushalt, jede Person mit eigenem Login",
       "whatBody": "Ein Haushalt umfasst die Konten, Budgets, Ziele und das Nettovermögen, die Sie gemeinsam verwalten. Bis zu sechs Personen können dazugehören, jede mit eigenem Login und einer Rolle, die festlegt, was sie ändern kann.",
       "whatPoint1Title": "Vier Rollen",
@@ -10981,7 +10981,7 @@
       "whatPoint2Body": "Behalten Sie ein Konto für sich, oder lassen Sie einzelne Personen es ansehen oder bearbeiten. Niemand sonst sieht es, auch nicht der Inhaber des Haushalts.",
       "whatPoint3Title": "Wer was ausgegeben hat",
       "whatPoint3Body": "Markieren Sie Gemeinschaftskonten, geben Sie an, wer eine Transaktion getätigt hat, und filtern Sie Transaktionen, Berichte, Budgets und Nettovermögen nach Person.",
-      "whatPoint4Title": "Eigentumsanteile",
+      "whatPoint4Title": "Anteil je Mitglied",
       "whatPoint4Body": "Teilen Sie ein Konto prozentual auf, etwa eine Hauskasse im Verhältnis 60/40, und im Nettovermögen jeder Person zählt ihr Anteil.",
       "howTitle": "So funktioniert ein Haushalt",
       "step1Title": "Registrieren",
@@ -11059,7 +11059,7 @@
       "whatBody": "Die Erkennung läuft, sobald Transaktionen hinzugefügt, importiert oder synchronisiert werden. Zahlungen, bei denen sie sicher ist, werden direkt aufgelistet; die anderen warten auf Ihre Bestätigung.",
       "whatPoint1": "Wiederkehrende Zahlungen und Einnahmen, in Ihren Transaktionen gefunden",
       "whatPoint2": "Jede einzeln bestätigen oder verwerfen und später wiederherstellen",
-      "whatPoint3": "Ein Kalender, der jede Rechnung als bezahlt, fällig, überfällig oder prognostiziert markiert",
+      "whatPoint3": "Ein Kalender, der jede Rechnung als bezahlt, fällig, überfällig oder erwartet markiert",
       "whatPoint4": "Eine 30-Tage-Kontostandsprognose für jedes Konto, mit ihrem Tiefstwert",
       "howTitle": "So funktioniert es",
       "step1Title": "Transaktionen kommen herein",
@@ -11100,7 +11100,7 @@
       "whatPoint4": "Ein Schalter blendet alle KI-Funktionen aus, und auch der Server lehnt sie ab",
       "howTitle": "So funktioniert der Assistent",
       "step1Title": "Einschalten",
-      "step1Body": "Der Assistent bleibt aus, bis Sie in der Web-App auf seinem Einwilligungsbildschirm Assistent aktivieren wählen.",
+      "step1Body": "Der Assistent bleibt aus, bis Sie in der Web-App auf seinem Einwilligungsbildschirm „Assistenten einschalten“ wählen.",
       "step2Title": "Fragen",
       "step2Body": "Fragen Sie nach einem Monat, einer Kategorie, einem Budget oder einem Ziel. Er liest die Daten, die Sie in der App sehen, und nichts darüber hinaus.",
       "step3Title": "Übernehmen oder verwerfen",
@@ -11245,15 +11245,15 @@
         },
         "rules": {
           "label": "Kategorien und Regeln",
-          "wonderMoney": "Regeln zu Beschreibung, Händler, Betrag, Konto und mehr setzen Kategorie, Händler oder Tags, benennen eine Buchung um oder blenden sie aus; dazu schlägt es Kategorien vor, die es aus Ihren Zuordnungen lernt"
+          "wonderMoney": "Regeln zu Beschreibung, Händler, Betrag, Konto und mehr setzen Kategorie, Händler oder Schlagwörter, benennen eine Transaktion um oder blenden sie aus; dazu schlägt es Kategorien vor, die es aus Ihren Zuordnungen lernt"
         },
         "reports": {
           "label": "Berichte",
-          "wonderMoney": "Cashflow und Geldfluss (Sankey), Ausgaben nach Kategorie, Budget gegen Ist, Monatsvergleich, Ausgaben gegenüber dem Üblichen, Nettovermögen im Zeitverlauf und Depotentwicklung, mit Filtern und CSV-Export; keine gespeicherten eigenen Berichte"
+          "wonderMoney": "Cashflow und Cashflow-Diagramm (Sankey), Ausgaben nach Kategorie, Budget und Ausgaben, Monatsvergleich, Ausgaben im Vergleich zum Üblichen, Entwicklung des Nettovermögens und Wertentwicklung der Portfolios, mit Filtern und CSV-Export; keine gespeicherten eigenen Berichte"
         },
         "investments": {
           "label": "Investments",
-          "wonderMoney": "Depots mit Positionen, die Sie hinzufügen oder per CSV importieren, täglich bewertet und in Ihrem Nettovermögen enthalten"
+          "wonderMoney": "Portfolios mit Positionen, die Sie hinzufügen oder per CSV importieren, täglich bewertet und in Ihrem Nettovermögen enthalten"
         },
         "multiCurrency": {
           "label": "Mehrere Währungen",
@@ -11402,7 +11402,7 @@
         "api": "Mit Premium eine REST-API, die Ihre Daten liest und ändert, und ein MCP-Server für KI-Assistenten, der auf Wunsch auch Änderungen vornimmt; das Hilfecenter nennt beides eine Beta"
       },
       "chooseThem1": "Ihre Konten sind in den USA, oder Sie möchten Ihre Bank anbinden, ohne etwas zu registrieren, und Premium ist es Ihnen wert",
-      "chooseThem2": "Sie erfassen Ausgaben auf dem Handy ohne Verbindung, oder Sie möchten die App in Ihrer Sprache: Wallets iPhone-App gibt es in 48 Sprachen",
+      "chooseThem2": "Sie erfassen Ausgaben auf dem Handy ohne Verbindung, oder Sie möchten die App in einer Sprache, die WonderMoney nicht anbietet: Wallets iPhone-App gibt es in 48 Sprachen",
       "chooseThem3": "Sie möchten Konten in anderen Währungen in Ihrer Währung zusammengerechnet sehen, zu Kursen, die Sie selbst festlegen",
       "chooseUs1": "Sie möchten Bankanbindung, geteilte Konten, Investments, Export und eine API ohne Abo",
       "chooseUs2": "Sie möchten Ihr Budget und Ihre geteilten Konten im Web wie auf dem Handy",
@@ -11463,11 +11463,11 @@
       },
       "chooseThem1": "Ihr Geld liegt bei Brokern, in Lebensversicherungen, Kryptowährungen und Immobilien, und Sie möchten alles synchronisiert und analysiert sehen: Positionen, Dividenden, Gebühren und Diversifikation",
       "chooseThem2": "Sie möchten Ihre Banken anbinden, ohne einen Schlüssel zu registrieren, auch in den USA, in Kanada und im Vereinigten Königreich",
-      "chooseThem3": "Sie möchten die App auf Deutsch, oder Sie haben französische Produkte wie einen PEA, eine Lebensversicherung oder SCPI-Anteile",
+      "chooseThem3": "Sie haben französische Produkte wie einen PEA, eine Lebensversicherung oder SCPI-Anteile",
       "chooseUs1": "Sie möchten ein monatliches Budget je Kategorie, mit optionalem Übertrag, ohne etwas zu bezahlen: Bei Finary gehört das Budget zu den kostenpflichtigen Tarifen Plus und Pro",
       "chooseUs2": "Jede Person in Ihrem Haushalt soll ein eigenes Login haben und Konten privat halten können: Der Familienmodus von Finary bündelt alle in einem gemeinsamen Konto",
       "chooseUs3": "Sie möchten eine kostenlose App, deren Code Sie lesen und auf Wunsch auf Ihrem eigenen Server betreiben können",
-      "verdict": "Bei Investments liegt Finary deutlich vorn: Es synchronisiert Broker, Versicherer, Kryptobörsen und Wallets, schätzt den Wert Ihrer Immobilien und zeigt Performance, Dividenden, Gebühren und Diversifikation, während Sie die Depots in WonderMoney von Hand oder per CSV-Datei füllen. Es bindet außerdem mehr Banken ohne jede Einrichtung an, in Europa und in Nordamerika, und stammt von einem Unternehmen, das es seit 2021 betreibt. WonderMoney liegt bei Kosten und Offenheit vorn: Budgets, Regeln, Haushalte mit getrennten Logins und alle anderen Funktionen sind kostenlos, und Sie können es auf Ihrem eigenen Server betreiben. Wenn Sie vor allem Ihr Vermögen verfolgen und vermehren möchten und Ihnen das Abo das wert ist, passt Finary besser; wenn Sie vor allem Ihre Ausgaben planen möchten, ohne zu bezahlen, wählen Sie WonderMoney."
+      "verdict": "Bei Investments liegt Finary deutlich vorn: Es synchronisiert Broker, Versicherer, Kryptobörsen und Wallets, schätzt den Wert Ihrer Immobilien und zeigt Performance, Dividenden, Gebühren und Diversifikation, während Sie die Portfolios in WonderMoney von Hand oder per CSV-Datei füllen. Es bindet außerdem mehr Banken ohne jede Einrichtung an, in Europa und in Nordamerika, und stammt von einem Unternehmen, das es seit 2021 betreibt. WonderMoney liegt bei Kosten und Offenheit vorn: Budgets, Regeln, Haushalte mit getrennten Logins und alle anderen Funktionen sind kostenlos, und Sie können es auf Ihrem eigenen Server betreiben. Wenn Sie vor allem Ihr Vermögen verfolgen und vermehren möchten und Ihnen das Abo das wert ist, passt Finary besser; wenn Sie vor allem Ihre Ausgaben planen möchten, ohne zu bezahlen, wählen Sie WonderMoney."
     },
     "bestBudgetingApps": {
       "metaTitle": "Die besten Budget-Apps für Europa — WonderMoney",
@@ -11566,7 +11566,7 @@
       "chooseThem3": "Ihre Banken sind in Australien oder Neuseeland, die Sure über Up, Redbark und Akahu erreicht",
       "chooseUs1": "Sie möchten keinen Server betreiben: WonderMoney ist auf wonder.money kostenlos, mit Anbindung europäischer Banken, und Sure hat keine offizielle gehostete Version",
       "chooseUs2": "Sie möchten iOS- und Android-Apps aus den App-Stores, die sich auch mit Ihrem eigenen Server verbinden",
-      "chooseUs3": "Sie möchten Ihre Depots mit einem Vergleichsindex messen, mit Volatilität, maximalem Rückgang und einer Zielallokation, neben Budget und Nettovermögen",
+      "chooseUs3": "Sie möchten Ihre Portfolios mit einer Benchmark vergleichen, mit Volatilität, maximalem Rückgang und einer Zielverteilung, neben Budget und Nettovermögen",
       "verdict": "Sure und WonderMoney haben viel gemeinsam: Beide sind kostenlos und Open Source unter der AGPL, mit Monatsbudgets, geteilten Haushalten und einem KI-Assistenten. Sure liegt vorn bei der Größe seiner Community, bei der Zahl der Banken, die es synchronisiert, in Europa und darüber hinaus, beim Synchronisieren von Investmentkonten aus Brokern und Kryptobörsen, bei seiner Regel-Engine, bei den Währungen, die es umrechnet, und bei seiner API, und passt zu allen, die gern einen Server betreiben oder einen Anbieter bezahlen und es vor allem im Browser nutzen. WonderMoney passt zu allen, die es kostenlos gehostet wollen, mit offiziellen iOS- und Android-Apps und der Wertentwicklung ihrer Depots gegenüber einem Vergleichsindex an einem Ort, und der Möglichkeit, später auf den eigenen Server umzuziehen.",
       "trademark": "Maybe ist eine Marke der Maybe Finance, Inc. WonderMoney ist weder mit Sure oder Maybe Finance verbunden noch von ihnen unterstützt."
     },
