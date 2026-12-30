@@ -78,6 +78,9 @@ empty-home:
     - label: Choose a starting point
       any:
         - Choose a starting point
+    - label: Add an account manually
+      any:
+        - Add an account manually
   notes:
     - With no bank providers, check that Connect a bank is absent. Offer import only when file storage is enabled. Keep the manual option available to a writer.
 empty-accounts:
@@ -85,6 +88,9 @@ empty-accounts:
     - label: Your accounts are the source of truth
       any:
         - Your accounts are the source of truth
+    - label: Add an account by hand
+      any:
+        - Add an account by hand
 empty-transactions:
   checks:
     - label: Add Your First Account
@@ -95,11 +101,17 @@ empty-budgets:
     - label: Budget with the envelope method
       any:
         - Budget with the envelope method
+    - label: Create your first budget
+      any:
+        - Create your first budget
 empty-portfolio:
   checks:
     - label: Understand your portfolio
       any:
         - Understand your portfolio
+    - label: Create your first portfolio
+      any:
+        - Create your first portfolio
 empty-goals:
   checks:
     - label: Give your money a purpose
