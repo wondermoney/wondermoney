@@ -6,7 +6,8 @@ description: The WonderMoney agent dev flow - verify a branch with `pnpm verify:
 # Verify a change
 
 Several agents share one machine and one test Postgres, so every agent runs the same **tiered**
-check, once, on exactly what its branch changed. CI runs the full suites.
+check, once, on exactly what its branch changed. CI runs the affected packages' suites; the API's
+database tests run in the merge queue, not on the pull request (`.github/QA-CI.md`).
 
 ## Screen and journey coverage
 

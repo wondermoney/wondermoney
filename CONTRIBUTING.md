@@ -72,8 +72,9 @@ schema only (data goes in seeders), and `.env` must point at a local database.
 2. Keep the change focused: one fix or feature per pull request.
 3. Add or update tests for behaviour you change. A good test fails for a reason a user
    would care about; it asserts outcomes, not implementation details.
-4. Make sure the checks pass locally (see above); CI runs the same ones. An approved pull
-   request goes through a merge queue, which runs them again on top of `develop` and merges it.
+4. Make sure the checks pass locally (see above); CI runs the same ones for the packages
+   you changed. An approved pull request goes through a merge queue, which runs them again on top
+   of `develop`, with the API's database tests, and merges it.
 5. Use a [Conventional Commits](https://www.conventionalcommits.org) subject, such as
    `fix(budget): keep rollover when a category is renamed`.
 6. Open a pull request describing what changed and why, with screenshots for UI changes.
@@ -252,8 +253,8 @@ patch release when a security or data bug needs it.
 1. Use the open pull request titled "Release: develop → main". A workflow
    (`.github/workflows/release-pr.yml`) opens it on a push to `develop` and keeps its list of
    changes current; if there is none, open one from `develop` into `main`.
-2. Its required check comes from CI's run on `develop`'s head commit. If it is missing, run CI
-   on `develop` again (Actions, CI, Run workflow).
+2. Its required check comes from CI's run on `develop`'s head commit. If it is missing or the
+   nightly run failed, run CI on `develop` again (Actions, CI, Run workflow).
 3. Merge it with a merge commit; squash and rebase merges are blocked on `main`. Merging
    deploys production.
 4. Optionally, tag the release to publish the self-hosting images and notes:

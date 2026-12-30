@@ -312,7 +312,7 @@ if (any(/^(scripts\/qa\/|apps\/(api|web)\/scripts\/qa-server\.mjs$)/)) {
   const tests = readdirSync(join(ROOT, 'scripts/qa')).filter((name) => name.endsWith('.test.mjs')).map((name) => 'scripts/qa/' + name);
   add(3, 'QA environment tests', { argv: [process.execPath, '--test', ...tests], cwd: ROOT });
 }
-if (any(/^(\.github\/scripts\/ci-scope\.(sh|test\.mjs)|\.github\/workflows\/ci\.yml)$/)) {
+if (any(/^(\.github\/scripts\/ci-scope(\.test)?\.mjs|\.github\/workflows\/ci\.yml)$/)) {
   add(3, 'CI path classification', { argv: [process.execPath, '--test', '.github/scripts/ci-scope.test.mjs'], cwd: ROOT });
 }
 if (any(/^(\.atlas\/|apps\/(web|mobile|api)\/|packages\/shared\/|\.github\/workflows\/ci\.yml$|scripts\/verify-changed\.mjs$|package\.json$|pnpm-lock\.yaml$)/)) {
