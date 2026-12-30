@@ -138,6 +138,65 @@ test('impact follows path boundaries, shared components and individual flows', (
   assert.deepEqual(impact(data, [moduleDir + '/journeys.yaml']).selected, [orders, checkout])
 })
 
+test('client roots limit shared and journey-specific matches without dropping shared dependencies', () => {
+  const targets = ['desktop', 'phone', 'ios', 'android'].map((profile) => ({
+    profile,
+  }))
+  const orders = {
+    module: 'orders',
+    id: 'list',
+    sources: ['apps/web/orders', 'apps/mobile/orders', 'packages/shared/orders'],
+    targets,
+  }
+  const pay = {
+    module: 'orders',
+    id: 'pay',
+    sources: ['apps/mobile/pay'],
+    targets: targets.slice(2),
+  }
+  const data = {
+    modules: ['orders'],
+    journeys: [orders, pay],
+    shared: ['apps/web/ui', 'apps/mobile/ui', 'packages/shared/ui'],
+    sourceProfiles: {
+      'apps/web': ['desktop', 'phone'],
+      'apps/mobile': ['ios', 'android'],
+    },
+  }
+  const affected = (...paths) =>
+    impact(data, paths).selected.map((j) => [j.id, ...j.targets.map((t) => t.profile)])
+  const full = ['list', 'desktop', 'phone', 'ios', 'android']
+  assert.deepEqual(affected('apps/web/ui/button.tsx'), [['list', 'desktop', 'phone']])
+  assert.deepEqual(affected('apps/mobile/ui/button.tsx'), [
+    ['list', 'ios', 'android'],
+    ['pay', 'ios', 'android'],
+  ])
+  assert.deepEqual(affected('apps/web/orders/a.ts'), [['list', 'desktop', 'phone']])
+  assert.deepEqual(affected('apps/mobile/orders/a.ts'), [['list', 'ios', 'android']])
+  assert.deepEqual(affected('apps/mobile/orders/a.ts', 'apps/web/orders/b.ts'), [full])
+  assert.deepEqual(affected('packages/shared/orders/index.ts'), [full])
+  assert.deepEqual(affected('apps/web/orders/page.tsx', 'packages/shared/ui/button.tsx'), [
+    full,
+    ['pay', 'ios', 'android'],
+  ])
+  assert.deepEqual(affected('.atlas/config.yaml'), [full, ['pay', 'ios', 'android']])
+  assert.deepEqual(impact(data, ['apps/web/unmapped.tsx']).unmapped, ['apps/web/unmapped.tsx'])
+})
+
+test('invalid client profiles fail the catalog gate', (t) => {
+  const { put, run } = fixture(t)
+  put(
+    '.atlas/config.yaml',
+    `profiles: { desktop: { platform: web }, ios: { platform: ios } }
+modules: [orders]
+shared: [src/ui]
+sourceProfiles: { apps/web: [desktpo] }`,
+  )
+  const result = run()
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Invalid source profiles/)
+})
+
 test('the CI summary lists matched journeys, profiles and unmapped client files without failing', (t) => {
   const { put, run, summary, snapshot, report } = fixture(t)
   const base = snapshot()

@@ -12,7 +12,7 @@ runs:
     - shell: bash
       env:
         # Move this pin on purpose: a new Atlas can change what a capture contains.
-        ATLAS_REF: c6f338fca8011f999317355922520678dd568e81
+        ATLAS_REF: 3570c63caaf31c54b60b48a4d63d4ff768ae2a35
         BROWSER: ${{ inputs.browser }}
       run: |
         set -euo pipefail
