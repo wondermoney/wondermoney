@@ -3,30 +3,41 @@ title: Explore a sample household without importing data
 steps:
 - on: app
   open: /en/onboarding/account
+  do:
+  - wait: { for: Look around with example data, timeout: 30000 }
+  - wait: { ms: 1400 }
   screen: example-entry
   landmarks:
   - Look around with example data
 - on: app
   do:
   - tap: Look around with example data
+  - wait: { for: Balance sheet, timeout: 30000 }
+  - wait: { ms: 1400 }
   screen: example-home
   landmarks:
   - Net worth
 - on: app
   do:
   - tap: Transactions
+  - wait: { for: Money in, timeout: 30000 }
   screen: example-transactions
   landmarks:
   - id: example-frame
+  - Money in
 - on: app
   do:
   - tap: Budgets
+  - wait: { for: Categories, timeout: 30000 }
   screen: example-budgets
   landmarks:
   - id: example-frame
+  - Categories
 - on: app
   do:
   - tap: Portfolio
+  - wait: { for: Holdings, timeout: 30000 }
   screen: example-portfolio
   landmarks:
   - id: example-frame
+  - Holdings
