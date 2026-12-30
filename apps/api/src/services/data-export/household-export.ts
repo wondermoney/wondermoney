@@ -34,7 +34,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   and portfolio links to them; and rules that name them in a condition.
  *   A rule naming a deleted account the member could see is exported without that account.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
- *   categories or in a rule) and may use (`usableMerchantSql`), never the household's
+ *   categories or in a rule) and may name (`usableMerchantSql`), never the household's
  *   whole merchant table, whose names would describe the other member's private spending. Every
  *   merchant is the household's own (`global` is always false). A learned category naming one
  *   that is not there is left out.
