@@ -109,3 +109,17 @@ unavailable-account:
       any: [Review bank connections]
   notes:
     - Use an English synthetic account with a valid unavailable date and a manageable connection. Check the date and both possible causes. Only the text guidance should appear for a viewer.
+forecast-shortfall:
+  checks:
+    - label: Review payments
+      any: [Review payments]
+    - label: Dismiss
+      any: [Dismiss]
+forecast-payments:
+  checks:
+    - label: Crossing payment
+      any: [Transit]
+    - label: Close
+      any: [Close]
+  notes:
+    - The fourth payment should be visible in the review. The later payment should be absent.

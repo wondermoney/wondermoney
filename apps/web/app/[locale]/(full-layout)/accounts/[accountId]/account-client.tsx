@@ -1,5 +1,6 @@
 "use client";
 
+import { firstShortfall } from "@wondermoney/shared/account-shortfall";
 import { startOfDay, subDays } from "date-fns";
 import { Eye, Lock, Plus, Users } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -20,6 +21,7 @@ import CreditCardStatementSummary from "@/components/account/CreditCardStatement
 import { EmptyAccountActions } from "@/components/account/EmptyAccountActions";
 import { ExpectedBalance } from "@/components/account/ExpectedBalance";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
+import { ForecastShortfall } from "@/components/account/ForecastShortfall";
 import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
@@ -122,6 +124,7 @@ export default function AccountClient({
   } = useAccount(accountId, serverSeed(initialAccountData, serverRenderedAt));
   const {
     data: accountsListData,
+    isError: accountsListError,
     isLoading: isLoadingAccountsList,
     refetch: refetchAccounts,
   } = useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
@@ -183,7 +186,7 @@ export default function AccountClient({
   });
 
   const forecastDays = 30;
-  const { data: forecastData } = useAccountForecast(
+  const { data: forecastData, isError: forecastError } = useAccountForecast(
     { accountKeys: [accountId], days: forecastDays },
     {
       enabled: !!accountId && !Number.isNaN(accountId),
@@ -302,6 +305,17 @@ export default function AccountClient({
     );
   }
   const account = accountsData.account;
+  // This is a read of the same visible projections, including for a view-only member.
+  const shortfall =
+    !accountError &&
+    !accountsListError &&
+    listedAccount &&
+    !listedAccount.closed &&
+    !forecastError &&
+    forecastData &&
+    accountForecast
+      ? firstShortfall(account, forecastData, accountForecast)
+      : null;
   const transactionAccount = accountsListData?.accounts.find(
     (candidate) => candidate.accountKey === account.accountKey,
   );
@@ -591,6 +605,13 @@ export default function AccountClient({
                 {t("empty-chart-description")}
               </p>
             )}
+            {shortfall && accountForecast ? (
+              <ForecastShortfall
+                key={shortfall.revision}
+                series={accountForecast}
+                shortfall={shortfall}
+              />
+            ) : null}
             {/* With no exchange rate the account cannot be drawn in the viewer's currency. */}
             <UnconvertedAmountsNotice
               className="mt-3"

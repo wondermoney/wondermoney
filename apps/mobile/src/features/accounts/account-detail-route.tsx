@@ -1,3 +1,4 @@
+import { firstShortfall } from '@wondermoney/shared/account-shortfall'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -93,6 +94,10 @@ export function AccountDetailRoute() {
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
     const forecastSeries = forecast.data?.accounts.find((series) => series.accountKey === accountId) ?? null
+    // A view-only member can inspect the same rows. Never promote cached data after a failed read.
+    const shortfall = forecastSeries && forecast.data && !forecast.isRefreshFailure && !query.isRefreshFailure
+      ? firstShortfall(query.data.account, forecast.data, forecastSeries)
+      : null
     const data: AccountDetailData = {
       ...mapAccountDetail(query.data.account),
       metrics: metrics.data
@@ -103,7 +108,7 @@ export function AccountDetailRoute() {
         : balanceSeries.isLoading ? { status: 'loading' } : { status: 'error' },
       balanceCompleteness: balanceSeries.data?.completeness,
       forecast: forecastSeries
-        ? { status: 'loaded', series: forecastSeries }
+        ? { status: 'loaded', series: forecastSeries, shortfall }
         : forecast.isLoading ? { status: 'loading' } : forecast.data ? { status: 'unavailable' } : { status: 'error' },
       creditCardStatement: creditCardStatementState(creditCard, statements),
       installmentPlans: creditCard ? {

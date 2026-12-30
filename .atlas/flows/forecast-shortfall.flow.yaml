@@ -1,0 +1,12 @@
+name: forecast-shortfall
+title: Review payments behind a forecast shortfall
+steps:
+  - on: app
+    open: /accounts/42
+    screen: forecast-shortfall
+    landmarks: [Review payments]
+  - on: app
+    do:
+      - tap: Review payments
+    screen: forecast-payments
+    landmarks: [Transit]

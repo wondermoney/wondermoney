@@ -179,6 +179,7 @@ flowchart TD
 | Views or imports a card statement | None | None | [Card reminders offer](#card-reminders-offer-mobile) |
 | A budget category nears or passes its limit | [Budget alert](#budget-alert) | [Budget push](#budget-push) | [Home insights](#home-insights), and the budget itself |
 | A card payment is close | [Card payment reminder](#card-payment-reminder) | [Card payment push](#card-payment-push) | The card on Home shows the due date |
+| An account could fall below zero | None | None | [Account forecast shortfall](#account-forecast-shortfall) |
 | A total or chart lacks exchange rates | None | None | [Unconverted amounts and FX notices](#unconverted-amounts-and-fx-notices) |
 | Spending is unusual | None | None | [Home insights](#home-insights) |
 
@@ -1271,6 +1272,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Bank connection result](#bank-connection-result) | Web, mobile | Leaving the page |
 | [Phone alerts offer](#phone-alerts-offer-mobile) | Mobile | Answered; shown once |
 | [Account sync badge](#account-sync-badge) | Web, mobile | The next good sync |
+| [Account forecast shortfall](#account-forecast-shortfall) | Web, mobile | Dismissed for this visit or the forecast no longer shows a new shortfall |
 | [Account bank unavailable notice](#account-bank-unavailable-notice) | Web, mobile | The bank shares the account again |
 | [Joint account question](#joint-account-question) | Web, mobile | Answered |
 | [Same card question](#same-card-question) | Web, mobile | Answered |
@@ -1434,6 +1436,20 @@ accounts.
 | Languages | All five |
 | How we know it works | Not measured |
 | Code | `apps/web/components/account/AccountSyncBadge.tsx`, `services/account/account-sync-status.service.ts`, `apps/mobile/src/features/accounts/` |
+
+#### Account forecast shortfall
+
+| Field | |
+|---|---|
+| Purpose | Show the first day scheduled payments could take the balance below zero and the projected balance in the account currency. Spending and income yet to be recorded can change it |
+| Audience and conditions | Anyone who can see the open checking, savings or cash account, including a household viewer or someone with a read share. The current 30-day forecast must be complete, start at the account balance and include a payment on the first negative day |
+| Timing and frequency | On account detail beside the forecast. Dismiss hides only this warning for the current visit. A change to the opening, first shortfall or contributing payments updates it. It disappears when the shortfall clears, the data expires or access ends |
+| Never when | Amounts are hidden, the opening is negative, the projection only reaches zero, the account type is unknown or a card, the balance is unavailable, derived or stale, conversion data is missing or provisional, or a required read failed |
+| Consent | In the app only. No new tracking, messages or stored dismissal data |
+| Action | Review payments opens the scheduled items through that day, including those beyond the preview. It records no transactions and leaves the ordinary forecast in place |
+| Languages | All five |
+| How we know it works | With synthetic data in `account-client.test.tsx` and `forecast-card.test.tsx`, check the open review contains the crossing payment and earlier payments, excludes later ones and leaves the forecast after dismissal. A tap alone does not count. In `account-shortfall.test.ts` check a later recovery and a forecast that stays at or above zero |
+| Code | `packages/shared/lib/account-shortfall`, `apps/web/components/account/ForecastShortfall.tsx`, `apps/mobile/src/features/accounts/forecast-card.tsx` |
 
 #### Account bank unavailable notice
 

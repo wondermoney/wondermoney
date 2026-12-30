@@ -817,6 +817,11 @@
     }
   },
   "accountForecast": {
+    "shortfall": "El saldo podría bajar de cero el {{date}}",
+    "estimate": "Los gastos o ingresos sin registrar pueden cambiar esta estimación.",
+    "review": "Revisar pagos",
+    "through": "Pagos hasta el {{date}}",
+    "dismiss": "Descartar",
     "lowPoint": "Punto más bajo en los próximos {{days}} días",
     "unavailable": "Aún no hay datos suficientes para prever esta cuenta.",
     "next": "Próximos pagos previstos",

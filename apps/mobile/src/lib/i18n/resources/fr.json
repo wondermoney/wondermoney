@@ -817,6 +817,11 @@
     }
   },
   "accountForecast": {
+    "shortfall": "Le solde pourrait passer sous zéro le {{date}}",
+    "estimate": "Les dépenses ou les revenus non enregistrés peuvent modifier cette estimation.",
+    "review": "Vérifier les paiements",
+    "through": "Paiements jusqu’au {{date}}",
+    "dismiss": "Masquer",
     "lowPoint": "Solde le plus bas des {{days}} prochains jours",
     "unavailable": "Pas encore assez de données pour une prévision de ce compte.",
     "next": "Prochains paiements prévus",
