@@ -48,14 +48,26 @@ export default function FirstRunOnboardingShell({
       <header className="border-border bg-background fixed inset-x-0 top-0 z-20 border-b">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center px-4 sm:px-6">
           {isDefaultInstanceName(instanceName) ? (
-            <Image
-              src="/logo.png"
-              alt={instanceName}
-              width={98}
-              height={36}
-              priority
-              className="h-8 w-auto"
-            />
+            <>
+              {/* One wordmark per theme, as in `Logo`. */}
+              <Image
+                src="/logo.png"
+                alt={instanceName}
+                width={98}
+                height={36}
+                priority
+                className="h-8 w-auto dark:hidden"
+              />
+              <Image
+                src="/logo-dark.png"
+                alt=""
+                aria-hidden
+                width={98}
+                height={36}
+                priority
+                className="hidden h-8 w-auto dark:block"
+              />
+            </>
           ) : (
             <InstanceNameWordmark name={instanceName} className="text-xl" />
           )}
