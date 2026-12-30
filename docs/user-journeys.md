@@ -883,7 +883,7 @@ None of these emails asks for verification, even when AI requires it. See
 | Action | View your accounts (opens Accounts), to see what came in and connect the bank again if something is missing |
 | Languages | All five |
 | How we know it works | `comms_email_sent` and `email_link_opened` with campaign `bank_recovery`; [`bank-sync-incidents.sql`](analytics/bank-sync-incidents.sql) for the failures |
-| Code | Template `bank-recovery`, `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts`, `jobs/account-initial-sync.worker.ts`, `jobs/worker.ts` |
+| Code | Template `bank-recovery`, `services/bank-sync/bank-recovery.service.ts`, `services/bank-sync/bank-sync-incident.service.ts`, `jobs/account-initial-sync.worker.ts`, `jobs/bank-recovery-dispatch.queue.ts`, `jobs/worker.ts` |
 
 #### Card payment reminder
 
@@ -1490,7 +1490,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Consent | The person submits the token. The server exchanges it for an access URL and stores that URL encrypted |
 | Action | Open SimpleFIN Bridge, paste the token and connect. Web confirms the connection and mobile returns to bank connections. The first sync brings in accounts separately |
 | Languages | All five |
-| How we know it works | `bank_connection_started` on submission, then `bank_connection_completed` or `bank_connection_failed` for the link attempt with provider `simplefin`. A successful link does not establish a successful sync |
+| How we know it works | With usage analytics enabled, submitting the token records `bank_connection_started` with provider `simplefin`. Opening or cancelling setup records no start. The server records `bank_connection_completed` or `bank_connection_failed` for the link attempt. A successful link does not establish a successful sync |
 | Code | `apps/web/components/settings/Connections/SimplefinConnectDialog.tsx`, `apps/mobile/src/features/banking/simplefin-connect-screen.tsx`, `apps/mobile/src/features/banking/simplefin-connect-route.tsx`, `controller/banking-simplefin.ts`, `services/simplefin/simplefin-connection.service.ts` |
 
 #### Bank application inactive notice
