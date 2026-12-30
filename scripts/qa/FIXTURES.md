@@ -70,13 +70,23 @@ connect a bank or upload a statement. No external provider account is needed.
 
 ## Remaining prerequisites
 
-Two catalog fixtures are unavailable in the managed runner.
+These fixtures need manual setup before capture. The managed runner cannot prepare them.
 
 - `mfa` requires a live native second-factor challenge before a full session
   exists. Start a challenge in a dedicated local client and stop before typing.
 - `overrun` requires the [controlled budget and clock](../../.atlas/SETUP.md#category-over-budget)
   for January 2027, including quarterly planning, carry-in and spending.
   Use the isolated component fixture with that clock.
+- `spending-checklist` needs the [Everyday statement](../../.atlas/SETUP.md#spending-checklist-on-home)
+  with 18 posted payments, no budget and the original setup card active.
+- `spending-answer` needs [the same statement in preview](../../.atlas/SETUP.md#first-spending-answer)
+  with no prior answer and the household filter set to Everyone.
+- `spending-week` needs the [January 12 test clock](../../.atlas/SETUP.md#weekly-spending-summary)
+  and a completed previous week. Start each client with a fresh equivalent membership.
+- `review-offer` needs a [completed review on native](../../.atlas/SETUP.md#weekly-reminder)
+  with an unclaimed offer, simulated permission and a test push provider.
+- `review-enrolled` needs the [registered test phone](../../.atlas/SETUP.md#weekly-reminder)
+  and an independent active weekly email preference. Stub delivery on every profile.
 
 The other fixture names describe starting data. They do not guarantee every
 journey’s extra prerequisites, such as an aged client visit for `return-review`,

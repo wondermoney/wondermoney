@@ -2,7 +2,7 @@ name: first-expense-phone
 title: Record a card payment in the new manual account
 steps:
 - on: app
-  open: /en/accounts/12
+  open: /en/accounts/17
   screen: blank-account
   landmarks:
   - Your first transaction
