@@ -88,9 +88,13 @@ Run `atlas` from the project root.
   a temporary web port. For native capture pass `--ios <udid>` or `--android <serial>`.
   For interactive discovery use `atlas device` (agent-device). Close it before capture.
 - Use `review-parity` to run `atlas compare --run <id> --json` and inspect the screenshots.
-  Generate a local report with `atlas report --run <id> --json`.
-- Use `sync-openpencil` for generated boards (`atlas sync --run <id>`) and `explore-design`
-  for design alternatives in a copy of `exploration.fig`.
+  For QA, run `atlas review --run <id> --json` and link to the verified Trazo view.
+- Use `sync-openpencil` for design review. Run `atlas sync --run <id> --json` and link to
+  the verified OpenPencil boards. Use `explore-design` in a copy of `exploration.fig`.
+
+For multiple captures, pass comma-separated verified IDs to review and sync.
+Do not create custom HTML reports, dashboards or viewers unless explicitly requested.
+If Trazo or OpenPencil lacks a capability, report the gap before building an alternative.
 
 Use the returned run ID and keep evidence out of Git. If capture fails or skips, investigate
 before retrying and never substitute an older run.
