@@ -27,10 +27,10 @@ onboarding	native-setup	ios	startios	fresh	.atlas/modules/onboarding/flows/nativ
 onboarding	native-setup	android	startandroid	fresh	.atlas/modules/onboarding/flows/native-setup.flow.yaml	native-welcome, native-goals, native-privacy, native-connect, native-alternative
 onboarding	manual-first-entry	ios	startios	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
 onboarding	manual-first-entry	android	startandroid	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
-onboarding	example-tour	desktop	empty		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
-onboarding	example-tour	phone	empty		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
-onboarding	native-examples	ios	blank		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
-onboarding	native-examples	android	blank		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
+onboarding	example-tour	desktop	example		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
+onboarding	example-tour	phone	example		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
+onboarding	native-examples	ios	example-home		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
+onboarding	native-examples	android	example-home		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
 household	household-join	desktop	joindesk	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
 household	household-join	phone	joinphone	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
 household	household-join	ios	joinios	fresh viewer guide	.atlas/modules/household/flows/household-join.flow.yaml	household-joined

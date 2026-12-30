@@ -90,7 +90,7 @@ example-tour:
   profiles:
     - desktop
     - phone
-  fixture: empty
+  fixture: example
   screens:
     - example-entry
     - example-home
@@ -110,7 +110,7 @@ native-examples:
   profiles:
     - ios
     - android
-  fixture: blank
+  fixture: example-home
   screens:
     - native-sample-entry
     - native-sample-home

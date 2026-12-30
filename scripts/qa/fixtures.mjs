@@ -35,12 +35,16 @@ export function warmupStorage({ fixture, storage }) {
 export function fixtureRuntimeEnv(fixture, apiOrigin) {
   // Only expose the local review UI. No session or bank keys are configured.
   if (fixture === 'unavailable') return { BANK_PROVIDERS: 'enable_banking' }
+  const example = fixtures[fixture]?.example
+  if (!example && fixture !== 'waiting-key') return {}
+  if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
+    throw Error('Expected the QA API loopback origin')
+  // Only these local stacks advertise their seeded example household.
+  // The signed-in visitor reads it through /v1/example in their own session.
+  if (example) return { DEMO_SIGN_IN_ENABLED: 'true' }
   // The waiting-key journey stops at the import entry point. Keep both S3
   // endpoints on an unused path of the supervisor's own API. Any attempted
   // upload fails locally. No AWS defaults, buckets or hosted credentials.
-  if (fixture !== 'waiting-key') return {}
-  if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
-    throw Error('Expected the QA API loopback origin')
   const endpoint = apiOrigin + '/qa-no-uploads'
   return {
     BANK_PROVIDERS: 'enable_banking',
@@ -165,6 +169,14 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     throw Error('Expected the fixture’s one editable account')
   }
 
+  if (plan.example) {
+    const { features } = await read('/v1/instance')
+    const { profile } = await read('/v1/user/me/profile')
+    if (features?.exampleData !== true || profile?.demo !== false)
+      throw Error('Expected example data for a separate accountless visitor')
+    const { household } = await read('/v1/example')
+    if (!household?.name?.trim()) throw Error('Missing local example household')
+  }
   if (fixture === 'overrun') await verifyOverrun(read)
   if (plan.unavailableSince) {
     const { features } = await read('/v1/instance')
