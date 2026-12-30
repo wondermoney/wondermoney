@@ -23,6 +23,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | balance adjustment | die Saldokorrektur | on a loan "Korrektur der Restschuld" |
 | card statement | die Kartenabrechnung | "Abrechnung" on a card's own page; its balance is "Abrechnungsbetrag" |
 | card statement to pay | offene Kartenabrechnung | "Kartenzahlung" is a purchase by card |
+| statement day (card) | der Abrechnungstag | |
 | due date | die Fälligkeit | "Fällig am" in a form or before a date |
 | overdue | überfällig | |
 | minimum payment | die Mindestrate | (2) |
@@ -232,6 +233,7 @@ end. Nouns have their article, and their plural after a comma where it is not ob
 | bank key | der Enable-Banking-Schlüssel | "Schlüssel für die Bankanbindung" where the provider can’t be named; never "Bankschlüssel" |
 | bank provider | der Anbieter der Bankanbindung | |
 | certificate, application (at Enable Banking) | das Zertifikat, die Anwendung | the screens of Enable Banking keep their English names, in quotation marks |
+| application ID (at Enable Banking) | die ID der Anwendung | |
 
 ## Account, security and settings
 
