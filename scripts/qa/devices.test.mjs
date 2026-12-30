@@ -216,6 +216,7 @@ test('Android delivers invitations only on stdin to run-as on the matching owned
   const account = invite('android')
   const token = account.inviteToken
   const file = join(root, device.id + '.lock', 'private-input')
+  const routes = join(root, device.id + '.lock', 'routes')
   try {
     for (const bad of [
       invite('ios'),
@@ -223,8 +224,12 @@ test('Android delivers invitations only on stdin to run-as on the matching owned
       { ...account, fixture: 'owner' },
     ])
       await assert.rejects(stageNativeInvite(device, bad, 49152), /fresh native/)
+    writeFileSync(routes, 'host-9 tcp:3001 tcp:52000\n')
+    await assert.rejects(stageNativeInvite(device, account, 49152), /Conflicting/)
     assert(!existsSync(file))
+    writeFileSync(routes, '')
     await stageNativeInvite(device, account, 49152)
+    assert.match(readFileSync(routes, 'utf8'), /tcp:3001 tcp:49152/)
     assert.deepEqual(JSON.parse(readFileSync(file)), {
       platform: 'android',
       origin: 'http://127.0.0.1:3001',

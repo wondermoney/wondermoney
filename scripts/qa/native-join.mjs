@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { runtimeEnv } from './database.mjs'
 import { androidToolPath, verifyDevice } from './devices.mjs'
+import { ensureApiRoutes } from './mobile.mjs'
 
 const app = 'money.wonder.app'
 const file = 'wm-qa-invite.json'
@@ -42,6 +43,8 @@ export async function stageNativeInvite(device, account, port) {
       throw Error('Expected the app cache of the leased simulator')
     writeFileSync(join(cache, file), input, { flag: 'wx', mode: 0o600 })
   } else {
+    // A reconnect can lose the emulator's reverse mapping after sign-in.
+    await ensureApiRoutes(device, port)
     // Only run-as on a debuggable app. Never fall back to shared storage.
     const path = 'cache/' + file
     const command = `run-as ${app} sh -c 'umask 077; set -C; test ! -L cache && test ! -L ${path} && cat > ${path}'`
