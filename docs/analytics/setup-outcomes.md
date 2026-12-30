@@ -78,8 +78,12 @@ not repeat a display. Earlier waiting and empty account events counted mounts. F
 `bank_setup_help`, one response can produce one impression and the next deliberate
 `choice` of `retry`, `existing_key` (open the form), `add` or `import`. Local validation,
 credential contents, form completion, closing, and background retries send no help action.
+Only the next action within 30 minutes can earn a help click. This requires a confirmed
+Enable Banking capability and the same local person and household scope. Clients missing
+that scope skip help measurement. No scope or timer value goes into events.
 The report counts same-surface clicks after the impression, including attempts later
-cancelled. It cannot verify attention or pair individual displays with clicks.
+cancelled. Divide each `chose_*` count by eligible viewers. Multiple choices can
+overlap. The query cannot verify attention or pair individual displays with clicks.
 
 ## [Owned first account and incident recovery](setup-outcomes-postgres.sql)
 

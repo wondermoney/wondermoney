@@ -298,6 +298,8 @@ export function NetWorthRoute() {
   const weeklyBlocked = latestState.status !== 'loaded' || !hasRealTransaction(latestState.data.transactions) ||
     !!(setup && setupChecklist(onboardingGoals, setup).steps.some(step => !setup[step])) ||
     (visible('balance-sheet') && !!portfolioLink) || (visible('insights') && !!insights.data?.insights.length)
+  const confirmedWriter = profile.isSuccess && profile.data?.profile.demo === false && members.roleConfirmed &&
+    (members.viewerRole === 'owner' || members.viewerRole === 'admin' || members.viewerRole === 'member')
   const sections: HomeSections = {
     catchUp: returning?.offeredAt || returning?.weekly ? {
       visit: returning.visit,
@@ -324,10 +326,10 @@ export function NetWorthRoute() {
     measureChoices: accounts.isSuccess && instanceKnown && !dashboardLayout.isLoadError &&
       portfolios.isSuccess && budgets.isSuccess && goals.isSuccess && (!enableBanking || bankKey.isSuccess) &&
       !bankAlerts.failed && bankAlerts.settled && loans.isSuccess && !upcoming?.failed && !upcoming?.busy &&
-      profile.isSuccess && profile.data?.profile.demo === false && members.roleConfirmed &&
-      (members.viewerRole === 'owner' || members.viewerRole === 'admin' || members.viewerRole === 'member'),
+      confirmedWriter,
     bankAlert: bankAlerts.banner,
     bankKeyWaiting: waiting,
+    measureWaiting: confirmedWriter && instanceKnown && enableBanking && bankKey.isSuccess,
     month: monthRows,
     cashflow: sectionOf(cashflow, (data) => {
       const previous = cashflowComparison.data

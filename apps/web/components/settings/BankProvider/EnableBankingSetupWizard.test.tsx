@@ -57,6 +57,7 @@ const h = vi.hoisted(() => ({
   signOut: vi.fn(async () => {}),
   accounts: [] as { accountKey: number }[],
   importAvailable: true,
+  scope: "first",
   push: vi.fn<(href: string) => void>(),
   pasteDialog: null as null | { initialApplicationId?: string; isUpdate?: boolean; open?: boolean; onSaved?: () => void },
 }));
@@ -71,9 +72,9 @@ vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
   }),
   useCreateEnableBankingCertificate: () => ({ isPending: false, mutate: h.create }),
 }));
-vi.mock("@/components/activation/useFirstAccountChoices", () => ({ useConfirmedWriter: () => true }));
+vi.mock("@/lib/api/user/useProfile", () => ({ default: () => ({ isSuccess: true, data: { demo: false, reviewScope: h.scope } }) }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
-vi.mock("@/lib/api/instance/useInstance", () => ({ useEnableBankingSetup: () => SETUP }));
+vi.mock("@/lib/api/instance/useInstance", () => ({ useConfirmedFeature: () => true, useEnableBankingSetup: () => SETUP }));
 vi.mock("@/lib/api/useRateLimitToast", () => ({ useRateLimitToast: () => () => false }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => ({ data: { accounts: h.accounts }, isSuccess: true }) }));
@@ -137,6 +138,8 @@ afterEach(() => {
   h.pasteDialog = null;
   h.accounts = [];
   h.importAvailable = true;
+  vi.restoreAllMocks();
+  h.scope = "first";
   h.push.mockReset();
 });
 
@@ -463,6 +466,29 @@ test("only visible recovery guidance counts, once per refusal, with bounded manu
   assert.deepEqual(help(), [
     shown, { ...shown, action: "clicked", choice: "retry" },
     shown, { ...shown, action: "clicked", choice: "import" },
+  ]);
+});
+
+test.each(["in another household", "after 30 minutes"])("visible guidance cannot credit a retry %s", async (boundary) => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private callback: (entries: unknown[]) => void) {}
+    observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
+  h.credential = PENDING_WITH_CERTIFICATE;
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  h.activate.mockImplementationOnce((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")));
+  const { user } = await openWizard();
+  const field = screen.getByLabelText("Application ID");
+  await user.type(field, APPLICATION_ID);
+  await user.click(screen.getByRole("button", { name: "Activate" }));
+  if (boundary === "in another household") h.scope = "second";
+  else vi.spyOn(Date, "now").mockReturnValue(Date.now() + 30 * 60_000);
+  await user.type(field, " ");
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(h.activate.mock.calls.length, 2);
+  assert.deepEqual(h.track.mock.calls.filter(([name]) => name === "in_app_nudge_interacted"), [
+    ["in_app_nudge_interacted", { action: "shown", nudge: "bank_setup_help" }],
   ]);
 });
 
@@ -832,7 +858,6 @@ test("resume: in a new browser session the remembered step and the server's cred
   await openWizard();
   heading("Paste the application ID");
   cleanup();
-  vi.unstubAllGlobals();
 
   // The pending key lapsed: there is no certificate to register any more.
   h.credential = null;
@@ -840,7 +865,6 @@ test("resume: in a new browser session the remembered step and the server's cred
   heading("Create the application");
   assert.equal((next() as HTMLButtonElement).disabled, true);
   cleanup();
-  vi.unstubAllGlobals();
 
   window.localStorage.removeItem(STORAGE_KEY);
   await openWizard();
@@ -1296,7 +1320,6 @@ test("a link's step opens the wizard there while a key waits, ahead of the step 
   renderAt();
   heading("Activate the application");
   cleanup();
-  vi.unstubAllGlobals();
 
   // The key lapsed since the link was sent: there is nothing to activate, so a new certificate first.
   h.credential = null;
@@ -1322,7 +1345,6 @@ test.each([
   renderLinked(step);
   heading(withCertificate);
   cleanup();
-  vi.unstubAllGlobals();
 
   h.credential = null;
   renderLinked(step);

@@ -127,3 +127,19 @@ test('provider-specific links, terminal incidents, late successes and unrelated 
     simple.refresh_after_link, simple.later_full_sync], [4, 3, 2, 1, 1, 2]);
   assert.deepEqual(report(recovery, []), []);
 });
+
+test('offer choices overlap, repeated actions count once and earlier writes cannot mask later imports', () => {
+  const waiting = 'waiting_bank_key_card';
+  const empty = 'empty_account_actions';
+  const help = 'bank_setup_help';
+  const [guidance, account, key] = report(recovery, [
+    [nudge(0, waiting), [1, 'in_app_nudge_interacted', { surface: 'mobile', action: 'clicked', nudge: waiting }],
+      nudge(2, waiting, 'import'), nudge(3, waiting, 'import')],
+    [nudge(0, empty), nudge(1, empty, 'connect'), nudge(2, empty, 'add')],
+    [nudge(0, help), nudge(1, help, 'existing_key')],
+    [nudge(0, help), write, nudge(4, help, 'import'), imported],
+  ]);
+  assert.deepEqual([guidance.chose_existing_key, guidance.chose_import, guidance.write_after_click], [1, 1, 1]);
+  assert.deepEqual([account.clicked, account.chose_connect, account.chose_add], [1, 1, 1]);
+  assert.deepEqual([key.clicked, key.chose_continue, key.chose_import], [1, 1, 1]);
+});

@@ -42,19 +42,19 @@ export function useSetupImpression(
   nudge: 'waiting_bank_key_card' | 'empty_account_actions' | 'bank_setup_help',
   display: unknown,
   visible: boolean,
-  recovery?: { current: boolean },
+  onShown?: () => void,
 ) {
   const seen = useRef<unknown>(null)
   useEffect(() => {
-    if (!display || !visible || display === seen.current) return
+    if (display == null || !visible || display === seen.current) return
     const show = () => {
       if (AppState.currentState !== 'active' || display === seen.current) return
       seen.current = display
-      if (recovery) recovery.current = true
+      onShown?.()
       captureAnalyticsEvent('in_app_nudge_interacted', { action: 'shown', nudge })
     }
     show()
     const subscription = AppState.addEventListener('change', show)
     return () => subscription.remove()
-  }, [display, nudge, recovery, visible])
+  }, [display, nudge, onShown, visible])
 }

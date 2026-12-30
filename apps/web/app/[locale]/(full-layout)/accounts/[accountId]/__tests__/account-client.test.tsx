@@ -240,7 +240,6 @@ afterEach(() => {
   h.forecast = null;
   h.forecastError = false;
   setStoredPrivacyMode(false);
-  vi.unstubAllGlobals();
   h.track.mockClear();
   h.hidden = false;
   h.instanceKnown = true;
@@ -366,7 +365,6 @@ test("on a server whose only bank provider is SimpleFIN, connecting opens Simple
   assert.equal(h.bankOpen, false);
 
   cleanup();
-  vi.unstubAllGlobals();
   h.bankSyncProviders = [];
   renderPage();
   assert.equal(option("Connect your bank instead"), null);
@@ -399,13 +397,11 @@ test("an account that holds an investment portfolio has started: no list, and th
   assert.equal(screen.queryByTestId("empty-account-actions"), null);
 
   cleanup();
-  vi.unstubAllGlobals();
   h.portfolios = { status: "success", linkedAccountKeys: [8] };
   renderPage();
   screen.getByTestId("empty-account-actions");
 
   cleanup();
-  vi.unstubAllGlobals();
   h.portfoliosEnabled = [];
   h.transactions = [{ transactionKey: 12 }];
   renderPage();
@@ -420,7 +416,6 @@ test("the list waits for the portfolios, and shows anyway when they cannot be re
   assert.equal(screen.queryByTestId("empty-account-actions"), null);
 
   cleanup();
-  vi.unstubAllGlobals();
   h.portfolios = { status: "error", linkedAccountKeys: [] };
   renderPage();
   screen.getByTestId("empty-account-actions");
@@ -449,7 +444,6 @@ test("a link with ?start=add or ?start=import opens that, once, and leaves the a
   assert.equal(window.location.search, "");
 
   cleanup();
-  vi.unstubAllGlobals();
   h.addOpen = false;
   renderPage("import");
   assert.equal(h.importOpen, true);
@@ -462,7 +456,6 @@ test("a ?start= link opens nothing on an account the viewer cannot change, nor a
   assert.equal(h.addOpen, false);
 
   cleanup();
-  vi.unstubAllGlobals();
   h.myAccess = "owner";
   h.importAvailable = false;
   renderPage("import");

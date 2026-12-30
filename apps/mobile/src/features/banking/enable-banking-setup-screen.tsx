@@ -1,5 +1,5 @@
 import { looksLikePem } from '@wondermoney/shared/enable-banking'
-import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Alert, AppState, Platform, StyleSheet, View } from 'react-native'
 
@@ -254,14 +254,15 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   const actionable = failure && enableBankingSetupFailureLanding(failure.reason) === step
   const help = actionable && props.gate === 'steps' && !ownKeyOpen && !props.retrying ? failure : null
   const viewport = useCardViewport(help)
-  const recovery = useRef(false)
-  useSetupImpression('bank_setup_help', help, !!props.measureHelp && viewport.inView, recovery)
+  const recovery = useRef(0)
+  const beginRecovery = useCallback(() => { recovery.current = Date.now() + 30 * 60_000 }, [])
+  useSetupImpression('bank_setup_help', help, !!props.measureHelp && viewport.inView, beginRecovery)
   useEffect(() => {
-    if (!props.measureHelp || !props.manualFailures || props.gate !== 'steps') recovery.current = false
+    if (!props.measureHelp || !props.manualFailures || props.gate !== 'steps') recovery.current = 0
   }, [props.gate, props.manualFailures, props.measureHelp])
   function chooseRecovery(choice: 'retry' | 'existing_key' | 'add' | 'import') {
-    if (!recovery.current || !props.measureHelp || AppState.currentState !== 'active') return
-    recovery.current = false
+    if (Date.now() >= recovery.current || !props.measureHelp || AppState.currentState !== 'active') return
+    recovery.current = 0
     captureAnalyticsEvent('in_app_nudge_interacted', { nudge: 'bank_setup_help', action: 'clicked', choice })
   }
 
@@ -288,6 +289,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
         onPress: () => {
           const totp = code()
           setTotpCode('')
+          recovery.current = 0
           props.onCreateCertificate(totp)
         },
       },

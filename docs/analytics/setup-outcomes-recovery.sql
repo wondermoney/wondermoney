@@ -52,16 +52,26 @@ WITH
     WHERE a.cohort IS NOT NULL AND a.anchor_at >= now() - INTERVAL 90 DAY
       AND h.at_time >= a.anchor_at AND h.at_time < a.anchor_at + INTERVAL 168 HOUR
   ),
+  attempts AS (
+    SELECT *, CASE WHEN signal = 'in_app_nudge_interacted' AND nudge = cohort
+        AND action = 'clicked' AND client = surface AND observed_at > anchor_at
+      THEN coalesce(choice, 'continue') END AS chosen
+    FROM followup
+    WHERE observed_at < stop_at OR observed_at = anchor_at
+  ),
   people AS (
     SELECT subject, surface, cohort, anchor_at,
       count(CASE WHEN signal = 'in_app_nudge_interacted' AND nudge = cohort
           AND action = 'shown' AND client = surface THEN 1 END) AS views,
       min(CASE WHEN signal = 'in_app_nudge_interacted' AND nudge = 'bank_setup_help'
           AND action = 'shown' AND observed_at > anchor_at THEN observed_at END) AS help_at,
-      min(CASE WHEN signal = 'in_app_nudge_interacted' AND nudge = cohort
-          AND action = 'clicked' AND client = surface AND observed_at > anchor_at THEN observed_at END) AS clicked_at,
-      min(CASE WHEN signal = 'in_app_nudge_interacted' AND nudge = 'bank_setup_help'
-          AND choice = 'retry' AND action = 'clicked' AND client = surface AND observed_at > anchor_at THEN observed_at END) AS retry_at,
+      min(CASE WHEN chosen IS NOT NULL THEN observed_at END) AS clicked_at,
+      min(CASE WHEN chosen = 'retry' THEN observed_at END) AS retry_at,
+      count(CASE WHEN chosen = 'continue' AND cohort = 'waiting_bank_key_card' THEN 1 END) AS continued,
+      count(CASE WHEN chosen = 'existing_key' THEN 1 END) AS existing_key,
+      count(CASE WHEN chosen = 'import' THEN 1 END) AS picked_import,
+      count(CASE WHEN chosen = 'add' THEN 1 END) AS picked_add,
+      count(CASE WHEN chosen = 'connect' THEN 1 END) AS picked_connect,
       min(CASE WHEN signal = 'bank_key_activated' AND observed_at > anchor_at THEN observed_at END) AS activated_at,
       min(CASE WHEN signal = 'bank_connection_started' AND matching_provider AND observed_at > anchor_at THEN observed_at END) AS started_at,
       min(CASE WHEN signal = 'bank_connection_completed' AND matching_provider AND observed_at > anchor_at THEN observed_at END) AS linked_at,
@@ -69,11 +79,10 @@ WITH
           AND is_final = 'true' AND observed_at > anchor_at THEN observed_at END) AS initial_at,
       max(CASE WHEN signal = 'account_sync_succeeded' AND flow = 'scheduled-refresh' AND result = 'full_success'
           AND is_final = 'true' AND observed_at > anchor_at THEN observed_at END) AS refreshed_at,
-      min(CASE WHEN observed_at > anchor_at AND (signal = 'first_manual_transaction_created'
+      max(CASE WHEN observed_at > anchor_at AND (signal = 'first_manual_transaction_created'
           OR (signal = 'import_committed' AND import_kind = 'transactions' AND result IN ('succeeded', 'partial')))
         THEN observed_at END) AS write_at
-    FROM followup
-    WHERE observed_at < stop_at OR observed_at = anchor_at
+    FROM attempts
     GROUP BY subject, surface, cohort, anchor_at
   ),
   outcomes AS (
@@ -85,6 +94,11 @@ SELECT cohort, surface, count(*) AS observed,
   count(CASE WHEN mature AND cohort = 'manual_key_failure' AND help_at IS NOT NULL
     AND (activated_at IS NULL OR help_at < activated_at) THEN 1 END) AS shown_help,
   count(CASE WHEN mature AND clicked_at IS NOT NULL THEN 1 END) AS clicked,
+  count(CASE WHEN mature AND continued > 0 THEN 1 END) AS chose_continue,
+  count(CASE WHEN mature AND existing_key > 0 THEN 1 END) AS chose_existing_key,
+  count(CASE WHEN mature AND picked_import > 0 THEN 1 END) AS chose_import,
+  count(CASE WHEN mature AND picked_add > 0 THEN 1 END) AS chose_add,
+  count(CASE WHEN mature AND picked_connect > 0 THEN 1 END) AS chose_connect,
   count(CASE WHEN mature AND retry_at IS NOT NULL THEN 1 END) AS retried_manually,
   count(CASE WHEN mature AND activated_at IS NOT NULL THEN 1 END) AS key_activated,
   count(CASE WHEN mature AND cohort = 'manual_key_failure' AND activated_at > help_at THEN 1 END) AS activated_after_help,

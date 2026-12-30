@@ -101,6 +101,7 @@ export type HomeSections = {
   noAccounts?: NoAccountsCardModel | null
   homeFocused?: boolean
   measureChoices?: boolean
+  measureWaiting?: boolean
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
   catchUp?: Omit<Parameters<typeof ReturnReview>[0], 'onNavigate'>
@@ -272,7 +273,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
           {sections.bankKeyWaiting ? (
             <BankKeyWaitingCard
               onLayout={viewport.onCardLayout}
-              visible={Boolean(sections.homeFocused && sections.measureChoices && viewport.inView)}
+              visible={Boolean(sections.homeFocused && sections.measureWaiting && viewport.inView)}
               importAvailable={Boolean(nothingYet && noAccounts?.importAvailable)}
               locale={locale}
               model={sections.bankKeyWaiting}

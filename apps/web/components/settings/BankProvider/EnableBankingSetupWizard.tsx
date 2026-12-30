@@ -22,7 +22,6 @@ import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineMod
 import StatementImportFlow, {
   useStatementImportAvailable,
 } from "@/components/account/StatementImportFlow";
-import { useConfirmedWriter } from "@/components/activation/useFirstAccountChoices";
 import { Alert } from "@/components/ui/Alert";
 import {
   AlertDialog,
@@ -47,12 +46,13 @@ import { track } from "@/lib/analytics/track";
 import { useSetupImpression } from "@/lib/analytics/use-setup-impression";
 import useAccounts from "@/lib/api/account/useAccounts";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
-import { useEnableBankingSetup } from "@/lib/api/instance/useInstance";
+import { useConfirmedFeature, useEnableBankingSetup } from "@/lib/api/instance/useInstance";
 import useEnableBankingCredential, {
   type EnableBankingCertificate,
   useActivateEnableBankingCredential,
   useCreateEnableBankingCertificate,
 } from "@/lib/api/user/useEnableBankingCredential";
+import useProfile from "@/lib/api/user/useProfile";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { authClient } from "@/lib/auth/client";
 import { enableBankingSetupDocsUrl } from "@/lib/docs-links";
@@ -199,10 +199,17 @@ export default function EnableBankingSetupWizard({
   const [totpAsked, setTotpAsked] = useState(false);
   const [certificateError, setCertificateError] = useState<string | null>(null);
   const [manualFailures, setManualFailures] = useState(0);
-  const writer = useConfirmedWriter();
+  const profile = useProfile({ fetch: false });
+  const providerEnabled = useConfirmedFeature(features =>
+    features.bankSyncProviders?.includes("enable_banking") ?? features.bankSync,
+  );
+  // This local scope changes with the signed-in person and household. It never leaves the app.
+  const scope = profile.isSuccess && profile.data.demo === false && providerEnabled
+    ? profile.data.reviewScope : undefined;
   // Only the next manual attempt in this setup can follow an actionable refusal.
-  const recovery = useRef<{ user: string; expiry: string | null } | null>(null);
+  const recovery = useRef<{ scope: string; expiry: string | null; until: number } | null>(null);
   const [activateError, setActivateError] = useState<{
+    scope?: string;
     kind: "invalid" | EnableBankingErrorKey;
     message: string;
     revisit: EnableBankingSetupStep | null;
@@ -259,15 +266,15 @@ export default function EnableBankingSetupWizard({
   const shownStep = open && !needsSignIn ? step : null;
 
   const actionableError = activateError?.kind === "errorApplicationNotFound" || activateError?.kind === "errorRefused";
-  const canMeasureHelp = Boolean(writer && userId && shownStep && !retrying && !replaceOpen);
+  const canMeasureHelp = Boolean(scope && userId && shownStep && !retrying && !replaceOpen);
   const beginRecovery = useCallback(() => {
-    if (userId) recovery.current = { user: userId, expiry: pendingExpiresAt };
-  }, [pendingExpiresAt, userId]);
-  const helpRef = useSetupImpression("bank_setup_help", activateError, canMeasureHelp && actionableError, beginRecovery);
+    if (scope) recovery.current = { scope, expiry: pendingExpiresAt, until: Date.now() + 30 * 60_000 };
+  }, [pendingExpiresAt, scope]);
+  const helpRef = useSetupImpression("bank_setup_help", activateError, canMeasureHelp && actionableError && activateError?.scope === scope, beginRecovery);
   const chooseRecovery = (choice: "retry" | "existing_key" | "add" | "import") => {
     const attempt = recovery.current;
     recovery.current = null;
-    if (canMeasureHelp && attempt && attempt.user === userId && attempt.expiry === pendingExpiresAt) {
+    if (canMeasureHelp && attempt && attempt.scope === scope && attempt.expiry === pendingExpiresAt && Date.now() < attempt.until) {
       track("in_app_nudge_interacted", { nudge: "bank_setup_help", action: "clicked", choice });
     }
   };
@@ -386,6 +393,7 @@ export default function EnableBankingSetupWizard({
     const errorKey = enableBankingErrorKey(err);
     setActivateError({
       kind: errorKey,
+      scope,
       message: tGenerated(errorKey),
       revisit: revisitStepForError(err),
       signInAgain: code === "session_not_fresh",
