@@ -186,7 +186,11 @@ describe("InstallmentPlanDetail", () => {
     );
     const text = container.textContent ?? "";
     assert.match(text, /Scheduled amount paid€100\.001 installment/);
-    assert.match(text, /To come€200\.002 installments/);
+    assert.match(text, /Total€400\.004 installments/);
+    assert.ok(
+      text.indexOf("€200.00") >= 0 &&
+        text.indexOf("€200.00") < text.indexOf("€400.00"),
+    );
     assert.match(text, /1 past installment has no matching transaction/);
     assert.ok(screen.getByRole("link", { name: /Visa/ }));
   });

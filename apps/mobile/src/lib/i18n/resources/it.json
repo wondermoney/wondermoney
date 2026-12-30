@@ -5627,6 +5627,20 @@
     }
   },
   "reports": {
+    "spendingVsNormal": {
+      "title": "Spese rispetto alla norma",
+      "subtitle": "Dove sono andati i soldi questo mese e quali categorie sono state sopra o sotto la loro norma degli ultimi tre mesi.",
+      "month": "Mese",
+      "spent": "Speso",
+      "normal": "Norma",
+      "change": "Variazione rispetto alla norma",
+      "noBaseline": "Nessun riferimento",
+      "baselineTooSmall": "Troppo piccola per un confronto",
+      "noData": {
+        "title": "Nessuna spesa questo mese",
+        "description": "Prova un altro mese o verifica che i conti siano collegati."
+      }
+    },
     "monthReview": {
       "title": "Riepilogo mensile · {{month}}",
       "higher": "Le spese sono aumentate rispetto a {{month}}.",
@@ -6098,6 +6112,8 @@
     "transactionUnavailable": "Dettagli della transazione non disponibili"
   },
   "installments": {
+    "edit": "Modifica",
+    "editTitle": "Modifica piano rateale",
     "title": "Rate",
     "badgeLabel": "Rata {{number}} di {{total}}",
     "transactionDetail": "Rata",

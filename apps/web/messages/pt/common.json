@@ -3547,6 +3547,7 @@
     "plan-progress": "{paid} de {count} pagas",
     "plan-next": "Próxima a {date}",
     "plan-finished": "Todas as prestações cobradas",
+    "remaining-count": "{count, plural, one {# prestação por vir} other {# prestações por vir}}",
     "plan-remaining": "por cobrar",
     "suggestions-title": "Possíveis compras a prestações",
     "suggestions-description": "Estes movimentos parecem uma compra paga a prestações. Nada muda até criares um plano.",

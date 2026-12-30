@@ -29,7 +29,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 7, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
 }))
 
-const household = (role: string) => ({ members: [{ appuserKey: 3, role }], viewerAppuserKey: 3 })
+const household = (role: string) => ({ members: [{ appuserKey: 3, emailAddress: 'member@example.test', firstName: 'Alex', role }], viewerAppuserKey: 3 })
 let balance: number
 let client: QueryClient
 

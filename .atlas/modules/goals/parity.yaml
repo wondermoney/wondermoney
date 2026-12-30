@@ -8,7 +8,8 @@ goal-detail:
     - label: Assign money
       any:
         - Assign money
-        - Emergency fund
+    - label: Move money out
+      any: [Move money out]
 goal-create:
   checks:
     - label: Create goal

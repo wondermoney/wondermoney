@@ -251,6 +251,32 @@ export type MonthComparisonData = z.infer<typeof monthComparisonDataSchema>
 
 const monthComparisonResponseSchema = reportResponseSchema(monthComparisonDataSchema)
 
+const spendingVsNormalResponseSchema = reportResponseSchema(z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  rows: z.array(z.object({
+    categoryKey: z.string(),
+    parentKey: z.string().nullable(),
+    name: z.string(),
+    total: reportAmount,
+    normal: reportAmount.nullable(),
+    ratio: reportAmount.nullable(),
+  })),
+}))
+
+export type SpendingVsNormalResponse = z.infer<typeof spendingVsNormalResponseSchema>
+
+export function createSpendingVsNormalEndpoint(filters: ReportFilters, month: string) {
+  // The server resolves this calendar month in the viewer's time zone.
+  const params = new URLSearchParams(reportQuery(filters))
+  for (const key of ['fromDate', 'toDate', 'base', 'compare']) params.delete(key)
+  params.set('month', month)
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/reports/spending-vs-normal?${params}`,
+    schema: spendingVsNormalResponseSchema,
+  })
+}
+
 export function createSpendingByCategoryEndpoint(filters: ReportFilters) {
   return readEndpoint({
     method: 'GET',

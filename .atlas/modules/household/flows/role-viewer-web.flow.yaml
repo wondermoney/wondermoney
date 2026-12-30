@@ -19,3 +19,24 @@ steps:
       - wait: { ms: 1400 }
     screen: viewer-access
     landmarks: [View only]
+  - on: app
+    open: /en/goals
+    do:
+      - wait: { for: Emergency fund }
+      - wait: { ms: 900 }
+    screen: viewer-goals
+    landmarks: [Emergency fund]
+  - on: app
+    open: /en/goals/2
+    do:
+      - wait: { for: Emergency fund }
+      - wait: { ms: 900 }
+    screen: viewer-goal
+    landmarks: [Emergency fund]
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Household budget }
+      - wait: { ms: 900 }
+    screen: viewer-budgets
+    landmarks: [Household budget]

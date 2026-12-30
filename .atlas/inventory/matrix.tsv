@@ -35,10 +35,10 @@ household	household-join	desktop	joindesk	fresh viewer guide	.atlas/modules/hous
 household	household-join	phone	joinphone	fresh viewer guide	.atlas/modules/household/flows/household-join-web.flow.yaml	household-joined
 household	household-join	ios	joinios	fresh viewer guide	.atlas/modules/household/flows/household-join.flow.yaml	household-joined
 household	household-join	android	joinandroid	fresh viewer guide	.atlas/modules/household/flows/household-join.flow.yaml	household-joined
-household	role-viewer	desktop	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer-web.flow.yaml	viewer-household, viewer-accounts, viewer-access
-household	role-viewer	phone	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer-web.flow.yaml	viewer-household, viewer-accounts, viewer-access
-household	role-viewer	ios	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer.flow.yaml	viewer-household, viewer-accounts, viewer-access
-household	role-viewer	android	viewer	Accepted viewer invitation, an open shared account and read-only access	.atlas/modules/household/flows/role-viewer.flow.yaml	viewer-household, viewer-accounts, viewer-access
+household	role-viewer	desktop	viewer	Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget	.atlas/modules/household/flows/role-viewer-web.flow.yaml	viewer-household, viewer-accounts, viewer-access, viewer-goals, viewer-goal, viewer-budgets
+household	role-viewer	phone	viewer	Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget	.atlas/modules/household/flows/role-viewer-web.flow.yaml	viewer-household, viewer-accounts, viewer-access, viewer-goals, viewer-goal, viewer-budgets
+household	role-viewer	ios	viewer	Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget	.atlas/modules/household/flows/role-viewer.flow.yaml	viewer-household, viewer-accounts, viewer-access, viewer-goals, viewer-goal, viewer-budgets
+household	role-viewer	android	viewer	Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget	.atlas/modules/household/flows/role-viewer.flow.yaml	viewer-household, viewer-accounts, viewer-access, viewer-goals, viewer-goal, viewer-budgets
 household	role-member	desktop	member		.atlas/modules/household/flows/role-member-web.flow.yaml	member-household, member-accounts, member-access
 household	role-member	phone	member		.atlas/modules/household/flows/role-member-web.flow.yaml	member-household, member-accounts, member-access
 household	role-member	ios	member		.atlas/modules/household/flows/role-member.flow.yaml	member-household, member-accounts, member-access
@@ -239,8 +239,10 @@ reports	report-portfolio-detail	desktop	owner		.atlas/modules/reports/flows/repo
 reports	report-portfolio-detail	phone	owner		.atlas/modules/reports/flows/report-portfolio-detail-web.flow.yaml	report-portfolio
 reports	report-portfolio-detail	ios	owner		.atlas/modules/reports/flows/report-portfolio-detail.flow.yaml	report-portfolio
 reports	report-portfolio-detail	android	owner		.atlas/modules/reports/flows/report-portfolio-detail.flow.yaml	report-portfolio
-reports	report-normal-detail	desktop	owner		.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal
-reports	report-normal-detail	phone	owner		.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal
+reports	report-normal-detail	desktop	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail-web.flow.yaml	report-normal, report-normal-month, report-normal-categories
+reports	report-normal-detail	phone	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail-web.flow.yaml	report-normal, report-normal-month, report-normal-categories
+reports	report-normal-detail	ios	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal, report-normal-month, report-normal-categories
+reports	report-normal-detail	android	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal, report-normal-month, report-normal-categories
 reports	native-report-options	ios	owner		.atlas/modules/reports/flows/native-report-options.flow.yaml	native-flow-entry, native-flow-filters
 reports	native-report-options	android	owner		.atlas/modules/reports/flows/native-report-options.flow.yaml	native-flow-entry, native-flow-filters
 settings	personal-settings	desktop	owner		.atlas/modules/settings/flows/personal-settings-web.flow.yaml	settings, settings-security, settings-privacy, settings-appearance, settings-notifications

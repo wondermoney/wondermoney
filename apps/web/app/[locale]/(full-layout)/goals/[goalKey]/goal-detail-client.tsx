@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 import useGoal from "@/lib/api/goals/useGoal";
 import useGoalActivity from "@/lib/api/goals/useGoalActivity";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import DebtPayoffPanel from "./DebtPayoffPanel";
 import GoalAccountContext from "./GoalAccountContext";
@@ -24,6 +25,7 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const { canWrite } = useHouseholdWriteAccess();
   const goalQuery = useGoal(goalKey);
   const activity = useGoalActivity(goalKey);
 
@@ -55,11 +57,14 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
   const currencyCode =
     goal.currencyCode ??
     (typeof goal.currencyKey === "object" ? goal.currencyKey.code : undefined);
+  const editable =
+    canWrite && (goal.status === "active" || goal.status === "paused");
   const isDebt = goal.type === "debt_paydown";
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
       <GoalDetailHeader
+        editable={editable}
         goal={goal}
         summary={summary}
         onArchive={() => setArchiveOpen(true)}
@@ -80,37 +85,41 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
           )}
           <GoalActivityList activity={activity} currencyCode={currencyCode} />
         </div>
-        <GoalAccountContext goal={goal} />
+        <GoalAccountContext goal={goal} editable={editable} />
       </div>
-      <AssignMoneyDialog
-        currencyCode={currencyCode}
-        goalKey={goalKey}
-        isOpen={assignOpen}
-        onOpenChange={setAssignOpen}
-      />
-      <MoveGoalMoneyDialog
-        availableAmount={summary.availableAmount}
-        currencyCode={currencyCode}
-        goalKey={goalKey}
-        isOpen={moveOpen}
-        onOpenChange={setMoveOpen}
-      />
-      <GoalEditDialog
-        goal={goal}
-        isOpen={editOpen}
-        onOpenChange={setEditOpen}
-      />
-      <ArchiveGoalDialog
-        availableAmount={summary.availableAmount}
-        currencyCode={currencyCode}
-        goalKey={goalKey}
-        isOpen={archiveOpen}
-        onMoveMoneyOut={() => {
-          setArchiveOpen(false);
-          setMoveOpen(true);
-        }}
-        onOpenChange={setArchiveOpen}
-      />
+      {editable && (
+        <>
+          <AssignMoneyDialog
+            currencyCode={currencyCode}
+            goalKey={goalKey}
+            isOpen={assignOpen}
+            onOpenChange={setAssignOpen}
+          />
+          <MoveGoalMoneyDialog
+            availableAmount={summary.availableAmount}
+            currencyCode={currencyCode}
+            goalKey={goalKey}
+            isOpen={moveOpen}
+            onOpenChange={setMoveOpen}
+          />
+          <GoalEditDialog
+            goal={goal}
+            isOpen={editOpen}
+            onOpenChange={setEditOpen}
+          />
+          <ArchiveGoalDialog
+            availableAmount={summary.availableAmount}
+            currencyCode={currencyCode}
+            goalKey={goalKey}
+            isOpen={archiveOpen}
+            onMoveMoneyOut={() => {
+              setArchiveOpen(false);
+              setMoveOpen(true);
+            }}
+            onOpenChange={setArchiveOpen}
+          />
+        </>
+      )}
     </div>
   );
 }

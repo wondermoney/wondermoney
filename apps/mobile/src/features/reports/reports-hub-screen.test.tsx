@@ -28,6 +28,10 @@ async function renderWithI18n(overrides: Partial<ReportsHubScreenProps> = {}) {
     sankey: loading,
     cashflow: loading,
     spendingByCategory: { ...loading, state: { status: 'loading' } },
+    normal: {
+      month: '2026-08', setMonth: jest.fn(), refetch: jest.fn(), data: undefined,
+      isFetching: true, isLoading: true, isAccessTransition: false, invalid: false,
+    },
     monthComparison: { ...loading, months: { base: '2026-08', compare: '2026-07', setBase: jest.fn(), setCompare: jest.fn() } },
     netWorthHistory: loading,
     budgetVsActual: loading,
@@ -38,12 +42,13 @@ async function renderWithI18n(overrides: Partial<ReportsHubScreenProps> = {}) {
 }
 
 describe('ReportsHubScreen', () => {
-  it('composes all seven reports inline on one page, each showing its own title', async () => {
+  it('shows all eight reports inline', async () => {
     const view = await renderWithI18n()
     expect(view.getByText('Cash flow Sankey')).toBeOnTheScreen()
     // The cash flow opens the page under its title, with none of its own.
     expect(view.getByLabelText('Loading cash flow')).toBeOnTheScreen()
     expect(view.getByText('Spending by category')).toBeOnTheScreen()
+    expect(view.getByText('Spending vs normal')).toBeOnTheScreen()
     expect(view.getByText('Compare months')).toBeOnTheScreen()
     expect(view.getByText('Net worth over time')).toBeOnTheScreen()
     expect(view.getByText('Budget vs actual')).toBeOnTheScreen()

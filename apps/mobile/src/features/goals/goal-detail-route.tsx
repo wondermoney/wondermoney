@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { ApiError } from '@/lib/api/errors'
 
 import { GoalDetailScreen, type GoalDetailViewState } from './goal-detail-screen'
@@ -14,6 +15,7 @@ export function GoalDetailRoute() {
   const params = useLocalSearchParams<{ goalId?: string | string[] }>()
   const goalId = parseGoalId(params.goalId)
   const query = useGoalDetail(goalId)
+  const { roleConfirmed, readOnly } = useHouseholdMembers()
   const accounts = useAccounts()
   const mutation = useGoalMutations()
   const router = useRouter()
@@ -29,7 +31,7 @@ export function GoalDetailRoute() {
     const goal = mapGoalDetail(query.data.detail)
     const loaded = {
       data: {
-        goal,
+        goal: { ...goal, editable: goal.editable && roleConfirmed && !readOnly },
         activities: mapGoalActivities(query.data.activities, goal.currencyCode),
         totalActivities: query.data.totalActivities,
       },

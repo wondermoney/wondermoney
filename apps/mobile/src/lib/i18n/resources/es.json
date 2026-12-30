@@ -5627,6 +5627,20 @@
     }
   },
   "reports": {
+    "spendingVsNormal": {
+      "title": "Gasto vs normal",
+      "subtitle": "Adónde fue el dinero de este mes y qué categorías quedaron por encima o por debajo de su normal trimestral.",
+      "month": "Mes",
+      "spent": "Gastado",
+      "normal": "Normal",
+      "change": "Cambio vs normal",
+      "noBaseline": "Sin base de comparación",
+      "baselineTooSmall": "Demasiado pequeño para comparar",
+      "noData": {
+        "title": "Sin gastos este mes",
+        "description": "Prueba otro mes o comprueba que las cuentas estén conectadas."
+      }
+    },
     "monthReview": {
       "title": "Resumen mensual · {{month}}",
       "higher": "Los gastos fueron mayores que en {{month}}.",
@@ -6098,6 +6112,8 @@
     "transactionUnavailable": "Detalles de la transacción no disponibles"
   },
   "installments": {
+    "edit": "Editar",
+    "editTitle": "Editar plan de cuotas",
     "title": "Cuotas",
     "badgeLabel": "Cuota {{number}} de {{total}}",
     "transactionDetail": "Cuota",

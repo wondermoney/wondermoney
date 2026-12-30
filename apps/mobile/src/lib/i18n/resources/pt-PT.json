@@ -5627,6 +5627,20 @@
     }
   },
   "reports": {
+    "spendingVsNormal": {
+      "title": "Despesa vs normal",
+      "subtitle": "Para onde foi o dinheiro deste mês e que categorias ficaram acima ou abaixo do seu normal trimestral.",
+      "month": "Mês",
+      "spent": "Gasto",
+      "normal": "Normal",
+      "change": "Variação vs normal",
+      "noBaseline": "Sem base de comparação",
+      "baselineTooSmall": "Demasiado pequeno para comparar",
+      "noData": {
+        "title": "Sem despesas neste mês",
+        "description": "Experimenta outro mês ou verifica se as contas estão ligadas."
+      }
+    },
     "monthReview": {
       "title": "Resumo mensal · {{month}}",
       "higher": "As despesas foram maiores do que em {{month}}.",
@@ -6098,6 +6112,8 @@
     "transactionUnavailable": "Detalhes da transação indisponíveis"
   },
   "installments": {
+    "edit": "Editar",
+    "editTitle": "Editar plano de prestações",
     "title": "Prestações",
     "badgeLabel": "Prestação {{number}} de {{total}}",
     "transactionDetail": "Prestação",
