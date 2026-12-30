@@ -1,0 +1,33 @@
+---
+title: WonderMoney 1.46.0
+description: Elige un objetivo, revisa tu primer mes de gastos y consulta cuánto dinero te queda por asignar.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.46.0)
+
+## Actualizar
+
+La API añade automáticamente cinco columnas en cuatro migraciones. No se necesitan pasos manuales. El ajuste opcional `ANALYTICS_INTERNAL_EMAILS` del proceso en segundo plano identifica las cuentas del equipo en las estadísticas de uso. Las exportaciones usan el formato 1.30 e incluyen una preferencia opcional para la sugerencia de conexión a la IA.
+
+## Nuevo
+
+- [Elige un objetivo antes de registrarte](/es/docs/start-here/create-account) y pasa directamente a la tarea correspondiente. Puedes terminar más tarde desde Inicio. Si te unes a un hogar, una breve guía explica tu rol.
+- Si el banco deja de compartir una cuenta, ábrela para ver quién puede [revisar la conexión](/es/docs/accounts-transactions/manage-bank-connections).
+- [Edita los ingresos del presupuesto](/es/docs/budgets/adjust-delete-budget) para ver cuánto te queda por asignar. Recibes un aviso si el plan supera los ingresos. Desde Presupuestos también puedes revisar posibles gastos recurrentes.
+- Consulta en qué categoría gastaste más el primer mes y revisa las transacciones que aún no tienen categoría. Tras 30 días de ausencia, Inicio puede proponerte una revisión breve.
+- Vuelve a conectar el banco, comprueba las columnas antes de importar extractos y reintenta la lectura de un CSV de la cartera. En la web, Inicio permite retomar la revisión de un extracto reciente.
+- Recibe menos correos no urgentes. Elige cuándo verificar tu correo para usar la IA. La aceptación de invitaciones al hogar y la eliminación de miembros se confirman por correo.
+
+## Aplicación móvil
+
+Guarda una cuenta manual y añade tu primera transacción en un solo paso. Revisa extractos PDF en el móvil, ajusta las sugerencias de gastos en conjunto y elige alertas de presupuesto o de tarjeta. La cuenta también muestra el saldo previsto con los pagos que el banco aún no ha enviado.
+
+## Correcciones
+
+- La nueva conexión bancaria se mantiene aunque la anterior vuelva a sincronizarse. Las cuentas desconectadas conservan el último saldo del banco cuando llegan transacciones atrasadas. Al conciliar un pago, el importe cuenta una sola vez aunque el banco no envíe el saldo.
+- Cambiar la conexión bancaria de una cuenta compartida por la de otro miembro ya no duplica las transacciones.
+- La vista previa de las transacciones muestra los importes en pantallas estrechas.
+
+## Agradecimientos
+
+- @nip10
