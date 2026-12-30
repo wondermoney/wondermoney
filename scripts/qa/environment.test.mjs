@@ -43,6 +43,7 @@ test('service environments discard inherited database and provider settings', (t
     'MIKRO_ORM_DB_NAME',
     'ALLOW_REMOTE_DB',
     'POSTHOG_API_KEY',
+    'ATLAS_HOME',
     'WM_QA_ANDROID_IMAGE',
     'NODE_OPTIONS',
   ]
