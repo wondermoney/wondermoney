@@ -8,10 +8,11 @@
 # Signup is intentionally NOT part of this script: production's signup form
 # is gated by an invisible reCAPTCHA that reliably rejects automated browser
 # traffic. Create a test account by hand once, then reuse it
-# via WM_EMAIL/WM_PASSWORD below.
+# via WM_EMAIL/WM_PASSWORD below. Its address follows the test-accounts skill
+# (.claude/skills/test-accounts/SKILL.md).
 #
 # Usage:
-#   WM_EMAIL="you+smoke@wonder.money" WM_PASSWORD="..." \
+#   WM_EMAIL="test-<uuid>@wonder.money" WM_PASSWORD="..." \
 #     ./scripts/e2e-smoke-agent-browser.sh
 #
 # Env vars:

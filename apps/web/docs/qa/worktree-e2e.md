@@ -29,7 +29,7 @@ WT="$(git rev-parse --show-toplevel)"
 E2E_WEB_PORT=3100 \
 E2E_API_BASE_URL=http://localhost:3101 \
 E2E_PORTFOLIO_IMPORT_ENABLED=1 \
-E2E_PORTFOLIO_IMPORT_EMAIL='local-test@example.invalid' \
+E2E_PORTFOLIO_IMPORT_EMAIL="test-$(uuidgen | tr A-Z a-z)@wonder.money" \
 E2E_PORTFOLIO_IMPORT_PASSWORD='local-test-password' \
 NEXT_PUBLIC_API_URL=http://localhost:3101 \
 pnpm --dir "$WT/apps/web" e2e:headless
@@ -194,7 +194,7 @@ With the owned API at port 3101, worker, and test S3 running, use web port 3100:
 ```bash
 E2E_WEB_PORT=3100 E2E_API_BASE_URL=http://localhost:3101 \
   E2E_PORTFOLIO_IMPORT_ENABLED=1 \
-  E2E_PORTFOLIO_IMPORT_EMAIL='local-test@example.invalid' \
+  E2E_PORTFOLIO_IMPORT_EMAIL="test-$(uuidgen | tr A-Z a-z)@wonder.money" \
   E2E_PORTFOLIO_IMPORT_PASSWORD='local-test-password' \
   npx cypress run --e2e --spec "cypress/e2e/portfolio-import.cy.ts"
 ```
