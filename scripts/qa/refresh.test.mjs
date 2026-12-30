@@ -34,9 +34,9 @@ test('splits by expected time, keeps small updates on one runner and never drops
   const same = Array.from({ length: 40 }, () => task('owner', 4))
   assert.deepEqual(shards([], 4), [])
   assert.equal(shards(same.slice(0, 5), 4).length, 1)
-  assert.equal(shards(same.slice(0, 12), 4).length, 2)
+  assert.equal(shards(same.slice(0, 25), 4).length, 2)
   assert.deepEqual(
-    shards(same, 4).map((s) => s.length),
+    shards(same, 4, 0).map((s) => s.length),
     [10, 10, 10, 10],
   )
   // Separate stacks and long journeys take more time, so their part holds fewer tasks.

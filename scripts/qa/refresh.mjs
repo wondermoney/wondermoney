@@ -1,7 +1,7 @@
 // Keep the shared Atlas captures of the web app current. CI runs this after merges to
 // develop (.github/workflows/atlas-captures.yml). See the README for running it by hand.
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -45,8 +45,8 @@ export function tasksFor(journeys, due) {
     .map(([, task]) => task)
 }
 
-// Seconds on a CI runner, fitted to a full run on 2026-12-30.
-const cost = { stack: 16, journey: 22, shot: 5 }
+// Seconds on a CI runner with the production build, fitted to a full run on 2026-12-30.
+const cost = { stack: 12, journey: 9.5, shot: 2.3 }
 
 /** Split neighbours into parts that should take about as long. Small updates stay on one runner. */
 export function shards(tasks, limit, minimum = 360) {
@@ -185,6 +185,11 @@ async function run(group) {
 async function capture(tasks) {
   if (execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim())
     throw Error('Commit your changes first. Only captures of a commit can be shared.')
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  if (built && JSON.parse(readFileSync(webBuild, 'utf8')).commit !== head)
+    throw Error(
+      'The web build is not from this commit. Run node scripts/qa/build-web.mjs or delete ' + webBuild,
+    )
   const pass = async (list) => {
     const failed = []
     for (const group of stacks(list, built ? Infinity : undefined)) failed.push(...(await run(group)))

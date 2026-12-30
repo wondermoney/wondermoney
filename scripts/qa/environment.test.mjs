@@ -71,6 +71,10 @@ test('the web receives separate public settings and two reserved ports cannot co
   assert.equal(env.NEXT_PUBLIC_API_URL, api.url)
   assert(!('DB_PASSWORD' in env))
   assert(!('BETTER_AUTH_SECRET' in env))
+  // A production build turns analytics on for any key, so it must not get one.
+  const built = webEnvironment(api, web, true)
+  assert.equal(built.NODE_ENV, 'production')
+  assert.equal(built.NEXT_PUBLIC_POSTHOG_KEY, '')
 })
 
 test('duplicate startup fails and down recovers a dead controller without signalling a PID', (t) => {

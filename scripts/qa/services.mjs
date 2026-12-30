@@ -83,7 +83,8 @@ export function webEnvironment(api, web, built) {
     WM_QA: '1',
     NEXT_PUBLIC_API_URL: api.url,
     NEXT_PUBLIC_APP_URL: web.url,
-    NEXT_PUBLIC_POSTHOG_KEY: 'test',
+    // Any key turns analytics on in a production build, which would then contact PostHog.
+    NEXT_PUBLIC_POSTHOG_KEY: built ? '' : 'test',
     NEXT_TELEMETRY_DISABLED: '1',
     NEXT_PUBLIC_DISABLE_REACT_DEVTOOLS: '1',
   }
