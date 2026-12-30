@@ -10552,7 +10552,7 @@ self.__WM_TRANSLATIONS__.en = {
       "metaDescription": "The finance app built for Portuguese banks. WonderMoney connects to Caixa, Millennium, Novo Banco and more via Open Banking. Budget, net worth and investments.",
       "heroBadge": "Finance App Portugal",
       "heroTitle": "The Finance App Built for Portuguese Banks",
-      "heroSubtitle": "Connect to CGD, Millennium, Novo Banco, Santander and more via Open Banking. Budget, track your net worth, and manage investments. In Portuguese or English.",
+      "heroSubtitle": "Connect to CGD, Millennium, Novo Banco, Santander and more via Open Banking. Budget, track your net worth, and manage investments. In Portuguese, English and other languages.",
       "featuresTitle": "Built for Portugal, Made for You",
       "featuresIntro": "The features Portuguese households use most, from bank sync to the envelopes, goals and reports that keep a family budget on track.",
       "feat1Title": "Portuguese bank coverage",
@@ -10568,7 +10568,7 @@ self.__WM_TRANSLATIONS__.en = {
       "pain2Title": "Manual CSV imports are tedious",
       "pain2Body": "Downloading statements, formatting columns, importing files. It's a weekly chore that most people abandon within a month.",
       "pain3Title": "No Portuguese language option",
-      "pain3Body": "Many finance apps are English-only with no localization for Portugal. WonderMoney works in Portuguese (PT-PT) and English.",
+      "pain3Body": "Many finance apps are English-only with no localization for Portugal. WonderMoney works in Portuguese (PT-PT), English and other languages.",
       "ctaHeadline": "Try the Finance App Made for Portugal",
       "ctaBody": "WonderMoney is free and open source. Use it at wonder.money or run your own."
     },
@@ -11404,7 +11404,7 @@ self.__WM_TRANSLATIONS__.en = {
         "api": "With Premium, a REST API that reads and changes your data, and an MCP server for AI assistants that can also make changes if you allow it; its help center calls both a beta"
       },
       "chooseThem1": "Your accounts are in the United States, or you want bank sync with nothing to register, and Premium is worth it to you",
-      "chooseThem2": "You log spending on your phone without a connection, or want the app in your own language: Wallet's iPhone app is offered in 48",
+      "chooseThem2": "You log spending on your phone without a connection, or want the app in a language WonderMoney doesn't offer: Wallet's iPhone app is offered in 48",
       "chooseThem3": "You want accounts in other currencies added up in yours at exchange rates you set yourself",
       "chooseUs1": "You want bank sync, shared accounts, investments, exports and an API without a subscription",
       "chooseUs2": "You want your budget and your shared accounts on the web as well as on your phone",

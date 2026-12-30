@@ -10552,7 +10552,7 @@ self.__WM_TRANSLATIONS__.de = {
       "metaDescription": "Finanz-App für portugiesische Banken. WonderMoney verbindet sich per Open Banking mit Caixa, Millennium, Novo Banco und mehr. Budget, Vermögen, Investments.",
       "heroBadge": "Finanz-App Portugal",
       "heroTitle": "Die Finanz-App für portugiesische Banken",
-      "heroSubtitle": "Verbinden Sie sich über Open Banking mit CGD, Millennium, Novo Banco, Santander und mehr. Budgetieren, Nettovermögen verfolgen und Investments verwalten. Auf Deutsch, Portugiesisch oder Englisch.",
+      "heroSubtitle": "Verbinden Sie sich über Open Banking mit CGD, Millennium, Novo Banco, Santander und mehr. Budgetieren, Nettovermögen verfolgen und Investments verwalten. Auf Deutsch, Portugiesisch, Englisch und in weiteren Sprachen.",
       "featuresTitle": "Für Portugal entwickelt, für Sie gemacht",
       "featuresIntro": "Die Funktionen, die portugiesische Haushalte am häufigsten nutzen, von der Bankanbindung bis zu Umschlägen, Zielen und Berichten, die ein Familienbudget unter Kontrolle halten.",
       "feat1Title": "Abdeckung portugiesischer Banken",
@@ -10568,7 +10568,7 @@ self.__WM_TRANSLATIONS__.de = {
       "pain2Title": "Manuelle CSV-Importe sind mühsam",
       "pain2Body": "Kontoauszüge herunterladen, Spalten formatieren, Dateien importieren. Das ist eine wöchentliche Routinearbeit, die die meisten innerhalb eines Monats aufgeben.",
       "pain3Title": "Keine portugiesische Sprachoption",
-      "pain3Body": "Viele Finanz-Apps sind nur auf Englisch und bieten keine Lokalisierung für Portugal. WonderMoney funktioniert auf Portugiesisch (PT-PT), Englisch und Deutsch.",
+      "pain3Body": "Viele Finanz-Apps sind nur auf Englisch und bieten keine Lokalisierung für Portugal. WonderMoney funktioniert auf Portugiesisch (PT-PT), Deutsch, Englisch und in weiteren Sprachen.",
       "ctaHeadline": "Testen Sie die Finanz-App für Portugal",
       "ctaBody": "WonderMoney ist kostenlos und Open Source. Nutzen Sie es auf wonder.money oder betreiben Sie es selbst."
     },

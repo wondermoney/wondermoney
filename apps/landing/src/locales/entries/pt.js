@@ -10554,7 +10554,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "metaDescription": "A app de finanças para bancos portugueses. O WonderMoney liga-se à Caixa, Millennium, Novo Banco e mais via Open Banking. Orçamento, património e investimentos.",
       "heroBadge": "App finanças Portugal",
       "heroTitle": "A app de finanças criada para bancos portugueses",
-      "heroSubtitle": "Liga-te à CGD, Millennium, Novo Banco, Santander e mais via Open Banking. Faz orçamento, acompanha o teu património e gere investimentos. Em português ou inglês.",
+      "heroSubtitle": "Liga-te à CGD, Millennium, Novo Banco, Santander e mais via Open Banking. Faz orçamento, acompanha o teu património e gere investimentos. Em português, inglês e outras línguas.",
       "featuresTitle": "Criada para Portugal, feita para ti",
       "featuresIntro": "As funcionalidades que as famílias portuguesas mais usam, desde a sincronização bancária até aos envelopes, objetivos e relatórios que mantêm um orçamento familiar sob controlo.",
       "feat1Title": "Cobertura de bancos portugueses",
@@ -10570,7 +10570,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "pain2Title": "Importar CSVs é tedioso",
       "pain2Body": "Descarregar extratos, formatar colunas, importar ficheiros. É uma tarefa semanal que a maioria das pessoas abandona ao fim de um mês.",
       "pain3Title": "Sem opção em português",
-      "pain3Body": "Muitas apps de finanças estão apenas em inglês, sem localização para Portugal. O WonderMoney funciona em português (PT-PT) e inglês.",
+      "pain3Body": "Muitas apps de finanças estão apenas em inglês, sem localização para Portugal. O WonderMoney funciona em português (PT-PT), inglês e outras línguas.",
       "ctaHeadline": "Experimenta a app de finanças feita para Portugal",
       "ctaBody": "O WonderMoney é gratuito e open source. Usa-o em wonder.money ou no teu próprio servidor."
     },
@@ -11406,7 +11406,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "api": "No Premium, uma API REST que lê e altera os teus dados e um servidor MCP para assistentes de IA, que também pode fazer alterações se o permitires; o centro de ajuda chama beta a ambos"
       },
       "chooseThem1": "As tuas contas estão nos Estados Unidos, ou queres ligar o banco sem registar nada, e o Premium compensa para ti",
-      "chooseThem2": "Registas gastos no telemóvel sem ligação, ou queres a app na tua língua: a app do Wallet para iPhone existe em 48 línguas",
+      "chooseThem2": "Registas gastos no telemóvel sem ligação, ou queres a app numa língua que o WonderMoney não oferece: a app do Wallet para iPhone existe em 48 línguas",
       "chooseThem3": "Queres ver contas noutras moedas somadas na tua, a taxas de câmbio que defines tu",
       "chooseUs1": "Queres ligação ao banco, contas partilhadas, investimentos, exportação e uma API sem pagar subscrição",
       "chooseUs2": "Queres o orçamento e as contas partilhadas na web, além de no telemóvel",
