@@ -1339,8 +1339,9 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       const storedAccount = (account: Account) => db.em().fork().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
       /** The bank lists what it booked in the asked period, all of it booked on the day of the first import. */
       const importedOn = daysAgo(30);
-      const purchases = () => [cardPurchase('card-1', daysAgo(60), importedOn, '42.10'), cardPurchase('card-2', daysAgo(45), importedOn, '9.90')];
+      // Keep the same operation dates on every sync, even if the suite crosses midnight UTC.
       const purchaseDates = { 'card-1': daysAgo(60), 'card-2': daysAgo(45) };
+      const purchases = () => [cardPurchase('card-1', purchaseDates['card-1'], importedOn, '42.10'), cardPurchase('card-2', purchaseDates['card-2'], importedOn, '9.90')];
       const importDates = { 'card-1': importedOn, 'card-2': importedOn };
       const listing = (rows: () => ReturnType<typeof cardPurchase>[]) => (params: { date_from?: string }) => ({ data: { transactions: rows().filter((row) => row.booking_date >= (params.date_from ?? '')) }, status: 200 });
 
@@ -1416,7 +1417,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
 
         const after = await rowsOf(account);
         expect(after.map((row) => row.transactionKey).sort()).toEqual(before);
-        expect(after.slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([daysAgo(60), daysAgo(45)]);
+        expect(after.slice(1).map((row) => row.transactionDate?.toISOString().slice(0, 10))).toEqual([purchaseDates['card-1'], purchaseDates['card-2']]);
       });
 
       it('asks a bank that refuses the period once, and stays up to date', async () => {
@@ -1725,7 +1726,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         const rows = await rowsOf(account);
         expect(rows.map((row) => row.transactionKey).sort()).toEqual(before);
         expect(rows.find((row) => row.enableBankingTransactionId === 'card-2')?.deletedAt).toBeTruthy();
-        expect((await datesOf(account))['card-1']).toBe(daysAgo(60));
+        expect((await datesOf(account))['card-1']).toBe(purchaseDates['card-1']);
       });
 
       it('asks nothing more for an account that was a card from its first import', async () => {
