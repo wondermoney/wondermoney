@@ -148,6 +148,32 @@ export const COPY = {
       otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `du ${frenchDay(startDay)} ${startMonth} ${startYear} au ${frenchDay(endDay)} ${endMonth} ${endYear}`,
     },
   },
+  de: {
+    subject: "Ihr Wochenrückblick",
+    heading: "Ihr Wochenrückblick",
+    intro: (weekDateRange: string) => `Das Wichtigste zu Ihren Ausgaben in der Woche ${weekDateRange}.`,
+    ariaSummary: (weekDateRange: string) => `Finanzübersicht für die Woche ${weekDateRange}`,
+    totalSpending: "Ausgaben insgesamt",
+    topCategory: "Größte Kategorie",
+    budgets: "Budgets",
+    budgetStatus: { over: "Einige Kategorien liegen über Plan", near: "Einige Kategorien haben ihr Budget fast ausgeschöpft", within: "Innerhalb der geplanten Beträge" },
+    budgetCount: { within: (n: number) => `${n} im Plan`, near: (n: number) => `${n} fast ausgeschöpft`, over: (n: number) => `${n} über Plan` },
+    ctaLabel: "Übersicht ansehen",
+    footer: (brand: string) => `Sie erhalten diese E-Mail, weil der Wochenrückblick in ${brand} eingeschaltet ist.`,
+    unsubscribe: "Wochenrückblick abbestellen",
+    bodyParagraph: "In der vollständigen Übersicht können Sie die enthaltenen Transaktionen prüfen und Details zu den gezeigten Kategorien und Budgets sehen.",
+    bodyParagraphTotalOnly: "In der vollständigen Übersicht können Sie die enthaltenen Transaktionen prüfen.",
+    dataContext: "Auf Grundlage der derzeit verfügbaren Transaktionen.",
+    comparison: "Im Vergleich zur Vorwoche",
+    above: (percent: string) => `${percent} mehr`,
+    below: (percent: string) => `${percent} weniger`,
+    noChange: "unverändert",
+    weekRange: {
+      sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `vom ${startDay}. bis ${endDay}. ${endMonth} ${endYear}`,
+      sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `vom ${startDay}. ${startMonth} bis ${endDay}. ${endMonth} ${endYear}`,
+      otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `vom ${startDay}. ${startMonth} ${startYear} bis ${endDay}. ${endMonth} ${endYear}`,
+    },
+  },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
 export function getWeeklyInsightsSubject(language: TransactionalEmailLanguage = "pt") {

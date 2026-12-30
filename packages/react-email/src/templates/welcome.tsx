@@ -126,6 +126,27 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     },
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand}.`,
   },
+  de: {
+    subject: (brand) => `Willkommen bei ${brand}`,
+    preheader: "Alles ist bereit. So fangen Sie an.",
+    heading: (brand) => `Willkommen bei ${brand}`,
+    intro: "Alles ist bereit. Fügen Sie jetzt Ihr erstes Konto hinzu, so wie es Ihnen am besten passt:",
+    steps: [
+      { label: "Bank verbinden", detail: "Neue Transaktionen werden jeden Tag automatisch abgerufen." },
+      { label: "Kontoauszug importieren", detail: "Eine CSV- oder PDF-Datei von der Website Ihrer Bank." },
+      { label: "Konto manuell hinzufügen", detail: "Für Bargeld oder eine Bank, die noch nicht unterstützt wird." },
+    ],
+    openSource: (brand) => `${brand} ist kostenlos und Open Source: keine Werbung, keine Bezahlversion, und Ihre Daten werden nie verkauft.`,
+    inbox: "Wir überhäufen Sie nicht mit E-Mails. Wir schreiben Ihnen nur zu Ihren eigenen Finanzen, etwa mit Budgetwarnungen und Ihrem Wochenrückblick. Jede dieser E-Mails können Sie in den Einstellungen abbestellen.",
+    reply: (brand) => `${brand} entsteht gemeinsam mit den Menschen, die es nutzen. Antworten Sie auf diese E-Mail, wenn Ihnen ein Fehler auffällt, Sie eine Idee haben oder etwas unklar ist. Wir lesen jede Nachricht, und so wird die App besser.`,
+    cta: "Erstes Konto hinzufügen",
+    joined: {
+      preheader: (owner) => `Sie gehören jetzt zum Haushalt von ${owner}.`,
+      intro: (owner, brand) => `Sie gehören jetzt in ${brand} zum Haushalt von ${owner}. Die mit Ihnen geteilten Konten, Budgets und Ziele sind schon da.`,
+      cta: (brand) => `${brand} öffnen`,
+    },
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie sich bei ${brand} registriert haben.`,
+  },
 };
 
 export const getWelcomeSubject = (props: Pick<WelcomeEmailProps, "brandName" | "language">) =>

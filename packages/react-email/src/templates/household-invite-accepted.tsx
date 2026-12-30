@@ -75,6 +75,17 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     someMember: "Une personne que vous avez invitée",
     footer: (brand) => `Vous recevez cet e-mail car vous avez invité quelqu’un à rejoindre votre foyer ${brand}.`,
   },
+  de: {
+    subject: ({ member }) => `${member} ist Ihrem Haushalt beigetreten`,
+    heading: ({ member }) => `${member} ist Ihrem Haushalt beigetreten`,
+    body: [
+      ({ member, brand }) => `${member} hat Ihre Einladung angenommen und gehört jetzt zu Ihrem ${brand}-Haushalt.`,
+      () => "Geteilte Konten, Budgets und Ziele sind für das neue Mitglied schon sichtbar. Unter „Konten“ können Sie prüfen, wer Zugriff auf Ihre privaten Konten hat.",
+    ],
+    cta: "Konten zum Teilen auswählen",
+    someMember: "Eine von Ihnen eingeladene Person",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie jemanden in Ihren ${brand}-Haushalt eingeladen haben.`,
+  },
 };
 
 const factsOf = (props: Pick<HouseholdInviteAcceptedEmailProps, "brandName" | "language" | "memberName">): Facts => ({

@@ -324,6 +324,63 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     cta: "Vérifier les réglages de sécurité",
     footer: (brand) => `Vous recevez cet e-mail car il concerne la sécurité de votre compte ${brand}. Les e-mails de sécurité sont toujours envoyés.`,
   },
+  de: {
+    events: {
+      new_sign_in: {
+        subject: (brand) => `Neue Anmeldung bei Ihrem ${brand}-Konto`,
+        preheader: "Das Gerät oder der Browser wurde dafür in letzter Zeit nicht verwendet.",
+        heading: "Neue Anmeldung",
+        intro: (brand) => `Bei Ihrem ${brand}-Konto gab es gerade eine neue Anmeldung. Das Gerät oder der Browser wurde dafür in letzter Zeit nicht verwendet.`,
+      },
+      password_changed: {
+        subject: (brand) => `Ihr ${brand}-Passwort wurde geändert`,
+        preheader: "Falls Sie das nicht waren, setzen Sie Ihr Passwort jetzt zurück.",
+        heading: "Ihr Passwort wurde geändert",
+        intro: (brand) => `Das Passwort Ihres ${brand}-Kontos wurde gerade geändert.`,
+      },
+      password_set: {
+        subject: (brand) => `Ihrem ${brand}-Konto wurde ein Passwort hinzugefügt`,
+        preheader: "Die Anmeldung ist jetzt auch mit einem Passwort möglich.",
+        heading: "Ein Passwort wurde hinzugefügt",
+        intro: (brand) => `Ihr ${brand}-Konto hat jetzt ein Passwort. Die Anmeldung ist damit auch mit Ihrer E-Mail-Adresse und diesem Passwort möglich.`,
+      },
+      two_factor_enabled: {
+        subject: (brand) => `Zwei-Faktor-Authentifizierung für Ihr ${brand}-Konto eingeschaltet`,
+        preheader: "Bei der Anmeldung wird jetzt auch ein Code abgefragt.",
+        heading: "Die Zwei-Faktor-Authentifizierung ist eingeschaltet",
+        intro: (brand) => `Die Zwei-Faktor-Authentifizierung wurde für Ihr ${brand}-Konto eingeschaltet. Bei der Anmeldung mit Passwort wird jetzt auch ein Code aus Ihrer Authentifizierungs-App abgefragt.`,
+      },
+      two_factor_disabled: {
+        subject: (brand) => `Zwei-Faktor-Authentifizierung für Ihr ${brand}-Konto ausgeschaltet`,
+        preheader: "Bei der Anmeldung wird kein Code mehr abgefragt.",
+        heading: "Die Zwei-Faktor-Authentifizierung ist ausgeschaltet",
+        intro: (brand) => `Die Zwei-Faktor-Authentifizierung wurde für Ihr ${brand}-Konto ausgeschaltet. Bei der Anmeldung mit Passwort wird kein Code mehr abgefragt.`,
+      },
+      passkey_added: {
+        subject: (brand) => `Ihrem ${brand}-Konto wurde ein Passkey hinzugefügt`,
+        preheader: "Die Anmeldung ist jetzt auch damit möglich.",
+        heading: "Ein Passkey wurde hinzugefügt",
+        intro: (brand) => `Ihrem ${brand}-Konto wurde ein neuer Passkey hinzugefügt. Die Anmeldung ist jetzt auch damit möglich.`,
+      },
+      passkey_removed: {
+        subject: (brand) => `Ein Passkey wurde aus Ihrem ${brand}-Konto entfernt`,
+        preheader: "Die Anmeldung ist damit nicht mehr möglich.",
+        heading: "Ein Passkey wurde entfernt",
+        intro: (brand) => `Ein Passkey wurde aus Ihrem ${brand}-Konto entfernt. Die Anmeldung ist damit nicht mehr möglich.`,
+      },
+    },
+    whenLabel: "Zeitpunkt",
+    deviceLabel: "Gerät",
+    browserOn: (browser, os) => `${browser} auf ${os}`,
+    someBrowserOn: (os) => `Ein Browser auf ${os}`,
+    app: "Die mobile App",
+    appOn: (os) => `Die mobile App auf ${os}`,
+    ifYou: "Falls Sie das waren, müssen Sie nichts weiter tun.",
+    notYou: "Falls Sie es nicht waren, setzen Sie Ihr Passwort sofort auf der Anmeldeseite zurück. Öffnen Sie danach Ihre Sicherheitseinstellungen, melden Sie die Geräte ab, die Sie nicht kennen, und prüfen Sie Ihre Zwei-Faktor-Authentifizierung und Ihre Passkeys.",
+    reply: "Brauchen Sie Hilfe? Antworten Sie auf diese E-Mail.",
+    cta: "Sicherheitseinstellungen prüfen",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil sie die Sicherheit Ihres ${brand}-Kontos betrifft. Sicherheits-E-Mails werden immer gesendet.`,
+  },
 };
 
 /** "30 November 2026 at 14:05 UTC": to the minute, in UTC, since the account has no time zone. */

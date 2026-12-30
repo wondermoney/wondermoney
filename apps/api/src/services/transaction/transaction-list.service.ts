@@ -386,7 +386,7 @@ function rowTags(transaction: Transaction): TagDto[] {
 }
 
 /** What a repayment is called for a member who may not know the loan's name, in their account's language. */
-const UNNAMED_LOAN_REPAYMENT: Readonly<Record<CopyLocale, string>> = { en: 'Loan repayment', es: 'Pago de préstamo', fr: 'Remboursement de prêt', it: 'Rimborso del prestito', pt: 'Reembolso de empréstimo' };
+const UNNAMED_LOAN_REPAYMENT: Readonly<Record<CopyLocale, string>> = { de: 'Kreditrate', en: 'Loan repayment', es: 'Pago de préstamo', fr: 'Remboursement de prêt', it: 'Rimborso del prestito', pt: 'Reembolso de empréstimo' };
 
 /**
  * A transaction's loan repayment split, summed across every active link (ordered by loan for a

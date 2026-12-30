@@ -178,7 +178,7 @@ describe('analyticsEventProblems', () => {
 
   it('refuses free-form campaign, push, nudge and demo attribution data', () => {
     for (const [surface, event, properties] of [
-      ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'DE' }],
+      ['server', 'comms_email_sent', { campaign: 'weekly_insights', category: 'weekly_insights', locale: 'NL' }],
       ['server', 'comms_push_sent', { category: 'bankSyncAlerts', locale: 'PT', amount: 10 }],
       ['mobile', 'email_link_opened', { campaign: 'https://example.test' }],
       ['mobile', 'push_category_toggled', { category: 'budgetAlerts', enabled: 'yes' }],

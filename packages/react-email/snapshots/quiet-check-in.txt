@@ -114,3 +114,26 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ein kurzer Blick auf Ihren Monat
+Preheader: Die Startseite zeigt Ihren Monat bis heute.
+
+Guten Tag,
+
+
+WIE LÄUFT IHR MONAT?
+
+Sehen Sie sich Ihren Monat auf der Startseite an. Falls eine Transaktion fehlt, wählen Sie das Konto aus, um sie hinzuzufügen.
+
+Wir senden diese E-Mail höchstens einmal in sechs Monaten. Sie können sie mit dem Link unten oder in Ihren Benachrichtigungseinstellungen abbestellen.
+
+Startseite öffnen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=quiet_check_in
+
+Sie erhalten diese E-Mail, weil die Tipps für den Einstieg eingeschaltet sind.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

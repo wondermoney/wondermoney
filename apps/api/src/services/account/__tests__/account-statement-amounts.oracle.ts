@@ -48,10 +48,10 @@
  *
  * The model reads each generated amount text with the decided mark into an exact decimal and
  * rounds it in integers; the languages' decimal marks come from CLDR (English a point;
- * Portuguese, Spanish, Italian and French a comma). Histories are statements of one to eight rows in
+ * Portuguese, Spanish, Italian, French and German a comma). Histories are statements of one to eight rows in
  * one convention, with amounts that vary in size, grouping, decimals (none to six), sign and
  * how it is written, debit or credit word, currency text and the odd unreadable cell, for each of
- * the five languages. Constructed histories reach a three-decimal statement that a leading
+ * the six languages. Constructed histories reach a three-decimal statement that a leading
  * zero settles, whole numbers that nothing settles, a European statement, and amounts past
  * four decimals. The driver records `inferFormats`' separator and the mapped amounts.
  *
@@ -81,7 +81,7 @@ interface Amount {
   unreadable: null | string;
 }
 type Currency = (typeof CURRENCIES)[number];
-type Language = 'EN' | 'ES' | 'FR' | 'IT' | 'PT';
+type Language = 'DE' | 'EN' | 'ES' | 'FR' | 'IT' | 'PT';
 type Marker = (typeof MARKERS)[number];
 type SignStyle = 'brackets' | 'leading' | 'minus sign' | 'trailing';
 type Spacer = (typeof SPACERS)[number];
@@ -116,11 +116,11 @@ const statementArb = (unreadableCells: string[]): fc.Arbitrary<StatementHistory>
   amounts: fc.array(amountArb(unreadableCells), { maxLength: 8, minLength: 1 }),
   comma: fc.boolean(),
   invert: fc.boolean(),
-  language: fc.constantFrom<Language>('EN', 'PT', 'ES', 'IT', 'FR'),
+  language: fc.constantFrom<Language>('EN', 'PT', 'ES', 'IT', 'FR', 'DE'),
 });
 
 /** Each language's decimal mark, as CLDR writes it. */
-const LANGUAGE_DECIMAL: Record<Language, ',' | '.'> = { EN: '.', ES: ',', FR: ',', IT: ',', PT: ',' };
+const LANGUAGE_DECIMAL: Record<Language, ',' | '.'> = { DE: ',', EN: '.', ES: ',', FR: ',', IT: ',', PT: ',' };
 
 const marks = (comma: boolean) => (comma ? { decimal: ',' as const, group: '.' } : { decimal: '.' as const, group: ',' });
 
@@ -408,7 +408,7 @@ const constructed = [
   },
 ];
 
-const histories = { arbitrary: statementArb(UNREADABLE_TEXT), constructed, fixedSeeds: [1, 2, 3], measured: ['ES', 'FR', 'IT'], runs: 100, states: [...STATES] };
+const histories = { arbitrary: statementArb(UNREADABLE_TEXT), constructed, fixedSeeds: [1, 2, 3], measured: ['DE', 'ES', 'FR', 'IT'], runs: 100, states: [...STATES] };
 const amountHistories = {
   ...histories,
   arbitrary: statementArb([...UNREADABLE_TEXT, CONFLICTING_DECIMAL, MALFORMED_GROUPING]),

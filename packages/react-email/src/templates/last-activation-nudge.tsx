@@ -143,6 +143,24 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     reply: "Qu’est-ce qui vous a posé problème ? Répondez à cet e-mail pour nous le dire : nous lisons chaque message.",
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} qui ne contient encore aucune de vos transactions.`,
   },
+  de: {
+    subject: (brand) => `Ihre Transaktionen sind noch nicht in ${brand}`,
+    withImport: {
+      preheader: "Ein Kontoauszug Ihrer Bank genügt für den Anfang.",
+      heading: "Beginnen Sie mit einem Kontoauszug",
+      intro: (brand) => `Sie haben noch keine Transaktionen in ${brand}. Für den Anfang müssen Sie Ihre Bank nicht verbinden: Laden Sie einen Kontoauszug von der Website Ihrer Bank herunter und importieren Sie ihn.`,
+      cta: "Kontoauszug importieren",
+    },
+    noImport: {
+      preheader: "Schon wenige zeigen, wohin Ihr Geld fließt.",
+      heading: "Fügen Sie Ihre ersten Transaktionen hinzu",
+      intro: (brand) => `Sie haben noch keine Transaktionen in ${brand}. Schon nach den ersten sehen Sie, wohin Ihr Geld fließt.`,
+      cta: "Jetzt beginnen",
+    },
+    last: "Das ist unsere letzte Erinnerung dazu.",
+    reply: "Woran lag es? Antworten Sie auf diese E-Mail und schreiben Sie es uns: Wir lesen jede Nachricht.",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie sich bei ${brand} registriert und noch keine Transaktionen hinzugefügt haben.`,
+  },
 };
 
 const leadCopy = ({ importUrl, language }: Pick<LastActivationNudgeEmailProps, "importUrl" | "language">): LeadCopy =>

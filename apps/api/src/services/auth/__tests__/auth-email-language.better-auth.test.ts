@@ -115,13 +115,16 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     expect(followed.headers['location']).toMatch(new RegExp(`^${APP}/${locale}/auth/reset\\?token=`, 'u'));
   });
 
-  it('mails a French account its reset link in French, landing on a reset page the web app has', async () => {
-    const email = await accountWith(SupportedLanguages.FR);
+  it.each([
+    [SupportedLanguages.FR, 'fr'],
+    [SupportedLanguages.DE, 'de'],
+  ])('mails a %s account its reset link in its language, landing on a reset page the web app has', async (language, copy) => {
+    const email = await accountWith(language);
 
     await post('/request-password-reset', { email, redirectTo: `${APP}/pt/auth/reset` });
 
-    expect(languageOf(sentEmail(0))).toBe('fr');
-    expect(linkIn(sentEmail(0)).searchParams.get('callbackURL')).toBe(`${APP}/${accountLocale(SupportedLanguages.FR)}/auth/reset`);
+    expect(languageOf(sentEmail(0))).toBe(copy);
+    expect(linkIn(sentEmail(0)).searchParams.get('callbackURL')).toBe(`${APP}/${accountLocale(language)}/auth/reset`);
   });
 
   it('answers an address without an account exactly as one with, and mails nobody', async () => {

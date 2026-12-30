@@ -124,3 +124,28 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Die ersten Transaktionen in Ihrem Portfolio sind da
+Preheader: Sehen Sie nach, was angekommen ist und ob etwas fehlt.
+
+Guten Tag,
+
+
+IHRE TRANSAKTIONEN SIND DA
+
+1 Transaktion vom 8. Januar 2026 ist in WonderMoney angekommen.
+
+Prüfen Sie als Nächstes, ob etwas fehlt: Ihre Positionen und Renditen werden aus diesen Transaktionen berechnet.
+
+Wir senden diese E-Mail nur einmal.
+
+Portfolio ansehen https://app.wonder.money/en/portfolio/7?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Sie erhalten diese E-Mail, weil mit Ihrer ersten Banksynchronisierung oder Ihrem ersten Import in WonderMoney Transaktionen angekommen sind.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

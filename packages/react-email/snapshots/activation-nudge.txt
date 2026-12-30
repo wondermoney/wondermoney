@@ -214,3 +214,46 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Fügen Sie Ihr erstes Konto zu WonderMoney hinzu
+Preheader: Drei Wege für den Einstieg. Wählen Sie, was Ihnen am besten passt.
+
+Guten Tag Marta,
+
+
+ES FEHLT NUR NOCH IHR ERSTES KONTO
+
+Fügen Sie Ihr erstes Konto zu WonderMoney hinzu, um Ihre Einnahmen und Ausgaben zu sehen. Falls Sie mit einem Rechner oder Ratgeber begonnen haben, können Sie Ihren Plan mit den Ausgaben eines Monats vergleichen.
+
+1
+
+Bank verbinden https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Neue Transaktionen werden jeden Tag automatisch abgerufen.
+
+2
+
+Kontoauszug importieren https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Eine CSV- oder PDF-Datei von der Website Ihrer Bank.
+
+3
+
+Konto manuell hinzufügen https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Für Bargeld oder eine Bank, die noch nicht unterstützt wird.
+
+WonderMoney ist kostenlos, ohne Werbung und ohne Bezahlversion, und entsteht mit dem Feedback der Menschen, die es nutzen.
+
+Kommen Sie nicht weiter, oder fehlt Ihnen etwas? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.
+
+Erstes Konto hinzufügen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account
+
+Sie erhalten diese E-Mail, weil Sie sich bei WonderMoney registriert und noch kein Konto hinzugefügt haben.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

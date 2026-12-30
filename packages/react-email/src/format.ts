@@ -1,7 +1,7 @@
 import type { EmailDate, TransactionalEmailLanguage } from "./types.js";
 
 /** The `Intl` locale that formats dates and numbers beside the copy of each email language. */
-export const INTL_LOCALE: Record<TransactionalEmailLanguage, string> = { en: "en-GB", es: "es-ES", fr: "fr-FR", it: "it-IT", pt: "pt-PT" };
+export const INTL_LOCALE: Record<TransactionalEmailLanguage, string> = { de: "de-DE", en: "en-GB", es: "es-ES", fr: "fr-FR", it: "it-IT", pt: "pt-PT" };
 
 export function toDate(value: EmailDate, field: string): Date {
   const date = value instanceof Date ? value : new Date(value);

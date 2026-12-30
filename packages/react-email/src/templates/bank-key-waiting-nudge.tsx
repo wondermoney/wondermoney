@@ -134,6 +134,22 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore connecté votre banque.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
+  de: {
+    subject: "Ihr Enable-Banking-Schlüssel ist noch nicht aktiviert",
+    preheader: "Es fehlt ein Schritt bei Enable Banking, dann können Sie Ihre Bank verbinden.",
+    heading: "Schließen Sie die Bankanbindung ab",
+    intro: "Sie haben einen Enable-Banking-Schlüssel erstellt, um Ihre Bank zu verbinden. Er wartet noch auf die Aktivierung. Es fehlen zwei Schritte:",
+    activate: { label: "Anwendung aktivieren", detail: "Falls Sie die Anwendung noch nicht erstellt haben, finden Sie in der Einrichtung alle Werte zum Kopieren. Wählen Sie danach im „Control Panel“ von Enable Banking „Activate by linking accounts“ und verknüpfen Sie eines Ihrer eigenen Bankkonten." },
+    paste: (brand) => ({ label: "ID der Anwendung einfügen", detail: `Das machen Sie wieder in ${brand}. Danach wählen Sie Ihre Bank aus.` }),
+    lapses: (date) => `Sie können den Schlüssel bis zum ${date} aktivieren. Danach beginnen Sie mit einem neuen Zertifikat von vorn.`,
+    computer: "Am einfachsten geht es am Computer, mit Enable Banking und der Einrichtung nebeneinander.",
+    noKey: "Sie können auch ohne Schlüssel beginnen: Importieren Sie jetzt einen Kontoauszug und verbinden Sie Ihre Bank später.",
+    reply: "Kommen Sie nicht weiter, oder fehlt Ihnen etwas? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.",
+    cta: "Einrichtung fortsetzen",
+    alternative: "Oder einen Kontoauszug importieren",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie sich bei ${brand} registriert und Ihre Bank noch nicht verbunden haben.`,
+    unsubscribe: "Tipps für den Einstieg abbestellen",
+  },
 };
 
 export const getBankKeyWaitingNudgeSubject = (props: Pick<BankKeyWaitingNudgeEmailProps, "language">) => COPY[props.language].subject;

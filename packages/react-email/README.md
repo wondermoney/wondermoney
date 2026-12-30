@@ -16,10 +16,10 @@ Renderers require absolute `http(s)` URLs for every link and reject incomplete p
 broken email fails loudly instead of being sent. The preview data in `PreviewProps` is
 fictional and only for previews.
 
-Every template owns its copy in English, Portuguese, Spanish, Italian and French (the team's internal
-alerts are English only); the API passes facts such as names, formatted amounts, dates and
+Every template owns its copy in English, Portuguese, Spanish, Italian, French and German (the team's
+internal alerts are English only); the API passes facts such as names, formatted amounts, dates and
 links, never words. Every email has a preview in `emails/`, in English, with a Portuguese one
 for each account email; `pnpm --filter @wondermoney/react-email export` writes every preview in
-all five languages to `out/`. `snapshots/` holds what each preview sends (subject, preheader and
+all six languages to `out/`. `snapshots/` holds what each preview sends (subject, preheader and
 plain text) in every language; the check fails when it drifts, and
 `pnpm --filter @wondermoney/react-email snapshots` rewrites it after an intended change.

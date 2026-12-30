@@ -19,7 +19,7 @@ const presentation = {
 } as const;
 
 /** `Appuser.language`, as the API stores it. */
-const LOCALES = ['EN', 'PT', 'ES', 'IT', 'FR'] as const;
+const LOCALES = ['EN', 'PT', 'ES', 'IT', 'FR', 'DE'] as const;
 
 /**
  * The transaction import formats (`IMPORT_FORMATS` in `lib/import/types.ts`; this entry is

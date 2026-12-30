@@ -39,7 +39,8 @@ Run `pnpm run check` before calling a template change done.
 - Every user-facing template has EN, PT-PT, ES, IT and FR copy with the same keys and
   placeholders; `pnpm check:copy` fails when one is missing. Keep terminology consistent with
   the docs site glossary (`apps/docs/content/docs/pt/glossary.mdx`), the web app's
-  `messages/es`, the Italian landing site and `docs/french-terms.md`. Never promise a feature that is not live.
+  `messages/es`, the Italian landing site, `docs/french-terms.md` and
+  `docs/german-terms.md`. Never promise a feature that is not live.
 - PT copy addresses the reader as **tu** ("Recebes este email porque…", "a tua conta"), never
   "você" or the formal third person (`CONTRIBUTING.md` has the rule and examples). ES copy is
   neutral Spanish in the **tú** form ("Recibes este correo porque…", "tu cuenta"), never "usted".
@@ -47,7 +48,9 @@ Run `pnpm run check` before calling a template change done.
   formal "Lei"; `pnpm check:copy` fails on a formal imperative ("Scelga", "Inserisca") or a
   capitalised Lei/Suo/Sua mid-sentence. FR copy uses **vous**, without a gender, in French
   typography; the same check fails on "tu", "(e)", a straight apostrophe and a missing narrow
-  no-break space.
+  no-break space. DE copy uses **Sie**, without a gender; the same check fails on
+  "du", "Nutzer:in", "Bitte", quotation marks other than „…“, a dash between clauses and a missing
+  no-break space before % and €.
 - A template owns every word of its email: subject, preheader, body and button, in a `COPY`
   table beside it. Props are facts (names, formatted amounts, `Date`s or ISO strings the
   template formats in its language, links, the instance name). The monthly story's narrative

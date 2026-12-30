@@ -214,3 +214,46 @@ Réglages https://app.wonder.money/en/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Willkommen bei WonderMoney
+Preheader: Alles ist bereit. So fangen Sie an.
+
+Guten Tag Marta,
+
+
+WILLKOMMEN BEI WONDERMONEY
+
+Alles ist bereit. Fügen Sie jetzt Ihr erstes Konto hinzu, so wie es Ihnen am besten passt:
+
+1
+
+Bank verbinden
+
+Neue Transaktionen werden jeden Tag automatisch abgerufen.
+
+2
+
+Kontoauszug importieren
+
+Eine CSV- oder PDF-Datei von der Website Ihrer Bank.
+
+3
+
+Konto manuell hinzufügen
+
+Für Bargeld oder eine Bank, die noch nicht unterstützt wird.
+
+WonderMoney ist kostenlos und Open Source: keine Werbung, keine Bezahlversion, und Ihre Daten werden nie verkauft.
+
+Wir überhäufen Sie nicht mit E-Mails. Wir schreiben Ihnen nur zu Ihren eigenen Finanzen, etwa mit Budgetwarnungen und Ihrem Wochenrückblick. Jede dieser E-Mails können Sie in den Einstellungen abbestellen.
+
+Erstes Konto hinzufügen https://app.wonder.money/en/accounts
+
+Sie erhalten diese E-Mail, weil Sie sich bei WonderMoney registriert haben.
+
+Einstellungen https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

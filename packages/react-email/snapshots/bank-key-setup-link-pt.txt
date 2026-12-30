@@ -124,3 +124,28 @@ Réglages https://app.wonder.money/pt/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ihr Link zur Einrichtung der Bankanbindung
+Preheader: Damit machen Sie dort weiter, wo Sie aufgehört haben.
+
+Guten Tag Marta,
+
+
+BANKANBINDUNG WEITER EINRICHTEN
+
+Hier ist der Link, den Sie in der WonderMoney-App angefordert haben. Er öffnet die Einrichtung in Ihrem Browser an der Stelle, an der Sie aufgehört haben.
+
+Einrichtung fortsetzen https://app.wonder.money/pt?bankKeyStep=create_application&bankKeyHandoff=email
+
+Wenn es Ihnen lieber ist, können Sie auch in der App weitermachen.
+
+Falls Sie im Browser nicht angemeldet sind, melden Sie sich dort zuerst an. Falls Sie diesen Link nicht angefordert haben, können Sie diese E-Mail ignorieren.
+
+Sie erhalten diese E-Mail, weil Sie diesen Link in Ihrem WonderMoney-Konto angefordert haben.
+
+Einstellungen https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

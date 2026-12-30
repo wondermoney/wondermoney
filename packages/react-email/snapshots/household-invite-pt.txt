@@ -134,3 +134,30 @@ Vous recevez cet e-mail car une personne qui utilise WonderMoney a invité cette
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Marta lädt Sie in einen WonderMoney-Haushalt ein
+Preheader: Marta möchte die Finanzen gemeinsam mit Ihnen verwalten.
+
+Guten Tag,
+
+
+SIE WURDEN IN EINEN HAUSHALT EINGELADEN
+
+Marta lädt Sie in einen WonderMoney-Haushalt ein, um Konten, Budgets und Ziele mit Ihnen zu teilen.
+
+Einladung annehmen https://app.wonder.money/pt/join?token=EXAMPLE
+
+Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:
+
+https://app.wonder.money/pt/join?token=EXAMPLE
+
+Dieser Link läuft in 7 Tagen ab.
+
+Falls Sie keine Einladung erwarten, können Sie diese E-Mail ignorieren.
+
+Sie erhalten diese E-Mail, weil jemand diese Adresse in einen WonderMoney-Haushalt eingeladen hat.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

@@ -112,6 +112,19 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore ajouté de transaction.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
+  de: {
+    subject: "Beginnen Sie mit einer Transaktion",
+    preheader: "Ihr Konto ist schon ausgewählt. Eine Bankanbindung ist nicht nötig.",
+    heading: "Wofür haben Sie zuletzt bezahlt?",
+    intro: (brand) => `Fügen Sie dem Konto, das Sie in ${brand} erstellt haben, eine aktuelle Ausgabe hinzu. Geben Sie den Betrag ein, prüfen Sie das Datum und speichern Sie.`,
+    import: { label: "Kontoauszug importieren", detail: "Mit einer CSV- oder PDF-Datei von der Website Ihrer Bank fügen Sie viele Transaktionen auf einmal hinzu." },
+    add: { label: "Transaktion hinzufügen", detail: "In wenigen Sekunden von Hand eingegeben." },
+    reply: "Kommen Sie nicht weiter, oder fehlt Ihnen etwas? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.",
+    cta: "Erste Transaktion hinzufügen",
+    alternative: "Oder einen Kontoauszug aus Ihren Dateien importieren",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie ein Konto in ${brand} erstellt und noch keine Transaktion hinzugefügt haben.`,
+    unsubscribe: "Tipps für den Einstieg abbestellen",
+  },
 };
 
 export const getFirstTransactionsNudgeSubject = (props: Pick<FirstTransactionsNudgeEmailProps, "language">) => COPY[props.language].subject;

@@ -103,6 +103,19 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     unnamed: "Compte sans nom",
     unsubscribe: "Se désabonner des rappels d’import",
   },
+  de: {
+    subject: (month) => `Importieren Sie Ihren Kontoauszug für ${month}`,
+    preheader: "Halten Sie Ihre manuell geführten Konten aktuell.",
+    heading: (month) => `Der ${month} ist vorbei`,
+    one: (account, month) => `Der Kontoauszug für ${month} zum Konto „${account}“ wurde noch nicht importiert. Laden Sie ihn bei Ihrer Bank herunter und importieren Sie ihn, um das Konto zu aktualisieren.`,
+    oneUnnamed: (month) => `Der Kontoauszug für ${month} zu einem Ihrer Konten wurde noch nicht importiert. Laden Sie ihn bei Ihrer Bank herunter und importieren Sie ihn, um das Konto zu aktualisieren.`,
+    several: (month) => `Für diese Konten wurden die Kontoauszüge für ${month} noch nicht importiert. Laden Sie die Dateien bei Ihrer Bank herunter und wählen Sie dann jeweils das Konto für den Import:`,
+    seldom: "Wir senden diese E-Mail höchstens einmal im Monat und hören nach zwei Erinnerungen ohne Import auf.",
+    cta: "Kontoauszug importieren",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie Kontoauszüge in ${brand} importieren.`,
+    unnamed: "Konto ohne Namen",
+    unsubscribe: "Erinnerungen an Importe abbestellen",
+  },
 };
 
 const monthName = ({ language, month }: Pick<ImportReminderEmailProps, "language" | "month">) =>

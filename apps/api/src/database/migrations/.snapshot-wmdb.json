@@ -2988,6 +2988,7 @@
           "comment": null,
           "collation": null,
           "enumItems": [
+            "DE",
             "EN",
             "ES",
             "FR",
@@ -3320,8 +3321,8 @@
         },
         {
           "name": "appuser_language_check",
-          "expression": "\"language\" in ('EN', 'ES', 'FR', 'IT', 'PT')",
-          "definition": "check (\"language\" in ('EN', 'ES', 'FR', 'IT', 'PT'))",
+          "expression": "\"language\" in ('DE', 'EN', 'ES', 'FR', 'IT', 'PT')",
+          "definition": "check (\"language\" in ('DE', 'EN', 'ES', 'FR', 'IT', 'PT'))",
           "columnName": "language"
         }
       ],
@@ -6536,6 +6537,7 @@
           "comment": null,
           "collation": null,
           "enumItems": [
+            "DE",
             "EN",
             "ES",
             "FR",
@@ -6758,8 +6760,8 @@
         },
         {
           "name": "bank_recovery_delivery_language_at_send_check",
-          "expression": "\"language_at_send\" in ('EN', 'ES', 'FR', 'IT', 'PT')",
-          "definition": "check (\"language_at_send\" in ('EN', 'ES', 'FR', 'IT', 'PT'))",
+          "expression": "\"language_at_send\" in ('DE', 'EN', 'ES', 'FR', 'IT', 'PT')",
+          "definition": "check (\"language_at_send\" in ('DE', 'EN', 'ES', 'FR', 'IT', 'PT'))",
           "columnName": "language_at_send"
         },
         {

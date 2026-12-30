@@ -87,12 +87,13 @@ User-facing text goes through the translation files; please don't hardcode strin
 web app and the mobile app speak English, Portuguese, Spanish and Italian, and the web app
 speaks French too. Every key must exist in all of an app's locales with the same ICU
 placeholders (`{name}`, plural and select arguments). The emails and the API's own text speak
-all five. Every documentation page and `meta.json` entry must exist in `en`, `pt` and `es`;
-Italian is being added [page by page](#italian-documentation), and a French account gets the
-English docs and privacy links. CI enforces this: the web and mobile i18n tests, the email copy
-check, the API's copy test and the docs locale-parity check fail with the locale, file and key
-to fix. If
-you can't translate, add the English text to every locale and say so in the pull request.
+all five and German, which neither app has yet: nobody can choose it, and a German email's
+links open the web app in English. Every documentation page and `meta.json` entry must exist in
+`en`, `pt` and `es`; Italian is being added [page by page](#italian-documentation), and a French
+or German account gets the English docs and privacy links. CI enforces this: the web and mobile
+i18n tests, the email copy check, the API's copy test and the docs locale-parity check fail with
+the locale, file and key to fix. If you can't translate, add the English text to every locale
+and say so in the pull request.
 
 Portuguese copy is European Portuguese (pt-PT) and addresses the reader as **tu**, in the
 web app, the mobile app, emails, the docs and the marketing site. Write the verb in the
@@ -178,6 +179,65 @@ would agree with the reader is rephrased, never written "prêt(e)" or "prêt·e"
 The email check and the API's copy test fail on "tu", on "(e)" and "·e" forms, on a straight
 apostrophe and on a missing narrow no-break space. The web app's `fr-form-of-address` test does
 the same for `apps/web/messages/fr`, and the mobile app's for its `fr.json`.
+
+German copy addresses the reader as **Sie**, never "du", and without a gender: a word that would
+name the reader's gender is rephrased, never written "Nutzer:in" or "Nutzer/in", nor as a
+masculine meant for everyone ("der Nutzer"). "Sie", "Ihr" and "Ihnen" always take a capital.
+
+| Not this | This |
+|---|---|
+| Gib deine E-Mail-Adresse ein | Geben Sie Ihre E-Mail-Adresse ein |
+| Bitte geben Sie einen gültigen Betrag ein | Geben Sie einen gültigen Betrag ein |
+| Sind Sie sicher, dass Sie dieses Konto löschen möchten? | Dieses Konto löschen? |
+| Sie sind jetzt Nutzer von WonderMoney | Ihr WonderMoney-Konto ist bereit |
+| Als Eigentümer können Sie Mitglieder einladen | Sie können Mitglieder einladen |
+
+- **Written for readers in Germany, as short as the English.** Translate what the sentence does,
+  not its words, and reword a sentence that grows by more than a third. Prefer a verb to a noun
+  built from one ("Bank verbinden", not "Herstellung der Bankverbindung").
+- **Buttons and menu items end in the infinitive** ("Speichern", "Konto hinzufügen"). Sentences
+  that tell the reader what to do use the Sie imperative ("Fügen Sie ein Konto hinzu"). Leave out
+  "Bitte" unless the app really asks for a favour.
+- **Capitals.** Nouns take one everywhere. Titles, buttons and labels start with a capital and
+  otherwise follow the sentence: "Zu prüfen", "Ohne Kategorie", never "Zu Prüfen".
+- **Compounds must fit a narrow phone (320 px).** Take the shorter everyday word ("Abo",
+  "Kartenabrechnung"), or split the compound ("Verlauf der Synchronisierung"). A compound with a
+  name or an abbreviation takes a hyphen at every joint ("WonderMoney-Konto", "API-Token",
+  "Enable-Banking-Schlüssel"). A soft hyphen (U+00AD) is the last resort: only in a label of the web
+  or mobile app that was seen to overflow and has no shorter word, at the main joint, and written
+  `\u00AD` in the JSON file so that it shows. Never in an email, a push, an accessible label or
+  anything people search or copy.
+- **Punctuation.** Quotations use „…“ and, inside one, ‚…‘. Never put a straight apostrophe in an ICU
+  message: it starts a quoted passage and swallows the placeholder after it. German rarely needs
+  one; where it does, use ’. The ellipsis is one character (…), with no space before it when it
+  stands for work in progress ("Wird geladen…"). A dash between clauses becomes a comma, a colon or a
+  new sentence. Put the comma German needs before a subordinate clause ("Wählen Sie, was Sie sehen
+  möchten"), and none after an opening phrase ("Im März haben Sie …"), as English would.
+- **Numbers, amounts and dates** come from `Intl` in the German locale (`de`, which formats as
+  `de-DE`), never by hand: "1.234,56 €", "15 %", "30. Dezember 2026", "14:30". Where a message writes
+  the sign itself, put a no-break space (U+00A0) before `%` and `€` (`{percent} %`), and inside
+  "z. B.".
+- **"Sie" and "Ihre" mean the reader.** Never start a sentence with either when it means a thing or
+  another person, because the capital makes it read as the reader: "Die Bankanbindungen dieser
+  Person werden getrennt", not "Ihre Bankanbindungen werden getrennt". Repeat the noun, or join the
+  two sentences.
+- **Case and gender around a placeholder.** The value can have any gender and can't be declined, so
+  nothing around it may depend on it: write "das Konto {name}" or "Konto: {name}", never "der {name}",
+  "{name}s Haushalt" or "Ihre {name}". A person's name takes "von" ("der Haushalt von {name}"). A
+  value that is itself a word ("Monat", "Umbuchung") goes after a colon, or gets a message for
+  each value.
+- **Plurals** have `one` and `other` as in English, and zero is `other` ("0 Konten"). Put the whole
+  noun phrase in each branch, because the case changes the plural ("3 Tage", but "vor 3 Tagen"), and
+  the verb too ("1 Transaktion ist", "2 Transaktionen sind").
+- **Terms** are in [docs/german-terms.md](docs/german-terms.md), taken from the marketing site's
+  German. The web app, the mobile app, the emails and the API all use them; add a term there
+  before using a new one.
+- The legal pages and the docs are not in German: a German account gets the English ones, and the
+  link says so ("auf Englisch").
+
+The email check and the API's copy test fail on "du" and its forms, on "Nutzer:in" and the like, on
+"Bitte", on straight and English quotation marks, on "Email", on a dash between clauses and on a
+missing no-break space before `%` and `€`.
 
 ### Italian documentation
 

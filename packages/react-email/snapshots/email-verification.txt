@@ -124,3 +124,28 @@ Vous recevez cet e-mail car cette adresse a été utilisée pour un compte Wonde
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Bestätigen Sie Ihre E-Mail-Adresse für WonderMoney
+Preheader: Bestätigen Sie Ihre E-Mail-Adresse, um die Registrierung abzuschließen.
+
+Guten Tag Marta,
+
+
+E-MAIL-ADRESSE BESTÄTIGEN
+
+Willkommen bei WonderMoney! Bestätigen Sie Ihre E-Mail-Adresse mit der Schaltfläche unten.
+
+E-Mail-Adresse bestätigen https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fen
+
+Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:
+
+https://api.wonder.money/api/auth/verify-email?token=EXAMPLE&callbackURL=https%3A%2F%2Fapp.wonder.money%2Fen
+
+Falls Sie sich nicht bei WonderMoney registriert haben, können Sie diese E-Mail ignorieren.
+
+Sie erhalten diese E-Mail, weil diese Adresse für ein WonderMoney-Konto verwendet wurde.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

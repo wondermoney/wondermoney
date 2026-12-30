@@ -50,6 +50,21 @@ const COPY: Record<
     spendingMoreExpensive: (monthLabel: string, delta: string, subjectTotal: string) => string;
   }
 > = {
+  de: {
+    budgetNear: 'Einige Kategorien haben das geplante Budget fast erreicht.',
+    budgetOver: 'Einige Kategorien haben das geplante Budget überschritten.',
+    categoriesExplain: (names, plural, direction) => `Die ${direction === 'increase' ? 'höheren' : 'niedrigeren'} Ausgaben gehen vor allem auf ${plural ? 'die Kategorien' : 'die Kategorie'} ${names} zurück.`,
+    categoryName: (label) => `„${label}“`,
+    conjunction: ' und ',
+    incomeDown: (delta) => `Ihre Einnahmen lagen ${delta} unter dem üblichen Niveau.`,
+    incomeUp: (delta) => `Ihre Einnahmen lagen ${delta} über dem üblichen Niveau.`,
+    netWorthDown: (delta) => `Ihr Nettovermögen ist im Laufe des Monats um ${delta} gesunken.`,
+    netWorthUp: (delta) => `Ihr Nettovermögen ist im Laufe des Monats um ${delta} gestiegen.`,
+    savingsRateDown: (baseline, subject) => `Ihre Sparquote ist von ${baseline} auf ${subject} gesunken.`,
+    savingsRateUp: (baseline, subject) => `Ihre Sparquote ist von ${baseline} auf ${subject} gestiegen.`,
+    spendingCheaper: (monthLabel, delta, subjectTotal) => `Im ${monthLabel} haben Sie ${delta} weniger ausgegeben als üblich: insgesamt ${subjectTotal}.`,
+    spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `Im ${monthLabel} haben Sie ${delta} mehr ausgegeben als üblich: insgesamt ${subjectTotal}.`,
+  },
   en: {
     budgetNear: 'Some categories ended up close to their planned budget.',
     budgetOver: 'Some categories went over the planned budget.',

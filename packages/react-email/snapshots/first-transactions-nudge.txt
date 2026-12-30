@@ -124,3 +124,28 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Beginnen Sie mit einer Transaktion
+Preheader: Ihr Konto ist schon ausgewählt. Eine Bankanbindung ist nicht nötig.
+
+Guten Tag Marta,
+
+
+WOFÜR HABEN SIE ZULETZT BEZAHLT?
+
+Fügen Sie dem Konto, das Sie in WonderMoney erstellt haben, eine aktuelle Ausgabe hinzu. Geben Sie den Betrag ein, prüfen Sie das Datum und speichern Sie.
+
+Kommen Sie nicht weiter, oder fehlt Ihnen etwas? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.
+
+Erste Transaktion hinzufügen https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Oder einen Kontoauszug aus Ihren Dateien importieren https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
+
+Sie erhalten diese E-Mail, weil Sie ein Konto in WonderMoney erstellt und noch keine Transaktion hinzugefügt haben.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

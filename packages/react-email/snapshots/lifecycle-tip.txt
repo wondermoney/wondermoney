@@ -104,3 +104,24 @@ Se désabonner des conseils de prise en main https://app.example.test/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: So prüfen Sie Ihre Transaktionen
+Preheader: Öffnen Sie ein Konto oder Portfolio und vergleichen Sie die Transaktionen mit Ihrem Kontoauszug. Achten Sie auf das Datum und auf fehlende Einträge.
+
+Guten Tag,
+
+
+SO PRÜFEN SIE IHRE TRANSAKTIONEN
+
+Öffnen Sie ein Konto oder Portfolio und vergleichen Sie die Transaktionen mit Ihrem Kontoauszug. Achten Sie auf das Datum und auf fehlende Einträge.
+
+App öffnen https://app.example.test/en?utm_source=wondermoney&utm_medium=email&utm_campaign=first_data
+
+Sie erhalten diese E-Mail, weil solche Tipps für diese Adresse eingeschaltet sind. Unten können Sie das ändern.
+
+Tipps für den Einstieg abbestellen https://app.example.test/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.example.test/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

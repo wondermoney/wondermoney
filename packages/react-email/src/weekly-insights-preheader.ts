@@ -31,6 +31,12 @@ export const COPY = {
     uncategorizedWithBudget: "Dépenses et état des budgets de la semaine écoulée.",
     uncategorizedWithoutBudget: "Dépenses de la semaine écoulée.",
   },
+  de: {
+    withBudget: "Ausgaben, größte Kategorie und Budgetstand der vergangenen Woche.",
+    withoutBudget: "Ausgaben und größte Kategorie der vergangenen Woche.",
+    uncategorizedWithBudget: "Ausgaben und Budgetstand der vergangenen Woche.",
+    uncategorizedWithoutBudget: "Ausgaben der vergangenen Woche.",
+  },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
 
 export function getWeeklyInsightsPreheader(

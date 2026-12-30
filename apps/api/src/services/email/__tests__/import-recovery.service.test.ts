@@ -14,6 +14,7 @@ import { type ImportRecoveryRecipient, sendImportRecoveries, sendImportRecoveryE
 import { countOptionalEmailsSince, OPTIONAL_EMAIL_WEEKLY_CAP } from '@service/email/recent-optional-email';
 import { purgeSentEmails } from '@service/privacy/retention-purge.service';
 import { findUnfinishedImport, noteStatementPreview } from '@service/transaction-import/import-recovery';
+import { accountLocale } from '@utils/account-language';
 
 vi.mock('@service/email/email', async (original) => ({
   ...await original<typeof import('@service/email/email')>(),
@@ -157,6 +158,7 @@ describe('recovering the first import', () => {
     ['ES', 'Cómo importar un CSV'],
     ['IT', 'Come importare un CSV'],
     ['FR', 'Comment importer un CSV'],
+    ['DE', 'So importieren Sie eine CSV-Datei'],
   ] as const)('gives the same general %s tips after a failure or a saved review without disclosing setup progress', async (language, subject) => {
     await statement(await seedHousehold(db.em()), 'failed');
     await broker(await seedHousehold(db.em()));
@@ -171,7 +173,7 @@ describe('recovering the first import', () => {
     const email = messages[0];
     expect(email?.subject).toBe(subject);
     expect(email?.headers).toEqual({ 'List-Unsubscribe': '<https://app.example.test/ACCOUNT_RECOVERY>' });
-    expect(email?.html).toContain(`/${language.toLowerCase()}?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=import_recovery"`);
+    expect(email?.html).toContain(`/${accountLocale(language)}?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=import_recovery"`);
     expect([email?.subject, email?.html, email?.text].join(' ')).not.toMatch(
       /Owner|private|@example.test|Current account|\.pdf|didn.t finish|first import|ficou por concluir|primeira importação|quedó pendiente|primera importación|rimasta in sospeso|prima importazione|restée en suspens|première importation/iu,
     );

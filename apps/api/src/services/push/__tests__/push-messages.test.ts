@@ -8,6 +8,7 @@ import { type PushLanguage, renderWeekly } from '../push-messages';
  */
 describe('weekly review reminder', () => {
   it.each<[PushLanguage, string]>([
+    ['de', 'Ihr Wochencheck ist bereit.'],
     ['en', 'Your weekly review is ready.'],
     ['es', 'Tu revisión semanal está lista.'],
     ['fr', 'Votre bilan hebdomadaire est prêt.'],

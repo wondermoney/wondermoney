@@ -325,7 +325,7 @@ for (const invalidUrl of ["/pt/budgets", "ftp://app.wonder.money/pt/budgets", "j
 const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?token=NUDGE";
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const welcome = await renderWelcomeEmail({ language, firstName: "Ada", ctaUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings` });
     const replying = await renderWelcomeEmail({ language, firstName: "Ada", ctaUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings`, replyEnabled: true });
     const exportReady = await renderDataExportReadyEmail({ language, firstName: "Ada", downloadUrl: `https://app.wonder.money/${language}/settings?tab=privacy`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=privacy` });
@@ -400,7 +400,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 // are read, and the unsubscribe for its own kind beside the notification settings.
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const app = `https://app.wonder.money/${language}`;
     const props = {
       language, firstName: "Ada", ctaUrl: app, connectUrl: `${app}?start=connect`, importUrl: `${app}?start=import`, manualUrl: `${app}?start=manual`,
@@ -434,7 +434,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 // the GROWTH unsubscribe beside the notification settings.
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const app = `https://app.wonder.money/${language}`;
     const importUrl = `${app}?start=import`;
     const freshKeyUrl = `${app}?bankKeyStep=create_application`;
@@ -471,8 +471,8 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 // when replies are read, and the unsubscribe for tips to get started beside the notification settings.
 {
   const subjects = new Set<string>();
-  const lapseDays = { en: "22 December 2026", pt: "22 de dezembro de 2026", es: "22 de diciembre de 2026", it: "22 dicembre 2026", fr: "22 décembre 2026" } as const;
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  const lapseDays = { en: "22 December 2026", pt: "22 de dezembro de 2026", es: "22 de diciembre de 2026", it: "22 dicembre 2026", fr: "22 décembre 2026", de: "22. Dezember 2026" } as const;
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const app = `https://app.wonder.money/${language}`;
     const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=resume`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderBankKeyWaitingNudgeEmail(props);
@@ -507,7 +507,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 // to get started beside the notification settings.
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const account = `https://app.wonder.money/${language}/accounts/42`;
     const props = { language, firstName: "Ada", addUrl: `${account}?start=add`, importUrl: `${account}?start=import`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderFirstTransactionsNudgeEmail(props);
@@ -557,7 +557,7 @@ for (const language of EMAIL_LANGUAGES) {
 // read, and never an amount.
 {
   const subjects = new Set<string>();
-  for (const [language, count, day] of [["en", "1,234", "8 January 2026"], ["pt", "1234", "8 de janeiro de 2026"], ["es", "1234", "8 de enero de 2026"], ["it", "1234", "8 gennaio 2026"], ["fr", "1\u202f234", "8 janvier 2026"]] as const) {
+  for (const [language, count, day] of [["en", "1,234", "8 January 2026"], ["pt", "1234", "8 de janeiro de 2026"], ["es", "1234", "8 de enero de 2026"], ["it", "1234", "8 gennaio 2026"], ["fr", "1\u202f234", "8 janvier 2026"], ["de", "1.234", "8. Januar 2026"]] as const) {
     const ctaUrl = `https://app.wonder.money/${language}/accounts/transactions`;
     const props = { language, firstName: "Ada", arrivedIn: "accounts", ctaUrl, places: 2, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, since: "2026-01-08T00:00:00.000Z", transactions: 1234, unsubscribeUrl } as const;
     const email = await renderFirstDataEmail(props);
@@ -565,7 +565,7 @@ for (const language of EMAIL_LANGUAGES) {
     const single = await renderFirstDataEmail({ ...props, places: 1, transactions: 1 });
     const replying = await renderFirstDataEmail({ ...props, replyEnabled: true });
     const older = await renderFirstDataEmail({ ...props, arrivedIn: "portfolios", ctaShows: "portfolio" });
-    const button = { en: ["See your transactions", "See your portfolio"], pt: ["Ver as transações", "Ver a carteira"], es: ["Ver las transacciones", "Ver la cartera"], it: ["Vedi le transazioni", "Vedi il portafoglio"], fr: ["Voir vos transactions", "Voir votre portefeuille"] }[language];
+    const button = { en: ["See your transactions", "See your portfolio"], pt: ["Ver as transações", "Ver a carteira"], es: ["Ver las transacciones", "Ver la cartera"], it: ["Vedi le transazioni", "Vedi il portafoglio"], fr: ["Voir vos transactions", "Voir votre portefeuille"], de: ["Transaktionen ansehen", "Portfolio ansehen"] }[language];
     assert.ok(portfolio.text.includes(button[0]!) && older.text.includes(button[1]!) && !older.text.includes(button[0]!), `first-data's button must name what it opens in ${language}`);
     subjects.add(email.subject).add(portfolio.subject);
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `first-data must declare ${language}`);
@@ -588,7 +588,7 @@ for (const language of EMAIL_LANGUAGES) {
 // how often it goes, the reply sentence only when replies are read, and never an amount.
 {
   const subjects = new Set<string>();
-  for (const [language, count] of [["en", "1,234"], ["pt", "1234"], ["es", "1234"], ["it", "1234"], ["fr", "1\u202f234"]] as const) {
+  for (const [language, count] of [["en", "1,234"], ["pt", "1234"], ["es", "1234"], ["it", "1234"], ["fr", "1\u202f234"], ["de", "1.234"]] as const) {
     const ctaUrl = `https://app.wonder.money/${language}/accounts/transactions`;
     const props = { language, accounts: 3, ctaUrl, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, transactions: 1234, unsubscribeUrl } as const;
     const email = await renderQuietEmail(props);
@@ -597,7 +597,7 @@ for (const language of EMAIL_LANGUAGES) {
     subjects.add(email.subject);
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `quiet must declare ${language}`);
     assert.ok(email.text.includes(count) && /\b3\b/.test(email.text), `quiet must say how many transactions and accounts in ${language}`);
-    const plural = { en: "transactions have", pt: "chegaram", es: "han llegado", it: "sono arrivate", fr: "sont arrivées" }[language];
+    const plural = { en: "transactions have", pt: "chegaram", es: "han llegado", it: "sono arrivate", fr: "sont arrivées", de: "neue Transaktionen in" }[language];
     assert.ok(email.text.includes(plural) && !single.text.includes(plural), `quiet must agree with a single transaction in ${language}`);
     assert.equal(email.html.split(marked(ctaUrl, "while_away")).length - 1, 1, `quiet has one button in ${language}`);
     assert.ok(email.html.includes(unsubscribeUrl) && email.html.includes("tab=notifications"), `quiet must carry its unsubscribe and settings links in ${language}`);
@@ -611,7 +611,7 @@ for (const language of EMAIL_LANGUAGES) {
 // The import reminder: in every language the month, each account by name with a link to its own
 // import (a single one as the button), no name where a locked phone shows it, and never an amount.
 {
-  const months = { en: "December", pt: "dezembro", es: "diciembre", it: "dicembre", fr: "décembre" } as const;
+  const months = { en: "December", pt: "dezembro", es: "diciembre", it: "dicembre", fr: "décembre", de: "Dezember" } as const;
   for (const language of EMAIL_LANGUAGES) {
     const link = (key: number) => `https://app.wonder.money/${language}/accounts/${key}?start=import`;
     const props = { language, month: "2026-12-01", settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl } as const;
@@ -693,7 +693,7 @@ for (const language of EMAIL_LANGUAGES) {
     assert.ok(reminder.html.includes(marked("https://app.wonder.money/en/accounts/12?tab=statements", "card_payment_reminder")), "credit-card-due-reminder must name its campaign");
   }
   // A card with no name is "the card", in the email's own language.
-  for (const [language, word] of [["en", "card"], ["pt", "cartão"], ["es", "tarjeta"], ["it", "carta"], ["fr", "carte"]] as const) {
+  for (const [language, word] of [["en", "card"], ["pt", "cartão"], ["es", "tarjeta"], ["it", "carta"], ["fr", "carte"], ["de", "Ihre Karte"]] as const) {
     const unnamed = await renderCreditCardDueReminderEmail({
       language, accountName: " ", amountDue: "€10.00", periodLabel: "p", dueDate: "d", daysUntilDue: 3,
       statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
@@ -706,7 +706,7 @@ for (const language of EMAIL_LANGUAGES) {
     statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
   });
   assert.ok(/tomorrow/i.test(tomorrow.subject), "a reminder due in one day must read as tomorrow");
-  for (const [language, word] of [["en", /today/i], ["pt", /hoje/i], ["es", /hoy/i], ["it", /oggi/i], ["fr", /aujourd’hui/i]] as const) {
+  for (const [language, word] of [["en", /today/i], ["pt", /hoje/i], ["es", /hoy/i], ["it", /oggi/i], ["fr", /aujourd’hui/i], ["de", /heute/i]] as const) {
     const today = await renderCreditCardDueReminderEmail({
       language, accountName: "Millennium Card", amountDue: "€10.00",
       periodLabel: "1 – 31 October", dueDate: "12 November", daysUntilDue: 0,
@@ -730,7 +730,7 @@ for (const language of EMAIL_LANGUAGES) {
   const resetUrl = "https://api.example.test/api/auth/reset-password/T0K3N?callbackURL=https%3A%2F%2Fapp.example.test%2Fes%2Fauth%2Freset";
   const verificationUrl = "https://api.example.test/api/auth/verify-email?token=T0K3N&callbackURL=https%3A%2F%2Fapp.example.test%2Fes";
   const acceptUrl = "https://app.example.test/es/join?token=T0K3N";
-  const words = { en: /^Reset your/, pt: /palavra-passe/i, es: /contraseña/i, it: /^Reimposta la tua password/, fr: /^Réinitialisation de votre mot de passe/ } as const;
+  const words = { en: /^Reset your/, pt: /palavra-passe/i, es: /contraseña/i, it: /^Reimposta la tua password/, fr: /^Réinitialisation de votre mot de passe/, de: /^Setzen Sie Ihr WonderMoney-Passwort zurück/ } as const;
   const subjects = new Set<string>();
   for (const language of EMAIL_LANGUAGES) {
     const reset = await renderPasswordResetEmail({ language, firstName: "Ada", resetUrl });
@@ -971,6 +971,55 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   assert.match(story.html, /next=%2Fen%2Freports/);
 }
 
+// German: the values the copy cannot settle by itself. A week whose days are ordinals, the article in
+// "Der Dezember", a case that follows the number of accounts, amounts with a comma, and a privacy
+// link that says when its page is in English.
+{
+  const urls = {
+    privacyUrl: "https://docs.example.com/en/privacy",
+    settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
+    unsubscribeUrl: "https://app.wonder.money/en/unsubscribe?token=EXAMPLE",
+  };
+  const week = (start: string, end: string) => renderWeeklyInsights({ ...weeklyProps, ...urls, language: "de", previousWeekChangePercent: 12.5, week: { end: `${end}T00:00:00.000Z`, start: `${start}T00:00:00.000Z`, timeZone: "UTC" } });
+  for (const [start, end, range] of [
+    ["2026-06-01", "2026-06-08", "vom 1. bis 7. Juni 2026"],
+    ["2026-05-26", "2026-06-02", "vom 26. Mai bis 1. Juni 2026"],
+    ["2026-12-28", "2027-01-04", "vom 28. Dezember 2026 bis 3. Januar 2027"],
+  ] as const) {
+    assert.ok((await week(start, end)).text.includes(range), `German week: ${range}`);
+  }
+  const weekly = await week("2026-06-01", "2026-06-08");
+  assert.ok(weekly.text.includes("Im Vergleich zur Vorwoche: 12,5\u00a0% mehr"));
+  assert.ok(weekly.text.includes("Datenschutz (auf Englisch)"), "a German reader is told the policy is in English");
+  const own = await renderWeeklyInsights({ ...weeklyProps, ...urls, language: "de", privacyUrl: "https://example.com/datenschutz" });
+  assert.ok(own.text.includes("Datenschutz") && !own.text.includes("auf Englisch"), "a server's own policy page may be in German");
+
+  const reminder = await renderImportReminderEmail({ accounts: [{ importUrl: "https://app.wonder.money/en/accounts/1?start=import" }], language: "de", month: "2026-03-01", settingsUrl: urls.settingsUrl, unsubscribeUrl: urls.unsubscribeUrl });
+  assert.equal(reminder.subject, "Importieren Sie Ihren Kontoauszug für März");
+  assert.match(reminder.text, /der märz ist vorbei/i);
+
+  const token = await renderApiTokenExpiryEmail({ expiresAt: "2026-07-01T12:00:00Z", language: "de", settingsUrl: urls.settingsUrl, tokenName: "Tabelle" });
+  assert.ok(token.text.includes("Das API-Token „Tabelle“") && token.text.includes("läuft am 1. Juli 2026 ab"), token.text);
+
+  const signIn = await renderSecurityAlertEmail({ event: "new_sign_in", language: "de", occurredAt: "2026-12-01T14:05:00Z", securityUrl: urls.settingsUrl });
+  assert.ok(signIn.text.includes("Zeitpunkt: 1. Dezember 2026 um 14:05 UTC"), signIn.text);
+
+  const arrival = { arrivedIn: "accounts", ctaUrl: "https://app.wonder.money/en/accounts/1", language: "de", places: 1, settingsUrl: urls.settingsUrl, since: "2026-06-01T12:00:00.000Z", unsubscribeUrl: urls.unsubscribeUrl } as const;
+  assert.ok((await renderFirstDataEmail({ ...arrival, transactions: 1 })).text.includes("1 Transaktion vom 1. Juni 2026 ist in WonderMoney angekommen."));
+  assert.ok((await renderFirstDataEmail({ ...arrival, transactions: 214 })).text.includes("214 Transaktionen aus 1 Konto sind in WonderMoney angekommen. Die älteste ist vom 1. Juni 2026."));
+
+  const quiet = { ctaUrl: "https://app.wonder.money/en/accounts/transactions", language: "de", settingsUrl: urls.settingsUrl, unsubscribeUrl: urls.unsubscribeUrl } as const;
+  assert.ok((await renderQuietEmail({ ...quiet, accounts: 1, transactions: 1 })).text.includes("ist 1 neue Transaktion in einem Ihrer Konten angekommen."));
+  assert.ok((await renderQuietEmail({ ...quiet, accounts: 2, transactions: 3 })).text.includes("sind 3 neue Transaktionen in 2 Ihrer Konten angekommen."));
+
+  const story = await renderMonthlyStory({ ...monthlyStorySufficientProps, ...urls, ctaUrl: "https://app.wonder.money/en/reports", appLocale: "en", language: "de", monthLabel: "Juli 2026", formattedIncomeBaseline: "1.200,00\u00a0€", formattedIncomeSubject: "800,00\u00a0€" });
+  assert.equal(story.subject, "Ihr Monatsrückblick: Juli 2026");
+  assert.equal(comparisonBarWidths(story.html, "#efecf8")[0], 100, "de income baseline bar width should be 100%");
+  assert.equal(comparisonBarWidths(story.html, "#6044b5")[0], 67, "de income subject bar width should be ~67% (800/1200)");
+  // The links follow `appLocale`: until the web app has German pages, a German email's open in English.
+  assert.match(story.html, /next=%2Fen%2Freports/);
+}
+
 // The notification footer: each notification links an unsubscribe for its own kind, named in the
 // footer, beside the notification settings. (Account mail has none; see above.)
 {
@@ -1004,7 +1053,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 // settings link and no button; help by reply only when the server reads replies.
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const quiet = await renderAccountDeletedEmail({ language, firstName: "Ada" });
     const replying = await renderAccountDeletedEmail({ language, firstName: "Ada", replyEnabled: true });
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(quiet.html), `account-deleted must declare ${language}`);
@@ -1023,7 +1072,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 // with a neutral fallback), one CTA to choose accounts to share, and no unsubscribe or tracking.
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const accountsUrl = `https://app.wonder.money/${language}/accounts`;
     const settingsUrl = `https://app.wonder.money/${language}/settings`;
     const accepted = await renderHouseholdInviteAcceptedEmail({ language, firstName: "Ada", memberName: "Rui <b>", accountsUrl, settingsUrl });
@@ -1052,7 +1101,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 // links, no unsubscribe and no tracking.
 {
   const subjects = new Set<string>();
-  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"]] as const) {
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"], ["fr", "Bonjour Ada,"], ["de", "Guten Tag Ada,"]] as const) {
     const removed = await renderHouseholdMemberRemovedEmail({ language, firstName: "Ada", signedOut: true });
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(removed.html), `household-member-removed must declare ${language}`);
     assert.ok(removed.text.includes(greeting), `household-member-removed greeting missing for ${language}`);
