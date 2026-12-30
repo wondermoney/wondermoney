@@ -32,6 +32,16 @@ A payment detected with high confidence is listed without waiting for review; th
 
 Check recurring items before budget planning so fixed costs and expected income are clear. Update the series when the amount changes or the payment stops. When you change how often a payment repeats, its next date is worked out again from the last payment.
 
+## When an amount changes
+
+When a confirmed payment comes in at a different amount, **Bills & subscriptions** shows **Payment amount changed** above the upcoming payments, on the web and in the mobile app. It compares the **Latest payment** with the **Previous payment** and gives both dates.
+
+- It appears when the last two payments differ, up or down, by at least 10% and at least 2 in their currency. If the bill's amount varies, the latest payment must also be outside its expected range.
+- Payments still pending, or converted with an estimated exchange rate, are not compared.
+- One change shows at a time, the most recent first.
+
+**View series** shows the account, the frequency, the **Expected amount** and when the payment is **Next expected**. It changes nothing: to correct the expected amount, use **Edit details** in the mobile app. **Dismiss change** hides this change on the device you are using. A later payment with a new change shows again.
+
 ## Calendar
 
 The calendar shows every confirmed recurring payment on the day it falls this month. Use the arrows to move between months, and select a day to see the payments on it.
@@ -52,6 +62,15 @@ An account's page projects its balance for the next 30 days: today's balance plu
 Projected payments also appear at the top of the account's transaction list, marked as projections. On the web they are collapsed: expand **Projected transactions** to see their dates and amounts. They are not transactions: they are not counted in reports, budgets or totals, and nothing is recorded until you add the payment yourself. A bill already paid — even a few days early — drops out of the forecast, so it never counts twice. While a bill's payment is still pending and the account's balance does not include it yet, the bill stays in the forecast, on the day it was expected or today when that day has passed.
 
 Each account is projected in its own currency. A bill on an account in a currency other than yours counts at the amount its payments took from that account, or at the latest exchange rate when no payment shows one. When the household has accounts in more than one currency, the total is shown per currency rather than as one mixed figure. A private account's forecast is visible only to the people who can see the account.
+
+### Below zero warning
+
+If the forecast takes a current, savings or cash account below zero, the account's page says **Balance could fall below zero on** the first day it happens, with the balance projected for that day. The warning is under the balance chart, on the web and in the mobile app.
+
+- **Review payments** lists the projected payments up to that day. If one of them has ended, choose **Mark not recurring** in **Bills & subscriptions** and it leaves the forecast.
+- **Dismiss** hides the warning until you open the account again. The rest of the forecast stays.
+
+It is an estimate: spending or income you have not recorded can change it. The warning needs an up-to-date balance, so it does not appear when a bank account has not synced in the last day. It does not appear either when the balance is already below zero, when the account has no type, or while amounts are hidden. It shows only on that page: WonderMoney sends no email or notification about it.
 
 ## Common issues
 
