@@ -92,7 +92,7 @@ at build time, so a page's server render and its hydration see the same dictiona
 
 ## LOCALIZED ROUTES
 
-Localized Astro route files mirror the six locale trees, plus the root redirect to `/pt`.
+Localized Astro route files mirror the six locale trees, plus the root `Accept-Language` redirect (fallback `/en`).
 
 ```text
 src/pages/{locale}/index.astro
@@ -109,7 +109,7 @@ src/pages/index.astro         # Root redirect only
 - Static/dynamic path expansion belongs in `src/lib/pageStaticPaths.ts`; localized slug definitions belong in `src/lib/routes.ts`.
 - Localized routes normally export `prerender = true`; preserve intentional exceptions explicitly.
 - Add/remove/rename a route across all six locale trees and update route-symmetry tests in the same change.
-- Preserve the `/` to `/pt` redirect unless the default-locale policy changes deliberately.
+- Preserve the root `/` `Accept-Language` redirect (with `Vary: Accept-Language`, query-string forwarding, and `/en` fallback) in `src/pages/index.astro` and `redirectToDefaultLocale: false` in `astro.config.mjs`.
 - The standalone pages (`STANDALONE_PAGE_ROUTE_IDS` in `src/lib/routes.ts`) each have one route
   file per locale, named by that locale's slug. Their Portuguese-slug addresses in the other
   locales are 301s in `redirects.json`; `src/lib/routes.test.ts` fails on a second copy or a missing
