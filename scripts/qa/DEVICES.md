@@ -124,7 +124,9 @@ never used to terminate a process.
 
 Android can lose its API mappings when adb reconnects. Reset and capture
 check the mappings on the verified emulator. Capture warns when it restores
-a missing route and rechecks after live doctor. A conflicting target aborts
+a missing route before or after live doctor. If a route disappeared while
+Trazo was running, the final check restores it and fails the command even if
+screenshots were recorded. A conflicting target aborts
 the operation. Status is read-only. After a transport failure, check the device,
 the app state and any writes before another capture. No journey is replayed
 automatically.

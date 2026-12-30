@@ -7,7 +7,7 @@ import { runtimeEnv } from './database.mjs'
 import { androidToolPath } from './devices.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
-import { appPath, targetFlags } from './mobile.mjs'
+import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
 
 const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--device ios|android] [--app PATH]
 pnpm wm env warm [--install] [--cold]
@@ -149,18 +149,10 @@ async function capture(info, journey, profile = 'desktop,phone') {
       ATLAS_WEB_NATIVE_IDS: customIds ? '0' : '1',
     })
   }
-  if (flags.includes('--android')) {
-    const current = await request('keep')
-    if (current.error) throw Error(current.error)
-    if (
-      current.device?.id !== info.device.id ||
-      current.api !== info.api ||
-      current.generation !== info.generation
-    )
-      throw Error('QA environment changed during device preflight')
-    if (current.repaired) console.error('Restored the QA emulator API mapping after doctor')
-  }
-  execFileSync('atlas', ['capture', '--journey', journey, ...flags], { stdio: 'inherit', env: captureEnv })
+  const run = () =>
+    execFileSync('atlas', ['capture', '--journey', journey, ...flags], { stdio: 'inherit', env: captureEnv })
+  if (flags.includes('--android')) return captureAndroid(info, () => request('keep'), run)
+  run()
 }
 
 async function main() {

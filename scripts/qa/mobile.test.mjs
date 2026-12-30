@@ -2,7 +2,51 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { appPath, targetFlags } from './mobile.mjs'
+import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
+
+test('a disconnect after doctor cannot replay a journey or hide its original failure', async () => {
+  const info = {
+    phase: 'ready',
+    device: { id: 'emulator-5554' },
+    api: 'http://127.0.0.1:49152',
+    generation: 1,
+  }
+  const recovered = { ...info, repaired: true }
+  const responses = [info, { error: 'adb: device offline' }, recovered]
+  let runs = 0
+  const warnings = []
+  const failure = Error('Maestro failed')
+  await assert.rejects(
+    captureAndroid(
+      info,
+      () => responses.shift(),
+      () => {
+        runs++
+        throw failure
+      },
+      (warning) => warnings.push(warning),
+    ),
+    (error) => error === failure,
+  )
+  assert.equal(runs, 1)
+  assert.equal(responses.length, 0)
+  assert.match(warnings[0], /lost during capture/)
+  const changed = [info, recovered]
+  await assert.rejects(
+    captureAndroid(
+      info,
+      () => changed.shift(),
+      () => runs++,
+    ),
+    /lost during capture/,
+  )
+  assert.equal(runs, 2)
+  for (const invalid of [{ generation: 2 }, { phase: 'stopped' }, { api: 'different' }, { device: {} }])
+    await assert.rejects(
+      captureAndroid(info, () => ({ ...info, ...invalid }), assert.fail),
+      /changed/,
+    )
+})
 
 test('Atlas selects only the managed device and only passes a web port for web targets', () => {
   const info = { phase: 'ready', device: { platform: 'ios', id: 'owned-simulator' } }
