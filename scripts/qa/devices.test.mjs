@@ -32,8 +32,9 @@ function tools(t) {
     ADB_SERVER_SOCKET: 'tcp:remote:5037',
   }
   Object.assign(process.env, env)
+  delete process.env.WM_QA_ANDROID_IMAGE
   t.after(() => {
-    for (const key of Object.keys(env)) {
+    for (const key of [...Object.keys(env), 'WM_QA_ANDROID_IMAGE']) {
       if (original[key] === undefined) delete process.env[key]
       else process.env[key] = original[key]
     }
@@ -117,20 +118,27 @@ test('iOS records before creation and boot, verifies both identities and recover
   )
 })
 
+const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
+
 function androidTools(t) {
   const fixture = tools(t)
   const { sdk, stub } = fixture
-  const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
-  const image = join(sdk, 'system-images', 'android-36', 'google_apis', abi)
-  mkdirSync(image, { recursive: true })
-  writeFileSync(join(image, 'system.img'), '')
+  function install(api, tag, arch = abi) {
+    const image = join(sdk, 'system-images', 'android-' + api, tag, arch)
+    mkdirSync(image, { recursive: true })
+    writeFileSync(join(image, 'system.img'), '')
+  }
+  install(36, 'google_apis_playstore')
+  install(35, 'google_apis')
   stub(
     join(sdk, 'cmdline-tools/latest/bin/avdmanager'),
     `
     read answer
     test "$answer" = no
     test "$ANDROID_AVD_HOME" = "$HOME/.wondermoney/qa/$4"
-    test "$6" = 'system-images;android-36;google_apis;${abi}'
+    test "$5" = -k
+    test -z "\${WM_QA_ANDROID_IMAGE-}"
+    echo "$6" > "$ANDROID_AVD_HOME/image"
     echo "$4" > "$ANDROID_AVD_HOME/name"
   `,
   )
@@ -157,8 +165,44 @@ function androidTools(t) {
     esac
   `,
   )
-  return fixture
+  return { ...fixture, install }
 }
+
+test('Android defaults to the newest numeric API and accepts an exact installed image', async (t) => {
+  const { root, install } = androidTools(t)
+  install(9, 'google_apis')
+  install(37, 'android-tv')
+  const older = 'system-images;android-35;google_apis;' + abi
+  const selected = async () => {
+    const device = await allocateDevice('android', randomUUID(), () => {})
+    try {
+      return readFileSync(join(root, device.id + '.lock', 'image'), 'utf8').trim()
+    } finally {
+      await removeDevice(device)
+    }
+  }
+  assert.equal(await selected(), 'system-images;android-36;google_apis_playstore;' + abi)
+  process.env.WM_QA_ANDROID_IMAGE = older
+  assert.equal(await selected(), older)
+})
+
+test('an invalid Android image fails before creating an AVD, without falling back', async (t) => {
+  const { root, install } = androidTools(t)
+  const other = abi === 'arm64-v8a' ? 'x86_64' : 'arm64-v8a'
+  install(35, 'google_apis', other)
+  install(36, 'android-tv')
+  for (const image of [
+    '',
+    '../android-35',
+    'system-images;android-34;google_apis;' + abi,
+    'system-images;android-36;android-tv;' + abi,
+    'system-images;android-35;google_apis;' + other,
+  ]) {
+    process.env.WM_QA_ANDROID_IMAGE = image
+    await assert.rejects(allocateDevice('android', randomUUID(), assert.fail), /WM_QA_ANDROID_IMAGE/)
+    assert(!existsSync(root))
+  }
+})
 
 function invite(platform) {
   return {

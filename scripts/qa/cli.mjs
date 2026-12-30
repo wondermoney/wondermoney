@@ -20,7 +20,11 @@ async function up(options) {
   const file = openSync(join(dir, 'services.log'), 'wx', 0o600)
   const child = fork(new URL('./supervisor.mjs', import.meta.url), [JSON.stringify(options)], {
     detached: true,
-    env: { ...runtimeEnv(), ...sdkEnv() },
+    env: {
+      ...runtimeEnv(),
+      ...sdkEnv(),
+      WM_QA_ANDROID_IMAGE: options.device === 'android' ? process.env.WM_QA_ANDROID_IMAGE : undefined,
+    },
     execArgv: [],
     stdio: ['ignore', file, file, 'ipc'],
   })
