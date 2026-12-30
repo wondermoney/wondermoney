@@ -13,6 +13,7 @@ import { addAccount, addCategory, addMerchant, addPartner, addShare, addTransact
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { AUTHED_MOUNTS } from '@app/openapi/route-discovery';
+import { Account } from '@entity/Account';
 import { AccountShare } from '@entity/AccountShare';
 import type { Appuser } from '@entity/Appuser';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
@@ -142,6 +143,21 @@ describe('a private account hidden from a member', () => {
     expect(withHidden.status).toBe(200);
     expect(leaks(withHidden.text)).toBe(false);
     expect(withHidden.text).toEqual(without.text);
+  });
+
+  // Deleting an account leaves its rows in place, so every read has to leave them out itself.
+  it.each(AGGREGATES)('%s shows even its owner nothing of it once it is deleted', async (path) => {
+    const { hidden, owner } = await household();
+    const server = await app();
+    await db.em().nativeUpdate(Account, { accountKey: hidden.accountKey }, { deletedAt: new Date() });
+
+    const deleted = await read(server, path, owner.appuser);
+    await removeFromHousehold(hidden.accountKey);
+    const without = await read(server, path, owner.appuser);
+
+    expect(deleted.status).toBe(200);
+    expect(leaks(deleted.text)).toBe(false);
+    expect(deleted.text).toEqual(without.text);
   });
 
   it('shows it once shared with the member', async () => {
