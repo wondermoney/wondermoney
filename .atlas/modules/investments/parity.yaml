@@ -5,7 +5,7 @@ portfolio:
         - Add transaction
         - portfolio-add
   notes:
-    - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, as the `sales` fixture has. On every client Coming up says market data is unavailable on a server with no dividend source.
+    - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, as the `sales` fixture has. On every client Coming up says market data is unavailable on a server with no dividend source, and says so when a lookup failed for some or all holdings instead of claiming there are none.
     - Downloading the sales as CSV or for a tax return is offered on web only.
 portfolio-detail:
   checks:
