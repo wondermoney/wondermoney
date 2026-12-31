@@ -223,3 +223,21 @@ manual-transfer:
     - apps/mobile/src/features/transactions/transactions-screen.tsx
     - apps/mobile/src/features/transactions/transfer-entry-sheet.tsx
     - apps/mobile/src/features/transactions/paired-entry-choice.ts
+manual-transfer-undo:
+  title: Decide about the entry added with a transfer when undoing it
+  fixture: owner
+  precondition: Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.
+  screens:
+    - manual-transfer-decision
+  flows:
+    web: manual-transfer-undo-web
+  sources:
+    - apps/api/src/services/transaction/manual-transfer.service.ts
+    - apps/api/src/services/transaction/transaction-deletion.service.ts
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/components/account/AccountTransactionDeleteModal.tsx
+    - apps/web/components/account/TransactionReviewControl.tsx
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+    - apps/mobile/src/features/transactions/use-delete-transactions.ts
+    - apps/mobile/src/features/transactions/use-edit-transaction-transfer.ts
