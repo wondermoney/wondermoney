@@ -142,33 +142,12 @@ describe('a bottom sheet and the keyboard', () => {
     expect(liftOf('Filters')).toBe(0)
   })
 
-  it('takes the focus from the field it opens over before it shows, so iOS gives no focus back when it closes', async () => {
-    // iOS notes the focused field as a Modal is presented, and opens the keyboard on it again afterwards.
-    const picker = (visible: boolean) => <OptionSheet dismissLabel="Close category" onClose={() => {}} onSelect={() => {}} options={[{ value: 'a', label: 'Groceries' }]} title="Category" visible={visible} />
+  it('rises at once when it opens over a keyboard that is already up for a focused field', async () => {
     jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
     jest.spyOn(Keyboard, 'metrics').mockReturnValue(keyboardEvent(IPAD_KEYBOARD).endCoordinates)
     focused = { measureLayout: jest.fn() }
-    const shownAtBlur: boolean[] = []
-    jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
-      shownAtBlur.push(screen.queryByText('Groceries') !== null)
-      focused = null
-    })
-    const { rerender } = await render(picker(false))
-    expect(shownAtBlur).toEqual([])
-
-    await rerender(picker(true))
-    expect(screen.getByText('Groceries')).toBeOnTheScreen()
-    expect(shownAtBlur).toEqual([false])
-    expect(liftOf('Close category')).toBe(0)
-
-    // A field in the sheet keeps its focus while the sheet stays open.
-    focused = { measureLayout: jest.fn() }
-    await rerender(picker(true))
-    expect(focused).not.toBeNull()
-
-    await rerender(picker(false))
-    expect(screen.queryByText('Groceries')).toBeNull()
-    expect(shownAtBlur).toEqual([false])
+    await renderSheet()
+    expect(liftOf('Filters')).toBe(IPAD_KEYBOARD)
   })
 
   it('stays on the bottom edge when it opens over a keyboard that is up with nothing focused', async () => {
