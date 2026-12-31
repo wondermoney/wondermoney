@@ -56,6 +56,13 @@
     "of-amount": "de {amount}",
     "categories": "Categorias"
   },
+  "budgetAddCategory": {
+    "title": "Adicionar categoria",
+    "description": "Planeia mais uma categoria desde o início de {year}, ou a partir deste mês se já a tinhas removido. O plano das outras categorias não muda.",
+    "none": "Todas as tuas subcategorias já estão neste orçamento.",
+    "alreadyPlanned": "Esta categoria já está no orçamento, neste mês ou num mês seguinte.",
+    "loadError": "Não foi possível carregar as tuas categorias. Fecha e tenta novamente."
+  },
   "budgetIncome": {
     "title": "Rendimento",
     "add": "Adicionar rendimento",

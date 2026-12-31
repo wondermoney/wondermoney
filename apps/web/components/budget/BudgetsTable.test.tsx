@@ -189,7 +189,7 @@ for (const desktop of [false, true]) {
     await waitFor(() => assert.ok(document.activeElement === menu));
     await user.click(menu);
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    const name = await screen.findByRole("textbox");
+    const name = await screen.findByRole("textbox", { name: /^Name/ });
     assert.ok(name instanceof HTMLInputElement);
     assert.equal(name.value, "Travel");
     await user.clear(name);

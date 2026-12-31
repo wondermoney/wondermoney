@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { Budget } from "@/lib/api/budget/useBudgets";
 import useEditBudget from "@/lib/api/budget/useEditBudget";
@@ -49,15 +50,23 @@ interface BudgetEditModalProps {
   onOpenChange: (open: boolean) => void;
   budgetName: Budget["name"];
   budgetKey: Budget["budgetKey"];
+  budgetDescription?: Budget["description"] | null;
   /** The budget's current setting; the API's default (on) when unknown. */
   rolloverCarriesOverspend?: boolean;
   /** The day its months start on; the API's default (1, the calendar month) when unknown. */
   periodStartDay?: number;
 }
 
-const createFormSchema = (nameError: string, dayError: string) =>
+const DESCRIPTION_MAX_LENGTH = 500;
+
+const createFormSchema = (
+  nameError: string,
+  dayError: string,
+  descriptionError: string,
+) =>
   z.object({
     name: z.string().trim().min(1, nameError).max(100, nameError),
+    description: z.string().trim().max(DESCRIPTION_MAX_LENGTH, descriptionError),
     periodStartDay: z
       .number({ error: dayError })
       .int(dayError)
@@ -74,16 +83,23 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   onOpenChange,
   budgetName,
   budgetKey,
+  budgetDescription,
   rolloverCarriesOverspend = true,
   periodStartDay = 1,
 }) => {
   const t = useTranslations();
+  const savedDescription = budgetDescription ?? "";
   const methods = useForm({
     resolver: zodResolver(
-      createFormSchema(t("invalid-name"), t("budget-period-start-day-error")),
+      createFormSchema(
+        t("invalid-name"),
+        t("budget-period-start-day-error"),
+        t("max-characters", { max: DESCRIPTION_MAX_LENGTH }),
+      ),
     ),
     defaultValues: {
       name: budgetName,
+      description: savedDescription,
       periodStartDay,
       rolloverCarriesOverspend,
     },
@@ -103,6 +119,10 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         budgetKey,
         name: data.name,
         // Only a changed setting is sent, so a rename stays a rename.
+        // An empty description clears the one the budget had.
+        ...(data.description !== savedDescription.trim()
+          ? { description: data.description }
+          : {}),
         ...(data.periodStartDay !== periodStartDay
           ? { periodStartDay: data.periodStartDay }
           : {}),
@@ -152,6 +172,19 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
                   <FormLabel required>{t("name")}</FormLabel>
                   <FormControl>
                     <Input placeholder={t("budget-name")} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={methods.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("description")}</FormLabel>
+                  <FormControl>
+                    <Textarea rows={3} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

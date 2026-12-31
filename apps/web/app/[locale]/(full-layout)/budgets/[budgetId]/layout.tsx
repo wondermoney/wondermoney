@@ -1,5 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ReactNode, useEffect, useRef, useState } from "react";
@@ -11,7 +12,9 @@ import BankAccountSyncStatusBanner from "@/components/account/BankAccountSyncSta
 import BankConnectionResultNotice from "@/components/account/BankConnectionResultNotice";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import BudgetAccountSelectModal from "@/components/budget/BudgetAccountSelectModal";
+import BudgetEditModal from "@/components/budget/BudgetEditModal";
 import { PersonalBudgetLabel } from "@/components/budget/PersonalBudgetLabel";
+import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { BudgetsMonthlyViewOnboarding } from "@/components/onboarding/BudgetsMonthlyViewOnboarding";
 import { BudgetsYearlyViewOnboarding } from "@/components/onboarding/BudgetsYearlyViewOnboarding";
 import { Link } from "@/components/ui/Link";
@@ -26,6 +29,7 @@ import useBudgetAccounts from "@/lib/api/budget/useBudgetAccounts";
 import useEditBudgetTemplateAccounts from "@/lib/api/budget/useEditBudgetTemplateAccounts";
 import { budgetYearViewMonth } from "@/lib/budget/period";
 import { budgetVisibilityOf } from "@/lib/budget/visibility";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import {
   invalidateAccounts,
   invalidateBudgets,
@@ -55,6 +59,8 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
     useState(false);
   const [accountAddOfflineModalIsOpen, setAccountAddOfflineModalIsOpen] =
     useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const isViewer = useIsHouseholdViewer();
   const [accountAddSyncModalIsOpen, setAccountAddSyncModalIsOpen] =
     useState(false);
 
@@ -208,6 +214,17 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
+            {isViewer ? null : (
+              <PageActionsMenu
+                actions={[
+                  {
+                    label: t("edit"),
+                    icon: Pencil,
+                    onSelect: () => setIsEditOpen(true),
+                  },
+                ]}
+              />
+            )}
             <BudgetAccountSelectModal
               isOpen={accountSelectModalIsOpen}
               isLoadingRequisition={isLoadingAccountsData}
@@ -227,6 +244,19 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
             </p>
           ) : null}
           {children}
+            {isEditOpen && !isViewer ? (
+              <BudgetEditModal
+                isOpen
+                onOpenChange={setIsEditOpen}
+                budgetKey={budgetKey}
+                budgetName={budgetData.budget.name}
+                budgetDescription={budgetData.budget.description}
+                periodStartDay={budgetData.budget.periodStartDay}
+                rolloverCarriesOverspend={
+                  budgetData.budget.rolloverCarriesOverspend
+                }
+              />
+            ) : null}
             <AccountAddOfflineModal
               isOpen={accountAddOfflineModalIsOpen}
               closeModal={closeAccountAddOfflineModal}

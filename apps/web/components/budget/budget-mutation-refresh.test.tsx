@@ -86,7 +86,7 @@ test("renaming a budget refreshes the route-backed overview and closes the sheet
     <BudgetEditModal isOpen onOpenChange={onOpenChange} budgetName="Home" budgetKey={4} />,
   );
 
-  const name = screen.getByRole("textbox");
+  const name = screen.getByRole("textbox", { name: /^Name/ });
   await userEvent.clear(name);
   await userEvent.type(name, "House");
   await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
@@ -108,7 +108,7 @@ test("a failed save keeps the draft open so the name can be retried", async () =
       budgetKey={4}
     />,
   );
-  const name = screen.getByRole<HTMLInputElement>("textbox");
+  const name = screen.getByRole<HTMLInputElement>("textbox", { name: /^Name/ });
   await userEvent.clear(name);
   await userEvent.type(name, "House");
   const save = screen.getByRole("button", { name: enMessages.save });
@@ -135,7 +135,7 @@ test("the budget name must have a non-whitespace character", async () => {
       budgetKey={4}
     />,
   );
-  const name = screen.getByRole("textbox");
+  const name = screen.getByRole("textbox", { name: /^Name/ });
   await userEvent.clear(name);
   await userEvent.type(name, "   ");
   await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
@@ -192,6 +192,52 @@ test("changing the day the budget month starts on sends only that change with th
   assert.deepEqual(h.edit.mock.calls, [
     [{ budgetKey: 4, name: "Home", periodStartDay: 25 }],
   ]);
+});
+
+test.each([
+  ["changed", " Food and home ", "Food and home"],
+  ["emptied", "", ""],
+])("a description %s is sent with the name", async (_label, typed, sent) => {
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={() => {}}
+      budgetName="Home"
+      budgetKey={4}
+      budgetDescription="Food"
+    />,
+  );
+  const description = screen.getByRole("textbox", {
+    name: enMessages.description,
+  });
+  await userEvent.clear(description);
+  if (typed) await userEvent.type(description, typed);
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await vi.waitFor(() =>
+    assert.deepEqual(h.edit.mock.calls, [
+      [{ budgetKey: 4, name: "Home", description: sent }],
+    ]),
+  );
+});
+
+test("a description over 500 characters is refused in the form", async () => {
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={() => {}}
+      budgetName="Home"
+      budgetKey={4}
+    />,
+  );
+  await userEvent.click(
+    screen.getByRole("textbox", { name: enMessages.description }),
+  );
+  await userEvent.paste("a".repeat(501));
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await screen.findByText("Use 500 characters or fewer.");
+  assert.equal(h.edit.mock.calls.length, 0);
 });
 
 test("the start day offers only days every month has, 1 to 28", async () => {

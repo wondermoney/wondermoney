@@ -483,6 +483,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           onCloseAutoFocus={dialog.restoreFocus}
           budgetName={dialog.budget.name}
           budgetKey={dialog.budget.budgetKey}
+          budgetDescription={dialog.budget.description}
           rolloverCarriesOverspend={dialog.budget.rolloverCarriesOverspend}
           periodStartDay={dialog.budget.periodStartDay}
         />
