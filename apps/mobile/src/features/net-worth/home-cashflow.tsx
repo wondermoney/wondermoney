@@ -140,7 +140,8 @@ function CashflowTimeline({ days, currency, locale }: { days: readonly TimelineD
               ? { right: 0 }
               : before && index >= EDGE ? { right: columnEnd(index), marginRight: index === todayIndex ? 8 : 0 } : { left: columnStart(index) }
           return (
-            <View key={side} style={[styles.figure, across, { top: above ? zeroAt - depth : zeroAt + depth + 4 }]}>
+            // On the page's colour: the today line runs behind a figure it meets, not through it.
+            <View key={side} style={[styles.figure, across, { backgroundColor: palette.background, top: above ? zeroAt - depth : zeroAt + depth + 4 }]}>
               <Text maxFontSizeMultiplier={1.3} numberOfLines={1} tone={above ? 'success' : 'muted'} variant="amountSmall">{sign}{formatMoney(day[side], whole)}</Text>
             </View>
           )

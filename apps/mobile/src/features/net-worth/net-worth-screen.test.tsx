@@ -9,10 +9,12 @@ import { initMobileI18n } from '@/lib/i18n'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { memoryPreferenceStorage, PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 import { inTimeZone } from '@/test/time-zone'
+import { themeTokens } from '@/theme/tokens'
 
 import { estimatedTransactionFixture, transactionFixture, unconvertedTransactionFixture } from '@/features/transactions/test-fixtures'
 
 import type { BudgetMonthRow } from './home-sections'
+import { dayKey, timelineDays } from './home-timeline'
 import { NetWorthScreen, type HomeSections, type NetWorthData, type NetWorthScreenProps } from './net-worth-screen'
 
 // The Skia canvas needs a native backend jest doesn't have.
@@ -454,6 +456,15 @@ describe('NetWorthScreen (Home)', () => {
         'Money in and out by day. November 4: €2,000 in, €64 out. November 6: €35 to pay',
       )
       expect(view.getByText('To pay')).toBeOnTheScreen()
+    })
+
+    it.each([1, 31])('writes the largest figure over the line that marks today, on the %sst', async (dayOfMonth) => {
+      const monthDays = timelineDays({
+        cashflow: [{ date: dayKey(new Date(2026, 11, dayOfMonth - 5)), amount: 3650, income: 3650, expenses: 0, savingsRate: null }],
+        payments: [], currency: 'EUR', today: new Date(2026, 11, dayOfMonth), back: 7, ahead: 27,
+      })
+      const { view } = await renderScreen({}, { ...loaded, timeline: { status: 'loaded', data: { currency: 'EUR', days: monthDays } } })
+      expect(view.getByText('+€3,650').parent).toHaveStyle({ backgroundColor: themeTokens.colors.light.background })
     })
 
     it('lists what comes next, says what is overdue and opens a payment', async () => {
