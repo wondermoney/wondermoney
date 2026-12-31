@@ -1,5 +1,6 @@
 import { fireEvent, render, renderHook } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -43,6 +44,23 @@ describe('SankeyReportScreen', () => {
     const view = await renderWithI18n({ state: { status: 'loaded', report: folded }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() }, 'fr')
     expect(view.getByText('Autres')).toBeOnTheScreen()
     expect(view.queryByText('Other')).toBeNull()
+  })
+
+  it('keeps every word of a category whole on a 360 dp phone', async () => {
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const cells = view.getByLabelText('Salary → Rent, €800.00').children.map((cell) => {
+      const { flexGrow, flex, paddingHorizontal = 0, paddingLeft = paddingHorizontal, paddingRight = paddingHorizontal } = StyleSheet.flatten((cell as unknown as { props: { style: object } }).props.style) as Record<string, number>
+      return { grow: flexGrow ?? flex, padding: paddingLeft + paddingRight }
+    })
+    // The page is 16 in on each side; the columns share what their padding leaves.
+    const free = 360 - 32 - cells.reduce((sum, { padding }) => sum + padding, 0)
+    const grow = cells.reduce((sum, cell) => sum + cell.grow, 0)
+    const [source, target, value] = cells.map((cell) => free * cell.grow / grow)
+
+    // Measured in Geist at 14, the longest of the six languages.
+    expect(source).toBeGreaterThan(95.2) // "Uncategorized", for income without a category
+    expect(target).toBeGreaterThan(109.9) // "Immobilienkredit"
+    expect(value).toBeGreaterThan(84) // "€12,345.67" in Geist Mono
   })
 
   it('shows an honest empty state with no flows', async () => {

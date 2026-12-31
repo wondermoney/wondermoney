@@ -43,7 +43,8 @@ test('every Atlas fixture is managed and documented', () => {
       .trimEnd()
       .split('\n')
       .slice(1)
-      .map((row) => row.split('\t')[3]),
+      .map((row) => row.split('\t')[3])
+      .filter((name) => name !== '—'), // the row that opens each module
   )
   const guide = readFileSync(new URL('./FIXTURES.md', import.meta.url), 'utf8')
   assert.deepEqual(new Set(fixtureNames), names)

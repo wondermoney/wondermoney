@@ -22,6 +22,16 @@ const base = {
   onRefresh: jest.fn(async () => undefined),
 }
 
+describe('the color as typed', () => {
+  it('stays as typed in the field and counts as its upper case', async () => {
+    const view = await localized('en', <CategoryManageScreen {...base} mode="create" onSubmit={jest.fn(async () => undefined)} />)
+    await fireEvent.changeText(view.getByLabelText('Color'), '#12abef')
+    expect(view.getByLabelText('Color').props.value).toBe('#12abef')
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(view.getByText('Another visible category uses this color. You can still continue.')).toBeOnTheScreen()
+  })
+})
+
 describe('CategoryManageScreen', () => {
   it('normalizes and reviews a valid create, allows visible root selection, and keeps duplicate warnings nonblocking', async () => {
     const submit = jest.fn(async () => undefined)

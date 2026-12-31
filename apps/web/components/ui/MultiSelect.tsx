@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 export interface MultiSelectOption {
   value: string;
   label: string;
+  /** Other words the search finds the option by. */
+  keywords?: string[];
 }
 
 /**
@@ -93,7 +95,9 @@ export function MultiSelect({
   const filteredOptions = useMemo(() => {
     const term = search.trim().toLowerCase();
     const matches = (option: MultiSelectOption) =>
-      option.label.toLowerCase().includes(term);
+      [option.label, ...(option.keywords ?? [])].some((text) =>
+        text.toLowerCase().includes(term),
+      );
     if (!selectedOptions) return options.filter(matches);
     // The server already matched `options`; picked ones lead the list.
     const picked = selectedOptions.filter(
@@ -151,7 +155,8 @@ export function MultiSelect({
         className="w-(--radix-popover-trigger-width) min-w-72 p-0"
         align="start"
       >
-        {/* `shouldFilter={false}`: the options are filtered above, by label.
+        {/* `shouldFilter={false}`: the options are filtered above, by label
+            and keywords.
             cmdk's own filter reads each item's `value`, the key, so it hid
             every match. */}
         <Command shouldFilter={false}>

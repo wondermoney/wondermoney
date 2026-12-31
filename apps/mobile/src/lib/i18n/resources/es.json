@@ -1965,8 +1965,6 @@
     "nextExpectedValue": "Próxima fecha prevista {{date}}",
     "lastSeenValue": "Último registro {{date}}",
     "needsReview": "Pendiente de revisión · confianza inferior al 90%",
-    "included": "Incluida en el resumen mensual",
-    "notIncluded": "No incluida en el resumen mensual",
     "type": {
       "bill": "Factura",
       "subscription": "Suscripción",
@@ -2080,7 +2078,6 @@
     "bankConnections": "Conexiones bancarias",
     "markets": "Mercados",
     "reports": "Informes",
-    "settings": "Ajustes",
     "appearanceLanguage": "Apariencia e idioma",
     "categories": "Categorías",
     "household": "Hogar",
@@ -2127,10 +2124,8 @@
     "pendingChangesCount_other": "{{count}} en espera"
   },
   "preferences": {
-    "title": "Apariencia e idioma",
     "helper": "Elige el aspecto de la aplicación y el idioma de su interfaz",
     "back": "Volver a Más",
-    "appearance": "Apariencia",
     "language": "Idioma",
     "theme": {
       "system": "Sistema",
@@ -2701,6 +2696,9 @@
       "remove": "Quitar",
       "removeTitle": "¿Quitar a {{name}}?",
       "removeMessage": "Sale del grupo. No se puede quitar a alguien con gastos compartidos o liquidaciones.",
+      "leave": "Salir del grupo",
+      "leaveTitle": "¿Salir de este grupo?",
+      "leaveMessage": "No puedes salir mientras tengas gastos compartidos o liquidaciones en el grupo.",
       "sharedExpenses": "Gastos compartidos",
       "noExpenses": "Aún no hay gastos compartidos.",
       "paidBy": "Pagado por {{name}}",
@@ -2823,7 +2821,8 @@
       "currency-mismatch": "La transacción vinculada está en otra divisa.",
       "amount-exceeded": "Es más de lo que queda en la transacción vinculada.",
       "member-invalid": "No se puede añadir a esa persona. Un miembro del hogar solo puede estar una vez en un grupo.",
-      "member-in-use": "Esta persona tiene gastos compartidos o liquidaciones, así que no se puede quitar.",
+      "member-in-use": "Esta persona tiene gastos compartidos o liquidaciones en el grupo, así que no se puede quitar.",
+      "member-in-use-you": "Tienes gastos compartidos o liquidaciones en el grupo, así que no puedes salir.",
       "not-empty": "No se puede eliminar un grupo con gastos compartidos o liquidaciones. Archívalo en su lugar.",
       "not-found": "Ese grupo, persona o transacción ya no está disponible. Actualiza e inténtalo de nuevo.",
       "demo": "Los perfiles de demostración son de solo lectura. No se ha cambiado nada.",
@@ -3235,7 +3234,7 @@
     "keySpent": "Gastado dentro del plan",
     "keyOver": "Gastado por encima del plan",
     "overview": "Resumen",
-    "budgeted": "Presupuestado",
+    "budgeted": "Previsto",
     "remaining": "Restante",
     "inPercentage": "(en %)",
     "categoryActions": "Acciones para {{name}}"
@@ -4950,16 +4949,6 @@
     "helper": "Un breve recorrido por lo que hace tu cuenta y cómo se tratan tus datos. Puedes terminarlo sin conectar un banco.",
     "loading": "Cargando el recorrido de inicio",
     "cardIndex": "Paso {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Sigue tu patrimonio neto estimado",
-        "body": "WonderMoney combina tus cuentas y carteras en una estimación diaria de lo que posees y lo que debes."
-      },
-      "readOnlyBankAccess": {
-        "title": "Acceso bancario solo de lectura",
-        "body": "Si conectas un banco, solo leemos tus saldos y transacciones. Nunca movemos dinero y puedes desconectarlo en cualquier momento."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Paso de inicio",
