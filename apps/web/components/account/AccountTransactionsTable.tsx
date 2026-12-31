@@ -46,6 +46,7 @@ import { dayBreaks, distinctMerchant, monthBreaks } from "@/lib/account/ledger";
 import { isOpeningBalance } from "@/lib/account/real-transactions";
 import { needsReview } from "@/lib/account/transaction-match";
 import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
+import { transactionTitle, transferTitle } from "@/lib/account/transaction-title";
 import {
   isTransferType,
   transferDestinationName,
@@ -661,7 +662,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         (row: Transaction) => (
           <ReviewCategoryPicker
             categories={categories}
-            description={row.transactionMerchantKey?.name || row.description || t("transaction")}
+            description={transactionTitle(row, t) ?? t("transaction")}
             loading={isPendingEditTransaction}
             onApply={(value) => onChangeCategory(row.transactionKey, value)}
           />
@@ -811,9 +812,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                             <p className="text-foreground min-w-0 truncate text-sm font-medium">
                               {isOpeningBalance(transaction)
                                 ? t("initial-balance")
-                                : (transaction.transactionMerchantKey?.name ??
-                                  transaction.description ??
-                                  "—")}
+                                : (transactionTitle(transaction, t) ?? "—")}
                             </p>
                             <InstallmentBadge
                               installment={transaction.installment}
@@ -1064,9 +1063,10 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                * who was paid is what the eye looks for. The description
                * moves to the muted line only when it says something else.
                */
-              const title = isLedger
+              const ownTitle = isLedger
                 ? merchant || description
                 : description || merchant;
+              const title = ownTitle || transferTitle(info.row.original, t);
               const detail = isLedger
                 ? [
                     distinctMerchant(info.row.original) ? description : null,
@@ -1116,7 +1116,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                             {recurringBadge}
                           </Badge>
                         ) : null}
-                        {transferBadge ? (
+                        {/* A title made from the transfer says it already. */}
+                        {transferBadge && ownTitle ? (
                           <Badge
                             variant="secondary"
                             className="text-muted-foreground h-5 shrink-0 rounded-full px-2 text-xs font-normal"
@@ -2228,7 +2229,9 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               ) : inspectsOpeningBalance ? (
                 (inspectedTransaction?.accountKey.accountName ?? t("unknown"))
               ) : (
-                (inspectedTransaction?.description ?? undefined)
+                (inspectedTransaction &&
+                  transactionTitle(inspectedTransaction, t)) ??
+                undefined
               )
             }
             actions={

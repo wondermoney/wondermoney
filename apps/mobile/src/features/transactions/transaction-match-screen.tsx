@@ -19,6 +19,7 @@ import { TextField } from './form-field'
 import { dateAfterMatch } from './own-date'
 import type { MatchAnswer, MatchTransactionDto } from './transaction-match-contract'
 import { classifyMatchFailure, enteredSide, matchTransactionTitle } from './transaction-match-view-model'
+import { transactionTitle } from './transaction-title'
 import { formatShortDate } from './transactions-date-range'
 import type { TransactionViewModel } from './transactions-view-model'
 import { useAnswerMatch, useMatchCandidates } from './use-transaction-match'
@@ -79,8 +80,8 @@ export function TransactionMatchScreen({ transaction, locale, onClose }: Transac
             <>
               <Text tone="muted" variant="meta">{t('transactions.match.description')}</Text>
               <View style={[styles.group, { borderColor: palette.border }]}>
-                <Side first label={t('transactions.match.entered')} locale={locale} transaction={enteredSide(transaction)} />
-                <Side first={false} label={t(bank.pending ? 'transactions.match.bankPending' : 'transactions.match.bank')} locale={locale} transaction={bank} />
+                <Side first label={t('transactions.match.entered')} locale={locale} title={transactionTitle(transaction, t)} transaction={enteredSide(transaction)} />
+                <Side first={false} label={t(bank.pending ? 'transactions.match.bankPending' : 'transactions.match.bank')} locale={locale} title={matchTransactionTitle(bank)} transaction={bank} />
               </View>
               <Text variant="meta">
                 {t('transactions.match.keeps', {
@@ -181,10 +182,9 @@ function CandidatePicker({ transactionId, locale, onChoose }: Readonly<{ transac
   )
 }
 
-function Side({ label, transaction, first, locale }: Readonly<{ label: string; transaction: MatchTransactionDto; first: boolean; locale: string }>) {
+function Side({ label, title, transaction, first, locale }: Readonly<{ label: string; title: string | null; transaction: MatchTransactionDto; first: boolean; locale: string }>) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const title = matchTransactionTitle(transaction)
   const description = transaction.description?.trim()
   return (
     <View style={[styles.line, !first && { borderTopWidth: 1, borderTopColor: palette.border }]} testID={first ? 'match-entered' : 'match-bank'}>

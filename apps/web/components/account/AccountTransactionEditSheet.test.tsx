@@ -13,9 +13,9 @@ import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ preview: vi.fn(), refetch: vi.fn(), edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), tags: vi.fn(), toast: vi.fn() }));
+const state = vi.hoisted(() => ({ preview: vi.fn(), refetch: vi.fn(), edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), tags: vi.fn(), toast: vi.fn(), desktop: true }));
 vi.mock("sonner", () => ({ toast: { error: state.toast } }));
-vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => true }));
+vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => state.desktop }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
   default: () => ({ mutateAsync: state.edit }),
 }));
@@ -49,6 +49,7 @@ vi.mock("@/components/tags/TagPicker", () => ({ TagPicker: ({ onChange }: { onCh
 
 afterEach(() => {
   cleanup();
+  state.desktop = true;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -132,6 +133,30 @@ test.each([
   await user.click(screen.getByRole("button", { name: button }));
   const request = { transactionKey: 3, transferDestination: { type: "account", key: 9 }, transferIncoming: {} };
   await waitFor(() => expect(state.edit.mock.calls).toEqual([[request], [{ ...request, pairedEntry }]]));
+});
+
+test.each([["desktop", true], ["phone", false]] as const)("cancelling the question keeps the sheet open with everything typed, on %s", async (_name, desktop) => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.desktop = desktop;
+  state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "EUR", differentCurrency: true });
+  state.edit.mockRejectedValueOnce(Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: { code: "transfer_decision_required" } } }));
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } } as Transaction);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  const received = () => screen.getByRole("textbox", { name: "Amount received (EUR)" });
+  await user.clear(received());
+  await user.type(received(), "65.25");
+  await user.clear(screen.getByLabelText("Notes"));
+  await user.type(screen.getByLabelText("Notes"), "For the trip");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(state.close).not.toHaveBeenCalled();
+  expect(state.edit).toHaveBeenCalledTimes(1);
+  expect(received()).toHaveProperty("value", "65.25");
+  expect(screen.getByLabelText("Notes")).toHaveProperty("value", "For the trip");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.edit).toHaveBeenNthCalledWith(2, expect.objectContaining({ transferDestination: { type: "account", key: 9 }, transferIncoming: { amount: 65.25 } })));
 });
 
 test("saves nothing when the question about the added entry is cancelled", async () => {

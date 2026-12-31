@@ -1418,6 +1418,9 @@
       },
       "label": "Trasferimento",
       "to": "Verso {{name}}",
+      "titleTo": "Trasferimento a {{name}}",
+      "incoming": "Trasferimento in entrata",
+      "outgoing": "Trasferimento in uscita",
       "excluded": "Tra i tuoi soldi: escluso da spese ed entrate",
       "spendingLabel": "Spese",
       "notSpending": "La sua categoria non conta come spesa"

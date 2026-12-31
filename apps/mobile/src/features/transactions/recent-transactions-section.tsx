@@ -8,6 +8,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 import type { RecentTransactionRow } from './recent-transactions-view-model'
+import { recentTransactionTitle } from './transaction-title'
 
 export type RecentTransactionsSectionState =
   | { status: 'loading' }
@@ -82,9 +83,7 @@ function Row({ row, locale, separated, palette }: {
     ? t('recentTransactions.unavailableAmount')
     : formatMoney(row.amount, { locale, currency: row.currencyCode })
 
-  const title = row.kind === 'synthetic-initial-balance'
-    ? t('recentTransactions.initialBalance')
-    : row.displayName ?? t('recentTransactions.unavailableName')
+  const title = recentTransactionTitle(row, t)
   const directionText = row.kind === 'persisted' && row.direction
     ? t(`recentTransactions.${row.direction}`)
     : null

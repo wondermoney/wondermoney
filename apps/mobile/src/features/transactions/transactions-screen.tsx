@@ -64,6 +64,7 @@ import { TransactionAttachmentsSection } from './transaction-attachments-section
 import { TransactionDateField } from './transaction-date-field'
 import { countSheetFilters, TransactionFiltersSheet } from './transaction-filters-sheet'
 import { TransactionSplitScreen } from './transaction-split-screen'
+import { transactionTitle, transferDestinationName } from './transaction-title'
 import { TransferEntrySheet } from './transfer-entry-sheet'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
@@ -724,9 +725,12 @@ function TransactionsContent({
     setRowRefusal(null)
     try {
       const result = await onSetTransfer(draft)
-      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: draft.transactionId, result })
+      // The question about the added entry was cancelled: the sheet with the amount stays as it was left.
+      if (result === 'dismissed') return result
+      setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
       setEntry(null)
       setDestinationId(null)
+      return result
     } finally {
       setTransferPending(false)
     }
@@ -744,13 +748,17 @@ function TransactionsContent({
       options: options.map((option) => ({ value: destinationValue(type, option.key), label: option.name })),
     })),
   ] : []
+  // Saved as soon as it is chosen, which closes the list: cancelling the question brings it back.
+  const saveDestination = async (draft: TransferEditDraft) => {
+    if (await runTransferEdit(draft) === 'dismissed') setDestinationId(draft.transactionId)
+  }
   const chooseDestination = (value: string) => {
     if (!destinationRow) return
     const [type, key] = value.split(':')
     const destination = value === 'none' ? null : { type: type as TransferDestinationType, key: Number(key) }
     const draft: TransferEditDraft = { transactionId: destinationRow.id, direction: 'debit', transfer: true, destination }
     if (!destination || !onPreviewTransfer) {
-      void runTransferEdit(draft)
+      void saveDestination(draft)
       return
     }
     setDestinationId(null)
@@ -760,7 +768,7 @@ function TransactionsContent({
     }
     setTransferPending(true)
     void onPreviewTransfer(destinationRow.id, destination.key).then((preview) => {
-      if (preview.kind === 'unavailable') return runTransferEdit(draft)
+      if (preview.kind === 'unavailable') return saveDestination(draft)
       setEntry({ draft, preview })
     }).catch(() => {
       Alert.alert(t('transactions.transfer.previewError'))
@@ -1149,7 +1157,7 @@ function TransactionsContent({
         onClose={() => setRowMenuId(null)}
         onSelect={runRowAction}
         options={rowActions}
-        title={menuRow ? (menuRow.title ?? t('transactions.unnamed')) : ''}
+        title={menuRow ? (transactionTitle(menuRow, t) ?? t('transactions.unnamed')) : ''}
         visible={menuRow !== null}
       />
 
@@ -1190,7 +1198,7 @@ function TransactionsContent({
           pending={tagSaving}
           saveLabel={t('tags.save')}
           tags={tags}
-          title={t('tags.editFor', { name: tagEditRow.title ?? t('transactions.unnamed') })}
+          title={t('tags.editFor', { name: transactionTitle(tagEditRow, t) ?? t('transactions.unnamed') })}
         />
       ) : null}
     </View>
@@ -1253,7 +1261,7 @@ function TransactionsContent({
       {reviewRow && onAssignCategory && !members.readOnly ? (
         <ReviewCategoryPicker
           key={reviewRow.id}
-          description={reviewRow.title ?? t('transactions.unnamed')}
+          description={transactionTitle(reviewRow, t) ?? t('transactions.unnamed')}
           categories={categoryChoices}
           status={categories.status}
           onApply={(id) => onAssignCategory([reviewRow.id], id)}
@@ -1354,7 +1362,7 @@ function TransactionsContent({
         visible
       >
         <View style={styles.sheetSection}>
-          <Text variant="meta">{deleteRow.title ?? t('transactions.unnamed')}</Text>
+          <Text variant="meta">{transactionTitle(deleteRow, t) ?? t('transactions.unnamed')}</Text>
           <Text tone="muted" variant="meta">{deleteRow.bankSynced ? t('transactions.bulk.deleteOnlySynced', { count: 1 }) : t('transactions.bulk.deleteMessage')}</Text>
           {deleteRowError ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{deleteRowError}</Text> : null}
         </View>
@@ -1544,7 +1552,7 @@ const TransactionRow = memo(function TransactionRow({
         return result === null ? null : `= ${formatNumberInput(result, locale)}`
       })()
     : null
-  const title = item.synthetic ? t('recentTransactions.initialBalance') : item.title ?? t('transactions.unnamed')
+  const title = item.synthetic ? t('recentTransactions.initialBalance') : transactionTitle(item, t) ?? t('transactions.unnamed')
   const account = item.accountName ?? t('transactions.accountUnavailable')
   const stored = isSelectable(item)
   const editable = stored && !readOnly
@@ -1917,16 +1925,11 @@ function formatAvailableMoney(
   return formatMoneyForDisplay(value, { locale, currency }, amountsHidden)
 }
 
-/**
- * "To <name>" for an outgoing transfer with a destination; otherwise that it is left out of totals. An
- * account the API sends with an empty name (stored blank, with no bank to name it after) is "Unnamed
- * account", never an empty label.
- */
+/** "To <name>" for an outgoing transfer with a destination; otherwise that it is left out of totals. */
 function transferDetail(item: TransactionViewModel, t: TFunction): string {
   const destination = item.transferDestination
   if (!destination) return t('transactions.transfer.excluded')
-  const name = destination.name?.trim() ? destination.name : destination.type === 'account' ? t('accounts.unnamed') : t(`transactions.transfer.destinationGroups.${destination.type}`)
-  return t('transactions.transfer.to', { name })
+  return t('transactions.transfer.to', { name: transferDestinationName(destination, t) })
 }
 
 function Detail({ label, value, data = false }: { label: string; value: string; data?: boolean }) {

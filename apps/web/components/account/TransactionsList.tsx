@@ -9,6 +9,7 @@ import {
 import { InstallmentBadge } from "@/components/installments/InstallmentBadge";
 import { CategoryTile } from "@/components/ui/CategoryTile";
 import { DateBlock } from "@/components/ui/DateBlock";
+import { transactionTitle } from "@/lib/account/transaction-title";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { cn } from "@/lib/utils";
 import { getCategoryLabel } from "@/lib/utils/categories";
@@ -45,7 +46,7 @@ export default function TransactionsList({
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
                 <p className="text-foreground truncate text-sm font-medium">
-                  {tx.transactionMerchantKey?.name.trim() || tx.description}
+                  {transactionTitle(tx, t)}
                 </p>
                 <InstallmentBadge installment={tx.installment} />
               </div>

@@ -13,6 +13,7 @@ import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { transactionTitle } from '@/features/transactions/transaction-title'
 import type { TransactionFilters } from '@/features/transactions/transactions-contract'
 import { formatShortDate } from '@/features/transactions/transactions-date-range'
 import { splitCategoryCount } from '@/features/transactions/transactions-split-view-model'
@@ -71,7 +72,7 @@ function ExpensePicker({ locale, onClose, onSelect }: Readonly<{ locale: string;
     if (transactions.isInitialFailure) void transactions.refetch()
     if (accounts.isInitialFailure) void accounts.refetch()
   }
-  const nameOf = (row: TransactionViewModel) => row.title?.trim() || t('transactions.unnamed')
+  const nameOf = (row: TransactionViewModel) => transactionTitle(row, t) ?? t('transactions.unnamed')
   /** As the ledger marks one, since sharing it replaces the split. */
   const splitOf = (row: TransactionViewModel) => (row.isSplit ? t('transactions.split.summary', { count: splitCategoryCount(row.splits) }) : null)
   /** The row is one button: a screen reader hears all of it, "Tasca, -€60.00, Jul 18 · Daily account". */
