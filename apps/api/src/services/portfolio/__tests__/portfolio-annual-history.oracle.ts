@@ -1,9 +1,35 @@
 /**
+ * This oracle owns when a portfolio has a yearly return at all, and what it is: the lifetime yield from
+ * `calculateMoneyWeightedAnnualYield`, whose flows `annualCashFlows` selects.
+ *
+ * ```ts
+ * const buy = { amount: -1000, date: new Date('2026-01-01'), kind: 'BUY' }
+ * calculateMoneyWeightedAnnualYield([buy], 2000, new Date('2027-01-01')) // → 100
+ * calculateMoneyWeightedAnnualYield([buy], 2000, new Date('2026-12-31')) // → null: 364 days
+ * const old = new Date('2024-11-27')
+ * const roundTrip = [{ amount: -500, date: old, kind: 'BUY' }, { amount: 500, date: old, kind: 'SELL' }]
+ * calculateMoneyWeightedAnnualYield([...roundTrip, buy], 1100, new Date('2026-01-03')) // → null: invested for two days
+ * annualCashFlows([{ amount: -500, time: 0 }, { amount: 500, time: 0 }]) // → []
+ * ```
+ *
  * The lifetime yield is available only when the cash flows that change the
- * invested balance span a year. Same-time offsets cannot lengthen that span.
+ * invested balance span a year. Same-time offsets cannot lengthen that span. With the old round trip
+ * counted, 10% in two days would become a yearly return of billions of percent.
+ *
+ * The law:
+ *
+ * - A year of net investment. For every two-flow investment, the annual yield is unavailable until the
+ *   net opening and closing cash flows span at least 365 days. Exactly offsetting flows affect neither
+ *   the span nor the yield. "Portfolio metrics explained", Annual yield, states the year.
+ *
  * The model uses a single investment and a single eventual payout with an
- * independent closed-form annual rate.
+ * independent closed-form annual rate. The check accepts a rate within a millionth of a percentage
+ * point.
+ *
+ * Limits. One net investment and its payout. An amount or date that is not a number makes the yield
+ * unavailable.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

@@ -1,3 +1,33 @@
+/**
+ * This oracle owns the cash flow of a recorded trade: what a buy costs and what a sale brings, fees
+ * included. The promise is owed on `portfolioHoldingsService.getInvestmentCashFlows`, which signs each
+ * trade with the two functions below.
+ *
+ * ```ts
+ * buyCashFlowAmount(3, 0.1, 0) // → -0.3: as doubles, 3 × 0.1 is 0.30000000000000004
+ * buyCashFlowAmount(0.25, 0.2, 0.0125) // → -0.0625: a fee adds to the cost
+ * saleCashFlowAmount(0.3, 0.1) // → 0.2: and comes off the proceeds
+ * saleCashFlowAmount(0.05, 0.09) // → -0.04: which it can exceed
+ * const flows = [{ amount: -0.3, time: Date.UTC(2024, 0, 1) }, { amount: 0.3, time: Date.UTC(2024, 0, 1) },
+ *   { amount: -100, time: Date.UTC(2025, 10, 1) }, { amount: 105, time: Date.UTC(2026, 0, 1) }]
+ * annualCashFlows(flows) // → []: the first two cancel out, and two months are too short for a yearly return
+ * ```
+ *
+ * A buy and a sale of the same 0.30 at the same time must cancel to exactly zero. A residue of 5.6e-17
+ * would make a two-month-old investment look two years old, and give it a yearly return.
+ *
+ * The law:
+ *
+ * - Exact signed amounts. For every recorded buy, the flow is minus the price times the quantity and its
+ *   fee; for every sale it is the proceeds less its fee. Trades at the same time that exactly offset do
+ *   not extend the usable history. The Portfolio Performance report defines both amounts.
+ *
+ * The model multiplies integers. The driver reads the flows from rows as the database returns them, in
+ * the viewer's currency when the trade was converted and in the settlement currency otherwise.
+ *
+ * Limits. Fees are already in the currency of the trade's amount.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';

@@ -1,4 +1,19 @@
 /**
+ * This oracle owns a portfolio's two risk figures: `calculateVolatility` and `calculateMaxDrawdown`, from
+ * its daily snapshots and trades.
+ *
+ * ```ts
+ * const day = (n) => new Date(Date.UTC(2026, 0, n)).toISOString().slice(0, 10)
+ * const values = (count, valueOn, gap = 1) =>
+ *   Array.from({ length: count }, (_, i) => ({ day: day(1 + i * gap), totalValue: valueOn(i) }))
+ * const deposit = [{ amount: -20.52, date: new Date(day(2)), kind: 'BUY' }]
+ * calculateVolatility(values(90, (i) => i === 0 ? 1005.16 : 1025.68), deposit) // → 0: money came in, prices didn't move
+ * calculateMaxDrawdown(values(30, (i) => i === 0 ? 100 : 90), []) // → 10
+ * calculateMaxDrawdown(values(29, (i) => i === 0 ? 100 : 90), []) // → null: under 30 snapshots
+ * calculateVolatility(values(89, () => 100), []) // → null: under 90
+ * calculateMaxDrawdown(values(90, () => 100, 2), []) // → null: no two days in a row, so nothing was measured
+ * ```
+ *
  * Volatility and maximum drawdown depend on price movement between measurable
  * consecutive days. These tests build positions from exact price movements,
  * buys, sales and dividends, then observe the public risk measures.
@@ -6,7 +21,16 @@
  * A deposit can change the recorded value without moving the market. That day
  * has a measured return of zero. A history without a comparable day has no
  * return from which to calculate either risk measure.
+ *
+ * The law:
+ *
+ * - Only price movement counts. For every eligible consecutive day, only the movement left after removing
+ *   buys and sales enters volatility and maximum drawdown, and a history with no eligible days has
+ *   neither. "Portfolio metrics explained" states both measures.
+ *
+ * The check accepts a difference below 1e-8, except from zero, which must be exact.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

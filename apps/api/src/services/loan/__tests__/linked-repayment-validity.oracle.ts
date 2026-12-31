@@ -1,8 +1,30 @@
 /**
+ * This oracle owns whether a saved loan repayment still counts after its payment changed, and how much
+ * that payment can fund: `repaymentFitsTransaction` and `repaymentPaymentMaximum`.
+ *
+ * ```ts
+ * const eur = { currencyKey: 1 }, usd = { currencyKey: 2 }
+ * const loan = { currencyKey: eur }, repayment = { totalPaymentAmount: 50 }
+ * repaymentFitsTransaction(repayment, { originalAmount: -50, settlementAmount: -49.99 }, loan) // → true
+ * repaymentFitsTransaction(repayment, { originalAmount: -50, settlementAmount: -49.9899 }, loan) // → false
+ * repaymentFitsTransaction({ totalPaymentAmount: 0.01 }, { settlementAmount: -50, editedSettlementAmount: 0 }, loan)
+ * // → false: the one cent of tolerance never turns zero into a payment
+ * const abroad = { originalAmount: -50, originalCurrencyKey: eur, settlementAmount: -40, settlementCurrencyKey: usd }
+ * repaymentPaymentMaximum(abroad, 1) // → 50: the bank says the 40 dollars were 50 euros
+ * repaymentPaymentMaximum({ ...abroad, editedSettlementAmount: -36, uneditedSettlementAmount: -40 }, 1) // → 45
+ * repaymentPaymentMaximum({ ...abroad, originalCurrencyKey: usd }, 1) // → null: nothing in euros, so no cap
+ * ```
+ *
  * A saved allocation can outlive the payment that funded it. The repayment guide
  * keeps the allocation available for correction when the bank settles a smaller
  * outflow. A zero edit and an incoming settlement both suspend it. The repayment
  * limit allows exactly one cent of difference in the loan's own currency.
+ *
+ * The law:
+ *
+ * - Funded by the current outflow. The current outflow must fund the allocation within one cent when the
+ *   bank records a comparable amount, and an edit preserves the selected fraction of the bank's original
+ *   amount. The repayment guide and the bank-amount integration tests use that amount as the cap.
  *
  * Compare the allocation and effective movement in integer ledger units. If
  * the bank supplies an original amount in the loan's currency, an amount
@@ -10,6 +32,7 @@
  * comparable bank amounts supplies no exact cap. PostgreSQL integration
  * tests cover whether the same allocations apply to the loan balance.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 
