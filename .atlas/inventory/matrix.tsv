@@ -181,6 +181,14 @@ transactions	recurring-change	desktop	changed-charge	An undismissed price change
 transactions	recurring-change	phone	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series
 transactions	recurring-change	ios	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
 transactions	recurring-change	android	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
+transactions	manual-transfer	desktop	owner	Open the mortgage payment and choose Emergency Fund. Stop before saving.	.atlas/modules/transactions/flows/manual-transfer-web.flow.yaml	manual-transfer-choice
+transactions	manual-transfer	phone	owner	Open the mortgage payment and choose Emergency Fund. Stop before saving.	.atlas/modules/transactions/flows/manual-transfer-web.flow.yaml	manual-transfer-choice
+transactions	manual-transfer	ios	owner	Open the mortgage payment and choose Emergency Fund. Stop before saving.	.atlas/modules/transactions/flows/manual-transfer.flow.yaml	manual-transfer-choice
+transactions	manual-transfer	android	owner	Open the mortgage payment and choose Emergency Fund. Stop before saving.	.atlas/modules/transactions/flows/manual-transfer.flow.yaml	manual-transfer-choice
+transactions	manual-transfer-undo	desktop	owner	Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.	.atlas/modules/transactions/flows/manual-transfer-undo-web.flow.yaml	manual-transfer-decision
+transactions	manual-transfer-undo	phone	owner	Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.	.atlas/modules/transactions/flows/manual-transfer-undo-web.flow.yaml	manual-transfer-decision
+transactions	manual-transfer-undo	ios	owner	Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.	.atlas/modules/transactions/flows/manual-transfer-undo.flow.yaml	manual-transfer-decision
+transactions	manual-transfer-undo	android	owner	Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.	.atlas/modules/transactions/flows/manual-transfer-undo.flow.yaml	manual-transfer-decision
 budgets	—	—	—	—	—	—
 budgets	plan	desktop	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-forecast, budget-month
 budgets	plan	phone	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-forecast, budget-month
