@@ -1,3 +1,6 @@
+// First, so it is set before any page renders a number.
+import "./portuguese-numbers";
+
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 

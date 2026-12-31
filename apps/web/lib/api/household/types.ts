@@ -10,6 +10,8 @@ export interface HouseholdMember {
   appuserKey: number;
   emailAddress: string;
   firstName?: null | string;
+  /** Missing from an older API. */
+  lastName?: null | string;
   role: HouseholdRole;
 }
 

@@ -1962,8 +1962,6 @@
     "nextExpectedValue": "Prossimo previsto {{date}}",
     "lastSeenValue": "Ultimo rilevato {{date}}",
     "needsReview": "Da controllare · affidabilità inferiore al 90%",
-    "included": "Incluso nel riepilogo mensile",
-    "notIncluded": "Non incluso nel riepilogo mensile",
     "type": {
       "bill": "Bolletta",
       "subscription": "Abbonamento",
@@ -2077,7 +2075,6 @@
     "bankConnections": "Connessioni bancarie",
     "markets": "Mercati",
     "reports": "Report",
-    "settings": "Impostazioni",
     "appearanceLanguage": "Aspetto e lingua",
     "categories": "Categorie",
     "household": "Famiglia",
@@ -2124,10 +2121,8 @@
     "pendingChangesCount_other": "{{count}} in attesa"
   },
   "preferences": {
-    "title": "Aspetto e lingua",
     "helper": "Scegli l'aspetto dell'app e la lingua della sua interfaccia",
     "back": "Torna ad Altro",
-    "appearance": "Aspetto",
     "language": "Lingua",
     "theme": {
       "system": "Sistema",
@@ -2698,6 +2693,9 @@
       "remove": "Rimuovi",
       "removeTitle": "Rimuovere {{name}}?",
       "removeMessage": "La persona lascia il gruppo. Non puoi rimuovere chi ha spese condivise o rimborsi.",
+      "leave": "Lascia il gruppo",
+      "leaveTitle": "Lasciare questo gruppo?",
+      "leaveMessage": "Non puoi lasciare il gruppo finché hai spese condivise o rimborsi.",
       "sharedExpenses": "Spese condivise",
       "noExpenses": "Ancora nessuna spesa condivisa.",
       "paidBy": "Pagato da {{name}}",
@@ -2820,7 +2818,8 @@
       "currency-mismatch": "La transazione collegata è in un'altra valuta.",
       "amount-exceeded": "È più di quanto resta sulla transazione collegata.",
       "member-invalid": "Questa persona non può essere aggiunta. Un membro della famiglia può far parte di un gruppo una sola volta.",
-      "member-in-use": "Questa persona ha spese condivise o rimborsi, quindi non può essere rimossa.",
+      "member-in-use": "Questa persona ha spese condivise o rimborsi nel gruppo, quindi non può essere rimossa.",
+      "member-in-use-you": "Hai spese condivise o rimborsi nel gruppo, quindi non puoi lasciarlo.",
       "not-empty": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece.",
       "not-found": "Questo gruppo, questa persona o questa transazione non è più disponibile. Aggiorna e riprova.",
       "demo": "I profili demo sono in sola lettura. Non è stato modificato nulla.",
@@ -4947,16 +4946,6 @@
     "helper": "Una breve panoramica di cosa fa il tuo account e di come vengono trattati i tuoi dati. Puoi completarla senza collegare una banca.",
     "loading": "Caricamento del percorso iniziale",
     "cardIndex": "Passaggio {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Segui il tuo patrimonio netto stimato",
-        "body": "WonderMoney combina i tuoi conti e portafogli in un'unica stima, aggiornata ogni giorno, di ciò che possiedi e di ciò che devi."
-      },
-      "readOnlyBankAccess": {
-        "title": "Accesso bancario in sola lettura",
-        "body": "Se colleghi una banca, leggiamo solo i tuoi saldi e le tue transazioni. Non spostiamo mai denaro e puoi scollegarla in qualsiasi momento."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Passaggio della configurazione",

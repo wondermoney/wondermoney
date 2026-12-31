@@ -15,13 +15,13 @@ export function getCurrencySymbol(
   currency: string,
   locale?: Intl.LocalesArgument,
 ): string {
-  return (0)
-    .toLocaleString(locale, {
-      style: "currency",
-      currency: currency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    })
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })
+    .format(0)
     .replace(/\d/g, "")
     .trim();
 }

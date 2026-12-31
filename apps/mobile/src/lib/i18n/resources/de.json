@@ -1962,8 +1962,6 @@
     "nextExpectedValue": "Nächste Zahlung voraussichtlich am {{date}}",
     "lastSeenValue": "Zuletzt gesehen: {{date}}",
     "needsReview": "Zu prüfen · Sicherheit unter 90 %",
-    "included": "In der Monatsübersicht enthalten",
-    "notIncluded": "Nicht in der Monatsübersicht enthalten",
     "type": {
       "bill": "Rechnung",
       "subscription": "Abo",
@@ -2077,7 +2075,6 @@
     "bankConnections": "Bankanbindungen",
     "markets": "Märkte",
     "reports": "Berichte",
-    "settings": "Einstellungen",
     "appearanceLanguage": "Darstellung und Sprache",
     "categories": "Kategorien",
     "household": "Haushalt",
@@ -2124,10 +2121,8 @@
     "pendingChangesCount_other": "{{count}} offen"
   },
   "preferences": {
-    "title": "Darstellung und Sprache",
     "helper": "Wählen Sie, wie die App aussieht und in welcher Sprache sie angezeigt wird",
     "back": "Zurück zu „Mehr“",
-    "appearance": "Darstellung",
     "language": "Sprache",
     "theme": {
       "system": "System",
@@ -2698,6 +2693,9 @@
       "remove": "Entfernen",
       "removeTitle": "{{name}} entfernen?",
       "removeMessage": "Die Person verlässt die Gruppe. Wer gemeinsame Ausgaben oder Ausgleichszahlungen hat, kann nicht entfernt werden.",
+      "leave": "Gruppe verlassen",
+      "leaveTitle": "Diese Gruppe verlassen?",
+      "leaveMessage": "Sie können die Gruppe nicht verlassen, solange Sie darin gemeinsame Ausgaben oder Ausgleichszahlungen haben.",
       "sharedExpenses": "Gemeinsame Ausgaben",
       "noExpenses": "Noch keine gemeinsamen Ausgaben.",
       "paidBy": "Bezahlt von {{name}}",
@@ -2820,7 +2818,8 @@
       "currency-mismatch": "Die verknüpfte Transaktion ist in einer anderen Währung.",
       "amount-exceeded": "Das ist mehr, als auf der verknüpften Transaktion noch offen ist.",
       "member-invalid": "Diese Person kann nicht hinzugefügt werden. Ein Haushaltsmitglied kann nur einmal in einer Gruppe sein.",
-      "member-in-use": "Diese Person hat geteilte Ausgaben oder Ausgleichszahlungen und kann deshalb nicht entfernt werden.",
+      "member-in-use": "Diese Person hat gemeinsame Ausgaben oder Ausgleichszahlungen in der Gruppe und kann daher nicht entfernt werden.",
+      "member-in-use-you": "Sie haben gemeinsame Ausgaben oder Ausgleichszahlungen in der Gruppe und können sie daher nicht verlassen.",
       "not-empty": "Eine Gruppe mit geteilten Ausgaben oder Ausgleichszahlungen lässt sich nicht löschen. Archivieren Sie sie stattdessen.",
       "not-found": "Diese Gruppe, Person oder Transaktion ist nicht mehr verfügbar. Aktualisieren Sie und versuchen Sie es erneut.",
       "demo": "In der Demo können Sie nichts ändern. Es wurde nichts geändert.",
@@ -4947,16 +4946,6 @@
     "helper": "Ein kurzer Überblick darüber, was WonderMoney für Sie tut und wie mit Ihren Daten umgegangen wird. Sie können das auch ohne Bankanbindung abschließen.",
     "loading": "Einführung wird geladen",
     "cardIndex": "Schritt {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Geschätztes Nettovermögen im Blick behalten",
-        "body": "WonderMoney fasst Ihre Konten und Portfolios zu einer täglich aktualisierten Schätzung zusammen: was Sie besitzen und was Sie schulden."
-      },
-      "readOnlyBankAccess": {
-        "title": "Nur Lesezugriff auf Ihre Bank",
-        "body": "Wenn Sie eine Bank verbinden, liest WonderMoney nur Salden und Transaktionen. Geld wird nie bewegt, und Sie können die Bank jederzeit trennen."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Schritt der Einführung",

@@ -1,3 +1,6 @@
+// As instrumentation-client.ts and i18n/request.ts do in the app.
+import "./i18n/portuguese-numbers";
+
 /**
  * Some tests resolve files relative to `process.cwd()`. Vitest workers inherit
  * the cwd of whoever started the run, which is the project root for `pnpm test`

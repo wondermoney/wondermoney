@@ -10,6 +10,7 @@ import useConfigs from "@/lib/api/configs/useConfigs";
 import useTags from "@/lib/api/tag/useTags";
 import type { SummaryLookups } from "@/lib/rules/rule-summary";
 import { categoryWithChildren, getCategoryLabel } from "@/lib/utils/categories";
+import { currencyKeywords } from "@/lib/utils/currency-names";
 
 /**
  * Names for what rules refer to by key (categories, accounts, tags,
@@ -79,6 +80,7 @@ export function useRuleLookups() {
       currencies: (configsData?.currencies ?? []).map((currency) => ({
         value: currency.code,
         label: `${currency.code} (${currency.description})`,
+        keywords: currencyKeywords(currency),
       })),
     };
 

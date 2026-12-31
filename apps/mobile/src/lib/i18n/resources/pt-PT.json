@@ -1962,8 +1962,6 @@
     "nextExpectedValue": "Próxima previsão {{date}}",
     "lastSeenValue": "Último registo {{date}}",
     "needsReview": "Por rever · confiança inferior a 90%",
-    "included": "Incluída no resumo mensal",
-    "notIncluded": "Não incluída no resumo mensal",
     "type": {
       "bill": "Fatura",
       "subscription": "Subscrição",
@@ -2077,7 +2075,6 @@
     "bankConnections": "Ligações bancárias",
     "markets": "Mercados",
     "reports": "Relatórios",
-    "settings": "Definições",
     "appearanceLanguage": "Aparência e idioma",
     "categories": "Categorias",
     "household": "Agregado familiar",
@@ -2124,10 +2121,8 @@
     "pendingChangesCount_other": "{{count}} em espera"
   },
   "preferences": {
-    "title": "Aspeto e idioma",
     "helper": "Escolhe o aspeto da aplicação e o idioma da interface",
     "back": "Voltar a Mais",
-    "appearance": "Aspeto",
     "language": "Idioma",
     "theme": {
       "system": "Sistema",
@@ -2698,6 +2693,9 @@
       "remove": "Remover",
       "removeTitle": "Remover {{name}}?",
       "removeMessage": "Sai do grupo. Não é possível remover alguém com despesas partilhadas ou acertos.",
+      "leave": "Sair do grupo",
+      "leaveTitle": "Sair deste grupo?",
+      "leaveMessage": "Não podes sair enquanto tiveres despesas partilhadas ou acertos no grupo.",
       "sharedExpenses": "Despesas partilhadas",
       "noExpenses": "Ainda não há despesas partilhadas.",
       "paidBy": "Pago por {{name}}",
@@ -2820,7 +2818,8 @@
       "currency-mismatch": "A transação associada está noutra moeda.",
       "amount-exceeded": "É mais do que resta na transação associada.",
       "member-invalid": "Não é possível adicionar essa pessoa. Um membro do agregado só pode estar uma vez num grupo.",
-      "member-in-use": "Esta pessoa tem despesas partilhadas ou acertos, por isso não pode ser removida.",
+      "member-in-use": "Esta pessoa tem despesas partilhadas ou acertos no grupo, por isso não pode ser removida.",
+      "member-in-use-you": "Tens despesas partilhadas ou acertos no grupo, por isso não podes sair.",
       "not-empty": "Não é possível eliminar um grupo com despesas partilhadas ou acertos. Arquiva-o em vez disso.",
       "not-found": "Esse grupo, pessoa ou transação já não está disponível. Atualiza e tenta novamente.",
       "demo": "Os perfis de demonstração são só de leitura. Nada foi alterado.",
@@ -4947,16 +4946,6 @@
     "helper": "Uma visão geral do que a tua conta faz e como os teus dados são tratados. Podes concluir este percurso sem ligar um banco.",
     "loading": "A carregar o percurso de início",
     "cardIndex": "Passo {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Acompanha o teu património líquido estimado",
-        "body": "O WonderMoney combina as tuas contas e portefólios numa estimativa diária do que possuis e do que deves."
-      },
-      "readOnlyBankAccess": {
-        "title": "Acesso bancário apenas de leitura",
-        "body": "Se ligares um banco, só lemos os teus saldos e transações. Nunca movemos dinheiro e podes desligar a qualquer momento."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Passo de início",

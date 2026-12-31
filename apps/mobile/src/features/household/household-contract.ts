@@ -28,6 +28,8 @@ export const householdMemberSchema = z.object({
   appuserKey: z.number().int().positive(),
   emailAddress: z.string().email(),
   firstName: z.string().nullable().optional(),
+  /** Missing from an older API. */
+  lastName: z.string().nullable().optional(),
   role: householdRoleSchema,
 })
 export type HouseholdMemberDto = z.infer<typeof householdMemberSchema>

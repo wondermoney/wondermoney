@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, test, vi } from "vitest";
 
 import api from "../api";
@@ -17,11 +18,13 @@ afterEach(() => {
 
 test("a tab left open in the background asks the server for nothing", async () => {
   vi.useFakeTimers();
-  vi.mocked(api.get).mockResolvedValue({ data: {} });
+  vi.mocked(api.get).mockResolvedValue({ data: { currencies: [] } });
   const client = new QueryClient();
   const { unmount } = renderHook(() => useConfigs(), {
     wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </NextIntlClientProvider>
     ),
   });
   await vi.advanceTimersByTimeAsync(0);
