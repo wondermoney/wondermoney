@@ -10,6 +10,7 @@ import { LeadStat } from "@/components/ui/PageLead";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { Goal, GoalSummary } from "@/lib/api/goals/types";
 import { formatGoalDate, formatGoalPercentage } from "@/lib/goals/format";
+import { isPaymentTooLow } from "@/lib/goals/progress";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 
 function getCurrency(goal: Goal) {
@@ -57,6 +58,7 @@ export default function GoalDetailHeader({
     summary.status !== "paused"
       ? PROGRESS_STATUS[summary.status]
       : undefined;
+  const paymentTooLow = isPaymentTooLow(summary);
   const progress = Math.min(100, Math.max(0, summary.progressPercentage ?? 0));
 
   return (
@@ -80,7 +82,12 @@ export default function GoalDetailHeader({
       value={roundDownToCurrency(summary.availableAmount, currency ?? "")}
       currency={currency}
       valueLabel={t("goals.available")}
-      status={status && { label: t(status.label), tone: status.tone }}
+      status={
+        status && {
+          label: t(paymentTooLow ? "goals.debt-never-pays-off" : status.label),
+          tone: status.tone,
+        }
+      }
       actions={
         editable ? (
           <>

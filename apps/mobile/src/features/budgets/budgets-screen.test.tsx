@@ -342,6 +342,14 @@ describe('budget screens', () => {
     expect(shared.queryByTestId('budget-goals')).toBeNull()
   })
 
+  it('says the payment of a debt that never ends is too low, and an amount only when one is missing', async () => {
+    const goal = { goalId: 3, name: 'Card', currencyCode: 'EUR', effectiveStatus: 'behind', isDebt: true, payoff: { paysOff: false, payoffDate: null }, monthlyShortfall: null, availableAmount: 0, targetAmount: 1000, meterPercentage: 0 } as unknown as GoalListItemViewModel
+    const props = { state: { status: 'loaded' as const, budgets: [mapBudget(budgetFixture, fixtureT)] }, onOpenBudget: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn(), onOpenGoal: jest.fn(), onOpenGoals: jest.fn() }
+    const view = await renderWithI18n(<BudgetsScreen {...props} goals={[goal, { ...goal, goalId: 4, name: 'Loan', monthlyShortfall: 50 }]} />)
+    expect(view.getByRole('button', { name: 'Card, Payment too low, €0.00 of €1,000.00' })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Loan, Payment too low, €50.00 short this month, €0.00 of €1,000.00' })).toBeOnTheScreen()
+  })
+
   it('does not show a dead retry for an invalid route', async () => {
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'invalid-route' }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()

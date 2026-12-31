@@ -820,7 +820,7 @@ export const goalSummarySchema = open('GoalSummary', {
   remainingToTarget: money,
   requiredMonthlyContribution: nullableNumber.openapi({ description: 'The monthly target, else what was missing when this month began, over the months left to the target date, rounded up to the smallest amount of the currency; null with neither.' }),
   spentAmount: money,
-  status: z.enum(['behind', 'funded', 'on_track', 'paused']),
+  status: z.enum(['behind', 'funded', 'on_track', 'paused']).openapi({ description: '`behind` when something is missing this month, or when a debt\u2019s monthly payment never pays it off (`debtProjection.paysOff` is false).' }),
 });
 
 /** A goal in `GET /v1/goals`, with its summary. */
