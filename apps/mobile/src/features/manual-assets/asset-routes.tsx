@@ -1,3 +1,4 @@
+import { roundToCurrency } from '@wondermoney/shared/budget-recurrence'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
@@ -279,9 +280,12 @@ function ValuationForm() {
   />
 }
 
-/** A new valuation starts from the asset's value today; a correction from the valuation, null when it is gone. */
+/** A new valuation starts from the asset's value today, in amounts its currency has; a correction from the valuation, null when it is gone. */
 function valuationStart({ asset, valuations }: ManualAssetResponse, valuationId: number | null | undefined): ValuationStart | null {
-  if (valuationId === undefined) return { kind: 'new', value: asset.value, valuedOn: asset.lastValuation?.date ?? null, estimated: isEstimated(asset) }
+  if (valuationId === undefined) {
+    const value = asset.value === null ? null : roundToCurrency(asset.value, asset.currency)
+    return { kind: 'new', value, valuedOn: asset.lastValuation?.date ?? null, estimated: isEstimated(asset) }
+  }
   const valuation = valuations.find(({ manualAssetValuationKey }) => manualAssetValuationKey === valuationId)
   return valuation ? { kind: 'correction', value: valuation.value, date: valuation.date.slice(0, 10), note: valuation.note } : null
 }

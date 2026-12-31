@@ -128,6 +128,19 @@ describe('asset routes', () => {
     await waitFor(() => expect(view.getByText('outcome:demo')).toBeOnTheScreen())
   })
 
+  it.each([['EUR', 192_135.28], ['JPY', 192_135], ['KWD', 192_135.284]])("starts a new valuation in %s from today's estimate in the currency's own decimals, and a correction from what is stored", async (currency, rounded) => {
+    const data = assetDetailFixture({ currency, value: 192_135.2842 })
+    const stored = { ...data.valuations[0]!, value: 184_000.1234 }
+    mockUseAsset.mockReturnValue(loaded({ ...data, valuations: [stored] }))
+    mockParams = { assetId: '7' }
+    const added = await render(<ValuationRoute />)
+    expect(added.getByText(/^new:/)).toHaveTextContent(new RegExp(`"value":${rounded},`))
+    await added.unmount()
+    mockParams = { assetId: '7', valuationId: String(stored.manualAssetValuationKey) }
+    const corrected = await render(<ValuationRoute />)
+    expect(corrected.getByText(/^correcting:/)).toHaveTextContent(/"value":184000\.1234,/)
+  })
+
   it('starts a new valuation from the value today, with the day it was valued', async () => {
     mockParams = { assetId: '7' }
     mockUseAsset.mockReturnValue(loaded(assetDetailFixture({ value: 262_500, growthRule: { annualRatePercent: 5, startDate: null } })))
