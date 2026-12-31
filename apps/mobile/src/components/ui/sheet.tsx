@@ -34,12 +34,12 @@ const hasFocusedField = () => TextInput.State.currentlyFocusedInput() != null
 
 /**
  * How far a bottom sheet rises on iOS: the part of the window the docked
- * keyboard covers while a text field has focus, anywhere in the app (an
- * option sheet opened from a focused field rises with it). That includes the
- * frame iPadOS reports for a hardware keyboard's shortcut bar, about 70pt.
- * It is 0 with nothing focused, once iOS says the keyboard is hiding, and for
- * a floating keyboard, which doesn't reach the bottom edge. Android's lift is
- * `useAndroidKeyboardLift`.
+ * keyboard covers while a text field has focus, anywhere in the app. That
+ * includes the frame iPadOS reports for a hardware keyboard's shortcut bar,
+ * about 70pt. A sheet opened from a focused field starts on the bottom edge:
+ * the field has been blurred by then (`useFieldBlurred`). It is 0 with nothing
+ * focused, once iOS says the keyboard is hiding, and for a floating keyboard,
+ * which doesn't reach the bottom edge. Android's lift is `useAndroidKeyboardLift`.
  */
 function useIosKeyboardInset(enabled: boolean): number {
   const { height } = useWindowDimensions()
@@ -78,9 +78,6 @@ function useIosKeyboardInset(enabled: boolean): number {
       }, 0)
       timers.add(timer)
     }
-    // Opened over a keyboard that is already up: start from its frame rather than wait for the next event.
-    const metrics = Keyboard.metrics()
-    if (shown && metrics) move({ duration: 0, easing: 'keyboard', endCoordinates: metrics, startCoordinates: metrics })
     const subscriptions = [
       Keyboard.addListener('keyboardWillShow', (event) => {
         shown = true
@@ -180,6 +177,40 @@ function useSheetKeyboardLiftStyle() {
   return Platform.OS === 'android' ? androidStyle : { paddingBottom: iosInset }
 }
 
+/** How long a sheet waits for a keyboard to hide that may not be there: a hardware keyboard has none. */
+const BLUR_LIMIT_MS = 250
+
+/**
+ * Whether a sheet asked for with `visible` may show. On iOS it waits for a focused field to be blurred.
+ *
+ * UIKit remembers the focused field when a Modal is presented and gives it back the focus, and the
+ * keyboard, when the Modal goes. Neither React Native nor react-native-screens has a say in that, so
+ * the field has to be blurred natively before the Modal is presented. Blurring it and showing the Modal
+ * one render later is too soon: a mount step always takes the newest tree, so the Modal can be presented
+ * by a step queued before the blur. `keyboardWillHide` can only come after the blur. With no field
+ * focused the sheet shows in the same render.
+ */
+function useFieldBlurred(visible: boolean): boolean {
+  const [state, setState] = useState({ visible: false, waiting: false })
+  // Decided while rendering, so a sheet that need not wait is not drawn a render late.
+  if (visible !== state.visible) setState({ visible, waiting: visible && Platform.OS === 'ios' && hasFocusedField() })
+  const { waiting } = state
+
+  useEffect(() => {
+    if (!waiting) return
+    const show = () => setState((current) => ({ ...current, waiting: false }))
+    const subscription = Keyboard.addListener('keyboardWillHide', show)
+    const limit = setTimeout(show, BLUR_LIMIT_MS)
+    Keyboard.dismiss()
+    return () => {
+      subscription.remove()
+      clearTimeout(limit)
+    }
+  }, [waiting])
+
+  return visible && !waiting
+}
+
 /**
  * The modal under every bottom sheet: the scrim over the whole window, a tap
  * anywhere on it closes, and the panel (`children`) rests on the bottom edge,
@@ -207,8 +238,9 @@ export function SheetModal({
   children: ReactNode
 }) {
   useReportOverlay(visible)
+  const shown = useFieldBlurred(visible)
   return (
-    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={shown}>
       <SheetScrim dismissLabel={dismissLabel} dismissRole={dismissRole} onClose={onClose}>
         {children}
       </SheetScrim>
