@@ -926,7 +926,7 @@ export async function moveBudgetAmount(req: Request, res: Response) {
     const budget = await em.findOne(Budget, { budgetKey, deletedAt: undefined }, { lockMode: LockMode.PESSIMISTIC_WRITE });
     if (!budget) throw new NotFoundError('Budget not found');
     const rows = await em.find(BudgetTemplateCategory, {
-      budgetKey: budget, categoryKey: { $in: [source, target].map(row => em.getReference(Category, row.categoryKey)) }, month, year,
+      budgetKey: budget, categoryKey: { categoryKey: { $in: [source.categoryKey, target.categoryKey] } }, month, year,
     }, { lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { categoryKey: 'asc' } });
     const from = rows.find(row => row.categoryKey.categoryKey === source.categoryKey);
     const to = rows.find(row => row.categoryKey.categoryKey === target.categoryKey);

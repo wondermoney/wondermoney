@@ -4,7 +4,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
 import { addBudget, budgetRows } from '@app/__tests__/__helpers__/budget-fixtures';
-import { addCategory, addPartner, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -43,7 +43,7 @@ describe('moving a monthly category plan', () => {
     };
     const move = (patch: Partial<typeof body> = {}, user = household.appuser) => http.as(user).post(`${path}/move`).send({ ...body, ...patch });
     const plans = async () => (await budgetRows(db.em(), budget.budgetKey)).filter(row => row.month === 7).map(row => Number(row.amountBudgeted));
-    return { body, date, em, household, move, path, plans, source, target };
+    return { body, budget, date, em, household, move, path, plans, source, target };
   }
 
   it('covers an overspend in a shifted month and carries only the new remainders into August', async () => {
@@ -90,6 +90,19 @@ describe('moving a monthly category plan', () => {
   it('rejects even a still affordable move after a new payment', async () => {
     const { date, em, household, move, plans, source } = await setup();
     await addTransaction(em, household, { amount: -1, category: source, date, status: 'BOOKED' });
+    await move().expect(409);
+    expect(await plans()).toEqual([60, 100]);
+  });
+
+  it('refuses incomplete spending even when both visible amounts are unchanged', async () => {
+    const { budget, date, em, household, move, plans, source } = await setup();
+    const currency = await currencyFor(em, 'USD');
+    const partner = await addPartner(em, household, { currency });
+    const account = await addAccount(em, household, { currency, owner: partner });
+    for (const template of await budgetRows(em, budget.budgetKey)) template.accounts.add(account);
+    await em.flush();
+    // There is no exchange rate for this payment. The known amount still matches the draft.
+    await addTransaction(em, household, { account, amount: -1, appuser: partner, category: source, currency, date, status: 'BOOKED' });
     await move().expect(409);
     expect(await plans()).toEqual([60, 100]);
   });

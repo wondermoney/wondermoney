@@ -443,3 +443,29 @@ test("moves a monthly plan in one request, with a stale snapshot requiring anoth
   refresh();
   assert.equal(screen.queryByText(messages.budgetReview.review), null);
 });
+
+test("a refresh cannot switch the source of a draft to another category", async () => {
+  const { data, user, refresh } = setup();
+  const [, target, source] = data.budget.categories;
+  Object.assign(target!, {
+    category_recurrency: "MONTHLY",
+    category_budgeted_amount: 100,
+  });
+  source!.category_recurrency = "MONTHLY";
+  refresh();
+  await user.click(
+    screen.getByRole("button", { name: messages.budgetMove.title }),
+  );
+  const amount = screen.getByLabelText(messages.budgetMove.amount);
+  await user.clear(amount);
+  await user.type(amount, "4");
+  data.budget.categories.push({
+    ...source!,
+    category_key: 13,
+    child_category_name: "Travel",
+  });
+  source!.category_amount = 600;
+  refresh();
+  assert.ok(!screen.queryByLabelText(messages.budgetMove.amount));
+  assert.equal(state.move.mock.calls.length, 0);
+});

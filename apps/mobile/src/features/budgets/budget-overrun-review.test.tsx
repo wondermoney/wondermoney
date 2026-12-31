@@ -189,10 +189,10 @@ it('does not count an unchanged write, a rejection or a stale draft when the pla
 it('shows both monthly results, checks the limit and refreshes the draft after a conflict', async () => {
   const i18n = await initMobileI18n('en')
   const move = jest.fn().mockRejectedValueOnce(new ApiError('http', 409)).mockResolvedValue(undefined)
-  const renderMonth = (spent: number) => {
+  const renderMonth = (spent: number, sourceId = 12) => {
     const budget = mapBudget({
       ...budgetFixture, periodStartDay: 25, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' },
-      categories: [parentRow, rolloverChildRow(0), rolloverChildRow(0, { category_key: 12, child_category_name: 'Lunch', category_amount: spent })],
+      categories: [parentRow, rolloverChildRow(0), rolloverChildRow(0, { category_key: sourceId, child_category_name: 'Lunch', category_amount: spent })],
     }, fixtureT)
     return (
       <I18nextProvider i18n={i18n}>
@@ -223,4 +223,10 @@ it('shows both monthly results, checks the limit and refreshes the draft after a
   await fireEvent.press(submit())
   expect(move).toHaveBeenCalledTimes(2)
   expect(view.queryByLabelText('Amount to move')).toBeNull()
+  // A refresh replaced the selected source. Never submit the draft against the replacement.
+  await fireEvent.press(await view.findByRole('button', { name: 'Move from another category' }))
+  await fireEvent.changeText(amount(), '4')
+  await view.rerender(renderMonth(65, 13))
+  expect(view.queryByLabelText('Amount to move')).toBeNull()
+  expect(move).toHaveBeenCalledTimes(2)
 })

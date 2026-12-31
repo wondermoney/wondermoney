@@ -34,7 +34,7 @@ type Props = {
 export function BudgetMoveProvider({ children, ...props }: Props & { children: ReactNode }) {
   const { budget, pending } = props
   const current = useBudgetReview(budget)
-  const [target, setTarget] = useState<number | null>(null)
+  const [target, setTarget] = useState<{ key: number; scope: string } | null>(null)
   const [expired, setExpired] = useState(false)
   const expiresAt = current?.review.expiresAt
   useEffect(() => expiresAt ? onBudgetReviewExpiry(expiresAt, () => setExpired(true)) : undefined, [expiresAt])
@@ -44,12 +44,12 @@ export function BudgetMoveProvider({ children, ...props }: Props & { children: R
       })))
     : []
   const options = (key: number) => budgetMoveOptions(lines, key, budget.currencyCode)
-  const choices = target === null ? [] : options(target)
-  const action: MoveAction = key => !pending && options(key).length ? () => setTarget(key) : undefined
+  const choices = target && current?.scope === target.scope ? options(target.key) : []
+  const action: MoveAction = key => current && !pending && options(key).length ? () => setTarget({ key, scope: current.scope }) : undefined
   return (
     <MoveContext.Provider value={action}>
       {children}
-      {choices.length > 0 ? <MoveSheet {...props} options={choices} onClose={() => setTarget(null)} /> : null}
+      {target ? <MoveSheet {...props} options={choices} onClose={() => setTarget(null)} /> : null}
     </MoveContext.Provider>
   )
 }
@@ -60,10 +60,15 @@ function MoveSheet({ budget, options, pending, onMove, onClose }: Props & { opti
   const formatMoney = useFormatMoney()
   const money = (value: number) => formatMoney(value, { currency: budget.currencyCode, locale })
   const flight = useRef(false)
-  const [selection, setSelection] = useState(options[0]!.source.categoryKey)
+  const [selection, setSelection] = useState(options[0]?.source.categoryKey)
   const [draft, setDraft] = useState<string | null>(null)
   const [failure, setFailure] = useState<'stale' | 'failed' | null>(null)
-  const choice = options.find(o => o.source.categoryKey === selection) ?? options[0]!
+  const choice = options.find(o => o.source.categoryKey === selection)
+  // Never apply the draft to a different source after a background refresh.
+  useEffect(() => {
+    if (!choice) onClose()
+  }, [choice, onClose])
+  if (!choice) return null
   const text = draft ?? formatNumberInput(choice.amount, locale)
   const amount = parseExactNumberInput(text, locale, currencyDecimals(budget.currencyCode))
   const preview = amount === null ? null : previewBudgetMove(choice, amount)

@@ -78,7 +78,9 @@ function MonthMoves({
 }: Props & { totalPlanned: number }) {
   const review = useBudgetMonthReview({ data, rows, totalPlanned });
   const t = useTranslations();
-  const [target, setTarget] = useState<number | null>(null);
+  const [target, setTarget] = useState<{ key: number; scope: string } | null>(
+    null,
+  );
   const [expired, setExpired] = useState(false);
   const expiresAt = review?.expiresAt;
   useEffect(
@@ -88,7 +90,6 @@ function MonthMoves({
         : undefined,
     [expiresAt],
   );
-  if (!review?.canEdit || expired) return children;
 
   const lines = rows.flatMap((group) =>
     group.subRows
@@ -105,13 +106,18 @@ function MonthMoves({
   );
   const options = (key: number) =>
     budgetMoveOptions(lines, key, data.budget.currencyCode);
-  const current = target === null ? [] : options(target);
+  const current =
+    review?.canEdit && !expired && target?.scope === review.key
+      ? options(target.key)
+      : [];
   const action: MoveAction = (key) =>
-    options(key).length ? () => setTarget(key) : undefined;
+    review?.canEdit && !expired && options(key).length
+      ? () => setTarget({ key, scope: review.key })
+      : undefined;
   return (
     <MoveContext.Provider value={action}>
       {children}
-      {current.length > 0 && (
+      {target && (
         <MoveSheet
           options={current}
           budget={data.budget}
@@ -137,10 +143,14 @@ function MoveSheet({
   const money = (value: number) => format(value, budget.currencyCode);
   const move = useMoveBudgetAmount(budget);
   const flight = useRef(false);
-  const [selection, setSelection] = useState(options[0]!.source.categoryKey);
-  const choice =
-    options.find((o) => o.source.categoryKey === selection) ?? options[0]!;
+  const [selection, setSelection] = useState(options[0]?.source.categoryKey);
+  const choice = options.find((o) => o.source.categoryKey === selection);
   const [draft, setDraft] = useState<string | null>(null);
+  // Never apply the draft to a different source after a background refresh.
+  useEffect(() => {
+    if (!choice) onClose();
+  }, [choice, onClose]);
+  if (!choice) return null;
   const text = draft ?? formatLocaleNumberInput(choice.amount, locale);
   const amount = parseLocaleNumber(text, locale);
   const preview = amount === null ? null : previewBudgetMove(choice, amount);
