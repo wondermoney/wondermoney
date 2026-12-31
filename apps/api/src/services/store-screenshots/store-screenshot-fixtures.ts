@@ -65,6 +65,12 @@ export const euPartnerAccount: PartnerAccountFixture = {
   institutionName: 'bunq',
 };
 
+/** How far back the household's accounts and investments go, so charts show a whole year. */
+export const HISTORY_MONTHS = 13;
+
+/** Made-up rates to the euro for every day of that history: a local stack's own end years ago. */
+export const ratesToEur: Readonly<Record<'CHF' | 'GBP' | 'USD', number>> = { CHF: 1.06, GBP: 1.18, USD: 0.86 };
+
 export interface ForeignAccountFixture {
   readonly accountId: string;
   readonly accountName: string;
@@ -93,7 +99,7 @@ export const euForeignAccounts: readonly ForeignAccountFixture[] = [
     balance: 2450.0,
     currencyCode: 'GBP',
     institutionName: 'Wise',
-    rateToEur: 1.18,
+    rateToEur: ratesToEur.GBP,
     sampleTransaction: {
       amount: -84.5,
       category: 'TRAVEL',
@@ -111,7 +117,7 @@ export const euForeignAccounts: readonly ForeignAccountFixture[] = [
     balance: 4800.0,
     currencyCode: 'CHF',
     institutionName: 'UBS',
-    rateToEur: 1.06,
+    rateToEur: ratesToEur.CHF,
     sampleTransaction: {
       amount: 400.0,
       category: 'SALARY',
@@ -269,9 +275,6 @@ export const euHolidayGoal: HolidayGoalFixture = {
   targetAmount: 4200,
   targetMonthsAhead: 7,
 };
-
-/** How far back the household's accounts and investments go, so charts show a whole year. */
-export const HISTORY_MONTHS = 13;
 
 export interface InvestmentFixture {
   /** Made-up average daily change of the price. */

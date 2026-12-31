@@ -20,6 +20,7 @@ import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCa
 import { AssistantProposal, AssistantProposalKind, AssistantProposalSource, AssistantProposalStatus } from '@entity/AssistantProposal';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
@@ -36,6 +37,7 @@ import { ManualAsset } from '@entity/ManualAsset';
 import { ManualAssetValuation } from '@entity/ManualAssetValuation';
 import { Onboarding } from '@entity/Onboarding';
 import { Portfolio } from '@entity/Portfolio';
+import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Tenant, TenantType } from '@entity/Tenant';
@@ -90,6 +92,7 @@ import {
   INVESTMENTS_PORTFOLIO,
   partnerAccount,
   type PartnerAccountFixture,
+  ratesToEur,
   type ScreenshotPersona,
   type StoreScreenshotLocale,
   storeScreenshotPersona,
@@ -168,6 +171,7 @@ export async function seedStoreScreenshots(options: {
     await upsertDemoHouseholdCore(tx, ownerUser, tenant);
     // A local stack seldom has market data: price the sample stocks the way the demo does.
     await ensureDemoStockPrices(tx, asOfDate);
+    await ensureRates(tx, asOfDate);
     await tx.flush();
     return {
       ownerKey: ownerUser.appuserKey,
@@ -511,6 +515,21 @@ async function addHomeValuations(em: EntityManager, { asOfDate, tenant }: Extras
   }
 }
 
+async function ensureRates(em: EntityManager, asOfDate: Date): Promise<void> {
+  const eur = await em.findOneOrFail(Currency, { code: 'EUR' });
+  const from = subMonths(asOfDate, HISTORY_MONTHS + 1);
+  from.setUTCHours(0, 0, 0, 0);
+  for (const [code, rate] of Object.entries(ratesToEur)) {
+    const currency = await em.findOneOrFail(Currency, { code });
+    const stored = await em.find(ExchangeRate, { date: { $gte: from }, fromCurrency: currency, toCurrency: eur });
+    const known = new Set(stored.map((row) => new Date(row.date).toISOString().slice(0, 10)));
+    for (const day = new Date(from); day <= asOfDate; day.setUTCDate(day.getUTCDate() + 1)) {
+      if (known.has(day.toISOString().slice(0, 10))) continue;
+      em.create(ExchangeRate, { date: new Date(day), fromCurrency: currency, rate, toCurrency: eur }, { partial: true });
+    }
+  }
+}
+
 async function startHistory(em: EntityManager, asOfDate: Date, accounts: Account[]): Promise<void> {
   const openedAt = subMonths(asOfDate, HISTORY_MONTHS);
   for (const account of accounts) {
@@ -548,7 +567,6 @@ async function ensurePrices(em: EntityManager, asset: FinancialAsset, fixture: I
 async function addInvestments(em: EntityManager, { asOfDate, config, ownerUser, tenant }: ExtrasContext): Promise<void> {
   const portfolios = await em.find(Portfolio, { tenantKey: tenant }, { filters: false });
   for (const portfolio of portfolios) {
-    portfolio.createdAt = subMonths(asOfDate, HISTORY_MONTHS);
     // The demo describes them in English only.
     portfolio.description = undefined;
   }
@@ -633,9 +651,17 @@ async function ensurePartnerAccount(em: EntityManager, { config, partnerUser, te
   );
 }
 
+/**
+ * Values every portfolio for each day it has had, and counts it from the first of those days: before
+ * it, the net worth history would call its months incomplete.
+ */
 async function rebuildPortfolioHistory(em: EntityManager, tenantKey: number, asOfDate: Date): Promise<void> {
   const portfolios = await em.find(Portfolio, { deletedAt: null, tenantKey: { tenantKey } }, { filters: false });
-  for (const { portfolioKey } of portfolios) await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioKey, undefined, asOfDate, em);
+  for (const portfolio of portfolios) {
+    await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolio.portfolioKey, undefined, asOfDate, em);
+    const first = await em.findOne(PortfolioSnapshot, { portfolioKey: portfolio }, { filters: false, orderBy: { snapshotDate: 'asc' } });
+    if (first) await em.nativeUpdate(Portfolio, { portfolioKey: portfolio.portfolioKey }, { createdAt: new Date(first.snapshotDate) }, { filters: false });
+  }
 }
 
 /** Creates pan-European multi-currency accounts (GBP, CHF) with exact FX rates and a clean transaction chain. */
@@ -646,13 +672,11 @@ interface ExtraTransaction {
 
 async function ensureForeignAccounts(em: EntityManager, { asOfDate, config, ownerUser, tenant }: ExtrasContext): Promise<Account[]> {
   if (config.foreignAccounts.length === 0) return [];
-  const [eur, booked, deposit, payment] = await Promise.all([
-    em.findOneOrFail(Currency, { code: config.persona.primaryCurrency }),
+  const [booked, deposit, payment] = await Promise.all([
     em.findOneOrFail(TransactionStatus, { name: 'BOOKED' }),
     em.findOneOrFail(TransactionType, { name: 'DEPOSIT' }),
     em.findOneOrFail(TransactionType, { name: 'PAYMENT' }),
   ]);
-  const rateDate = new Date(Date.UTC(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth(), asOfDate.getUTCDate()));
   const created: Account[] = [];
 
   for (const fixture of config.foreignAccounts) {
@@ -660,12 +684,6 @@ async function ensureForeignAccounts(em: EntityManager, { asOfDate, config, owne
       em.findOneOrFail(Currency, { code: fixture.currencyCode }),
       em.findOne(AccountFinancialInstitution, { name: fixture.institutionName }),
     ]);
-    await upsert(
-      em,
-      ExchangeRate,
-      { date: rateDate, fromCurrency: currency, toCurrency: eur },
-      { date: rateDate, fromCurrency: currency, rate: fixture.rateToEur, toCurrency: eur },
-    );
     const eurBalance = Math.round(fixture.balance * fixture.rateToEur * 100) / 100;
     const account = await upsert(
       em,
@@ -947,10 +965,18 @@ async function upsertHolidayGoal(em: EntityManager, { asOfDate, config, ownerUse
 }
 
 /** This month's row for every budgeted category, over every account; `tuneBudgetLimits` sets the limits. */
-async function ensureBudgetRows(em: EntityManager, { asOfDate, ownerUser, tenant }: ExtrasContext, accounts: Account[]): Promise<void> {
+async function ensureBudgetRows(em: EntityManager, { asOfDate, config, ownerUser, tenant }: ExtrasContext, accounts: Account[]): Promise<void> {
   const budget = await em.findOneOrFail(Budget, { appuserKey: ownerUser, deletedAt: null, name: demoBudget.name, tenantKey: tenant }, { filters: false });
   const year = asOfDate.getUTCFullYear();
   const month = asOfDate.getUTCMonth() + 1;
+  // The demo's describes another family.
+  budget.description = undefined;
+  // The demo plans with one salary; this household has two.
+  const partnerSalary = config.extraTransactionPatterns.find(({ category, owner }) => category === 'SALARY' && owner === 'partner');
+  if (partnerSalary) {
+    const income = { amount: partnerSalary.amounts[0], budgetKey: budget, name: partnerSalary.description, recurrency: Recurrency.MONTHLY };
+    await upsert(em, BudgetTemplateIncome, { budgetKey: budget, name: income.name }, income);
+  }
   for (const name of Object.keys(budgetUsage)) {
     const category = await em.findOneOrFail(Category, { deletedAt: null, isSystemCategory: true, name, tenantKey: null });
     const existing = await em.findOne(
