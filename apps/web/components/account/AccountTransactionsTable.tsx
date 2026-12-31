@@ -18,6 +18,7 @@ import React, {
   type SetStateAction,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -49,6 +50,11 @@ import {
   isTransferType,
   transferDestinationName,
 } from "@/lib/account/transaction-transfer";
+import {
+  MERCHANT_FILTER_MAX_LENGTH,
+  type MerchantFilter,
+  useMerchantFilterText,
+} from "@/lib/account/useMerchantFilter";
 import { track } from "@/lib/analytics/track";
 import { useEditTransactionCategory } from "@/lib/api/account/useEditTransaction";
 import { useSetOpeningBalance } from "@/lib/api/account/useSetOpeningBalance";
@@ -97,6 +103,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { FilterChip, FilterChipBar } from "../ui/FilterChip";
+import { Input } from "../ui/input";
 import { InspectorDrawer, PropertyList } from "../ui/InspectorDrawer";
 import {
   Sheet,
@@ -210,6 +217,11 @@ interface AccountTransactionTableProps {
     transactionTypes: string[];
   }) => void;
   /**
+   * The merchant filter, kept by a page that sends it to the endpoint (`useMerchantFilter`).
+   * Without it the table offers none: the loaded rows alone would not answer it.
+   */
+  merchantFilter?: MerchantFilter;
+  /**
    * The list request's own filters, when the server applied every one of them
    * (`onServerFiltersChange`). With it, selecting a whole page offers "Select
    * all N matching", whose bulk actions send these filters instead of ids.
@@ -268,6 +280,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       layout = "default",
       serverTotal,
       onServerFiltersChange,
+      merchantFilter,
       selectionFilter,
       readOnlyAccountKeys = NO_READ_ONLY_ACCOUNTS,
       loadedTransactions = transactions,
@@ -364,6 +377,15 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       // filters the whole range.
       const [tagKeysFilter, setTagKeysFilter] = useState<string[]>([]);
       const { data: tagsData } = useTags({ enabled: withFilters });
+
+      // Merchant filter: part of a name, typed. The page keeps it in its address.
+      const merchantFieldId = useId();
+      const merchantSearch = merchantFilter?.value ?? "";
+      const {
+        text: merchantText,
+        type: typeMerchant,
+        clear: clearMerchant,
+      } = useMerchantFilterText(merchantFilter);
 
       /*
        * When the parent forwards filters to the endpoint, the rows arriving here are
@@ -1679,8 +1701,10 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         if (transactionCategoryKeysFilter.length > 0) count++;
         if (tagKeysFilter.length > 0) count++;
         if (needsReviewFilter) count++;
+        if (merchantSearch) count++;
         return count;
       }, [
+        merchantSearch,
         transactionTypeFilter,
         accountKeysFilter,
         transactionCategoryKeysFilter,
@@ -1711,6 +1735,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         transactionCategoryKeysFilter,
         tagKeysFilter,
         needsReviewFilter,
+        merchantSearch,
         showHiddenTransactions,
       });
 
@@ -1787,6 +1812,18 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           }
         });
 
+        if (merchantSearch) {
+          tags.push({
+            dimension: t("merchant"),
+            label: merchantSearch,
+            onRemove: () => {
+              clearMerchant();
+              setResetPagination(true);
+            },
+            type: "merchant",
+          });
+        }
+
         // Tag filters. A tag deleted meanwhile has no option and no chip.
         tagKeysFilter.forEach((tagValue) => {
           const option = tagOptions.find((opt) => opt.value === tagValue);
@@ -1830,6 +1867,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         tagOptions,
         onTagKeyFilterChange,
         needsReviewFilter,
+        merchantSearch,
+        clearMerchant,
         t,
       ]);
 
@@ -1840,6 +1879,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         onCategoryKeyFilterChange([]);
         onTagKeyFilterChange([]);
         setNeedsReviewFilter(false);
+        clearMerchant();
         onShowHiddenTransactionsChange?.(false);
         setResetPagination(true);
       }, [
@@ -1847,6 +1887,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         onAccountKeyFilterChange,
         onCategoryKeyFilterChange,
         onTagKeyFilterChange,
+        clearMerchant,
         onShowHiddenTransactionsChange,
       ]);
 
@@ -1935,6 +1976,25 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               placeholder={t("select-category")}
             />
           </div>
+
+          {merchantFilter ? (
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor={merchantFieldId}
+                className="text-muted-foreground text-sm font-medium"
+              >
+                {t("merchant")}
+              </label>
+              <Input
+                id={merchantFieldId}
+                autoComplete="off"
+                maxLength={MERCHANT_FILTER_MAX_LENGTH}
+                placeholder={t("transaction-merchant-filter-placeholder")}
+                value={merchantText}
+                onChange={(event) => typeMerchant(event.target.value)}
+              />
+            </div>
+          ) : null}
 
           {/* Next to the category filter; hidden until the household has a tag. */}
           {tagOptions.length > 0 || tagKeysFilter.length > 0 ? (

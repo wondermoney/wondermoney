@@ -672,6 +672,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const [max, setMax] = useState(() => inputOf(row.amountMax))
   const [categoryKey, setCategoryKey] = useState<number | null>(row.categoryId)
   const [validation, setValidation] = useState<Validation | null>(null)
+  const confirms = row.status === 'candidate'
   const save = async () => {
     const number = (value: string) => value.trim() === '' ? null : parseNumberInput(value, locale) ?? Number.NaN
     const expectedAmount = amountType === 'fixed' ? number(amount) : null
@@ -695,6 +696,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
         expectedAmountMin,
         expectedAmountMax,
       }),
+      ...(confirms ? { status: 'confirmed' as const } : {}),
     })
   }
   const categoryOptions = [{ value: 0, label: t('recurring.editor.noCategory') }, ...categories.map((category) => ({ value: category.id, label: translateCategoryName(category.name, t, category.isSystemCategory) }))]
@@ -716,6 +718,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
       title={t('recurring.editor.title')}
     />
     <FormScrollView contentContainerStyle={styles.editor}>
+      {confirms ? <Text tone="muted" variant="meta">{t('recurring.editor.confirms')}</Text> : null}
       <FormGroup>
         <FormTextRow editable={!pending} error={errorFor('name')} label={t('recurring.editor.name')} maxLength={255} onChangeText={setName} value={name} />
         <FormSelectRow

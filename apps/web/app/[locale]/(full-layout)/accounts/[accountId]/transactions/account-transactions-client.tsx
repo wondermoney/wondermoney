@@ -19,6 +19,7 @@ import {
   canEditAccount,
   readOnlyAccountKeys,
 } from "@/lib/account/account-access";
+import { useMerchantFilter } from "@/lib/account/useMerchantFilter";
 import type { GetAccountResponse } from "@/lib/api/account/useAccount";
 import useAccount from "@/lib/api/account/useAccount";
 import type { GetAccountForecastResponse } from "@/lib/api/account/useAccountForecast";
@@ -130,7 +131,11 @@ export default function AccountTransactionsClient({
     [],
   );
 
+  // Part of a merchant's name, from the URL's `merchant`.
+  const merchantFilter = useMerchantFilter();
+
   const hasTableFilters =
+    merchantFilter.value !== "" ||
     tableFilters.categoryKeys.length > 0 ||
     tableFilters.tagKeys.length > 0 ||
     tableFilters.transactionTypes.length > 0 ||
@@ -152,6 +157,9 @@ export default function AccountTransactionsClient({
       categoryKeys: tableFilters.categoryKeys,
       tagKeys: tableFilters.tagKeys,
       transactionTypes: tableFilters.transactionTypes,
+      ...(merchantFilter.value
+        ? { merchantSearch: merchantFilter.value }
+        : {}),
     },
     {
       enabled: !!accountId && !Number.isNaN(accountId),
@@ -308,6 +316,7 @@ export default function AccountTransactionsClient({
               ) : undefined
             }
             onServerFiltersChange={handleTableFiltersChange}
+            merchantFilter={merchantFilter}
           />
         </div>
       </section>

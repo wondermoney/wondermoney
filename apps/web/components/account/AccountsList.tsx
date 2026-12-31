@@ -1,27 +1,7 @@
 "use client";
 
 import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  ArrowDown,
-  ArrowUp,
   Eye,
-  GripVertical,
   Lock,
   MoreHorizontal,
   Pencil,
@@ -31,15 +11,7 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   AccountBalance,
@@ -69,29 +41,25 @@ import {
   ACCOUNT_EDIT_PARAM,
   parseAccountEditParam,
 } from "@/lib/account/account-edit-link";
+import { accountEditSheetProps } from "@/lib/account/account-edit-sheet-props";
 import type {
   Account,
   AccountsBalanceCompleteness,
 } from "@/lib/api/account/useAccounts";
-import { useReorderAccounts } from "@/lib/api/account/useAccounts";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
-import { cn } from "@/lib/utils";
 import { CurrencyMismatchError, sumMoney } from "@/lib/utils/money";
 
 import { Amount } from "../ui/Amount";
 
 export default function AccountsList({
   accounts,
-  reordering = false,
   totalBalance: serverTotalBalance,
   currencyCode: serverCurrencyCode,
   completeness: serverCompleteness,
   showTotal = true,
 }: {
   accounts: Account[];
-  /** Shows drag handles and up/down buttons instead of the row menu. */
-  reordering?: boolean;
   /** Viewer-currency total from `GET /v1/account`, when available. */
   totalBalance?: number | null;
   /** Viewer's currency code for `totalBalance`. */
@@ -104,29 +72,10 @@ export default function AccountsList({
   const t = useTranslations();
   const formatAmount = useFormatReportAmount();
   const router = useRouter();
-  const reorderAccounts = useReorderAccounts();
   // Whose each account is, shown only when there is more than one person to tell apart.
   const showMembers = useHouseholdMembers().members.length > 1;
 
-  const [accountData, setAccountData] = useState<{
-    /** The name shown in the dialogs: the account's own, or the "Unknown" fallback. */
-    name: string | null;
-    /** The account's own name, null when it has none: what the edit form starts from. */
-    accountName: string | null;
-    key: number | null;
-    isOwner: boolean;
-    isJoint: boolean;
-    creditCard: Account["creditCard"];
-    cardChangesDates: boolean;
-  }>({
-    name: null,
-    accountName: null,
-    key: null,
-    isOwner: false,
-    isJoint: false,
-    creditCard: null,
-    cardChangesDates: false,
-  });
+  const [accountData, setAccountData] = useState<Account | null>(null);
   const [editAccModalIsOpen, setEditAccModalIsOpen] = useState(false);
   const [deleteAccModalIsOpen, setDeleteAccModalIsOpen] = useState(false);
   const [recalculating, setRecalculating] = useState<{
@@ -135,86 +84,10 @@ export default function AccountsList({
   } | null>(null);
   const closeRecalculate = useCallback(() => setRecalculating(null), []);
 
-  /*
-   * The order while reordering. `null` means "whatever the API returned", so entering the mode
-   * starts from the saved list. A move is saved immediately and rolled back if the API refuses
-   * it (an account added or removed meanwhile).
-   */
-  const [order, setOrder] = useState<number[] | null>(null);
-  // Reset the local order when the mode closes, so reopening starts from the saved list. This is
-  // the render-time "adjust state for a changed prop" pattern, not an effect.
-  const [wasReordering, setWasReordering] = useState(reordering);
-  if (wasReordering !== reordering) {
-    setWasReordering(reordering);
-    if (!reordering) setOrder(null);
-  }
-
-  const orderedAccounts = useMemo(() => {
-    if (!reordering) return accounts;
-    const keys = order ?? accounts.map((account) => account.accountKey);
-    const byKey = new Map(
-      accounts.map((account) => [account.accountKey, account]),
-    );
-    const placed = keys.flatMap((key) => byKey.get(key) ?? []);
-    // An account created since the mode opened has no place yet: it goes last.
-    const placedKeys = new Set(placed.map((account) => account.accountKey));
-    return [
-      ...placed,
-      ...accounts.filter((account) => !placedKeys.has(account.accountKey)),
-    ];
-  }, [accounts, order, reordering]);
-
-  const move = useCallback(
-    async (from: number, to: number) => {
-      const keys = orderedAccounts.map((account) => account.accountKey);
-      if (from === to || to < 0 || to >= keys.length) return;
-      const previous = keys;
-      const next = arrayMove(keys, from, to);
-      setOrder(next);
-      try {
-        await reorderAccounts.mutateAsync(next);
-      } catch {
-        setOrder(previous);
-        toast.error(t("reorder-accounts-error"));
-      }
-    },
-    [orderedAccounts, reorderAccounts, t],
-  );
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  const onDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const keys = orderedAccounts.map((account) => account.accountKey);
-    const from = keys.indexOf(Number(active.id));
-    const to = keys.indexOf(Number(over.id));
-    if (from === -1 || to === -1) return;
-    void move(from, to);
-  };
-
-  const editAccOpenModal = useCallback(
-    (account: Account) => {
-      setAccountData({
-        name: account.accountName ?? t("unknown"),
-        accountName: account.accountName,
-        key: account.accountKey,
-        isOwner: account.myAccess === "owner",
-        isJoint: account.isJoint === true,
-        creditCard: account.creditCard ?? null,
-        cardChangesDates:
-          account.source === "open_banking" &&
-          account.accountType !== "CREDIT_CARD",
-      });
-      setEditAccModalIsOpen(true);
-    },
-    [t],
-  );
+  const editAccOpenModal = useCallback((account: Account) => {
+    setAccountData(account);
+    setEditAccModalIsOpen(true);
+  }, []);
 
   // `?edit=<accountKey>` (the link in the email that tells an owner someone new sees their
   // account) opens that account's sheet once, then leaves the URL, so a refresh does not reopen it.
@@ -237,23 +110,10 @@ export default function AccountsList({
     router.replace(query ? `${pathname}?${query}` : pathname);
   }, [accounts, editAccOpenModal, pathname, router, searchParams]);
 
-  const deleteAccOpenModal = useCallback(
-    (account: Account) => {
-      setAccountData({
-        name: account.accountName ?? t("unknown"),
-        accountName: account.accountName,
-        key: account.accountKey,
-        isOwner: account.myAccess === "owner",
-        isJoint: account.isJoint === true,
-        creditCard: account.creditCard ?? null,
-        cardChangesDates:
-          account.source === "open_banking" &&
-          account.accountType !== "CREDIT_CARD",
-      });
-      setDeleteAccModalIsOpen(true);
-    },
-    [t],
-  );
+  const deleteAccOpenModal = useCallback((account: Account) => {
+    setAccountData(account);
+    setDeleteAccModalIsOpen(true);
+  }, []);
 
   /*
    * Each balance is in its owner's currency, and household members can keep
@@ -310,23 +170,15 @@ export default function AccountsList({
     null,
   );
 
-  const renderRow = (
-    account: Account,
-    index: number,
-    dragHandle?: ReactNode,
-  ) => {
+  const renderRow = (account: Account) => {
     const name = account.accountName ?? t("unknown");
     return (
       <div
         key={account.accountKey}
-        onClick={reordering ? undefined : () => setInspectedAccount(account)}
-        className={cn(
-          "-mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-3 transition-colors",
-          reordering ? "bg-muted/40" : "hover:bg-muted/50 cursor-pointer",
-        )}
+        onClick={() => setInspectedAccount(account)}
+        className="hover:bg-muted/50 -mx-2 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-3 transition-colors"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-          {dragHandle}
           <AccountMark account={account} label={name} />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -431,33 +283,7 @@ export default function AccountsList({
                 </p>
               )}
           </div>
-          {reordering ? (
-            <div className="flex items-center">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 shrink-0 p-0 max-sm:size-11"
-                aria-label={t("move-account-up", { name })}
-                disabled={index === 0 || reorderAccounts.isPending}
-                onClick={() => void move(index, index - 1)}
-              >
-                <ArrowUp className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 shrink-0 p-0 max-sm:size-11"
-                aria-label={t("move-account-down", { name })}
-                disabled={
-                  index === orderedAccounts.length - 1 ||
-                  reorderAccounts.isPending
-                }
-                onClick={() => void move(index, index + 1)}
-              >
-                <ArrowDown className="size-4" />
-              </Button>
-            </div>
-          ) : canEditAccount(account) ? (
+          {canEditAccount(account) ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -521,39 +347,7 @@ export default function AccountsList({
 
   return (
     <>
-      {reordering ? (
-        <p className="text-muted-foreground mb-3 text-xs">
-          {t("reorder-accounts-hint")}
-        </p>
-      ) : null}
-      <div className="divide-border divide-y">
-        {reordering ? (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={onDragEnd}
-          >
-            <SortableContext
-              items={orderedAccounts.map((account) => account.accountKey)}
-              strategy={verticalListSortingStrategy}
-            >
-              {orderedAccounts.map((account, index) => (
-                <SortableAccountRow
-                  key={account.accountKey}
-                  id={account.accountKey}
-                  label={account.accountName ?? t("unknown")}
-                >
-                  {(dragHandle) => renderRow(account, index, dragHandle)}
-                </SortableAccountRow>
-              ))}
-            </SortableContext>
-          </DndContext>
-        ) : (
-          orderedAccounts.map((account, index) => (
-            <div key={account.accountKey}>{renderRow(account, index)}</div>
-          ))
-        )}
-      </div>
+      <div className="divide-border divide-y">{accounts.map(renderRow)}</div>
       {showTotal ? (
         <div className="border-border flex items-center justify-between border-t py-3">
           <span className="text-muted-foreground text-sm font-medium">
@@ -654,28 +448,15 @@ export default function AccountsList({
       )}
 
       {/* Edit / Delete modals */}
-      {accountData.name && accountData.key !== null && (
+      {accountData && (
         <>
           <AccountEditSheet
-            accountKey={accountData.key}
-            accountName={accountData.accountName ?? ""}
+            {...accountEditSheetProps(accountData)}
             isOpen={editAccModalIsOpen}
-            isOwner={accountData.isOwner}
-            isJoint={accountData.isJoint}
-            creditCard={accountData.creditCard}
-            cardChangesDates={accountData.cardChangesDates}
             onOpenChange={(open) => {
               if (!open) {
                 setEditAccModalIsOpen(false);
-                setAccountData({
-                  name: null,
-                  accountName: null,
-                  key: null,
-                  isOwner: false,
-                  isJoint: false,
-                  creditCard: null,
-                  cardChangesDates: false,
-                });
+                setAccountData(null);
               }
             }}
           />
@@ -683,70 +464,14 @@ export default function AccountsList({
             isOpen={deleteAccModalIsOpen}
             closeModal={() => {
               setDeleteAccModalIsOpen(false);
-              setAccountData({
-                name: null,
-                accountName: null,
-                key: null,
-                isOwner: false,
-                isJoint: false,
-                creditCard: null,
-                cardChangesDates: false,
-              });
+              setAccountData(null);
             }}
-            accountName={accountData.name}
-            accountKey={accountData.key.toString()}
+            accountName={accountData.accountName ?? t("unknown")}
+            accountKey={accountData.accountKey.toString()}
           />
         </>
       )}
     </>
-  );
-}
-
-/**
- * One draggable account row. The handle is the only pointer target, so a row can still be
- * scrolled past; the keyboard sensor gives it Space/arrow reordering without the arrows.
- */
-function SortableAccountRow({
-  id,
-  label,
-  children,
-}: {
-  id: number;
-  label: string;
-  children: (dragHandle: ReactNode) => ReactNode;
-}) {
-  const t = useTranslations();
-  const {
-    attributes,
-    isDragging,
-    listeners,
-    setActivatorNodeRef,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({ id });
-
-  const dragHandle = (
-    <button
-      type="button"
-      ref={setActivatorNodeRef}
-      {...attributes}
-      {...listeners}
-      aria-label={t("drag-account", { name: label })}
-      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -ml-1 shrink-0 cursor-grab rounded-sm p-1 focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing"
-    >
-      <GripVertical className="size-4" />
-    </button>
-  );
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(isDragging && "relative z-10 opacity-80")}
-    >
-      {children(dragHandle)}
-    </div>
   );
 }
 

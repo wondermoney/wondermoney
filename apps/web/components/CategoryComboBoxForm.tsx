@@ -13,6 +13,7 @@ import type { Category } from "@/lib/api/category/useCategories";
 import { cn } from "@/lib/utils";
 import {
   findCategory,
+  getBudgetableCategories,
   getCategoryLabel,
   getCategorySearchKeywords,
   getSelectableCategoriesForGroup,
@@ -38,15 +39,19 @@ interface CategoryComboBoxFormProps {
   onSelect?: (categoryKey: string) => void;
   placeholder?: string;
   triggerClassName?: string;
+  /** Offers no main category, not even a person's own: a budget holds subcategories only. */
+  subcategoriesOnly?: boolean;
 }
 
 const CategoryOptionsList = ({
   field,
   categories,
   onSelect,
+  subcategoriesOnly,
 }: {
   field?: { value?: string };
   categories: Category[];
+  subcategoriesOnly?: boolean;
   onSelect: (categoryKey: string) => void;
 }) => {
   const t = useTranslations();
@@ -73,7 +78,9 @@ const CategoryOptionsList = ({
   };
 
   const renderCategoryOptions = (category: Category) => {
-    const selectableCategories = getSelectableCategoriesForGroup(category);
+    const selectableCategories = subcategoriesOnly
+      ? getBudgetableCategories([category])
+      : getSelectableCategoriesForGroup(category);
 
     if (selectableCategories.length === 0) return null;
 
@@ -119,7 +126,17 @@ const CategoryOptionsList = ({
 export const CategoryComboBoxForm = forwardRef<
   HTMLButtonElement,
   CategoryComboBoxFormProps
->(({ field, onSelect, placeholder, categories, triggerClassName }, ref) => {
+>((
+  {
+    field,
+    onSelect,
+    placeholder,
+    categories,
+    triggerClassName,
+    subcategoriesOnly,
+  },
+  ref,
+) => {
   const [open, setOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const isLoadingCategories = !categories || categories.length === 0;
@@ -176,6 +193,7 @@ export const CategoryComboBoxForm = forwardRef<
               field={field}
               categories={categories}
               onSelect={_onSelect}
+              subcategoriesOnly={subcategoriesOnly}
             />
           )}
         </PopoverContent>
@@ -225,6 +243,7 @@ export const CategoryComboBoxForm = forwardRef<
               field={field}
               categories={categories}
               onSelect={_onSelect}
+              subcategoriesOnly={subcategoriesOnly}
             />
           )}
         </div>

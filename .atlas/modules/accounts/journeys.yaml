@@ -45,6 +45,21 @@ account-change:
     - apps/web/components/account/AccountsList.tsx
     - apps/web/components/account/AccountEditSheet.tsx
     - apps/mobile/src/features/accounts/account-edit-screen.tsx
+account-page-change:
+  title: Edit an account or recalculate its balances from its page
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: Owner’s current account 7 with write access, cancel both without saving
+  screens:
+    - account-page-menu
+    - account-recalculate
+  sources:
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
+    - apps/web/components/account/AccountRecalculateDialog.tsx
+    - apps/web/components/account/AccountEditSheet.tsx
+    - apps/web/lib/account/account-edit-sheet-props.ts
 create-account:
   title: Save a first manual account with no opening balance
   profiles:

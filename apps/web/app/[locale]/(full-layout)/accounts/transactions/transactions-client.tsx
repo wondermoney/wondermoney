@@ -35,6 +35,7 @@ import {
   reportScopeRange,
   type TransactionReportScope,
 } from "@/lib/account/transaction-report-scope";
+import { useMerchantFilter } from "@/lib/account/useMerchantFilter";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -143,10 +144,14 @@ export default function AccountsTransactionsClient({
   // One member's (or Shared) rows, from the URL's `member`; a report's member filter arrives there.
   const { memberKeys } = useMemberFilter();
 
+  // Part of a merchant's name, from the URL's `merchant`.
+  const merchantFilter = useMerchantFilter();
+
   // True only while the visible query matches what the server rendered.
   const isServerRenderedQuery =
     !reportScope &&
     !memberKeys &&
+    !merchantFilter.value &&
     !showHiddenTransactions &&
     transactionDateRange?.from?.getTime() === defaultDateRange.from.getTime() &&
     transactionDateRange?.to?.getTime() === defaultDateRange.to.getTime();
@@ -228,6 +233,7 @@ export default function AccountsTransactionsClient({
         : reportScope?.tagKeys,
     transactionTypes: tableFilters.transactionTypes,
     ...(memberKeys ? { memberKeys } : {}),
+    ...(merchantFilter.value ? { merchantSearch: merchantFilter.value } : {}),
     ...(tableFilters.needsReview ? { unreviewedOnly: true } : {}),
     ...(reportScope
       ? {
@@ -247,6 +253,7 @@ export default function AccountsTransactionsClient({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingTransactions,
+    isPlaceholderData: showsPreviousFilter,
     isError: listFailed,
     refetch,
   } = useInfiniteTransactions(listFilter, {
@@ -318,6 +325,7 @@ export default function AccountsTransactionsClient({
     !hasAnyTransactions &&
     !hasUsedDateFilter &&
     !memberKeys &&
+    !merchantFilter.value &&
     !hasTableFilters &&
     !showHiddenTransactions;
 
@@ -440,7 +448,7 @@ export default function AccountsTransactionsClient({
         viewTotal={transactionsData?.total}
       />
 
-      {!reportScope && !memberKeys && !hasUsedDateFilter && !hasTableFilters && !showHiddenTransactions && hasAnyTransactions && !listFailed ? (
+      {!reportScope && !memberKeys && !merchantFilter.value && !hasUsedDateFilter && !hasTableFilters && !showHiddenTransactions && hasAnyTransactions && !listFailed ? (
         <FirstSpendingInsight writable={editableAccounts.length > 0} />
       ) : null}
       {spendingReview ? (
@@ -488,7 +496,10 @@ export default function AccountsTransactionsClient({
           ) : undefined
         }
         onServerFiltersChange={handleTableFiltersChange}
-        selectionFilter={listFilter}
+        merchantFilter={merchantFilter}
+        // While a new filter still shows the previous one's rows, "all matching" would reach rows
+        // the person has not seen.
+        selectionFilter={showsPreviousFilter ? undefined : listFilter}
         categories={configsData?.categories ?? []}
         accountChoices={accountsData?.accounts.map((account) => ({
           accountKey: account.accountKey,

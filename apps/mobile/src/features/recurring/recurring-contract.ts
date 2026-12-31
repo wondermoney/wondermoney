@@ -144,6 +144,8 @@ export const recurringMetadataSchema = z.object({
   expectedAmount: z.number().finite().nonnegative().nullable().optional(),
   expectedAmountMax: z.number().finite().nonnegative().nullable().optional(),
   expectedAmountMin: z.number().finite().nonnegative().nullable().optional(),
+  // A correction to a candidate also confirms it: detection rewrites a candidate, correction and all.
+  status: z.literal('confirmed').optional(),
   type: recurringTypeSchema.optional(),
 }).strict().refine(
   (body) => body.expectedAmountMin == null || body.expectedAmountMax == null || body.expectedAmountMin <= body.expectedAmountMax,
@@ -152,9 +154,10 @@ export const recurringMetadataSchema = z.object({
 
 export type RecurringMetadataInput = z.infer<typeof recurringMetadataSchema>
 
-// Mirrors web's onRestore, which reuses the update endpoint with `status: 'candidate'` rather than
-// a dedicated restore route (see recurring-client.tsx handleRecurringAction's "restore" case).
-export const recurringRestoreSchema = z.object({ status: z.literal('candidate') }).strict()
+// Mirrors web's onRestore, which reuses the update endpoint rather than a dedicated restore route
+// (see recurring-client.tsx handleRecurringAction's "restore" case). As confirmed, not as a
+// candidate: detection would rewrite what was corrected before the payment was dismissed.
+export const recurringRestoreSchema = z.object({ status: z.literal('confirmed') }).strict()
 
 const detectionCountSchema = z.number().int().nonnegative().safe()
 export const recurringDetectionResponseSchema = z.object({

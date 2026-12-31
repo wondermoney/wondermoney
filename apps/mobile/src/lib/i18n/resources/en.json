@@ -1880,6 +1880,7 @@
     },
     "editor": {
       "title": "Edit recurring details",
+      "confirms": "Saving also confirms this payment.",
       "name": "Display name",
       "type": "Type",
       "cadence": "Cadence",

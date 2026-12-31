@@ -56,6 +56,13 @@
     "of-amount": "of {amount}",
     "categories": "Categories"
   },
+  "budgetAddCategory": {
+    "title": "Add category",
+    "description": "Plans one more category from the start of {year}, or from this month if you removed it earlier. The plan of your other categories stays the same.",
+    "none": "Every subcategory you have is already in this budget.",
+    "alreadyPlanned": "This category is already in the budget, this month or in a later one.",
+    "loadError": "Your categories could not be loaded. Close this and try again."
+  },
   "budgetIncome": {
     "title": "Income",
     "add": "Add income",

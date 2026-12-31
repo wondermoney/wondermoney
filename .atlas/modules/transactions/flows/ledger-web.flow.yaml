@@ -31,3 +31,4 @@ steps:
   screen: transaction-filters
   landmarks:
   - Show hidden transactions
+  - Merchant

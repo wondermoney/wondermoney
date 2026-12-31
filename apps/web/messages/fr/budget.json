@@ -56,6 +56,13 @@
     "of-amount": "sur {amount}",
     "categories": "Catégories"
   },
+  "budgetAddCategory": {
+    "title": "Ajouter une catégorie",
+    "description": "Prévoit une catégorie de plus dès le début de {year}, ou à partir de ce mois-ci si vous l’aviez retirée. Le plan des autres catégories ne change pas.",
+    "none": "Toutes vos sous-catégories sont déjà dans ce budget.",
+    "alreadyPlanned": "Cette catégorie est déjà dans le budget, ce mois-ci ou un mois suivant.",
+    "loadError": "Vos catégories n’ont pas pu être chargées. Fermez et réessayez."
+  },
   "budgetIncome": {
     "title": "Revenus",
     "add": "Ajouter un revenu",

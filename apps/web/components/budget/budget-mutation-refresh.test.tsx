@@ -67,14 +67,17 @@ function renderWithClient(node: React.ReactNode) {
     invalidated.push(filters?.queryKey);
     return original(filters);
   }) as typeof client.invalidateQueries;
-  render(
+  const tree = (content: React.ReactNode) => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
-        {node}
+        {content}
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return invalidated;
+  const { rerender } = render(tree(node));
+  return Object.assign(invalidated, {
+    rerender: (content: React.ReactNode) => rerender(tree(content)),
+  });
 }
 
 const touchesBudgetList = (keys: unknown[]) =>
@@ -86,7 +89,7 @@ test("renaming a budget refreshes the route-backed overview and closes the sheet
     <BudgetEditModal isOpen onOpenChange={onOpenChange} budgetName="Home" budgetKey={4} />,
   );
 
-  const name = screen.getByRole("textbox");
+  const name = screen.getByRole("textbox", { name: /^Name/ });
   await userEvent.clear(name);
   await userEvent.type(name, "House");
   await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
@@ -108,7 +111,7 @@ test("a failed save keeps the draft open so the name can be retried", async () =
       budgetKey={4}
     />,
   );
-  const name = screen.getByRole<HTMLInputElement>("textbox");
+  const name = screen.getByRole<HTMLInputElement>("textbox", { name: /^Name/ });
   await userEvent.clear(name);
   await userEvent.type(name, "House");
   const save = screen.getByRole("button", { name: enMessages.save });
@@ -135,7 +138,7 @@ test("the budget name must have a non-whitespace character", async () => {
       budgetKey={4}
     />,
   );
-  const name = screen.getByRole("textbox");
+  const name = screen.getByRole("textbox", { name: /^Name/ });
   await userEvent.clear(name);
   await userEvent.type(name, "   ");
   await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
@@ -144,7 +147,7 @@ test("the budget name must have a non-whitespace character", async () => {
   assert.equal(h.edit.mock.calls.length, 0);
 });
 
-test("turning off carried overspending sends only that change with the name", async () => {
+test("turning off carried overspending sends only that change", async () => {
   const onOpenChange = vi.fn();
   renderWithClient(
     <BudgetEditModal
@@ -165,11 +168,11 @@ test("turning off carried overspending sends only that change with the name", as
 
   await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
   assert.deepEqual(h.edit.mock.calls, [
-    [{ budgetKey: 4, name: "Home", rolloverCarriesOverspend: false }],
+    [{ budgetKey: 4, rolloverCarriesOverspend: false }],
   ]);
 });
 
-test("changing the day the budget month starts on sends only that change with the name", async () => {
+test("changing the day the budget month starts on sends only that change", async () => {
   const onOpenChange = vi.fn();
   renderWithClient(
     <BudgetEditModal
@@ -190,8 +193,109 @@ test("changing the day the budget month starts on sends only that change with th
 
   await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
   assert.deepEqual(h.edit.mock.calls, [
-    [{ budgetKey: 4, name: "Home", periodStartDay: 25 }],
+    [{ budgetKey: 4, periodStartDay: 25 }],
   ]);
+});
+
+test.each([
+  ["changed", " Food and home ", "Food and home"],
+  ["emptied", "", ""],
+])("a description %s is sent on its own", async (_label, typed, sent) => {
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={() => {}}
+      budgetName="Home"
+      budgetKey={4}
+      budgetDescription="Food"
+    />,
+  );
+  const description = screen.getByRole("textbox", {
+    name: enMessages.description,
+  });
+  await userEvent.clear(description);
+  if (typed) await userEvent.type(description, typed);
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await vi.waitFor(() =>
+    assert.deepEqual(h.edit.mock.calls, [
+      [{ budgetKey: 4, description: sent }],
+    ]),
+  );
+});
+
+test("a change read again while the sheet is open is not sent back as it was", async () => {
+  const sheet = (budget: {
+    budgetDescription: string;
+    budgetName: string;
+    periodStartDay: number;
+    rolloverCarriesOverspend: boolean;
+  }) => (
+    <BudgetEditModal isOpen onOpenChange={() => {}} budgetKey={4} {...budget} />
+  );
+  const { rerender } = renderWithClient(
+    sheet({
+      budgetName: "Home",
+      budgetDescription: "Food",
+      periodStartDay: 1,
+      rolloverCarriesOverspend: true,
+    }),
+  );
+  rerender(
+    sheet({
+      budgetName: "House",
+      budgetDescription: "Food and bills",
+      periodStartDay: 25,
+      rolloverCarriesOverspend: true,
+    }),
+  );
+  await userEvent.click(
+    screen.getByRole("switch", {
+      name: enMessages["budget-rollover-carries-overspend"],
+    }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await vi.waitFor(() =>
+    assert.deepEqual(h.edit.mock.calls, [
+      [{ budgetKey: 4, rolloverCarriesOverspend: false }],
+    ]),
+  );
+});
+
+test("saving without a change asks the API for nothing", async () => {
+  const onOpenChange = vi.fn();
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={onOpenChange}
+      budgetName="Home"
+      budgetKey={4}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
+  assert.equal(h.edit.mock.calls.length, 0);
+});
+
+test("a description over 500 characters is refused in the form", async () => {
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={() => {}}
+      budgetName="Home"
+      budgetKey={4}
+    />,
+  );
+  await userEvent.click(
+    screen.getByRole("textbox", { name: enMessages.description }),
+  );
+  await userEvent.paste("a".repeat(501));
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await screen.findByText("Use 500 characters or fewer.");
+  assert.equal(h.edit.mock.calls.length, 0);
 });
 
 test("the start day offers only days every month has, 1 to 28", async () => {

@@ -2,7 +2,7 @@
 
 import { firstShortfall } from "@wondermoney/shared/account-shortfall";
 import { startOfDay, subDays } from "date-fns";
-import { Eye, Lock, Plus, Users } from "lucide-react";
+import { Eye, Lock, Pencil, Plus, RefreshCw, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
@@ -10,8 +10,10 @@ import { DateRange } from "react-day-picker";
 
 import { accountDisplayBalance } from "@/components/account/AccountBalance";
 import { AccountBankUnavailable } from "@/components/account/AccountBankUnavailable";
+import AccountEditSheet from "@/components/account/AccountEditSheet";
 import AccountForecastCallout from "@/components/account/AccountForecastCallout";
 import { AccountMark } from "@/components/account/AccountMark";
+import { AccountRecalculateDialog } from "@/components/account/AccountRecalculateDialog";
 import AccountTransactionAddModal from "@/components/account/AccountTransactionAddModal";
 import AccountTransactionImportModal from "@/components/account/AccountTransactionImportModal";
 import AccountTransactionsTable from "@/components/account/AccountTransactionsTable";
@@ -26,7 +28,10 @@ import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import CardInstallments from "@/components/installments/CardInstallments";
-import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
+import {
+  PageActionsMenu,
+  useImportTransactionsAction,
+} from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
@@ -47,6 +52,7 @@ import {
   canEditAccount,
   readOnlyAccountKeys,
 } from "@/lib/account/account-access";
+import { accountEditSheetProps } from "@/lib/account/account-edit-sheet-props";
 import { aggregateMetrics } from "@/lib/account/accounts-metrics";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
 import type { GetAccountResponse } from "@/lib/api/account/useAccount";
@@ -70,6 +76,7 @@ import {
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { serverSeed } from "@/lib/query/server-seed";
 
@@ -170,6 +177,7 @@ export default function AccountClient({
   const importAvailable = useStatementImportAvailable();
   const instanceKnown = useInstanceKnown();
   const householdViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const bankReviewAvailable = useConfirmedFeature(
     (features) =>
       features.bankSync &&
@@ -225,6 +233,11 @@ export default function AccountClient({
   const openImportTransactionModal = () => {
     setIsImportTransactionModalOpen(true);
   };
+  const importAction = useImportTransactionsAction(openImportTransactionModal);
+
+  // The same two dialogs as the account's row in the accounts list, mounted per use.
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isRecalculateOpen, setIsRecalculateOpen] = useState(false);
 
   const loadedAccount = accountsData?.account;
   // One set per account read: a new one makes the table rebuild its rows, under an open row's focus.
@@ -624,7 +637,25 @@ export default function AccountClient({
         actions={
           transactionAccount && canEdit ? (
             <>
-              <ImportTransactionsMenu onImport={openImportTransactionModal} />
+              <PageActionsMenu
+                actions={[
+                  importAction,
+                  canWrite
+                    ? {
+                        icon: Pencil,
+                        label: t("edit"),
+                        onSelect: () => setIsEditOpen(true),
+                      }
+                    : null,
+                  canWrite
+                    ? {
+                        icon: RefreshCw,
+                        label: t("accountRecalculate.menu-item"),
+                        onSelect: () => setIsRecalculateOpen(true),
+                      }
+                    : null,
+                ]}
+              />
               <AccountTransactionImportModal
                 isOpen={isImportTransactionModalOpen}
                 setOpen={setIsImportTransactionModalOpen}
@@ -642,6 +673,20 @@ export default function AccountClient({
                   />
                 }
               />
+              {isEditOpen && canWrite ? (
+                <AccountEditSheet
+                  {...accountEditSheetProps(transactionAccount)}
+                  isOpen
+                  onOpenChange={setIsEditOpen}
+                />
+              ) : null}
+              {isRecalculateOpen && canWrite ? (
+                <AccountRecalculateDialog
+                  accountKey={transactionAccount.accountKey}
+                  accountName={accountName}
+                  onClose={() => setIsRecalculateOpen(false)}
+                />
+              ) : null}
             </>
           ) : null
         }

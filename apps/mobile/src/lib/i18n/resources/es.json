@@ -1880,6 +1880,7 @@
     },
     "editor": {
       "title": "Editar detalles recurrentes",
+      "confirms": "Al guardar, también confirmas este pago.",
       "name": "Nombre mostrado",
       "type": "Tipo",
       "cadence": "Frecuencia",

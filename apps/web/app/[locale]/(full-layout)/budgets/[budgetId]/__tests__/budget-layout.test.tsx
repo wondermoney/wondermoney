@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, test, vi } from "vitest";
 
 import commonMessages from "../../../../../../messages/en/common.json";
 import BudgetLayout from "../layout";
@@ -25,6 +25,8 @@ const h = vi.hoisted(() => ({
     month?: string;
   },
   periodStartDay: undefined as number | undefined,
+  viewer: false,
+  householdLoading: false,
   offline: null as null | {
     isOpen: boolean;
     onSuccess?: (account: Created) => void | Promise<void>;
@@ -43,6 +45,12 @@ vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer && !h.householdLoading,
+  }),
+}));
 vi.mock("@/lib/account/useBankConnectionResult", () => ({
   useBankConnectionResult: () => null,
 }));
@@ -51,6 +59,7 @@ vi.mock("@/lib/api/budget/useBudget", () => ({
     data: {
       budget: {
         name: "Household budget",
+        description: "Everything we share",
         isPrivate: false,
         periodStartDay: h.periodStartDay,
       },
@@ -63,6 +72,9 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
 }));
 vi.mock("@/lib/api/budget/useBudgetAccounts", () => ({
   default: () => ({ data: { accounts: [] }, isLoading: false }),
+}));
+vi.mock("@/lib/api/budget/useEditBudget", () => ({
+  default: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock("@/lib/api/budget/useEditBudgetTemplateAccounts", () => ({
   default: () => ({ mutateAsync: vi.fn() }),
@@ -101,6 +113,14 @@ vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
   },
 }));
 
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -108,6 +128,8 @@ afterEach(() => {
   h.offline = null;
   h.params = { budgetId: "4", year: "2026", month: "1" };
   h.periodStartDay = undefined;
+  h.viewer = false;
+  h.householdLoading = false;
 });
 
 function renderLayout() {
@@ -138,6 +160,31 @@ test("budget account picker: an account the list cannot single out leaves the bu
 
   await act(() => h.offline!.onSuccess!(null));
   assert.deepEqual(h.push.mock.calls, []);
+});
+
+test("the budget's own page opens its settings, with the description it shows", async () => {
+  renderLayout();
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+
+  const sheet = await screen.findByRole("dialog", { name: "Edit budget" });
+  assert.equal(
+    within(sheet).getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Description",
+    }).value,
+    "Everything we share",
+  );
+});
+
+test.each([
+  ["a household viewer", { viewer: true }],
+  ["anyone while the household loads", { householdLoading: true }],
+])("%s is not offered the budget's settings", (_who, access) => {
+  Object.assign(h, access);
+  renderLayout();
+
+  assert.ok(screen.getByText("Everything we share"));
+  assert.equal(screen.queryByRole("button", { name: "Actions" }), null);
 });
 
 /*

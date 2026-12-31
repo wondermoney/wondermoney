@@ -56,6 +56,13 @@
     "of-amount": "von {amount}",
     "categories": "Kategorien"
   },
+  "budgetAddCategory": {
+    "title": "Kategorie hinzufügen",
+    "description": "Plant eine weitere Kategorie ab Anfang {year}, oder ab diesem Monat, wenn Sie sie früher entfernt haben. Der Plan der anderen Kategorien bleibt gleich.",
+    "none": "Alle Ihre Unterkategorien sind bereits in diesem Budget.",
+    "alreadyPlanned": "Diese Kategorie ist bereits im Budget, in diesem Monat oder in einem späteren.",
+    "loadError": "Ihre Kategorien konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es erneut."
+  },
   "budgetIncome": {
     "title": "Einnahmen",
     "add": "Einnahme hinzufügen",

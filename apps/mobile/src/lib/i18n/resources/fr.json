@@ -1880,6 +1880,7 @@
     },
     "editor": {
       "title": "Modifier le paiement récurrent",
+      "confirms": "Enregistrer confirme aussi ce paiement.",
       "name": "Nom affiché",
       "type": "Type",
       "cadence": "Fréquence",

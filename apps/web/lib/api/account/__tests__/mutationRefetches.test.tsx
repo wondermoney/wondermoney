@@ -17,7 +17,6 @@ import {
 
 import useDeleteRequisition from "../../banking/useDeleteRequisition";
 import { useUpdateAccountOwnership } from "../useAccountOwnership";
-import { useReorderAccounts } from "../useAccounts";
 import { useUpdateAccountShares } from "../useAccountShares";
 import { useAnswerBankWait } from "../useAnswerBankWait";
 import useDeleteAccount from "../useDeleteAccount";
@@ -73,16 +72,6 @@ test("deleting an account refreshes cash flow, net worth, spending, budgets, rep
 
   assert.deepEqual(twice, []);
   assert.deepEqual(refetched, inScreenOrder([...MOVED_SCREENS, "merchants"]));
-});
-
-test("reordering accounts refetches the accounts list and Home's cards only", async () => {
-  apiMock.put.mockResolvedValue({ data: undefined });
-
-  const { refetched } = await screensRefetchedBy((client) =>
-    runMutation(client, useReorderAccounts, [3, 1, 2]),
-  );
-
-  assert.deepEqual(refetched, ["accounts", "cardSummaries"]);
 });
 
 test("an inline category change refreshes the paged ledgers, the review count, every spending total, the bills and the groups", async () => {

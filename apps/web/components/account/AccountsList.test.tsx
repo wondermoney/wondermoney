@@ -20,7 +20,6 @@ import commonMessages from "../../messages/en/common.json";
 import householdMessages from "../../messages/en/household.json";
 import AccountsList from "./AccountsList";
 
-const reorder = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 const household = vi.hoisted(() => ({ members: [] as HouseholdMember[] }));
 
 vi.mock("@/lib/household/useHouseholdMembers", () => ({
@@ -30,12 +29,6 @@ vi.mock("@/lib/household/useHouseholdMembers", () => ({
   }),
 }));
 
-vi.mock("@/lib/api/account/useAccounts", () => ({
-  useReorderAccounts: () => ({
-    isPending: false,
-    mutateAsync: reorder.mutateAsync,
-  }),
-}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -101,13 +94,13 @@ const account = (fields: Partial<Account>): Account => ({
   ...fields,
 });
 
-function renderList(accounts: Account[], reordering = false) {
+function renderList(accounts: Account[]) {
   return render(
     <NextIntlClientProvider
       locale="en"
       messages={{ ...commonMessages, ...householdMessages }}
     >
-      <AccountsList accounts={accounts} reordering={reordering} />
+      <AccountsList accounts={accounts} />
     </NextIntlClientProvider>,
   );
 }
@@ -174,57 +167,6 @@ test("accounts converted exactly are not marked", () => {
       name: "Not every amount could be converted",
     }),
     null,
-  );
-});
-
-test("reorder mode moves an account with the arrow buttons and saves the new order", async () => {
-  reorder.mutateAsync.mockReset();
-  reorder.mutateAsync.mockResolvedValue(undefined);
-  renderList(
-    [
-      account({ accountKey: 1, accountName: "Alpha" }),
-      account({ accountKey: 2, accountName: "Beta" }),
-      account({ accountKey: 3, accountName: "Gamma" }),
-    ],
-    true,
-  );
-
-  assert.match(screen.getByText(/Drag an account/).textContent ?? "", /order/);
-  assert.ok(screen.getByRole("button", { name: "Drag to reorder Beta" }));
-
-  fireEvent.click(screen.getByRole("button", { name: "Move Beta up" }));
-
-  await waitFor(() =>
-    assert.deepEqual(reorder.mutateAsync.mock.calls[0], [[2, 1, 3]]),
-  );
-  assert.deepEqual(
-    screen
-      .getAllByRole("button", { name: /^Drag to reorder/ })
-      .map((node) => node.getAttribute("aria-label")),
-    ["Drag to reorder Beta", "Drag to reorder Alpha", "Drag to reorder Gamma"],
-  );
-});
-
-test("reorder mode cannot move the first account up or the last one down", () => {
-  renderList(
-    [
-      account({ accountKey: 1, accountName: "Alpha" }),
-      account({ accountKey: 2, accountName: "Beta" }),
-    ],
-    true,
-  );
-
-  assert.equal(
-    screen
-      .getByRole("button", { name: "Move Alpha up" })
-      .hasAttribute("disabled"),
-    true,
-  );
-  assert.equal(
-    screen
-      .getByRole("button", { name: "Move Beta down" })
-      .hasAttribute("disabled"),
-    true,
   );
 });
 

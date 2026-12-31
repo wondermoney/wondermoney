@@ -69,6 +69,7 @@ export function PageActionsMenu({
           variant="ghost"
           className="text-muted-foreground size-11 shrink-0 lg:size-10"
           loading={loading}
+          data-testid="page-actions"
           aria-label={t("actions")}
           title={t("actions")}
         >

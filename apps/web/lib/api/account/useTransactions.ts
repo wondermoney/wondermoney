@@ -240,6 +240,8 @@ export interface GetTransactionRequest {
   direction?: "in" | "out";
   merchantKeys?: string[];
   memberCurrency?: string;
+  /** Part of a merchant's name, whatever its case and accents; narrows the filters above. */
+  merchantSearch?: string;
   /**
    * The member filter: member appuser keys or `shared` (`lib/household/member-attribution.ts`).
    * Absent or empty for everyone.

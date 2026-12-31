@@ -54,6 +54,22 @@ budget-change:
     - apps/web/components/budget/BudgetsTable.tsx
     - apps/web/components/budget/BudgetEditModal.tsx
     - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+budget-page-change:
+  title: Edit a budget's details and add a category from its page
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: Household budget 2, editing allowed, cancel without saving
+  screens:
+    - budget-page-details
+    - budget-category-add
+  sources:
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetAddCategorySheet.tsx
+    - apps/web/components/budget/BudgetEditModal.tsx
+    - apps/web/components/CategoryComboBoxForm.tsx
 budget-overrun:
   title: Review an overspent category in the current budget month
   fixture: overrun

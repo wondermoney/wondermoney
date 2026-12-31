@@ -1880,6 +1880,7 @@
     },
     "editor": {
       "title": "Editar detalhes recorrentes",
+      "confirms": "Ao guardar, também confirmas este pagamento.",
       "name": "Nome apresentado",
       "type": "Tipo",
       "cadence": "Periodicidade",

@@ -56,7 +56,7 @@ const day = (date?: Date) =>
 vi.mock("@/components/account/AccountTransactionsTable", () => ({
   default: (props: {
     footerActions?: React.ReactNode;
-    selectionFilter: TransactionListFilter;
+    selectionFilter?: TransactionListFilter;
     transactionDateRange?: DateRange;
     setTransactionDateRange?: (range?: DateRange) => void;
   }) => (
@@ -66,7 +66,9 @@ vi.mock("@/components/account/AccountTransactionsTable", () => ({
         {day(props.transactionDateRange?.to)}
       </p>
       <p data-testid="selection">
-        {JSON.stringify(transactionSelectionFilter(props.selectionFilter))}
+        {props.selectionFilter
+          ? JSON.stringify(transactionSelectionFilter(props.selectionFilter))
+          : null}
       </p>
       {props.footerActions}
       <button
@@ -202,6 +204,13 @@ test("the list asks for the link's own instants on its own calendar, on every pa
     "timezone",
     "toDate",
   ]);
+});
+
+test("a bulk change of every matching row keeps to the merchant being filtered", () => {
+  assert.equal(
+    transactionSelectionFilter({ merchantSearch: "Lisboa" }).merchantSearch,
+    "Lisboa",
+  );
 });
 
 test("a link with no statuses asks for none, so rows with no status are listed", async () => {

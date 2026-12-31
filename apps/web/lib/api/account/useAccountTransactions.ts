@@ -42,6 +42,8 @@ export interface GetAccountTransactionsRequest {
   categoryKeys?: string[];
   /** Tag keys; a row matches when it carries any of them. */
   tagKeys?: string[];
+  /** Part of a merchant's name, whatever its case and accents. */
+  merchantSearch?: string;
 }
 
 export async function getAccountTransactions(

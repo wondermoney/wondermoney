@@ -3,6 +3,14 @@ settings:
     - label: Personal information
       any:
         - Personal information
+    - label: First name
+      any:
+        - First name
+      profiles:
+        - desktop
+        - phone
+  notes:
+    - Web edits the name in place. Native opens its own form (profile-edit).
 settings-security:
   checks:
     - label: Change password
@@ -52,6 +60,8 @@ bank-connections:
     - label: Bank connections
       any:
         - Bank connections
+  notes:
+    - With a bank connected, Connect a bank starts the existing connection flow. A viewer reads the connections and their history only.
 bank-provider:
   checks:
     - label: I already have a key

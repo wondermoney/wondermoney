@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { RecurringCategoryImpact } from "@/components/recurring/RecurringCategoryImpact";
 import { RecurringChargeReviews } from "@/components/recurring/RecurringChargeReviews";
 import { RecurringDetectionEmptyState } from "@/components/recurring/RecurringDetectionEmptyState";
+import { RecurringEditSheet } from "@/components/recurring/RecurringEditSheet";
 import { RecurringItemsTable } from "@/components/recurring/RecurringItemsTable";
 import { RecurringLead } from "@/components/recurring/RecurringLead";
 import { RecurringMonthCalendar } from "@/components/recurring/RecurringMonthCalendar";
@@ -21,11 +22,15 @@ import type { RecurringStatusBadgeLabels } from "@/components/recurring/Recurrin
 import { RecurringUpcomingTimeline } from "@/components/recurring/RecurringUpcomingTimeline";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { Section, SectionRow } from "@/components/ui/RuledSection";
+import { readOnlyAccountKeys } from "@/lib/account/account-access";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import { track } from "@/lib/analytics/track";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
-import type { GetRecurringItemsResponse } from "@/lib/api/recurring/useRecurringItems";
+import type {
+  GetRecurringItemsResponse,
+  RecurringItem,
+} from "@/lib/api/recurring/useRecurringItems";
 import useRecurringItems from "@/lib/api/recurring/useRecurringItems";
 import {
   useConfirmRecurring,
@@ -35,6 +40,7 @@ import {
 import useRecurringOccurrences from "@/lib/api/recurring/useRecurringOccurrences";
 import type { GetRecurringSummaryResponse } from "@/lib/api/recurring/useRecurringSummary";
 import useRecurringSummary from "@/lib/api/recurring/useRecurringSummary";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { serverSeed } from "@/lib/query/server-seed";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
@@ -160,6 +166,12 @@ export default function RecurringClient({
   const accountsData = accountsQuery.data;
   const accounts = accountsData?.accounts ?? [];
   const noAccounts = accounts.length === 0;
+  // A payment follows its account: someone who can only view the account changes nothing on it.
+  const { canWrite } = useHouseholdWriteAccess();
+  const readOnlyKeys = readOnlyAccountKeys(accounts);
+  const canEditItem = (item: RecurringItem) =>
+    canWrite &&
+    !(item.accountKey && readOnlyKeys.has(item.accountKey.accountKey));
   const recurringItems = itemsQuery.data?.items ?? [];
   const reviewItems = recurringItems.filter(needsRecurringReview);
   const includedItems = recurringItems.filter(
@@ -215,6 +227,11 @@ export default function RecurringClient({
   );
   const [pendingActions, setPendingActions] = useState<Set<string>>(
     () => new Set(),
+  );
+
+  const [editingKey, setEditingKey] = useState<number | null>(null);
+  const editingItem = recurringItems.find(
+    (item) => item.recurringSeriesKey === editingKey,
   );
 
   const openAccountAddModal = () => {
@@ -283,7 +300,8 @@ export default function RecurringClient({
           case "restore":
             await updateRecurringMutation.mutateAsync({
               recurringSeriesKey,
-              status: "candidate",
+              // Not back for review: detection would rewrite what was corrected before.
+              status: "confirmed",
             });
             toast.success(t("restoreSuccess"));
             break;
@@ -404,6 +422,14 @@ export default function RecurringClient({
         closeModal={closeAccountAddOfflineModal}
         onSuccess={openCreatedAccount}
       />
+      {editingItem ? (
+        <RecurringEditSheet
+          key={editingItem.recurringSeriesKey}
+          item={editingItem}
+          currencyCode={getCurrencyCode(editingItem)}
+          onClose={() => setEditingKey(null)}
+        />
+      ) : null}
 
       <div className="flex flex-col gap-4 sm:gap-6">
         <PageHeader
@@ -490,6 +516,8 @@ export default function RecurringClient({
                   onDismiss={(key) =>
                     handleRecurringAction(key, "dismiss", true)
                   }
+                  onEdit={setEditingKey}
+                  canEditItem={canEditItem}
                   isItemPending={isItemPending}
                   labels={{
                     confirmAction: t("confirm"),
@@ -498,6 +526,9 @@ export default function RecurringClient({
                       t("confirmMerchant", { merchant }),
                     dismissActionLabel: (merchant) =>
                       t("notRecurringMerchant", { merchant }),
+                    editAction: tCommon("edit"),
+                    editActionLabel: (merchant) =>
+                      t("editMerchant", { merchant }),
                     typeLabels,
                     cadenceLabels,
                     explainability: (item) => {
@@ -577,6 +608,8 @@ export default function RecurringClient({
                 onConfirm={(key) => handleRecurringAction(key, "confirm")}
                 onDismiss={(key) => handleRecurringAction(key, "dismiss")}
                 onRestore={(key) => handleRecurringAction(key, "restore")}
+                onEdit={setEditingKey}
+                canEditItem={canEditItem}
                 isItemPending={isItemPending}
                 labels={{
                   merchant: t("merchant"),
@@ -597,6 +630,9 @@ export default function RecurringClient({
                     t("markNotRecurringMerchant", { merchant }),
                   restoreActionLabel: (merchant) =>
                     t("restoreMerchant", { merchant }),
+                  editAction: tCommon("edit"),
+                  editActionLabel: (merchant) =>
+                    t("editMerchant", { merchant }),
                   typeLabels,
                   cadenceLabels,
                   statusLabels,

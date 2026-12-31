@@ -13,16 +13,47 @@ type Props = {
   dismissLabel?: ReactNode;
   markNotRecurringLabel?: ReactNode;
   restoreLabel?: ReactNode;
+  editLabel?: ReactNode;
   confirmAriaLabel?: string;
   dismissAriaLabel?: string;
   markNotRecurringAriaLabel?: string;
   restoreAriaLabel?: string;
+  editAriaLabel?: string;
   onConfirm?: (recurringSeriesKey: number) => void | Promise<void>;
   onDismiss?: (recurringSeriesKey: number) => void | Promise<void>;
   onRestore?: (recurringSeriesKey: number) => void | Promise<void>;
+  onEdit?: (recurringSeriesKey: number) => void;
 };
 
+/** What a row offers: its state's own action, then correcting its details, whatever the state. */
 export function RecurringItemActions({
+  editLabel,
+  editAriaLabel,
+  onEdit,
+  ...props
+}: Props) {
+  return (
+    <>
+      <StatusActions {...props} />
+      {onEdit && editLabel ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="text-muted-foreground hover:text-foreground min-h-11 lg:min-h-9"
+          data-testid={`recurring-edit-${props.recurringSeriesKey}`}
+          aria-label={editAriaLabel}
+          onClick={() => onEdit(props.recurringSeriesKey)}
+          disabled={props.pending}
+        >
+          {editLabel}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+function StatusActions({
   status,
   recurringSeriesKey,
   pending,
@@ -37,7 +68,7 @@ export function RecurringItemActions({
   onConfirm,
   onDismiss,
   onRestore,
-}: Props) {
+}: Omit<Props, "editAriaLabel" | "editLabel" | "onEdit">) {
   if (status === "dismissed") {
     return onRestore && restoreLabel ? (
       <Button
