@@ -1,8 +1,7 @@
 /**
  * This oracle owns how a booked CAMT.053 batch entry becomes rows: its signed details when they
  * add up exactly to the booked amount, or the entry itself as one row. The promise is owed on the
- * rows that `camt053ImportAdapter.parse` returns. It owns `splitDetails` and `camtAmountUnits` in
- * `lib/import/camt053.ts`.
+ * rows that `camt053ImportAdapter.parse` returns.
  *
  * ```ts
  * camt053ImportAdapter.parse(file) // → [0.1, 0.2] when a `0.30` entry has details `0.10` and `0.20`

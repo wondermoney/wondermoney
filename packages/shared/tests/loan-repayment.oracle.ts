@@ -1,8 +1,7 @@
 /**
  * This oracle owns the two checks a loan repayment form makes before it saves: whether an amount is
- * over its limit, and whether principal, interest and fees add up to the payment. It owns
- * `exceedsRepaymentAmountLimit`, `repaymentComponentsMatchTotal` and their helpers in
- * `lib/loan-repayment/index.ts`.
+ * over its limit (`exceedsRepaymentAmountLimit`), and whether principal, interest and fees add up to the
+ * payment (`repaymentComponentsMatchTotal`).
  *
  * ```ts
  * exceedsRepaymentAmountLimit(11.3, 11.29)    // → false: one cent over is allowed
