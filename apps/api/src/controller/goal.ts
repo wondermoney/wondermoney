@@ -6,6 +6,7 @@ import { AppuserTenant } from '@entity/AppuserTenant';
 import { GoalType } from '@entity/Goal';
 import { accountActor, assertTransactionWritable } from '@service/account/account-access';
 import { recordGoalCreated, requestPlatform } from '@service/analytics/service-events.service';
+import { loadHeldInBudget } from '@service/budget/budget-held.service';
 import { type GoalContext, GoalService, toGoalAccountLinkDto, toGoalFundingDto } from '@service/goal/goal.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError } from '@utils/errors';
@@ -82,7 +83,11 @@ export async function fundGoalTransaction(req: Request, res: Response) {
 
 export async function getAvailableToAssign(req: Request, res: Response) {
   const { query } = await zParse(availableToAssignRequestSchema, req);
-  return res.json(await getGoalService().getAvailableToAssignSummary({ ...(await getGoalContext(req)), currency: query.currency }));
+  const { appuserKey, tenantKey } = await getGoalContext(req);
+  const available = await getGoalService().getAvailableToAssignSummary({ appuserKey, currency: query.currency, tenantKey });
+  // Shown beside the available amount and never taken off it: the check on an assignment doesn't read it.
+  const heldInBudget = await loadHeldInBudget(DI.em, { currency: available.currency, now: new Date(), tenantKey, viewerAppuserKey: appuserKey });
+  return res.json({ ...available, heldInBudget });
 }
 
 export async function getGoal(req: Request, res: Response) {

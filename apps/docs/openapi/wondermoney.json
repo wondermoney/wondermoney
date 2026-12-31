@@ -1291,6 +1291,27 @@
             "type": "string",
             "description": "The currency `availableToAssign` is in."
           },
+          "heldInBudget": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Above 0, in the currency of `availableToAssign`."
+              },
+              "isComplete": {
+                "type": "boolean",
+                "description": "False when some spending behind the amount could not be converted, so it is not exact."
+              }
+            },
+            "required": [
+              "amount",
+              "isComplete"
+            ],
+            "description": "The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: it is still part of `availableToAssign`. Null when no budget counts goals, nothing is held, or no exchange rate converts it."
+          },
           "exchangeRateMissing": {
             "type": "boolean",
             "description": "Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned."
