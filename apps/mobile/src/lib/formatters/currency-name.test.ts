@@ -5,6 +5,7 @@ import { foundationResources } from '@/lib/i18n'
 
 import { currencyKeywords, currencyLabel, currencyName, currencyOptions } from './currency-name'
 import names from './currency-names.json'
+import { matchesSearch } from './search-text'
 
 const koruna = { currencyKey: 155, code: 'CZK', description: 'Czech koruna' }
 
@@ -30,8 +31,18 @@ describe('currency names', () => {
   })
 
   it("is found by its code, its name in the reader's language and its English name", () => {
-    expect(currencyKeywords(koruna, 'pt-PT')).toEqual(['CZK', 'Coroa checa', 'Czech koruna'])
-    expect(currencyOptions([koruna], 'pt-PT')).toEqual([{ value: 155, label: 'CZK · Coroa checa', keywords: ['CZK', 'Coroa checa', 'Czech koruna'] }])
+    const keywords = ['CZK', 'Coroa checa', 'Czech Koruna', 'Czech koruna']
+    expect(currencyKeywords(koruna, 'pt-PT')).toEqual(keywords)
+    expect(currencyOptions([koruna], 'pt-PT')).toEqual([{ value: 155, label: 'CZK · Coroa checa', keywords }])
+  })
+
+  // The API's own names: one with its letters broken, one in other words.
+  it.each([
+    ['zloty', { code: 'PLN', description: 'Polish zÅ,oty' }],
+    ['british pound', { code: 'GBP', description: 'Pound sterling' }],
+    ['pound sterling', { code: 'GBP', description: 'Pound sterling' }],
+  ])('is found in Portuguese by "%s"', (typed, currency) => {
+    expect(matchesSearch(typed, currencyKeywords(currency, 'pt-PT'))).toBe(true)
   })
 
   // The words are the generator's; this only asks that it was run. A name of null says the language has none.

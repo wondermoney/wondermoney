@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
+import { AccessibilityInfo, Platform } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -16,6 +17,8 @@ async function setup(props: Partial<React.ComponentProps<typeof OptionSheet<numb
 }
 
 describe('a searchable option sheet', () => {
+  beforeEach(() => jest.clearAllMocks())
+
   it('narrows the options by label and by their other words, and chooses one', async () => {
     const { view, onSelect } = await setup({ options: [...options, { value: 20, label: 'Azul', keywords: ['Blue'] }] })
     await fireEvent.changeText(view.getByLabelText('Search Colour'), 'choice 7')
@@ -30,6 +33,31 @@ describe('a searchable option sheet', () => {
     await fireEvent.changeText(view.getByLabelText('Search Colour'), 'xyz')
     expect(view.queryAllByRole('radio')).toEqual([])
     expect(view.getByText('No results found')).toBeOnTheScreen()
+  })
+
+  it('reads out that nothing matches, once, on iOS, where the line is no live region', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    const type = async (view: Awaited<ReturnType<typeof setup>>['view'], ...typed: string[]) => {
+      for (const text of typed) await fireEvent.changeText(view.getByLabelText('Search Colour'), text)
+    }
+    try {
+      const { view } = await setup()
+      expect(announce).not.toHaveBeenCalled()
+      await type(view, 'x', 'xy', 'xyz')
+      expect(announce.mock.calls).toEqual([['No results found']])
+      await type(view, 'choice', 'choice x')
+      expect(announce).toHaveBeenCalledTimes(2)
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await type(view, '', 'x')
+      expect(announce).toHaveBeenCalledTimes(2)
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
+  it('says nothing about results in an empty sheet that has no search', async () => {
+    const { view } = await setup({ groups: [], searchable: false })
+    expect(view.queryByText('No results found')).toBeNull()
   })
 
   it('opens again on the whole list', async () => {

@@ -18,9 +18,12 @@ export const currencyName = ({ code, description }: Currency, locale: string): s
 export const currencyLabel = (currency: Currency, locale: string): string =>
   [currency.code, currencyName(currency, locale)].filter(Boolean).join(' · ')
 
-/** What finds a currency in a picker: its code, its name in the reader's language and its English one. */
+/**
+ * What finds a currency in a picker: its code, its name in the reader's language and its English one,
+ * in the file's words as well as the API's, some of which have broken letters.
+ */
 export const currencyKeywords = (currency: Currency, locale: string): readonly string[] =>
-  [...new Set([currency.code, currencyName(currency, locale), currency.description].filter((text): text is string => Boolean(text)))]
+  [...new Set([currency.code, currencyName(currency, locale), NAMES.en?.[currency.code], currency.description].filter((text): text is string => Boolean(text)))]
 
 /** The options of a currency picker, for a `searchable` select. */
 export const currencyOptions = (currencies: readonly (Currency & Readonly<{ currencyKey: number }>)[], locale: string): SheetOption<number>[] =>

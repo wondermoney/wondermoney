@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
+  AccessibilityInfo,
   Keyboard,
   LayoutAnimation,
   Modal,
@@ -408,6 +409,12 @@ function OptionPanel<T extends string | number>({
         .filter((group) => group.options.length > 0)
     : all
   const choice = mode === 'choice'
+  const noMatches = search && runs.length === 0
+  // iOS has no live regions, so the line below is read out for it.
+  const announcement = noMatches ? t('reports.filters.noResults') : null
+  useEffect(() => {
+    if (announcement && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(announcement)
+  }, [announcement])
   const searchLabel = t('reports.filters.searchPlaceholder', { label: title })
   return (
     <FullScreenSafeAreaView
@@ -431,7 +438,7 @@ function OptionPanel<T extends string | number>({
           value={query}
         />
       ) : null}
-      {runs.length === 0 ? <Text accessibilityLiveRegion="polite" style={styles.noMatches} tone="muted" variant="meta">{t('reports.filters.noResults')}</Text> : null}
+      {noMatches ? <Text accessibilityLiveRegion="polite" style={styles.noMatches} tone="muted" variant="meta">{t('reports.filters.noResults')}</Text> : null}
       <ScrollView accessibilityLabel={title} accessibilityRole={choice ? 'radiogroup' : 'menu'} keyboardShouldPersistTaps="handled" style={styles.scroll}>
         {runs.map((group, groupIndex) => (
           <Fragment key={group.label ?? groupIndex}>
