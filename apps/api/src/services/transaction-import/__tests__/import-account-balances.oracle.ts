@@ -1,6 +1,25 @@
 /**
+ * This oracle owns the balance of the accounts that a register import creates: what
+ * `importAccountBalances` adds up for each of them.
+ *
+ * ```ts
+ * const row = (sourceAccountLabel, amount) => ({ normalized: { amount, sourceAccountLabel } })
+ * const savings = [row('Savings', 12.3456), row('Savings', -2.3451), row('Other', 1), { normalized: null }]
+ * importAccountBalances(savings, ['Savings', 'Empty']) // → new Map([['Savings', 10.0005], ['Empty', 0]])
+ * const large = [row('Savings', 750000000000), row('Savings', 750000000000), row('Savings', 0.0001),
+ *   row('Savings', -750000000000), row('Savings', -750000000000)]
+ * importAccountBalances(large, ['Savings']) // → new Map([['Savings', 0.0001]]): doubles lose it, and give 0
+ * ```
+ *
  * Register imports carry four decimal places into transaction storage. The new manual account's
  * closing balance must add up to those same signed amounts so the balance chain starts at zero.
+ *
+ * The law:
+ *
+ * - The exact register total. For each account selected for creation, the closing balance equals the exact
+ *   sum of the signed amounts from its readable rows, with zero for an empty account. An unreadable row
+ *   and one of another account don't count. `TransactionImportService.setAccountMapping` promises the
+ *   register's closing balance.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

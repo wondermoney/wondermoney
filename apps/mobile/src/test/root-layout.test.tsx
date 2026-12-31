@@ -38,6 +38,15 @@ jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
 }))
 
+// Same for PostHog: `local` may capture, so the root layout builds its client too.
+const mockCreateAnalyticsClient = jest.fn()
+jest.mock('@/lib/telemetry/posthog-analytics-client', () => ({
+  createPostHogAnalyticsClient: (input: Record<string, unknown>) => {
+    mockCreateAnalyticsClient(input)
+    return { capture: jest.fn(), identify: jest.fn(), setPersonProperties: jest.fn(), reset: jest.fn(), optOut: jest.fn(), optIn: jest.fn() }
+  },
+}))
+
 // A device that already holds the person's choices (both on), so both vendors start at launch;
 // without stored choices they wait for `useTelemetryPreferences` (its own tests cover that).
 jest.mock('@/lib/telemetry/telemetry-preference', () => ({
@@ -60,6 +69,7 @@ jest.mock('@/lib/runtime/live-app-dependencies', () => ({
       transport: {},
       passwordRecovery: mockPasswordRecoverySentinel,
       runtimeFactory: jest.fn(),
+      analytics: { environment: 'local', apiKey: 'phc_test' },
       errorReporting: { environment: 'local' },
       apiBaseUrl: 'http://localhost:3001',
       usesDefaultServer: true,
@@ -149,6 +159,9 @@ describe('RootLayout splash and provider integration', () => {
       environment: 'local',
       tracesSampleRate: 0,
     })
+
+    expect(mockCreateAnalyticsClient).toHaveBeenCalledTimes(1)
+    expect(mockCreateAnalyticsClient.mock.calls[0]?.[0]).toMatchObject({ apiKey: 'phc_test' })
 
     expect(mockPreventAutoHideAsync).toHaveBeenCalledTimes(1)
     expect(mockHideAsync).not.toHaveBeenCalled()

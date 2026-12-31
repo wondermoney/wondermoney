@@ -1,11 +1,33 @@
 /**
+ * This oracle owns the time-weighted return: the daily index from `calculateTimeWeightedReturn` that the
+ * benchmark is compared with, and the period percentage from `periodReturnsOf`.
+ *
+ * ```ts
+ * const snapshots = (...values) => values.map((value, i) => ({ day: `2026-03-0${i + 1}`, value }))
+ * const trade = (amount, day) => ({ amount, date: new Date(day), kind: amount !== null && amount > 0 ? 'SELL' : 'BUY' })
+ * periodReturnsOf([{ flows: [], snapshots: snapshots(2, 2.0001) }]).timeWeighted // → 0: 0.005% is a tie, to the even 0.00
+ * calculateTimeWeightedReturn(snapshots(1000, 1500), [trade(-500, '2026-03-02')]).value // → 0: a deposit is no gain
+ * calculateTimeWeightedReturn(snapshots(1000, null, 1100), [trade(-100, '2026-03-02')])
+ * // → { index: [{ date: 2026-03-01, value: 0 }, { date: 2026-03-03, value: 0 }], missingDates: [2026-03-02], value: 0 }
+ * calculateTimeWeightedReturn(snapshots(1000, null), []).value // → null: the end has no value
+ * calculateTimeWeightedReturn(snapshots(1000, 1100), [trade(null, '2026-03-02')]).value // → null: unknown amount
+ * ```
+ *
  * Benchmark returns chain market movements. A trade changes invested capital,
  * dividends paid out count as return, and a missing valuation combines the
  * intervening movements at the next usable snapshot.
  *
+ * The law:
+ *
+ * - Market movement, chained. For every measurable interval, the return is chained on the value after
+ *   removing deposits and adding back sales and dividends. Missing days defer the measurement to the next
+ *   usable snapshot, and displayed ties round half to even. "Portfolio metrics explained", Time-weighted
+ *   and money-weighted return, states it.
+ *
  * The reference multiplies rational growth factors from integer ledger units.
- * The oracle reads the benchmark index and the rounded period return.
+ * The oracle reads the benchmark index, to ten significant digits, and the rounded period return.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

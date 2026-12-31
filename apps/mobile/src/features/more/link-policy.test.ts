@@ -2,6 +2,7 @@ import {
   buildFeedbackMailDestination,
   buildSupportMailDestination,
   externalDestinations,
+  helpDocsUrl,
   isApprovedExternalDestination,
   selfHostingDocs,
   selfHostingDocsUrl,
@@ -68,6 +69,28 @@ describe('More exact destination policy', () => {
   })
 })
 
+describe('Help destination', () => {
+  it.each([
+    ['it', 'it'],
+    ['it_IT', 'it'],
+    ['pt-PT', 'pt'],
+    ['es', 'es'],
+    ['en', 'en'],
+    ['de', 'en'],
+    ['fr', 'en'],
+    ['unknown', 'en'],
+  ])('opens %s in the approved %s docs', (locale, expected) => {
+    const url = helpDocsUrl(locale)
+    expect(url).toBe(`https://docs.wonder.money/${expected}`)
+    expect(isApprovedExternalDestination(url)).toBe(true)
+  })
+
+  it('only approves exact docs destinations', () => {
+    expect(isApprovedExternalDestination('https://docs.wonder.money/fr')).toBe(false)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/it?next=evil')).toBe(false)
+  })
+})
+
 describe('self-hosting docs destination', () => {
   it.each([
     ['en', selfHostingDocs.en],
@@ -75,8 +98,7 @@ describe('self-hosting docs destination', () => {
     ['pt', selfHostingDocs.pt],
     ['es', selfHostingDocs.es],
     ['nl', selfHostingDocs.en],
-    // The guide is not in Italian yet, nor in French or German.
-    ['it', selfHostingDocs.en],
+    ['it', 'https://docs.wonder.money/it/docs/self-hosting'],
     ['fr', selfHostingDocs.en],
     ['de', selfHostingDocs.en],
   ])('sends %s to its docs language', (locale, expected) => {

@@ -42,15 +42,13 @@ export function ProfileEditScreen({
 
   const trimmedFirst = firstName.trim()
   const trimmedLast = lastName.trim()
-  // At least one name: with both blank the ✓ stays disabled and says why
-  // under the rows.
-  const blank = !trimmedFirst && !trimmedLast
+  const blank = !trimmedFirst
 
   const payload: ProfileNamePayload = {
     ...(trimmedFirst && trimmedFirst !== initialFirstName.trim() ? { firstName: trimmedFirst } : {}),
-    ...(trimmedLast && trimmedLast !== initialLastName.trim() ? { lastName: trimmedLast } : {}),
+    ...(trimmedLast !== initialLastName.trim() ? { lastName: trimmedLast || null } : {}),
   }
-  const changed = payload.firstName !== undefined || payload.lastName !== undefined
+  const changed = !blank && (payload.firstName !== undefined || payload.lastName !== undefined)
   const submit = () => {
     if (pending || !changed) return
     void onSubmit(payload)
@@ -77,6 +75,7 @@ export function ProfileEditScreen({
               accessibilityLabel={t('profileEdit.firstName')}
               autoCapitalize="words"
               editable={!pending}
+              error={blank ? t('profileEdit.validation') : null}
               label={t('profileEdit.firstName')}
               maxLength={100}
               onChangeText={setFirstName}
@@ -88,7 +87,6 @@ export function ProfileEditScreen({
               accessibilityLabel={t('profileEdit.lastName')}
               autoCapitalize="words"
               editable={!pending}
-              error={blank ? t('profileEdit.validation') : null}
               label={t('profileEdit.lastName')}
               maxLength={100}
               onChangeText={setLastName}

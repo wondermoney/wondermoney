@@ -53,7 +53,6 @@ export async function actOnProgress(actor: Actor, command: AnswerCommand, now: D
       return member;
     const updated = answerTransition(record, current.state, action, now, current.summary);
     if (record.revision !== expected || !updated || current.revision !== command.revision) throw new ConflictError('Home progress changed');
-    if (action === 'disable') member.weeklyDevice = null;
     member.homeProgress = updated;
     await tx.flush();
     return member;
@@ -182,9 +181,9 @@ async function project(actor: Actor, member: AppuserTenant, now: Date, detail?: 
     state,
     summary,
   });
-  if (record.disabled) return result('disabled');
+  if (!month && record.disabled) return result('disabled');
   if (record.closedAt) return result('closed');
-  if (record.snoozeUntil && record.snoozeUntil > now.toISOString()) return result('paused');
+  if (!month && record.snoozeUntil && record.snoozeUntil > now.toISOString()) return result('paused');
   const accounts = await spendingSource(actor, member, now);
   if (typeof accounts === 'string') return result(accounts);
   // A full month selected in Reports can recover older imports when the

@@ -1,8 +1,36 @@
 /**
+ * This oracle owns the payoff projection of a loan or a debt goal: each month's interest and principal,
+ * the total, and whether the debt is ever paid off. The promise is owed on `projectPayoff` and, for one
+ * debt, on `compareStrategies`.
+ *
+ * ```ts
+ * const debt = { annualInterestRateBps: 100, balance: 54, monthlyPayment: 54 }
+ * projectPayoff(debt).totalInterest // → 0.04: a tie, 0.045, goes to the even cent
+ * projectPayoff({ ...debt, balance: 18, monthlyPayment: 18 }).totalInterest // → 0.02: and so does 0.015
+ * projectPayoff({ annualInterestRateBps: 0, balance: 12, monthlyPayment: 0.01 }).months // → 1200: 100 years, the limit
+ * projectPayoff({ annualInterestRateBps: 0, balance: 12.01, monthlyPayment: 0.01 })
+ * // → { months: null, paysOff: false, schedule: [], totalInterest: 0 }: one cent is still owed after 100 years
+ * projectPayoff({ annualInterestRateBps: 1200, balance: 10, monthlyPayment: 0.1 }).paysOff // → false: interest only
+ * projectPayoff({ ...debt, balance: 0 }).months // → 0
+ * ```
+ *
  * Loan and goal payoff projections post interest to the cent, consistently with actual
  * repayment allocation and the amortization schedule. This oracle models each monthly posting
  * with integer cents, including the final partial payment. A projection only reports payoff
  * when its ending balance actually reached zero.
+ *
+ * The laws:
+ *
+ * - Interest to the cent, half to even. For every valid debt in this scenario, each month charges the
+ *   annual rate divided by twelve, rounded once to cents, and the rest of the payment is principal,
+ *   capped by the balance. The total is the sum of the monthly interest, in the strategy comparison too.
+ *   `utils/money.ts` states the rounding.
+ * - Payoff means zero. For every debt in this scenario, the projection reports payoff only when the
+ *   balance reaches zero within the projection limit. A debt still owing principal has no payoff date and
+ *   no completed schedule, and a zero balance is already paid.
+ *
+ * Limits. Payments that reach payoff, except in the second law. Calendar examples use one rate cut or one
+ * final payment of the whole balance.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

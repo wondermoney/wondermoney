@@ -1,18 +1,20 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Text } from "@/components/ui/Typography";
+import { legalLinkSuffix } from "@/lib/docs-links";
 import { instanceConfig } from "@/lib/instance";
 
 const linkClassName =
   "text-primary font-semibold underline-offset-2 hover:underline";
 
-const externalLink = (href: string) => {
+const externalLink = (href: string, suffix = "") => {
   const ExternalLink = (chunks: ReactNode) => (
     <a href={href} target="_blank" className={linkClassName} rel="noreferrer">
       {chunks}
+      {suffix}
     </a>
   );
   return ExternalLink;
@@ -24,6 +26,9 @@ const externalLink = (href: string) => {
  */
 const OpenBankingNotice = () => {
   const t = useTranslations();
+  const locale = useLocale();
+  const legalLink = (url: string) =>
+    externalLink(url, legalLinkSuffix(url, locale, t("legal-page-in-english")));
   const { privacyUrl, termsUrl } = instanceConfig;
 
   return (
@@ -39,8 +44,8 @@ const OpenBankingNotice = () => {
       {termsUrl && privacyUrl && (
         <Text variant="smallText" className="text-foreground block">
           {t.rich("faq-open-banking-legal", {
-            privacyLink: externalLink(privacyUrl),
-            termsLink: externalLink(termsUrl),
+            privacyLink: legalLink(privacyUrl),
+            termsLink: legalLink(termsUrl),
           })}
         </Text>
       )}

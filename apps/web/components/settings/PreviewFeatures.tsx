@@ -1,6 +1,5 @@
 "use client";
 
-import { offersFirstAnswer } from "@wondermoney/shared/first-answer";
 import { useTranslations } from "next-intl";
 
 import { FirstAnswer } from "@/components/activation/FirstAnswer";
@@ -19,7 +18,7 @@ import { cn } from "@/lib/utils";
  * Settings › Appearance › Preview features: the per-user switch that makes
  * preview features available across web and mobile.
  *
- * The switch is the only control. It sits in a separate section from the
+ * The preview switch sits in a separate section from the
  * device-local theme and language because it is stored on the account, not on
  * this device — the same setting follows the person to their phone.
  */
@@ -130,7 +129,7 @@ export default function PreviewFeatures() {
                 </div>
               ) : null}
             </div>
-            {offersFirstAnswer(enabled, preferences.data?.onboardingGoals) && <><FirstAnswer settings /><WeeklyReminder /></>}
+            {enabled && <><FirstAnswer settings /><WeeklyReminder /></>}
           </section>
         )}
       </div>

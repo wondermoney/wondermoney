@@ -79,7 +79,7 @@ apps/mobile/src/features/goals/goal-create-route.tsx	/goals/[goalId]	resolve at 
 apps/mobile/src/features/goals/goal-create-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/goals/goal-detail-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/goals/goals-route.tsx	/goals/[goalId]	resolve at runtime or external
-apps/mobile/src/features/goals/goals-route.tsx	/goals/create	savings / goal-form
+apps/mobile/src/features/goals/goals-route.tsx	/goals/create	goal-tools / goal-debt, savings / goal-form
 apps/mobile/src/features/goals/goals-route.tsx	/goals/debt-strategy	native-finances / debt-strategy
 apps/mobile/src/features/household/household-join-route.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
 apps/mobile/src/features/household/household-join-route.tsx	/settings/household	money-settings / settings-household, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household

@@ -18,6 +18,7 @@ const overview: z.ZodType<WeekOverview> = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   completed: z.int().nonnegative(),
   current: entry.optional(),
+  reportsCurrent: entry.optional(),
   history: z.array(entry),
   before: z.iso.date().optional(),
 })

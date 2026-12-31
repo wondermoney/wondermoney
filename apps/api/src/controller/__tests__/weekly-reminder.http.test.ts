@@ -79,6 +79,8 @@ describe('weekly reminders over a signed-in session', () => {
     expect((await client.get('/v1/user/me/push-preferences')).body.weeklyReview).toBe(true);
     await http.as(partner).patch(preferences).send(preview);
     expect((await http.as(partner).get(path)).body).toMatchObject({ enabled: false, thisPhone: false });
+    await client.patch(preferences).send({ onboardingGoals: ['budget'] });
+    expect((await client.get(path)).body).toMatchObject({ enabled: true });
     await client.patch(preferences).send({ previewFeatures: false });
     expect((await client.get('/v1/user/me/push-preferences')).body).not.toHaveProperty('weeklyReview');
     await client.patch(preferences).send(preview);

@@ -117,19 +117,37 @@ test("saves only the name that changed, trimmed, and marks everything that shows
   assert.equal(save().disabled, true);
 });
 
-test("a blank name is not saved: the other one is enough, and with neither the form says why", async () => {
+test("clearing a saved last name sends null without a warning", async () => {
+  state.patch.mockImplementation(async () => {
+    state.lastName = null;
+  });
   renderPage();
-  await findField("First name");
+  await findField("Last name");
 
   await userEvent.clear(field("Last name"));
-  assert.equal(save().disabled, true);
-  assert.equal(screen.queryByRole("alert"), null);
+  assert.equal(screen.queryAllByRole("status").length, 0);
+  assert.equal(save().disabled, false);
+  await userEvent.click(save());
 
+  await waitFor(() =>
+    assert.deepEqual(state.patch.mock.calls, [
+      ["/v1/user/profile", { lastName: null }],
+    ]),
+  );
+  await waitFor(() => assert.equal(save().disabled, true));
+  assert.equal(field("Last name").value, "");
+});
+
+test("requires a first name even when the last name changes", async () => {
+  renderPage();
+  await findField("First name");
   await userEvent.clear(field("First name"));
+  await userEvent.type(field("Last name"), " Reis");
   assert.equal(
     screen.getByRole("alert").textContent,
-    "Enter a first or last name to save.",
+    "Enter your first name to save.",
   );
+  assert.equal(field("First name").getAttribute("aria-invalid"), "true");
   assert.equal(save().disabled, true);
 });
 
@@ -147,24 +165,6 @@ test("a refused save keeps what was typed and says so", async () => {
   assert.equal(field("Last name").value, "Sousa Reis");
 });
 
-test("emptying a name that was saved says why it cannot be saved, and which name stays", async () => {
-  const kept = messages["profile-name"].kept;
-  renderPage();
-  await findField("Last name");
-  assert.equal(screen.queryByText(kept), null);
-
-  await userEvent.clear(field("Last name"));
-  assert.equal(screen.getByRole("status").textContent, kept);
-  assert.equal(
-    field("Last name").getAttribute("aria-describedby"),
-    screen.getByRole("status").id,
-  );
-  assert.equal(field("First name").getAttribute("aria-describedby"), null);
-
-  await userEvent.type(field("Last name"), "Reis");
-  assert.equal(screen.queryByText(kept), null);
-});
-
 test("someone with no last name is told nothing about leaving it empty", async () => {
   state.lastName = null;
   renderPage();
@@ -172,5 +172,6 @@ test("someone with no last name is told nothing about leaving it empty", async (
   await userEvent.type(field("Last name"), "R");
   await userEvent.clear(field("Last name"));
 
-  assert.equal(screen.queryByRole("status"), null);
+  assert.equal(screen.queryAllByRole("status").length, 0);
+  assert.equal(save().disabled, true);
 });

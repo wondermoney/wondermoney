@@ -34,6 +34,8 @@ interface SetupChecklistCardProps {
   onboardingGoals?: readonly string[];
   /** Left out while Home's no-accounts card offers the ways to add one. */
   hideAccountStep?: boolean;
+  /** Leaves out the account and transactions steps while the spending card shows them. */
+  hideStartSteps?: boolean;
 }
 
 const destinations: Record<SetupStep, string> = {
@@ -56,6 +58,7 @@ export function SetupChecklistCard({
   hasCard,
   onboardingGoals,
   hideAccountStep = false,
+  hideStartSteps = false,
 }: SetupChecklistCardProps) {
   const t = useTranslations();
   const isDemo = useIsDemoProfile({ fetch: false });
@@ -69,7 +72,12 @@ export function SetupChecklistCard({
     goal: hasGoal,
     card: hasCard,
   };
-  const { steps, choices, next } = setupChecklist(onboardingGoals, completed, hideAccountStep);
+  const { steps, choices, next } = setupChecklist(
+    onboardingGoals,
+    completed,
+    hideAccountStep || hideStartSteps,
+    hideStartSteps,
+  );
   const visibleSteps = steps.map((key) => ({
     key,
     href: key !== "transactions" && key !== "account" && choices.includes(key) && completed[key] === false

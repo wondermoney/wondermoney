@@ -235,6 +235,37 @@ describe('user controller', () => {
       expect(sendStatus).toHaveBeenCalledWith(200);
     });
 
+    it('clears only the last name when explicitly sent null', async () => {
+      const { sendStatus, user } = await runUpdate({ lastName: null });
+
+      expect(sendStatus).toHaveBeenCalledWith(200);
+      expect(user.firstName).toBe('Ada');
+      expect(user.lastName).toBeUndefined();
+      expect(mocks.flush).toHaveBeenCalled();
+    });
+
+    it('keeps names omitted or sent blank by older clients', async () => {
+      for (const patch of [{}, { firstName: '', lastName: '  ' }]) {
+        const { sendStatus, user } = await runUpdate(patch);
+        expect(sendStatus).toHaveBeenCalledWith(200);
+        expect(user).toEqual(storedUser());
+      }
+    });
+
+    it('does not allow clearing the first name', async () => {
+      const { next, user } = await runUpdate({ firstName: null });
+
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
+      expect(user).toEqual(storedUser());
+    });
+
+    it('requires a first name before removing the only name', async () => {
+      const { next, user } = await runUpdate({ lastName: null }, { ...storedUser(), firstName: '' });
+
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
+      expect(user.lastName).toBe('Lovelace');
+    });
+
     it('rejects a name carrying markup', async () => {
       const { next, sendStatus } = await runUpdate({ firstName: '<b>Ada</b>' });
 

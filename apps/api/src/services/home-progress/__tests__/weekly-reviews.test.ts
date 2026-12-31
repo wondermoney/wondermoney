@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { addAccount, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -9,6 +10,23 @@ import { actOnProgress, readProgress } from '../home-progress';
 import { availableWeek, decideWeek, listWeeks, readWeek } from '../weekly-reviews';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
+
+/** What the released 1.48.0 mobile app reads (`weekly-review-contract.ts` at that tag). It drops every other field. */
+const releasedEntry = z.object({
+  from: z.iso.date(),
+  ref: z.string().regex(/^[0-9a-f]{64}$/),
+  revision: z.string().min(1),
+  status: z.enum(['ready', 'skipped', 'finished']),
+  to: z.iso.date(),
+});
+const releasedOverview = z.object({
+  before: z.iso.date().optional(),
+  completed: z.int().nonnegative(),
+  current: releasedEntry.optional(),
+  history: z.array(releasedEntry),
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  started: z.boolean(),
+});
 
 describe('weekly spending reviews', () => {
   const db = useTestDatabase();
@@ -90,7 +108,7 @@ describe('weekly spending reviews', () => {
     expect(monday).toMatchObject({ completed: 0, month: '2026-02' });
     expect(monday.history).toMatchObject([{ ref: entry.ref, status: 'finished' }]);
   });
-  it('keeps decisions in Reports when turned off and restores the current state when enabled', async () => {
+  it('keeps current and past reviews in Reports while hidden on Home', async () => {
     const { actor, pay } = await setup();
     await pay(46, '2026-01-03T11:00Z');
     const entry = offer(await listWeeks(actor, first));
@@ -98,11 +116,34 @@ describe('weekly spending reviews', () => {
     const progress = await readProgress(actor, first);
     const off = await actOnProgress(actor, { action: 'disable', revision: progress.revision }, first);
     const paused = await listWeeks(actor, first);
-    expect(paused.current).toBeUndefined();
+    expect(paused.reportsCurrent).toMatchObject({ ref: entry.ref, status: 'skipped' });
     expect(paused.history).toMatchObject([{ ref: entry.ref, status: 'skipped' }]);
     expect((await readWeek(actor, entry.ref, first)).summary?.total).toBe(46);
     await actOnProgress(actor, { action: 'enable', revision: off.revision }, first);
-    expect(offer(await listWeeks(actor, first)).status).toBe('skipped');
+    const restored = await listWeeks(actor, first);
+    expect(restored.reportsCurrent).toBeUndefined();
+    expect(offer(restored).status).toBe('skipped');
+  });
+  it('keeps a ready week off Home in the released 1.48.0 app while the switch is off', async () => {
+    const { actor, pay } = await setup();
+    await pay(46, '2026-01-03T11:00Z');
+    // That app invites on Home when a review has started and has a current week, else it shows the setup card.
+    const invites = (overview: unknown) => {
+      const { current, started } = releasedOverview.parse(overview);
+      return started && !!current;
+    };
+    expect(invites(await listWeeks(actor, first))).toBe(true);
+    await actOnProgress(actor, { action: 'disable', revision: (await readProgress(actor, first)).revision }, first);
+    const off = await listWeeks(actor, first);
+    expect(off.reportsCurrent?.status).toBe('ready');
+    expect(releasedOverview.parse(off)).toEqual({ completed: 0, history: [], month: '2026-01', started: false });
+    expect((await readProgress(actor, first)).state).toBe('disabled');
+    // Finishing it from Reports in a new client changes nothing on Home either.
+    const week = off.reportsCurrent;
+    if (!week) throw new Error('Expected a review in Reports');
+    const finished = await decideWeek(actor, week.ref, { action: 'finish', revision: week.revision }, first);
+    expect(finished).toMatchObject({ completed: 1, reportsCurrent: { status: 'finished' } });
+    expect(invites(finished)).toBe(false);
   });
   it('pages older decisions without repeating the cursor or creating empty weeks', async () => {
     const { actor, em, h } = await setup();

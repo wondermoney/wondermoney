@@ -1,7 +1,28 @@
 /**
+ * This oracle owns the savings certificate rates that the monthly IGCP sync stores: the basis points
+ * `handleCertificadoAforroRateSyncAutoJob` writes for each series.
+ *
+ * ```ts
+ * handleCertificadoAforroRateSyncAutoJob(job, { fetch, now, store })
+ * // → { D: 347.4, E: 347.4, F: 247.4 } when IGCP announces `2,474`%: not 247
+ * handleCertificadoAforroRateSyncAutoJob(job, { fetch, now, store })
+ * // → { D: 321.5, E: 321.5, F: 221.5 } when IGCP announces `2,215`%
+ * handleCertificadoAforroRateSyncAutoJob(job, { fetch, now, store })
+ * // → { D: 350, E: 350, F: 250 } when IGCP announces `2,500`%
+ * ```
+ *
  * IGCP announces the Series F annual rate to three decimals of a percent. A successful sync
  * stores it at that precision, plus the single percentage-point difference for Series D and E
  * when their rates agree with the official Euribor figure.
+ *
+ * The law:
+ *
+ * - The published precision. For every matching published rate in this scenario, the worker stores Series F
+ *   at the exact published precision and Series D and E at that rate plus one percentage point. Decision
+ *   by nip10 (GitHub nip10), 2026-12-09: preserve all three published decimals.
+ *
+ * Limits. One current month whose announcement and Euribor figure match, with a Series F rate from zero
+ * to its cap.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

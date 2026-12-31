@@ -9,7 +9,7 @@ steps:
     do:
       - tap: See my spending
     screen: spending-answer
-    landmarks: [Setup complete, Done]
+    landmarks: [Spending setup complete, Done]
   - on: app
     do:
       - tap: 'Groceries, €184.00'
