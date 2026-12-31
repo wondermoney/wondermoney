@@ -157,7 +157,7 @@
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "10.0.1",
     "@mikro-orm/cli": "^7.2.10",
-    "@sentry/cli": "^3.3.0",
+    "@sentry/cli": "^4.9.0",
     "@tanstack/eslint-plugin-oracles": "^0.0.1",
     "@tanstack/oracles": "^0.0.7",
     "@total-typescript/ts-reset": "^0.6.1",
