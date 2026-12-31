@@ -57,11 +57,21 @@ oracleProperty<Period, MoneyWeightedReturn>({
       law: RETURN,
       name: 'loses a measurable return when annual compounding underflows',
     },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'period return'
+        ? { ...item, value: { annualized: true, value: 928_269_758_623.87 } }
+        : item),
+      history: { fixed: 'a cent returns almost a thousand' },
+      law: RETURN,
+      name: 'a very large rate is off by one part in a million',
+    },
   ],
   check: (_history, seen, expected) => {
+    // A double has about 16 digits, so a rate in the billions of percent can't be right to 0.00001:
+    // there the two may differ by 1e-12 of the rate.
     const observed = seen.find((item) => item.checkpoint === 'period return')?.value;
     if (observed && typeof observed === 'object' && 'value' in observed && 'annualized' in observed) {
-      if (observed.annualized === expected.annualized && typeof observed.value === 'number' && expected.value !== null && Math.abs(observed.value - expected.value) < 0.00001) {
+      if (observed.annualized === expected.annualized && typeof observed.value === 'number' && expected.value !== null && Math.abs(observed.value - expected.value) < Math.max(0.00001, Math.abs(expected.value) * 1e-12)) {
         return pass;
       }
     }
@@ -112,6 +122,7 @@ oracleProperty<Period, MoneyWeightedReturn>({
       { build: () => period({ close: 0, days: 30, open: 0, roundTrip: 10_000 }), enters: ['period rate', 'same-time offsets'], name: 'only same-day offsetting flows' },
       { build: () => period({ close: 200, days: 365, open: 100, roundTrip: 100_000_000_000_000 }), enters: ['annual rate', 'same-time offsets'], name: 'same-day offsets dwarf a measured gain' },
     ],
+    fixed: [{ history: period({ close: 0, contribution: 1, days: 366, open: 0, payout: 99_424 }), name: 'a cent returns almost a thousand' }],
     fixedSeeds: [1, 2, 3],
     runs: 100,
     states: ['annual rate', 'empty period', 'missing amount', 'period rate', 'same-time offsets'],
