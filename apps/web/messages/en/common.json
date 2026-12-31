@@ -933,6 +933,7 @@
   "toast-import-transactions-error": "Error importing transactions. Please, try again later.",
   "toast-import-transactions-error-no-portfolio": "Please select a portfolio before importing.",
   "toast-portfolio-edit-transaction-success": "Transaction updated successfully.",
+  "toast-changes-saved": "Changes saved",
   "toast-portfolio-edit-transaction-error": "Error updating transaction. Please, try again later.",
   "toast-ocr-transaction-error": "Error processing invoice file. Please, try again later.",
   "toast-add-budget-category-success": "Budget category added successfully.",

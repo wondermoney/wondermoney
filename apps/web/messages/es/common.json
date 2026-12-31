@@ -645,6 +645,7 @@
   "toast-edit-transaction-success": "Transacción actualizada correctamente.",
   "toast-edit-transaction-error": "Error al actualizar la transacción. Vuelve a intentarlo más tarde.",
   "toast-portfolio-edit-transaction-success": "Transacción actualizada correctamente.",
+  "toast-changes-saved": "Cambios guardados",
   "toast-portfolio-edit-transaction-error": "Error al actualizar la transacción. Vuelve a intentarlo más tarde.",
   "toast-ocr-transaction-error": "Error al procesar el archivo de factura. Vuelve a intentarlo más tarde.",
   "toast-add-budget-category-success": "Categoría de presupuesto añadida correctamente.",

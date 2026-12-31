@@ -125,7 +125,7 @@ const PortfolioTargetAllocationEditor: React.FC<
         targetAllocation:
           Object.keys(allocation).length > 0 ? allocation : null,
       });
-      toast.success(t("save"));
+      toast.success(t("toast-changes-saved"));
       closeModal();
     } catch {
       toast.error(t("server-error"));

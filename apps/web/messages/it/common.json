@@ -933,6 +933,7 @@
   "toast-import-transactions-error": "Errore durante l'importazione delle transazioni. Riprova più tardi.",
   "toast-import-transactions-error-no-portfolio": "Seleziona un portafoglio prima di importare.",
   "toast-portfolio-edit-transaction-success": "Transazione aggiornata.",
+  "toast-changes-saved": "Modifiche salvate",
   "toast-portfolio-edit-transaction-error": "Errore durante l'aggiornamento della transazione. Riprova più tardi.",
   "toast-ocr-transaction-error": "Errore durante l'elaborazione della fattura. Riprova più tardi.",
   "toast-add-budget-category-success": "Categoria del budget aggiunta.",

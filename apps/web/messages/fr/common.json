@@ -932,6 +932,7 @@
   "toast-import-transactions-error": "Les transactions n’ont pas pu être importées. Réessayez plus tard.",
   "toast-import-transactions-error-no-portfolio": "Sélectionnez un portefeuille avant d’importer.",
   "toast-portfolio-edit-transaction-success": "Transaction mise à jour.",
+  "toast-changes-saved": "Modifications enregistrées",
   "toast-portfolio-edit-transaction-error": "La transaction n’a pas pu être mise à jour. Réessayez plus tard.",
   "toast-ocr-transaction-error": "La facture n’a pas pu être lue. Réessayez plus tard.",
   "toast-add-budget-category-success": "Catégorie ajoutée au budget.",
