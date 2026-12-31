@@ -69,13 +69,14 @@ describe('recurring API contracts', () => {
     expect(recurringMetadataSchema.safeParse({ expectedAmount: -1 }).success).toBe(false)
     expect(recurringMetadataSchema.safeParse({ expectedAmountMin: 20, expectedAmountMax: 10 }).success).toBe(false)
     expect(recurringMetadataSchema.safeParse({ categoryKey: Number.MAX_SAFE_INTEGER + 1 }).success).toBe(false)
+    expect(recurringMetadataSchema.parse({ displayName: 'Rent', status: 'confirmed' })).toEqual({ displayName: 'Rent', status: 'confirmed' })
     expect(recurringMetadataSchema.safeParse({ displayName: 'Rent', status: 'paused' }).success).toBe(false)
   })
-  it('restores only via the literal candidate status, reusing the update endpoint', () => {
-    expect(recurringRestoreSchema.parse({ status: 'candidate' })).toEqual({ status: 'candidate' })
-    expect(recurringRestoreSchema.safeParse({ status: 'confirmed' }).success).toBe(false)
+  it('restores only as confirmed, reusing the update endpoint', () => {
+    expect(recurringRestoreSchema.parse({ status: 'confirmed' })).toEqual({ status: 'confirmed' })
+    expect(recurringRestoreSchema.safeParse({ status: 'candidate' }).success).toBe(false)
     expect(recurringRestoreSchema.safeParse({}).success).toBe(false)
-    expect(recurringRestoreSchema.safeParse({ status: 'candidate', displayName: 'Rent' }).success).toBe(false)
+    expect(recurringRestoreSchema.safeParse({ status: 'confirmed', displayName: 'Rent' }).success).toBe(false)
     expect(createUpdateRecurringEndpoint(7)).toMatchObject({ method: 'PATCH', path: '/v1/recurring/7' })
   })
   it('parses occurrence entries and builds the ranged endpoint', () => {

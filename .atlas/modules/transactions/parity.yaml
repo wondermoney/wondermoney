@@ -266,6 +266,7 @@ recurring-edit:
         - Save
   notes:
     - Name, type, frequency, amount and category, as on native. Leave without saving.
+    - On web and native, saving a payment still to be reviewed also confirms it, and the form says so. Restoring a dismissed payment confirms it too.
 merchant-results:
   checks:
     - label: Continente

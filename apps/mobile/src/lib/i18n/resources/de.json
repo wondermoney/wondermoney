@@ -1880,6 +1880,7 @@
     },
     "editor": {
       "title": "Wiederkehrende Zahlung bearbeiten",
+      "confirms": "Beim Speichern wird diese Zahlung auch bestätigt.",
       "name": "Anzeigename",
       "type": "Art",
       "cadence": "Häufigkeit",

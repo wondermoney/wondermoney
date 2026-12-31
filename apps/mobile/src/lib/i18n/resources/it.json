@@ -1880,6 +1880,7 @@
     },
     "editor": {
       "title": "Modifica dettagli ricorrenti",
+      "confirms": "Salvando, confermi anche questo pagamento.",
       "name": "Nome visualizzato",
       "type": "Tipo",
       "cadence": "Frequenza",

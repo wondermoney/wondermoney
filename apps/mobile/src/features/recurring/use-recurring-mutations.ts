@@ -68,7 +68,7 @@ export function useRecurringMutations() {
           refreshCommittedRecurring()
         }
         if (mutation.kind === 'restore') {
-          const body = recurringRestoreSchema.parse({ status: 'candidate' })
+          const body = recurringRestoreSchema.parse({ status: 'confirmed' })
           return await runtime.apiClient.write(createUpdateRecurringEndpoint(mutation.id), {
             body,
             commit: (response) => applyReturnedSeries(mutation.id, response),

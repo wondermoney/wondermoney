@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -128,9 +128,12 @@ function changesOf(
   };
 }
 
-/** Corrects a detected recurring payment. Mount it per item; `onClose` unmounts it. */
+/**
+ * Corrects a detected recurring payment. Mount it per item; `onClose` unmounts it. Saving one still
+ * to be reviewed confirms it: detection rewrites a payment nobody confirmed, correction and all.
+ */
 export function RecurringEditSheet({
-  item,
+  item: currentItem,
   currencyCode,
   onClose,
 }: {
@@ -138,6 +141,10 @@ export function RecurringEditSheet({
   currencyCode?: string;
   onClose: () => void;
 }) {
+  // As it was when the sheet opened: only what the person changed since is sent, whatever is read
+  // again meanwhile.
+  const [item] = useState(currentItem);
+  const confirms = item.status === "candidate";
   const t = useTranslations("recurring");
   const tCommon = useTranslations();
   const locale = useLocale();
@@ -162,7 +169,10 @@ export function RecurringEditSheet({
   const amountType = useWatch({ control: form.control, name: "amountType" });
 
   const onSubmit = async (values: FormSchema) => {
-    const changes = changesOf(item, values);
+    const changes = {
+      ...changesOf(item, values),
+      ...(confirms ? { status: "confirmed" as const } : {}),
+    };
     if (Object.keys(changes).length === 0) {
       onClose();
       return;
@@ -247,7 +257,10 @@ export function RecurringEditSheet({
       <SheetContent className="flex flex-col gap-0 px-0">
         <SheetHeader className="shrink-0 px-6">
           <SheetTitle>{t("editTitle")}</SheetTitle>
-          <SheetDescription>{t("editDescription")}</SheetDescription>
+          <SheetDescription>
+            {t("editDescription")}
+            {confirms ? ` ${t("editConfirms")}` : null}
+          </SheetDescription>
         </SheetHeader>
         <Form {...form}>
           <form

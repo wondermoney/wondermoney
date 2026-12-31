@@ -31,6 +31,7 @@ const h = vi.hoisted(() => ({
   track: vi.fn(),
   confirm: vi.fn(),
   dismiss: vi.fn(),
+  update: vi.fn(),
   items: [] as RecurringItem[],
   summary: undefined as Partial<RecurringSummary> | undefined,
   occurrences: undefined as GetRecurringOccurrencesResponse | undefined,
@@ -93,7 +94,7 @@ vi.mock("@/lib/api/recurring/useRecurringOccurrences", () => ({
 vi.mock("@/lib/api/recurring/useRecurringMutations", () => ({
   useConfirmRecurring: () => ({ mutateAsync: h.confirm }),
   useDismissRecurring: () => ({ mutateAsync: h.dismiss }),
-  useUpdateRecurring: () => ({ mutateAsync: vi.fn() }),
+  useUpdateRecurring: () => ({ mutateAsync: h.update }),
 }));
 vi.mock("@/components/recurring/RecurringNoAccountsEmptyState", () => ({
   RecurringNoAccountsEmptyState: ({
@@ -515,6 +516,18 @@ test("a payment can be corrected whatever its state, from the queue and from the
     );
     assert.equal(h.editing, name);
   }
+});
+
+test("restoring a dismissed payment confirms it, so what was corrected stays", async () => {
+  h.items = [series({ displayName: "Magazine", status: "dismissed" })];
+  renderCalendar();
+
+  await userEvent.click(
+    screen.getAllByRole("button", { name: "Restore Magazine" })[0],
+  );
+  assert.deepEqual(h.update.mock.calls, [
+    [{ recurringSeriesKey: 1, status: "confirmed" }],
+  ]);
 });
 
 test("a payment of an account shared to view only offers nothing to change", () => {

@@ -79,15 +79,16 @@ const rent: RecurringItem = {
   currency: { currencyKey: 2, code: "EUR" },
 };
 
+const sheet = (item: RecurringItem, locale: "de" | "en" = "en") => (
+  <NextIntlClientProvider
+    locale={locale}
+    messages={locale === "de" ? germanMessages : commonMessages}
+  >
+    <RecurringEditSheet item={item} currencyCode="EUR" onClose={h.onClose} />
+  </NextIntlClientProvider>
+);
 const open = (item: RecurringItem = rent, locale: "de" | "en" = "en") =>
-  render(
-    <NextIntlClientProvider
-      locale={locale}
-      messages={locale === "de" ? germanMessages : commonMessages}
-    >
-      <RecurringEditSheet item={item} currencyCode="EUR" onClose={h.onClose} />
-    </NextIntlClientProvider>,
-  );
+  render(sheet(item, locale));
 const field = (name: string) =>
   screen.getByRole<HTMLInputElement>("textbox", { name });
 const retype = async (name: string, value: string) => {
@@ -260,4 +261,67 @@ test("a refused save says so and keeps the sheet open", async () => {
     ]),
   );
   assert.equal(h.onClose.mock.calls.length, 0);
+});
+
+const CONFIRMS = "Saving also confirms this payment.";
+
+test("correcting a payment still to be reviewed confirms it, since detection rewrites one that is not", async () => {
+  open({ ...rent, status: "candidate" });
+  assert.ok(screen.getByText(CONFIRMS, { exact: false }));
+  await retype("Name", "Rent");
+  await save();
+
+  await waitFor(() =>
+    assert.deepEqual(h.update.mock.calls, [
+      [{ recurringSeriesKey: 7, displayName: "Rent", status: "confirmed" }],
+    ]),
+  );
+});
+
+test("saving a payment still to be reviewed confirms it even with nothing to correct, as the sheet says", async () => {
+  open({ ...rent, status: "candidate" });
+  await save();
+
+  await waitFor(() =>
+    assert.deepEqual(h.update.mock.calls, [
+      [{ recurringSeriesKey: 7, status: "confirmed" }],
+    ]),
+  );
+});
+
+test.each(["confirmed", "dismissed", "paused", "ended"] as const)(
+  "a %s payment keeps its state when it is corrected",
+  async (status) => {
+    open({ ...rent, status });
+    assert.equal(screen.queryByText(CONFIRMS, { exact: false }), null);
+    await retype("Name", "Rent");
+    await save();
+
+    await waitFor(() =>
+      assert.deepEqual(h.update.mock.calls, [
+        [{ recurringSeriesKey: 7, displayName: "Rent" }],
+      ]),
+    );
+  },
+);
+
+test("a change read again while the sheet is open is not sent back as it was", async () => {
+  const view = open();
+  view.rerender(
+    sheet({
+      ...rent,
+      displayName: "Flat",
+      cadence: "quarterly",
+      expectedAmount: 900,
+      category: undefined,
+    }),
+  );
+  await choose("Type", "Subscription");
+  await save();
+
+  await waitFor(() =>
+    assert.deepEqual(h.update.mock.calls, [
+      [{ recurringSeriesKey: 7, type: "subscription" }],
+    ]),
+  );
 });

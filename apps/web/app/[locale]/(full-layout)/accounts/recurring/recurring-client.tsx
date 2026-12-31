@@ -300,7 +300,8 @@ export default function RecurringClient({
           case "restore":
             await updateRecurringMutation.mutateAsync({
               recurringSeriesKey,
-              status: "candidate",
+              // Not back for review: detection would rewrite what was corrected before.
+              status: "confirmed",
             });
             toast.success(t("restoreSuccess"));
             break;

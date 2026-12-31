@@ -166,6 +166,23 @@ describe('RecurringScreen', () => {
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ categoryKey: null, expectedAmount: null, expectedAmountMin: 10, expectedAmountMax: 20 })))
     await act(async () => { finishUpdate('success'); await Promise.resolve() })
   })
+  it.each([
+    ['candidate', true],
+    ['confirmed', false],
+    ['dismissed', false],
+  ] as const)('saving a correction to a %s payment confirms it: %s, and the editor says so', async (status, confirms) => {
+    const i18n = await initMobileI18n('en')
+    const onUpdate = jest.fn(async () => 'success' as const)
+    const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, status }] })
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} categories={[]} onBack={jest.fn()} onRefresh={jest.fn()} onUpdate={onUpdate} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    expect(view.queryAllByText('Saving also confirms this payment.')).toHaveLength(confirms ? 1 : 0)
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Music')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ displayName: 'Music' }))
+    const [, metadata] = onUpdate.mock.calls[0] as unknown as [number, { status?: string }]
+    expect(metadata.status).toBe(confirms ? 'confirmed' : undefined)
+  })
   it('saves a fixed amount after leaving an unreadable draft in a hidden variable field', async () => {
     const i18n = await initMobileI18n('en')
     const onUpdate = jest.fn(async () => 'success' as const)
