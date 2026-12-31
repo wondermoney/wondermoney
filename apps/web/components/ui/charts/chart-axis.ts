@@ -77,6 +77,18 @@ function roundToStep(value: number, step: number): number {
   return Number(value.toFixed(Math.min(decimals, 12)));
 }
 
+/** The decimals that write every tick exactly, so no two lines share a label: 4 for 1.08 and 1.0825. */
+export function tickDecimals(ticks: readonly number[]): number {
+  return Math.max(
+    0,
+    ...ticks.map((tick) => {
+      // Fixed notation: 0.000005 prints as "5e-6".
+      const [, fraction = ""] = tick.toFixed(12).replace(/0+$/, "").split(".");
+      return fraction.length;
+    }),
+  );
+}
+
 /**
  * Width to reserve for the Y-axis gutter, estimated from the labels that will
  * actually be drawn.

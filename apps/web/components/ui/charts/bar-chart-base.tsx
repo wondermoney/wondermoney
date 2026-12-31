@@ -142,16 +142,21 @@ export function BarChartBase<TData extends object = object>({
     yAxisWidth ??
     (isVertical
       ? estimateYAxisWidth(categoryAxisLabels, 76, CATEGORY_AXIS_MAX_WIDTH)
-      : estimateYAxisWidth(
-          yTicks?.map((tick) => yFormatter?.(tick) ?? String(tick)),
-        ));
+      : yTicks?.length
+        ? estimateYAxisWidth(
+            yTicks.map((tick) => yFormatter?.(tick) ?? String(tick)),
+          )
+        : "auto");
   // Even the widened cap can't fit every outlier — ellipsize anything that
   // still wouldn't clear it rather than let Recharts draw the full string and
   // have the SVG clip it raw.
-  const categoryAxisMaxChars = Math.max(
-    1,
-    Math.floor((resolvedYAxisWidth - 16) / CATEGORY_AXIS_CHAR_WIDTH),
-  );
+  const categoryAxisMaxChars =
+    resolvedYAxisWidth === "auto"
+      ? Infinity
+      : Math.max(
+          1,
+          Math.floor((resolvedYAxisWidth - 16) / CATEGORY_AXIS_CHAR_WIDTH),
+        );
 
   return (
     <ChartContainer

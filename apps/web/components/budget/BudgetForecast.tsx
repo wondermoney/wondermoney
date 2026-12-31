@@ -7,7 +7,11 @@ import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
-import { BarChartBase, niceTicks } from "@/components/ui/charts";
+import {
+  BarChartBase,
+  niceTicks,
+  useChartFormatters,
+} from "@/components/ui/charts";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import {
@@ -82,6 +86,7 @@ export function BudgetForecastView({
   const t = useTranslations("budgetForecast");
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
+  const { formatCompactCurrency } = useChartFormatters();
   const currency = forecast.currencyCode;
   const monthName = (month: BudgetForecastMonth, style: "long" | "short") =>
     new Intl.DateTimeFormat(locale, {
@@ -145,7 +150,7 @@ export function BudgetForecastView({
           className="h-[260px] md:h-[320px]"
           yTicks={yTicks}
           tooltipFormatter={money}
-          yFormatter={money}
+          yFormatter={(value) => formatCompactCurrency(value, currency)}
         />
         <figcaption className="text-muted-foreground text-xs">
           {t("chart-caption")}

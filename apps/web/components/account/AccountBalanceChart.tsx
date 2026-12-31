@@ -17,7 +17,6 @@ import {
 import type { ForecastPoint } from "@/lib/api/account/useAccountForecast";
 import type { BalanceSeriesPoint } from "@/lib/api/account/useBalanceSeries";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import type { ChartConfig } from "../ui/chart";
 
@@ -39,8 +38,8 @@ interface AccountBalanceChartProps {
 const AccountBalanceChart: React.FC<AccountBalanceChartProps> = React.memo(
   ({ currencyCode, forecast, points, compact = false, className }) => {
     const t = useTranslations();
-    const { formatChartDate, formatChartMonth } = useChartFormatters();
-    const formatCurrency = useFormatCurrency();
+    const { formatChartDate, formatChartMonth, formatCompactCurrency } =
+      useChartFormatters();
     const chartData = useMemo(
       () =>
         mergeForecastIntoChartData(
@@ -93,12 +92,7 @@ const AccountBalanceChart: React.FC<AccountBalanceChartProps> = React.memo(
         config={chartConfig}
         className={className ?? "h-[300px] md:h-[400px]"}
         showLegend={!compact}
-        yFormatter={(value) =>
-          formatCurrency(Number(value), currencyCode, {
-            maximumFractionDigits: 0,
-            ...(compact ? { notation: "compact" } : {}),
-          })
-        }
+        yFormatter={(value) => formatCompactCurrency(value, currencyCode)}
         xFormatter={(value) =>
           spansMonths
             ? formatChartMonth(value as string | number | Date)

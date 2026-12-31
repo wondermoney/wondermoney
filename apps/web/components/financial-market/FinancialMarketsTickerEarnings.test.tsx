@@ -43,7 +43,8 @@ vi.mock("@/lib/utils/useFormatCurrency", () => ({
     `${currency} ${value.toFixed(2)}`,
 }));
 
-vi.mock("@/components/ui/charts", () => ({
+vi.mock("@/components/ui/charts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   ScatterChartBase: ({
     data,
     tooltipContent,
