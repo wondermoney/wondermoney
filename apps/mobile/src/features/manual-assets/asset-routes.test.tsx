@@ -38,7 +38,8 @@ jest.mock('./use-crypto-wallet-writes', () => {
     useDeleteCryptoWallet: () => ({ mutateAsync: mockDeleteWallet, isPending: false }),
   }
 })
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }), useLocalSearchParams: () => mockParams }))
+const mockRedirect = jest.fn()
+jest.mock('expo-router', () => ({ Redirect: ({ href }: { href: unknown }) => { mockRedirect(href); return null }, useRouter: () => ({ push: mockPush, replace: mockReplace }), useLocalSearchParams: () => mockParams }))
 jest.mock('./use-manual-assets', () => ({ useManualAssets: () => mockUseAssets(), useManualAsset: (id: number | null) => mockUseAsset(id) }))
 jest.mock('@/features/loans/use-loan-currencies', () => ({ useLoanCurrencies: () => ({ isLoading: false, data: { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }] } }) }))
 jest.mock('./use-manual-asset-writes', () => ({
@@ -187,6 +188,19 @@ describe('asset routes', () => {
       expect(page.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual(['Back'])
       await page.unmount()
     }
+  })
+
+  it.each([
+    ['adding an asset', AssetCreateRoute, undefined, '/assets'],
+    ['adding a wallet', CryptoWalletCreateRoute, undefined, '/assets'],
+    ['editing an asset', AssetEditRoute, '7', { pathname: '/assets/[assetId]', params: { assetId: '7' } }],
+    ['a valuation', ValuationRoute, '7', { pathname: '/assets/[assetId]', params: { assetId: '7' } }],
+  ])('sends a viewer who opens the form for %s by its link to what they can see', async (_form, Route, assetId, elsewhere) => {
+    mockCanWrite = false
+    mockParams = { assetId }
+    const view = await render(<Route />)
+    expect(mockRedirect).toHaveBeenLastCalledWith(elsewhere)
+    expect(view.queryAllByRole('button')).toEqual([])
   })
 
   it('lets the valuation screen reload the asset after its initial request fails', async () => {

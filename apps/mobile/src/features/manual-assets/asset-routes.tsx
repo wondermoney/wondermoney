@@ -1,5 +1,5 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router'
+import { type ReactNode, useState } from 'react'
 
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
@@ -180,8 +180,25 @@ function useCryptoWalletActions(assetId: number | null, onDeleted: () => void): 
   }
 }
 
+/** A form only for someone the API lets save it: a direct link takes a viewer and the demo to what they can see. */
+function WritersOnly({ elsewhere, children }: { elsewhere: Href; children: ReactNode }) {
+  const { access } = useHouseholdWriteAccess()
+  if (access === 'checking') return null
+  return access === 'refused' ? <Redirect href={elsewhere} /> : children
+}
+
+const useAssetHref = () => {
+  const assetId = parseManualAssetId(useLocalSearchParams<{ assetId?: string | string[] }>().assetId)
+  return assetId === null ? '/assets' as Href : detailHref(assetId)
+}
+
+export const CryptoWalletCreateRoute = () => <WritersOnly elsewhere={'/assets' as Href}><CryptoWalletCreateForm /></WritersOnly>
+export const AssetCreateRoute = () => <WritersOnly elsewhere={'/assets' as Href}><AssetCreateForm /></WritersOnly>
+export const ValuationRoute = () => <WritersOnly elsewhere={useAssetHref()}><ValuationForm /></WritersOnly>
+export const AssetEditRoute = () => <WritersOnly elsewhere={useAssetHref()}><AssetEditForm /></WritersOnly>
+
 /** Add crypto wallet. On a server that reads no chain, the screen says so (the entry is hidden then). */
-export function CryptoWalletCreateRoute() {
+function CryptoWalletCreateForm() {
   const router = useRouter()
   const chains = useCryptoWalletChains()
   const mutation = useCreateCryptoWallet()
@@ -202,7 +219,7 @@ export function CryptoWalletCreateRoute() {
   />
 }
 
-export function AssetCreateRoute() {
+function AssetCreateForm() {
   const router = useRouter()
   const currencies = useLoanCurrencies()
   const assets = useManualAssets()
@@ -230,7 +247,7 @@ export function AssetCreateRoute() {
 }
 
 /** Update value; with a `valuationId`, Edit valuation. Either goes back to the asset once saved. */
-export function ValuationRoute() {
+function ValuationForm() {
   const params = useLocalSearchParams<{ assetId?: string | string[]; valuationId?: string | string[] }>()
   const assetId = parseManualAssetId(params.assetId)
   const correcting = params.valuationId !== undefined
@@ -276,7 +293,7 @@ function valuationStart({ asset, valuations }: ManualAssetResponse, valuationId:
 }
 
 /** Edit asset: back to the asset once saved, or the reason it was not. */
-export function AssetEditRoute() {
+function AssetEditForm() {
   const params = useLocalSearchParams<{ assetId?: string | string[] }>()
   const assetId = parseManualAssetId(params.assetId)
   const query = useManualAsset(assetId)
