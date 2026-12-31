@@ -74,29 +74,38 @@ test('the stand-in refuses everything except the calendar of its own companies',
   assert.equal(provider(calendar('EXWA1', now)).status, 200)
 })
 
-test('the API process answers the real client locally and reaches no other host', async () => {
+// The catalog job in CI installs only the root tools, so the real client is not always there.
+function installedClient() {
+  try {
+    const shared = createRequire(new URL('../../packages/shared/package.json', import.meta.url))
+    return pathToFileURL(shared.resolve('eodhd')).href
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error
+  }
+}
+
+test('the API process answers for the provider locally and reaches no other host', async (t) => {
+  const client = installedClient()
   const local = createServer((req, res) =>
     req.url === '/away' ? res.writeHead(302, { Location: 'https://provider.invalid/' }).end() : res.end('here'),
   )
+  t.after(() => local.close())
   local.listen(0, '127.0.0.1')
   await once(local, 'listening')
   const origin = 'http://127.0.0.1:' + local.address().port
-  const eodhd = createRequire(new URL('../../packages/shared/package.json', import.meta.url)).resolve('eodhd')
   const script = `
     import http from 'node:http'
     import { lookup } from 'node:dns/promises'
-    const { EODHDClient } = await import(${JSON.stringify(pathToFileURL(eodhd).href)})
-    const client = new EODHDClient({ apiToken: process.env.EODHD_API_KEY, maxRetries: 0 })
-    const range = { from: '${date(Date.now())}', to: '${date(Date.now() + 120 * day)}' }
     const settle = (promise) => promise.then((value) => value, (error) => String(error.cause?.message ?? error.message))
     // The API itself listens on the loopback address.
     const server = http.createServer().listen(0, '127.0.0.1')
     await new Promise((resolve, reject) => server.on('listening', resolve).on('error', reject))
     server.close()
+    const status = (url) => settle(fetch(url).then((res) => res.status))
     const out = {
-      first: await settle(client.dividends('EXWA1', range)),
-      retry: await settle(client.dividends('EXWA1', range)),
-      quote: await settle(client.realTime('EXWA1')),
+      first: await status('${calendar('EXWA1')}'),
+      retry: await status('${calendar('EXWA1')}'),
+      quote: await status('https://eodhd.com/api/real-time/EXWA1?fmt=json'),
       own: await settle(fetch('${origin}').then((res) => res.text())),
       other: await settle(fetch('https://provider.invalid/')),
       address: await settle(fetch('https://192.0.2.1/')),
@@ -104,23 +113,34 @@ test('the API process answers the real client locally and reaches no other host'
       node: await settle(new Promise((resolve, reject) => http.get('http://provider.invalid/', resolve).on('error', reject))),
       promises: await settle(lookup('provider.invalid')),
     }
+    const url = ${JSON.stringify(client ?? null)}
+    if (url) {
+      const { EODHDClient } = await import(url)
+      const client = new EODHDClient({ apiToken: process.env.EODHD_API_KEY, maxRetries: 0 })
+      const range = { from: '${date(Date.now())}', to: '${date(Date.now() + 120 * day)}' }
+      out.client = {
+        first: await settle(client.dividends('EXWA2', range)),
+        retry: await settle(client.dividends('EXWA2', range)),
+        quote: await settle(client.realTime('EXWA2')),
+      }
+    }
     console.log(JSON.stringify(out))`
-  try {
-    const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', script], {
-      env: { ...runtimeEnv(), ...fixtureRuntimeEnv('dividends', origin) },
-      timeout: 60000,
-    })
-    const out = JSON.parse(stdout)
-    assert.match(out.first, /402/)
-    assert.equal(out.retry.length, 1)
-    assert.ok(out.retry[0].date > date(Date.now()))
-    assert.match(out.quote, /403/)
-    assert.equal(out.own, 'here')
-    for (const key of ['other', 'address', 'redirect', 'node', 'promises'])
-      assert.match(out[key], /QA stack reaches no other host/, key)
-  } finally {
-    local.close()
-  }
+  const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', script], {
+    env: { ...runtimeEnv(), ...fixtureRuntimeEnv('dividends', origin) },
+    timeout: 60000,
+  })
+  const out = JSON.parse(stdout)
+  assert.deepEqual([out.first, out.retry, out.quote], [402, 200, 403])
+  assert.equal(out.own, 'here')
+  for (const key of ['other', 'address', 'redirect', 'node', 'promises'])
+    assert.match(out[key], /QA stack reaches no other host/, key)
+
+  await t.test('through the client the API uses', { skip: !client && 'eodhd is not installed' }, () => {
+    assert.match(out.client.first, /402/)
+    assert.equal(out.client.retry.length, 1)
+    assert.ok(out.client.retry[0].date > date(Date.now()))
+    assert.match(out.client.quote, /403/)
+  })
 })
 
 test('only the dividends fixture has a provider, without the worker and without Yahoo', () => {
