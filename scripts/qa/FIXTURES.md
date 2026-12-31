@@ -74,6 +74,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `budget-move` | Grocery plan has two monthly categories. Groceries is €5 over after rollover. The dining category has €40 left. |
 | `overrun` | [Grocery plan](../../.atlas/SETUP.md#category-over-budget) starts on the 25th UTC. The previous month carries €20 forward. Spending of €125 exceeds this month’s €100 share of a quarterly €300 plan plus the carry-in by €5. |
 | `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
+| `budget-goals` | Two household budgets and an active €1,200 savings goal of €100 a month. Everyday plan is the one chosen to count goals: €1,800 of income less €300 of groceries and €100 for goals leaves €1,400 to plan. Holiday plan counts none. Leave the setting unsaved. |
 | `unavailable` | [Account 42](../../.atlas/SETUP.md#unavailable-account) is open but unavailable since December 1, 2026. The owner can review the expired synthetic Example Bank connection. Web starts with amounts hidden. |
 | `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
 | `candidate` | A grocery budget and three weekly €20 payments for a produce box. The detected bill needs review with a confidence score of 80. Inspect it without confirming or dismissing it. |
