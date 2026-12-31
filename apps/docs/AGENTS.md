@@ -6,7 +6,7 @@ Next.js 16/Fumadocs 17 site with React 19 and MDX content, `en`, `pt`, `es` and
 `it` locales (`en` is default; `it` is translated page by page), and generated search/LLM/OG endpoints. Node 26 (root `.nvmrc`)
 and pnpm from the repository root; `pnpm dev:docs` at the root starts it.
 
-Next.js has breaking changes since most training data. Before writing Next-specific code, read the guide for the installed version in `../../node_modules/next/dist/docs/` (the install is hoisted to the repository root). `agentRules: false` in the Next config stops `next dev` from adding its own copy of this note to this file.
+Next.js has breaking changes since most training data. Before writing Next-specific code, read the guide for the installed version in `../../node_modules/next/dist/docs/` (the install is hoisted to the repository root). `agentRules: false` and `experimental.agentUpgrade: false` in the Next config stop `next dev` from adding its own notes to this file.
 
 ## STRUCTURE
 
