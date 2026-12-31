@@ -2939,7 +2939,8 @@
       "archived": "Un actif archivé n’a pas de valeur aujourd’hui, donc pas de valeur nette.",
       "underwater": "Valeur nette négative : ses prêts dépassent sa valeur."
     },
-    "valuation": "Valorisation"
+    "valuation": "Valorisation",
+    "valuationChange": "{{amount}} depuis la valorisation précédente"
   },
   "manualAssetCreate": {
     "title": "Ajouter un actif",
@@ -6247,6 +6248,11 @@
       "unclassified": "Non classé",
       "unclassifiedTitle": "Positions non classées",
       "unclassifiedDescription": "Ces positions n’ont pas encore de classe d’actifs : elles ne sont pas comprises dans la comparaison avec votre cible.",
+      "guidance": {
+        "one": "De futurs versements en {{first}} pourraient réduire cet écart au fil du temps.",
+        "two": "De futurs versements en {{first}} et en {{second}} pourraient réduire cet écart au fil du temps.",
+        "several": "De futurs versements dans vos classes d’actifs sous-pondérées pourraient réduire cet écart au fil du temps."
+      },
       "disclaimer": "À titre éducatif uniquement, sans valeur de conseil en investissement."
     }
   },

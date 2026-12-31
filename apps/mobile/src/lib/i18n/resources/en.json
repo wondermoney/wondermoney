@@ -2939,7 +2939,8 @@
       "archived": "An archived asset has no value today, so it has no equity.",
       "underwater": "Underwater: more is owed on its loans than it is worth."
     },
-    "valuation": "Valuation"
+    "valuation": "Valuation",
+    "valuationChange": "{{amount}} since the valuation before"
   },
   "manualAssetCreate": {
     "title": "Add asset",
@@ -6247,6 +6248,11 @@
       "unclassified": "Unclassified",
       "unclassifiedTitle": "Unclassified holdings",
       "unclassifiedDescription": "These holdings aren't categorized into an asset class yet, so they're excluded from your target comparison.",
+      "guidance": {
+        "one": "Future contributions to {{first}} could reduce this drift over time.",
+        "two": "Future contributions to {{first}} and to {{second}} could reduce this drift over time.",
+        "several": "Future contributions to your underweight asset classes could reduce this drift over time."
+      },
       "disclaimer": "Educational only — not investment advice."
     }
   },

@@ -12,7 +12,7 @@ asset-detail:
         - Update value
   notes:
     - Each valuation's row menu corrects or removes it. An asset's only valuation has no Remove.
-    - Web also shows each valuation's difference from the one before.
+    - Each valuation shows its difference from the one before under its value. The first has none.
 asset-valuation:
   checks:
     - label: Save value

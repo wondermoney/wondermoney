@@ -1,12 +1,11 @@
+import { allocationGuidance } from '@wondermoney/shared';
+
 export interface AssetClassDrift {
   assetClass: string;
   currentPct: number;
   driftPts: number;
   targetPct: number;
 }
-
-const SIGNIFICANT_DRIFT_THRESHOLD_PTS = 5;
-const MAX_NAMED_UNDERWEIGHT_CLASSES = 2;
 
 export function computeAllocationDrift(
   currentByAssetClass: Record<string, number>,
@@ -21,17 +20,20 @@ export function computeAllocationDrift(
   });
 }
 
+/**
+ * The sentence under a portfolio's targets, in English only, for clients older than their own
+ * translated one: web and mobile word it from the same rows (`allocationGuidance`).
+ */
 export function generateGuidanceText(driftRows: AssetClassDrift[]): null | string {
-  const underweight = driftRows
-    .filter((row) => row.driftPts < -SIGNIFICANT_DRIFT_THRESHOLD_PTS)
-    .toSorted((a, b) => a.driftPts - b.driftPts);
-
-  if (underweight.length === 0) return null;
+  const guidance = allocationGuidance(driftRows);
+  if (!guidance) return null;
 
   const named =
-    underweight.length <= MAX_NAMED_UNDERWEIGHT_CLASSES
-      ? underweight.map((row) => row.assetClass).join(' and ')
-      : 'your underweight asset classes';
+    guidance.kind === 'one'
+      ? guidance.assetClass
+      : guidance.kind === 'two'
+        ? `${guidance.first} and ${guidance.second}`
+        : 'your underweight asset classes';
 
   return `Directing future contributions toward ${named} could reduce this drift over time.`;
 }

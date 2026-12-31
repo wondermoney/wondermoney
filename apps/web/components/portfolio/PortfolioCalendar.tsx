@@ -7,6 +7,7 @@ import React, { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { DateBlock } from "@/components/ui/DateBlock";
 import { RowsSkeleton } from "@/components/ui/RuledSection";
+import { useDividendsAvailable } from "@/lib/api/instance/useInstance";
 import usePortfolioCalendar from "@/lib/api/portfolio/usePortfolioCalendar";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
@@ -27,6 +28,7 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
   memberKeys,
 }) => {
   const t = useTranslations();
+  const dividendsAvailable = useDividendsAvailable();
   const { data, isError, isFetching, isLoading, refetch } = usePortfolioCalendar(
     undefined,
     memberKeys,
@@ -46,6 +48,14 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
     () => stillToCome(dividends ?? []),
     [dividends],
   );
+
+  if (!dividendsAvailable) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        {t("portfolio-overview.dividends-unavailable")}
+      </p>
+    );
+  }
 
   if (isLoading) return <RowsSkeleton rows={2} />;
 

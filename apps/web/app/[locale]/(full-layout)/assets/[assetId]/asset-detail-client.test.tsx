@@ -237,6 +237,29 @@ test("shows today's value, a stepped chart and the valuations newest first", () 
   screen.getByText(m.detail.facts.shared);
 });
 
+test("each valuation shows its difference from the one before, in the currency's decimals", () => {
+  const valuation = (key: number, date: string, value: number) => ({
+    manualAssetValuationKey: key,
+    date,
+    value,
+    note: null,
+  });
+  renderDetail({ currency: "JPY" }, [
+    valuation(4, "2026-06-01", 1_000.6),
+    valuation(3, "2026-05-01", 1_000.4),
+    valuation(2, "2026-04-01", 1_200),
+    valuation(1, "2026-03-01", 900),
+  ]);
+  const rows = within(
+    screen.getByRole("region", { name: m.detail.valuations.title }),
+  ).getAllByRole("listitem");
+  within(rows[1]).getByText(figure("−¥200"));
+  within(rows[2]).getByText(figure("+¥300"));
+  // Too small a change to show, and the first valuation, which has none before it.
+  for (const row of [rows[0], rows[3]])
+    assert.doesNotMatch(row.textContent ?? "", /[-+−]¥/);
+});
+
 test("a growth rule draws a smooth line and says the value is estimated", () => {
   renderDetail({
     value: 262_500,
