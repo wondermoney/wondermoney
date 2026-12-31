@@ -1,3 +1,4 @@
+import { useNavigation } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, RefreshControl, StyleSheet, View } from 'react-native'
@@ -37,6 +38,7 @@ export function TagsScreen({ state, stale = false, refreshing = false, readOnly 
 }>) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const navigation = useNavigation()
   const [form, setForm] = useState<{ tag: TagDto | null } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [counting, setCounting] = useState(false)
@@ -54,6 +56,8 @@ export function TagsScreen({ state, stale = false, refreshing = false, readOnly 
     const count = await onCount(tag)
     if (!shown.current) return
     setCounting(false)
+    // Another screen opened meanwhile, and the question would appear over it.
+    if (!navigation.isFocused()) return
     const message = [count === null ? null : t('tags.manage.deleteCount', { count }), t('tags.manage.deleteDescription')].filter(Boolean).join(' ')
     Alert.alert(t('tags.manage.deleteTitle', { name: tag.name }), message, [
       { text: t('common.cancel'), style: 'cancel' },

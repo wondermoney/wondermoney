@@ -15,6 +15,7 @@ const mockEdit = jest.fn()
 const mockDelete = jest.fn()
 const mockRefetch = jest.fn()
 const mockCount = jest.fn()
+let mockFocused = true
 let mockPending = false
 let mockAccess = 'allowed'
 let mockQuery: Record<string, unknown>
@@ -23,6 +24,7 @@ const trip = { tagKey: 1, name: 'Trip', color: '#ef4444' }
 const work = { tagKey: 2, name: 'Work', color: '#94a3b8' }
 
 jest.mock('expo-router', () => ({
+  useNavigation: () => ({ isFocused: () => mockFocused }),
   useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: mockReplace }),
 }))
 const mockRefetchAccess = jest.fn(async () => undefined)
@@ -52,6 +54,7 @@ describe('TagsRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPending = false
+    mockFocused = true
     mockAccess = 'allowed'
     mockQuery = { data: { tags: [trip, work] } }
     mockCreate.mockResolvedValue({ ...trip, tagKey: 9 })
@@ -168,6 +171,17 @@ describe('TagsRoute', () => {
     expect(mockCount).toHaveBeenCalledWith(1)
     expect(alert.mock.calls[0]![1]).toMatch(new RegExp(`^${message}`))
     expect(mockDelete).not.toHaveBeenCalled()
+  })
+
+  it('does not ask over another screen, and offers the buttons again on the way back', async () => {
+    let answer: (count: number) => void = () => undefined
+    mockCount.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Delete Trip' }))
+    mockFocused = false
+    await act(async () => answer(3))
+    expect(alert).not.toHaveBeenCalled()
+    expect(view.getByRole('button', { name: 'Delete Trip' })).toBeEnabled()
   })
 
   it('does not ask on a screen the person has left', async () => {

@@ -179,6 +179,8 @@ export default function Tags() {
       retry: false,
       staleTime: 0,
     },
+    // Then the question is asked without a number, as in the app.
+    { timeout: 4000 },
   );
   const taggedCount =
     tagged.isFetching || tagged.isError ? undefined : tagged.data?.total;

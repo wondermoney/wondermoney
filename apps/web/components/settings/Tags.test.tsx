@@ -147,11 +147,13 @@ test("says how many of the person's transactions have the tag before deleting it
   await user.click(screen.getByRole("button", { name: "Delete Trip" }));
   await screen.findByText("12 of your transactions have this tag.");
   screen.getByText(m["delete-description"]);
-  const [path, { params }] = state.list.mock.calls[0];
+  const [path, { params, timeout }] = state.list.mock.calls[0];
   assert.equal(path, "/v1/account/transaction");
   assert.equal(params.tagKeys, "1");
   assert.equal(params.includeHidden, true);
   assert.equal(params.limit, 1);
+  // A server that never answers does not hold the delete button for good.
+  assert.equal(timeout, 4000);
 
   // Never the count of the tag asked about before.
   await user.click(screen.getByRole("button", { name: "Cancel" }));

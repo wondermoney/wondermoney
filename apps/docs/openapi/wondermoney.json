@@ -6431,7 +6431,7 @@
               "partial",
               "failed"
             ],
-            "description": "`complete`: `dividends` covers every holding, so an empty list means none is announced. `partial`: some holdings could not be checked. `failed`: none could be, so an empty list says nothing."
+            "description": "`complete`: `dividends` covers every holding, so an empty list means none is announced. That includes holdings the market data provider does not know, for which it has no dividends. `partial`: some holdings could not be checked. `failed`: none could be, so an empty list says nothing. A server with no source of dividends also answers `failed`."
           },
           "earnings": {
             "type": "array",

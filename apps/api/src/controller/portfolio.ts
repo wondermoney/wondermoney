@@ -57,7 +57,7 @@ import portfolioImportSessionService from '@service/portfolio/portfolio-import-s
 import { aggregatePortfolioKeys, memberPortfolioKeys } from '@service/portfolio/portfolio-member-scope';
 import { requestPortfolioSnapshotRebuild } from '@service/portfolio/portfolio-snapshot-rebuild.service';
 import s3Service from '@service/storage/s3';
-import { BadRequestError, InternalServerError, NotFoundError } from '@utils/errors';
+import { BadRequestError, FeatureDisabledError, InternalServerError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
 import { DI } from '../app.js';
@@ -681,10 +681,12 @@ export async function getPortfolioCalendar(req: Request, res: Response) {
       }
     }),
   );
-  if (failures.length > 0) {
+  // A server without a source of dividends is a setting, not a fault to log on every visit.
+  const faults = failures.filter((error) => !(error instanceof FeatureDisabledError));
+  if (faults.length > 0) {
     // The code and status only: a provider's error can carry the request, with the key in its address.
-    const { code, status } = Object(failures[0]) as { code?: unknown; status?: unknown };
-    logger.warn({ code, failed: failures.length, status, symbols: symbols.length }, 'Upcoming dividends could not be checked for every holding');
+    const { code, status } = Object(faults[0]) as { code?: unknown; status?: unknown };
+    logger.warn({ code, failed: faults.length, status, symbols: symbols.length }, 'Upcoming dividends could not be checked for every holding');
   }
   const dividendsStatus = failures.length === 0 ? 'complete' : answered === 0 ? 'failed' : 'partial';
 

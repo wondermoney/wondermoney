@@ -41,6 +41,24 @@ describe('the transactions a tag is on', () => {
     await expect(hook.result.current(7)).resolves.toBeNull()
     await hook.unmount(); client.clear()
   })
+
+  it('stops waiting for a server that never answers', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTaggedTransactionCount(), { wrapper })
+    jest.useFakeTimers()
+    try {
+      mockRead.mockReturnValueOnce(new Promise(() => {}))
+      const settled = jest.fn()
+      void hook.result.current(7).then(settled)
+      await jest.advanceTimersByTimeAsync(3_900)
+      expect(settled).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(200)
+      expect(settled).toHaveBeenCalledWith(null)
+    } finally {
+      jest.useRealTimers()
+    }
+    await hook.unmount(); client.clear()
+  })
 })
 
 describe('tag writes', () => {
