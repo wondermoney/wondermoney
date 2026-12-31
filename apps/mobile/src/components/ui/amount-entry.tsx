@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 
 import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
@@ -127,7 +127,7 @@ export function AmountEntry({
           placeholder="0"
           placeholderTextColor={palette.mutedForeground}
           selectionColor={palette.primary}
-          style={[styles.input, { color: error ? palette.destructiveText : palette.foreground }]}
+          style={[styles.input, Platform.OS === 'android' ? styles.fitted : styles.centered, { color: error ? palette.destructiveText : palette.foreground }]}
           testID={testID}
           value={value}
         />
@@ -190,6 +190,10 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   symbol: { flexShrink: 0 },
-  input: { ...textStyles.display, padding: 0, minWidth: 40, flexShrink: 1, textAlign: 'center' },
+  input: { ...textStyles.display, padding: 0, flexShrink: 1 },
+  centered: { minWidth: 40, textAlign: 'center' },
+  // Centred text would keep a drag that starts on it from scrolling the form (`FormTextRow`), and so would
+  // an empty field lower than the font's own line (1.3 times its size): Android gives `lineHeight` to text only.
+  fitted: { textAlign: 'left', lineHeight: textStyles.display.lineHeight + themeTokens.spacing[1], includeFontPadding: false },
   disabled: { opacity: 0.5 },
 })

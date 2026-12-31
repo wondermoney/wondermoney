@@ -1,5 +1,5 @@
 import { Children, isValidElement, useRef, useState } from 'react'
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
 import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
@@ -144,6 +144,13 @@ export function FormSelectRow<T extends string | number>({
  * A row the person types into: the label on the left, the text right-aligned
  * on the right. `multiline` (a note) puts the label above a growing field.
  * Tapping anywhere on the row focuses the input.
+ *
+ * On Android a drag that starts on the field has to scroll the form. React
+ * Native's text field keeps a drag while its text can scroll, and Android says
+ * that of any text on one line that is right-aligned or centred. So there the
+ * field is as wide as its text, left-aligned, at the row's right edge. Where it
+ * can't be, the row takes the touches until the field has focus: a text
+ * longer than the row, and a password, whose dots are not as wide as its text.
  */
 export function FormTextRow({
   label,
@@ -170,6 +177,33 @@ export function FormTextRow({
   // check what they typed.
   const [revealed, setRevealed] = useState(false)
   const readingNote = useReadingNote(input)
+  const fitted = Platform.OS === 'android' && !multiline
+  const [slotWidth, setSlotWidth] = useState(0)
+  const [fieldWidth, setFieldWidth] = useState(0)
+  const full = slotWidth > 0 && fieldWidth >= slotWidth - 1
+  const secure = Boolean(secureTextEntry)
+  const field = (
+    <TextInput
+      ref={ref}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !editable }}
+      editable={editable}
+      multiline={multiline}
+      placeholderTextColor={palette.mutedForeground}
+      secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
+      testID={testID}
+      {...input}
+      onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
+      onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
+      onLayout={(event) => { if (fitted) setFieldWidth(event.nativeEvent.layout.width); input.onLayout?.(event) }}
+      style={[
+        styles.input,
+        multiline ? styles.multiline : fitted && !secure ? styles.fitted : styles.inline,
+        fitted && !secure && !input.value && !input.placeholder && styles.empty,
+        { color: palette.foreground },
+      ]}
+    />
+  )
   return (
     <View>
       <Pressable
@@ -185,20 +219,18 @@ export function FormTextRow({
         <Text style={multiline ? null : styles.label} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        <TextInput
-          ref={ref}
-          accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ disabled: !editable }}
-          editable={editable}
-          multiline={multiline}
-          placeholderTextColor={palette.mutedForeground}
-          secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
-          testID={testID}
-          {...input}
-          onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
-          onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
-          style={[styles.input, multiline ? styles.multiline : styles.inline, { color: palette.foreground }]}
-        />
+        {fitted ? (
+          <View
+            // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
+            collapsable={false}
+            onLayout={(event) => setSlotWidth(event.nativeEvent.layout.width)}
+            pointerEvents={!focused && (full || secure) ? 'none' : 'box-none'}
+            style={styles.slot}
+            testID={testID ? `${testID}-slot` : undefined}
+          >
+            {field}
+          </View>
+        ) : field}
         {secureTextEntry && !multiline ? (
           <PasswordVisibilityToggle
             disabled={!editable}
@@ -287,6 +319,10 @@ const styles = StyleSheet.create({
   valueBeside: { flexShrink: 1, textAlign: 'right' },
   input: { ...textStyles.input, padding: 0 },
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
+  slot: { flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end' },
+  fitted: { flexShrink: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'left' },
+  // Room for the caret, and to hold a finger on to paste.
+  empty: { minWidth: themeTokens.spacing[6] },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   // The 44pt target sits flush with the row's edge: the glyph lines up with
