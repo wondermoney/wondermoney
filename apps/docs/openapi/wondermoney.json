@@ -29145,7 +29145,7 @@
     },
     "/v1/reports/spending-vs-normal": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nReturns category spending for one month against the same-days average of the previous three months. The `accountKeys`, `categoryKeys`, and `timezone` filters apply; pending transactions are included, transfers and non-spending categories are excluded, and amounts use the viewer’s currency.",
+        "description": "**Required scope:** `read`.\n\nReturns category spending for one month against the same-days average of the previous three months. The `accountKeys`, `categoryKeys`, `memberKeys`, `tagKeys`, and `timezone` filters apply; pending transactions are included, transfers and non-spending categories are excluded, and amounts use the viewer’s currency.",
         "security": [
           {
             "bearerAuth": []

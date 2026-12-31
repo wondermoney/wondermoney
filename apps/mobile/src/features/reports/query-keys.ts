@@ -21,7 +21,7 @@ const filtersTuple = (filters: ReportFilters) => [
 export const isTagFilteredReportQueryForEpoch = (queryKey: readonly unknown[], epochId: number) => (
   queryKey[0] === 'reports' && queryKey[1] === epochId && TAGGED_REPORTS.has(queryKey[2]) && Boolean(queryKey[TAG_FILTER_INDEX])
 )
-const TAGGED_REPORTS: ReadonlySet<unknown> = new Set(['cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual'])
+const TAGGED_REPORTS: ReadonlySet<unknown> = new Set(['cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual', 'spending-vs-normal'])
 
 const budgetVsActualReportRootKey = (epochId: number) => ['reports', epochId, 'budget-vs-actual'] as const
 
@@ -54,6 +54,11 @@ export const cashflowReportKey = (epochId: number, filters: ReportFilters) => (
 /** The comparison's two months are part of its identity, unlike the shared date range. */
 export const monthComparisonReportKey = (epochId: number, filters: ReportFilters) => (
   ['reports', epochId, 'month-comparison', ...filtersTuple(filters), filters.base ?? null, filters.compare ?? null] as const
+)
+
+/** Its own month stands for the page's date range, which the report does not read. */
+export const spendingVsNormalReportKey = (epochId: number, filters: ReportFilters, month: string) => (
+  ['reports', epochId, 'spending-vs-normal', ...filtersTuple({ ...filters, fromDate: month, toDate: month })] as const
 )
 
 export const sankeyReportKey = (epochId: number, filters: ReportFilters) => (

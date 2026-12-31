@@ -1168,7 +1168,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Compare this month’s spending with its three-month normal',
     description:
       'Returns category spending for one month against the same-days average of the previous three months. ' +
-      'The `accountKeys`, `categoryKeys`, and `timezone` filters apply; pending transactions are included, ' +
+      'The `accountKeys`, `categoryKeys`, `memberKeys`, `tagKeys`, and `timezone` filters apply; pending transactions are included, ' +
       'transfers and non-spending categories are excluded, and amounts use the viewer’s currency.',
     request: spendingVsNormalQuerySchema,
     response: z.object({
