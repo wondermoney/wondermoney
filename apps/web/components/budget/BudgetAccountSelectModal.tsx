@@ -155,7 +155,7 @@ const BudgetAccountSelectModal = ({
                 account={account}
                 label={account.accountName ?? t("unknown")}
               />
-              {account.accountName ?? t("unknown")}
+              <span className="min-w-0 break-words">{account.accountName ?? t("unknown")}</span>
             </li>
           ))}
         </ul>
