@@ -232,6 +232,8 @@ describe('the household', () => {
       { appuserKey: 12, name: 'Eva' },
     ])
     expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, groupFixture)).toEqual([{ appuserKey: 12, name: 'Eva' }])
+    // Someone who left can add themselves back; a new group has its creator already.
+    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, { members: groupMembers.slice(1) })).toEqual([{ appuserKey: 10, name: 'Ana' }, { appuserKey: 12, name: 'Eva' }])
   })
 })
 

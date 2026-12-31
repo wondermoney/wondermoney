@@ -185,7 +185,7 @@
         "aboveNormal": "mehr als üblich",
         "belowNormal": "weniger als üblich",
         "nearNormal": "etwa wie üblich",
-        "hoverHint": "Zeigen Sie auf eine Kachel oder nutzen Sie die Tabelle, um Ausgaben, üblichen Wert und Abweichung zu sehen.",
+        "hoverHint": "Wählen Sie eine Kachel, um die Transaktionen dahinter zu sehen. Die Tabelle darunter zeigt Ausgaben, üblichen Wert und Abweichung.",
         "tableCaption": "Ausgaben nach Kategorie im {month}, verglichen mit denselben Tagen der drei Monate davor.",
         "subcategoryOf": "Unterkategorie von {parent}",
         "viewTransactions": "Transaktionen hinter diesem Betrag ansehen",

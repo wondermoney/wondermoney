@@ -45,6 +45,7 @@ export const fixtures = {
   'waiting-key': {},
   monthly: { balance: 1000 },
   overrun: { balance: 1000 },
+  'budget-move': { balance: 1000 },
   contribution: { balance: 1000 },
   unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
@@ -98,7 +99,7 @@ export function fixtureEnvironment(env) {
 // UTC date arithmetic keeps the two full months and the forecast independent
 // of the operator's time zone, the number of days in February and year rollover.
 export function moneyPlan(fixture, now) {
-  if (fixture === 'overrun') return overrunPlan(now)
+  if (fixture === 'overrun' || fixture === 'budget-move') return overrunPlan(now, fixture === 'budget-move')
   const year = now.getUTCFullYear()
   const month = now.getUTCMonth()
   const day = (offset) => new Date(Date.UTC(year, month, now.getUTCDate() + offset))

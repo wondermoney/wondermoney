@@ -1,8 +1,35 @@
 /**
+ * This oracle owns what a savings certificate is worth after each completed quarter: the balances and
+ * interest that `computeCertificateLotValue` returns.
+ *
+ * ```ts
+ * const quarter = (n) => new Date(2024, 3 * n, 1)
+ * const lot = { logger: console, maturityDate: quarter(60), premiumBrackets: [], principal: 1000,
+ *   ratePeriods: [{ baseRateBps: 300, effectiveMonth: quarter(0) }], subscriptionDate: quarter(0), taxExempt: false }
+ * computeCertificateLotValue({ ...lot, asOfDate: quarter(1) }).accruedValue // → 1005.4: 7.50 less 28% tax
+ * computeCertificateLotValue({ ...lot, asOfDate: quarter(4) }).accruedValue // → 1021.78: 1021.7756 without quotes
+ * const tinyRates = [{ baseRateBps: 0.2, effectiveMonth: quarter(0) }, { baseRateBps: 0.6, effectiveMonth: quarter(1) }]
+ * const tiny = { ...lot, principal: 100000, ratePeriods: tinyRates, taxExempt: true }
+ * computeCertificateLotValue({ ...tiny, asOfDate: quarter(1) }).accruedValue // → 100000: 1.000005 ties to the even 1.00000
+ * computeCertificateLotValue({ ...tiny, asOfDate: quarter(2) }).accruedValue // → 100002: and 1.000015 to 1.00002
+ * ```
+ *
  * Savings certificates use the published EUR redemption value per one-euro unit. Each completed
  * quarter capitalizes net interest at five decimal places per unit, and the next quarter starts
  * from that value. IGCP publishes redemption quotes, and WonderMoney applies its exact-money
  * midpoint rule. The model calculates in integer hundred-thousandths per unit.
+ *
+ * The laws:
+ *
+ * - Quote precision. For every valid lot in this scenario, each quarter's credit is the change in the
+ *   unit quote, rounded once to five decimals, half to even, times the number of units. Only net credits
+ *   compound, and the quarters add up to the totals. Decision by nip10 (GitHub nip10), 2026-12-09: match
+ *   the per-unit valuation that IGCP publishes.
+ * - Same as IGCP. For every Series F cohort in this scenario, the valuation is the number of units times
+ *   the IGCP published redemption quote, in its tables for November and December 2024.
+ *
+ * Limits. Euro lots in one-euro units, with a known rate for every completed quarter. Gross and net are
+ * projections, not a tax record.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

@@ -512,6 +512,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | Automatically at sign-up (even when `AI_REQUIRES_VERIFIED_EMAIL` is on) |
 | Consent | None needed: about the account |
 | Action | Confirm email address |
+| Greeting | The first name on the profile, or the sign-up name if there is no first name yet |
 | Languages | All six |
 | How we know it works | Private. In synthetic `auth-email-language.better-auth.test.ts`, following the link leaves the address unverified until the recipient submits the confirmation form. Do not track verification links or decisions. |
 | Code | Template `email-verification`; `services/auth/better-auth.ts` |
@@ -526,6 +527,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The address has no account |
 | Consent | None needed: asked for |
 | Action | Choose a new password. Using it signs the account out everywhere |
+| Greeting | The first name on the profile, or the sign-up name if there is no first name yet |
 | Languages | All six |
 | How we know it works | Private. Synthetic `password-reset-sessions.better-auth.test.ts` checks that the new password works and previous sessions end, including a paired phone. An invalid token leaves sessions intact. Keep recovery activity out of analytics. |
 | Code | Template `password-reset`; `services/auth/better-auth.ts` |
@@ -968,9 +970,9 @@ name on the lock screen. "Pause all" does not stop push.
 | Field | |
 |---|---|
 | Purpose | Tell someone their weekly spending summary is ready without putting financial details on the lock screen. |
-| Audience and conditions | A writable member of a regular household who chose Spending, uses the preview, has finished a review and opted in on a supported phone. |
+| Audience and conditions | A writable member of a regular household with Preview features on, whatever their goals, who has finished a review and opted in on a supported phone. The Home switch for spending setup and weekly reviews does not change it. |
 | Timing and frequency | Monday at 09:00 in Europe/Lisbon. One delivery attempt per membership, registration and eligible week. Pending jobs expire after Monday. |
-| Never when | No qualifying activity, incomplete data, pending imports or sync, paused or disabled progress, completed or skipped weeks, including reopened skips. The worker checks consent, membership, device and session again before dispatch. |
+| Never when | No qualifying activity, incomplete data, pending imports or sync, completed or skipped weeks, including reopened skips. Turning off Preview features ends the opt-in. The worker checks consent, membership, device and session again before dispatch. |
 | Consent | Off by default. After a completed review, the app offers reminders once. Enabling requires permission on the chosen phone. Change this under Settings → Appearance → Preview features. Web can turn it off. Weekly email remains independent. |
 | Action | The notification opens the current review or its completed summary after sign-in. A skipped week stays skipped. Stale or unauthorized links return Home. |
 | Languages | All six |
@@ -1234,9 +1236,9 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Field | |
 |---|---|
 | Purpose | Let someone finish setup by answering “Where did my money go?” |
-| Audience and conditions | Preview features enabled, spending among the saved goals, a visible account and unfinished setup. Either goal position qualifies. The existing checklist remains available on older servers. |
-| Timing and frequency | On Home with Everyone selected. Later pauses the card across devices for 14 days. Resume ends the pause. The switch under Appearance and Preview features hides it until enabled again. |
-| Never when | Demo, household viewer, existing checklist dismissal or completed setup. Hidden amounts withhold the breakdown. An unfinished import, sync in progress or missing conversion holds up completion. |
+| Audience and conditions | Preview features on, permission to edit and a visible account, whatever the saved goals. Finished or hidden setup does not matter. The [setup checklist](#setup-checklist) stays beside it with its own dismissal. The switch under Preview features says how to reach the first report. |
+| Timing and frequency | On Home with Everyone selected. Later pauses the card across devices for 14 days. Resume, or seeing the report in Reports, ends the pause. The switch under Appearance and Preview features hides it on Home until enabled again. Reports still counts the first report while it is paused or hidden on Home. |
+| Never when | Demo or household viewer. A bank problem, a waiting bank key, an unfinished import or a [return review](#return-review) comes first on Home. Hidden amounts withhold the breakdown. An unfinished import, sync in progress or missing conversion holds up completion. |
 | Consent | The person turns on Preview features. No push permission. Suppress the default spending-to-budget email in the preview when there is no separate plan goal. |
 | Action | A visible account earns the first step, a posted spending payment the second. See my spending reveals the category breakdown for the latest populated month in the last year. Seeing the result earns the third step. Viewing the same unfiltered month in Reports also counts. When no recent month qualifies, choose a full older month there. Inspect any category. Done clears the card for this member and household. The transaction inbox is unchanged. |
 | Languages | All six |
@@ -1249,8 +1251,8 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 |---|---|
 | Purpose | Show the next unfinished choice above the remaining account, transaction, budget and portfolio steps |
 | Audience and conditions | At least one step is missing. After a real transaction arrives, the saved onboarding choices set the order and can add a goal or credit card step. An opening balance does not count |
-| Timing and frequency | On Home, after any [return review](#return-review) clears. "Hide for now" hides it for 14 days on that browser or phone, then it returns. Gone when all are done |
-| Never when | Household viewers on both clients and the demo on web. While the [first account card](#first-account-card) shows, web omits the account step and mobile hides the checklist |
+| Timing and frequency | On Home, after any [return review](#return-review) clears. "Hide for now" hides only the checklist, for 14 days on that browser or phone, then it returns. Gone when all are done |
+| Never when | Household viewers on both clients and the demo on web. While the [first account card](#first-account-card) shows, web omits the account step and mobile hides the checklist. While the [first spending answer](#first-spending-answer) shows its steps, both omit the account and transaction steps |
 | Consent | None asked |
 | Action | The collapsed checklist links to the first unfinished choice. Spending, budgeting and all-in-one start a budget, investments open a portfolio, financial freedom starts a goal and credit card opens account setup. Exploring or no choice defaults to budgeting. On the web the wizard asks for visibility and budget details before showing spending suggestions first. On mobile, the first budget opens with a spending review available after creation |
 | Languages | All six |
@@ -1276,9 +1278,9 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Field | |
 |---|---|
 | Purpose | Let someone see a full week of spending and build a record of the weeks they chose to review. |
-| Audience and conditions | A writable member of a regular household with Preview features on, Spending among their goals and a recorded first answer. Home uses Everyone and a visible Latest transactions section. Reports also offers the summary and personal history. |
+| Audience and conditions | A writable member of a regular household with Preview features on and a recorded first answer, whatever their goals. Home uses Everyone and a visible Latest transactions section. Reports also offers the summary and personal history. |
 | Timing and frequency | Take the first complete Monday through Sunday after the answer, using Lisbon time. Offer the summary the following Monday. Each Monday replaces the available period. Bookings that arrive later in the week can make it eligible. |
-| Never when | No qualifying posted spending or incomplete data means no new invitation. Pause, turning the feature off, bank recovery and the return prompt take priority on Home. Hidden amounts withhold the breakdown. The ordinary inbox stays available, including when a member skips a week. |
+| Never when | No qualifying posted spending or incomplete data means no new invitation. Bank recovery and the return prompt take priority on Home. The Home switch hides it there and keeps the current week and history in Reports. Hiding the setup checklist does not affect it. Hidden amounts withhold the breakdown. The ordinary inbox stays available, including when a member skips a week. |
 | Consent | Part of the spending preview. The [weekly review reminder](#weekly-review-reminder) needs a separate opt-in. The weekly email setting stays independent. |
 | Action | **Review my week** opens the totals and categories. A comparison appears only for a comparable preceding week. Back keeps the week ready. **Finish review** counts once across devices, in the month of the Monday it opened. **Skip this week** leaves the count alone and allows reopening until the next Monday. No action changes the transaction inbox. History recalculates totals from records the member can still see. |
 | Languages | All six |
@@ -1699,7 +1701,7 @@ accounts.
 | Timing and frequency | On account detail beside the forecast. Dismiss hides only this warning for the current visit. A change to the opening, first shortfall or contributing payments updates it. It disappears when the shortfall clears, the data expires or access ends |
 | Never when | Amounts are hidden, the opening is negative, the projection only reaches zero, the account type is unknown or a card, the balance is unavailable, derived or stale, conversion data is missing or provisional, or a required read failed |
 | Consent | In the app only. Measurement follows usage analytics. Dismissal stays in memory for this visit |
-| Action | Review payments opens the scheduled items through that day, including those beyond the preview. It records no transactions and leaves the ordinary forecast in place |
+| Action | Review payments opens the scheduled items through that day, including those beyond the preview. The mobile page also lists that day's payments and opens the rest in place. It records no transactions and leaves the ordinary forecast in place |
 | Languages | All six |
 | How we know it works | [Inspection outcomes](analytics/inspection-outcomes.md) uses `in_app_nudge_interacted` with `forecast_shortfall`. Count the visible offer (`shown`), request (`clicked`), visible contributing payments through the first shortfall (`completed`) and warning dismissal (`dismissed`). Inspection says nothing about a payment or resolution |
 | Code | `packages/shared/lib/account-shortfall`, `apps/web/components/account/ForecastShortfall.tsx`, `apps/mobile/src/features/accounts/forecast-card.tsx` |
@@ -1874,7 +1876,7 @@ accounts.
 | Purpose | Offer a set of rules for the shops and services of the person's country |
 | Audience and conditions | There is a set for their language and country, and the household has none of it |
 | Timing and frequency | In Settings, Rules; on the web also at the end of onboarding. "Not now" hides it for good on that browser, and only until the app restarts on mobile |
-| Never when | Any of the set is installed; on mobile, in the demo |
+| Never when | Any of the set is installed; on mobile, in the demo, for a household viewer, or once the household has every rule it can have |
 | Consent | None asked. Nothing is installed without a preview and a confirmation |
 | Action | Preview, then add |
 | Languages | All six |
@@ -1886,9 +1888,9 @@ accounts.
 | Field | |
 |---|---|
 | Purpose | Show how many existing transactions a saved rule would change |
-| Audience and conditions | They save a rule and the preview finds changes. Web offers this only for an active rule. Installing ready-made rules in web Settings also offers to run all active rules if any were added |
+| Audience and conditions | They save an active rule and the preview finds changes. Installing ready-made rules in Settings also offers to run all active rules if any were added |
 | Timing and frequency | After each qualifying save or installation. Closing the dialog or sheet during a run leaves it running in the background |
-| Never when | The preview fails or finds no changes. On the web, opening the dialog by hand can still show a zero count |
+| Never when | The preview fails or finds no changes. Opening the dialog or sheet by hand can still show a zero count |
 | Consent | Only confirmation starts a run. It includes hidden transactions but skips accounts the person cannot edit |
 | Action | Apply or choose "Not now" |
 | Languages | All six |

@@ -11,7 +11,7 @@ import { finiteAmount } from '@validators/shared';
 // every budget-domain money field shares one sanity cap. Generous enough for any real household
 // budget while still rejecting fat-finger/edge-case entries (e.g. 99999999) that would otherwise
 // propagate through Total Budgeted, Budget Remaining, utilization %, and Net Worth History.
-const MAX_BUDGET_CATEGORY_AMOUNT = 999999999;
+export const MAX_BUDGET_CATEGORY_AMOUNT = 999999999;
 const budgetCategoryAmountErrorMessage = `Amount must be ${MAX_BUDGET_CATEGORY_AMOUNT.toLocaleString('en-US')} or less`;
 const budgetMonth = z.coerce.number().int().min(1).max(12);
 const budgetYear = z.coerce.number().int().positive();
@@ -147,6 +147,24 @@ export const getBudgetTemplateByYearAndMonthRequestSchema = z.object({
     month: budgetMonth,
     year: budgetYear,
   }),
+});
+
+const moveSnapshot = z.object({
+  categoryKey: z.number().int().positive(),
+  planned: z.number().nonnegative(),
+  rolledOver: z.number(),
+  spent: z.number(),
+});
+
+export const moveBudgetAmountRequestSchema = z.object({
+  body: z.object({
+    amount: z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT),
+    currencyCode: z.string().length(3),
+    periodStartDay: z.number().int().min(BUDGET_PERIOD_START_DAY_MIN).max(BUDGET_PERIOD_START_DAY_MAX),
+    source: moveSnapshot,
+    target: moveSnapshot,
+  }),
+  params: z.object({ budgetKey: z.coerce.number().int().positive(), month: budgetMonth, year: budgetYear }),
 });
 
 export const getBudgetTemplateByYearRequestSchema = z.object({

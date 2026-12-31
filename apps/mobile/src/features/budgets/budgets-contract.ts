@@ -425,6 +425,11 @@ export function createBudgetMetadataEndpoint(budgetId: number) {
   })
 }
 
+export function createBudgetMoveEndpoint(budgetId: number, year: number, month: number) {
+  if (!isValidBudgetId(budgetId) || !isValidBudgetPeriod(year, month)) throw new Error('Invalid budget month.')
+  return writeEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/${year}/${month}/move`, schema: emptyWriteResponseSchema })
+}
+
 export function createBudgetCategoryEndpoint(budgetId: number, year: number, month: number, categoryId: number) {
   if (!isValidBudgetId(budgetId) || !isValidBudgetPeriod(year, month) || !isValidBudgetId(categoryId)) {
     throw new Error('Positive safe budget/category ids and a valid budget period are required.')

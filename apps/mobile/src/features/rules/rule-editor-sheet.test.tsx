@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -7,12 +7,13 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { RuleEditorSheet } from './rule-editor-sheet'
 import { ruleSchema } from './rules-contract'
-import { seedRuleFromTransaction } from './rules-view-model'
+import { ruleToEditorForm, seedRuleFromTransaction } from './rules-view-model'
 import { rulesKey } from './use-rules'
 
 const mockWrite = jest.fn()
+const mockRead = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: jest.fn(), write: mockWrite } }, blockAccess: jest.fn() }),
+  useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
 }))
 
 const savedRule = ruleSchema.parse({
@@ -34,7 +35,6 @@ const renderSheet = async (props: { language?: string; rule?: ReturnType<typeof 
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
         <RuleEditorSheet
-          categories={[{ id: 9, name: 'Groceries' }]}
           onClose={jest.fn()}
           onSaved={props.onSaved ?? jest.fn()}
           rule={props.rule ?? null}
@@ -52,8 +52,20 @@ const bodyOf = (path: string) => {
   return call?.[1]?.body
 }
 
+const category = (categoryKey: number, name: string, childCategory: unknown[] = []) => ({ categoryKey, name, isSystemCategory: false, bgColor: null, icon: null, excludeFromSpending: false, childCategory })
+const LISTS: Record<string, unknown> = {
+  '/v1/category': { categories: [category(9, 'Groceries', [category(10, 'Bakery')])] },
+  '/v1/account': { accounts: [{ accountKey: 1, accountName: 'Daily account' }, { accountKey: 2, accountName: 'Shared account', myAccess: 'read' }] },
+  '/v1/tag': { tags: [{ tagKey: 7, name: 'Holiday', color: '#94a3b8' }, { tagKey: 8, name: 'Work', color: '#94a3b8' }] },
+  '/v1/account/transaction-types': { transactionTypes: [{ transactionTypeKey: 1, name: 'CARD_PAYMENT' }, { transactionTypeKey: 2, name: 'FEE' }] },
+  '/v1/account/currencies': { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US Dollar' }] },
+}
+
 describe('RuleEditorSheet', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockRead.mockImplementation(async (endpoint: { path: string }) => LISTS[endpoint.path.split('?')[0]])
+  })
 
   it('does not present a previous condition count while the new rule is checked', async () => {
     mockWrite.mockImplementation(async (_endpoint, options) => ({
@@ -68,7 +80,7 @@ describe('RuleEditorSheet', () => {
     expect(await view.findByText('1 transaction matches · 1 would change')).toBeOnTheScreen()
   })
 
-  it('pre-fills a rule from a transaction, shows the preview count and saves only the supported fields', async () => {
+  it('pre-fills a rule from a transaction, shows the preview count and saves it switched on', async () => {
     mockWrite.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/rule/preview') return { matchCount: 3, changeCount: 2, transactions: [] }
       if (endpoint.path === '/v1/rule') return { rule: savedRule }
@@ -85,13 +97,16 @@ describe('RuleEditorSheet', () => {
       match: 'all',
       conditions: [{ field: 'merchant', operator: 'equals', value: 'Corner shop' }],
       actions: [{ type: 'set_category', categoryId: 9 }],
+      limit: 5,
     })
 
     await fireEvent.press(view.getByTestId('rule-editor-save'))
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRule))
     expect(bodyOf('/v1/rule')).toEqual({
       name: 'Corner shop',
+      active: true,
       match: 'all',
+      stopProcessing: false,
       conditions: [{ field: 'merchant', operator: 'equals', value: 'Corner shop' }],
       actions: [{ type: 'set_category', categoryId: 9 }],
     })
@@ -104,8 +119,10 @@ describe('RuleEditorSheet', () => {
       : { rule })
     const { view } = await renderSheet({ rule, language: 'pt-PT' })
     expect(view.getByDisplayValue('1,234')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Nome'), 'Compras grandes')
     await fireEvent.press(view.getByTestId('rule-editor-save'))
-    await waitFor(() => expect(bodyOf('/v1/rule/11')).toMatchObject({ conditions: rule.conditions }))
+    // The threshold reads back as it was, so only the name is a change.
+    await waitFor(() => expect(bodyOf('/v1/rule/11')).toEqual({ name: 'Compras grandes' }))
   })
 
   it('edits a supported rule and keeps a merchant saved by id', async () => {
@@ -120,27 +137,196 @@ describe('RuleEditorSheet', () => {
       conditions: [{ field: 'description', operator: 'contains', source: 'cleaned', value: 'CARD' }],
       actions: [{ type: 'set_merchant', merchantId: 5 }],
     })
-    const { view } = await renderSheet({ rule })
+    const onSaved = jest.fn()
+    const { view } = await renderSheet({ rule, onSaved })
+    expect(view.getByText('The merchant saved with this rule')).toBeOnTheScreen()
 
+    await fireEvent.press(view.getByRole('button', { name: 'Add action' }))
+    await fireEvent(view.getByTestId('rule-editor-stop'), 'valueChange', true)
+    expect(view.getByRole('button', { name: 'Action 2, Set category' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Remove action 2' }))
     await fireEvent.press(view.getByTestId('rule-editor-save'))
-    await waitFor(() => expect(bodyOf('/v1/rule/4')).toBeDefined())
-    expect(bodyOf('/v1/rule/4')).toEqual({
-      name: 'Corner shop',
-      match: 'all',
-      conditions: [{ field: 'description', operator: 'contains', source: 'cleaned', value: 'CARD' }],
-      actions: [{ type: 'set_merchant', merchantId: 5 }],
-    })
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRule))
+    // Only what changed: sending the actions would make this person the rule's owner.
+    expect(bodyOf('/v1/rule/4')).toEqual({ stopProcessing: true })
   })
 
-  it('opens a rule outside the subset read-only, with no way to save it', async () => {
+  it('sends one request for two quick taps on Save', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    mockWrite.mockImplementation((endpoint: { path: string }) => endpoint.path === '/v1/rule/preview'
+      ? Promise.resolve({ matchCount: 0, changeCount: 0, transactions: [] })
+      : new Promise((resolve) => { answer = resolve }))
+    const { view } = await renderSheet({ rule: savedRule })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
+    const save = view.getByTestId('rule-editor-save')
+    await act(async () => { await fireEvent.press(save); await fireEvent.press(save) })
+    expect(mockWrite.mock.calls.filter(([endpoint]) => endpoint.path === '/v1/rule/11')).toHaveLength(1)
+    await act(async () => answer({ rule: savedRule }))
+  })
+
+  it.each([
+    ['the connection was lost', new ApiError('network')],
+    ['the answer could not be read', new ApiError('invalid-response')],
+    ['the server failed', new ApiError('http', 502)],
+  ])('says that a new rule may have been saved, and reads the rules again, when %s', async (_name, error) => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw error
+    })
+    const { view, client } = await renderSheet({ seed: ruleToEditorForm(savedRule, 'en') })
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(await view.findByText('The answer from the server was lost, so the rule may have been saved. Check your rules before saving it again.')).toBeOnTheScreen()
+    expect(view.queryByText(/could not be saved/)).toBeNull()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['rules', 'read', 4], exact: true })
+  })
+
+  it('offers to load the categories again when they could not be loaded', async () => {
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path.startsWith('/v1/category')) throw new ApiError('network')
+      return LISTS[endpoint.path.split('?')[0]]
+    })
+    const { view } = await renderSheet({ rule: savedRule })
+    const retry = await view.findByRole('button', { name: 'Retry' })
+    expect(view.queryByText('(deleted)')).toBeNull()
+    mockRead.mockImplementation(async (endpoint: { path: string }) => LISTS[endpoint.path.split('?')[0]])
+    await fireEvent.press(retry)
+    expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('sends nothing for a rule saved as it was', async () => {
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    const onSaved = jest.fn()
+    const { view } = await renderSheet({ rule: savedRule, onSaved })
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRule))
+    expect(bodyOf('/v1/rule/11')).toBeUndefined()
+  })
+
+  it('builds a rule with every kind of condition and with tags', async () => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/rule/preview'
+      ? { matchCount: 0, changeCount: 0, transactions: [] }
+      : { rule: savedRule })
+    const { view } = await renderSheet({})
+    const press = async (name: string) => { await fireEvent.press(await view.findByRole('button', { name })) }
+    const pick = async (role: 'radio' | 'checkbox', name: string) => { await fireEvent.press(await view.findByRole(role, { name })) }
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Everything')
+
+    await press('Field for condition 1, Description')
+    await pick('radio', 'Direction')
+    expect(view.queryByRole('button', { name: /Comparison for condition 1/ })).toBeNull()
+    await press('Value for condition 1, Money out')
+    await pick('radio', 'Money in')
+
+    const list = async (position: number, field: string, values: string[]) => {
+      await press('Add condition')
+      await press(`Field for condition ${position}, Description`)
+      await pick('radio', field)
+      await press(`Value for condition ${position}, Choose`)
+      for (const value of values) await pick('checkbox', value)
+      await press('Done')
+    }
+    await list(2, 'Account', ['Daily account'])
+    await list(3, 'Category', ['Uncategorized', 'Groceries › Bakery'])
+    await list(4, 'Transaction type', ['Fee'])
+    await list(5, 'Currency', ['EUR (Euro)', 'USD (US Dollar)'])
+    await press('Comparison for condition 5, is any of')
+    await pick('radio', 'is none of')
+
+    await press('Action 1, Set category')
+    await pick('radio', 'Add tags')
+    await press('Tags, Choose')
+    await pick('checkbox', 'Holiday')
+    await press('Done')
+    await press('Add action')
+    await press('Action 2, Set category')
+    // Each kind of action can appear only once, so one that is used is not offered again.
+    expect(view.queryByRole('radio', { name: 'Add tags' })).toBeNull()
+    await pick('radio', 'Add notes')
+    await fireEvent.changeText(view.getByLabelText('Notes'), 'From a rule')
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+
+    await waitFor(() => expect(bodyOf('/v1/rule')).toEqual({
+      name: 'Everything',
+      active: true,
+      match: 'all',
+      stopProcessing: false,
+      conditions: [
+        { field: 'direction', operator: 'is', value: 'in' },
+        { field: 'account', operator: 'in', values: [1] },
+        { field: 'category', operator: 'in', values: ['uncategorized', 10] },
+        { field: 'transactionType', operator: 'in', values: ['FEE'] },
+        { field: 'currency', operator: 'not_in', values: ['EUR', 'USD'] },
+      ],
+      actions: [{ type: 'add_tags', tagIds: [7] }, { type: 'set_notes', value: 'From a rule' }],
+    }))
+  })
+
+  it('leaves out accounts this person can only view, unless the rule already has them', async () => {
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    const withAccount = (values: number[]) => ruleSchema.parse({ ...savedRule, conditions: [{ field: 'account', operator: 'in', values }] })
+    const { view } = await renderSheet({ rule: withAccount([1]) })
+    await fireEvent.press(await view.findByRole('button', { name: 'Value for condition 1, Daily account' }))
+    expect(view.queryByRole('checkbox', { name: 'Shared account' })).toBeNull()
+    await view.unmount()
+
+    const other = await renderSheet({ rule: withAccount([1, 2]) })
+    await fireEvent.press(await other.view.findByRole('button', { name: 'Value for condition 1, Daily account, Shared account' }))
+    await fireEvent.press(other.view.getByRole('checkbox', { name: 'Shared account' }))
+    expect(other.view.getByRole('checkbox', { name: 'Shared account' })).not.toBeChecked()
+  })
+
+  it('names a deleted tag and category, and lets the tag be taken out', async () => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/rule/preview'
+      ? { matchCount: 0, changeCount: 0, transactions: [] }
+      : { rule: savedRule })
+    const rule = ruleSchema.parse({ ...savedRule, actions: [{ type: 'set_category', categoryId: 99 }, { type: 'add_tags', tagIds: [7, 98] }] })
+    const { view } = await renderSheet({ rule })
+    expect(await view.findByRole('button', { name: 'Category, (deleted)' })).toBeOnTheScreen()
+    await fireEvent.press(await view.findByRole('button', { name: 'Tags, Holiday, (deleted)' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: '(deleted)' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Done' }))
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    await waitFor(() => expect(bodyOf('/v1/rule/11')).toEqual({ actions: [{ type: 'set_category', categoryId: 99 }, { type: 'add_tags', tagIds: [7] }] }))
+  })
+
+  it('lists the most recent matches with what the rule would change', async () => {
+    mockWrite.mockResolvedValue({
+      matchCount: 40,
+      changeCount: 1,
+      transactions: [
+        { transactionKey: 1, transactionDate: '2026-08-01T00:00:00.000Z', description: 'CARD 1', merchantName: 'Corner shop', accountName: 'Daily account', amount: -4.5, currency: 'EUR', categoryKey: null, hidden: false, changes: { categoryKey: 9, addTagKeys: [7] } },
+        { transactionKey: 2, transactionDate: null, description: 'CARD 2', merchantName: null, accountName: null, amount: null, currency: null, categoryKey: 9, hidden: true, changes: {} },
+      ],
+    })
+    const { view } = await renderSheet({ rule: savedRule })
+    expect(await view.findByText('40 transactions match · 1 would change')).toBeOnTheScreen()
+    expect(view.getByText('The 2 most recent matches')).toBeOnTheScreen()
+    expect(view.getByText('and 38 more')).toBeOnTheScreen()
+    expect(await view.findByText('Category: Groceries · Tags: Holiday')).toBeOnTheScreen()
+    expect(view.getByText('No change')).toBeOnTheScreen()
+    expect(view.getByText('A match stays as it is when it already has these values, or where you set the value by hand.')).toBeOnTheScreen()
+  })
+
+  it('says why nothing can be added past the most conditions a rule can have', async () => {
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    const rule = ruleSchema.parse({ ...savedRule, conditions: Array.from({ length: 20 }, (_, index) => ({ field: 'merchant', operator: 'equals', value: `Shop ${index}` })) })
+    const { view } = await renderSheet({ rule })
+    expect(view.getByText('A rule can have up to 20 conditions.')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Add condition' })).toBeNull()
+  })
+
+  it('opens a rule with a part it does not know read-only, with no way to save it', async () => {
     const rule = ruleSchema.parse({
       ...savedRule,
-      conditions: [{ field: 'account', operator: 'in', values: [1] }],
+      conditions: [{ field: 'merchant', operator: 'equals', value: 'Corner shop' }, { field: 'weekday', operator: 'in', values: [1] }],
     })
     const { view } = await renderSheet({ rule })
 
     expect(view.getByText("This rule can't be edited here")).toBeOnTheScreen()
-    expect(view.getByText("It uses fields the app doesn't edit yet. Open the web app to change it.")).toBeOnTheScreen()
+    expect(view.getByText("It uses something this version of the app doesn't know yet. Update the app, or edit the rule in the web app.")).toBeOnTheScreen()
     expect(view.queryByTestId('rule-editor-save')).toBeNull()
     expect(mockWrite).not.toHaveBeenCalled()
   })
@@ -153,6 +339,7 @@ describe('RuleEditorSheet', () => {
     await fireEvent.press(view.getByTestId('rule-editor-save'))
 
     expect(view.getByText('Choose a category.')).toBeOnTheScreen()
+    expect(view.getByText('Something is missing or not right. Check the fields marked above.')).toBeOnTheScreen()
     expect(mockWrite).not.toHaveBeenCalled()
   })
 
@@ -223,9 +410,21 @@ describe('RuleEditorSheet', () => {
       expect(view.queryByText(/could not be saved/)).toBeNull()
     })
 
+    it('says at the condition which account to change', async () => {
+      const chooseAccount = 'Choose another account, or change the condition.'
+      answer({ save: notFound('body.conditions[0].values') })
+      const rule = ruleSchema.parse({ ...savedRule, conditions: [{ field: 'account', operator: 'in', values: [1] }] })
+      const { view } = await renderSheet({ rule })
+      await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
+      await fireEvent.press(view.getByTestId('rule-editor-save'))
+      expect(await view.findByRole('alert', { name: chooseAccount })).toBeOnTheScreen()
+      expect(view.getByText(`The rule could not be saved. ${chooseAccount}`)).toBeOnTheScreen()
+    })
+
     it('keeps the message while another row changes, until a newer preview answers', async () => {
       answer({ save: notFound('body.actions[1].merchantId') })
       const { view } = await renderSheet({ rule: withMissingMerchant })
+      await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
       await fireEvent.press(view.getByTestId('rule-editor-save'))
       expect(await view.findByRole('alert', { name: chooseMerchant })).toBeOnTheScreen()
 
@@ -264,6 +463,7 @@ describe('RuleEditorSheet', () => {
     ])('gives one general message for %s', async (_label, path) => {
       answer({ save: notFound(path) })
       const { view } = await renderSheet({ rule: withMissingMerchant })
+      await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
       await fireEvent.press(view.getByTestId('rule-editor-save'))
       expect(await view.findByText("The rule could not be saved. Something in this rule wasn't found. Check its conditions and actions.")).toBeOnTheScreen()
     })
@@ -273,6 +473,7 @@ describe('RuleEditorSheet', () => {
       answer({ preview: older, save: older })
       const { view } = await renderSheet({ rule: withMissingMerchant })
       expect(await view.findByText('The preview is not available right now.')).toBeOnTheScreen()
+      await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
       await fireEvent.press(view.getByTestId('rule-editor-save'))
       expect(await view.findByText('The rule could not be saved.')).toBeOnTheScreen()
       expect(view.queryByText(/another|wasn't found/)).toBeNull()

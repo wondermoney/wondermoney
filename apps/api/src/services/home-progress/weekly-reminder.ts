@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { offersFirstAnswer } from '@wondermoney/shared';
+import { reportsOverview } from '@wondermoney/shared';
 import { formatInTimeZone } from 'date-fns-tz';
 
 import { DI } from '@app/database/di';
@@ -62,7 +62,6 @@ export async function setReminder(actor: Actor, session: string, command: Comman
 async function canEnroll(em: EntityManager, member: AppuserTenant) {
   return (
     !!member.homeProgress?.seen &&
-    !member.homeProgress.disabled &&
     !!(await em.findOne(WeeklySpendingReview, { finishedAt: { $ne: null }, membership: member }))
   );
 }
@@ -107,11 +106,12 @@ async function candidate(em: EntityManager, membershipKey: number, now: Date) {
   )
     return;
   const preferences = userPreferencesSchema.parse(user.preferences);
-  if (!offersFirstAnswer(preferences.previewFeatures, preferences.onboardingGoals)) return;
+  if (!preferences.previewFeatures) return;
   const actor = { tenant, user };
   const pushDeviceKey = member.weeklyDevice.pushDeviceKey;
   if (!(await registration(em, actor, now, pushDeviceKey))) return;
-  const { current } = await listWeeks(actor, now);
+  // Whether reviews show on Home does not decide the reminder.
+  const { current } = reportsOverview(await listWeeks(actor, now));
   // A reopened skip may be ready for voluntary review. It never prompts again.
   if (
     current?.status !== 'ready' ||

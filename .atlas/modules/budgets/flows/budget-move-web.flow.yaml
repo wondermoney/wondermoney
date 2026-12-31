@@ -1,0 +1,19 @@
+name: budget-move-web
+title: Cover a monthly overspend
+steps:
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Grocery plan, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Grocery plan
+      - wait: { for: Review plan, timeout: 30000 }
+    screen: budget-overrun
+    landmarks: [Move from another category]
+  - on: app
+    do:
+      - tap: Move from another category
+      - wait: { for: Amount to move, timeout: 30000 }
+    screen: budget-move-preview
+    landmarks: [Amount to move, Move money]

@@ -42,6 +42,12 @@ const signupVisitorIdSchema = landingVisitorIdSchema;
 
 export const authCallbackRequestSchema = z.object({
   body: z.object({
+    /**
+     * Answer `outcome: 'new'` and create nothing when this call would create the account. The
+     * Android app asks this after a sign-up, so it looks up where the install came from only for
+     * a new account (`docs/landing-attribution.md`), then calls again to create it.
+     */
+    askBeforeCreating: z.boolean().optional().catch(undefined),
     fromDemo: z.boolean().optional().catch(undefined),
     inviteToken: z.string().max(200).optional(),
     landingSource: landingSourceSchema,

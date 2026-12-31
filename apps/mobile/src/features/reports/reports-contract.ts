@@ -15,6 +15,8 @@ export type ReportFilters = Readonly<{
   accountKeys?: readonly string[]
   categoryKeys?: readonly string[]
   merchantKeys?: readonly string[]
+  /** Tag keys; a transaction counts when it carries any of them. */
+  tagKeys?: readonly string[]
   currencyKey?: string
   includePending?: boolean
   includeTransfers?: boolean
@@ -35,6 +37,7 @@ function reportQuery(filters: ReportFilters): string {
   if (filters.accountKeys?.length) params.set('accountKeys', filters.accountKeys.join(','))
   if (filters.categoryKeys?.length) params.set('categoryKeys', filters.categoryKeys.join(','))
   if (filters.merchantKeys?.length) params.set('merchantKeys', filters.merchantKeys.join(','))
+  if (filters.tagKeys?.length) params.set('tagKeys', filters.tagKeys.join(','))
   if (filters.currencyKey !== undefined) params.set('currencyKey', filters.currencyKey)
   if (filters.includePending) params.set('includePending', 'true')
   if (filters.includeTransfers) params.set('includeTransfers', 'true')
@@ -53,6 +56,7 @@ const reportFiltersEchoSchema = z.object({
   includePending: z.boolean().optional(),
   includeTransfers: z.boolean().optional(),
   merchantKeys: z.array(z.string()).optional(),
+  tagKeys: z.array(z.string()).optional(),
   toDate: z.string().optional(),
 })
 
@@ -107,7 +111,6 @@ const cashflowResponseSchema = reportResponseSchema(z.array(cashflowPointSchema)
     // Keep the server's calendar and scope so the review can check the selected filters.
     filters: reportFiltersEchoSchema.extend({
       memberKeys: z.array(z.string()).optional(),
-      tagKeys: z.array(z.string()).optional(),
       timezone: z.string().optional(),
     }),
     totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional(),

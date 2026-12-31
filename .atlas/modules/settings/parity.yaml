@@ -69,7 +69,15 @@ settings-rules:
     - label: Create rule
       any:
         - Create rule
-        - Rules
+    - label: Search rules
+      any: [Search rules, Search by name]
+      profiles: [desktop, phone]
+  notes:
+    - Intended gap. Exporting and importing rules are on web only. Both work with files, and a phone has the same rules to switch, order and delete.
+    - Intended gap. The filter by category and the list of every country's ready-made rules are on web only. Native searches by name and offers the set that matches the person.
+    - Web orders rules by dragging or with arrows on the row. Native has Move up and Move down in the rule's menu. Neither offers it while a search is active.
+    - Native opens a rule holding something this app version doesn't know on web only, marked Edit on web. Its switch, order and deletion still work.
+    - A household viewer and the demo see the list on native without the switches, the menus, Create rule, applying or the ready-made rules.
 bank-connections:
   checks:
     - label: Bank connections
@@ -122,6 +130,29 @@ tag-edit:
       any: [Name]
     - label: Colour
       any: [Colour]
+rule-new:
+  checks:
+    - label: Conditions and actions
+      any: [Add condition]
+    - label: Save
+      any: [Save rule]
+  notes:
+    - Both editors have the same conditions and actions. Web suggests merchants while typing. Native takes the name, and the server finds the merchant.
+    - Web's preview lists 50 matches beside the form. Native lists the 5 most recent under it, with the same counts.
+rule-apply:
+  checks:
+    - label: Confirm how many transactions change
+      any: ["Apply to"]
+    - label: Leave them as they are
+      any: [Not now]
+rule-order:
+  checks:
+    - label: Move a rule
+      any: [Move up, Move down]
+rule-search:
+  checks:
+    - label: Why the order can't change
+      any: [Clear the search to change the order.]
 rule-starters:
   checks:
     - label: See the rules

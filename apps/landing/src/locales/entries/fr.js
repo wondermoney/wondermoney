@@ -9704,6 +9704,25 @@ self.__WM_TRANSLATIONS__.fr = {
     "hubDescription": "Comparez certificats, dépôts, comptes d'épargne et assurances sur la garantie, les retraits et la fiscalité."
   },
   "learn": {
+    "banks": {
+      "heading": "Banques par pays",
+      "titles": {
+        "PT": "Banques au Portugal",
+        "ES": "Banques en Espagne",
+        "IT": "Banques en Italie",
+        "FR": "Banques en France",
+        "DE": "Banques en Allemagne"
+      },
+      "description": "Vérifiez si votre banque permet de consulter les soldes et les opérations via Enable Banking. Cet accès en lecture seule dépend du type de compte.",
+      "search": "Rechercher parmi {{count}} banques",
+      "empty": "Aucune banque trouvée. Essayez un nom plus court.",
+      "setup": "Configurez une seule fois votre clé gratuite Enable Banking. Connectez-vous ensuite à votre banque et choisissez les comptes à partager.",
+      "guide": "Connecter un compte bancaire (en anglais)",
+      "missing": "Votre banque ou votre compte manque à la liste ? Consultez la liste à jour ou créez un compte manuel et importez un relevé.",
+      "source": "Source",
+      "checked": "Vérifié le {{date}}",
+      "personal": "Comptes des particuliers"
+    },
     "hub": {
       "pageTitle": "Apprendre — Guides de finances personnelles — WonderMoney",
       "pageDescription": "Guides et articles approfondis sur les finances personnelles, l'investissement et la gestion de l'argent.",

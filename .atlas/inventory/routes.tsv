@@ -13,7 +13,7 @@ web	apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx	/accounts
 web	apps/web/app/[locale]/(full-layout)/accounts/transactions/review/page.tsx	/accounts/transactions/review	categorize / transactions-review	10	—
 web	apps/web/app/[locale]/(full-layout)/assets/[assetId]/page.tsx	/assets/[assetId]	property / asset-detail	27	—
 web	apps/web/app/[locale]/(full-layout)/assets/page.tsx	/assets	empty-planning / empty-assets, property / asset-entry, property / assets	26	—
-web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/page.tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, role-viewer / viewer-budget-month, role-viewer / viewer-budget-accounts	—	—
+web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/page.tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month, role-viewer / viewer-budget-accounts	—	—
 web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/page.tsx	/budgets/[budgetId]/[year]	plan / budget-year	13	—
 web	apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	/budgets/from-calculator	calculator-budget-review / budget-proposal, guardrails / expired-budget	—	—
 web	apps/web/app/[locale]/(full-layout)/budgets/page.tsx	/budgets	budget-change / budget-actions, empty-household / empty-budgets, plan / budgets, privacy-persistence / masked-budget, recurring-review	12	privacy-mode.cy.ts
@@ -86,15 +86,15 @@ native	apps/mobile/src/app/(app)/assets/[assetId].tsx	/assets/[assetId]	property
 native	apps/mobile/src/app/(app)/assets/create.tsx	/assets/create	property / asset-create	—	—
 native	apps/mobile/src/app/(app)/assets/crypto-wallet.tsx	/assets/crypto-wallet	native-funding / crypto-wallet	—	—
 native	apps/mobile/src/app/(app)/assets/index.tsx	/assets	native-empty-planning / start-assets, property / asset-entry, property / assets	26	—
-native	apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/[month].tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, role-viewer / viewer-budget-month	—	—
+native	apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/[month].tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/index.tsx	/budgets/[budgetId]/[year]	plan / budget-year	13	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx	/budgets/[budgetId]/accounts	native-budget / budget-accounts, role-viewer / viewer-budget-accounts	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx	/budgets/[budgetId]/categories/add	native-budget / budget-new-category	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/edit.tsx	/budgets/[budgetId]/edit	budget-change / budget-controls	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx	/budgets/[budgetId]/income	native-budget / budget-earnings, native-income / income-create, native-income / income-edit	—	—
 native	apps/mobile/src/app/(app)/budgets/create.tsx	/budgets/create	native-budget / create-plan	—	—
-native	apps/mobile/src/app/(app)/goals/[goalId].tsx	/goals/[goalId]	savings / goal-detail	16	—
-native	apps/mobile/src/app/(app)/goals/create.tsx	/goals/create	savings / goal-form	—	—
+native	apps/mobile/src/app/(app)/goals/[goalId].tsx	/goals/[goalId]	goal-tools / goal-assignment-entry, savings / goal-detail	16	—
+native	apps/mobile/src/app/(app)/goals/create.tsx	/goals/create	goal-tools / goal-debt, savings / goal-form	—	—
 native	apps/mobile/src/app/(app)/goals/debt-strategy.tsx	/goals/debt-strategy	native-finances / debt-strategy	—	—
 native	apps/mobile/src/app/(app)/goals/index.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment	15,17	—
 native	apps/mobile/src/app/(app)/groups/[groupId].tsx	/groups/[groupId]	split-expenses / group-detail	32	—
@@ -142,7 +142,7 @@ native	apps/mobile/src/app/(app)/settings/preferences.tsx	/settings/preferences	
 native	apps/mobile/src/app/(app)/settings/privacy.tsx	/settings/privacy	personal-settings / settings-privacy	—	—
 native	apps/mobile/src/app/(app)/settings/profile/edit.tsx	/settings/profile/edit	native-personal / profile-edit	—	—
 native	apps/mobile/src/app/(app)/settings/profile.tsx	/settings/profile	personal-settings / settings	37	—
-native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules	40	—
+native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules, native-rules / rule-apply, native-rules / rule-new, native-rules / rule-order, native-rules / rule-search	40	—
 native	apps/mobile/src/app/(app)/settings/security.tsx	/settings/security	personal-settings / settings-security	41	—
 native	apps/mobile/src/app/(app)/settings/tags.tsx	/settings/tags	native-tags / settings-tags	—	—
 native	apps/mobile/src/app/(app)/weekly-review/[ref].tsx	/weekly-review/[ref]	weekly-spending-summary / summary-breakdown, weekly-spending-summary / summary-complete, weekly-spending-summary / summary-skip	—	—

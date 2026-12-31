@@ -4,12 +4,18 @@ portfolio:
       any:
         - Add transaction
         - portfolio-add
+  notes:
+    - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, and Coming up a server with a dividend source or it says market data is unavailable.
+    - Downloading the sales as CSV or for a tax return is offered on web only.
 portfolio-detail:
   checks:
     - label: Not sold yet
       any:
         - Not sold yet
         - Long-term investments
+  notes:
+    - Target Allocation compares each asset class with its target on every client. Web picks a preset in the section. Native opens Portfolio settings, where the targets are chosen.
+    - Downloading the sales as CSV or for a tax return is offered on web only.
 portfolio-transactions:
   checks:
     - label: AAPL
@@ -30,6 +36,7 @@ all-trades:
       profiles: [desktop, phone]
   notes:
     - Under the asset, phone layouts give the type, the quantity and, when there are several portfolios, the portfolio's name. Desktop has a column for each.
+    - Edit and Delete are in each trade's row menu, for people who can change the portfolio. A stock split has neither.
 portfolio-holdings:
   checks:
     - label: Apple Inc.
@@ -115,11 +122,22 @@ certificate-saved:
         - Local investments
   notes:
     - A local security with no external quote dependency. Use a new portfolio and a distinct user per profile.
+portfolio-target:
+  checks:
+    - label: Target Allocation
+      any:
+        - Target Allocation
+        - Target allocation
+        - portfolio-target-offer
+  notes:
+    - The sample portfolio has no targets, so the section offers to set them. A viewer and the demo see no section until targets exist.
 holding-detail:
   checks:
     - label: Current value
       any:
         - Current value
+  notes:
+    - Each trade's row menu has Edit and Delete, as in Transactions. Deleting the only trade goes back to the portfolio.
 portfolio-settings:
   checks:
     - label: Portfolio settings

@@ -22,17 +22,29 @@ export type AccountForecastState =
   | { status: 'error' }
   | { status: 'loading' }
   | { status: 'unavailable' }
-  | { series: AccountForecastDto; shortfall?: Shortfall | null; status: 'loaded' }
+  /** `stale`: the last refresh failed, so the payments stay and the figures and the chart's projection don't. */
+  | { series: AccountForecastDto; shortfall?: Shortfall | null; stale?: boolean; status: 'loaded' }
+
+/**
+ * The forecast the balance chart draws: the very one the low point and the warning under it read,
+ * or none where they have no figure to give.
+ */
+export function drawnForecast(state: AccountForecastState | undefined): AccountForecastDto | null {
+  if (state?.status !== 'loaded' || state.stale || !state.series.lowPoint || state.series.openingBalance == null) return null
+  return state.series
+}
 
 /** The lowest the balance is expected to go, in one line under the balance and its line. */
 export function ForecastLine({ days, hideUnavailable = false, locale, state, viewport }: { viewport?: InspectionViewport; days: number; hideUnavailable?: boolean; locale: string; state: AccountForecastState }) {
   const { t } = useTranslation()
-  if (state.status !== 'loaded' || !state.series.lowPoint || state.series.openingBalance === null) {
-    if (state.status === 'loading' || (hideUnavailable && state.status !== 'error')) return null
-    const label = t(state.status === 'error' ? 'accountsOverview.sectionUnavailable' : 'accountForecast.unavailable')
+  const series = drawnForecast(state)
+  if (state.status !== 'loaded' || !series?.lowPoint) {
+    const failed = state.status === 'error' || (state.status === 'loaded' && state.stale)
+    if (state.status === 'loading' || (hideUnavailable && !failed)) return null
+    const label = t(failed ? 'accountsOverview.sectionUnavailable' : 'accountForecast.unavailable')
     return <Text testID="account-forecast" tone="muted" variant="meta">{label}</Text>
   }
-  const { currency, lowPoint } = state.series
+  const { currency, lowPoint } = series
   return (
     <>
       <View style={styles.line} testID="account-forecast">
@@ -41,7 +53,7 @@ export function ForecastLine({ days, hideUnavailable = false, locale, state, vie
         <Text tone="muted" variant="meta">{formatTransactionDate(`${lowPoint.date}T00:00:00.000Z`, locale)}</Text>
       </View>
       {state.shortfall ? (
-        <ForecastShortfall viewport={viewport} key={state.shortfall.revision} locale={locale} series={state.series} shortfall={state.shortfall} />
+        <ForecastShortfall viewport={viewport} key={state.shortfall.revision} locale={locale} series={series} shortfall={state.shortfall} />
       ) : null}
     </>
   )
@@ -91,57 +103,99 @@ const UPCOMING = 3
 /**
  * The payments still to come on the account: its installments and what recurs. Projections, so no
  * total counts them, and the note says so. Nothing while there are none.
+ *
+ * The page shows the next three of each, and those of the day the balance is expected to fall below
+ * zero, whatever their place: the forecast has no order within a day, so any of them can be the one.
+ * The rest open in place. With `through`, the review behind the warning, it lists all up to that day.
  */
 export function ForecastUpcoming({ locale, state, through }: { locale: string; state: AccountForecastState; through?: string }) {
   const { t } = useTranslation()
+  const { hidden } = usePrivacyMode()
   if (state.status !== 'loaded') return null
-  const shown = <T extends { date: string }>(items: T[]) =>
-    through ? items.filter(item => item.date <= through) : items.slice(0, UPCOMING)
-  const installments = shown(state.series.projectedInstallments ?? [])
-  const projected = shown(state.series.projected)
+  const listed = <T extends { date: string }>(items: readonly T[]) => (through ? items.filter((item) => item.date <= through) : items)
+  const installments = listed(state.series.projectedInstallments ?? [])
+  const projected = listed(state.series.projected)
   if (installments.length === 0 && projected.length === 0) return null
-  const day = (date: string) => <DateBlock date={transactionDisplayDate(`${date}T00:00:00.000Z`)} />
+  // With amounts hidden there is no warning, and a payment out of its turn would hint at one.
+  const crossing = hidden ? undefined : state.shortfall?.point.date
+  const visible = <T extends { date: string }>(items: readonly T[]) => (
+    through ? items : items.filter((item, index) => index < UPCOMING || item.date === crossing)
+  )
   return (
     <>
       {installments.length > 0 ? (
-        <Section title={t('accountForecast.nextInstallments')} variant="open">
-          <List>
-            {installments.map((item, index) => (
-              <ListRow
-                key={`${item.installmentPlanKey}-${item.installmentNumber}`}
-                badge={<InstallmentBadge installment={item} testID={`forecast-installment-${item.installmentPlanKey}-${item.installmentNumber}`} />}
-                figure={<Amount currency={item.currency} locale={locale} size="amount" value={-item.amount} />}
-                leading={day(item.date)}
-                separated={index > 0}
-                title={item.name}
-              />
-            ))}
-          </List>
-          {projected.length === 0 ? <Text tone="muted" variant="label">{t('accountForecast.notCounted')}</Text> : null}
-        </Section>
+        <UpcomingPayments
+          items={installments}
+          key="installments"
+          locale={locale}
+          note={projected.length === 0}
+          rowKey={(item) => `${item.installmentPlanKey}-${item.installmentNumber}`}
+          badge={(item) => <InstallmentBadge installment={item} testID={`forecast-installment-${item.installmentPlanKey}-${item.installmentNumber}`} />}
+          title={t('accountForecast.nextInstallments')}
+          visible={visible(installments)}
+        />
       ) : null}
       {projected.length > 0 ? (
-        <Section title={t('accountForecast.next')} variant="open">
-          <List>
-            {projected.map((item, index) => (
-              <ListRow
-                key={`${item.seriesKey}-${item.date}-${index}`}
-                figure={<Amount currency={item.currency} locale={locale} size="amount" value={-item.amount} />}
-                leading={day(item.date)}
-                separated={index > 0}
-                title={item.name}
-              />
-            ))}
-          </List>
-          <Text tone="muted" variant="label">{t('accountForecast.notCounted')}</Text>
-        </Section>
+        <UpcomingPayments
+          items={projected}
+          key="payments"
+          locale={locale}
+          note
+          rowKey={(item, index) => `${item.seriesKey}-${item.date}-${index}`}
+          title={t('accountForecast.next')}
+          visible={visible(projected)}
+        />
       ) : null}
     </>
   )
 }
 
+type UpcomingPayment = { amount: number; currency: string; date: string; name: string }
+
+function UpcomingPayments<Item extends UpcomingPayment>({ badge, items, locale, note, rowKey, title, visible }: {
+  badge?: (item: Item) => React.ReactNode
+  items: readonly Item[]
+  locale: string
+  note: boolean
+  rowKey: (item: Item, index: number) => string
+  title: string
+  /** The ones shown until the rest are asked for. */
+  visible: readonly Item[]
+}) {
+  const { t } = useTranslation()
+  const [all, setAll] = useState(false)
+  const shown = all ? items : visible
+  return (
+    <Section title={title} variant="open">
+      <List>
+        {shown.map((item, index) => (
+          <ListRow
+            key={rowKey(item, items.indexOf(item))}
+            badge={badge?.(item)}
+            figure={<Amount currency={item.currency} locale={locale} size="amount" value={-item.amount} />}
+            leading={<DateBlock date={transactionDisplayDate(`${item.date}T00:00:00.000Z`)} />}
+            separated={index > 0}
+            title={item.name}
+          />
+        ))}
+      </List>
+      {visible.length < items.length ? (
+        <View style={styles.more}>
+          <Button
+            label={all ? t('accountForecast.showFewer') : t('accountForecast.showAll', { total: items.length })}
+            onPress={() => setAll((current) => !current)}
+            variant="link"
+          />
+        </View>
+      ) : null}
+      {note ? <Text tone="muted" variant="label">{t('accountForecast.notCounted')}</Text> : null}
+    </Section>
+  )
+}
+
 const styles = StyleSheet.create({
   warning: { gap: themeTokens.spacing[1] },
+  more: { flexDirection: 'row' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[2] },
   line: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: themeTokens.spacing[2] },
 })

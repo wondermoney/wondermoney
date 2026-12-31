@@ -1,3 +1,33 @@
+/**
+ * This oracle owns how many monthly payments a loan has left, as `calculateRemainingTermMonths`
+ * estimates it from the balance, the rate and the regular payment.
+ *
+ * ```ts
+ * const loan = { annualInterestRateBps: 0, outstandingPrincipal: 6212.09, regularPaymentAmount: 200.39 }
+ * calculateRemainingTermMonths(loan) // → 31: exactly 31 payments
+ * calculateRemainingTermMonths({ ...loan, outstandingPrincipal: 6212.0901 }) // → 32
+ * const withInterest = { annualInterestRateBps: 240, outstandingPrincipal: 40040, regularPaymentAmount: 20080.08 }
+ * calculateRemainingTermMonths(withInterest) // → 2
+ * calculateRemainingTermMonths({ ...withInterest, regularPaymentAmount: 80.08 }) // → null: it only pays the interest
+ * calculateRemainingTermMonths({ ...withInterest, outstandingPrincipal: 0 }) // → 0
+ * ```
+ *
+ * The annuity formula reaches an exact payoff through logarithms, so a double lands a hair to either
+ * side: it gives 2.0000000000000178 for the loan that two payments clear, and rounding up says 3.
+ *
+ * The law:
+ *
+ * - The last payment counts once. A paid balance needs zero additional payments. For every other
+ *   estimate that pays off, the result is the first month in which the balance is zero or below, and a
+ *   payment at or below the monthly interest yields no estimate. The function's own comment defines it.
+ *
+ * The model pays the loan month by month in integers and never takes a logarithm. Histories sit on, one
+ * ledger unit above and one below an exact payoff, up to about 1,500 payments.
+ *
+ * Limits. Interest is not rounded to cents, as in the annuity estimate, so a real schedule can differ.
+ * With a regular payment of zero there is no estimate, not even for a paid balance.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

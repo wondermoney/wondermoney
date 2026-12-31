@@ -1,3 +1,28 @@
+/**
+ * This oracle owns the flow from income to expenses in the Sankey report: the links into each expense from
+ * `getSankeyReport`.
+ *
+ * ```ts
+ * const flows = async () => (await getSankeyReport(input)).data.links.map((link) => link.value)
+ * flows() // → [0.34, 0.33, 0.33] when `1.00` is spent, and earned are `100`, `100` and `100`
+ * flows() // → [0.01] when `0.01` is spent, and earned are `100`, `100` and `100`: not three times nothing
+ * flows() // → [0.02, 0.01] when `0.025` is spent, and earned are `200` and `100`: it shows as 0.03
+ * flows() // → [] when `0.0049` is spent, and earned are `100` and `200`
+ * flows() // → [] when `0.05` is spent, and nothing is earned
+ * ```
+ *
+ * The law:
+ *
+ * - Shares add up to the expense. Each expense is attributed proportionally across the income sources. The
+ *   shares sum to the displayed expense, and spare cents go to the largest remainders in display order. No
+ *   income means no incoming links. `Money.allocate` defines the largest remainder rule.
+ *
+ * The model shares out whole cents with integers and never divides a cent.
+ *
+ * Limits. One expense category and at most eight income sources, in euros. In another currency its own
+ * smallest amount replaces the cent.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';

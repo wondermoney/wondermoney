@@ -15,9 +15,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({ useProduct
 const affected = [
   ['recurring', 14, 'items'], ['recurring', 14, 'summary'], ['recurring', 14, 'occurrences', '2026-12-01', '2027-01-31'],
   ['transactions', 14, 'aggregate', {}], ['transactions', 14, 'account', 3, {}],
-  ['account', 14, 3, 'forecast', 30],
+  ['account', 14, 3, 'forecast', 30], ['budgets', 'forecast', 14, 3, 6],
 ]
-const unaffected = [['recurring', 13, 'items'], ['transactions', 13, 'aggregate', {}], ['account', 14, 3], ['net-worth', 14]]
+const unaffected = [['recurring', 13, 'items'], ['transactions', 13, 'aggregate', {}], ['account', 14, 3], ['budgets', 'forecast', 13, 3, 6], ['budgets', 'month', 14, 3, 2026, 12], ['net-worth', 14]]
 
 describe('useRecurringMutations', () => {
   beforeEach(() => mockWrite.mockReset())

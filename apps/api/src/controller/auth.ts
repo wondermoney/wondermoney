@@ -104,6 +104,9 @@ export async function authCallback(req: Request, res: Response) {
     // token or an email mismatch aborts the signup cleanly.
     const validatedInvite = body.inviteToken ? await validateInviteForEmail(DI.em, body.inviteToken, email) : null;
 
+    // The app sends the same request again, without asking, to create the account.
+    if (body.askBeforeCreating) return res.status(200).json({ method, outcome: 'new' });
+
     const [firstName, lastName] = fullName ? fullName.split(' ') : [undefined, undefined];
     const { appuser: appUser, created: signupCreated, visitorAliases } = await recordSignup({
       // From the address the session was created from, never stored itself.

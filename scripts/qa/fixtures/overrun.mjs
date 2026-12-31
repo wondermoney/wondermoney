@@ -6,7 +6,7 @@ import {
 
 // Use the API's UTC period boundaries even when the 25th opens next year's
 // January budget. A real previous month supplies the €20 carry-in.
-export function overrunPlan(now) {
+export function overrunPlan(now, move = false) {
   const budget = { name: 'Grocery plan', periodStartDay: 25 }
   const current = budgetMonthOf(budget, now)
   const previous = shiftBudgetMonth(current, -1)
@@ -23,15 +23,18 @@ export function overrunPlan(now) {
     budget,
     lines: [
       { ...previous, amountBudgeted: 100, recurrency: 'MONTHLY' },
-      { ...current, amountBudgeted: 300, recurrency: 'QUARTERLY' },
+      ...(move ? [
+        { ...current, amountBudgeted: 100, recurrency: 'MONTHLY' },
+        { ...current, amountBudgeted: 40, recurrency: 'MONTHLY', source: 'CAFE_RESTAURANTS_BARS' },
+      ] : [{ ...current, amountBudgeted: 300, recurrency: 'QUARTERLY' }]),
     ],
   }
 }
 
 // Read the same budget list and month as the UI so a reset across a period
 // boundary or missing account link cannot produce a misleading capture.
-export async function verifyOverrun(read, now = new Date()) {
-  const { budget: expected, lines } = overrunPlan(now)
+export async function verifyOverrun(read, now = new Date(), move = false) {
+  const { budget: expected, lines } = overrunPlan(now, move)
   const { year, month } = lines[1]
   const { budgets } = await read('/v1/budget/full')
   const current = budgets?.[0]
@@ -53,10 +56,15 @@ export async function verifyOverrun(read, now = new Date()) {
     completeness.currencyCode !== 'EUR' ||
     rolloverComplete !== true ||
     row?.category_rollover_enabled !== true ||
-    row.category_recurrency !== 'QUARTERLY' ||
-    row.category_budgeted_amount !== 300 ||
+    row.category_recurrency !== lines[1].recurrency ||
+    row.category_budgeted_amount !== lines[1].amountBudgeted ||
     row.category_rolled_over !== 20 ||
     row.category_amount !== 125
   )
     throw Error('Expected complete grocery spending of €125 against €100 planned and €20 carried in')
+  if (move) {
+    const source = budget.categories.find(category => category.child_category_name === lines[2].source)
+    if (source?.category_recurrency !== 'MONTHLY' || source.category_budgeted_amount !== 40 || source.category_amount !== 0)
+      throw Error('Expected €40 left in the source category')
+  }
 }

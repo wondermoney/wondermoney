@@ -317,3 +317,12 @@ beyond the generic `feature_screen_viewed` above, and anything from Settings bey
 - [x] Reviewed and approved as-is
 - Approved by: the maintainer (chat-session record)  Date: 2026-08-12
 - Edits made before approval: none
+
+**Record (2026-12-31, #2089).** The production Android app on the default server reads the Google
+Play install referrer for a sign-up, and only when usage analytics is on on the device and
+`POST /v1/auth/callback` has answered that the account is new (`askBeforeCreating`). The app accepts
+only a known website page and store link position, and sends just the page ID with the request that
+creates the account, whose server-side `signup` event may then include it as `landing_source`. The
+referrer stays in memory. A SecureStore flag (`wondermoney.play-source-used`), set once the account
+exists, keeps later accounts on the install from asking. See `docs/landing-attribution.md` at the
+repository root.

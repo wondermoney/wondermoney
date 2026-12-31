@@ -474,8 +474,8 @@ importers:
         specifier: ^4.9.0
         version: 4.9.0
       '@tanstack/eslint-plugin-oracles':
-        specifier: ^0.0.1
-        version: 0.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
+        specifier: ^0.0.2
+        version: 0.0.2(@tanstack/oracles@0.0.11(fast-check@4.11.0)(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
       '@tanstack/oracles':
         specifier: ^0.0.11
         version: 0.0.11(fast-check@4.11.0)(vitest@5.1.2)
@@ -1464,8 +1464,8 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
       '@tanstack/eslint-plugin-oracles':
-        specifier: ^0.0.1
-        version: 0.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
+        specifier: ^0.0.2
+        version: 0.0.2(@tanstack/oracles@0.0.11(fast-check@4.11.0)(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
       '@tanstack/oracles':
         specifier: ^0.0.11
         version: 0.0.11(fast-check@4.11.0)(vitest@5.1.2)
@@ -6898,10 +6898,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/eslint-plugin-oracles@0.0.1':
-    resolution: {integrity: sha512-bhBDnQpqvoqpG6uS8DTE2Q8b6MjhRUF1u1BPDxm0kxOvQVeyOBPdG+Id2Hxm+4Sb9pcgWz5l2cruRdU7rkL4Mw==}
+  '@tanstack/eslint-plugin-oracles@0.0.2':
+    resolution: {integrity: sha512-Ahtae1jZc2tJgic5hvC2wX5GkWGr22+rr308hQ7Zi3aUjCQU9XSuJhtVSHVfWJNM8Z/mEsVOe89+pLSY/uNC0Q==}
     engines: {node: '>=20'}
     peerDependencies:
+      '@tanstack/oracles': '>=0.0.7 <1.0.0'
       eslint: ^9.0.0 || ^10.0.0
 
   '@tanstack/oracles@0.0.11':
@@ -21198,8 +21199,9 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
 
-  '@tanstack/eslint-plugin-oracles@0.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))':
+  '@tanstack/eslint-plugin-oracles@0.0.2(@tanstack/oracles@0.0.11(fast-check@4.11.0)(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))':
     dependencies:
+      '@tanstack/oracles': 0.0.11(fast-check@4.11.0)(vitest@5.1.2)
       eslint: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
 
   '@tanstack/oracles@0.0.11(fast-check@4.11.0)(vitest@5.1.2)':

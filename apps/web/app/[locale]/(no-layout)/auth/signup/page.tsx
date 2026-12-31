@@ -7,6 +7,7 @@ import SignupForm from "@/components/auth/SignupForm";
 import { buttonVariants } from "@/components/ui/button";
 import { Text } from "@/components/ui/Typography";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
+import { legalLinkSuffix } from "@/lib/docs-links";
 import { instanceConfig } from "@/lib/instance";
 import { getInstanceSetup } from "@/lib/instance-setup.server";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,9 @@ export default async function SignupPage({
   const loginHref = withNextParam("/auth/login", safeNext);
   const { privacyUrl, termsUrl } = instanceConfig;
   const t = await getTranslations();
+  const inEnglish = t("legal-page-in-english");
+  const termsSuffix = legalLinkSuffix(termsUrl, locale, inEnglish);
+  const privacySuffix = legalLinkSuffix(privacyUrl, locale, inEnglish);
   // Only an instance that publishes terms and a privacy policy asks to agree to them.
   const agreement =
     termsUrl && privacyUrl ? (
@@ -55,26 +59,28 @@ export default async function SignupPage({
             <NextLink
               href={termsUrl}
               target="_blank"
-              aria-label={t("download-terms-service")}
+              aria-label={t("download-terms-service") + termsSuffix}
               className={cn(
                 buttonVariants({ variant: "link" }),
                 "h-auto p-0 text-xs",
               )}
             >
               {chunks}
+              {termsSuffix}
             </NextLink>
           ),
           privacyLink: (chunks) => (
             <NextLink
               href={privacyUrl}
               target="_blank"
-              aria-label={t("download-privacy-policy")}
+              aria-label={t("download-privacy-policy") + privacySuffix}
               className={cn(
                 buttonVariants({ variant: "link" }),
                 "h-auto p-0 text-xs",
               )}
             >
               {chunks}
+              {privacySuffix}
             </NextLink>
           ),
         })}

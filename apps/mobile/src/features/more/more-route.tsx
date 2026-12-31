@@ -1,5 +1,6 @@
 import * as Linking from 'expo-linking'
 import { type Href, useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
@@ -14,6 +15,7 @@ import {
   buildFeedbackMailDestination,
   buildSupportMailDestination,
   externalDestinations,
+  helpDocsUrl,
   type FeedbackCategory,
 } from './link-policy'
 import { MoreScreen } from './more-screen'
@@ -23,6 +25,7 @@ export function MoreRoute() {
   const appVersion = getRuntimeAppVersion()
   const appInfo = getRuntimeAppDisplayInfo(appVersion)
   const router = useRouter()
+  const { i18n } = useTranslation()
   const { signOut } = useProductRuntime()
   const profile = useProfile()
   const serverInfo = useServerBuildInfo()
@@ -53,7 +56,7 @@ export function MoreRoute() {
       pendingChanges={pendingChanges.available
         ? { count: pendingChanges.count, onOpen: () => router.push('/more/pending-changes' as unknown as Href) }
         : undefined}
-      onOpenHelp={() => openApprovedExternal(externalDestinations.help)}
+      onOpenHelp={() => openApprovedExternal(helpDocsUrl(i18n.language))}
       {...(onHostedServer ? hostedOnlyActions(appInfo) : {})}
     />
   )

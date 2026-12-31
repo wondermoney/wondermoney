@@ -1,8 +1,30 @@
 /**
+ * This oracle owns the amounts of a detected recurring charge: the last, average and expected amounts on
+ * each candidate from `buildRecurringCandidatesFromTransactions`.
+ *
+ * ```ts
+ * const charges = (...amounts) => amounts.map((amount, month) => ({ description: 'Monthly expense',
+ *   settlementAmount: -amount, transactionDate: new Date(Date.UTC(2026, month, 5)), transactionKey: month + 1 }))
+ * const options = { referenceDate: new Date('2026-04-06') }
+ * buildRecurringCandidatesFromTransactions(charges(10.045, 10.045, 10.045), options)[0].averageAmount // → 10.045
+ * buildRecurringCandidatesFromTransactions(charges(20, 20.0001, 20, 20.0001), options)[0].averageAmount // → 20: a tie
+ * const changed = charges(20.0011, 19.9991, 20.0001), variable = charges(30.0007, 10, 20)
+ * buildRecurringCandidatesFromTransactions(changed, options)[0].expectedAmount // → 20.0001: the latest
+ * buildRecurringCandidatesFromTransactions(variable, options)[0].expectedAmount // → undefined
+ * buildRecurringCandidatesFromTransactions(variable, options)[0].expectedAmountMax // → 30.0007
+ * ```
+ *
  * Detected recurring candidates store charge magnitudes to the four decimals of RecurringSeries.
  * The latest occurrence supplies the expected fixed amount and the last amount. Variable bills
  * report the range of their occurrences. Both report the average rounded once, half to even,
  * under the exact-money rule in utils/money.ts.
+ *
+ * The law:
+ *
+ * - Four decimals kept. For every valid monthly expense history in this scenario, detection returns a
+ *   candidate whose last amount is the exact latest charge. A fixed series expects that amount, a variable
+ *   one reports its smallest and largest charge, and both report the exact mean rounded once to four
+ *   decimals, half to even.
  *
  * Generated monthly histories are fixed or deliberately variable. The model calculates in
  * integer ten-thousandths and predicts the amount fields on the returned candidate. A valid

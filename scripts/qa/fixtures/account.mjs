@@ -233,11 +233,11 @@ async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opene
     process.send('linking grocery spending to the budget')
     const category = await em.findOneOrFail(Category, { name: 'GROCERIES', isSystemCategory: true })
     const groceryBudget = em.create(Budget, { ...common, ...budget, numAdults: 1, numDependents: 0 })
-    for (const line of lines) {
+    for (const { source, ...line } of lines) {
       em.create(BudgetTemplateCategory, {
         ...line,
         budgetKey: groceryBudget,
-        categoryKey: category,
+        categoryKey: source ? await em.findOneOrFail(Category, { name: source, isSystemCategory: true }) : category,
         accounts: [account],
         rolloverEnabled: true,
       })

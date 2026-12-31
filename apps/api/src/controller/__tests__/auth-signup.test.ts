@@ -125,6 +125,42 @@ describe('auth callback signup', () => {
     expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingSource: 'toolMortgage', referrerClass: 'ai_assistant' }));
   });
 
+  describe('an app that asks before the account is created', () => {
+    const ask = async () => {
+      const response = makeResponse();
+      await authCallback(
+        Object.assign(mockReq(), { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } }),
+        response,
+      );
+      return response;
+    };
+
+    it('is told the account would be new, and nothing is created', async () => {
+      mocked.zParse.mockResolvedValue({ body: { askBeforeCreating: true, inviteToken: 'invite-token', locale: 'en' } });
+      mocked.validateInviteForEmail.mockResolvedValue({ householdInviteKey: 17, tenantKey: { tenantKey: 99 } });
+
+      const response = await ask();
+
+      expect(response.json).toHaveBeenCalledExactlyOnceWith({ method: 'email', outcome: 'new' });
+      expect(mocked.recordSignup).not.toHaveBeenCalled();
+      expect(mocked.consumeInvite).not.toHaveBeenCalled();
+      expect(mocked.provisionHomeTenant).not.toHaveBeenCalled();
+      expect(mocked.sendWelcomeEmailOnce).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['login', AppuserAccountType.REGULAR],
+      ['demo', AppuserAccountType.DEMO],
+    ])('signs in an account that exists, as any other callback does (%s)', async (outcome, accountType) => {
+      mocked.zParse.mockResolvedValue({ body: { askBeforeCreating: true, locale: 'en' } });
+      mocked.getUserByExternalId.mockResolvedValue({ ...appuser, accountType });
+
+      const response = await ask();
+
+      expect(response.json).toHaveBeenCalledExactlyOnceWith({ appuserKey: 42, method: 'email', outcome });
+    });
+  });
+
   it('queues one link per visitor id the new account brought, and nothing for a signup without one', async () => {
     const landingAlias = { alias: '019d5d0b-d629-73b4-a00a-901f7c2392e9', distinctId: externalUserId };
     const signupAlias = { alias: '019d5d0c-1a2b-7c3d-8e4f-5a6b7c8d9e0f', distinctId: externalUserId };

@@ -1,3 +1,22 @@
+/**
+ * This oracle owns how a report rounds an amount to cents: `round2`.
+ *
+ * ```ts
+ * round2(10.075) // → 10.08: as a double it is a hair less, and `Math.round(10.075 * 100) / 100` gives 10.07
+ * round2(-1.005) // → -1.01: away from zero, not up
+ * round2(-0.1049) // → -0.1
+ * round2(Infinity) // → Infinity
+ * ```
+ *
+ * The law:
+ *
+ * - Decimal digits, half away from zero. A report value rounds once to cents from its decimal digits, with
+ *   exact ties moving away from zero in either direction. The report CSV contract in `csv.ts` states it.
+ *   `utils/money.ts` rounds half to even instead, so 10.085 is 10.09 in a report and 10.08 there.
+ *
+ * The model rounds integer ten-thousandths. Values that are not finite come back as they are.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

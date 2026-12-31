@@ -7,6 +7,7 @@ import {
   docsPageUrl,
   enableBankingSetupDocsUrl,
   getDocsLink,
+  legalLinkSuffix,
 } from "./docs-links";
 import { instanceConfig } from "./instance";
 
@@ -34,4 +35,14 @@ test("sends Italian through a URL that works before and after the docs have Ital
 test("asks the docs front page for the app's language", () => {
   assert.equal(docsHomeUrl("it"), `${docs}/?lang=it`);
   assert.equal(docsHomeUrl("pt"), `${docs}/?lang=pt`);
+});
+
+test("identifies only the official English legal pages and their redirects", () => {
+  for (const prefix of ["", "/it", "/en"]) {
+    const href = `https://docs.wonder.money${prefix}/about/privacy-policy`;
+    assert.equal(legalLinkSuffix(href, "it", "in inglese"), " (in inglese)");
+    assert.equal(legalLinkSuffix(href, "en", "in English"), "");
+  }
+  assert.equal(legalLinkSuffix("https://docs.wonder.money/pt/about/terms-of-service", "it", "in inglese"), "");
+  assert.equal(legalLinkSuffix("https://example.org/about/privacy-policy", "it", "in inglese"), "");
 });

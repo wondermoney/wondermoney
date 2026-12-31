@@ -185,7 +185,7 @@
         "aboveNormal": "por encima de lo normal",
         "belowNormal": "por debajo de lo normal",
         "nearNormal": "cerca de lo normal",
-        "hoverHint": "Señala un bloque, o usa la tabla, para ver el gasto, el normal y el cambio.",
+        "hoverHint": "Selecciona un bloque para ver las transacciones que hay detrás. La tabla de abajo muestra el gasto, el normal y el cambio.",
         "tableCaption": "Gasto por categoría en {month}, comparado con los mismos días de los tres meses anteriores.",
         "subcategoryOf": "Subcategoría de {parent}",
         "viewTransactions": "Ver las transacciones detrás de este importe",

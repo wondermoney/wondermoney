@@ -11,6 +11,9 @@ personal-settings:
     web: personal-settings-web
   sources:
     - apps/web/components/settings
+    - apps/web/lib/api/user/useUpdateProfileName.ts
+    - apps/api/src/controller/user.ts
+    - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
     - apps/mobile/src/features/preferences
     - apps/mobile/src/features/security
@@ -79,6 +82,21 @@ native-tags:
   sources:
     - apps/mobile/src/features/tags
     - apps/mobile/src/app/(app)/settings/tags.tsx
+native-rules:
+  title: Create, find, order and apply rules
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  precondition: The fixture has one rule. The flow adds two more and applies none of them. Reset the fixture before running it again
+  screens:
+    - rule-new
+    - rule-apply
+    - rule-order
+    - rule-search
+  sources:
+    - apps/mobile/src/features/rules
+    - apps/mobile/src/app/(app)/settings/rules.tsx
 rule-library:
   title: Preview automation rules without applying them
   profiles:
@@ -119,6 +137,8 @@ native-personal:
     - edit-category
     - invalid-join
   sources:
+    - apps/api/src/controller/user.ts
+    - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
     - apps/mobile/src/features/categories
     - apps/mobile/src/features/household

@@ -77,6 +77,17 @@ test('the 25th opens the next grocery budget in UTC, including year and leap-day
   }
 })
 
+test('the move fixture can cover the current grocery shortfall from a second monthly plan', () => {
+  const { lines, entries } = moneyPlan('budget-move', new Date('2026-12-25T00:00:00Z'))
+  const [previous, target, source] = lines
+  assert.equal(target.recurrency, 'MONTHLY')
+  assert.equal(source.recurrency, 'MONTHLY')
+  assert.equal(source.year, 2027)
+  assert.equal(source.month, target.month)
+  assert.equal(source.amountBudgeted, 40)
+  assert.equal(previous.amountBudgeted + entries[0].amount + target.amountBudgeted + entries[1].amount, -5)
+})
+
 test('the overrun fixture checks the current budget and its actual spending and rollover', async () => {
   const now = new Date('2027-02-25T00:00:00Z')
   const current = { name: 'Grocery plan', budgetKey: 10, year: 2027, month: 3 }

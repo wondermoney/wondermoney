@@ -14,6 +14,19 @@ budget-year:
         - Spent
   notes:
     - Categories with no plan and no spending sit together at the end on every client.
+budget-forecast:
+  checks:
+    - label: 3 months
+      any:
+        - 3 mo
+    - label: Planned income
+      any:
+        - Planned income
+    - label: Left over
+      any:
+        - Left over
+  notes:
+    - The same months and figures as web. Phones show one month per block in place of the wide table.
 budget-month:
   checks:
     - label: Planned
@@ -110,6 +123,17 @@ budget-overrun:
         - Dismiss for this month
   notes:
     - Start with a current writable synthetic budget, visible amounts and an overspent category.
+budget-move-preview:
+  checks:
+    - label: From
+      any: [From]
+    - label: Amount
+      any: [Amount to move]
+    - label: Confirm
+      any: [Move money]
+  notes:
+    - Preview only. Confirm both resulting plans, €35 left in the source and €0 left in groceries.
+    - The category menu also offers the move. Hide it on incomplete figures, when amounts are hidden or for viewers.
 budget-plan-preview:
   checks:
     - label: Preview

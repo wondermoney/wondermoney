@@ -23,6 +23,7 @@ import {
   reportPresetDateRange,
   reportPresetKey,
 } from './report-date-presets'
+import { ReportFilterChips } from './report-filter-chips'
 import { ReportFilterPanel } from './report-filter-panel'
 import { ReportIconButton } from './report-screen-parts'
 import type { useReportFilterOptions } from './use-report-filter-options'
@@ -49,6 +50,8 @@ export type ReportFiltersBarProps = Readonly<{
  * The period sheet leads with web's presets and ends with "Custom range", which
  * opens the same two whole-day fields the transactions screen uses. A chosen
  * range is shown in the trigger as "Aug 3, 2026 – Aug 17, 2026".
+ *
+ * Under the row, a chip per active filter names it and removes that one alone.
  */
 export function ReportFiltersBar({ preset, onSelectPreset, filterState, filterOptions, statusToggles = true }: ReportFiltersBarProps) {
   const { t, i18n } = useTranslation()
@@ -94,19 +97,22 @@ export function ReportFiltersBar({ preset, onSelectPreset, filterState, filterOp
     : t(`reports.datePresets.${preset}`)
 
   return (
-    <View style={styles.bar} testID="report-filters-bar">
-      <SelectTrigger
-        accessibilityLabel={t('reports.filters.dateRange')}
-        icon="calendar"
-        onPress={() => setPeriodOpen(true)}
-        value={label}
-      />
-      {filterState && filterOptions ? (
-        <View style={styles.end}>
-          <ReportFilterPanel filterOptions={filterOptions} filterState={filterState} statusToggles={statusToggles} />
-          <ReportIconButton icon="rotate-ccw" label={t('reports.filters.reset')} onPress={reset} tone="foreground" />
-        </View>
-      ) : null}
+    <View style={styles.root} testID="report-filters-bar">
+      <View style={styles.bar}>
+        <SelectTrigger
+          accessibilityLabel={t('reports.filters.dateRange')}
+          icon="calendar"
+          onPress={() => setPeriodOpen(true)}
+          value={label}
+        />
+        {filterState && filterOptions ? (
+          <View style={styles.end}>
+            <ReportFilterPanel filterOptions={filterOptions} filterState={filterState} statusToggles={statusToggles} />
+            <ReportIconButton icon="rotate-ccw" label={t('reports.filters.reset')} onPress={reset} tone="foreground" />
+          </View>
+        ) : null}
+      </View>
+      {filterState && filterOptions ? <ReportFilterChips filterOptions={filterOptions} filterState={filterState} statusToggles={statusToggles} /> : null}
       <ReportPeriodSheet
         onClose={() => setPeriodOpen(false)}
         onSelect={(next) => {
@@ -178,6 +184,7 @@ function ReportPeriodSheet({ visible, preset, onSelect, onClose }: { visible: bo
 }
 
 const styles = StyleSheet.create({
+  root: { gap: themeTokens.spacing[3] },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[3] },
   end: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   customRange: { gap: themeTokens.spacing[4] },

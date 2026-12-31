@@ -237,6 +237,14 @@ Capture through the preview only. In a separate test, type 345, check that
 the remaining amount changes from −5 to 10 and cancel. Check a month-only save and
 the refreshed category separately with the budget review tests.
 
+## Cover an overspent category
+
+Start `pnpm wm env up --fixture budget-move` for the `budget-move` journey.
+The monthly grocery plan is €5 over after a €20 carry. Open **Move from another category**.
+The €40 source should show €35 left and groceries €0 left after a €5 move.
+Stop before saving. To check a save separately, use the action in the category menu.
+The review clears and the total stays at €140.
+
 ## First budget from spending
 
 Use a fresh writable English fixture per client, with the spending goal, no previous
@@ -357,6 +365,7 @@ Schedule Water, Power, Phone, Transit and Later bill
 for 10 each on successive days from today. The first negative balance is −5 on the fourth
 day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.
+On native the page itself lists Water through Transit too, and Show all adds Later bill.
 The ordinary forecast should remain. Check hidden amounts and a lost read share separately.
 
 ## Goal contribution

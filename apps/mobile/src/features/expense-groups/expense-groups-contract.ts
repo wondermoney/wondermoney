@@ -323,6 +323,8 @@ export type ShareExpensePayload = Readonly<{
   paidByMemberId: number
   method: SplitMethod
   shares: readonly ShareLinePayload[]
+  /** The category every share goes in; left out, the API keeps the transaction's. */
+  categoryId?: number
 }>
 
 /** `POST .../shares`: the payer and each person's line, by method (amounts positive, as decimals). */
@@ -347,6 +349,7 @@ export function freezeShareExpense(draft: ShareExpensePayload): ShareExpensePayl
     paidByMemberId: pathId(draft.paidByMemberId),
     method: draft.method,
     shares: Object.freeze(shares),
+    ...(draft.categoryId === undefined ? {} : { categoryId: pathId(draft.categoryId) }),
   })
 }
 

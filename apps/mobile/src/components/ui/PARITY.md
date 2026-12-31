@@ -367,6 +367,11 @@ bordered box inside one.
 `tone?`: `outline` (plain "Active" chip) | `neutral`/`muted` | `secondary` | `primary` |
 `success` | `warning` | `destructive` | `info`. 12/600, 4pt radius.
 
+#### `FilterChip`, `FilterChipBar` (`filter-chip`): web FilterChip
+An applied filter, named above the figures it changes: `label?` (the kind, muted) and `value`
+(12/600), 32pt pill with a 44pt target. The whole chip removes that filter, since web's own ✕ button is
+too small to tap; `removeLabel` names it for a screen reader ("Remove Groceries filter").
+
 #### `Amount` (`amount`)
 `size?`: `display` | `figure` | `stat` | `amount` | `amountSmall`. `delta` colours the amount
 by its sign. `split` sets the cents at 55%. The currency symbol is always muted, and `null`

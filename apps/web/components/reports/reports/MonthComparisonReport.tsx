@@ -1,5 +1,6 @@
 "use client";
 
+import { monthComparisonScope } from "@wondermoney/shared/report-transactions";
 import { format } from "date-fns";
 import { AlertCircle, Scale } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,7 +9,6 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import {
   formatMonthLabel,
-  monthKeyDateRange,
   monthKeyOf,
   MonthPicker,
   shiftMonthKey,
@@ -33,15 +33,11 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
-import {
-  reportTransactionScope,
-  transactionReportScopeHref,
-} from "@/lib/account/transaction-report-scope";
+import { transactionReportScopeHref } from "@/lib/account/transaction-report-scope";
 import useMonthComparison, {
   getMonthComparison,
 } from "@/lib/api/reports/monthComparison";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
-import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -87,18 +83,10 @@ export function MonthComparisonReport() {
    */
   const transactionsHref = useCallback(
     (monthKey: string, categoryKey: string) => {
-      if (categoryKey === UNCATEGORIZED_KEY) return null;
-      const scope = reportTransactionScope(
-        {
-          ...filters,
-          ...monthKeyDateRange(
-            monthKey,
-            filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
-          ),
-          categoryKeys: [categoryKey],
-        },
-        "out",
-      );
+      const scope = monthComparisonScope(filters, {
+        categoryKey,
+        month: monthKey,
+      });
       return scope ? transactionReportScopeHref(scope) : null;
     },
     [filters],
