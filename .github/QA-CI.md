@@ -15,6 +15,9 @@ job runs it, and every other job is gated on its outputs.
   commit whose first parent is the base. Renames count on both sides.
 - Pull requests from forks and pull requests that need a full run also run the database tests.
   For any other pull request, run them early with **Run workflow** on its branch.
+- A change to the apps' list of screen names (`packages/shared/lib/analytics/feature-screens.ts`)
+  runs no database tests by itself: every new screen adds a name, and the API stores none. The
+  API's type-check and unit tests still run.
 - The lockfile, root configuration, `ci.yml` and any path the script has no rule for are a full
   run. When a test starts to read a file outside its own package, add a rule for that file.
 - `develop`'s head is the commit the merge queue tested, and a release's merge commit has the
