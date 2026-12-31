@@ -4,7 +4,6 @@ import {
   type DashboardSectionId,
   mergeDashboardLayout,
 } from "@wondermoney/shared/dashboard-layout";
-import { offersFirstAnswer } from "@wondermoney/shared/first-answer";
 import { normalizeOnboardingGoals, setupChecklist } from "@wondermoney/shared/onboarding-goals";
 import { canPromoteReview } from "@wondermoney/shared/return-visit";
 import { Plus, SlidersHorizontal } from "lucide-react";
@@ -98,7 +97,7 @@ function SpendingActivation({ children, latestVisible }: { children: ReactNode; 
   if (waiting || alerts.isError || alerts.data?.alerts.length || unfinished.data) return null;
   return (
     <WeeklySummary homeBlocked={!latestVisible || !canPromoteReview(role, accounts.data?.accounts)}>
-      {children && <FirstAnswer>{children}</FirstAnswer>}
+      <FirstAnswer>{children}</FirstAnswer>
     </WeeklySummary>
   );
 }
@@ -164,8 +163,8 @@ function HomeActivation({
   ) : null;
   const pending = setupChecklist(onboardingGoals, completed).steps.some((step) => !completed[step]);
   if (spending) {
-    if (readOnly || isDismissed || member !== null || !accountCount || returning) return null;
-    return <SpendingActivation latestVisible={latestVisible}>{pending ? checklist : null}</SpendingActivation>;
+    if (readOnly || member !== null || !accountCount || returning) return null;
+    return <SpendingActivation latestVisible={latestVisible}>{pending && !isDismissed ? checklist : null}</SpendingActivation>;
   }
 
   return (
@@ -333,7 +332,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
         )}
         {hydrated && !catchingUp && !noBalances && !(noAccounts && hasPortfolio) ? (
           <HomeActivation
-            spending={offersFirstAnswer(!!preferences.data?.previewFeatures, preferences.data?.onboardingGoals)}
+            spending={!!preferences.data?.previewFeatures}
             returning={!!returning?.offeredAt}
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}

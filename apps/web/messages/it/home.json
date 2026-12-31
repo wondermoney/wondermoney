@@ -60,6 +60,8 @@
     "more": "Mostra tutte le categorie",
     "less": "Mostra meno categorie",
     "payment": "Pagamento",
+    "startReview": "Scegli «Vedi le mie spese» nella Home oppure apri in Report l’ultimo mese con spese, senza altri filtri.",
+    "reviewTiming": "Dopo il primo report delle spese, il lunedì trovi una revisione per ogni settimana completa con spese.",
     "toggle": "Mostra configurazione delle spese e revisioni settimanali nella Home",
     "show": "Mostra gli importi per vedere il report delle spese.",
     "details": "Vedi pagamenti",

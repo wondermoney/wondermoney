@@ -24,10 +24,6 @@ export type AnswerSummary = {
 export type AnswerState = 'waiting' | 'updating' | 'incomplete' | 'ready' | 'answered' | 'paused' | 'closed' | 'disabled';
 export type HomeProgress = { state: AnswerState; revision: string; summary?: AnswerSummary };
 
-export function offersFirstAnswer(preview: boolean, goals?: readonly string[] | null) {
-  return preview && !!goals?.includes('spending');
-}
-
 /** A visit to Home earns nothing. A revealed report can be cleared from another device. */
 export function answerTransition(record: AnswerRecord, state: AnswerState, command: AnswerAction, now: Date, summary?: AnswerSummary): AnswerRecord | null {
   const next = { ...record, revision: record.revision + 1 };
@@ -118,6 +114,7 @@ export type WeekEntry = {
 };
 export type WeekOverview = {
   started: boolean;
+  homeHidden?: boolean;
   month: string;
   completed: number;
   current?: WeekEntry;

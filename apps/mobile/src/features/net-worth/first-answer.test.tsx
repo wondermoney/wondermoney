@@ -26,7 +26,7 @@ afterEach(() => {
   jest.clearAllMocks()
 })
 
-async function mount(report?: AnswerReport) {
+async function mount(report?: AnswerReport, settings = false) {
   AppState.currentState = 'active'
   const client = new QueryClient()
   const i18n = await initMobileI18n('en')
@@ -42,7 +42,7 @@ async function mount(report?: AnswerReport) {
     data = body.action === 'seen' ? { ...data, state: 'answered', revision: 'v2' } : { state: 'closed', revision: 'v3' }
     commit(data)
   })
-  return render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><FirstAnswer report={report} /></I18nextProvider></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><FirstAnswer report={report} settings={settings} /></I18nextProvider></QueryClientProvider>)
 }
 
 test('showing the answer earns step three, then the member can inspect the category and finish', async () => {
@@ -73,4 +73,11 @@ test('a report open on the phone can earn the last step without mounting another
   await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
   expect(mockWrite.mock.calls[0][1].body).toEqual({ action: 'seen', revision: 'v1', month: '2026-07' })
   expect(view.queryByText('2/3')).toBeNull()
+})
+
+test('settings explain how to start without recording a report view', async () => {
+  const view = await mount(undefined, true)
+  expect(await view.findByText(/latest month with spending in Reports/)).toBeOnTheScreen()
+  expect(view.getByText(/each full week with spending/)).toBeOnTheScreen()
+  expect(mockWrite).not.toHaveBeenCalled()
 })

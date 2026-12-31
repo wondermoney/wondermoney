@@ -284,7 +284,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
           {emptyHero ? (
             starting ? null : <PageHeader title={t('navigation.home')} />
           ) : <NetWorthHero {...props} locale={locale} answer={sections.firstAnswer ? (
-            <WeeklySummary homeBlocked={sections.weeklySummaryBlocked}>{checklist && <FirstAnswer onNavigate={props.onNavigate}>{checklist}</FirstAnswer>}</WeeklySummary>
+            <WeeklySummary homeBlocked={sections.weeklySummaryBlocked}><FirstAnswer onNavigate={props.onNavigate}>{checklist}</FirstAnswer></WeeklySummary>
           ) : null} />}
 
           {sections.bankAlert ? (

@@ -1,10 +1,9 @@
-import { offersFirstAnswer, type AnswerReport } from '@wondermoney/shared/first-answer'
+import type { AnswerReport } from '@wondermoney/shared/first-answer'
 import { useIsFocused } from 'expo-router'
 import { type ComponentRef, type RefObject, useEffect, useState } from 'react'
 import { AppState, useWindowDimensions, type View } from 'react-native'
 
 import { FirstAnswer } from '@/features/net-worth/first-answer'
-import { useSetupChecklistDismissal } from '@/features/net-worth/use-setup-checklist-dismissal'
 import { useUserPreferences } from '@/features/preferences/use-user-preferences'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 
@@ -13,10 +12,9 @@ export function ReportAnswer({ list, report }: { list: RefObject<ComponentRef<ty
   const { data } = useUserPreferences()
   const focused = useIsFocused()
   const { hidden } = usePrivacyMode()
-  const { dismissed, loaded } = useSetupChecklistDismissal()
   const { height } = useWindowDimensions()
   const [visible, setVisible] = useState(false)
-  const eligible = loaded && !dismissed && focused && !hidden && offersFirstAnswer(!!data?.previewFeatures, data?.onboardingGoals)
+  const eligible = focused && !hidden && !!data?.previewFeatures
   useEffect(() => {
     if (!eligible) return
     let cancelled = false

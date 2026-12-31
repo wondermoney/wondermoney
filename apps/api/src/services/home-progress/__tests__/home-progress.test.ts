@@ -63,6 +63,19 @@ describe('a spending answer belongs to the viewer in this household', () => {
     expect(later.state).toBe('paused');
     expect((await readProgress(actor(), new Date('2026-07-26T11:00Z'))).state).toBe('ready');
   });
+  it.each(['disable', 'snooze'] as const)('allows a first report in Reports after %s on Home', async (action) => {
+    const { actor, payment } = await setup();
+    await payment(-17);
+    const ready = await readProgress(actor(), now);
+    const hidden = await actOnProgress(actor(), { action, revision: ready.revision }, now);
+    if (!ready.summary) throw new Error('Missing spending report');
+    const month = ready.summary.from.slice(0, 7);
+    const report = await readProgress(actor(), now, undefined, month);
+    expect(report.state).toBe('ready');
+    const home = await actOnProgress(actor(), { action: 'seen', month, revision: report.revision }, now);
+    expect(home.state).toBe(hidden.state);
+    expect((await readProgress(actor(), now, undefined, month)).state).toBe('answered');
+  });
   it('allows an older month opened from Reports and pins the same month after rollover', async () => {
     const { actor, em, h } = await setup();
     await addTransaction(em, h, { amount: -98, date: new Date('2024-02-13T14:00:00Z'), status: 'BOOKED' });

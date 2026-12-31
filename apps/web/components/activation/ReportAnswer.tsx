@@ -1,14 +1,10 @@
 "use client";
 
-import {
-  type AnswerReport,
-  offersFirstAnswer,
-} from "@wondermoney/shared/first-answer";
-import { type RefObject,useEffect, useState } from "react";
+import type { AnswerReport } from "@wondermoney/shared/first-answer";
+import { type RefObject, useEffect, useState } from "react";
 
 import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
-import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 
 import { FirstAnswer } from "./FirstAnswer";
 
@@ -22,11 +18,7 @@ export function ReportAnswer({
 }) {
   const { data } = useUserPreferences();
   const { hidden } = usePrivacyMode();
-  const { isDismissed } = useDismissibleActivation("setup-checklist");
-  const eligible =
-    !hidden &&
-    !isDismissed &&
-    offersFirstAnswer(!!data?.previewFeatures, data?.onboardingGoals);
+  const eligible = !hidden && !!data?.previewFeatures;
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (

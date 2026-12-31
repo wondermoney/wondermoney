@@ -66,6 +66,8 @@
     "more": "Mostrar todas as categorias",
     "less": "Mostrar menos categorias",
     "payment": "Pagamento",
+    "startReview": "Escolhe «Ver as minhas despesas» no Início ou abre nos Relatórios o último mês com despesas, sem outros filtros.",
+    "reviewTiming": "Depois do primeiro relatório de despesas, tens uma revisão à segunda-feira por cada semana completa com despesas.",
     "toggle": "Mostrar configuração das despesas e revisões semanais no início",
     "show": "Mostra os valores para veres o relatório de despesas.",
     "details": "Ver pagamentos",

@@ -66,6 +66,8 @@
     "more": "Mostrar todas las categorías",
     "less": "Mostrar menos categorías",
     "payment": "Pago",
+    "startReview": "Elige «Ver mis gastos» en Inicio o abre en Informes el último mes con gastos, sin otros filtros.",
+    "reviewTiming": "Tras el primer informe de gastos, tendrás una revisión los lunes por cada semana completa con gastos.",
     "toggle": "Mostrar la configuración de gastos y las revisiones semanales en Inicio",
     "show": "Muestra los importes para ver tu informe de gastos.",
     "details": "Ver pagos",

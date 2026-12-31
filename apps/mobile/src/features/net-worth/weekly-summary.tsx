@@ -2,7 +2,6 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   answerDates,
   answerRows,
-  offersFirstAnswer,
   reviewHistory,
   reviewMonth,
   reviewMondays,
@@ -38,7 +37,7 @@ type Props = { children?: ReactNode; reports?: boolean; homeBlocked?: boolean; l
 
 export function WeeklyReviewHistory() {
   const { data } = useUserPreferences()
-  return offersFirstAnswer(!!data?.previewFeatures, data?.onboardingGoals) ? <WeeklySummary reports /> : null
+  return data?.previewFeatures ? <WeeklySummary reports /> : null
 }
 
 export function WeeklySummary(props: Props) {
@@ -111,7 +110,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     networkMode: 'always',
   })
   const busy = decision.isPending
-  useTrackNudgeShown('weekly_spending_summary', focused && !reports && !linkedRef && !homeBlocked && !active && current?.status === 'ready')
+  useTrackNudgeShown('weekly_spending_summary', focused && !reports && !linkedRef && !homeBlocked && !overview?.homeHidden && !active && current?.status === 'ready')
   useEffect(() => {
     if (!active || !focused) return
     const handle = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -153,7 +152,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
   }
   if (!overview) return null
   if (!reports && !overview.started) return children
-  if (!reports && homeBlocked) return null
+  if (!reports && !linkedRef && (homeBlocked || overview.homeHidden)) return null
   if (!current && (!reports || !history.length)) return null
   const reviewed = detail.data?.entry
   const summary = detail.data?.summary

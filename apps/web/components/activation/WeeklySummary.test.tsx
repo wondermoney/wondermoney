@@ -181,3 +181,14 @@ test("a blocked Home invitation stays hidden while Reports remains available", a
   mount(ready, true, true);
   expect(await screen.findByText("Review my week")).toBeTruthy();
 });
+
+test("the Home switch leaves the current week in Reports", async () => {
+  const overview = { ...ready, homeHidden: true };
+  const client = new QueryClient();
+  mount(overview, false, false, client);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(screen.queryByText("Review my week")).toBeNull();
+  cleanup();
+  mount(overview, true);
+  expect(await screen.findByText("Review my week")).toBeTruthy();
+});

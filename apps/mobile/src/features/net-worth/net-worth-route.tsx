@@ -1,4 +1,3 @@
-import { offersFirstAnswer } from '@wondermoney/shared/first-answer'
 import { setupChecklist } from '@wondermoney/shared/onboarding-goals'
 import { canPromoteReview } from '@wondermoney/shared/return-visit'
 import { type Href, useIsFocused, useRouter } from 'expo-router'
@@ -130,7 +129,7 @@ export function NetWorthRoute() {
   const bankLink = useBankLinkCredential()
   const dashboardLayout = useDashboardLayout()
   const { onboardingGoals } = dashboardLayout
-  const spendingPreview = offersFirstAnswer(!!dashboardLayout.previewFeatures, onboardingGoals)
+  const spendingPreview = !!dashboardLayout.previewFeatures
   const reviewPromoted = returning?.promoted && (!spendingPreview || !!returning.offeredAt)
   const enableBanking = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
   const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
@@ -251,7 +250,8 @@ export function NetWorthRoute() {
 
   const freshness = accounts.data ? oldestRefresh(accounts.data.accounts, new Date()) : null
 
-  const setupReady = !members.readOnly && accounts.data !== undefined && !setupDismissal.dismissed
+  const canSetUp = !members.readOnly && accounts.data !== undefined
+  const setupReady = canSetUp && !setupDismissal.dismissed
   const hasTransactions = hasRealTransaction(latest.data?.transactions)
   const saveGoals = useSaveOnboardingGoals()
   const noAccounts = noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage })
@@ -304,7 +304,7 @@ export function NetWorthRoute() {
     (visible('balance-sheet') && !!portfolioLink) || (visible('insights') && !!insights.data?.insights.length)
   const confirmedWriter = profile.isSuccess && profile.data?.profile.demo === false && members.roleConfirmed &&
     (members.viewerRole === 'owner' || members.viewerRole === 'admin' || members.viewerRole === 'member')
-  const firstAnswer = !!setup && spendingPreview
+  const firstAnswer = canSetUp && !noAccounts && spendingPreview
   const showAnswer = firstAnswer && household && !returning?.offeredAt && !waiting && !bankAlerts.banner && !bankAlerts.failed
   const setupComplete = setup && setupChecklist(onboardingGoals, setup).steps.every(step => setup[step])
   // What decides which parts stand on the page, and in what order. An empty Home and the setup

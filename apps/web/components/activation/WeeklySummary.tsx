@@ -9,7 +9,6 @@ import {
 import {
   answerDates,
   answerRows,
-  offersFirstAnswer,
   reviewHistory,
   reviewMondays,
   reviewMonth,
@@ -38,7 +37,7 @@ const path = "/v1/user/me/weekly-reviews";
 
 export function WeeklyReviewHistory() {
   const { data } = useUserPreferences();
-  return offersFirstAnswer(!!data?.previewFeatures, data?.onboardingGoals) ? (
+  return data?.previewFeatures ? (
     <WeeklySummary reports />
   ) : null;
 }
@@ -148,7 +147,7 @@ function ScopedReview({
   const busy = decision.isPending;
   useTrackNudgeShown(
     "weekly_spending_summary",
-    !reports && !homeBlocked && !active && current?.status === "ready",
+    !reports && !homeBlocked && !overview?.homeHidden && !active && current?.status === "ready",
   );
   const range = (entry: WeekEntry) => answerDates(locale, entry.from, entry.to);
   function open(entry: WeekEntry, button: HTMLButtonElement) {
@@ -187,7 +186,7 @@ function ScopedReview({
   }
   if (!overview) return null;
   if (!reports && !overview.started) return children;
-  if (!reports && homeBlocked) return null;
+  if (!reports && (homeBlocked || overview.homeHidden)) return null;
   if (!current && (!reports || !history.length)) return null;
   const reviewed = detail.data?.entry;
   const summary = detail.data?.summary;

@@ -111,6 +111,10 @@ function ScopedAnswer({ scope, children, onNavigate, settings, report }: Props &
   if (settings) return (
     <View>
       <FormSwitchRow label={t('firstAnswer.toggle')} disabled={busy} value={state !== 'disabled'} onValueChange={v => action(v ? 'enable' : 'disable')} />
+      <Text variant="meta" tone="muted">
+        {state !== 'answered' && state !== 'closed' && state !== 'disabled' && t('firstAnswer.startReview') + ' '}
+        {t('firstAnswer.reviewTiming')}
+      </Text>
       {failed && retry}
     </View>
   )

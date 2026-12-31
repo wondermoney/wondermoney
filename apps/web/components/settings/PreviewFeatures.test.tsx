@@ -15,6 +15,12 @@ const state = vi.hoisted(() => ({
   variables: undefined as { previewFeatures?: boolean } | undefined,
 }));
 
+vi.mock("@/components/activation/FirstAnswer", () => ({
+  FirstAnswer: ({ settings }: { settings: boolean }) => settings && <div>Spending settings</div>,
+}));
+vi.mock("@/components/activation/WeeklyReminder", () => ({
+  WeeklyReminder: () => <div>Reminder settings</div>,
+}));
 vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
   default: () => state.query,
 }));
@@ -64,6 +70,8 @@ test("shows the stored choice and turns preview features on", async () => {
 test("turns preview features off again", async () => {
   renderPanel({ data: { previewFeatures: true } });
 
+  assert.ok(screen.getByText("Spending settings"));
+  assert.ok(screen.getByText("Reminder settings"));
   const toggle = screen.getByRole("switch", {
     name: "Turn off preview features",
   });

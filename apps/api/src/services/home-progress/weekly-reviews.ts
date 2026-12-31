@@ -101,6 +101,7 @@ export async function listWeeks(actor: Actor, now: Date, before?: string): Promi
   );
   const history = rows.slice(0, pageSize).map((row) => entryFor(member, row.weekStart, row));
   const result: WeekOverview = { completed, history, month, started: !!week, ...(rows.length > pageSize ? { before: history.at(-1)?.from } : {}) };
+  if (member.homeProgress.disabled) result.homeHidden = true;
   if (!week || before) return result;
   const row = await decision(DI.em, member, week.from);
   const current = await project(actor, member, week.from, row, now, false);
@@ -161,6 +162,6 @@ function status(row: null | WeeklySpendingReview): WeekStatus {
 
 function windowFor(member: AppuserTenant, now: Date) {
   const progress = member.homeProgress;
-  if (!progress?.seen || progress.disabled || (progress.snoozeUntil && progress.snoozeUntil > now.toISOString())) return null;
+  if (!progress?.seen) return null;
   return availableWeek(progress.seen.at, now);
 }

@@ -802,6 +802,14 @@ describe('NetWorthRoute', () => {
     expect(saved.queryByTestId('home-no-accounts')).toBeNull()
   })
 
+  it('offers the first report after hiding the checklist with no signup goal', async () => {
+    mockPreview = true
+    mockDismissed = true
+    const view = await renderRoute()
+    expect(view.getByText('First answer preview')).toBeOnTheScreen()
+    expect(view.queryByTestId('home-setup-checklist')).toBeNull()
+  })
+
   it('replaces unfinished setup when spending was chosen second in the preview', async () => {
     mockPreview = true
     mockGoals = ['all_in_one', 'spending']

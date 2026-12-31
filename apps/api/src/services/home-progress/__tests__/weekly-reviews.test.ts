@@ -90,7 +90,7 @@ describe('weekly spending reviews', () => {
     expect(monday).toMatchObject({ completed: 0, month: '2026-02' });
     expect(monday.history).toMatchObject([{ ref: entry.ref, status: 'finished' }]);
   });
-  it('keeps decisions in Reports when turned off and restores the current state when enabled', async () => {
+  it('keeps current and past reviews in Reports while hidden on Home', async () => {
     const { actor, pay } = await setup();
     await pay(46, '2026-01-03T11:00Z');
     const entry = offer(await listWeeks(actor, first));
@@ -98,11 +98,14 @@ describe('weekly spending reviews', () => {
     const progress = await readProgress(actor, first);
     const off = await actOnProgress(actor, { action: 'disable', revision: progress.revision }, first);
     const paused = await listWeeks(actor, first);
-    expect(paused.current).toBeUndefined();
+    expect(paused.homeHidden).toBe(true);
+    expect(paused.current).toMatchObject({ ref: entry.ref, status: 'skipped' });
     expect(paused.history).toMatchObject([{ ref: entry.ref, status: 'skipped' }]);
     expect((await readWeek(actor, entry.ref, first)).summary?.total).toBe(46);
     await actOnProgress(actor, { action: 'enable', revision: off.revision }, first);
-    expect(offer(await listWeeks(actor, first)).status).toBe('skipped');
+    const restored = await listWeeks(actor, first);
+    expect(restored.homeHidden).toBeFalsy();
+    expect(offer(restored).status).toBe('skipped');
   });
   it('pages older decisions without repeating the cursor or creating empty weeks', async () => {
     const { actor, em, h } = await setup();

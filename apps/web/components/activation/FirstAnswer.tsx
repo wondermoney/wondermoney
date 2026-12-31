@@ -191,6 +191,10 @@ function ScopedAnswer({
             onCheckedChange={(v) => action(v ? "enable" : "disable")}
           />
         </label>
+        <p className="text-sm text-muted-foreground">
+          {state !== "answered" && state !== "closed" && state !== "disabled" && t("startReview") + " "}
+          {t("reviewTiming")}
+        </p>
         {failed && retry}
       </div>
     );

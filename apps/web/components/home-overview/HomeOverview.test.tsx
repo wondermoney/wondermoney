@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   hasPlan: false,
   firstGoal: undefined as string | undefined,
   preview: false,
+  checklistHidden: false,
   recovery: "",
   readOnly: false,
   heroHidesEmptyAction: undefined as boolean | undefined,
@@ -72,6 +73,9 @@ vi.mock("@/lib/api/banking/useBankingAlerts", () => ({
 }));
 vi.mock("@/lib/api/transaction-import/useUnfinishedImport", () => ({
   useUnfinishedImport: () => ({ data: state.recovery === "import" ? {} : null }),
+}));
+vi.mock("@/lib/utils/useDismissibleActivation", () => ({
+  useDismissibleActivation: () => ({ isDismissed: state.checklistHidden }),
 }));
 vi.mock("@/components/activation/WeeklySummary", () => ({
   WeeklySummary: ({ children }: { children: import("react").ReactNode }) => children,
@@ -188,6 +192,7 @@ afterEach(() => {
   state.hasPlan = false;
   state.firstGoal = undefined;
   state.preview = false;
+  state.checklistHidden = false;
   state.recovery = "";
   state.readOnly = false;
   state.heroHidesEmptyAction = undefined;
@@ -377,4 +382,13 @@ test.each(["", "bank", "key", "import"])("the spending preview yields to recover
   renderHome();
   assert.equal(!!screen.queryByTestId("first-answer"), !recovery);
   assert.equal(state.checklistHasTransactions, undefined);
+});
+
+test("hiding the checklist still offers a first report without a spending goal", () => {
+  state.noAccounts = false;
+  state.firstGoal = "budget";
+  state.preview = true;
+  state.checklistHidden = true;
+  renderHome();
+  assert.ok(screen.queryByTestId("first-answer"));
 });

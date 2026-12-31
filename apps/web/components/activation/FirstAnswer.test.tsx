@@ -29,12 +29,12 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function mount(report?: AnswerReport) {
+function mount(report?: AnswerReport, settings = false) {
   const client = new QueryClient();
   render(
     <NextIntlClientProvider locale="en" messages={home}>
       <QueryClientProvider client={client}>
-        <FirstAnswer report={report}>Original setup</FirstAnswer>
+        <FirstAnswer report={report} settings={settings}>Original setup</FirstAnswer>
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -124,4 +124,12 @@ test("a matching category report earns credit without rendering a second card", 
     }),
   );
   expect(screen.queryByText("2/3")).toBeNull();
+});
+
+test("settings explain how to start without recording a report view", async () => {
+  get.mockResolvedValue({ data: ready });
+  mount(undefined, true);
+  expect(await screen.findByText(/latest month with spending in Reports/)).toBeTruthy();
+  expect(screen.getByText(/each full week with spending/)).toBeTruthy();
+  expect(post).not.toHaveBeenCalled();
 });
