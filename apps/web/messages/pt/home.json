@@ -8,7 +8,7 @@
     "disable": "Desativar lembretes",
     "manage": "Gerir email",
     "error": "Não foi possível confirmar a alteração. Tenta novamente.",
-    "phone": "Para ativar os lembretes, abre Definições → Aspeto → Funcionalidades em pré-visualização no telemóvel."
+    "phone": "Para ativar os lembretes, abre {settings} → {appearance} → {previewFeatures} no telemóvel."
   },
   "weeklySummary": {
     "title": "Revisão semanal",

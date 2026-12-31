@@ -143,9 +143,11 @@ describe('ListRow', () => {
     expect(view.getByText('Bank One')).toBeTruthy()
   })
 
-  it('keeps each line to one, so the row height does not vary with content', async () => {
-    const view = await render(<ListRow meta={['A very long institution name that would otherwise wrap']} title="Supermarket" />)
-    expect(view.getByText('Supermarket').props.numberOfLines).toBe(1)
+  it('lets a long name take a second line beside its figure, and keeps the meta lines to one', async () => {
+    const meta = 'A very long institution name that would otherwise wrap'
+    const view = await render(<ListRow meta={[meta]} title="Mensualité du prêt" />)
+    expect(view.getByText('Mensualité du prêt').props.numberOfLines).toBe(2)
+    expect(view.getByText(meta).props.numberOfLines).toBe(1)
   })
 
   it('keeps an inline action independent of a pressable row', async () => {

@@ -14,7 +14,7 @@
     "copy-failed": "No se pudo copiar. Selecciona el texto y cópialo manualmente.",
     "create-token": "Crear un token de cliente de IA",
     "allow-proposals": "Dejar que el cliente proponga cambios para que yo los confirme",
-    "allow-proposals-hint": "El cliente puede sugerir categorías, marcar transacciones como revisadas o cambiar una nota. Cada sugerencia espera en Ajustes › Asistente › Cambios pendientes hasta que la apliques o la descartes.",
+    "allow-proposals-hint": "El cliente puede sugerir categorías, marcar transacciones como revisadas o cambiar una nota. Cada sugerencia espera en Configuración › Asistente › Cambios pendientes hasta que la apliques o la descartes.",
     "totp": "Código del autenticador",
     "totp-hint": "Solo es necesario si usas autenticación de dos factores.",
     "token-created-title": "Tu token de cliente de IA",

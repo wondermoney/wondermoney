@@ -284,6 +284,7 @@
     "delete-error": "The transactions could not be deleted.",
     "select-page": "Select every row on this page",
     "select-row": "Select this transaction",
+    "selected": "{count, plural, one {<strong>#</strong> selected} other {<strong>#</strong> selected}}",
     "page-selected": "{count, plural, one {The # transaction on this page is selected.} other {All # transactions on this page are selected.}}",
     "select-all-matching": "{count, plural, one {Select the # matching transaction} other {Select all # matching transactions}}",
     "all-matching-selected": "{count, plural, one {The # matching transaction is selected} other {All # matching transactions are selected}}",

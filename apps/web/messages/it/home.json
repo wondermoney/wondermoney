@@ -8,7 +8,7 @@
     "disable": "Disattiva promemoria",
     "manage": "Gestisci email",
     "error": "Non è stato possibile confermare la modifica. Riprova.",
-    "phone": "Per attivare i promemoria, apri Impostazioni → Aspetto → Funzionalità in anteprima sul telefono."
+    "phone": "Per attivare i promemoria, apri {settings} → {appearance} → {previewFeatures} sul telefono."
   },
   "weeklySummary": {
     "title": "Revisione settimanale",

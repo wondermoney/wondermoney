@@ -49,7 +49,7 @@ export function BudgetsNearLimit({ budgets, monthName, locale, onOpenBudget }: {
                 <EntityMark icon={{ name: line.icon, bgColor: line.bgColor, textColor: line.textColor }} />
                 <View style={styles.main}>
                   <View style={styles.head}>
-                    <Text numberOfLines={1} style={styles.name} variant="bodyStrong">{line.name}</Text>
+                    <Text numberOfLines={2} style={styles.name} variant="bodyStrong">{line.name}</Text>
                     <FigurePhrase figure={amount} over={line.overspent} phrase={phrase} />
                   </View>
                   <SpentBar currency={budget.currencyCode} line={line} locale={locale} />

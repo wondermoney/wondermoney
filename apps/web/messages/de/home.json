@@ -8,7 +8,7 @@
     "disable": "Erinnerungen ausschalten",
     "manage": "E-Mails verwalten",
     "error": "Die Änderung konnte nicht bestätigt werden. Versuchen Sie es erneut.",
-    "phone": "Um Erinnerungen einzuschalten, öffnen Sie auf Ihrem Smartphone Einstellungen → Darstellung → Experimentelle Funktionen."
+    "phone": "Um Erinnerungen einzuschalten, öffnen Sie auf Ihrem Smartphone {settings} → {appearance} → {previewFeatures}."
   },
   "weeklySummary": {
     "title": "Wochencheck",

@@ -288,7 +288,7 @@ export function BudgetLine({ category, view, currency, locale, separated = false
         <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} size={indented ? 'sm' : 'md'} />
         <View style={styles.lineMain}>
           <View style={styles.lineHead}>
-            <Text numberOfLines={1} style={styles.lineName} variant={indented ? 'body' : 'bodyStrong'}>{category.name}</Text>
+            <Text numberOfLines={2} style={styles.lineName} variant={indented ? 'body' : 'bodyStrong'}>{category.name}</Text>
             <View accessibilityLabel={[remainingLabel, money(category.remaining), category.overspent ? t('budgets.overspent') : null].filter(Boolean).join(', ')} accessible style={styles.left}>
               {category.overspent ? <Icon color={palette.destructiveText} name="alert-triangle" size={14} /> : null}
               <Text numberOfLines={1} tone={category.overspent ? 'destructive' : 'default'} variant="amountBase">{money(category.remaining)}</Text>

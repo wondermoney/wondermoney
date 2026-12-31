@@ -250,7 +250,7 @@ function BudgetMonthItem({ row, daysLeft, first, locale, onNavigate }: { row: Bu
   const palette = usePalette()
   const name = (
     <Pressable accessibilityRole="link" hitSlop={8} onPress={() => onNavigate(row.href)} style={styles.budgetName}>
-      <Text numberOfLines={1} variant="bodyStrong">{row.name}</Text>
+      <Text numberOfLines={2} variant="bodyStrong">{row.name}</Text>
     </Pressable>
   )
   const itemStyle = [styles.budgetItem, first && styles.firstItem, { borderBottomColor: palette.border }]
@@ -463,7 +463,7 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
             <DateBlock date={calendarDay(loan.nextPaymentDate ?? '')} />
             <View style={styles.loanMain}>
               <View style={styles.loanTitle}>
-                <Text numberOfLines={1} style={styles.flex} variant="bodyStrong">{loan.name}</Text>
+                <Text numberOfLines={2} style={styles.flex} variant="bodyStrong">{loan.name}</Text>
                 <Amount currency={loan.currency.code} locale={locale} value={loan.regularPaymentAmount ?? null} />
               </View>
               <View style={styles.inlineFigures}>
@@ -536,7 +536,7 @@ export function CreditCardsSection({ state, locale, accountMarks, onNavigate, on
               <EntityMark {...mark} size="sm" />
               <View style={styles.loanMain}>
                 <View style={styles.loanTitle}>
-                  <Text numberOfLines={1} style={styles.flex} variant="bodyStrong">{name}</Text>
+                  <Text numberOfLines={2} style={styles.flex} variant="bodyStrong">{name}</Text>
                   <Amount currency={card.currency} locale={locale} value={openStatement.balance} />
                 </View>
                 <Text tone="muted" variant="meta">{open}</Text>
