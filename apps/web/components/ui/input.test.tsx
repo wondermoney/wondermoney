@@ -39,3 +39,15 @@ for (const [name, Field] of fields) {
     assert.deepEqual(warnings, []);
   });
 }
+
+test("a text longer than its input ends in dots, beside a symbol too", () => {
+  const { container } = render(
+    <>
+      <Input />
+      <Input endAdornment={<span>%</span>} />
+    </>,
+  );
+  const inputs = [...container.querySelectorAll("input")];
+  assert.equal(inputs.length, 2);
+  for (const input of inputs) assert.ok(input.classList.contains("text-ellipsis"));
+});

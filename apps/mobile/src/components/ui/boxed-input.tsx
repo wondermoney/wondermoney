@@ -20,7 +20,8 @@ export function BoxedInput({ ref, ...props }: TextInputProps & { ref?: Ref<TextI
   const [focused, setFocused] = useState(false)
   const start = useRef({ pageX: 0, pageY: 0 })
   const drag = useFieldDrag({ enabled: !props.multiline, focused })
-  if (!drag.android) return <TextInput ref={input} {...props} />
+  // A text wider than the box ends in dots: iOS would drop the words that do not fit.
+  if (!drag.android) return <TextInput ref={input} lineBreakModeIOS={props.multiline ? undefined : 'tail'} {...props} />
   const held = drag.pointerEvents === 'none'
   return (
     <View

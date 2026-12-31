@@ -1,4 +1,4 @@
-import { currencyDecimals, smallestAmount } from '@wondermoney/shared/budget-recurrence'
+import { smallestAmount } from '@wondermoney/shared/budget-recurrence'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, StyleSheet, View } from 'react-native'
@@ -105,7 +105,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
     if (parsed.success) setReviewed(Object.freeze(parsed.data))
   }
 
-  const amount = (value: number) => formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: currency === undefined ? 4 : currencyDecimals(currency) })
+  const amount = (value: number) => formatMoney(value, currency === undefined ? { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 4 } : { locale, currency })
   const date = effectiveReviewed?.targetDate ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(effectiveReviewed.targetDate)) : null
   const confirming = effectiveReviewed !== null && !unknown && props.confirmedGoalId === null
 
@@ -128,8 +128,8 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
             <View style={styles.form}>
               <AmountEntry
                 accessibilityLabel={t(debt ? 'goalCreate.currentBalance' : 'goalCreate.target')}
-                caption={t('goalCreate.currencyTitle')}
-                currency={null}
+                caption={t(debt ? 'goalCreate.currentBalance' : 'goalCreate.target')}
+                currency={currency ?? null}
                 error={targetError}
                 locale={locale}
                 onChangeText={debt ? setBalance : setTarget}
