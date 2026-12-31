@@ -1,3 +1,4 @@
+import { Big } from 'big.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -213,6 +214,45 @@ describe('a household with members in two currencies', () => {
 
       expect(owner.body).toMatchObject({ availableToAssign: 1400, isComplete: true });
       expect(member.body).toMatchObject({ availableToAssign: 1750, isComplete: true });
+    });
+
+    it('is a converted amount in whole cents, never more than there is', async () => {
+      const { household, partner, partnerAccount } = await mixedHousehold();
+      await db.em().getConnection().execute('update "account" set "balance" = 128.9585, "appuser_currency_balance" = 128.9585 where "account_key" = ?', [partnerAccount.accountKey]);
+
+      // 1000 + 128.9585 x 0.8 = 1103.1668 EUR, and 1000 x 1.25 + 128.9585 = 1378.9585 USD.
+      expect((await goals.as(household.appuser).get('/v1/goal/available-to-assign')).body).toMatchObject({ availableToAssign: 1103.16 });
+      expect((await goals.as(partner).get('/v1/goal/available-to-assign')).body).toMatchObject({ availableToAssign: 1378.95 });
+    });
+
+    // The feed stores euros per dollar as one over the published dollars per euro, so a balance rarely
+    // converts to exactly the cents it is worth: 1,120 USD at 1.12 is 999.999999999999936 EUR.
+    it('offers and accepts in full a balance worth whole cents, whatever the rate', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const usd = await currencyFor(em, 'USD');
+      const partner = await addPartner(em, household, { currency: usd });
+      const account = await addAccount(em, household, { balance: 1120, currency: usd, name: 'Checking', owner: partner });
+      await addRate(em, usd, household.currency, 1, monthStart);
+      const goal = em.create(Goal, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1_000_000, tenantKey: household.tenant, type: GoalType.SAVE_UP }, { partial: true });
+      await em.flush();
+      const execute = (sql: string, params: unknown[]) => em.getConnection().execute(sql, params);
+      await execute('update "account" set "balance" = 0, "appuser_currency_balance" = 0 where "account_key" <> ?', [account.accountKey]);
+      const api = goals.as(household.appuser);
+      const refused: unknown[] = [];
+
+      // Whole tens of euros at rates of three decimals, so that the dollar balance is whole cents too.
+      const cases = [[1000, 1.12], ...Array.from({ length: 40 }, (_, index) => [10 * (index * 97 + 1), Number((0.71 + index * 0.0213).toFixed(3))])];
+      for (const [euros, dollarsPerEuro] of cases as [number, number][]) {
+        await execute('update "exchange_rate" set "rate" = ?', [1 / dollarsPerEuro]);
+        await execute('update "account" set "balance" = ? where "account_key" = ?', [new Big(euros).times(dollarsPerEuro).toFixed(2), account.accountKey]);
+        const { availableToAssign } = (await api.get('/v1/goal/available-to-assign')).body;
+        const { status } = await api.post(`/v1/goal/${goal.goalKey}/assign`).send({ amount: euros });
+        if (availableToAssign !== euros || status !== 200) refused.push({ availableToAssign, dollarsPerEuro, euros, status });
+        await execute('delete from "goal_activity"', []);
+      }
+
+      expect(refused).toEqual([]);
     });
 
     it('leaves out an account it cannot convert and says so', async () => {

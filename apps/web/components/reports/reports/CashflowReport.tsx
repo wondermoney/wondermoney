@@ -229,10 +229,11 @@ export function CashflowReport({ fallback }: { fallback?: ReactNode }) {
                 : "partial.partialMonth",
             )}`;
           }}
+          yAxisWidth="auto"
           yFormatter={(value) =>
             formatAmountText(Number(value), currencyKey, {
               notation: "compact",
-              maximumFractionDigits: 0,
+              maximumFractionDigits: 2,
             })
           }
           tooltipValueFormatter={(value) => (

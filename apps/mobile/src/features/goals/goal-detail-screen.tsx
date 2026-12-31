@@ -1,3 +1,4 @@
+import { amountToUse, currencyDecimals, roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
 import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -27,7 +28,7 @@ import { useReadingNote } from '@/components/ui/use-reading-note'
 import { labelValue } from '@/lib/formatters/label-value'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -348,6 +349,8 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
+  // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
+  const smallestUnit = formatMoneyForDisplay(10 ** -currencyDecimals(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
   const alertOpen = useRef(false)
   const active = useRef(false)
   useEffect(() => {
@@ -359,12 +362,15 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
 
   const requestConfirmation = () => {
     if (disabled || confirming || alertOpen.current) return
-    const amount = parseLocalizedGoalMoney(amountInput, locale)
+    const typed = parseLocalizedGoalMoney(amountInput, locale)
+    if (typed === null) { setFailure('validation'); return }
+    const limit = review ? review.amount : action === 'move-out' ? goal.availableAmount ?? 0 : null
+    if (limit !== null && typed > limit) { setFailure(review ? 'limit' : 'insufficient-reserve'); return }
+    // Without a limit here, the API checks it.
+    const amount = amountToUse(typed, limit ?? 0, goal.currencyCode)
     if (amount === null) { setFailure('validation'); return }
-    if (review && amount > review.amount) { setFailure('limit'); return }
-    if (action === 'move-out' && amount > (goal.availableAmount ?? 0)) { setFailure('insufficient-reserve'); return }
     const frozen = { action, amount }
-    const formattedAmount = formatMoney(frozen.amount, { locale, currency: goal.currencyCode, maximumFractionDigits: review ? 4 : undefined })
+    const formattedAmount = formatMoney(roundDownToCurrency(typed, goal.currencyCode), { locale, currency: goal.currencyCode })
     alertOpen.current = true
     const cancel = () => { alertOpen.current = false; setConfirming(false) }
     setFailure(null)
@@ -393,12 +399,12 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
     <View style={styles.form}>
       {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
-      {review ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(review.available, { locale, currency: goal.currencyCode, maximumFractionDigits: 4 })} /> : null}
-      {action === 'move-out' && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(goal.availableAmount, { locale, currency: goal.currencyCode })} /> : null}
+      {review ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(review.available, { locale, currency: goal.currencyCode })} /> : null}
+      {action === 'move-out' && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
       {failure ? <Notice tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
-        : t(`goalDetail.reserve.failures.${failure}`)} /> : null}
-      <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />
+        : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit })} /> : null}
+      <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />
       <View style={styles.formActions}>
         <Button
           block

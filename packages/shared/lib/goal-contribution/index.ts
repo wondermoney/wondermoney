@@ -1,3 +1,5 @@
+import { roundDownToCurrency } from '../budget-recurrence';
+
 type Goal = {
   goalKey: number;
   name: string;
@@ -17,6 +19,10 @@ type Goal = {
   };
 };
 
+/**
+ * Every amount is rounded down to the currency's decimals, so `amount` is the lowest of the three
+ * others as they are shown, and never more than there is.
+ */
 export type Contribution = {
   goalKey: number;
   name: string;
@@ -48,12 +54,12 @@ export function goalContribution(
   goals: readonly Goal[],
   capacity: { availableToAssign: number; isComplete?: boolean; unconvertedAccounts?: number } | undefined,
   currency: string | undefined,
-  currencyDecimals: (code: string) => number,
 ): Contribution | null {
   if (!currency || !/^[A-Z]{3}$/.test(currency) || capacity?.isComplete !== true || capacity.unconvertedAccounts !== 0) return null;
-  const available = capacity.availableToAssign;
-  if (!valid(available) || !available) return null;
-  const scale = 10 ** currencyDecimals(currency);
+  if (!valid(capacity.availableToAssign)) return null;
+  // A pool converted from other currencies has more decimals than this one.
+  const available = roundDownToCurrency(capacity.availableToAssign, currency);
+  if (!available) return null;
   let result: Contribution | null = null;
   let priority = -1;
   for (const goal of goals) {
@@ -67,13 +73,9 @@ export function goalContribution(
         !valid(summary.assignedThisMonth) || !valid(summary.requiredMonthlyContribution) || !summary.requiredMonthlyContribution ||
         !valid(summary.monthlyShortfall) || !valid(summary.remainingToTarget)) continue;
 
-    // Manual shortfall can be a floating point subtraction. Restore the API's
-    // four-place money precision, then round down to a spendable currency unit.
-    const monthly = Math.round(summary.monthlyShortfall * 10000) / 10000;
-    const remaining = summary.remainingToTarget;
-    const limit = Math.min(monthly, remaining, available);
-    const nearest = Math.round(limit * scale) / scale;
-    const amount = nearest > limit ? Math.floor(limit * scale) / scale : nearest;
+    const monthly = roundDownToCurrency(summary.monthlyShortfall, currency);
+    const remaining = roundDownToCurrency(summary.remainingToTarget, currency);
+    const amount = Math.min(monthly, remaining, available);
     if (amount <= 0) continue;
     result = { goalKey, name, currencyCode: currency, amount, monthly, remaining, available };
     priority = goal.priority;

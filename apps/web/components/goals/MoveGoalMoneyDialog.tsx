@@ -1,6 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  amountToUse,
+  roundDownToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -49,11 +53,20 @@ export default function MoveGoalMoneyDialog({
     z
       .number()
       .gt(0, { message: t("goals.amount-must-be-positive") })
-      .multipleOf(0.0001, t("invalid-amount"))
       .max(availableAmount, {
         message: t("goals.move-money-insufficient", {
-          amount: formatGoalCurrency(availableAmount, currencyCode, locale),
+          amount: formatGoalCurrency(
+            roundDownToCurrency(availableAmount, currencyCode ?? ""),
+            currencyCode,
+            locale,
+          ),
         }),
+      })
+      .transform((typed, ctx) => {
+        const amount = amountToUse(typed, availableAmount, currencyCode ?? "");
+        if (amount !== null) return amount;
+        ctx.addIssue({ code: "custom", message: t("invalid-amount") });
+        return z.NEVER;
       }),
   );
   const form = useForm<FormValues, undefined, { amount: number }>({

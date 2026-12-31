@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
 import { type Contribution, contributionKey, goalContribution, stillCurrent } from '@wondermoney/shared/goal-contribution'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -73,7 +72,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
     }
   }, [loaded, dismissed, preview, goals.dataUpdatedAt, capacity.dataUpdatedAt, capacity.isError, refreshCapacity])
 
-  const offer = goalContribution(goals.data?.goals ?? [], capacity.data, accounts.data?.currencyCode, currencyDecimals)
+  const offer = goalContribution(goals.data?.goals ?? [], capacity.data, accounts.data?.currencyCode)
   const waiting = !preview && (!capacity.isFetchedAfterMount || [profile, household, accounts, goals, capacity].some(q => q.isFetching))
   const visible = loaded && !dismissed && !accounts.isError && !capacity.isError && !waiting
   const { review, onLayout } = usePlanningReview('goal_contribution', visible && !!offer && !announcement, !!preview)
@@ -91,7 +90,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
       const [list, balance, person] = await Promise.all([goals.refetch(), capacity.refetch(), profile.refetch()])
       if (!active.current || !list.isSuccess || !balance.isSuccess || !person.isSuccess ||
           scope !== contributionKey(person.data.profile, household.data) ||
-          !stillCurrent(before, goalContribution(list.data.goals, balance.data, accounts.data?.currencyCode, currencyDecimals))) {
+          !stillCurrent(before, goalContribution(list.data.goals, balance.data, accounts.data?.currencyCode))) {
         close()
         setStale(true)
         throw new Error('Contribution changed')
@@ -113,7 +112,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
         {(['monthly', 'remaining', 'available'] as const).map(field => (
           <View key={field} style={styles.row}>
             <Text variant="meta" tone="muted">{t(`goals.contribution.${field}`)}</Text>
-            <Amount value={offer[field]} maximumFractionDigits={4} locale={locale} currency={offer.currencyCode} />
+            <Amount value={offer[field]} locale={locale} currency={offer.currencyCode} />
           </View>
         ))}
       </View>

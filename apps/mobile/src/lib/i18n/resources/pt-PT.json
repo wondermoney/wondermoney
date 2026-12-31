@@ -3695,7 +3695,7 @@
       "title": "Reserva interna",
       "helper": "Ajusta a alocação de planeamento no WonderMoney. Isto nunca inicia uma transferência bancária",
       "amount": "Montante",
-      "amountHint": "Introduz um montante positivo em {{currency}} com até quatro casas decimais",
+      "amountHint": "Introduz um montante positivo em {{currency}}. A unidade mínima é {{amount}}",
       "assign": "Atribuir ao objetivo",
       "move-out": "Retirar do objetivo",
       "working": "A atualizar reserva",
@@ -3715,7 +3715,7 @@
         "move-out": "Foram retirados {{amount}} de {{goal}}"
       },
       "failures": {
-        "validation": "Introduz um montante positivo com no máximo quatro casas decimais",
+        "validation": "Introduz um montante acima de zero. A unidade mínima é {{amount}}",
         "insufficient-reserve": "O montante não pode exceder a reserva disponível. Atualiza antes de tentares outro montante",
         "demo": "O modo de demonstração é só de leitura. A reserva não foi alterada",
         "read-only": "$t(common.householdReadOnly)",

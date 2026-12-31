@@ -256,6 +256,38 @@ describe('GoalDetailScreen', () => {
     alert.mockRestore()
   })
 
+  it.each([
+    ['all of a converted balance', 'EUR', 6.0068, '6', '€6.00', 6.0068],
+    ['all of a yen balance in hundredths', 'JPY', 666.67, '666', '¥666', 666.67],
+    ['part of a balance', 'EUR', 6.0068, '5.99', '€5.99', 5.99],
+  ])('moves out %s, confirming what was typed', async (_label, currencyCode, availableAmount, typed, shown, amount) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount, currencyCode } }, activityStatus: 'loaded', hasMore: false })
+    handlers.moveOut.mockResolvedValue(undefined)
+    await openSheet(view, 'Move money out')
+    await fireEvent.changeText(view.getByLabelText('Amount'), typed)
+    await fireEvent.press(view.getByRole('button', { name: 'Move out of goal' }))
+    expect(alert.mock.calls[0][1]).toContain(`${shown} out of`)
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.moveOut).toHaveBeenCalledWith(amount)
+    alert.mockRestore()
+  })
+
+  it.each([
+    ['Assign money', 'Assign to goal', 'EUR', '12.3399', '€0.01'],
+    ['Move money out', 'Move out of goal', 'EUR', '12.3399', '€0.01'],
+    ['Assign money', 'Assign to goal', 'JPY', '12.5', '¥1'],
+  ])('takes no more decimals than the currency has: %s, %s, %s', async (open, submit, currencyCode, typed, unit) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, currencyCode } }, activityStatus: 'loaded', hasMore: false })
+    await openSheet(view, open)
+    await fireEvent.changeText(view.getByLabelText('Amount'), typed)
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(view.getByText(`Enter an amount above zero. The smallest unit is ${unit}`)).toBeOnTheScreen()
+    expect(alert).not.toHaveBeenCalled()
+    alert.mockRestore()
+  })
+
   it('confirms move-out as a frozen planning allocation without bank transfer wording', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
@@ -300,12 +332,12 @@ describe('GoalDetailScreen', () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
     handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('invalid-response'))
     await openSheet(view, 'Assign money')
-    await fireEvent.changeText(view.getByLabelText('Amount'), '30.125')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '30.12')
     await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
     const buttons = alert.mock.calls[0][2]!
     await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
     await waitFor(() => expect(view.getByText(/reserve response could not be verified/i)).toBeOnTheScreen())
-    expect(view.getByLabelText('Amount').props.value).toBe('30.125')
+    expect(view.getByLabelText('Amount').props.value).toBe('30.12')
     expect(view.queryByRole('button', { name: /retry/i })).not.toBeOnTheScreen()
     alert.mockRestore()
   })

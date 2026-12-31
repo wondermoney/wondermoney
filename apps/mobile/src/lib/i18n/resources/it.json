@@ -3695,7 +3695,7 @@
       "title": "Riserva interna",
       "helper": "Modifica l'assegnazione pianificata dentro WonderMoney. Non avvia mai un bonifico bancario",
       "amount": "Importo",
-      "amountHint": "Inserisci un importo positivo in {{currency}} con al massimo quattro decimali",
+      "amountHint": "Inserisci un importo positivo in {{currency}}. L'unità minima è {{amount}}",
       "assign": "Assegna all'obiettivo",
       "move-out": "Sposta fuori dall'obiettivo",
       "working": "Aggiornamento della riserva",
@@ -3715,7 +3715,7 @@
         "move-out": "{{amount}} spostati fuori da {{goal}}"
       },
       "failures": {
-        "validation": "Inserisci un importo positivo con al massimo quattro decimali",
+        "validation": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}",
         "insufficient-reserve": "L'importo non può superare la riserva disponibile. Aggiorna prima di provare un importo diverso",
         "demo": "La modalità demo è in sola lettura. La riserva non è stata modificata",
         "read-only": "$t(common.householdReadOnly)",

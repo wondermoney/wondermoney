@@ -59,5 +59,5 @@ it.runIf(process.env['TEST_POSTGRES_URL'])('keeps two goals from assigning the s
 
   await first;
   expect(await second).toBeInstanceOf(BadRequestError);
-  await expect(service.getAvailableToAssign(context)).resolves.toBe(300);
+  await expect(service.getAvailableToAssignSummary(context)).resolves.toMatchObject({ availableToAssign: 300 });
 });

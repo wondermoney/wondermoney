@@ -71,7 +71,7 @@ export function NetWorthTrend({
         yAxisWidth="auto"
         yFormatter={(value) =>
           formatAmountText(value, currency, {
-            maximumFractionDigits: 0,
+            maximumFractionDigits: 2,
             notation: "compact",
           })
         }

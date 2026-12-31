@@ -3695,7 +3695,7 @@
       "title": "Internal reserve",
       "helper": "Adjust the planning allocation inside WonderMoney. This never initiates a bank transfer",
       "amount": "Amount",
-      "amountHint": "Enter a positive amount in {{currency}} with up to four decimal places",
+      "amountHint": "Enter a positive amount in {{currency}}. The smallest unit is {{amount}}",
       "assign": "Assign to goal",
       "move-out": "Move out of goal",
       "working": "Updating reserve",
@@ -3715,7 +3715,7 @@
         "move-out": "Moved {{amount}} out of {{goal}}"
       },
       "failures": {
-        "validation": "Enter a positive amount with no more than four decimal places",
+        "validation": "Enter an amount above zero. The smallest unit is {{amount}}",
         "insufficient-reserve": "The amount cannot exceed the available reserve. Refresh before trying a different amount",
         "demo": "Demo mode is read-only. No reserve change was made",
         "read-only": "$t(common.householdReadOnly)",

@@ -3695,7 +3695,7 @@
       "title": "Réserve interne",
       "helper": "Ajustez l’argent réservé dans WonderMoney. Cela ne lance jamais de virement bancaire",
       "amount": "Montant",
-      "amountHint": "Saisissez un montant positif en {{currency}} avec quatre décimales au maximum",
+      "amountHint": "Saisissez un montant positif en {{currency}}. La plus petite unité est {{amount}}",
       "assign": "Affecter à l’objectif",
       "move-out": "Retirer de l’objectif",
       "working": "Mise à jour de la réserve",
@@ -3715,7 +3715,7 @@
         "move-out": "{{amount}} retirés de l’objectif {{goal}}"
       },
       "failures": {
-        "validation": "Saisissez un montant positif avec quatre décimales au maximum",
+        "validation": "Saisissez un montant supérieur à zéro. La plus petite unité est {{amount}}",
         "insufficient-reserve": "Le montant ne peut pas dépasser la réserve disponible. Actualisez avant d’essayer un autre montant",
         "demo": "La démo est en lecture seule. La réserve n’a pas changé",
         "read-only": "$t(common.householdReadOnly)",

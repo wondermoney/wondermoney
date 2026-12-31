@@ -210,6 +210,13 @@ describe('buildGoalSummary', () => {
     });
   });
 
+  it('counts what is left to assign and what was funded in exact decimals', () => {
+    const input = { availableAmount: 0.1, now: new Date('2024-01-15T00:00:00.000Z'), paused: false, spentAmount: 0.2, targetAmount: 1000 };
+
+    expect(buildGoalSummary({ ...input, assignedThisMonth: 99.9, monthlyContributionTarget: 100.3 }))
+      .toMatchObject({ fundedHistorically: 0.3, monthlyShortfall: 0.4 });
+  });
+
   it('returns null contribution and shortfall without a target date', () => {
     expect(
       buildGoalSummary({

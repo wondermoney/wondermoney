@@ -21,7 +21,7 @@ import { getEffectiveAppuserAmount } from '@utils/account-amounts';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { convertMoney, Money, sumMoney } from '@utils/money';
+import { convertMoney, Money, roundDownDisplay, subtractMoney, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
@@ -90,8 +90,8 @@ export class GoalService {
       const existing = await this.getGoalActivities(goal, input, em);
       const amount = this.normalizeAndValidateAmount(input.amount);
       const activity = this.buildGoalActivity(em, goal, input, GoalActivityType.ASSIGNED, amount);
-      const availableToAssign = await this.getAvailableToAssign(input, em);
-      if (new Big(input.amount).gt(availableToAssign)) throw new BadRequestError('Assigned amount cannot exceed money available to assign');
+      const { available } = await this.loadAssignablePool(input, em);
+      if (new Big(input.amount).gt(available)) throw new BadRequestError('Assigned amount cannot exceed money available to assign');
       em.persist([goal, activity]);
       await em.flush();
       return { goal, summary: await this.buildSummary(goal, [...existing, activity], new Date(), input, em) };
@@ -178,55 +178,14 @@ export class GoalService {
    * Total real money the user can still assign to goals: the sum of their active account
    * balances minus what's already assigned across ALL of their goals (a pooled "ready to
    * assign" figure, not per-goal or per-linked-account — goal-account links are cosmetic
-   * only and don't reserve balance).
-   */
-  async getAvailableToAssign(input: GoalContext, em: EntityManager = this.em): Promise<number> {
-    return (await this.getAvailableToAssignSummary(input, em)).availableToAssign;
-  }
-
-  /**
-   * {@link getAvailableToAssign} with how complete it is: an account no rate converts into the
-   * viewer's currency is left out and counted. An unvalued assignment can consume the whole pool.
+   * only and don't reserve balance), and how complete it is.
+   *
+   * A converted balance is rarely whole cents, so the pool is rounded down to the decimals of the
+   * viewer's currency: what is answered can always be assigned.
    */
   async getAvailableToAssignSummary(input: GoalContext, em: EntityManager = this.em): Promise<{ availableToAssign: number; isComplete: boolean; unconvertedAccounts: number }> {
-    // Counted in the viewer's currency. Household members each keep their own, so every account
-    // balance and every goal's assigned money is converted into it before anything is added.
-    const viewer = await em.findOneOrFail(Appuser, { appuserKey: input.appuserKey }, { populate: ['currencyKey'] });
-    const viewerCurrency = viewer.currencyKey.code;
-    const asOf = new Date();
-
-    const accounts = await em.find(Account, {
-      closed: false,
-      deletedAt: undefined,
-      tenantKey: getRef(em, Tenant, input.tenantKey),
-    }, { populate: ACCOUNT_BALANCE_POPULATE });
-    const activities = await em.find(GoalActivity, {
-      deletedAt: undefined,
-      tenantKey: getRef(em, Tenant, input.tenantKey),
-    }, { ...HIDDEN_TOO, populate: ['currencyKey'] });
-
-    const accountRates = await loadAccountRates(em, accounts, viewerCurrency, asOf, rateScope(input.tenantKey));
-    const assignedByCurrency = new Map<string, Big>();
-    for (const activity of activities) {
-      const code = activity.currencyKey?.code ?? viewerCurrency;
-      assignedByCurrency.set(code, (assignedByCurrency.get(code) ?? new Big(0)).plus(this.activityDelta(activity)));
-    }
-    const assignedCurrencies = [...assignedByCurrency].filter(([, amount]) => !amount.eq(0));
-    const activityRates = await loadRateTable(em, assignedCurrencies.map(([from]) => ({ from, to: viewerCurrency })), { from: asOf, to: asOf }, rateScope(input.tenantKey));
-
-    // An account no rate converts cannot be assigned in this currency, so it is left out.
-    const converted = accounts.map((account) => accountBalanceIn(account, viewerCurrency, accountRates, asOf));
-    const balances = converted.filter((value): value is Money => value !== null);
-    const unconvertedAccounts = converted.length - balances.length;
-    const assigned: Money[] = [];
-    for (const [code, amount] of assignedCurrencies) {
-      const rate = activityRates.rateOn(code, viewerCurrency, asOf);
-      if (rate == null) return { availableToAssign: 0, isComplete: false, unconvertedAccounts };
-      assigned.push(Money.convert(Money.of(amount, code), { rate, to: viewerCurrency }));
-    }
-
-    const available = Money.subtract(Money.sum(balances, viewerCurrency), Money.sum(assigned, viewerCurrency));
-    return { availableToAssign: available.amount.lt(0) ? 0 : Money.toNumber(available), isComplete: unconvertedAccounts === 0, unconvertedAccounts };
+    const { available, currency, isComplete, unconvertedAccounts } = await this.loadAssignablePool(input, em);
+    return { availableToAssign: roundDownDisplay(available, currency), isComplete, unconvertedAccounts };
   }
 
   async getGoal(input: GetGoalInput) {
@@ -586,6 +545,54 @@ export class GoalService {
     return sumMoney(spending.map(({ amount }) => amount)) > 0;
   }
 
+  /**
+   * The pool in the viewer's currency, at the scale money is stored with. An account no rate converts
+   * is left out and counted. An unvalued assignment can consume the whole pool.
+   */
+  private async loadAssignablePool(input: GoalContext, em: EntityManager): Promise<{ available: number; currency: string; isComplete: boolean; unconvertedAccounts: number }> {
+    // Counted in the viewer's currency. Household members each keep their own, so every account
+    // balance and every goal's assigned money is converted into it before anything is added.
+    const viewer = await em.findOneOrFail(Appuser, { appuserKey: input.appuserKey }, { populate: ['currencyKey'] });
+    const viewerCurrency = viewer.currencyKey.code;
+    const asOf = new Date();
+
+    const accounts = await em.find(Account, {
+      closed: false,
+      deletedAt: undefined,
+      tenantKey: getRef(em, Tenant, input.tenantKey),
+    }, { populate: ACCOUNT_BALANCE_POPULATE });
+    const activities = await em.find(GoalActivity, {
+      deletedAt: undefined,
+      tenantKey: getRef(em, Tenant, input.tenantKey),
+    }, { ...HIDDEN_TOO, populate: ['currencyKey'] });
+
+    const accountRates = await loadAccountRates(em, accounts, viewerCurrency, asOf, rateScope(input.tenantKey));
+    const assignedByCurrency = new Map<string, Big>();
+    for (const activity of activities) {
+      const code = activity.currencyKey?.code ?? viewerCurrency;
+      assignedByCurrency.set(code, (assignedByCurrency.get(code) ?? new Big(0)).plus(this.activityDelta(activity)));
+    }
+    const assignedCurrencies = [...assignedByCurrency].filter(([, amount]) => !amount.eq(0));
+    const activityRates = await loadRateTable(em, assignedCurrencies.map(([from]) => ({ from, to: viewerCurrency })), { from: asOf, to: asOf }, rateScope(input.tenantKey));
+
+    // An account no rate converts cannot be assigned in this currency, so it is left out.
+    const converted = accounts.map((account) => accountBalanceIn(account, viewerCurrency, accountRates, asOf));
+    const balances = converted.filter((value): value is Money => value !== null);
+    const unconvertedAccounts = converted.length - balances.length;
+    const assigned: Money[] = [];
+    for (const [code, amount] of assignedCurrencies) {
+      const rate = activityRates.rateOn(code, viewerCurrency, asOf);
+      if (rate == null) return { available: 0, currency: viewerCurrency, isComplete: false, unconvertedAccounts };
+      assigned.push(Money.convert(Money.of(amount, code), { rate, to: viewerCurrency }));
+    }
+
+    // Rounded here, once, for the answer and the check on an assignment. A rate is itself a rounded
+    // quotient, so 1,120 USD at 1 / 1.12 is 999.999999999999936 EUR, and cutting that to cents would
+    // lose one of them.
+    const available = Money.toNumber(Money.subtract(Money.sum(balances, viewerCurrency), Money.sum(assigned, viewerCurrency)));
+    return { available: Math.max(available, 0), currency: viewerCurrency, isComplete: unconvertedAccounts === 0, unconvertedAccounts };
+  }
+
   private normalizeAmount(amount: number): number {
     return Number(new Big(amount).round(4).toFixed(4));
   }
@@ -637,13 +644,13 @@ export class GoalService {
   }
 
   private sumActivities(activities: GoalActivity[], types: GoalActivityType[]): number {
-    return activities.filter((activity) => types.includes(activity.type)).reduce((sum, activity) => sum + (activity.amount ?? 0), 0);
+    return sumMoney(activities.filter((activity) => types.includes(activity.type)).map((activity) => activity.amount));
   }
 
   private sumNetSpentActivities(activities: GoalActivity[]): number {
     const spentAmount = this.sumActivities(activities, [GoalActivityType.SPENT_FROM_GOAL]);
     const reversedAmount = this.sumActivities(activities, [GoalActivityType.TRANSACTION_FUNDING_REVERSED]);
-    return Math.max(spentAmount - reversedAmount, 0);
+    return Math.max(subtractMoney(spentAmount, reversedAmount), 0);
   }
 }
 
