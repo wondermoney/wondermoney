@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -15,7 +16,7 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { parse } from 'yaml'
 import { definitions } from '../../.atlas/definitions.mjs'
-import { approvedFlow, eligible, reviewed, select } from './visual/plan.mjs'
+import { approvedFlow, eligible, mergedBase, reviewed, select } from './visual/plan.mjs'
 import { images } from './visual/capture.mjs'
 import { compare, readFrame, review } from './visual/run.mjs'
 
@@ -153,6 +154,42 @@ test('reject trees, symlinks and files outside the private Trazo store', (t) => 
     assert.throws(() => readFrame(store, path))
 })
 
+test('the base is the develop commit the candidate was merged with, also after develop moved', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'visual-test-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim()
+  const commit = (message) => {
+    git('commit', '--allow-empty', '--no-gpg-sign', '-m', message)
+    return git('rev-parse', 'HEAD')
+  }
+  git('init', '-q', '-b', 'develop')
+  const eventBase = commit('the base when the event was sent')
+  git('switch', '-q', '-c', 'change')
+  const head = commit('the pull request')
+  assert.throws(() => mergedBase(head, dir), /not a merge/)
+  git('switch', '-q', 'develop')
+  const moved = commit('develop moves while the job waits')
+  git('merge', '-q', '--no-ff', '--no-gpg-sign', '-m', 'candidate', 'change')
+  assert.equal(mergedBase(head, dir), moved)
+  assert.notEqual(moved, eventBase)
+  assert.equal(mergedBase(eventBase, dir), null)
+})
+
+test('the workflow compares, and reports, only the base that the planner read from the checkout', () => {
+  assert.equal(workflow.includes('base.sha'), false)
+  const step = (id) => jobs.compare.steps.find((s) => s.id === id)
+  assert.match(step('plan').run, /plan\.mjs --merged "\$HEAD_SHA"/)
+  assert.equal(step('plan').env.HEAD_SHA, '${{ github.event.pull_request.head.sha }}')
+  assert.equal(step('review').env.BASE, '${{ steps.plan.outputs.base }}')
+  assert.equal(jobs.compare.outputs.base, '${{ steps.plan.outputs.base }}')
+  assert.equal(jobs.comment.steps[0].env.BASE, '${{ needs.compare.outputs.base }}')
+})
+
 // The ordinary catalog job needs only Node and YAML. The capture job exercises
 // the pinned native pixel pipeline too, before booting either app.
 const tools = process.env.WM_VISUAL_TOOLS
@@ -221,7 +258,7 @@ const report = {
     { id: 'overview', profile: 'phone', head: 'page' },
   ],
 }
-function comment(data, { id = '', head = 'current', artifact = '12345' } = {}) {
+function comment(data, { id = '', head = 'current', artifact = '12345', base = 'a1b2c3d4'.repeat(5) } = {}) {
   const writes = []
   const execFileSync = (cmd, args) => {
     assert.equal(cmd, 'gh')
@@ -241,7 +278,7 @@ function comment(data, { id = '', head = 'current', artifact = '12345' } = {}) {
         GITHUB_REPOSITORY: 'owner/repo',
         GITHUB_SERVER_URL: 'https://github.com',
         GITHUB_RUN_ID: '456',
-        BASE: 'base',
+        BASE: base,
         HEAD_SHA: 'current',
         PR: '42',
         ARTIFACT: artifact,
@@ -257,6 +294,7 @@ test('show actual differences, coverage and failures, link only this run and ref
   assert.ok(args.includes('POST'))
   const body = args.at(-1)
   for (const text of [
+    'Base `a1b2c3d4` vs PR',
     '1/2 screen pairs',
     '100 px',
     'candidate page',
@@ -284,5 +322,7 @@ test('malformed report fields and crafted URLs cannot reach Markdown or a shell'
     assert.doesNotMatch(body, /everyone|invalid|artifacts\//)
     assert.match(body, /failed/)
   }
+  for (const base of [payload, ''])
+    assert.match(comment(report, { base })[0].at(-1), /^Base unknown vs PR/m)
   assert.match(comment(report, { artifact: payload })[0].at(-1), /upload unavailable/)
 })
