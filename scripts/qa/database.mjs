@@ -1,18 +1,17 @@
-// A stack owns one local Postgres container. Never consume a configured database URL.
+// A stack owns one local Postgres instance. Never consume a configured database URL.
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { createNative, stopNative, verifyNative, nativeCommand } from './native-postgres.mjs'
+import { host, runtimeEnv } from './runtime.mjs'
+
+export { host, runtimeEnv }
+
 const label = 'money.wonder.qa'
 const execute = promisify(execFile)
-export const host = '127.0.0.1'
 const secret = () => randomBytes(32).toString('hex')
-
-export function runtimeEnv() {
-  const { PATH, HOME, TMPDIR } = process.env
-  return { PATH, HOME, TMPDIR, LANG: 'en_US.UTF-8', TZ: 'UTC', NODE_ENV: 'development' }
-}
 
 export function databaseEnv(port, password) {
   return {
@@ -72,14 +71,20 @@ export function verifyContainer(info, db) {
 }
 
 export async function verifyDatabase(db) {
+  if (db.provider === 'native') return verifyNative(db)
   await localDocker()
   return verifyContainer(JSON.parse(await docker(['inspect', '--type', 'container', db.id]))[0], db)
 }
 
-export async function provision(record) {
-  await localDocker()
+export async function provision(record, provider = 'docker') {
   const owner = randomUUID()
   const password = secret()
+  if (provider === 'native') {
+    const port = await createNative(record, owner, password)
+    return databaseEnv(port, password)
+  }
+  if (provider !== 'docker') throw Error('Unknown Postgres provider')
+  await localDocker()
   const db = { owner }
   record(db)
   db.id = await docker(
@@ -120,12 +125,17 @@ export async function provision(record) {
 export async function cloneDatabase(db) {
   await verifyDatabase(db)
   // Only reset the working copy. No service ever connects to the seeded template.
-  await docker(['exec', db.id, 'dropdb', '-U', 'postgres', '--if-exists', '--force', 'wm_work'])
-  await docker(['exec', db.id, 'createdb', '-U', 'postgres', '--template', 'wm_seed', 'wm_work'])
+  const run = (tool, ...args) =>
+    db.provider === 'native'
+      ? nativeCommand(db, tool, args)
+      : docker(['exec', db.id, tool, '-U', 'postgres', ...args])
+  await run('dropdb', '--if-exists', '--force', 'wm_work')
+  await run('createdb', '--template', 'wm_seed', 'wm_work')
 }
 
 export async function disposeDatabase(db) {
   if (!db) return
+  if (db.provider === 'native') return stopNative(db)
   await localDocker()
   if (!/^[a-f0-9-]{36}$/.test(db.owner)) throw Error('Invalid container owner')
   const id = await docker(['ps', '-a', '--no-trunc', '-q', '--filter', 'label=' + label + '=' + db.owner])

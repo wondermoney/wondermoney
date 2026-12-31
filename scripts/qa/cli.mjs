@@ -7,10 +7,10 @@ import { runtimeEnv } from './database.mjs'
 import { androidToolPath } from './devices.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
-import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
+import { appPath, captureAndroid, targetFlags, waitForIOS } from './mobile.mjs'
 
-const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
-pnpm wm env warm [--install] [--cold]
+const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--postgres docker|native] [--api-port PORT] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
+pnpm wm env warm [--postgres docker|native] [--install] [--cold]
 pnpm wm env fixtures [--journey ID]
 pnpm wm env status | reset | invite | down
 pnpm wm env capture --journey budget-change [--profile desktop,phone]`
@@ -24,6 +24,7 @@ async function up(options) {
       ...runtimeEnv(),
       ...sdkEnv(),
       WM_QA_ANDROID_IMAGE: options.device === 'android' ? process.env.WM_QA_ANDROID_IMAGE : undefined,
+      WM_QA_IOS_RUNTIME: options.device === 'ios' ? process.env.WM_QA_IOS_RUNTIME : undefined,
     },
     execArgv: [],
     stdio: ['ignore', file, file, 'ipc'],
@@ -115,11 +116,21 @@ async function capture(info, journey, profile = 'desktop,phone') {
   // Keep doctor and capture in the same store as the caller's runs and baseline.
   const tooling = { ...runtimeEnv(), ...sdkEnv(), ATLAS_HOME: process.env.ATLAS_HOME }
   if (flags.includes('--android')) tooling.PATH = androidToolPath()
-  try {
+  const hostedIOS = profile === 'ios' && process.env.WM_QA_WAIT_FOR_IOS === '1'
+  if (hostedIOS) {
+    // Leave time for the first XCTest launch on a cold hosted simulator.
+    // Trazo limits a single Maestro tool call to five minutes.
+    tooling.MAESTRO_DRIVER_STARTUP_TIMEOUT = '240000'
+    tooling.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
+  }
+  const doctor = () =>
     execFileSync('atlas', ['doctor', '--live', ...flags], {
       stdio: ['ignore', 'pipe', 'inherit'],
       env: tooling,
     })
+  try {
+    if (hostedIOS) await waitForIOS(info, () => request('keep'), doctor)
+    else doctor()
   } catch (error) {
     if (error.stdout) console.error(error.stdout.toString())
     throw error
@@ -167,6 +178,8 @@ async function main() {
     allowPositionals: true,
     options: {
       fixture: { type: 'string' },
+      postgres: { type: 'string' },
+      'api-port': { type: 'string' },
       worker: { type: 'boolean' },
       'api-only': { type: 'boolean' },
       cold: { type: 'boolean' },
@@ -189,8 +202,19 @@ async function main() {
   )
     throw Error(usage)
   const allowed = {
-    up: ['fixture', 'worker', 'api-only', 'minutes', 'cold', 'built', 'device', 'app'],
-    warm: ['install', 'cold'],
+    up: [
+      'fixture',
+      'postgres',
+      'api-port',
+      'worker',
+      'api-only',
+      'minutes',
+      'cold',
+      'built',
+      'device',
+      'app',
+    ],
+    warm: ['postgres', 'install', 'cold'],
     fixtures: ['journey'],
     capture: ['journey', 'profile'],
   }
@@ -216,6 +240,11 @@ async function main() {
     if (targets && !targets.length) throw Error('Unknown journey')
     return console.log(JSON.stringify({ fixtures: fixtureNames, manual, targets }, null, 2))
   }
+  const postgres = values.postgres ?? 'docker'
+  if (!['docker', 'native'].includes(postgres)) throw Error(usage)
+  const port = values['api-port']
+  if (port !== undefined && (!/^[1-9]\d{3,4}$/.test(port) || +port < 1024 || +port > 65535 || values.built))
+    throw Error(usage)
   const app = appPath(values.device, values.app)
   const minutes = Number(values.minutes ?? 120)
   const fixture = values.fixture ?? 'owner'
@@ -229,6 +258,8 @@ async function main() {
     warm || action === 'up'
       ? await up({
           fixture,
+          postgres,
+          apiPort: port === undefined ? undefined : Number(port),
           app,
           device: values.device,
           warm,

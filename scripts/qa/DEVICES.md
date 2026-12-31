@@ -4,10 +4,37 @@ Run the [workspace setup](README.md) from a trusted checkout. Use one device per
 workspace. For concurrent iOS and Android sessions use separate worktrees. Check
 `pnpm wm env status` before starting and leave an existing session alone.
 
+## Native CI
+
+[Native Atlas smoke tests](../../.github/workflows/native-atlas.yml) runs the signed-out
+`sign-in` and `sign-up` journeys on Android and iOS. It runs after relevant merges to
+`develop`, on pull requests changing the workflow or its native helpers, and on
+manual dispatch. This advisory check is independent of the web capture publication.
+
+Each hosted runner builds a local app from the checked-out revision with telemetry
+disabled in a disposable copy. It starts the real API on loopback port 3001 and
+uses a new synthetic database. Android runs on Linux with KVM and Docker. The iOS
+simulator runs on macOS with [native PostgreSQL](README.md#choosing-a-database).
+The flows stop before submitting credentials. The Actions log shows the current
+stage. Both the log and job summary report verified screen counts and any failed
+stage. Screenshots, accessibility trees, raw capture logs and test builds stay
+on the runner. These checks do not publish or refresh the shared
+native baseline, or exercise authenticated journeys.
+
+The hosted Mac uses the current Xcode SDK for the build and installs the iOS
+18.5 runtime for the simulator. The iOS 26.5 simulator timed out starting the
+driver on hosted Macs. Maestro starts before boot. If the installed app,
+device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
+seconds between live doctor checks. Each wait rechecks the lease. A missing
+device or changed lease stops the run. Maestro gets up to four minutes to start
+the iOS driver within Trazo's five-minute tool timeout. No capture is replayed.
+
 ## Local prerequisites
 
 - On macOS, select Xcode with an installed iOS simulator runtime. The launcher
-  chooses the newest available runtime that supports an iPhone.
+  chooses the newest available runtime that supports an iPhone. To select a
+  particular installed runtime, set `WM_QA_IOS_RUNTIME=18.5` on `pnpm wm env up`.
+  An unavailable version fails before creating a simulator.
 - For Android, set `ANDROID_HOME` to a local SDK with the emulator, platform
   tools, command line tools and a phone image. Install Java for `avdmanager`.
   On Apple Silicon the launcher prefers the installed API 33 Google APIs

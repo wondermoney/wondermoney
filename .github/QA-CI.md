@@ -80,9 +80,9 @@ need a separate manual review first. A tooling change without affected journeys
 exercises sign-in and the first spending answer as a smoke test.
 
 A single standard Linux runner captures up to two journeys and six states at
-both 1440 × 960 and 390 × 844 CSS pixels in Chromium. This covers phone web
-only. Native capture stays in the local Atlas workflow. Trazo runs the exact
-base flows with the Atlas loopback controls. Each checkout gets freshly
+both 1440 × 960 and 390 × 844 CSS pixels in Chromium. The smaller viewport
+covers phone web. Trazo runs the exact base flows with the Atlas loopback
+controls. Each checkout gets freshly
 installed dependencies and disposable QA fixtures. No provider credentials,
 real accounts, statement files or remote app targets are needed.
 
@@ -119,3 +119,13 @@ node scripts/qa/visual/run.mjs "$BASE" "$work/tools" "$work/pairs"
 
 Open the matching PNGs under `$work/pairs`. Remove this private temporary
 directory when the review is complete. Keep evidence out of Git.
+
+## Advisory native smoke tests
+
+The [native Atlas workflow](workflows/native-atlas.yml) checks six signed-out
+screens on both iOS and Android against a disposable API and database.
+It runs on relevant pushes to `develop`, changes to the native CI pipeline
+in same-repository PRs, and manual dispatch. Check the Actions log or job
+summary for the failed stage and verified screen count. Captures stay on
+the runner and are discarded. For device setup, local reproduction and
+coverage limits, see [Disposable native devices](../scripts/qa/DEVICES.md#native-ci).
