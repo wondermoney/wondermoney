@@ -6,6 +6,7 @@ import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-to
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { Toggle } from './toggle'
+import { useFieldDrag } from './use-field-drag'
 import { useReadingNote } from './use-reading-note'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -144,6 +145,9 @@ export function FormSelectRow<T extends string | number>({
  * A row the person types into: the label on the left, the text right-aligned
  * on the right. `multiline` (a note) puts the label above a growing field.
  * Tapping anywhere on the row focuses the input.
+ *
+ * On Android the field is as wide as its text, at the row's right edge, so a
+ * drag that starts on it scrolls the form (`useFieldDrag`).
  */
 export function FormTextRow({
   label,
@@ -170,6 +174,29 @@ export function FormTextRow({
   // check what they typed.
   const [revealed, setRevealed] = useState(false)
   const readingNote = useReadingNote(input)
+  const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
+  const field = (
+    <TextInput
+      ref={ref}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !editable }}
+      editable={editable}
+      multiline={multiline}
+      placeholderTextColor={palette.mutedForeground}
+      secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
+      testID={testID}
+      {...input}
+      onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
+      onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
+      onLayout={(event) => { drag.onTakenLayout(event); input.onLayout?.(event) }}
+      style={[
+        styles.input,
+        multiline ? styles.multiline : drag.fitted ? styles.fitted : styles.inline,
+        drag.fitted && !input.value && !input.placeholder && styles.empty,
+        { color: palette.foreground },
+      ]}
+    />
+  )
   return (
     <View>
       <Pressable
@@ -185,20 +212,18 @@ export function FormTextRow({
         <Text style={multiline ? null : styles.label} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        <TextInput
-          ref={ref}
-          accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ disabled: !editable }}
-          editable={editable}
-          multiline={multiline}
-          placeholderTextColor={palette.mutedForeground}
-          secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
-          testID={testID}
-          {...input}
-          onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
-          onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
-          style={[styles.input, multiline ? styles.multiline : styles.inline, { color: palette.foreground }]}
-        />
+        {drag.android ? (
+          <View
+            // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
+            collapsable={false}
+            onLayout={drag.onRoomLayout}
+            pointerEvents={drag.pointerEvents}
+            style={styles.slot}
+            testID={testID ? `${testID}-slot` : undefined}
+          >
+            {field}
+          </View>
+        ) : field}
         {secureTextEntry && !multiline ? (
           <PasswordVisibilityToggle
             disabled={!editable}
@@ -287,6 +312,13 @@ const styles = StyleSheet.create({
   valueBeside: { flexShrink: 1, textAlign: 'right' },
   input: { ...textStyles.input, padding: 0 },
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
+  slot: { flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end' },
+  // Never without a width: when the last letter goes, the phone fits the field to nothing before `empty` applies,
+  // and Android takes the focus from a view that has no width.
+  fitted: { flexShrink: 1, minWidth: 1, minHeight: themeTokens.touchTarget.minimum, textAlign: 'left' },
+  // Room to hold a finger on to paste. The caret waits at its left: with padding there Android does not offer to
+  // paste, and right-aligned on focus it takes the offer away again.
+  empty: { minWidth: themeTokens.touchTarget.minimum },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   // The 44pt target sits flush with the row's edge: the glyph lines up with

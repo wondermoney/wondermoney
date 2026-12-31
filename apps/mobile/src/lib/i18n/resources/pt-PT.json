@@ -3231,7 +3231,7 @@
     "keySpent": "Gasto dentro do plano",
     "keyOver": "Gasto acima do plano",
     "overview": "Resumo",
-    "budgeted": "Orçamentado",
+    "budgeted": "Planeado",
     "remaining": "Restante",
     "inPercentage": "(em %)",
     "categoryActions": "Ações para {{name}}"
