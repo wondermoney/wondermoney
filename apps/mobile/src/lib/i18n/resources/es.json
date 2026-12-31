@@ -3720,6 +3720,8 @@
       "failures": {
         "validation": "Introduce un importe mayor que cero. La unidad mínima es {{amount}}",
         "insufficient-reserve": "El importe no puede superar la reserva disponible. Actualiza antes de probar otro importe",
+        "not-available": "Es más de lo que tienes disponible para asignar",
+        "no-rate": "Todavía no puedes asignar todo tu dinero a este objetivo, porque falta un tipo de cambio desde o hacia {{currency}}",
         "demo": "El modo de demostración es de solo lectura. La reserva no cambió",
         "read-only": "$t(common.householdReadOnly)",
         "access": "Tu acceso cambió antes de poder guardar el cambio de reserva",

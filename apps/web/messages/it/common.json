@@ -2599,6 +2599,7 @@
     "amount-must-be-positive": "L'importo deve essere maggiore di 0.",
     "available-to-assign": "Disponibile da assegnare",
     "assign-money-insufficient": "Inserisci un importo non superiore ai {amount} disponibili da assegnare.",
+    "assign-money-no-rate": "Non puoi ancora assegnare tutto il tuo denaro a questo obiettivo, perché manca un tasso di cambio da o verso {currency}.",
     "move-money-insufficient": "Inserisci un importo non superiore a {amount}.",
     "move-money-error": "Impossibile spostare denaro fuori da questo obiettivo. Riprova.",
     "confirm-archive-with-balance": "Sposta i {amount} rimanenti prima di archiviare questo obiettivo.",

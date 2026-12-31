@@ -3720,6 +3720,8 @@
       "failures": {
         "validation": "Saisissez un montant supérieur à zéro. La plus petite unité est {{amount}}",
         "insufficient-reserve": "Le montant ne peut pas dépasser la réserve disponible. Actualisez avant d’essayer un autre montant",
+        "not-available": "C’est plus que le montant disponible à affecter",
+        "no-rate": "Vous ne pouvez pas encore affecter tout votre argent à cet objectif, car il manque un taux de change depuis ou vers {{currency}}",
         "demo": "La démo est en lecture seule. La réserve n’a pas changé",
         "read-only": "$t(common.householdReadOnly)",
         "access": "Votre accès a changé avant l’enregistrement de ce changement de réserve",

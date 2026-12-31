@@ -3720,6 +3720,8 @@
       "failures": {
         "validation": "Geben Sie einen Betrag über null ein. Die kleinste Einheit ist {{amount}}",
         "insufficient-reserve": "Der Betrag darf die verfügbare Rücklage nicht übersteigen. Aktualisieren Sie, bevor Sie einen anderen Betrag versuchen",
+        "not-available": "Das ist mehr, als für Ziele verfügbar ist",
+        "no-rate": "Sie können diesem Ziel noch nicht Ihr ganzes Geld zuweisen, weil ein Wechselkurs von oder nach {{currency}} fehlt",
         "demo": "In der Demo können Sie nichts ändern. Die Rücklage ist unverändert",
         "read-only": "$t(common.householdReadOnly)",
         "access": "Ihr Zugriff hat sich geändert, bevor diese Änderung der Rücklage gespeichert werden konnte",

@@ -216,10 +216,14 @@ export interface UpdateGoalResponse {
 
 export interface AssignGoalMoneyRequest {
   amount: number;
+  /** What `amount` is in: the goal's. */
+  currency?: string;
 }
 
 export interface MoveGoalMoneyOutRequest {
   amount: number;
+  /** What `amount` is in: the goal's. */
+  currency?: string;
 }
 
 export interface FundGoalTransactionRequest {
@@ -237,6 +241,9 @@ export interface GoalAccountRequest {
 
 export interface GetAvailableToAssignResponse {
   availableToAssign: number;
+  currency?: string;
+  /** `isComplete` is also false for an account that has no balance yet. */
+  exchangeRateMissing?: boolean;
   isComplete?: boolean;
   unconvertedAccounts?: number;
 }

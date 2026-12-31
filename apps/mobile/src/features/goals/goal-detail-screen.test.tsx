@@ -372,6 +372,23 @@ describe('GoalDetailScreen', () => {
     alert.mockRestore()
   })
 
+  it.each([
+    ['en', 'Assign money', 'Assign to goal', 'goal_amount_not_available', 'This is more than you have available to assign'],
+    ['en', 'Assign money', 'Assign to goal', 'goal_exchange_rate_missing', /exchange rate from or to KWD is missing/],
+    ['pt-PT', 'Atribuir dinheiro', 'Atribuir ao objetivo', 'goal_exchange_rate_missing', /falta uma taxa de câmbio de ou para KWD/],
+  ])('says in %s why a goal in another currency takes no more money (%s, %s, %s)', async (locale, open, submit, serverCode, reason) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, currencyCode: 'KWD' } }, activityStatus: 'loaded', hasMore: false }, locale)
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', 400, { serverCode }))
+    await openSheet(view, open)
+    await fireEvent.changeText(view.getByLabelText(/^(Amount|Montante)$/), '12')
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(alert.mock.calls[0][1]).toMatch(/KWD/)
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    await waitFor(() => expect(view.getByText(reason)).toBeOnTheScreen())
+    alert.mockRestore()
+  })
+
   it('retains reserve input after an ambiguous invalid response without offering a direct retry', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })

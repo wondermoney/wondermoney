@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
   createGoalAccountLinkEndpoint,
@@ -37,13 +38,14 @@ type GoalMutation =
   | { kind: 'metadata'; goalId: number; value: GoalMetadataWrite }
   | { kind: 'link'; goalId: number; accountId: number }
   | { kind: 'unlink'; goalId: number; accountId: number }
-  | { kind: 'assign' | 'move-out'; goalId: number; amount: number }
+  | { kind: 'assign' | 'move-out'; goalId: number; amount: number; currency?: string }
   | { kind: 'archive' | 'restore'; goalId: number }
 
 export function useGoalMutations() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useGoalMutations requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const takesCurrency = useConfirmedFeature((features) => features.goalAmountCurrency)
   const goalLocks = useRef(new Map<number, symbol>())
   const unknownGoals = useRef(new Set<number>())
   const [, setLockVersion] = useState(0)
@@ -94,8 +96,11 @@ export function useGoalMutations() {
         }
         // TS does not retain this narrowing to the last remaining union member across the
         // preceding early-return branches once `mutation` is also captured by `commit` above.
-        const reserveMutation = mutation as { kind: 'assign' | 'move-out'; goalId: number; amount: number }
-        const body = goalReserveWriteSchema.parse({ amount: reserveMutation.amount })
+        const reserveMutation = mutation as { kind: 'assign' | 'move-out'; goalId: number; amount: number; currency?: string }
+        const body = goalReserveWriteSchema.parse({
+          amount: reserveMutation.amount,
+          ...(takesCurrency && reserveMutation.currency ? { currency: reserveMutation.currency } : {}),
+        })
         const endpoint = reserveMutation.kind === 'assign' ? createGoalAssignEndpoint(reserveMutation.goalId) : createGoalMoveOutEndpoint(reserveMutation.goalId)
         return await runtime.apiClient.write(endpoint, { body, commit })
       } catch (error) {

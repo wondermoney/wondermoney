@@ -79,6 +79,9 @@ export async function getInstance(_req: Request, res: Response) {
       // In-app feedback is emailed to SUPPORT_EMAIL, so it needs both an inbox and a real driver.
       feedback: feedbackInbox() !== null,
       fileStorage: resolveStorageConfig() !== null,
+      // Assigning money to a goal and moving it out take the `currency` of the amount. An older
+      // server refuses a body with it, so the mobile app sends it only where this says so.
+      goalAmountCurrency: true,
       googleSignIn: isGoogleSignInConfigured(),
       marketData: isMarketDataEnabled(),
       /** What the market-data providers here can be asked (`search`, `quote`, `dailyHistory`, `dividends`, `splits`). */

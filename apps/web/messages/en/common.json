@@ -2599,6 +2599,7 @@
     "amount-must-be-positive": "Amount must be greater than 0.",
     "available-to-assign": "Available to assign",
     "assign-money-insufficient": "Enter an amount no greater than {amount} available to assign.",
+    "assign-money-no-rate": "You can't assign all of your money to this goal yet, because an exchange rate from or to {currency} is missing.",
     "move-money-insufficient": "Enter an amount no greater than {amount}.",
     "move-money-error": "Could not move money out of this goal. Try again.",
     "confirm-archive-with-balance": "Move the remaining {amount} before archiving this goal.",

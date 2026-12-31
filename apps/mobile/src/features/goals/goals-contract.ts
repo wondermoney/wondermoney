@@ -221,7 +221,7 @@ export const goalMetadataWriteSchema = z.object({
 
 export type GoalMetadataWrite = z.infer<typeof goalMetadataWriteSchema>
 
-export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema }).strict()
+export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema, currency: z.string().optional() }).strict()
 
 /**
  * A typed goal amount, read in the app's language; `null` unless it is valid goal money. With

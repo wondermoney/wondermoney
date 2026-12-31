@@ -64,8 +64,8 @@ Goal components live in `components/goals`.
 | `GoalsEmptyState`               | Empty state for users with no goals.                               |
 | `GoalCreateDialog`              | Responsive create-goal modal opened from the goals page.           |
 | `CreateGoalForm`                | Create goal form used by the modal. Uses user currency implicitly. |
-| `AssignMoneyDialog`             | Assign money to a goal.                                            |
-| `MoveGoalMoneyDialog`           | Move money out of a goal.                                          |
+| `AssignMoneyDialog`             | Assign money to a goal, in the goal's currency.                    |
+| `MoveGoalMoneyDialog`           | Move money out of a goal, in the goal's currency.                  |
 | `FundTransactionFromGoalDialog` | Fund an expense transaction from a goal.                           |
 | `GoalsBudgetSection`            | Monthly budget page Goals & Reserves section.                      |
 
@@ -164,6 +164,8 @@ It prioritizes goals that need attention and avoids mixed-currency monetary tota
 ## Currency behavior
 
 The UI prefers `goal.currencyCode` from the API. If a currency code is unavailable, it formats numeric values without a currency symbol rather than defaulting to EUR. Mixed-currency summaries avoid aggregated monetary totals.
+
+A goal keeps the currency it was created in. The dialogs ask, limit and show amounts in it: `AssignMoneyDialog` reads what is available with `useAvailableToAssign({ currency })`, and says so when an exchange rate into it is missing (`exchangeRateMissing`). Suggested contributions are only for goals in the main currency.
 
 ## Internationalization
 

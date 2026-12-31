@@ -72,7 +72,7 @@ describe('a debt goal whose payment the bank sync changes', () => {
     const currency = { currencyKey: household.currency.currencyKey };
     const service = () => new GoalService(db.em());
     const { goalKey } = await service().createGoal({ ...context, ...currency, currentBalance: 1000, name: 'Card', targetAmount: 1000, type: GoalType.DEBT_PAYDOWN });
-    await service().assignMoneyToGoal({ ...context, ...currency, amount: 800, goalKey });
+    await service().assignMoneyToGoal({ ...context, amount: 800, goalKey });
     const rows = () => db.em().find(Transaction, { accountKey: account }, { filters: false, orderBy: { transactionKey: 'asc' }, populate: ['accountKey', 'transactionStatusKey'] });
     return {
       context,

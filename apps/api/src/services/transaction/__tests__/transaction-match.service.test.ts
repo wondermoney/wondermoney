@@ -389,7 +389,7 @@ describe('matching an entry with the bank\'s transaction', () => {
     const context = { appuserKey: world.actor.appuserKey, tenantKey: world.actor.tenantKey };
     const goals = () => new GoalService(db.em());
     const { goalKey } = await goals().createGoal({ ...context, currencyKey: world.household.currency.currencyKey, name: 'Trip', targetAmount: 100 });
-    await goals().assignMoneyToGoal({ ...context, amount: 50, currencyKey: world.household.currency.currencyKey, goalKey });
+    await goals().assignMoneyToGoal({ ...context, amount: 50, goalKey });
     const funding = await goals().fundTransactionFromGoal({ ...context, amount: 20, goalKey, transactionKey: bank });
     expect(await codeOf(match(world, entered, bank))).toEqual({ code: 'transaction_match_linked', links: 'goal' });
 

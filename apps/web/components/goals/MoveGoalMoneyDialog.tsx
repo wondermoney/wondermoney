@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import {
@@ -23,6 +24,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
+import { Colon } from "@/components/ui/Marks";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useMoveGoalMoneyOut from "@/lib/api/goals/useMoveGoalMoneyOut";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
@@ -83,7 +85,7 @@ export default function MoveGoalMoneyDialog({
   const moveOut = async (values: { amount: number }) => {
     try {
       await mutation.mutateAsync(
-        { amount: values.amount },
+        { amount: values.amount, currency: currencyCode },
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {
@@ -150,6 +152,17 @@ export default function MoveGoalMoneyDialog({
                       inputMode="decimal"
                     />
                   </FormControl>
+                  <p className="text-muted-foreground text-sm">
+                    {t("goals.available")}
+                    <Colon />{" "}
+                    <Amount
+                      value={roundDownToCurrency(
+                        availableAmount,
+                        currencyCode ?? "",
+                      )}
+                      currency={currencyCode ?? null}
+                    />
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}

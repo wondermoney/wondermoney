@@ -52,7 +52,7 @@ describe('what is still owed on a debt goal', () => {
     const payAt = (amount: number, date: Date, account?: Account): Promise<Transaction> => addTransaction(db.em(), household, { account, amount: -amount, date, status: 'BOOKED' });
     const pay = (amount: number, day: number, account?: Account) => payAt(amount, dateOf(day), account);
     return {
-      assign: (amount: number) => service().assignMoneyToGoal({ ...context, ...currency, amount, goalKey }),
+      assign: (amount: number) => service().assignMoneyToGoal({ ...context, amount, goalKey }),
       context,
       enterBalance: (currentBalance: null | number) => service().updateGoal({ ...context, currentBalance, goalKey, timeZone: input.timeZone }),
       goalKey,
@@ -63,7 +63,7 @@ describe('what is still owed on a debt goal', () => {
         vi.setSystemTime(Date.now() + 1000);
         return goalTransactionFundingKey;
       },
-      moveOut: (amount: number) => service().moveMoneyOutOfGoal({ ...context, ...currency, amount, goalKey }),
+      moveOut: (amount: number) => service().moveMoneyOutOfGoal({ ...context, amount, goalKey }),
       pay,
       payAt,
       summary: async () => (await service().getGoal({ ...context, goalKey })).summary,

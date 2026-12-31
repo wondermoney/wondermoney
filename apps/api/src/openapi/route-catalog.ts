@@ -61,6 +61,7 @@ import {
 } from '@validators/financial-markets';
 import {
   assignGoalMoneyRequestSchema,
+  availableToAssignRequestSchema,
   createGoalRequestSchema,
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
@@ -714,10 +715,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/goals/available-to-assign': {
     tag: 'Goals',
     summary: 'Get the amount available to assign to goals',
+    description: 'In the reader’s currency, or in `currency`: ask for a goal’s own before assigning money to it.',
+    request: availableToAssignRequestSchema,
     response: z.object({
-      availableToAssign: z.number().describe('The household\u2019s open account balances less the money its goals hold, in the reader\u2019s currency; never below 0.'),
-      isComplete: z.boolean(),
-      unconvertedAccounts: z.number().int().describe('Accounts left out because no rate converts them into the reader\u2019s currency.'),
+      availableToAssign: z.number().describe('The household\u2019s open account balances less the money its goals hold, in the currency asked for; never below 0.'),
+      currency: z.string().describe('The currency `availableToAssign` is in.'),
+      exchangeRateMissing: z.boolean().optional().describe('Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned.'),
+      isComplete: z.boolean().describe('False when an account or a goal is left out: no rate converts it, or the account has no balance yet.'),
+      unconvertedAccounts: z.number().int().describe('Accounts left out because they have no balance yet, or no rate converts them into the currency asked for.'),
     }).passthrough().openapi('AvailableToAssign'),
   },
   'GET /v1/goals/debt-strategy': {
@@ -742,14 +747,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'POST /v1/goals/:goalKey/assign': {
     tag: 'Goals',
     summary: 'Assign money to a goal',
-    description: 'Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
+    description: '`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
     request: assignGoalMoneyRequestSchema,
     response: goalDetailSchema,
   },
   'POST /v1/goals/:goalKey/move-out': {
     tag: 'Goals',
     summary: 'Move money out of a goal',
-    description: 'Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
+    description: '`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
     request: moveGoalMoneyOutRequestSchema,
     response: goalDetailSchema,
   },

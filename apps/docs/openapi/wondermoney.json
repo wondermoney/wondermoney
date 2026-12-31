@@ -1285,18 +1285,28 @@
         "properties": {
           "availableToAssign": {
             "type": "number",
-            "description": "The household’s open account balances less the money its goals hold, in the reader’s currency; never below 0."
+            "description": "The household’s open account balances less the money its goals hold, in the currency asked for; never below 0."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency `availableToAssign` is in."
+          },
+          "exchangeRateMissing": {
+            "type": "boolean",
+            "description": "Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned."
           },
           "isComplete": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "False when an account or a goal is left out: no rate converts it, or the account has no balance yet."
           },
           "unconvertedAccounts": {
             "type": "integer",
-            "description": "Accounts left out because no rate converts them into the reader’s currency."
+            "description": "Accounts left out because they have no balance yet, or no rate converts them into the currency asked for."
           }
         },
         "required": [
           "availableToAssign",
+          "currency",
           "isComplete",
           "unconvertedAccounts"
         ],
@@ -18819,7 +18829,7 @@
     },
     "/v1/goals/available-to-assign": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nIn the reader’s currency, or in `currency`: ask for a goal’s own before assigning money to it.",
         "security": [
           {
             "bearerAuth": []
@@ -18832,6 +18842,19 @@
         "x-required-scopes": [
           "read",
           "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own."
+            },
+            "required": false,
+            "description": "Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own.",
+            "name": "currency",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -19516,7 +19539,7 @@
     },
     "/v1/goals/{goalKey}/assign": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAnswers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
+        "description": "**Required scope:** `write`.\n\n`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
         "security": [
           {
             "bearerAuth": []
@@ -19564,6 +19587,11 @@
                         "pattern": "^\\d+(?:\\.\\d{1,4})?$"
                       }
                     ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in."
                   }
                 },
                 "required": [
@@ -19755,7 +19783,7 @@
     },
     "/v1/goals/{goalKey}/move-out": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAnswers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
+        "description": "**Required scope:** `write`.\n\n`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
         "security": [
           {
             "bearerAuth": []
@@ -19803,6 +19831,11 @@
                         "pattern": "^\\d+(?:\\.\\d{1,4})?$"
                       }
                     ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in."
                   }
                 },
                 "required": [
