@@ -435,13 +435,13 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     let updated = applied.transaction;
     if (body.updatedAmount !== undefined || body.transactionDate !== undefined || body.transferIncoming !== undefined) {
       // A new amount or date can make or break a transfer pair, and adding a transfer's other side
-      // frees the row matching had paired it with: match again over the row's old and new days, once
-      // the edit has committed. Best-effort: a failure is logged and the edit stands.
+      // frees the row matching had paired it with: match again over the row's old and new days, and the
+      // day of the row it freed, once the edit has committed. Best-effort: a failure is logged and the edit stands.
       // A date a person moved ends the row's pair once its sides are more than the window apart; the
       // same date sent again moves nothing.
       const dateMoved = body.transactionDate !== undefined && previousDate?.getTime() !== updated.transactionDate?.getTime();
       const dateEditedKeys = dateMoved ? [updated.transactionKey] : [];
-      await rematchTransfersAfterEdit(DI.em, { dateEditedKeys, dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
+      await rematchTransfersAfterEdit(DI.em, { dateEditedKeys, dates: [previousDate, updated.transactionDate, applied.freedOn], tenantKey: context.tenant.tenantKey });
       // Answer with the row as stored: the edit ran on its own unit of work, and matching on
       // another, which may have changed the row's type.
       updated = await rereadEditedTransaction(updated, context);
@@ -710,10 +710,8 @@ async function applyTransactionUpdate(
     await em.flush();
   }
 
-  if (transferIncoming && target !== undefined) {
-    await pairIncoming(em, actor, transaction, target, transferIncoming.amount);
-  }
-  return { ruleSuggestion, transaction };
+  const freedOn = transferIncoming && target !== undefined ? await pairIncoming(em, actor, transaction, target, transferIncoming.amount) : undefined;
+  return { freedOn, ruleSuggestion, transaction };
 }
 
 /**

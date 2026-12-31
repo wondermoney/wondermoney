@@ -401,6 +401,25 @@ describe('marking a transaction as a transfer', () => {
         expect((await stored(received.transactionKey)).transactionTypeKey?.name).toBe('DEPOSIT');
       });
 
+      it('gives that side its type back also when it is dated further away than matching looks', async () => {
+        const { owner, partner, savings, types } = await households();
+        const em = db.em();
+        const from = await addAccount(em, owner, { isPrivate: true, name: 'Shared to change' });
+        const to = await addAccount(em, owner, { isPrivate: true, name: 'Shared to read' });
+        await addShare(em, owner, from, partner, 'write');
+        await addShare(em, owner, to, partner);
+        const [sent, received] = [await synced(owner, { account: from, amount: -42 }, types), await synced(owner, { account: to, amount: 42, date: new Date('2026-07-20T12:00:00Z') }, types)];
+        for (const [row, other, side] of [[sent, received, types.TRANSFER_OUT], [received, sent, types.TRANSFER_IN]] as const) {
+          await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { transactionTypeKey: side, transferCounterpartKey: { transactionKey: other.transactionKey } }, { filters: false });
+        }
+        expect((await link(sent)).to).toBe(received.transactionKey);
+
+        await patch(partner, sent.transactionKey, pair(savings.accountKey)).expect(200);
+
+        expect(await link(received)).toEqual(UNLINKED);
+        expect((await stored(received.transactionKey)).transactionTypeKey?.name).toBe('DEPOSIT');
+      });
+
       it('never takes a deposit that is already the other side of a transfer they cannot see', async () => {
         const { owner, partner, savings, types } = await households();
         const hidden = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private source' });
