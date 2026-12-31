@@ -4,8 +4,10 @@
  * its annualization flag from calculatePeriodMoneyWeightedReturn.
  *
  * ```ts
- * calculatePeriodMoneyWeightedReturn({ day: '2026-01-01', value: 10000 }, { day: '2026-01-02', value: 9000 }, [])
- * // → { annualized: false, value: -10 }
+ * calculatePeriodMoneyWeightedReturn({ day: '2026-01-01', value: 10000 }, { day: '2026-01-02', value: 5000 }, [])
+ * // → { annualized: false, value: -50 }
+ * calculatePeriodMoneyWeightedReturn({ day: '2026-01-01', value: 10000 }, { day: '2027-01-01', value: 12500 }, [])
+ * // → { annualized: true, value: 25 }
  * ```
  *
  * The portfolio metrics guide specifies a period rate below one year and a
