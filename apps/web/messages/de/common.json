@@ -1431,12 +1431,6 @@
   "account-overview-description": "Hier sehen Sie Ihr Konto im Überblick: Entwicklung des Saldos, letzte Transaktionen und Hinweise.",
   "accounts-overview": "Kontenübersicht",
   "accounts-overview-description": "Hier sehen Sie Ihre Konten im Überblick: Entwicklung der Salden, letzte Transaktionen und Hinweise.",
-  "reorder-accounts": "Sortieren",
-  "reorder-accounts-hint": "Ziehen Sie ein Konto oder nutzen Sie die Pfeile, um die Reihenfolge zu ändern. Ihre Reihenfolge gilt nur für Sie.",
-  "reorder-accounts-error": "Die neue Reihenfolge konnte nicht gespeichert werden.",
-  "drag-account": "Ziehen, um {name} zu verschieben",
-  "move-account-up": "{name} nach oben verschieben",
-  "move-account-down": "{name} nach unten verschieben",
   "portfolio-overview": {
     "full-table": "Ganze Tabelle",
     "count": "{count, plural, one {in # Portfolio} other {in # Portfolios}}",

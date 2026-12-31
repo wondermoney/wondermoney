@@ -1431,12 +1431,6 @@
   "account-overview-description": "Un résumé de votre compte : évolution du solde, dernières transactions et observations.",
   "accounts-overview": "Vue d’ensemble des comptes",
   "accounts-overview-description": "Un résumé de vos comptes : évolution du solde, dernières transactions et observations.",
-  "reorder-accounts": "Réorganiser",
-  "reorder-accounts-hint": "Faites glisser un compte, ou utilisez les flèches, pour changer l’ordre. Cet ordre ne s’applique qu’à vous.",
-  "reorder-accounts-error": "Le nouvel ordre n’a pas pu être enregistré.",
-  "drag-account": "Faire glisser pour déplacer {name}",
-  "move-account-up": "Monter {name}",
-  "move-account-down": "Descendre {name}",
   "portfolio-overview": {
     "full-table": "Tableau complet",
     "count": "{count, plural, one {dans # portefeuille} other {dans # portefeuilles}}",
