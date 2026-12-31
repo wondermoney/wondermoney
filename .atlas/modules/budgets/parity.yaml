@@ -137,3 +137,13 @@ income-edit:
     - label: Edit income
       any:
         - Edit income
+budget-proposal:
+  checks:
+    - label: Budget to update
+      any: [Budget to update]
+    - label: Monthly mortgage payment
+      any: [Monthly mortgage payment]
+    - label: Holiday and Christmas allowances
+      any: [Holiday and Christmas allowances]
+  notes:
+    - Review the monthly totals in the chosen budget’s currency. Stop before saving or discarding.

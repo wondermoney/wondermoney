@@ -1,3 +1,5 @@
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
+import { roundedUnits } from "@wondermoney/shared/decimal";
 import { z } from "zod";
 
 import type { Category } from "@/lib/api/category/useCategories";
@@ -357,12 +359,14 @@ export function resolveSuggestedCategoryKey(
   return null;
 }
 
-/** Normalized monthly amount for a budget handoff item. */
+/** Monthly spending preview, rounding annual payments in the budget’s smallest units. */
 export function calculatorHandoffMonthlyEquivalent(
   amount: number,
   recurrency: CalculatorHandoffRecurrency,
+  currency: string,
 ): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
-  const cents = roundedHundredths(amount);
-  return (recurrency === "ANNUALLY" ? Math.round(cents / 12) : cents) / 100;
+  const decimals = currencyDecimals(currency);
+  const units = roundedUnits(amount, decimals);
+  return (recurrency === "ANNUALLY" ? Math.round(units / 12) : units) / 10 ** decimals;
 }

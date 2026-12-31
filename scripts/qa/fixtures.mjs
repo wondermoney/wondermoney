@@ -89,7 +89,7 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
   if (fixture === 'anon') return
   const local = fixtureEnvironment(env)
   if (fixture === 'owner') return review()
-  if (fixture === 'imports') return { ...(await review()), fixture }
+  if (fixture === 'imports' || fixture === 'calculator') return { ...(await review()), fixture }
 
   const plan = fixtures[fixture]
   let ownerEmail
@@ -117,7 +117,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
   if (fixture === 'anon') return state
   const plan = fixtures[fixture]
-  if (fixture === 'owner' || fixture === 'imports') {
+  if (fixture === 'owner' || fixture === 'imports' || fixture === 'calculator') {
     if (fixture === 'imports' && (await read('/v1/instance')).features?.fileStorage !== true)
       throw Error('Expected file storage on the local import fixture')
     const { accounts } = await read('/v1/account')
@@ -128,6 +128,27 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
       current.closed
     )
       throw Error('Expected the seeded owner current account at key ' + plan.accountKey)
+    if (fixture === 'calculator') {
+      const proposal = {
+        version: 1,
+        locale: 'en',
+        source: 'toolMortgage',
+        target: 'budget',
+        currency: 'EUR',
+        items: [{ id: 'mortgage_payment', amount: 850, suggestedCategory: 'MORTGAGE', recurrency: 'MONTHLY' }],
+        incomes: [{ id: 'salary_allowances', amount: 2200.02, recurrency: 'ANNUALLY' }],
+      }
+      state.cookies.push({
+        name: 'wm_calc_handoff',
+        value: Buffer.from(JSON.stringify(proposal)).toString('base64url'),
+        path: '/',
+        domain: '127.0.0.1',
+        secure: false,
+        httpOnly: true,
+        sameSite: 'Lax',
+        expires: Math.floor(Date.now() / 1000) + 30 * 60,
+      })
+    }
     return state
   }
   if (plan.instanceAdmin) {

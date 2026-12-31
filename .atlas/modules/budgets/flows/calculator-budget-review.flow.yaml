@@ -1,0 +1,12 @@
+name: calculator-budget-review
+title: Review a monthly payment and annual income from a calculator
+steps:
+  - on: app
+    open: /en/budgets/from-calculator
+    do:
+      - wait: { for: Monthly mortgage payment, timeout: 30000 }
+      # The selected budget label appears after the form hydrates.
+      - wait: { for: Create a new budget, timeout: 30000 }
+      - wait: { ms: 900 }
+    screen: budget-proposal
+    landmarks: [Budget to update, Monthly mortgage payment, Holiday and Christmas allowances]

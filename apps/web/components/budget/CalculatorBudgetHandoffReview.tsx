@@ -1,6 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  monthlyIncomeAmount,
+  roundToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
+import { exactSum } from "@wondermoney/shared/decimal";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -56,15 +61,15 @@ import {
   type CalculatorHandoffItemKey,
   calculatorHandoffMonthlyEquivalent,
   type CalculatorHandoffRecurrency,
-  positiveHandoffAmount,
   resolveSuggestedCategoryKey,
 } from "@/lib/calculator-handoff/schema";
 import {
   getBudgetableCategories,
   getCategoryDisplayName,
 } from "@/lib/utils/categories";
-import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
+import { parseLocaleNumber } from "@/lib/utils/number";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
+import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 const NEW_BUDGET_VALUE = "__new__";
@@ -72,12 +77,21 @@ const NEW_BUDGET_VALUE = "__new__";
 const ADD_INCOME_VALUE = "__add__";
 const MAX_BUDGET_AMOUNT = 999_999_999;
 
-/** A typed amount rounded to cents, or null unless it is positive and within the budget's cap. */
-function parseBudgetAmount(text: string, locale: string): null | number {
-  const parsed = parseLocaleNumber(text, locale);
-  return parsed !== null && parsed <= MAX_BUDGET_AMOUNT
-    ? positiveHandoffAmount(parsed)
-    : null;
+// Keep the calculator's number until the person edits it. Changing budgets
+// reformats that proposal, but never rewrites what the person typed.
+function budgetInput(value: number | string, currency: string) {
+  return typeof value === "number" ? roundToCurrency(value, currency) : value;
+}
+
+function parseBudgetAmount(
+  value: number | string,
+  locale: string,
+  currency: string,
+): null | number {
+  const input = budgetInput(value, currency);
+  const amount = typeof input === "number" ? input : parseLocaleNumber(input, locale);
+  if (amount === null || amount <= 0 || amount > MAX_BUDGET_AMOUNT) return null;
+  return amount === roundToCurrency(amount, currency) ? amount : null;
 }
 
 interface BudgetHandoffItemToSave {
@@ -101,7 +115,7 @@ interface EditableBudgetHandoffRow {
   readonly id: CalculatorHandoffItemKey;
   readonly suggestedCategory: CalculatorHandoffCategoryKey;
   selected: boolean;
-  amountText: string;
+  amount: number | string;
   recurrency: CalculatorHandoffRecurrency;
   categoryKey: string;
   categoryTouched: boolean;
@@ -110,7 +124,7 @@ interface EditableBudgetHandoffRow {
 interface EditableBudgetHandoffIncome {
   readonly id: CalculatorHandoffIncomeKey;
   selected: boolean;
-  amountText: string;
+  amount: number | string;
   recurrency: CalculatorHandoffRecurrency;
 }
 
@@ -162,7 +176,7 @@ export function CalculatorBudgetHandoffReview({
   });
   const [rows, setRows] = useState<EditableBudgetHandoffRow[]>(() =>
     handoff.items.map((item) => ({
-      amountText: formatLocaleNumberInput(item.amount, locale),
+      amount: item.amount,
       categoryKey: "",
       categoryTouched: false,
       id: item.id,
@@ -174,7 +188,7 @@ export function CalculatorBudgetHandoffReview({
   const [incomeRows, setIncomeRows] = useState<EditableBudgetHandoffIncome[]>(
     () =>
       (handoff.incomes ?? []).map((income) => ({
-        amountText: formatLocaleNumberInput(income.amount, locale),
+        amount: income.amount,
         id: income.id,
         recurrency: income.recurrency,
         selected: true,
@@ -295,14 +309,14 @@ export function CalculatorBudgetHandoffReview({
     return resolvedRows.map((row) => {
       if (!row.selected) {
         return {
-          amount: null as number | null,
+          amount: null,
           amountError: null as string | null,
           categoryError: null as string | null,
         };
       }
-      const validAmount = parseBudgetAmount(row.amountText, locale);
+      const validAmount = parseBudgetAmount(row.amount, locale, currencyCode);
       const amountError =
-        validAmount !== null ? null : t("calculatorHandoff.amountInvalid");
+        validAmount !== null ? null : t("invalid-amount");
 
       let categoryError: string | null = null;
       if (!row.categoryKey) {
@@ -317,19 +331,22 @@ export function CalculatorBudgetHandoffReview({
         categoryError,
       };
     });
-  }, [locale, resolvedRows, t]);
+  }, [currencyCode, locale, resolvedRows, t]);
 
-  const incomeAmounts = useMemo(
+  const monthlyIncomes = useMemo(
     () =>
       incomeRows.map((row) => {
         if (!row.selected) return null;
-        const amount = parseBudgetAmount(row.amountText, locale);
-        return amount !== null &&
-          calculatorHandoffMonthlyEquivalent(amount, row.recurrency) > 0
-          ? amount
-          : null;
+        const amount = parseBudgetAmount(row.amount, locale, currencyCode);
+        if (amount === null) return null;
+        const monthly = monthlyIncomeAmount(
+          amount,
+          convertRecurrencyIntoMonthsInYear(row.recurrency),
+          currencyCode,
+        );
+        return monthly > 0 ? monthly : null;
       }),
-    [incomeRows, locale],
+    [currencyCode, incomeRows, locale],
   );
 
   // Two incomes cannot replace the same one.
@@ -354,26 +371,23 @@ export function CalculatorBudgetHandoffReview({
     ) ||
     incomeRows.some(
       (row, index) =>
-        (row.selected && incomeAmounts[index] === null) || replacesTaken(row),
+        (row.selected && monthlyIncomes[index] === null) || replacesTaken(row),
     );
 
-  const totalMonthlyImpact = useMemo(
-    () =>
-      resolvedRows.reduce((sum, row, index) => {
-        if (!row.selected) return sum;
-        const amount = rowValidations[index]?.amount;
-        if (amount === null || amount === undefined) return sum;
-        return sum + calculatorHandoffMonthlyEquivalent(amount, row.recurrency);
-      }, 0),
-    [resolvedRows, rowValidations],
+  // Spending is saved by payment. Spread the yearly total once, since
+  // adding rounded monthly previews would overstate two ¥90 bills by ¥1.
+  const annualSpending = exactSum(
+    resolvedRows.map((row, index) =>
+      (rowValidations[index].amount ?? 0) *
+      convertRecurrencyIntoMonthsInYear(row.recurrency),
+    ),
   );
-
-  const totalMonthlyIncome = incomeRows.reduce((sum, row, index) => {
-    const amount = incomeAmounts[index];
-    return amount === null || amount === undefined
-      ? sum
-      : sum + calculatorHandoffMonthlyEquivalent(amount, row.recurrency);
-  }, 0);
+  const totalMonthlyImpact = calculatorHandoffMonthlyEquivalent(
+    annualSpending,
+    "ANNUALLY",
+    currencyCode,
+  );
+  const totalMonthlyIncome = exactSum(monthlyIncomes.map((amount) => amount ?? 0));
 
   const updateIncome = (
     id: CalculatorHandoffIncomeKey,
@@ -405,17 +419,16 @@ export function CalculatorBudgetHandoffReview({
     await finish("discarded", "/budgets");
   };
 
-  // A budget stores each income as its monthly equivalent beside its frequency, as the wizard
-  // sends it (`toBudgetCreateIncomes`), so the budget shows the monthly income this screen showed.
+  // Save the same monthly equivalent used in the preview, alongside the payment frequency.
   // In an existing budget, an income names the one it replaces; a new budget has none to replace.
   const incomesToSave: BudgetIncomeInput[] = incomeRows.flatMap(
     (row, index) => {
-      const amount = incomeAmounts[index];
+      const amount = monthlyIncomes[index];
       if (!row.selected || amount === null || amount === undefined) return [];
       const replaceIncomeKey = replacedIncomeKeyOf(row.id);
       return [
         {
-          amount: calculatorHandoffMonthlyEquivalent(amount, row.recurrency),
+          amount,
           isRecurrent: true,
           name: t(`calculatorHandoff.incomes.${row.id}`),
           recurrency: row.recurrency,
@@ -654,7 +667,7 @@ export function CalculatorBudgetHandoffReview({
             </div>
 
             {incomeRows.map((row, index) => {
-              const amount = incomeAmounts[index];
+              const amount = monthlyIncomes[index];
               const canReplace =
                 selectedBudget !== null && replaceableIncomes.length > 0;
               const replaceTaken = showValidation && replacesTaken(row);
@@ -735,7 +748,7 @@ export function CalculatorBudgetHandoffReview({
                         id={`handoff-income-amount-${row.id}`}
                         currency={currencyCode}
                         disabled={!row.selected}
-                        value={row.amountText}
+                        value={budgetInput(row.amount, currencyCode)}
                         aria-invalid={
                           showValidation && row.selected && amount === null
                             ? true
@@ -743,7 +756,7 @@ export function CalculatorBudgetHandoffReview({
                         }
                         onChange={(event) =>
                           updateIncome(row.id, {
-                            amountText: event.target.value,
+                            amount: event.target.value,
                           })
                         }
                       />
@@ -752,7 +765,7 @@ export function CalculatorBudgetHandoffReview({
                           role="alert"
                           className="text-destructive-text text-xs"
                         >
-                          {t("calculatorHandoff.amountInvalid")}
+                          {t("invalid-amount")}
                         </p>
                       ) : null}
                     </div>
@@ -800,10 +813,11 @@ export function CalculatorBudgetHandoffReview({
                   ? existingCategoryByKey.get(numericCategoryKey)
                   : undefined;
               const monthlyEquivalent =
-                validation?.amount !== null && validation?.amount !== undefined
+                validation.amount !== null && row.recurrency === "ANNUALLY"
                   ? calculatorHandoffMonthlyEquivalent(
                       validation.amount,
                       row.recurrency,
+                      currencyCode,
                     )
                   : null;
 
@@ -822,9 +836,7 @@ export function CalculatorBudgetHandoffReview({
                         {t(`calculatorHandoff.items.${row.id}`)}
                       </span>
                     </label>
-                    {row.selected &&
-                    row.recurrency === "ANNUALLY" &&
-                    monthlyEquivalent !== null ? (
+                    {monthlyEquivalent !== null ? (
                       <span className="text-muted-foreground font-mono text-xs tabular-nums">
                         {t("calculatorHandoff.monthlyEquivalent", {
                           amount: formatCurrency(
@@ -914,7 +926,7 @@ export function CalculatorBudgetHandoffReview({
                         id={`handoff-amount-${row.id}`}
                         currency={currencyCode}
                         disabled={!row.selected}
-                        value={row.amountText}
+                        value={budgetInput(row.amount, currencyCode)}
                         aria-invalid={
                           showValidation && Boolean(validation?.amountError)
                             ? true
@@ -922,7 +934,7 @@ export function CalculatorBudgetHandoffReview({
                         }
                         onChange={(event) =>
                           updateRow(row.id, {
-                            amountText: event.target.value,
+                            amount: event.target.value,
                           })
                         }
                       />

@@ -15,7 +15,7 @@ web	apps/web/app/[locale]/(full-layout)/assets/[assetId]/page.tsx	/assets/[asset
 web	apps/web/app/[locale]/(full-layout)/assets/page.tsx	/assets	empty-planning / empty-assets, property / asset-entry, property / assets	26	—
 web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/page.tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview	—	—
 web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/page.tsx	/budgets/[budgetId]/[year]	plan / budget-year	13	—
-web	apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	/budgets/from-calculator	guardrails / expired-budget	—	—
+web	apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	/budgets/from-calculator	calculator-budget-review / budget-proposal, guardrails / expired-budget	—	—
 web	apps/web/app/[locale]/(full-layout)/budgets/page.tsx	/budgets	budget-change / budget-actions, empty-household / empty-budgets, plan / budgets, privacy-persistence / masked-budget, recurring-review	12	privacy-mode.cy.ts
 web	apps/web/app/[locale]/(full-layout)/financial-markets/explorer/page.tsx	/financial-markets/explorer	markets, markets / markets-explorer	28,29	—
 web	apps/web/app/[locale]/(full-layout)/financial-markets/page.tsx	/financial-markets	markets / markets	28	—

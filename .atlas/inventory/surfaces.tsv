@@ -662,8 +662,8 @@ apps/web/components/budget/BudgetsNearLimit.tsx	navigation	Link	budget-planning,
 apps/web/components/budget/BudgetsTable.tsx	dialogs	BudgetDeleteModal, BudgetEditModal, DropdownMenu	budget-change, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetsTable.tsx	navigation	DropdownMenu	budget-change, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetsTable.tsx	states	Empty	budget-change, budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	navigation	PageHeader	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	states	amountInvalid, isLoading, isPending	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	navigation	PageHeader	budget-planning, calculator-budget-review, empty-household, plan, privacy-persistence
+apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	states	invalid-amount, isLoading, isPending	budget-planning, calculator-budget-review, empty-household, plan, privacy-persistence
 apps/web/components/budget/IncomeNewEditDialog.tsx	dialogs	DrawerDialog	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/RecurringReviewLink.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, recurring-review
 apps/web/components/budget/WizardAddCategoryForm.tsx	dialogs	CategoryIconPicker, HexColorPicker, Popover	budget-planning, empty-household, plan, privacy-persistence

@@ -528,6 +528,25 @@ test('waiting-key exposes the import option only with a pending key and loopback
   await assert.rejects(check(), /inactive personal bank key/)
 })
 
+test('only calculator receives a pending budget review in the owner browser', async () => {
+  const h = harness()
+  const account = await prepareFixture('calculator', h)
+  assert.equal(account.fixture, 'calculator')
+  assert.deepEqual(h.actions, [{ review: true }])
+  const accounts = [{ accountKey: 7, accountName: 'ActivoBank Current Account', myAccess: 'owner' }]
+  const setup = { cookies: [], read: async () => ({ accounts }) }
+  const { cookies } = await fixtureStorage(account.fixture, setup)
+  const handoff = cookies.find((cookie) => cookie.name === 'wm_calc_handoff')
+  assert.equal(handoff.httpOnly, true)
+  assert.equal(handoff.domain, '127.0.0.1')
+  assert.equal(handoff.path, '/')
+  const payload = JSON.parse(Buffer.from(handoff.value, 'base64url').toString('utf8'))
+  assert.equal(payload.target, 'budget')
+  assert.equal(payload.items[0].recurrency, 'MONTHLY')
+  assert.equal(payload.incomes[0].recurrency, 'ANNUALLY')
+  assert.deepEqual((await fixtureStorage('owner', setup)).cookies, [])
+})
+
 test('imports enables the owner dialogs without storage credentials or bank providers', async () => {
   const h = harness()
   const account = await prepareFixture('imports', h)
