@@ -66,6 +66,13 @@ describe('MoreRoute', () => {
     expect(mockSignOut).toHaveBeenCalledTimes(1)
   })
 
+  it('opens Help in the app language even when the browser uses another language', async () => {
+    const i18n = await initMobileI18n('it')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: /^Aiuto,/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith('https://docs.wonder.money/it')
+  })
+
   it('does not open a destination on render and uses exact policy destinations on action', async () => {
     const i18n = await initMobileI18n('en')
     const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
@@ -99,7 +106,7 @@ describe('MoreRoute', () => {
   it.each([
     ['Privacy policy', externalDestinations.privacy],
     ['Terms of service', externalDestinations.terms],
-    ['Help', externalDestinations.help],
+    ['Help', 'https://docs.wonder.money/en'],
     ["What's new", externalDestinations.whatsNew],
   ])('opens %s in the in-app browser when iOS refuses the link (#830)', async (name, url) => {
     mockOpenURL.mockRejectedValue(new Error(`Unable to open URL: ${url}`))

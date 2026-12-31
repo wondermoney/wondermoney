@@ -3,13 +3,29 @@ import { isPrivateHttpHostname } from '@/lib/api/fetch-transport'
 export const externalDestinations = {
   privacy: 'https://docs.wonder.money/about/privacy-policy',
   terms: 'https://docs.wonder.money/about/terms-of-service',
-  help: 'https://docs.wonder.money/',
   whatsNew: 'https://wondermoney.canny.io/changelog',
   // Where a person creates the one-time setup token Connect with SimpleFIN asks for.
   simplefinBridge: 'https://bridge.simplefin.org/',
   // Where a person ends a bank consent WonderMoney could not end itself.
   bankConsents: 'https://enablebanking.com/data-sharing-consents/',
 } as const
+
+const helpDocs = {
+  en: 'https://docs.wonder.money/en',
+  es: 'https://docs.wonder.money/es',
+  it: 'https://docs.wonder.money/it',
+  pt: 'https://docs.wonder.money/pt',
+} as const
+
+function docsLanguage(locale: string): keyof typeof helpDocs {
+  const base = locale.trim().toLowerCase().split(/[-_]/)[0]
+  return base === 'pt' || base === 'es' || base === 'it' ? base : 'en'
+}
+
+/** The bare docs URL follows the browser language, which may differ from the app's. */
+export function helpDocsUrl(locale: string): string {
+  return helpDocs[docsLanguage(locale)]
+}
 
 /** The self-hosting guide in each language it is written in (the docs site always prefixes the locale). */
 export const selfHostingDocs = {
@@ -23,10 +39,8 @@ export const selfHostingDocs = {
  * French and German, which this guide is not written in, or anything unknown reads en.
  */
 export function selfHostingDocsUrl(locale: string): string {
-  const base = locale.trim().toLowerCase().split(/[-_]/)[0]
-  if (base === 'pt') return selfHostingDocs.pt
-  if (base === 'es') return selfHostingDocs.es
-  return selfHostingDocs.en
+  const language = docsLanguage(locale)
+  return language === 'it' ? selfHostingDocs.en : selfHostingDocs[language]
 }
 
 export type ApprovedEnvironment = 'local' | 'staging'
@@ -35,7 +49,11 @@ export type AppDisplayInfo = Readonly<{
   environment: ApprovedEnvironment
 }>
 
-const approvedExternalDestinations = new Set<string>([...Object.values(externalDestinations), ...Object.values(selfHostingDocs)])
+const approvedExternalDestinations = new Set<string>([
+  ...Object.values(externalDestinations),
+  ...Object.values(helpDocs),
+  ...Object.values(selfHostingDocs),
+])
 const approvedVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 export function isApprovedExternalDestination(candidate: string): boolean {

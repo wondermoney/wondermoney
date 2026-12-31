@@ -2,6 +2,7 @@ import {
   buildFeedbackMailDestination,
   buildSupportMailDestination,
   externalDestinations,
+  helpDocsUrl,
   isApprovedExternalDestination,
   selfHostingDocs,
   selfHostingDocsUrl,
@@ -65,6 +66,28 @@ describe('More exact destination policy', () => {
   it('rejects an unapproved version or environment, same as support mail', () => {
     expect(buildFeedbackMailDestination({ version: 'bad value', environment: 'staging' }, { category: 'bug', message: 'x' })).toBeNull()
     expect(buildFeedbackMailDestination({ version: '1.0.0', environment: 'production' as never }, { category: 'bug', message: 'x' })).toBeNull()
+  })
+})
+
+describe('Help destination', () => {
+  it.each([
+    ['it', 'it'],
+    ['it_IT', 'it'],
+    ['pt-PT', 'pt'],
+    ['es', 'es'],
+    ['en', 'en'],
+    ['de', 'en'],
+    ['fr', 'en'],
+    ['unknown', 'en'],
+  ])('opens %s in the approved %s docs', (locale, expected) => {
+    const url = helpDocsUrl(locale)
+    expect(url).toBe(`https://docs.wonder.money/${expected}`)
+    expect(isApprovedExternalDestination(url)).toBe(true)
+  })
+
+  it('only approves exact docs destinations', () => {
+    expect(isApprovedExternalDestination('https://docs.wonder.money/fr')).toBe(false)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/it?next=evil')).toBe(false)
   })
 })
 

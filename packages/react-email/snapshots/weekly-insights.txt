@@ -174,7 +174,7 @@ Vedi il riepilogo https://app.wonder.money/en?utm_source=wondermoney&utm_medium=
 
 Ricevi questa email perché il riepilogo settimanale è attivo su WonderMoney.
 
-Annulla l'iscrizione al riepilogo settimanale https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Annulla l'iscrizione al riepilogo settimanale https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy (in inglese) https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 

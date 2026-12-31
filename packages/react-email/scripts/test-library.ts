@@ -857,18 +857,22 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   const itUrls = {
     ctaUrl: "https://app.wonder.money/it/budgets",
     settingsUrl: "https://app.wonder.money/it/settings?tab=notifications",
-    privacyUrl: "https://docs.wonder.money/it/about/privacy-policy",
+    privacyUrl: "https://docs.wonder.money/en/about/privacy-policy",
     unsubscribeUrl: "https://app.wonder.money/it/email/unsubscribe/CUSTOM_TOKEN",
   };
   const itItem = { ...budgetItem("over"), formattedSpent: "108,00 €", formattedBudgeted: "100,00 €", formattedRemainingOrOver: "8,00 €" };
   const budget = await renderBudgetThresholdAlert({ ...budgetProps([itItem]), ...itUrls, language: "it", firstName: "Giulia", periodLabel: "luglio 2026" });
   assert.equal(budget.subject, "Alcune categorie sono oltre il previsto");
   assert.equal(budget.preheader, "Alcune categorie hanno superato l'importo previsto per questo mese.");
-  for (const fragment of ["Ciao Giulia,", "Questo è il riepilogo aggregato di luglio 2026.", "108,00 € / 100,00 €", "Oltre il previsto", "Vedi i budget", "Impostazioni delle notifiche", "Privacy"]) {
+  for (const fragment of ["Ciao Giulia,", "Questo è il riepilogo aggregato di luglio 2026.", "108,00 € / 100,00 €", "Oltre il previsto", "Vedi i budget", "Impostazioni delle notifiche", "Privacy (in inglese)"]) {
     assert.ok(budget.text.includes(fragment), `Italian budget alert missing: ${fragment}`);
   }
   assert.match(budget.html, /next=%2Fit%2Fbudgets/);
   assert.ok(budget.html.includes('lang="it"'), "Italian budget alert must declare lang=it");
+
+  assert.ok(budget.html.includes("Privacy (in inglese)"));
+  const own = await renderBudgetThresholdAlert({ ...budgetProps([itItem]), ...itUrls, language: "it", privacyUrl: "https://example.com/privacy" });
+  assert.ok(own.text.includes("Privacy") && !own.text.includes("in inglese"), "a server's own policy page may be in Italian");
 
   const weekly = await renderWeeklyInsights({ ...weeklyProps, ...itUrls, ctaUrl: "https://app.wonder.money/it", language: "it", formattedTotalSpending: "90,00 €", previousWeekChangePercent: 0, budgetSummary: { status: "over", overCount: 2 } });
   assert.equal(weekly.subject, "Il riepilogo finanziario della tua settimana");
