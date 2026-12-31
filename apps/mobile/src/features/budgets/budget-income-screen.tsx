@@ -11,6 +11,8 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -35,6 +37,8 @@ type Props = Readonly<{
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSave: (income: BudgetIncomeWrite) => Promise<void>
+  /** Whether the budget has this income now, read from the server. */
+  isSaved: (income: BudgetIncomeWrite) => Promise<boolean>
   onDelete: () => Promise<void>
 }>
 
@@ -61,7 +65,7 @@ export function BudgetIncomeScreen(props: Props) {
   )
 }
 
-function IncomeForm({ income, currency, pending, onBack, onSave, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string }>) {
+function IncomeForm({ income, currency, pending, onBack, onSave, isSaved, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string }>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -70,6 +74,7 @@ function IncomeForm({ income, currency, pending, onBack, onSave, onDelete }: Omi
   const [amount, setAmount] = useState(income ? formatNumberInput(incomePayment(income.amount, occurrencesPerYear[recurrence], currency), locale) : '')
   const [cadence, setCadence] = useState<Cadence>(recurrence)
   const [failure, setFailure] = useState<BudgetIncomeFailure | null>(null)
+  const saveCheck = useSaveCheck()
 
   const payment = parseNumberInput(amount, locale)
   const recurring = cadence === ONE_TIME ? { isRecurrent: false } : { isRecurrent: true, recurrency: cadence }
@@ -89,6 +94,17 @@ function IncomeForm({ income, currency, pending, onBack, onSave, onDelete }: Omi
       setFailure(classifyBudgetIncomeFailure(error))
     }
   }
+  // Changing an income sets what it is, so it can be sent again; a new one would be added twice.
+  const save = async (value: BudgetIncomeWrite) => {
+    if (income) return attempt(() => onSave(value))
+    if (pending) return
+    setFailure(null)
+    try {
+      await saveCheck.watch(() => onSave(value), () => isSaved(value))
+    } catch (error) {
+      if (!mayHaveBeenSaved(error)) setFailure(classifyBudgetIncomeFailure(error))
+    }
+  }
   const confirmDelete = () => Alert.alert(t('budgetIncome.deleteTitle', { name: income?.name ?? '' }), t('budgetIncome.deleteMessage'), [
     { text: t('common.cancel'), style: 'cancel' },
     { text: t('budgetIncome.delete'), style: 'destructive', onPress: () => void attempt(onDelete) },
@@ -100,10 +116,11 @@ function IncomeForm({ income, currency, pending, onBack, onSave, onDelete }: Omi
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={() => { if (parsed.success) void attempt(() => onSave(parsed.data)) }}
+        onSave={() => { if (parsed.success) void save(parsed.data) }}
         saveDisabled={pending || !parsed.success}
         saveLabel={t('budgetIncome.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t(income ? 'budgetIncome.editTitle' : 'budgetCreate.income.add')}
       />
       <FormScrollView contentContainerStyle={styles.content}>

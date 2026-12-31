@@ -14,6 +14,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
+import { SaveCheckNotice } from '@/components/ui/save-check-notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
@@ -21,6 +22,8 @@ import { Text } from '@/components/ui/text'
 import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
 import type { CategoryDto } from '@/features/categories/categories-contract'
 import { Failure, Loading } from '@/features/loans/loans-screen'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -41,7 +44,7 @@ import { AddGroupExpenseScreen } from './add-group-expense-screen'
 import { ExpenseGroupEditSheet } from './expense-group-edit-sheet'
 import { ExpenseGroupPersonSheet } from './expense-group-person-sheet'
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
-import { useAddGroupMember, useDeleteExpenseGroup, useDeleteSettlement, useRemoveGroupMember, useUpdateExpenseGroup, useUpdateGroupMember } from './use-expense-groups'
+import { useAddGroupMember, useDeleteExpenseGroup, useDeleteSettlement, useRemoveGroupMember, useSavedInGroups, useUpdateExpenseGroup, useUpdateGroupMember } from './use-expense-groups'
 import { YourPositionLead } from './your-position-lead'
 
 export type ExpenseGroupDetailState =
@@ -112,6 +115,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const update = useUpdateExpenseGroup()
   const remove = useDeleteExpenseGroup()
   const addMember = useAddGroupMember()
+  const saved = useSavedInGroups()
   const updateMember = useUpdateGroupMember()
   const removeMember = useRemoveGroupMember()
   const deleteSettlement = useDeleteSettlement()
@@ -440,6 +444,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
       <AddPersonSheet
         candidates={candidates}
         onAdd={(member) => addMember.mutateAsync({ groupId: group.expenseGroupKey, member }).then(() => undefined)}
+        isSaved={(member) => saved.member(group.expenseGroupKey, member)}
         onClose={() => setAdding(false)}
         visible={adding}
       />
@@ -448,10 +453,12 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
 }
 
 /** "Add person": someone of the household, as themselves, or anyone else by name. */
-function AddPersonSheet({ visible, candidates, onAdd, onClose }: Readonly<{
+function AddPersonSheet({ visible, candidates, onAdd, isSaved, onClose }: Readonly<{
   visible: boolean
   candidates: readonly Readonly<{ appuserKey: number; name: string }>[]
   onAdd: (member: ReturnType<typeof freezePerson>) => Promise<void>
+  /** Whether this person is in the group now, read from the server. */
+  isSaved: (member: ReturnType<typeof freezePerson>) => Promise<boolean>
   onClose: () => void
 }>) {
   const { t } = useTranslation()
@@ -459,6 +466,8 @@ function AddPersonSheet({ visible, candidates, onAdd, onClose }: Readonly<{
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const saveCheck = useSaveCheck()
+  const blocked = pending || saveCheck.blocksSave
   const close = () => { if (pending) return; setName(''); setEmail(''); setError(null); onClose() }
   const add = async (member: () => ReturnType<typeof freezePerson>) => {
     let payload: ReturnType<typeof freezePerson>
@@ -471,31 +480,32 @@ function AddPersonSheet({ visible, candidates, onAdd, onClose }: Readonly<{
     setPending(true)
     setError(null)
     try {
-      await onAdd(payload)
+      await saveCheck.watch(() => onAdd(payload), () => isSaved(payload))
       setPending(false)
       setName('')
       setEmail('')
       onClose()
     } catch (caught) {
       setPending(false)
-      setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
+      if (!mayHaveBeenSaved(caught)) setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
     }
   }
   return (
     <Sheet
       closeLabel={t('common.close')}
-      footer={<Button disabled={pending || name.trim() === ''} label={t('expenseGroups.addPerson')} loading={pending} onPress={() => void add(() => freezePerson({ name, email }))} />}
+      footer={<Button disabled={blocked || name.trim() === ''} label={t('expenseGroups.addPerson')} loading={pending} onPress={() => void add(() => freezePerson({ name, email }))} />}
       onClose={close}
       title={t('expenseGroups.addPerson')}
       visible={visible}
     >
       <View style={styles.stack}>
+        <SaveCheckNotice saveCheck={saveCheck} />
         {candidates.length > 0 ? (
           <View style={styles.stack}>
             <Text variant="metaStrong">{t('expenseGroups.create.household')}</Text>
             {candidates.map((candidate) => (
               <Button
-                disabled={pending}
+                disabled={blocked}
                 icon="plus"
                 key={candidate.appuserKey}
                 label={candidate.name}

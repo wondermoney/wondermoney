@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { formatNumber } from '@/lib/formatters/number-format'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -32,13 +33,14 @@ export type AssetCurrencyOption = Readonly<{ currencyKey: number; code: string; 
  * has loaded, and is fixed once the asset exists. The ✓ stays disabled until the required fields
  * are valid; an error shows under a row only for what was entered and is wrong.
  */
-export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, outcome, onBack, onRetryMetadata, onCreate }: Readonly<{
+export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, saveCheck, outcome, onBack, onRetryMetadata, onCreate }: Readonly<{
   currencies: readonly AssetCurrencyOption[]
   /** The viewer's currency code, when known: the one a new asset starts in. */
   userCurrency: string | null
   loading: boolean
   metadataError: boolean
   pending: boolean
+  saveCheck?: SaveCheck
   outcome: ManualAssetWriteFailure | null
   onBack: () => void
   onRetryMetadata?: () => void
@@ -104,6 +106,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
         saveDisabled={!result.success || pending}
         saveLabel={pending ? t('manualAssetCreate.saving') : t('manualAssetCreate.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t('manualAssetCreate.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>
