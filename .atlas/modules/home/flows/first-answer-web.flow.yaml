@@ -15,7 +15,8 @@ steps:
   - on: app
     do:
       - tap: Groceries
-      - wait: { for: Back to spending }
+      # The actions render before the payment details arrive.
+      - wait: { for: '€34.00', timeout: 20000 }
       - scroll: { to: Back to spending }
     screen: spending-payments
     landmarks: [Back to spending, Done]
