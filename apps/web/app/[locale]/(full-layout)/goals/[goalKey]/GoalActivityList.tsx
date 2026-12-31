@@ -94,6 +94,11 @@ export default function GoalActivityList({
                   <p className="text-foreground text-sm font-medium">
                     {t(`goals.goal-activity-${activity.type}`)}
                   </p>
+                  {activity.note ? (
+                    <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
+                      {activity.note}
+                    </p>
+                  ) : null}
                   {/* The day and month alone say this year. */}
                   {date.getFullYear() === new Date().getFullYear() ? null : (
                     <p className="text-muted-foreground text-xs">
