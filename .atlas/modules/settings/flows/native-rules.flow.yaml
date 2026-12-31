@@ -12,29 +12,31 @@ steps:
 - on: app
   do:
   - type: { into: { id: rule-editor-name }, text: Consulting work }
+  - scroll: { to: { id: rule-editor-value-1 } }
   - type: { into: { id: rule-editor-value-1 }, text: Acme }
   - scroll: { to: "Action 1, Set category" }
   - tap: "Action 1, Set category"
-  - tap: Mark as reviewed
+  - tap: Hide transaction
   - scroll: { to: { id: rule-editor-save } }
   - tap: { id: rule-editor-save }
-  - wait: { for: Not now }
+  - wait: { for: 'Apply "Consulting work" to existing transactions?' }
   screen: rule-apply
   landmarks:
-  - Not now
+  - 'Apply "Consulting work" to existing transactions?'
 - on: app
   do:
   - tap: Not now
   - tap: { id: rules-create }
   - wait: { for: { id: rule-editor-name } }
   - type: { into: { id: rule-editor-name }, text: Coffee }
+  - scroll: { to: { id: rule-editor-value-1 } }
   - type: { into: { id: rule-editor-value-1 }, text: No such payment }
   - scroll: { to: "Action 1, Set category" }
   - tap: "Action 1, Set category"
   - tap: Mark as reviewed
   - scroll: { to: { id: rule-editor-save } }
   - tap: { id: rule-editor-save }
-  - wait: { for: Actions for Coffee }
+  - scroll: { to: Actions for Coffee }
   - tap: Actions for Coffee
   - wait: { for: Move up }
   screen: rule-order
