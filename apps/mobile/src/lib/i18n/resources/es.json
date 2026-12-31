@@ -4344,7 +4344,7 @@
     "saving": "Guardando…",
     "cancel": "Cancelar",
     "loading": "Cargando tu perfil",
-    "validation": "Introduce un nombre o apellidos para guardar.",
+    "validation": "Introduce tu nombre para guardar.",
     "errors": {
       "validation": "No se pudo guardar ese nombre. Revisa los campos e inténtalo de nuevo.",
       "demo": "La edición del perfil no está disponible en modo demostración.",

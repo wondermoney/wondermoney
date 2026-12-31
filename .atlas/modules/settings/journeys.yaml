@@ -11,6 +11,9 @@ personal-settings:
     web: personal-settings-web
   sources:
     - apps/web/components/settings
+    - apps/web/lib/api/user/useUpdateProfileName.ts
+    - apps/api/src/controller/user.ts
+    - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
     - apps/mobile/src/features/preferences
     - apps/mobile/src/features/security
@@ -134,6 +137,8 @@ native-personal:
     - edit-category
     - invalid-join
   sources:
+    - apps/api/src/controller/user.ts
+    - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
     - apps/mobile/src/features/categories
     - apps/mobile/src/features/household

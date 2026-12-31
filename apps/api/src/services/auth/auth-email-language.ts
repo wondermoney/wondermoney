@@ -3,38 +3,31 @@ import { accountLocale } from '@utils/account-language';
 import logger from '@utils/logger';
 import { mapRouteLocaleToEmailLanguage, SIGNUP_ROUTE_LOCALES, type SignupRouteLocale } from '@validators/auth';
 
-/** The account language of a better-auth user, by its id and then its address; null when none. */
-export type AccountLanguageLookup = (user: { email: string; id: string }) => Promise<null | string | undefined>;
+export interface AccountProfile { firstName: null | string; language: string }
+export type AccountProfileLookup = (user: { email: string; id: string }) => Promise<AccountProfile | null>;
 
 const LANGUAGES: readonly SupportedLanguages[] = Object.values(SupportedLanguages);
 
 /**
- * The language of the emails better-auth sends (password reset, email verification), and the
- * locale of the app page their link lands on.
- *
- * The account's own language (`Appuser.language`) wins. An email/password sign-up is mailed its
- * verification link before the auth callback creates the account, so then the language comes from
- * the page the request started on: the locale segment of the link's app `callbackURL` (the web
- * sign-up and forgot-password forms send one), which is the locale the callback records too.
- * With neither, English.
- *
- * Nothing here may throw: better-auth sends these emails only when the address has an account,
- * and an error that only an existing address can produce would tell a stranger which addresses
- * are registered. A failed lookup reads as English.
+ * Greet the current first name in the account's language. Before the account exists, use the
+ * sign-up name and the page locale. A failed lookup must have the same fallback, since an
+ * error specific to an existing address would reveal which addresses are registered.
  */
-export async function authEmailLanguage(
-  input: { appUrl: string; link: string; user: { email: string; id: string } },
-  lookup: AccountLanguageLookup,
-): Promise<SupportedLanguages | undefined> {
+export async function authEmailRecipient(
+  input: { appUrl: string; link: string; user: { email: string; id: string; name: string } },
+  lookup: AccountProfileLookup,
+): Promise<{ language: SupportedLanguages | undefined; name: string }> {
+  let profile: AccountProfile | null = null;
   try {
-    const stored = await lookup(input.user);
-    const language = LANGUAGES.find((known) => known === stored);
-    if (language) return language;
+    profile = await lookup(input.user);
   } catch (error) {
-    logger.warn({ errorType: error instanceof Error ? error.constructor.name : typeof error }, 'Account language lookup for an auth email failed; using the page locale');
+    logger.warn({ errorType: error instanceof Error ? error.constructor.name : typeof error }, 'Account lookup for an auth email failed; using the sign-up name and page locale');
   }
+  const name = profile?.firstName?.trim() || input.user.name;
+  const language = LANGUAGES.find((known) => known === profile?.language);
+  if (language) return { language, name };
   const pageLocale = callbackLocale(input.link, input.appUrl);
-  return pageLocale ? mapRouteLocaleToEmailLanguage(pageLocale) : undefined;
+  return { language: pageLocale ? mapRouteLocaleToEmailLanguage(pageLocale) : undefined, name };
 }
 
 /**

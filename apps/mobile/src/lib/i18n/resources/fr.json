@@ -4344,7 +4344,7 @@
     "saving": "Enregistrement…",
     "cancel": "Annuler",
     "loading": "Chargement de votre profil",
-    "validation": "Saisissez un prénom ou un nom à enregistrer.",
+    "validation": "Saisissez votre prénom pour enregistrer.",
     "errors": {
       "validation": "Ce nom n’a pas pu être enregistré. Vérifiez les champs et réessayez.",
       "demo": "Le profil ne peut pas être modifié dans la démo.",

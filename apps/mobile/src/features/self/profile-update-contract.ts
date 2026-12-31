@@ -2,15 +2,11 @@ import { z } from 'zod'
 
 import { writeEndpoint } from '@/lib/api/runtime-schema'
 
-/**
- * Editable identity fields. The API only applies truthy values (it cannot clear a
- * name to empty), so the payload carries trimmed non-empty strings and at least one
- * field must be present.
- */
+/** Omit unchanged fields. Send null to remove a saved last name. */
 export const profileNamePayloadSchema = z
   .object({
     firstName: z.string().trim().min(1).max(100).optional(),
-    lastName: z.string().trim().min(1).max(100).optional(),
+    lastName: z.string().trim().min(1).max(100).nullable().optional(),
   })
   .refine((value) => value.firstName !== undefined || value.lastName !== undefined, {
     message: 'At least one name field is required.',

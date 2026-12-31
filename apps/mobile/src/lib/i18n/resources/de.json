@@ -4344,7 +4344,7 @@
     "saving": "Wird gespeichert…",
     "cancel": "Abbrechen",
     "loading": "Ihr Profil wird geladen",
-    "validation": "Geben Sie einen Vor- oder Nachnamen ein, um zu speichern.",
+    "validation": "Geben Sie Ihren Vornamen ein, um zu speichern.",
     "errors": {
       "validation": "Dieser Name konnte nicht gespeichert werden. Prüfen Sie die Felder und versuchen Sie es erneut.",
       "demo": "In der Demo können Sie Ihr Profil nicht bearbeiten.",

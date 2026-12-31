@@ -4344,7 +4344,7 @@
     "saving": "Salvataggio…",
     "cancel": "Annulla",
     "loading": "Caricamento del tuo profilo",
-    "validation": "Inserisci un nome o un cognome per salvare.",
+    "validation": "Inserisci il tuo nome per salvare.",
     "errors": {
       "validation": "Non è stato possibile salvare questo nome. Controlla i campi e riprova.",
       "demo": "La modifica del profilo non è disponibile in modalità demo.",

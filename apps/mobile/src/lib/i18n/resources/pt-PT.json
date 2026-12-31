@@ -4344,7 +4344,7 @@
     "saving": "A guardar…",
     "cancel": "Cancelar",
     "loading": "A carregar o teu perfil",
-    "validation": "Introduz um nome próprio ou apelido para guardar.",
+    "validation": "Introduz o primeiro nome para guardar.",
     "errors": {
       "validation": "Não foi possível guardar esse nome. Verifica os campos e tenta novamente.",
       "demo": "A edição do perfil não está disponível no modo de demonstração.",
