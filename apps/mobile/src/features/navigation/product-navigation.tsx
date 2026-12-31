@@ -15,6 +15,7 @@ import { activeDestination, PRIMARY_DESTINATIONS } from '@/components/shell/navi
 import { BesideScreensProvider } from '@/components/ui/content-column'
 import { Icon } from '@/components/ui/icon'
 import { UnderTopBarProvider } from '@/components/ui/screen-safe-area'
+import { useSharedLabelSize } from '@/components/ui/use-shared-label-size'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -30,6 +31,8 @@ const RAIL_WIDTH = 248
 const BOTTOM_LABEL_MIN_FONT_SCALE = 0.7
 /** Beside each bottom label: 4pt between neighbours, which leaves 68pt per tab on a 360pt phone. */
 const BOTTOM_LABEL_PADDING = themeTokens.spacing[1] / 2
+/** The selected tab's weight, the wider of the two. */
+const MEASURED_LABEL = { ...textStyles.label, fontFamily: themeTokens.typography.roles.interface.fontFamily, fontWeight: '500' } as const
 
 /**
  * Mount the bar outside the stack so detail screens retain the same five
@@ -59,20 +62,16 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
   const { t } = useTranslation()
   const router = useRouter()
   const palette = usePalette()
-  const { fontScale, scale } = useWindowDimensions()
   const active = activeDestination(pathname)
   const mainNavigationLabel = t('navigation.mainNavigation')
-  // The longest label sets the size of all five: each fitted on its own, they came out different.
   const [barWidth, setBarWidth] = useState(0)
-  const [labelWidths, setLabelWidths] = useState<Readonly<Record<string, number>>>({})
   const labels = PRIMARY_DESTINATIONS.map(({ id }) => t(`navigation.${id}`))
-  const widest = Math.max(...labels.map((label) => labelWidths[label] ?? 0))
-  const room = barWidth / labels.length - BOTTOM_LABEL_PADDING * 2
-  const measured = barWidth > 0 && labels.every((label) => label in labelWidths)
-  // Android rounds the drawn size up to a whole pixel, so it is one pixel less than the ratio asks for.
-  const pixel = 1 / (textStyles.label.fontSize * fontScale * scale)
-  const labelScale = measured && widest > room ? room / widest - pixel : 1
-  const labelSize = { fontSize: textStyles.label.fontSize * labelScale, lineHeight: textStyles.label.lineHeight * labelScale }
+  const { measured, size, measure } = useSharedLabelSize({
+    labels,
+    style: MEASURED_LABEL,
+    roomFor: () => barWidth > 0 ? labels.map(() => barWidth / labels.length - BOTTOM_LABEL_PADDING * 2) : null,
+    testID: 'product-bottom-measure',
+  })
   const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }, index) => {
     const selected = id === active
     const label = labels[index]!
@@ -102,14 +101,13 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
         <Text
           allowFontScaling
           {...(!wide && {
-            // Only until they are measured: Android would shrink a label that fits already once more.
             adjustsFontSizeToFit: !measured,
             minimumFontScale: BOTTOM_LABEL_MIN_FONT_SCALE,
             numberOfLines: 1,
           })}
           style={[
             styles.label,
-            wide ? styles.railLabel : [styles.bottomLabel, labelSize],
+            wide ? styles.railLabel : [styles.bottomLabel, size],
             {
               color: wide ? (selected ? palette.primary : palette.foreground) : selected ? palette.foreground : palette.mutedForeground,
               fontWeight: selected ? '500' : '400',
@@ -141,22 +139,7 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
         </ScrollView>
       ) : (
         <View testID="product-bottom-bar" accessibilityLabel={mainNavigationLabel} accessibilityRole="tablist" onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)} style={styles.bottomBar}>
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={styles.measure} testID="product-bottom-measure">
-            {labels.map((label) => (
-              <Text
-                key={label}
-                allowFontScaling
-                numberOfLines={1}
-                onLayout={({ nativeEvent }) => {
-                  const { width } = nativeEvent.layout
-                  setLabelWidths((known) => known[label] === width ? known : { ...known, [label]: width })
-                }}
-                style={[styles.label, styles.measuredLabel]}
-              >
-                {label}
-              </Text>
-            ))}
-          </View>
+          {measure}
           {targets}
           <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
         </View>
@@ -214,8 +197,5 @@ const styles = StyleSheet.create({
     fontFamily: themeTokens.typography.roles.interface.fontFamily,
   },
   railLabel: { ...textStyles.meta, flexShrink: 1 },
-  // The labels at their full size in their heavier weight, drawn nowhere: each as wide as its own text.
-  measure: { position: 'absolute', top: 0, left: 0, width: 1000, opacity: 0, alignItems: 'flex-start' },
-  measuredLabel: { ...textStyles.label, fontWeight: '500' },
   bottomLabel: { ...textStyles.label, alignSelf: 'stretch', textAlign: 'center' },
 })

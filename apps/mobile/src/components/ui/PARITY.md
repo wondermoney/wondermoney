@@ -170,7 +170,8 @@ origin (the logo proxy) carries the bearer token; any other URL loads without cr
 
 ### `SegmentedControl fill`
 Stretches the track and shares it equally: the flow's Expense | Income | Transfer, the chart's
-range switch. Every label stays on one line and shrinks its font to fit rather than break a word; keep
+range switch. Every label stays on one line; when one doesn't fit, all of them take the size it fits in
+(`useSharedLabelSize`, which the bottom tabs share) rather than break a word. Keep
 segments to two or three short words and put any further choices behind a `FormSelectRow`
 (a portfolio trade: Buy | Sell, then a Type row for deposit, withdrawal and the rest).
 
