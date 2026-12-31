@@ -277,6 +277,10 @@ reports	report-normal-detail	desktop	owner	Current-month spending and the prior 
 reports	report-normal-detail	phone	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail-web.flow.yaml	report-normal, report-normal-month, report-normal-categories
 reports	report-normal-detail	ios	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal, report-normal-month, report-normal-categories
 reports	report-normal-detail	android	owner	Current-month spending and the prior three months in the same household	.atlas/modules/reports/flows/report-normal-detail.flow.yaml	report-normal, report-normal-month, report-normal-categories
+reports	report-transactions	desktop	owner	Spending in the last three months, some of it in a category with subcategories	.atlas/modules/reports/flows/report-transactions-web.flow.yaml	report-figure, report-figure-transactions
+reports	report-transactions	phone	owner	Spending in the last three months, some of it in a category with subcategories	.atlas/modules/reports/flows/report-transactions-web.flow.yaml	report-figure, report-figure-transactions
+reports	report-transactions	ios	owner	Spending in the last three months, some of it in a category with subcategories	.atlas/modules/reports/flows/report-transactions.flow.yaml	report-figure, report-figure-transactions
+reports	report-transactions	android	owner	Spending in the last three months, some of it in a category with subcategories	.atlas/modules/reports/flows/report-transactions.flow.yaml	report-figure, report-figure-transactions
 reports	native-report-options	ios	owner		.atlas/modules/reports/flows/native-report-options.flow.yaml	native-flow-entry, native-flow-filters
 reports	native-report-options	android	owner		.atlas/modules/reports/flows/native-report-options.flow.yaml	native-flow-entry, native-flow-filters
 settings	personal-settings	desktop	owner		.atlas/modules/settings/flows/personal-settings-web.flow.yaml	settings, settings-security, settings-privacy, settings-appearance, settings-notifications
