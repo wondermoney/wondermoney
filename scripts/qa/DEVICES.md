@@ -23,11 +23,14 @@ native baseline, or exercise authenticated journeys.
 
 The hosted Mac uses the current Xcode SDK for the build and installs the iOS
 18.5 runtime for the simulator. The iOS 26.5 simulator timed out starting the
-driver on hosted Macs. Maestro starts before boot. If the installed app,
+driver on hosted Macs. Before opening the app, the job starts XCTest by reading
+the leased simulator's home screen with `maestro --device UDID hierarchy`.
+This read-only check has a ten-minute driver startup allowance. Its output stays
+private and is never counted as a captured screen. If the installed app,
 device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
 seconds between live doctor checks. Each wait rechecks the lease. A missing
-device or changed lease stops the run. Maestro gets up to four minutes to start
-the iOS driver within Trazo's five-minute tool timeout. No capture is replayed.
+device or changed lease stops the run. Subsequent driver starts get up to four
+minutes within Trazo's five-minute tool timeout. No capture is replayed.
 
 ## Local prerequisites
 

@@ -123,6 +123,7 @@ jobs:
           set -euo pipefail
           "$RUNNER_TEMP/app-atlas/bin/install-maestro"
           "$RUNNER_TEMP/app-atlas/.tools/maestro/bin/maestro" --version
+          echo "$RUNNER_TEMP/app-atlas/.tools/maestro/bin" >> "$GITHUB_PATH"
           df -h "$RUNNER_TEMP"
       - name: Check sign-in and registration against a disposable API
         env:

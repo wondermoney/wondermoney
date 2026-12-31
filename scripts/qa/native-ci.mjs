@@ -135,6 +135,13 @@ export async function nativeCI(
       WM_QA_WAIT_FOR_IOS: profile === 'ios' ? '1' : undefined,
       ATLAS_HOME: home,
     }
+    if (profile === 'ios') {
+      // Only the standalone driver probe uses these values. The QA CLI
+      // constructs its own environment for Atlas's shorter tool calls.
+      env.MAESTRO_CLI_NO_ANALYTICS = '1'
+      env.MAESTRO_DRIVER_STARTUP_TIMEOUT = '600000'
+      env.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
+    }
     // Neither stream is safe to forward, including on failure or cancellation.
     const command = async (bin, args, timeout, cleanup = false) =>
       (
@@ -185,6 +192,17 @@ export async function nativeCI(
           !info.storage &&
           !info.nativeLoginFile,
       )
+      if (profile === 'ios') {
+        // Start XCTest on the fresh simulator before the first timed Trazo
+        // call. Read only the home screen and discard the result in memory.
+        stage = 'iOS driver preflight'
+        progress(stage)
+        const status = await qa('status')
+        check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
+        check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(info.device.id))
+        const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], 720000)
+        check(tree.trim().length > 0)
+      }
       for (const journey of Object.keys(signedOut)) {
         stage = journey + ' lease'
         const status = await qa('status')

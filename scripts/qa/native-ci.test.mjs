@@ -13,6 +13,7 @@ const rules = read('parity')
 const journeys = read('journeys')
 const revision = 'f'.repeat(40)
 const privateText = 'private-test-output'
+const simulator = '00000000-0000-4000-8000-000000000001'
 
 // Use the checked-in native journey order, landmarks and profile-specific
 // parity rules to build synthetic evidence without invoking Atlas or an SDK.
@@ -76,7 +77,7 @@ function evidence(home, profile, journey) {
 async function exercise({ profile = 'ios', change = () => {} } = {}) {
   const app = 'builds/QA app.' + (profile === 'ios' ? 'app' : 'apk')
   const owner = 'test-owner'
-  const device = { id: 'test-device', platform: profile, appInstalled: true }
+  const device = { id: profile === 'ios' ? simulator : 'test-device', platform: profile, appInstalled: true }
   const lease = { pid: 123, workspace, db: { owner }, device: { ...device, owner } }
   const ready = {
     phase: 'ready',
@@ -88,17 +89,23 @@ async function exercise({ profile = 'ios', change = () => {} } = {}) {
   }
   const calls = []
   let home, current
-  const execute = async (bin, args, { env }) => {
+  const execute = async (bin, args, { env, timeout }) => {
     home = env.ATLAS_HOME
     assert.equal(env.WM_QA_WAIT_FOR_IOS, profile === 'ios' ? '1' : undefined)
     const action = bin === process.execPath ? args[2] : bin
     calls.push({ action, args })
     if (action === 'git') return { stdout: revision + '\n' }
+    if (action === 'maestro') {
+      assert.equal(env.MAESTRO_CLI_NO_ANALYTICS, '1')
+      assert.equal(env.MAESTRO_DRIVER_STARTUP_TIMEOUT, '600000')
+      assert(timeout > Number(env.MAESTRO_DRIVER_STARTUP_TIMEOUT))
+    }
     if (action === 'capture') current = evidence(home, profile, args[4])
     const result = {
       status: calls.some((c) => c.action === 'up') ? { ...ready } : { phase: 'stopped' },
       up: { ...ready },
       down: { phase: 'stopped' },
+      maestro: { text: privateText },
       capture: current?.run,
       atlas: current?.review,
     }[action]
@@ -123,15 +130,29 @@ test('one managed anonymous lease runs both complete signed-out journeys on each
     assert.match(message, /Verified 6 screens/)
     assert.deepEqual(stages, [
       'startup',
+      ...(profile === 'ios' ? ['iOS driver preflight'] : []),
       'sign-in capture',
       'sign-in comparison',
       'sign-up capture',
       'sign-up comparison',
       'lease cleanup',
     ])
+    if (profile === 'ios') assert.deepEqual(calls[4].args, ['--device', simulator, 'hierarchy'])
     assert.deepEqual(
       calls.map((c) => c.action),
-      ['git', 'status', 'up', 'status', 'capture', 'atlas', 'status', 'capture', 'atlas', 'down'],
+      [
+        'git',
+        'status',
+        'up',
+        ...(profile === 'ios' ? ['status', 'maestro'] : []),
+        'status',
+        'capture',
+        'atlas',
+        'status',
+        'capture',
+        'atlas',
+        'down',
+      ],
     )
     assert.deepEqual(calls[2].args, [
       'scripts/qa/cli.mjs',
@@ -149,10 +170,11 @@ test('one managed anonymous lease runs both complete signed-out journeys on each
       '--postgres',
       profile === 'ios' ? 'native' : 'docker',
     ])
-    for (const [index, journey, suffix] of [
+    for (const [offset, journey, suffix] of [
       [4, 'sign-in', '01234567'],
       [7, 'sign-up', '89abcdef'],
     ]) {
+      const index = offset + (profile === 'ios' ? 2 : 0)
       assert.deepEqual(calls[index].args.slice(3), ['--journey', journey, '--profile', profile])
       assert.deepEqual(calls[index + 1].args, [
         'compare',
@@ -248,7 +270,7 @@ test('never releases an existing lease, a failed startup or a replaced owner', a
 })
 
 test('fails closed on a wrong API, capture, comparison or cleanup error and never replays a flow', async () => {
-  for (const failed of ['up', 'capture', 'atlas', 'down']) {
+  for (const failed of ['up', 'maestro', 'capture', 'atlas', 'down']) {
     const { passed, calls } = await exercise({
       change: ({ action, result }) => {
         if (action !== failed) return
@@ -260,7 +282,7 @@ test('fails closed on a wrong API, capture, comparison or cleanup error and neve
     assert.equal(calls.at(-1).action, 'down')
     assert.equal(
       calls.filter((c) => c.action === 'capture').length,
-      failed === 'up' ? 0 : failed === 'down' ? 2 : 1,
+      failed === 'up' || failed === 'maestro' ? 0 : failed === 'down' ? 2 : 1,
     )
   }
 })
@@ -289,7 +311,10 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
       },
     })
     assert.equal(message, 'Native QA (ios) failed during ' + failure + '. Verified 0 screens.')
-    assert.deepEqual(stages, action === 'up' ? ['startup'] : ['startup', 'sign-in capture', 'lease cleanup'])
+    assert.deepEqual(
+      stages,
+      action === 'up' ? ['startup'] : ['startup', 'iOS driver preflight', 'sign-in capture', 'lease cleanup'],
+    )
   }
 })
 
