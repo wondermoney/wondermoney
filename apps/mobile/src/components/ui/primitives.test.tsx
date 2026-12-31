@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -148,6 +148,11 @@ describe('ListRow', () => {
     const view = await render(<ListRow meta={[meta]} title="Mensualité du prêt" />)
     expect(view.getByText('Mensualité du prêt').props.numberOfLines).toBe(2)
     expect(view.getByText(meta).props.numberOfLines).toBe(1)
+  })
+
+  it('puts a badge that does not fit beside the name under it, so the name keeps its width', async () => {
+    const view = await render(<ListRow badge={<View testID="badge" />} title="ActivoBank Current Account" />)
+    expect(StyleSheet.flatten(view.getByTestId('badge').parent?.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
   })
 
   it('keeps an inline action independent of a pressable row', async () => {

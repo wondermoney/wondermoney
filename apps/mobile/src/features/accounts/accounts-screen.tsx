@@ -271,11 +271,8 @@ export function AccountsScreen({
           }}
           options={[
             { value: 'details', label: t('accountsOverview.accountDetails') },
-            // An account the caller can only view (#95) can't be edited or deleted.
-            ...(canWriteAccount(menuAccount) ? [
-              { value: 'edit', label: t('accountsOverview.edit') },
-              { value: 'delete', label: t('accountsOverview.delete'), destructive: true },
-            ] : []),
+            { value: 'edit', label: t('accountsOverview.edit') },
+            { value: 'delete', label: t('accountsOverview.delete'), destructive: true },
           ]}
           title={menuAccount?.accountName ?? t('accounts.unnamed')}
           visible={menuAccount !== null}
@@ -406,7 +403,8 @@ export function AccountsScreen({
                     key={account.accountId}
                     locale={locale}
                     members={members}
-                    onMore={reorderOpen || !onEditAccount ? undefined : setMenuAccount}
+                    // An account the caller can only view (#95) offers what a tap on its row does, so no menu.
+                    onMore={reorderOpen || !onEditAccount || !canWriteAccount(account) ? undefined : setMenuAccount}
                     onSelect={reorderOpen ? undefined : selectAccount}
                     reorder={reorderOpen ? {
                       canMoveDown: index < displayAccounts.length - 1,

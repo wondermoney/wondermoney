@@ -246,7 +246,8 @@ const styles = StyleSheet.create({
   summaryTarget: { justifyContent: 'center', minHeight: themeTokens.touchTarget.minimum },
   comfortable: { marginTop: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flex: 1, minWidth: 0 },
+  // A badge that does not fit beside the name goes under it: squeezed, the name breaks inside a word.
+  titleGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1], flex: 1, minWidth: 0 },
   title: { flexShrink: 1 },
   figure: { alignItems: 'flex-end', flexShrink: 0 },
   metaRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
