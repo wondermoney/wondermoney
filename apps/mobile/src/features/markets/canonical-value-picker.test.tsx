@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -38,6 +39,19 @@ describe('CanonicalValuePicker', () => {
     expect(view.getByText('Energy')).toBeOnTheScreen()
     await fireEvent.press(view.getByText('Energy'))
     expect(onSelect).toHaveBeenCalledWith('Energy')
+  })
+
+  it('leaves a drag on a long text to the page on Android', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { view } = await renderPicker()
+      await fireEvent.press(view.getByRole('button', { name: /^Sector,/ }))
+      const input = view.getByPlaceholderText('Search Sector')
+      await fireEvent(input, 'scroll', { nativeEvent: { contentOffset: { x: 134, y: 0 } } })
+      expect(input.parent?.props.pointerEvents).toBe('box-only')
+    } finally {
+      os.restore()
+    }
   })
 
   it('filters options by a case-insensitive substring match', async () => {

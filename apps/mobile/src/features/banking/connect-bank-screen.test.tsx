@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -32,6 +32,18 @@ async function setup(overrides: Partial<ConnectBankScreenProps> = {}) {
 }
 
 describe('ConnectBankScreen', () => {
+  it('leaves a drag on a long text to the page on Android', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { view } = await setup()
+      const input = view.getByLabelText('Search banks')
+      await fireEvent(input, 'scroll', { nativeEvent: { contentOffset: { x: 134, y: 0 } } })
+      expect(input.parent?.props.pointerEvents).toBe('box-only')
+    } finally {
+      os.restore()
+    }
+  })
+
   it.each(['list', 'start'])('counts each visible inactive %s notice once and never invents a recovery click', async source => {
     const initial = AppState.currentState
     mockCapture.mockClear()

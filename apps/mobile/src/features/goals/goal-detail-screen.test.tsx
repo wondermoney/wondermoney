@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, StyleSheet } from 'react-native'
+import { Alert, Platform, StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -216,6 +216,19 @@ describe('GoalDetailScreen', () => {
     await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
     await waitFor(() => expect(view.getByText(/could not be completed\. Your amount has been kept/)).toBeOnTheScreen())
     alert.mockRestore()
+  })
+
+  it('leaves a drag on a long text of the goal editor to its sheet on Android', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+      await openEdit(view)
+      const input = view.getByLabelText('Description')
+      await fireEvent(input, 'scroll', { nativeEvent: { contentOffset: { x: 134, y: 0 } } })
+      expect(input.parent?.props.pointerEvents).toBe('box-only')
+    } finally {
+      os.restore()
+    }
   })
 
   it('edits debt figures and clears the target date and description without changing the saved balance', async () => {
