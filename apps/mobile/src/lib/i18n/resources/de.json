@@ -4941,22 +4941,7 @@
         "skip": "Erst einmal überspringen"
       }
     },
-    "heading": "Willkommen bei WonderMoney",
-    "helper": "Ein kurzer Überblick darüber, was WonderMoney für Sie tut und wie mit Ihren Daten umgegangen wird. Sie können das auch ohne Bankanbindung abschließen.",
     "loading": "Einführung wird geladen",
-    "cardIndex": "Schritt {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Schritt der Einführung",
-        "body": "Dieser Schritt gehört zur Einführung."
-      }
-    },
-    "actions": {
-      "connectBank": "Bank verbinden, um fortzufahren",
-      "createAccount": "Erstes Konto erstellen",
-      "skip": "Ohne Bankanbindung fortfahren"
-    },
-    "footnote": "Die Bankanbindung ist optional. Sie können WonderMoney mit manuellen Konten nutzen und später darauf zurückkommen.",
     "error": {
       "title": "Einführung konnte nicht geladen werden",
       "message": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. Ihre Daten sind unverändert."

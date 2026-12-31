@@ -4941,22 +4941,7 @@
         "skip": "Salta per ora"
       }
     },
-    "heading": "Ti diamo il benvenuto in WonderMoney",
-    "helper": "Una breve panoramica di cosa fa il tuo account e di come vengono trattati i tuoi dati. Puoi completarla senza collegare una banca.",
     "loading": "Caricamento del percorso iniziale",
-    "cardIndex": "Passaggio {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Passaggio della configurazione",
-        "body": "Questo passaggio fa parte del percorso iniziale."
-      }
-    },
-    "actions": {
-      "connectBank": "Collega una banca per continuare",
-      "createAccount": "Crea il tuo primo conto",
-      "skip": "Continua senza collegare una banca"
-    },
-    "footnote": "Collegare una banca è facoltativo. Puoi continuare a usare WonderMoney con conti manuali e tornare qui più tardi.",
     "error": {
       "title": "Impossibile caricare il percorso iniziale",
       "message": "Controlla la connessione e riprova. I tuoi dati sono intatti."

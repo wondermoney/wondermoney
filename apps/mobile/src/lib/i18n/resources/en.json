@@ -4941,22 +4941,7 @@
         "skip": "Skip for now"
       }
     },
-    "heading": "Welcome to WonderMoney",
-    "helper": "A short overview of what your account does and how your data is handled. You can finish this without connecting a bank.",
     "loading": "Loading the first-run journey",
-    "cardIndex": "Step {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Onboarding step",
-        "body": "This step is part of the first-run journey."
-      }
-    },
-    "actions": {
-      "connectBank": "Connect a bank to continue",
-      "createAccount": "Create your first account",
-      "skip": "Continue without connecting a bank"
-    },
-    "footnote": "Connecting a bank is optional. You can keep using WonderMoney with manual accounts and revisit this later.",
     "error": {
       "title": "Could not load the first-run journey",
       "message": "Check your connection and try again. Your data is intact."
