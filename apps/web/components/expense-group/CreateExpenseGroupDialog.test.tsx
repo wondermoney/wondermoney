@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
@@ -73,4 +73,17 @@ test("offers the currencies by name, and creates the group in the one picked", a
   expect(currency.textContent).toBe("USD");
   await user.click(screen.getByRole("button", { name: "Create group" }));
   expect(create.mock.calls[0]?.[0]).toMatchObject({ name: "Trip", currencyCode: "USD" });
+});
+
+test("a click outside the currency list closes the list and keeps the form", async () => {
+  const user = userEvent.setup();
+  render(<Groups />);
+  await user.type(screen.getByPlaceholderText("Lisbon trip"), "Kept trip");
+  await user.click(screen.getByRole("combobox", { name: "Currency" }));
+  // Radix starts listening for outside clicks a tick after the list opens.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  fireEvent.pointerDown(document.body);
+  fireEvent.click(document.body);
+  await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(0));
+  expect(screen.getByPlaceholderText<HTMLInputElement>("Lisbon trip").value).toBe("Kept trip");
 });

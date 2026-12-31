@@ -100,7 +100,8 @@ export function ComboBox({
 
   if (isDesktop) {
     return (
-      <Popover open={open} onOpenChange={setOpen}>
+      // Modal, so a click outside closes the list alone and not the dialog it is in.
+      <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             id={id}
@@ -144,13 +145,14 @@ export function ComboBox({
           variant={btnVariant}
           role="combobox"
           disabled={disabled}
-          className={cn("w-[200px] justify-start", triggerClassName)}
+          className={cn("w-[200px] justify-between", triggerClassName)}
         >
           <span className="truncate">
             {selected
               ? (selected.shortLabel ?? selected.label)
               : computedPlaceholder}
           </span>
+          <ChevronsUpDown className="icon-control opacity-50" />
         </Button>
       </DrawerTrigger>
       <DrawerContent>
