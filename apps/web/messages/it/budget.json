@@ -18,6 +18,7 @@
   "budgetAdjustment": {
     "starting": "Saldo iniziale",
     "starting-help": "Quello che questa categoria ha già. Si aggiunge solo a questo mese e il tuo piano resta invariato.",
+    "starting-this-month": "Se vale solo per questo mese, il saldo non passa al mese successivo, a meno che quel mese abbia già il riporto attivo.",
     "label": "Rettifica di questo mese",
     "help": "Cambia quanto può spendere questa categoria questo mese. Il tuo piano resta invariato.",
     "direction": "Aggiungi o togli",

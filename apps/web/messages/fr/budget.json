@@ -18,6 +18,7 @@
   "budgetAdjustment": {
     "starting": "Solde initial",
     "starting-help": "Ce que cette catégorie contient déjà. Ce montant s’ajoute à ce mois-ci seulement et votre budget reste le même.",
+    "starting-this-month": "Si cela s’applique à ce mois-ci seulement, le solde n’est pas reporté au mois suivant, sauf si le report est déjà activé pour ce mois.",
     "label": "Ajustement de ce mois",
     "help": "Modifie ce que cette catégorie peut dépenser ce mois-ci. Votre budget reste le même.",
     "direction": "Ajouter ou retirer",

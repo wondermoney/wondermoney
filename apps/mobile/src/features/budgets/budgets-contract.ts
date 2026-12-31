@@ -100,8 +100,9 @@ export const budgetMetadataWriteSchema = z.object({
 export type BudgetMetadataWrite = z.input<typeof budgetMetadataWriteSchema>
 
 export const budgetCategoryWriteSchema = z.object({
-  amount: z.number().finite().positive(),
-  recurrency: z.enum(['MONTHLY_14', 'MONTHLY', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']),
+  /** Like every field but the scope, sent only when it changed: later months may have plans of their own. */
+  amount: z.number().finite().positive().optional(),
+  recurrency: z.enum(['MONTHLY_14', 'MONTHLY', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']).optional(),
   applyToFollowingMonths: z.boolean(),
   /** Sent only when the switch changed, so a forward amount edit never rewrites later months' rollover. */
   rolloverEnabled: z.boolean().optional(),

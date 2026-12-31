@@ -65,9 +65,7 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
       review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, goals: budget.goalContributions?.amount ?? 0, expiresAt }}
       onSave={async value => {
         await onSave(line.id, value)
-        if (value.amount !== line.rawAmount || value.recurrency !== line.recurrence || value.rolloverEnabled !== undefined || value.adjustment !== undefined) {
-          editing.saved()
-        }
+        editing.saved()
       }}
       onCancel={() => { tracking.cancel(); setEditing(null) }}
     />

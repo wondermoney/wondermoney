@@ -3394,7 +3394,7 @@
       "general": "The category change could not be saved. Your values were retained."
     },
     "scopeForward": "Selected month and all following months",
-    "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change."
+    "confirmMessage": "Apply your changes from {{start}} onward, including later years? A starting balance or adjustment stays in this month. Earlier months, account balances, and spending transactions will not change."
   },
   "budgetIncome": {
     "title": "Income",
@@ -7019,6 +7019,7 @@
   "budgetAdjustment": {
     "starting": "Starting balance",
     "startingHelp": "What this category already has. It’s added to this month only, and your plan stays the same.",
+    "startingThisMonth": "If this applies to this month only, the balance won’t carry into next month, unless that month already rolls over.",
     "label": "Adjustment this month",
     "help": "Changes what this category can spend this month. Your plan stays the same.",
     "direction": "Add or take out",

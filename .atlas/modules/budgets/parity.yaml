@@ -158,6 +158,7 @@ budget-starting-balance:
       any: [Starting balance]
   notes:
     - Shown once rollover is turned on for a category saved without it, with no choice to take out.
+    - Turning it on also selects the following months on every client. Picking this month only says beside the amount that it won't carry into next month.
 budget-plan-preview:
   checks:
     - label: Preview

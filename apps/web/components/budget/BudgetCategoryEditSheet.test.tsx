@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { BudgetEditPlan } from "@wondermoney/shared/budget-recurrence";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 
@@ -75,15 +76,14 @@ const category = {
   subRows: [],
 };
 
-function renderSheet(
-  overrides: Partial<typeof category> & { adjustment?: number; recurrency?: number; rolloverEnabled?: boolean } = {},
-  { client = new QueryClient(), currency = "EUR", locale = "en" }: {
-    client?: QueryClient;
-    currency?: string;
-    locale?: string;
-  } = {},
+type Overrides = Partial<typeof category> & { adjustment?: number; recurrency?: number; rolloverEnabled?: boolean };
+type Options = { client?: QueryClient; currency?: string; locale?: string; review?: BudgetEditPlan };
+
+function sheet(
+  overrides: Overrides = {},
+  { client = new QueryClient(), currency = "EUR", locale = "en", review }: Options = {},
 ) {
-  render(
+  return (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale={locale} messages={enMessages}>
         <BudgetCategoryEditSheet
@@ -94,10 +94,15 @@ function renderSheet(
           currency={currency}
           open
           onOpenChange={mocks.onOpenChange}
+          review={review}
         />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+}
+
+function renderSheet(overrides?: Overrides, options?: Options) {
+  render(sheet(overrides, options));
   return screen.getByRole("textbox", { name: enMessages.amount });
 }
 
@@ -376,4 +381,108 @@ test("keeping the adjustment leaves the form open and saves nothing more", async
   await vi.waitFor(() => assert.equal(screen.queryByText(texts["remove-title"]), null));
   assert.equal(mocks.mutateAsync.mock.calls.length, 1);
   assert.equal(mocks.onOpenChange.mock.calls.length, 0);
+});
+
+/** The sheet as it opened, then the same sheet once a refresh brought in what someone else saved. */
+function renderThenRefresh(opened: Overrides, refreshed: Overrides) {
+  const client = new QueryClient();
+  const view = render(sheet(opened, { client }));
+  view.rerender(sheet(refreshed, { client }));
+}
+
+test("an adjustment that arrives while the sheet is open survives a save of the plan", async () => {
+  renderThenRefresh({ rolloverEnabled: true }, { adjustment: 400, rolloverEnabled: true });
+  const input = screen.getByRole("textbox", { name: enMessages.amount });
+  await userEvent.clear(input);
+  await userEvent.type(input, "120");
+  await save();
+
+  await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
+  assert.equal(sentTo().amount, 120);
+  assert.equal(sentTo().adjustment, undefined);
+});
+
+test("rollover turned off over an adjustment the sheet did not know still asks", async () => {
+  mocks.mutateAsync.mockRejectedValueOnce(refusal("budget_adjustment_removal_unconfirmed"));
+  renderThenRefresh({ rolloverEnabled: true }, { adjustment: 400, rolloverEnabled: true });
+  await userEvent.click(rolloverSwitch());
+  await save();
+
+  await screen.findByText(texts["remove-title"]);
+  // Nothing about the amount is sent: only the answer to the question may remove it.
+  assert.equal(sentTo().adjustment, undefined);
+  await userEvent.click(screen.getByRole("button", { name: texts["remove-confirm"] }));
+  await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 2));
+  assert.equal(sentTo(1).removeAdjustments, true);
+  assert.equal(sentTo(1).rolloverEnabled, false);
+});
+
+const review: BudgetEditPlan = {
+  adjustment: 0,
+  budgeted: 100,
+  currency: "EUR",
+  expiresAt: Date.now() + 86_400_000,
+  id: 7,
+  incomes: [],
+  rolledOver: 0,
+  rolloverEnabled: false,
+  rolloverIncomplete: false,
+  spent: 120,
+  totalPlanned: 100,
+};
+const following = () => screen.getByRole("checkbox", { name: enMessages["apply-change-months"] });
+const isChecked = () => following().getAttribute("aria-checked");
+
+for (const [place, options] of [["the budget month", {}], ["the overspending review", { review }]] as const) {
+  // The API test "carries what the editors save by default" sends this body and reads both months.
+  test(`from ${place}, the defaults save a starting balance the next month can carry`, async () => {
+    renderSheet({ budgeted: 50 }, options);
+    await userEvent.click(rolloverSwitch());
+    await userEvent.type(screen.getByRole("textbox", { name: texts.starting }), "400");
+    assert.equal(isChecked(), "true");
+    assert.equal(screen.queryByText(texts["starting-this-month"]), null);
+    await save();
+
+    await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
+    assert.deepEqual(JSON.parse(JSON.stringify(sentTo())), {
+      adjustment: 400,
+      applyToFollowingMonths: true,
+      budgetKey: 3,
+      categoryKey: 7,
+      month: 5,
+      rolloverEnabled: true,
+      year: 2026,
+    });
+  });
+}
+
+test("turning rollover on covers the following months until it is turned back off", async () => {
+  renderSheet({}, { review });
+  assert.equal(isChecked(), "false");
+  await userEvent.click(rolloverSwitch());
+  assert.equal(isChecked(), "true");
+  await userEvent.click(rolloverSwitch());
+  assert.equal(isChecked(), "false");
+});
+
+test("a scope the person picked stays, and this month only says the starting balance ends with it", async () => {
+  renderSheet({}, { review });
+  await userEvent.click(following());
+  await userEvent.click(following());
+  await userEvent.click(rolloverSwitch());
+  assert.equal(isChecked(), "false");
+  assert.equal(screen.queryByText(texts["starting-this-month"]), null);
+  await userEvent.type(screen.getByRole("textbox", { name: texts.starting }), "400");
+  screen.getByText(texts["starting-this-month"]);
+  await save();
+
+  await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
+  assert.equal(sentTo().applyToFollowingMonths, false);
+});
+
+test("switching off and on a rollover that was already on leaves the scope alone", async () => {
+  renderSheet({ rolloverEnabled: true }, { review: { ...review, rolloverEnabled: true } });
+  await userEvent.click(rolloverSwitch());
+  await userEvent.click(rolloverSwitch());
+  assert.equal(isChecked(), "false");
 });

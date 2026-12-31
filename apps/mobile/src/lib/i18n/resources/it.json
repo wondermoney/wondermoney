@@ -3394,7 +3394,7 @@
       "general": "Impossibile salvare la modifica alla categoria. I tuoi valori sono stati conservati."
     },
     "scopeForward": "Il mese selezionato e tutti quelli successivi",
-    "confirmMessage": "Applicare questo importo e questa ricorrenza da {{start}} in poi, anche negli anni seguenti? I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno."
+    "confirmMessage": "Applicare le tue modifiche da {{start}} in poi, anche negli anni seguenti? Un saldo iniziale o una rettifica resta in questo mese. I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno."
   },
   "budgetIncome": {
     "title": "Entrate",
@@ -7019,6 +7019,7 @@
   "budgetAdjustment": {
     "starting": "Saldo iniziale",
     "startingHelp": "Quello che questa categoria ha già. Si aggiunge solo a questo mese e il tuo piano resta invariato.",
+    "startingThisMonth": "Se vale solo per questo mese, il saldo non passa al mese successivo, a meno che quel mese abbia già il riporto attivo.",
     "label": "Rettifica di questo mese",
     "help": "Cambia quanto può spendere questa categoria questo mese. Il tuo piano resta invariato.",
     "direction": "Aggiungi o togli",

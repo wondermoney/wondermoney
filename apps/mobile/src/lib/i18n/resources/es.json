@@ -3394,7 +3394,7 @@
       "general": "No se pudo guardar el cambio de categoría. Se conservaron los valores."
     },
     "scopeForward": "Mes seleccionado y todos los meses siguientes",
-    "confirmMessage": "¿Aplicar este importe y periodicidad desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán."
+    "confirmMessage": "¿Aplicar tus cambios desde {{start}}, incluidos los años siguientes? Un saldo inicial o un ajuste se queda en este mes. Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán."
   },
   "budgetIncome": {
     "title": "Ingresos",
@@ -7019,6 +7019,7 @@
   "budgetAdjustment": {
     "starting": "Saldo inicial",
     "startingHelp": "Lo que esta categoría ya tiene. Se suma solo a este mes y tu plan sigue igual.",
+    "startingThisMonth": "Si esto se aplica solo a este mes, el saldo no pasa al mes siguiente, a no ser que ese mes ya tenga el traspaso activo.",
     "label": "Ajuste de este mes",
     "help": "Cambia lo que esta categoría puede gastar este mes. Tu plan sigue igual.",
     "direction": "Sumar o retirar",

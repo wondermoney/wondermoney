@@ -18,6 +18,7 @@
   "budgetAdjustment": {
     "starting": "Saldo inicial",
     "starting-help": "Lo que esta categoría ya tiene. Se suma solo a este mes y tu plan sigue igual.",
+    "starting-this-month": "Si esto se aplica solo a este mes, el saldo no pasa al mes siguiente, a no ser que ese mes ya tenga el traspaso activo.",
     "label": "Ajuste de este mes",
     "help": "Cambia lo que esta categoría puede gastar este mes. Tu plan sigue igual.",
     "direction": "Sumar o retirar",

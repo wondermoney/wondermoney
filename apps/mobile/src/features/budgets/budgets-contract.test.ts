@@ -111,6 +111,7 @@ describe('budgets contracts', () => {
     expect(endpoint.schema.safeParse(undefined).success).toBe(true)
     expect(endpoint.schema.safeParse({}).success).toBe(false)
     expect(budgetCategoryWriteSchema.parse({ amount: 120.5, recurrency: 'QUARTERLY', applyToFollowingMonths: false })).toEqual({ amount: 120.5, recurrency: 'QUARTERLY', applyToFollowingMonths: false })
+    expect(budgetCategoryWriteSchema.parse({ applyToFollowingMonths: true, rolloverEnabled: true })).toEqual({ applyToFollowingMonths: true, rolloverEnabled: true })
     for (const body of [
       {},
       { amount: 0, recurrency: 'MONTHLY', applyToFollowingMonths: false },

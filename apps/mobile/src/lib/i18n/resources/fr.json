@@ -3394,7 +3394,7 @@
       "general": "Le changement n’a pas pu être enregistré. Vos valeurs ont été conservées."
     },
     "scopeForward": "Au mois choisi et à tous les suivants",
-    "confirmMessage": "Appliquer ce montant et cette fréquence à partir de {{start}}, années suivantes comprises ? Les mois précédents, les soldes et les transactions ne changeront pas."
+    "confirmMessage": "Appliquer vos changements à partir de {{start}}, années suivantes comprises ? Un solde initial ou un ajustement reste dans ce mois. Les mois précédents, les soldes et les transactions ne changeront pas."
   },
   "budgetIncome": {
     "title": "Revenus",
@@ -7019,6 +7019,7 @@
   "budgetAdjustment": {
     "starting": "Solde initial",
     "startingHelp": "Ce que cette catégorie contient déjà. Ce montant s’ajoute à ce mois-ci seulement et votre budget reste le même.",
+    "startingThisMonth": "Si cela s’applique à ce mois-ci seulement, le solde n’est pas reporté au mois suivant, sauf si le report est déjà activé pour ce mois.",
     "label": "Ajustement de ce mois",
     "help": "Modifie ce que cette catégorie peut dépenser ce mois-ci. Votre budget reste le même.",
     "direction": "Ajouter ou retirer",

@@ -18,6 +18,7 @@
   "budgetAdjustment": {
     "starting": "Anfangssaldo",
     "starting-help": "Was diese Kategorie schon hat. Der Betrag kommt nur in diesem Monat dazu, und Ihr Plan bleibt gleich.",
+    "starting-this-month": "Wenn dies nur für diesen Monat gilt, wird der Saldo nicht in den nächsten Monat übertragen, es sei denn, der Übertrag ist dort bereits eingeschaltet.",
     "label": "Anpassung für diesen Monat",
     "help": "Ändert, was diese Kategorie diesen Monat ausgeben kann. Ihr Plan bleibt gleich.",
     "direction": "Hinzufügen oder entnehmen",

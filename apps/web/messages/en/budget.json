@@ -18,6 +18,7 @@
   "budgetAdjustment": {
     "starting": "Starting balance",
     "starting-help": "What this category already has. It’s added to this month only, and your plan stays the same.",
+    "starting-this-month": "If this applies to this month only, the balance won’t carry into next month, unless that month already rolls over.",
     "label": "Adjustment this month",
     "help": "Changes what this category can spend this month. Your plan stays the same.",
     "direction": "Add or take out",

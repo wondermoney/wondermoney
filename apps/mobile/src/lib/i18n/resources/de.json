@@ -3394,7 +3394,7 @@
       "general": "Die Änderung an der Kategorie konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "scopeForward": "Den ausgewählten und alle folgenden Monate",
-    "confirmMessage": "Diesen Betrag und diese Häufigkeit ab {{start}} anwenden, auch in späteren Jahren? Frühere Monate, Kontosalden und Transaktionen ändern sich nicht."
+    "confirmMessage": "Ihre Änderungen ab {{start}} anwenden, auch in späteren Jahren? Ein Anfangssaldo oder eine Anpassung bleibt in diesem Monat. Frühere Monate, Kontosalden und Transaktionen ändern sich nicht."
   },
   "budgetIncome": {
     "title": "Einnahmen",
@@ -7019,6 +7019,7 @@
   "budgetAdjustment": {
     "starting": "Anfangssaldo",
     "startingHelp": "Was diese Kategorie schon hat. Der Betrag kommt nur in diesem Monat dazu, und Ihr Plan bleibt gleich.",
+    "startingThisMonth": "Wenn dies nur für diesen Monat gilt, wird der Saldo nicht in den nächsten Monat übertragen, es sei denn, der Übertrag ist dort bereits eingeschaltet.",
     "label": "Anpassung für diesen Monat",
     "help": "Ändert, was diese Kategorie diesen Monat ausgeben kann. Ihr Plan bleibt gleich.",
     "direction": "Hinzufügen oder entnehmen",

@@ -133,7 +133,8 @@ const createFormSchema = (
       t("budgetAdjustment.invalid"),
     ),
     takeOut: z.boolean(),
-    applyToFollowingMonths: z.boolean().optional().default(true),
+    /** Blank until the person picks a scope; until then it follows what the sheet is for. */
+    applyToFollowingMonths: z.boolean().optional(),
   });
 
 type FormInput = z.input<ReturnType<typeof createFormSchema>>;
@@ -154,7 +155,7 @@ export function BudgetCategoryEditSheet({
   const t = useTranslations();
   const locale = useLocale();
   const formSchema = createFormSchema(t, locale, currency);
-  const savedAdjustment = category.adjustment ?? 0;
+  const currentAdjustment = category.adjustment ?? 0;
   const form = useForm<FormInput, undefined, FormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -164,9 +165,8 @@ export function BudgetCategoryEditSheet({
         ? convertRecurrencyMonthsIntoString(category.recurrency)
         : Recurrency.MONTHLY,
       rolloverEnabled: category.rolloverEnabled ?? false,
-      adjustment: savedAdjustment === 0 ? "" : Math.abs(savedAdjustment),
-      takeOut: savedAdjustment < 0,
-      applyToFollowingMonths: !review,
+      adjustment: currentAdjustment === 0 ? "" : Math.abs(currentAdjustment),
+      takeOut: currentAdjustment < 0,
     },
   });
   const {
@@ -180,7 +180,7 @@ export function BudgetCategoryEditSheet({
   const rollover = useWatch({ control: form.control, name: "rolloverEnabled" });
   // Turning rollover on starts the category from what it already has; after that the same amount
   // is a correction to one month.
-  const starting = !category.rolloverEnabled;
+  const starting = !defaultValues?.rolloverEnabled;
   const typedAdjustment = useWatch({ control: form.control, name: "adjustment" });
   const takeOut = useWatch({ control: form.control, name: "takeOut" });
   const draftAdjustment =
@@ -191,6 +191,20 @@ export function BudgetCategoryEditSheet({
       takeOut,
       currency,
     ) ?? 0;
+  // The category is read again while the sheet is open, so a change is judged on what it opened with.
+  const openedAdjustment = signedAdjustment(
+    Number(defaultValues?.adjustment ?? 0),
+    defaultValues?.takeOut ?? false,
+    currency,
+  );
+  // A starting balance reaches next month only if next month rolls over too, so turning rollover on
+  // covers the following months until the person picks a scope.
+  const pickedScope = useWatch({
+    control: form.control,
+    name: "applyToFollowingMonths",
+  });
+  const applyToFollowingMonths =
+    pickedScope ?? (!review || (starting && rollover));
   /** A save that would remove adjustments, waiting for the person to agree. */
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const editBudgetCategoryMutation = useEditBudgetCategory();
@@ -232,9 +246,9 @@ export function BudgetCategoryEditSheet({
         : undefined;
     const nextAdjustment = values.rolloverEnabled
       ? signedAdjustment(values.adjustment ?? 0, values.takeOut, currency)
-      : savedAdjustment;
+      : openedAdjustment;
     const adjustment =
-      nextAdjustment !== savedAdjustment ? nextAdjustment || null : undefined;
+      nextAdjustment !== openedAdjustment ? nextAdjustment || null : undefined;
     if (
       amount === undefined &&
       recurrency === undefined &&
@@ -256,7 +270,7 @@ export function BudgetCategoryEditSheet({
         rolloverEnabled,
         adjustment,
         removeAdjustments,
-        applyToFollowingMonths: values.applyToFollowingMonths,
+        applyToFollowingMonths,
       });
       if (review) onReviewSaved?.();
       // Forward edits can affect later months and years. Refresh server-rendered
@@ -369,7 +383,10 @@ export function BudgetCategoryEditSheet({
                     review,
                     monthly,
                     rollover,
-                    draftAdjustment,
+                    // Left alone, the month keeps the one it has now.
+                    draftAdjustment === openedAdjustment
+                      ? undefined
+                      : draftAdjustment,
                   );
                 return (
                   <FormItem>
@@ -508,6 +525,13 @@ export function BudgetCategoryEditSheet({
                             : "budgetAdjustment.help",
                         )}
                       </FormDescription>
+                      {starting &&
+                      !applyToFollowingMonths &&
+                      draftAdjustment > 0 ? (
+                        <p role="status" className="text-sm">
+                          {t("budgetAdjustment.starting-this-month")}
+                        </p>
+                      ) : null}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -539,7 +563,7 @@ export function BudgetCategoryEditSheet({
                     <FormControl>
                       <Checkbox
                         id="apply-to-following-months"
-                        checked={field.value}
+                        checked={applyToFollowingMonths}
                         onCheckedChange={(value: boolean) =>
                           form.setValue(field.name, value)
                         }
