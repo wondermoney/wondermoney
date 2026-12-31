@@ -156,14 +156,14 @@ describe('RecurringScreen', () => {
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: mapRecurringItems({ items: [{ ...recurringItemFixture, amountType: 'variable', expectedAmount: null, expectedAmountMin: 10, expectedAmountMax: 20 }] }), summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} categories={[{ id: 4, name: 'Housing' }]} onBack={jest.fn()} onRefresh={jest.fn()} onUpdate={onUpdate} /></I18nextProvider>)
     fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
     await waitFor(() => expect(view.getByLabelText('Display name')).toBeOnTheScreen())
-    fireEvent.changeText(view.getByLabelText('Minimum amount'), '10')
-    await waitFor(() => expect(view.getByLabelText('Minimum amount').props.value).toBe('10'))
+    fireEvent.changeText(view.getByLabelText('Minimum amount'), '10.00')
+    await waitFor(() => expect(view.getByLabelText('Minimum amount').props.value).toBe('10.00'))
     fireEvent.press(view.getByRole('button', { name: /^Category, / }))
     await waitFor(() => expect(view.getByRole('radio', { name: 'No category' })).toBeOnTheScreen())
     fireEvent.press(view.getByRole('radio', { name: 'No category' }))
     await waitFor(() => expect(view.getByRole('button', { name: 'Category, No category' })).toBeOnTheScreen())
     fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ categoryKey: null, expectedAmount: null, expectedAmountMin: 10, expectedAmountMax: 20 })))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(7, { categoryKey: null }))
     await act(async () => { finishUpdate('success'); await Promise.resolve() })
   })
   it.each([
@@ -179,9 +179,31 @@ describe('RecurringScreen', () => {
     expect(view.queryAllByText('Saving also confirms this payment.')).toHaveLength(confirms ? 1 : 0)
     await fireEvent.changeText(view.getByLabelText('Display name'), 'Music')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ displayName: 'Music' }))
-    const [, metadata] = onUpdate.mock.calls[0] as unknown as [number, { status?: string }]
-    expect(metadata.status).toBe(confirms ? 'confirmed' : undefined)
+    expect(onUpdate).toHaveBeenCalledWith(7, confirms ? { displayName: 'Music', status: 'confirmed' } : { displayName: 'Music' })
+  })
+  it.each(['confirmed', 'candidate'] as const)('saving an unchanged %s payment only writes a necessary confirmation', async (status) => {
+    const i18n = await initMobileI18n('en')
+    const onUpdate = jest.fn(async () => 'success' as const)
+    const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, status }] })
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: null, refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onUpdate={onUpdate} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    if (status === 'confirmed') expect(onUpdate).not.toHaveBeenCalled()
+    else expect(onUpdate).toHaveBeenCalledWith(7, { status: 'confirmed' })
+    expect(view.queryByLabelText('Display name')).toBeNull()
+  })
+  it('compares with the payment at open even when a refresh changes its amount and cadence', async () => {
+    const i18n = await initMobileI18n('en')
+    const onUpdate = jest.fn(async () => 'success' as const)
+    const screen = (rows: ReturnType<typeof mapRecurringItems>) => (
+      <I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: null, refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onUpdate={onUpdate} /></I18nextProvider>
+    )
+    const view = await render(screen(mapRecurringItems({ items: [recurringItemFixture] })))
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Music')
+    await view.rerender(screen(mapRecurringItems({ items: [{ ...recurringItemFixture, expectedAmount: 25, cadence: 'weekly', category: null }] })))
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(onUpdate).toHaveBeenCalledWith(7, { displayName: 'Music' })
   })
   it('saves a fixed amount after leaving an unreadable draft in a hidden variable field', async () => {
     const i18n = await initMobileI18n('en')
@@ -194,7 +216,7 @@ describe('RecurringScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: i18n.t('recurring.amountType.fixed') }))
     await fireEvent.changeText(view.getByLabelText(i18n.t('recurring.editor.expectedAmount')), '25')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ amountType: 'fixed', expectedAmount: 25, expectedAmountMin: null, expectedAmountMax: null }))
+    expect(onUpdate).toHaveBeenCalledWith(7, { amountType: 'fixed', expectedAmount: 25, expectedAmountMin: null, expectedAmountMax: null })
   })
   it.each([
     ['en', '1,500', 1500],
@@ -210,7 +232,7 @@ describe('RecurringScreen', () => {
     fireEvent.changeText(view.getByLabelText(i18n.t('recurring.editor.minimum')), typed)
     await waitFor(() => expect(view.getByLabelText(i18n.t('recurring.editor.minimum')).props.value).toBe(typed))
     await act(async () => { fireEvent.press(view.getByRole('button', { name: i18n.t('recurring.editor.save') })); await Promise.resolve() })
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ expectedAmountMin: expected, expectedAmountMax: 2000.5 })))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(7, { amountType: 'variable', expectedAmount: null, expectedAmountMin: expected, expectedAmountMax: 2000.5 }))
     view.unmount()
   })
   it('shows an error instead of saving an amount it cannot read', async () => {
@@ -303,11 +325,9 @@ describe('RecurringScreen with values this build does not know', () => {
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: mapRecurringItems(response), summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} categories={[]} onBack={jest.fn()} onRefresh={jest.fn()} onUpdate={onUpdate} /></I18nextProvider>)
     fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
     await waitFor(() => expect(view.getByLabelText('Display name')).toBeOnTheScreen())
-    fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
-    const metadata = onUpdate.mock.calls[0][1]
-    expect(metadata.displayName).toBe(recurringItemFixture.displayName)
-    for (const field of ['type', 'cadence', 'amountType', 'expectedAmount', 'expectedAmountMin', 'expectedAmountMax']) expect(metadata).not.toHaveProperty(field)
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Renamed')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(onUpdate).toHaveBeenCalledWith(7, { displayName: 'Renamed' })
   })
 })
 
