@@ -91,7 +91,9 @@
   "error": "Die App konnte nicht geladen werden",
   "retry": "Erneut versuchen",
   "startup": {
-    "unreachable": "Der Server unter {{host}} ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es dann erneut."
+    "unreachable": "Der Server unter {{host}} ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es dann erneut.",
+    "failedTitle": "WonderMoney konnte nicht gestartet werden",
+    "failedBody": "Die Konfiguration der App ist nicht verfügbar. Prüfen Sie Ihre Internetverbindung oder die Konfiguration der App und versuchen Sie es dann erneut."
   },
   "notFound": {
     "title": "Seite nicht gefunden",

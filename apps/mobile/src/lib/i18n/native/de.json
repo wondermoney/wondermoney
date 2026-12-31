@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Erlauben Sie WonderMoney, die App mit Face ID zu entsperren.",
+    "NSCameraUsageDescription": "Erlauben Sie WonderMoney, Kopplungscodes zu scannen und Belege oder Dokumente zu fotografieren.",
+    "NSPhotoLibraryUsageDescription": "Erlauben Sie WonderMoney den Zugriff auf Ihre Fotos, um einen Beleg oder ein Dokument auszuwählen."
+  }
+}

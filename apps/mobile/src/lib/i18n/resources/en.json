@@ -91,7 +91,9 @@
   "error": "Could not load the app",
   "retry": "Retry",
   "startup": {
-    "unreachable": "The server at {{host}} can't be reached. Check your connection, then try again."
+    "unreachable": "The server at {{host}} can't be reached. Check your connection, then try again.",
+    "failedTitle": "WonderMoney could not start",
+    "failedBody": "The app configuration is unavailable. Check your connection or app configuration, then try again."
   },
   "notFound": {
     "title": "Page not found",

@@ -1,4 +1,8 @@
+import nativeText from './native/fr.json'
 import fr from './resources/fr.json'
+
+/** The app's copy, and the texts iOS shows for it. */
+const copy = { ...fr, native: nativeText }
 
 /*
  * French copy addresses the reader as "vous" ("Saisissez votre e-mail"), never as "tu" ("Saisis
@@ -54,7 +58,7 @@ const breaks = (message: string) => Object.entries(RULES)
 
 describe('French form of address and typography', () => {
   it('follows the French copy rules', () => {
-    const found = leaves(fr)
+    const found = leaves(copy)
       .filter(([key]) => !(key in EXCEPTIONS))
       .flatMap(([key, message]) => breaks(message).map((rule) => `${key}: ${rule}: ${message}`))
 
@@ -89,7 +93,7 @@ describe('French form of address and typography', () => {
   })
 
   it('lists only exceptions that still exist and still break a rule', () => {
-    const all = new Map(leaves(fr))
+    const all = new Map(leaves(copy))
     const stale = Object.keys(EXCEPTIONS).filter((key) => breaks(all.get(key) ?? '').length === 0)
 
     expect(stale).toEqual([])

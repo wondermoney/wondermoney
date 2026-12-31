@@ -138,4 +138,23 @@ describe('SessionPreferencesProvider theme atomicity', () => {
     expect(storage.saveTheme).toHaveBeenLastCalledWith('light')
     expect(stored.theme).toBe('light')
   })
+
+  it.each([
+    { language: 'fr', locales: ['fr', 'fr'] },
+    { language: null, locales: ['en', 'de'] },
+  ] as const)('resolves $locales when $language was chosen here and the phone’s language changes', async ({ language, locales }) => {
+    stored = { theme: null, language, privacyMode: null }
+    const LocaleProbe = () => <Text>{`locale: ${useSessionPreferences().resolvedLocale}`}</Text>
+    const tree = (deviceLocale: string) => (
+      <SessionPreferencesProvider appearance={appearance} deviceLocale={deviceLocale} deviceTheme="light" storage={storage}>
+        <LocaleProbe />
+      </SessionPreferencesProvider>
+    )
+    const view = await render(tree('en-US'))
+    await waitFor(() => expect(view.getByText(`locale: ${locales[0]}`)).toBeOnTheScreen())
+
+    await view.rerender(tree('de-DE'))
+    expect(view.getByText(`locale: ${locales[1]}`)).toBeOnTheScreen()
+    await view.unmount()
+  })
 })
