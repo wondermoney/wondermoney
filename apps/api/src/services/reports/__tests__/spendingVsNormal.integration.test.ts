@@ -208,13 +208,36 @@ describe('spending vs normal agrees with the insight it explains', () => {
 
   it('finds nothing by another household’s tag', async () => {
     const { household } = await seed();
-    await seedTagged(household);
+    const { rows } = await seedTagged(household);
     const other = await seedHousehold(db.em());
     const { holiday: theirs } = await seedTagged(other);
+    // A link of the other household's on this one's transaction: the app writes none, and it must not count.
+    await link(rows.work, theirs, other);
 
     expect((await reportFor(household, [theirs])).data.rows).toEqual([]);
     expect((await reportFor(other, [theirs])).data.rows.map((row) => row.total)).toEqual([60, 60]);
   });
+
+  it('leaves out a tagged row on another member’s private account', async () => {
+    const { household } = await seed();
+    const { groceries, holiday } = await seedTagged(household);
+    const partner = await addPartner(db.em(), household);
+    const shared = await addAccount(db.em(), household, { name: 'Partner account', owner: partner });
+    const secret = await addAccount(db.em(), household, { isPrivate: true, name: 'Partner only', owner: partner });
+    for (const [account, amount] of [[shared, -7], [secret, -500]] as const) {
+      const transaction = await addTransaction(db.em(), household, { account, amount, appuser: partner, category: groceries, date: new Date('2026-11-07T12:00:00Z'), enableBankingTransactionId: `eb-${++sequence}`, status: 'BOOKED' });
+      await link(transaction, holiday, household);
+    }
+
+    // The viewer's 60 and the partner's 7 on the account both see, not the private 500.
+    expect((await reportFor(household, [holiday])).data.rows.map((row) => row.total)).toEqual([67, 67]);
+  });
+
+  async function link(transaction: Transaction, tag: Tag, household: Household) {
+    const em = db.em();
+    em.create(TransactionTag, { tagKey: tag, tenantKey: household.tenant, transactionKey: transaction }, { partial: true });
+    await em.flush();
+  }
 
   function reportFor(household: Household, tags: Tag[]) {
     const filters = reportFiltersSchema.parse({ tagKeys: tags.map((tag) => String(tag.tagKey)), timezone: TIME_ZONE });
