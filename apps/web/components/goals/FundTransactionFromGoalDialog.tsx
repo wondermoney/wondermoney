@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -89,6 +90,12 @@ export default function FundTransactionFromGoalDialog({
         findGoal(goalKey)?.summary?.availableAmount ?? maxAmount,
       ),
     );
+  const formatLimit = (value: number) =>
+    formatGoalCurrency(
+      roundDownToCurrency(value, currencyCode ?? ""),
+      currencyCode,
+      locale,
+    );
   const form = useForm<FormValues>({
     resolver: zodResolver(
       z
@@ -114,8 +121,16 @@ export default function FundTransactionFromGoalDialog({
               code: "custom",
               path: ["amount"],
               message: t("goals.fund-transaction-amount-max", {
-                amount: limit,
+                amount: formatLimit(limit),
               }),
+            });
+          } else if (
+            amount !== roundDownToCurrency(amount, currencyCode ?? "")
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["amount"],
+              message: t("invalid-amount"),
             });
           }
         }),
@@ -130,7 +145,7 @@ export default function FundTransactionFromGoalDialog({
   const selectedGoalKey = findGoal(watchedGoalKey)?.goalKey;
   const mutation = useFundGoalTransaction(selectedGoalKey ?? 0);
   const limit = fundingLimit(watchedGoalKey);
-  const formattedMax = formatGoalCurrency(limit, currencyCode, locale);
+  const formattedMax = formatLimit(limit);
 
   useEffect(() => {
     if (!isOpen) form.reset();

@@ -97,6 +97,28 @@ it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('cancels then confirms a single
   expect(view.getByText(/9[,.]50.*Emergency reserve/)).toBeOnTheScreen()
 })
 
+it('offers no more than a converted balance holds, and shows it in cents', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+  balance = 12.3478
+  const { view, press } = await show()
+  await press('Review contribution')
+  // The card, and the available amount in the sheet over it.
+  expect(view.getAllByText('€12.34').length).toBeGreaterThanOrEqual(2)
+  expect(view.queryByText(/12\.347|12\.35/)).toBeNull()
+  expect(view.getByLabelText('Amount').props.value).toBe('12.34')
+  await fireEvent.changeText(view.getByLabelText('Amount'), '12.35')
+  await press('Assign to goal')
+  expect(alert).not.toHaveBeenCalled()
+  // Confirming "€12.34" must not save 12.3399.
+  await fireEvent.changeText(view.getByLabelText('Amount'), '12.3399')
+  await press('Assign to goal')
+  expect(view.getByText('Enter an amount above zero. The smallest unit is €0.01')).toBeOnTheScreen()
+  expect(alert).not.toHaveBeenCalled()
+  await fireEvent.changeText(view.getByLabelText('Amount'), '12.34')
+  await press('Assign to goal')
+  expect(alert.mock.calls[0][1]).toContain('€12.34')
+})
+
 it('rejects a stale confirmation and offers the refreshed smaller amount', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
   const { view, press } = await show()

@@ -102,6 +102,15 @@ export function roundMoney(value: Numeric, scale: number = MONEY_SCALE): number 
   return toNumber(value, scale);
 }
 
+/**
+ * An amount of `currency` that can be used up, as it is answered: at {@link displayScale}, and never
+ * more than there is. Takes an amount at the money scale: a bare conversion can be 999.999999999999936,
+ * which would lose a cent here.
+ */
+export function roundDownDisplay(amount: number, currency: string): number {
+  return big(amount).round(displayScale(currency), Big.roundDown).toNumber();
+}
+
 /** Round to 2dp for presentation. */
 export function roundDisplay(value: Numeric): number {
   return toNumber(value, DISPLAY_SCALE);

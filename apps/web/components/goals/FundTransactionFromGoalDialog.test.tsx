@@ -81,7 +81,7 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
       targetAmount: 100,
       summary: {
         assignedThisMonth: 6,
-        availableAmount: 6,
+        availableAmount: 6.0068,
         fundedHistorically: 6,
         monthlyShortfall: null,
         progressPercentage: 6,
@@ -102,11 +102,19 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
   await user.click(submit);
   expect(
     await screen.findByText(
-      messages.goals["fund-transaction-amount-max"].replace("{amount}", "6"),
+      messages.goals["fund-transaction-amount-max"].replace("{amount}", "€6.00"),
     ),
   ).toBeTruthy();
   expect(state.fund).not.toHaveBeenCalled();
 
+  await user.clear(input);
+  await user.type(input, "5.9999");
+  await user.click(submit);
+  expect(await screen.findByText(messages["invalid-amount"])).toBeTruthy();
+  expect(state.fund).not.toHaveBeenCalled();
+
+  // The dialog doesn't know what other goals already paid: with €4.00 of the €10.00 funded, 6 is all
+  // the API takes, so what was typed is sent and not the 6.0068 the goal holds.
   await user.clear(input);
   await user.type(input, "6");
   await user.click(submit);
@@ -123,7 +131,7 @@ function dialog() {
     <NextIntlClientProvider locale="en" messages={messages}>
       <FundTransactionFromGoalDialog
         transactionKey={3}
-        maxAmount={20}
+        maxAmount={10}
         currencyCode="EUR"
         isOpen
         onOpenChange={vi.fn()}

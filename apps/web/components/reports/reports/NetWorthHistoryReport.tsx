@@ -141,10 +141,11 @@ export function NetWorthHistoryReport() {
             series={[{ key: "netWorth", type: "area" }]}
             config={chartConfig}
             className="h-64 md:h-80"
+            yAxisWidth="auto"
             yFormatter={(value) =>
               formatAmountText(value, currencyKey, {
                 notation: "compact",
-                maximumFractionDigits: 0,
+                maximumFractionDigits: 2,
               })
             }
             tooltipValueFormatter={(value, _name, _item, _index, month) => (

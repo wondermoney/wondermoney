@@ -13,6 +13,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => mockWindow,
 }))
 
+let mockHidden = false
+jest.mock('@/lib/privacy/privacy-mode', () => ({ usePrivacyMode: () => ({ hidden: mockHidden }) }))
+
 /** The canvas inside the frame: its height less the inset above and below. */
 const PLOT_HEIGHT = 160
 
@@ -118,7 +121,7 @@ describe('money charts plot on the scale their labels name', () => {
 })
 
 describe('money labels beside the plot', () => {
-  afterEach(() => { mockWindow.fontScale = 1 })
+  afterEach(() => { mockWindow.fontScale = 1; mockHidden = false })
 
   it.each([1, 1.3, 2])('are never cut short at font size %d', async (fontScale) => {
     mockWindow.fontScale = fontScale
@@ -127,5 +130,46 @@ describe('money labels beside the plot', () => {
     // The column grows with the text, and what still doesn't fit shrinks instead of ending in "…".
     expect(StyleSheet.flatten(label.parent!.props.style).width).toBeGreaterThanOrEqual(56 * Math.min(fontScale, 1.5))
     expect(label.props).toMatchObject({ adjustsFontSizeToFit: true, numberOfLines: 1 })
+  })
+
+  // Geist's widths at 12 pt: "105.000 €" is 58 pt and "1,02 Mio. €" 60, with 8 before the plot.
+  it.each([
+    ['de', 103_070, '104.000 €', 1, 66],
+    ['de', 1_350_000, '1,02 Mio. €', 1, 68],
+    ['de', 1_350_000, '1,02 Mio. €', 1.5, 98],
+    ['it', 1_350_000, '1,02 Mln €', 1, 65],
+    ['pt-PT', 103_070, '104 mil €', 1, 60],
+  ])('have room for %s at %d', async (locale, value, text, fontScale, room) => {
+    mockWindow.fontScale = fontScale
+    await render(<NetWorthChart {...frame} locale={locale} points={[{ date: '2026-01-28', value: 0 }, { date: '2026-02-28', value }]} />)
+    const { width } = StyleSheet.flatten(screen.getByText(text).parent!.props.style)
+    expect(width).toBeGreaterThanOrEqual(room)
+    // The plot keeps two thirds of a 360 pt screen at least.
+    expect(width).toBeLessThanOrEqual(120)
+  })
+
+  it('share one size and stay on their lines when the longest one has to shrink', async () => {
+    mockWindow.fontScale = 2.6
+    await render(<NetWorthChart {...frame} locale="de" points={[{ date: '2026-01-28', value: 0 }, { date: '2026-02-28', value: 1_350_000 }]} />)
+    const lines = gridlines(screen.getByTestId('net-worth-chart'))
+    const labels = ['0 €', '340.000 €', '680.000 €', '1,02 Mio. €', '1,36 Mio. €'].map((text) => screen.getByText(text))
+    const size = labels[0]!.props.maxFontSizeMultiplier
+    expect(size).toBeGreaterThan(1.3)
+    labels.forEach((label, index) => {
+      expect(label.props.maxFontSizeMultiplier).toBe(size)
+      // Half the label's height above its line, on the canvas that starts 8 lower.
+      expect(StyleSheet.flatten(label.props.style).top - 8 + (16 * size) / 2).toBeCloseTo(lines[index]!)
+    })
+  })
+
+  it('leave no clue to a hidden amount in the width of their column', async () => {
+    mockHidden = true
+    const widthFor = async (value: number) => {
+      const view = await render(<NetWorthChart {...frame} locale="de" points={[{ date: '2026-01-28', value: 0 }, { date: '2026-02-28', value }]} />)
+      const { width } = StyleSheet.flatten(view.getAllByText(/•/)[0]!.parent!.props.style)
+      await view.unmount()
+      return width
+    }
+    expect(await widthFor(90)).toBe(await widthFor(1_350_000))
   })
 })

@@ -94,13 +94,13 @@ export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
   const remainingToTarget = debtProjection?.currentBalance ?? Math.max(subtractMoney(input.targetAmount, input.availableAmount), 0);
   const savingProgress = input.targetAmount > 0 ? Math.min((input.availableAmount / input.targetAmount) * 100, 100) : 0;
   const progressPercentage = debtProjection?.progressPercentage ?? savingProgress;
-  const fundedHistorically = input.availableAmount + input.spentAmount;
+  const fundedHistorically = addMoney(input.availableAmount, input.spentAmount);
   const manualTarget = input.monthlyContributionTarget ?? null;
   const month = input.isDebt ? debtMonth(input) : savingsMonth(input);
   const deadlineTarget = manualTarget === null ? requiredByDeadline(input, month.missingAtStart) : null;
   const requiredMonthlyContribution = manualTarget ?? deadlineTarget;
   let monthlyShortfall: null | number = null;
-  if (manualTarget !== null) monthlyShortfall = Math.max(manualTarget - input.assignedThisMonth, 0);
+  if (manualTarget !== null) monthlyShortfall = Math.max(subtractMoney(manualTarget, input.assignedThisMonth), 0);
   else if (deadlineTarget !== null) monthlyShortfall = Math.max(Math.min(subtractMoney(deadlineTarget, month.contributed), remainingToTarget), 0);
 
   let status: GoalSummaryStatus = 'on_track';
