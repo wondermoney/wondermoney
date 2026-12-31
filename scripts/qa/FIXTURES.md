@@ -78,6 +78,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `candidate` | A grocery budget and three weekly €20 payments for a produce box. The detected bill needs review with a confidence score of 80. Inspect it without confirming or dismissing it. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
 | `calculator` | Owner with a pending web calculator review of a monthly mortgage payment and annual allowances. Stop before saving or discarding. |
+| `sales` | The reviewer household after selling two invented companies held in portfolio 7: Example Energy in two sales in different years for a gain of €95, and Example Foods for a loss of €24.50. Realized gains and Closed positions show them. The sales are years old, so the portfolio’s value and returns match `owner`. |
 | `imports` | The reviewer household with storage enabled for both import dialogs. Uploads point at an unused loopback path. Stop at the file picker without choosing a file. |
 | `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
 

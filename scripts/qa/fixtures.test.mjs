@@ -14,6 +14,7 @@ import {
 } from './fixtures.mjs'
 import { fixtures, moneyPlan } from './fixtures/plan.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
+import { salesPlan } from './fixtures/sales.mjs'
 
 // No child processes, databases or servers. Exercise the same plan the API
 // helper receives, and synthetic responses at the authenticated HTTP boundary.
@@ -545,6 +546,38 @@ test('only calculator receives a pending budget review in the owner browser', as
   assert.equal(payload.items[0].recurrency, 'MONTHLY')
   assert.equal(payload.incomes[0].recurrency, 'ANNUALLY')
   assert.deepEqual((await fixtureStorage('owner', setup)).cookies, [])
+})
+
+test('sales closes two invented positions in the reviewer portfolio, years before its sample prices', async () => {
+  const now = new Date('2027-01-01T00:00:00Z')
+  const { assets, trades } = salesPlan(now)
+  for (const { symbol } of assets) {
+    const own = trades.filter((trade) => trade.symbol === symbol)
+    const held = own.reduce((sum, { type, quantity }) => sum + (type === 'BUY' ? quantity : -quantity), 0)
+    assert.equal(held, 0)
+    assert.deepEqual(own, own.toSorted((a, b) => a.date - b.date))
+  }
+  assert.ok(trades.every(({ date }) => now - date > 2 * 365 * 86400000))
+  assert.equal(new Set(trades.filter((t) => t.type === 'SELL').map((t) => t.date.getUTCFullYear())).size, 2)
+
+  const h = harness()
+  const account = await prepareFixture('sales', h)
+  assert.equal(account.fixture, 'sales')
+  assert.deepEqual(h.actions, [{ review: true }, { fixture: 'sales', ownerEmail: account.email }])
+
+  const accounts = [{ accountKey: 7, accountName: 'ActivoBank Current Account', myAccess: 'owner' }]
+  const report = {
+    completeness: { isComplete: true },
+    totals: { sales: 3, realizedGain: 70.5 },
+    closedPositions: [
+      { symbol: 'EXEN', realizedGain: 95 },
+      { symbol: 'EXFD', realizedGain: -24.5 },
+    ],
+  }
+  const read = async (path) => (path === '/v1/account' ? { accounts } : report)
+  await fixtureStorage('sales', { cookies: [], read })
+  report.closedPositions.pop()
+  await assert.rejects(fixtureStorage('sales', { cookies: [], read }), /closed positions/)
 })
 
 test('imports enables the owner dialogs without storage credentials or bank providers', async () => {

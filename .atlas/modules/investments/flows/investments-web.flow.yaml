@@ -22,6 +22,23 @@ steps:
   landmarks:
   - Not sold yet
 - on: app
+  do:
+  - wait: { for: Example Foods, timeout: 20000 }
+  - scroll: { to: Example Foods }
+  screen: realized-gains
+  landmarks:
+  - Realized Gains
+  - Example Energy
+  - Example Foods
+- on: app
+  do:
+  - scroll: { to: Closed positions }
+  screen: closed-positions
+  landmarks:
+  - Closed positions
+  - Example Energy
+  - Example Foods
+- on: app
   open: /en/portfolio/7/transactions
   do:
   - wait:

@@ -51,6 +51,9 @@ An expired link in a recovery flow is intentionally inert. Never submit it.
 
 ## Web
 
+For `investments` and `native-portfolio`, use the dedicated `sales` fixture: the `owner` household
+with three sales in portfolio 7, which close two positions.
+
 For `imports`, use the dedicated `imports` fixture. It enables the file controls on a
 local server without a real storage backend. Do not select or upload a file.
 

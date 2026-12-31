@@ -30,7 +30,7 @@ export const reviewed = new Map(
     savings: 'owner',
     debt: 'owner',
     'split-expenses': 'owner',
-    investments: 'owner',
+    investments: 'sales',
     'monthly-review': 'monthly',
     'report-filters': 'owner',
     'report-spending-detail': 'owner',

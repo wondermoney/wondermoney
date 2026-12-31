@@ -12,6 +12,18 @@ steps:
   landmarks:
   - Long-term investments
 - on: app
+  do:
+  - scroll: { to: { id: portfolio-sale } }
+  screen: realized-gains
+  landmarks:
+  - id: portfolio-sale
+- on: app
+  do:
+  - scroll: { to: { id: portfolio-closed-position } }
+  screen: closed-positions
+  landmarks:
+  - id: portfolio-closed-position
+- on: app
   open: /portfolio/7/activity
   screen: portfolio-transactions
   landmarks:

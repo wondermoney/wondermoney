@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
+import { verifySales } from './fixtures/sales.mjs'
 import { checkSpending } from './fixtures/spending.mjs'
 
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
@@ -92,6 +93,11 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
   if (fixture === 'imports' || fixture === 'calculator') return { ...(await review()), fixture }
 
   const plan = fixtures[fixture]
+  if (plan.sales) {
+    const owner = await review()
+    await execute(local, { fixture, ownerEmail: owner.email })
+    return { ...owner, fixture }
+  }
   let ownerEmail
   if (plan.join) {
     ownerEmail = (await prepareFixture('blank', { env, review, execute })).email
@@ -117,7 +123,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
   if (fixture === 'anon') return state
   const plan = fixtures[fixture]
-  if (fixture === 'owner' || fixture === 'imports' || fixture === 'calculator') {
+  if (fixture === 'owner' || fixture === 'imports' || fixture === 'calculator' || plan.sales) {
     if (fixture === 'imports' && (await read('/v1/instance')).features?.fileStorage !== true)
       throw Error('Expected file storage on the local import fixture')
     const { accounts } = await read('/v1/account')
@@ -128,6 +134,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
       current.closed
     )
       throw Error('Expected the seeded owner current account at key ' + plan.accountKey)
+    if (plan.sales) await verifySales(read)
     if (fixture === 'calculator') {
       const proposal = {
         version: 1,
