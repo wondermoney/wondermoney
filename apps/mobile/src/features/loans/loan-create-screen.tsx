@@ -12,6 +12,7 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -130,7 +131,7 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
           <FormGroup>
             <FormTextRow key="name" editable={!locked} error={nameError} label={t('loanCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('loanCreate.namePlaceholder')} value={name} />
             <FormSelectRow key="type" disabled={locked} label={t('loanCreate.type')} onChange={setType} options={CREDIT_TYPES.map((item) => ({ value: item, label: t(`loans.type.${item}`) }))} placeholder={t('loanCreate.choose')} value={type} />
-            <FormSelectRow key="currency" disabled={locked} label={t('loanCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('loanCreate.choose')} value={currencyId} />
+            <FormSelectRow key="currency" disabled={locked} label={t('loanCreate.currency')} onChange={setCurrencyId} options={currencyOptions(currencies, locale)} placeholder={t('loanCreate.choose')} searchable value={currencyId} />
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('loanCreate.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
             <FormTextRow key="provider" accessibilityLabel={t('loanCreate.providerOptional')} editable={!locked} label={t('loanCreate.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} value={providerName} />
             <FormTextRow key="installment" accessibilityLabel={t('loanCreate.installmentOptional')} editable={!locked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />

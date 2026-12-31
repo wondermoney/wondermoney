@@ -13,12 +13,14 @@ import { settlementCurrenciesEndpoint, transactionTypesEndpoint } from '@/featur
 import { formatManualTransactionType } from '@/features/transactions/manual-transaction-types'
 import { categoryFilterOptions } from '@/features/transactions/transaction-filter-options'
 import { settlementCurrenciesKey, transactionTypesKey } from '@/features/transactions/use-manual-transaction-metadata'
+import { currencyKeywords, currencyName } from '@/lib/formatters/currency-name'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 
 import { UNCATEGORIZED } from './rules-contract'
 import type { ListField, RuleSummaryLookups } from './rules-view-model'
 
-export type RuleOption = Readonly<{ value: string; label: string }>
+/** `keywords`: other words the search finds it by. */
+export type RuleOption = Readonly<{ value: string; label: string; keywords?: readonly string[] }>
 
 /** A list the editor offers: `loaded` is false while it loads and after it failed (`onRetry`). */
 export type RuleOptionList = Readonly<{ loaded: boolean; options: readonly RuleOption[]; onRetry?: () => void }>
@@ -99,7 +101,10 @@ export function useRuleOptions(): RuleOptions & Readonly<{ readOnlyAccounts: Rea
     account: optionList(accounts, accounts.data?.accounts, (item) => ({ value: String(item.accountKey), label: item.accountName ?? t('accounts.unnamed') })),
     category: categoryItems ? { ...category, options: [{ value: UNCATEGORIZED, label: t('rules.uncategorized') }, ...category.options] } : category,
     transactionType: optionList(types, types.data?.transactionTypes, (item) => ({ value: item.name.toUpperCase(), label: formatManualTransactionType(t, item.name) })),
-    currency: optionList(currencies, currencies.data?.currencies, (item) => ({ value: item.code, label: item.description ? `${item.code} (${item.description})` : item.code })),
+    currency: optionList(currencies, currencies.data?.currencies, (item) => {
+      const name = currencyName(item, locale)
+      return { value: item.code, label: name ? `${item.code} (${name})` : item.code, keywords: currencyKeywords(item, locale) }
+    }),
     tags: optionList(tags, tags.data?.tags, (item) => ({ value: String(item.tagKey), label: item.name })),
     readOnlyAccounts: new Set((accounts.data?.accounts ?? []).filter((account) => !canWriteAccount(account)).map((account) => String(account.accountKey))),
   }

@@ -1,0 +1,48 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import { I18nextProvider } from 'react-i18next'
+
+import { initMobileI18n } from '@/lib/i18n'
+
+import { OptionSheet } from './sheet'
+
+const options = Array.from({ length: 9 }, (_, index) => ({ value: index, label: `Choice ${index}` }))
+
+async function setup(props: Partial<React.ComponentProps<typeof OptionSheet<number>>> = {}) {
+  const i18n = await initMobileI18n('en')
+  const onSelect = jest.fn()
+  const sheet = (visible: boolean) => <I18nextProvider i18n={i18n}><OptionSheet onClose={jest.fn()} onSelect={onSelect} options={options} searchable title="Colour" value={3} visible={visible} {...props} /></I18nextProvider>
+  const view = await render(sheet(true))
+  return { view, onSelect, show: (visible: boolean) => view.rerender(sheet(visible)) }
+}
+
+describe('a searchable option sheet', () => {
+  it('narrows the options by label and by their other words, and chooses one', async () => {
+    const { view, onSelect } = await setup({ options: [...options, { value: 20, label: 'Azul', keywords: ['Blue'] }] })
+    await fireEvent.changeText(view.getByLabelText('Search Colour'), 'choice 7')
+    expect(view.getAllByRole('radio').map((row) => row.props.accessibilityLabel)).toEqual(['Choice 7'])
+    await fireEvent.changeText(view.getByLabelText('Search Colour'), 'blue')
+    await fireEvent.press(view.getByRole('radio', { name: 'Azul' }))
+    expect(onSelect).toHaveBeenCalledWith(20)
+  })
+
+  it('says when nothing matches', async () => {
+    const { view } = await setup()
+    await fireEvent.changeText(view.getByLabelText('Search Colour'), 'xyz')
+    expect(view.queryAllByRole('radio')).toEqual([])
+    expect(view.getByText('No results found')).toBeOnTheScreen()
+  })
+
+  it('opens again on the whole list', async () => {
+    const { view, show } = await setup()
+    await fireEvent.changeText(view.getByLabelText('Search Colour'), 'choice 7')
+    await show(false)
+    await show(true)
+    expect(view.getAllByRole('radio')).toHaveLength(options.length)
+    expect(view.getByLabelText('Search Colour').props.value).toBe('')
+  })
+
+  it('has no search for a short list, or where nobody asked for one', async () => {
+    expect((await setup({ options: options.slice(0, 8) })).view.queryByLabelText('Search Colour')).toBeNull()
+    expect((await setup({ searchable: false })).view.queryByLabelText('Search Colour')).toBeNull()
+  })
+})

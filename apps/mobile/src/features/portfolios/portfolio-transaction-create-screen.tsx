@@ -16,6 +16,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import type { TickerSearchResultDto } from '@/features/markets/markets-contract'
 import { useTickerSearch } from '@/features/markets/use-ticker-search'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatCategoryName } from '@/lib/formatters/category-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
@@ -216,8 +217,9 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
                 disabled={locked}
                 label={t('portfolioTransactionCreate.currency')}
                 onChange={setSettlementCurrencyId}
-                options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))}
+                options={currencyOptions(currencies, locale)}
                 placeholder={t('transactionCreate.choose')}
+                searchable
                 value={settlementCurrencyId}
               />
             )}

@@ -17,6 +17,7 @@ import type { AccountSummaryViewModel } from '@/features/accounts/accounts-view-
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import type { TagDto } from '@/features/tags/tags-contract'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { parseAmountInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -323,7 +324,7 @@ export function ManualTransactionScreen({
               <FormGroup>
                 <FormSelectRow key="account" disabled={pending} label={t('transactionCreate.account')} onChange={setAccountId} options={accountOptions} placeholder={t('transactionCreate.choose')} value={accountId} />
                 <FormSelectRow key="type" accessibilityLabel={t('transactionCreate.type')} disabled={pending} label={t('transactionCreate.typeShort')} onChange={setTypeId} options={kindTypes.map((item) => ({ value: item.transactionTypeKey, label: formatManualTransactionType(t, item.name) }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.type')} value={typeId} />
-                <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code}${item.description ? ` · ${item.description}` : ''}` }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
+                <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencyOptions(currencies, locale)} placeholder={t('transactionCreate.choose')} searchable sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
                 {asksCharged ? (
                   <FormTextRow
                     key="charged"

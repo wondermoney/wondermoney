@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { LoanCreateScreen, type LoanCreateScreenProps } from './loan-create-screen'
 
@@ -201,6 +202,12 @@ describe('LoanCreateScreen', () => {
     expect(view.getByLabelText('Name').props.editable).toBe(false)
     expect(view.getByRole('button', { name: 'Saving…' })).toBeDisabled()
     expect(view.getByRole('button', { name: 'Close' })).toBeDisabled()
+  })
+
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const { view } = await renderScreen({ currencies: serverCurrencies }, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    expect(view.getByRole('button', { name: `Moeda, ${name}` })).toBeOnTheScreen()
   })
 
   it.each(['pt-PT', 'es'])('renders translated, labelled controls in %s', async (language) => {

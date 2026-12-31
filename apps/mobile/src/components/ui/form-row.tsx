@@ -121,6 +121,7 @@ export function FormSelectRow<T extends string | number>({
   onChange,
   placeholder,
   sheetTitle,
+  searchable,
   ...row
 }: Omit<FormRowProps, 'value' | 'onPress' | 'expanded'> & {
   options: readonly SheetOption<T>[]
@@ -129,13 +130,15 @@ export function FormSelectRow<T extends string | number>({
   placeholder: string
   /** The sheet's title; defaults to the label. */
   sheetTitle?: string
+  /** A long list gets a search field. */
+  searchable?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const current = options.find((option) => option.value === value) ?? null
   return (
     <>
       <FormRow {...row} expanded={open} label={label} onPress={() => setOpen(true)} placeholder={placeholder} value={current?.label ?? null} valueLeading={current?.leading} />
-      <OptionSheet onClose={() => setOpen(false)} onSelect={onChange} options={options} title={sheetTitle ?? label} value={value} visible={open} />
+      <OptionSheet onClose={() => setOpen(false)} onSelect={onChange} options={options} searchable={searchable} title={sheetTitle ?? label} value={value} visible={open} />
     </>
   )
 }
