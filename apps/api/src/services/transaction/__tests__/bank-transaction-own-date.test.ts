@@ -113,13 +113,13 @@ describe('a date a person chooses for a bank transaction', () => {
       const world = await matchWorld(db);
       const key = await world.enter(-20, -10);
       await db.em().nativeUpdate(Transaction, { transactionKey: key }, { descriptionDirty: 'File text' }, { filters: false });
-      expect((await setDate(world, key, -9)).status).toBe(400);
+      expect(await setDate(world, key, -9)).toMatchObject({ body: { code: 'transaction_date_not_editable', message: 'Only transactions you entered or your bank sent can change date' }, status: 400 });
     });
 
     it('has no bank\'s date to go back to on a transaction entered by hand', async () => {
       const world = await matchWorld(db);
       const key = await world.enter(-20, -10);
-      expect((await setDate(world, key, null)).status).toBe(400);
+      expect(await setDate(world, key, null)).toMatchObject({ body: { code: 'transaction_date_not_editable', message: 'This transaction has no bank date to go back to' }, status: 400 });
       expect(await dates(world)).toEqual([[key, iso(-10), null]]);
     });
   });

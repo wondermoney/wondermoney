@@ -114,7 +114,9 @@ describe('editing a transaction amount', () => {
     const { charge, household } = await seedCharge();
     await edit(household, charge.transactionKey, -10);
 
-    expect(await attemptEdit(household, charge.transactionKey, -110)).toBeInstanceOf(BadRequestError);
+    expect(await attemptEdit(household, charge.transactionKey, -110)).toMatchObject({
+      code: 'transaction_amount_above_original', details: { currency: 'EUR', max: '100' }, message: 'Amount cannot be greater than the original amount', status: 400,
+    });
 
     await expect(stored(household, charge.transactionKey)).resolves.toEqual({ accountBalance: 990, amount: -10, balance: 990 });
   });

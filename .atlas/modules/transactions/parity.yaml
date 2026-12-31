@@ -70,6 +70,8 @@ transaction-edit:
     - label: Cancel
       any:
         - Cancel
+  notes:
+    - A refused amount or date says why above Save and Cancel, as on native. An amount above the original names the most it can be. A transaction that pays a loan offers Open loan, or Open loans for several, unless the loans are another member's. No flow captures a refusal.
 blank-account:
   checks:
     - label: Your first transaction
@@ -208,6 +210,8 @@ payment-edit:
     - label: Save amount
       any:
         - Save amount
+  notes:
+    - A refused amount or date says why above Cancel and Save, as on web, with the same Open loan action for a transaction that pays a loan. No flow captures a refusal.
 budget-review-link:
   checks:
     - label: Review detected recurring payments
