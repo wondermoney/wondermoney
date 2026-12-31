@@ -174,6 +174,15 @@ describe('loan screens', () => {
     expect(unlinked.queryByLabelText(/^Secured against,/)).not.toBeOnTheScreen()
   })
 
+  it('omits empty savings on the ordinary payoff projection', async () => {
+    const view = await renderScreen(<LoanDetailScreen
+      state={{ status: 'loaded', loan: mapLoan(loanFixture), history: { status: 'loaded', repayments: [] },
+        projection: { status: 'loaded', projection: { paysOff: true, payoffDate: '2027-09-15', monthsSaved: 0, interestSaved: 0 } } }}
+      onBack={jest.fn()} onRefresh={jest.fn()} />)
+    expect(view.queryByText('Months saved')).not.toBeOnTheScreen()
+    expect(view.queryByText('Interest saved')).not.toBeOnTheScreen()
+  })
+
   it('shows the projected payoff, months saved and interest saved', async () => {
     const loan = mapLoan(loanFixture)
     const view = await renderScreen(

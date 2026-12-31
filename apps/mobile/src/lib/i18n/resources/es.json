@@ -2610,7 +2610,83 @@
       "invalid-routeMessage": "Vuelve a Préstamos y elige un préstamo disponible."
     }
   },
+  "loanTools": {
+    "extraLabel": "Pago mensual extra",
+    "extraHelper": "Se suma a la cuota contractual. Déjalo vacío para ver solo la liquidación contractual.",
+    "adjustment": {
+      "title": "Ajustar saldo",
+      "description": "Registra el saldo que indica tu prestamista u otro cambio del préstamo. El saldo, el calendario y la proyección de pago lo siguen desde su fecha.",
+      "type": "Tipo de ajuste",
+      "date": "Fecha de efecto",
+      "amount": "Importe",
+      "balanceAmount": "Saldo en esta fecha",
+      "reason": "Motivo (opcional)",
+      "history": "Ajustes de saldo",
+      "loadError": "No se pudieron cargar los ajustes.",
+      "saveError": "No se pudo guardar este cambio.",
+      "empty": "Sin ajustes de saldo",
+      "add": "Añadir ajuste",
+      "save": "Guardar ajuste",
+      "invalidAmount": "Introduce un importe válido.",
+      "amountPositive": "Introduce un importe mayor que cero.",
+      "types": {
+        "BALANCE_CORRECTION": "Corregir saldo",
+        "FEE": "Comisión",
+        "CAPITALIZED_INTEREST": "Intereses capitalizados",
+        "PRINCIPAL_INCREASE": "Aumento de capital",
+        "PRINCIPAL_DECREASE": "Reducción de capital",
+        "WRITE_OFF": "Condonación"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Fija el saldo en la cifra de tu prestamista en esta fecha. Se permite cero.",
+        "FEE": "Suma al saldo una comisión cargada al préstamo.",
+        "CAPITALIZED_INTEREST": "Suma al saldo intereses no pagados.",
+        "PRINCIPAL_INCREASE": "Suma al saldo dinero prestado.",
+        "PRINCIPAL_DECREASE": "Reduce el saldo fuera de un pago vinculado.",
+        "WRITE_OFF": "Reduce el saldo en un importe que el prestamista condonó."
+      }
+    },
+    "rates": {
+      "title": "Historial de tasas",
+      "effectiveDate": "Fecha de efecto",
+      "apr": "Tasa de interés anual (TIN)",
+      "loadError": "No se pudo cargar el historial de tasas.",
+      "saveError": "No se pudo guardar esta tasa.",
+      "empty": "Aún no hay cambios de tasa.",
+      "add": "Añadir cambio de tasa",
+      "save": "Guardar cambio de tasa",
+      "maxRate": "La tasa debe estar entre 0 y 100%."
+    },
+    "schedule": {
+      "title": "Plan de amortización",
+      "unavailable": "El plan de amortización no está disponible en este momento.",
+      "missingInputs": "Añade el tipo de interés y el plazo para ver el plan del contrato.",
+      "empty": "No hay filas de amortización que mostrar.",
+      "totalInterest": "Intereses totales",
+      "totalPaid": "Total pagado",
+      "principal": "Capital",
+      "interest": "Interés",
+      "balance": "Saldo",
+      "paid": "Pagado",
+      "scheduled": "Previsto",
+      "showAll": "Mostrar los {{count}} pagos",
+      "showLess": "Mostrar menos"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Importe original del préstamo",
+    "amortizationMethod": "Método de amortización",
+    "rateType": "Tipo de interés",
+    "originalPrincipalTooLow": "El importe original del préstamo debe ser al menos igual al capital.",
+    "methods": {
+      "french": "Francés (cuota constante)",
+      "constantPrincipal": "Capital constante (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fijo",
+      "VARIABLE": "Variable",
+      "UNKNOWN": "No lo sé"
+    },
     "paymentDay": "Día de pago",
     "paymentDayPlaceholder": "Opcional (1–31)",
     "paymentDayOptional": "Día de pago (opcional)",

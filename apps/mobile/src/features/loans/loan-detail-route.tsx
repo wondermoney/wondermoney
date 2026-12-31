@@ -1,8 +1,10 @@
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useState } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
 import { LoanDetailScreen, type LoanDetailViewState, type ProjectionState } from './loan-detail-screen'
+import { LoanHistory } from './loan-history'
 import { parseLoanId } from './loans-contract'
 import { mapLoan, mapLoanProjection, mapRepayments } from './loans-view-model'
 import { useLoan } from './use-loan'
@@ -17,13 +19,16 @@ export function LoanDetailRoute() {
   const loanId = parseLoanId(params.loanId)
   const loanQuery = useLoan(loanId)
   const repaymentsQuery = useLoanRepayments(loanId)
-  const projectionQuery = useLoanProjection(loanId)
+  const [preview, setPreview] = useState<{ loanId: number; extra: number }>()
+  const extra = preview?.loanId === loanId ? preview.extra : 0
+  const projectionQuery = useLoanProjection(loanId, extra)
   const candidatesQuery = useLoanRepaymentCandidates(loanId)
   const repaymentMutation = useLoanRepaymentMutation()
   const loanMutation = useLoanMetadataMutation()
   const router = useRouter()
   const repaymentPending = loanId !== null && repaymentMutation.isLoanPending(loanId)
-  usePreventRemove(repaymentPending)
+  const loanPending = loanId !== null && loanMutation.isLoanPending(loanId)
+  usePreventRemove(repaymentPending || loanPending)
   // An edit starts from the amounts shown, so it waits until they are read again after the last one.
   const repaymentsOutOfDate = [repaymentsQuery, candidatesQuery].some((query) => query.data !== undefined && query.fetchStatus !== 'idle')
   let state: LoanDetailViewState
@@ -67,7 +72,18 @@ export function LoanDetailRoute() {
   }
   return (
     <LoanDetailScreen
+      key={loanId}
       state={state}
+      preview={loanId === null ? undefined : { extra, onPreview: (amount) => setPreview({ loanId, extra: amount }) }}
+      tools={loanId !== null && loanQuery.data ? <LoanHistory
+        loanId={loanId}
+        currency={loanQuery.data.loan.currency.code}
+        editable={loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
+        pending={loanPending || repaymentPending}
+        refreshRequired={loanMutation.requiresAuthoritativeRefresh(loanId)}
+        onRefresh={refreshLoan}
+        onWrite={async (change) => { await loanMutation.mutateAsync({ loanId, ...change }) }}
+      /> : null}
       onBack={() => router.replace('/loans')}
       onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
       onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), projectionQuery.refetch(), candidatesQuery.refetch()]) }}
@@ -76,7 +92,7 @@ export function LoanDetailRoute() {
       onRetryProjection={async () => { await projectionQuery.refetch() }}
       repaymentWorkflow={{
         candidates,
-        pending: repaymentPending,
+        pending: repaymentPending || loanPending,
         refreshing: repaymentsOutOfDate,
         refreshRequired: loanId !== null && repaymentMutation.requiresAuthoritativeRefresh(loanId),
         onRefreshCandidates: async () => { await candidatesQuery.refetch() },

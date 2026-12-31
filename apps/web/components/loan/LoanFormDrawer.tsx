@@ -128,7 +128,7 @@ function buildBaseSchema(
       "OTHER",
     ]),
     amortizationMethod: z.enum(["FRENCH", "CONSTANT_PRINCIPAL"]),
-    providerName: z.string().optional(),
+    providerName: z.string().max(255).optional(),
     currencyKey: z.coerce
       .number<number | "">({ error: t("validation.currencyRequired") })
       .int(t("validation.currencyRequired"))
@@ -274,6 +274,13 @@ export default function LoanFormDrawer({
     }
   }, [open, loan, baseCurrencyKey, form]);
   const currencyKey = useWatch({ control: form.control, name: "currencyKey" });
+  const openingDate = useWatch({ control: form.control, name: "openingBalanceDate" });
+  const term = Number(useWatch({ control: form.control, name: "termMonths" }));
+  const maturity = loan?.maturityDate && !dirtyFields.openingBalanceDate && !dirtyFields.termMonths
+    ? loan.maturityDate.slice(0, 10)
+    : Number.isSafeInteger(term) && term > 0 && term <= 1200
+      ? computeMaturityDate(openingDate, term)
+      : undefined;
   const currencyCode = currencies.find(
     (currency) => currency.currencyKey === Number(currencyKey),
   )?.code;
@@ -293,7 +300,7 @@ export default function LoanFormDrawer({
       name: values.name,
       type: values.type,
       amortizationMethod: values.amortizationMethod,
-      providerName: values.providerName || undefined,
+      providerName: values.providerName?.trim() || (loan ? "" : undefined),
       currencyKey: values.currencyKey,
       openingPrincipalBalance: values.openingPrincipalBalance,
       openingBalanceDate: values.openingBalanceDate,
@@ -309,7 +316,7 @@ export default function LoanFormDrawer({
           : undefined,
       rateType: values.rateType,
       termMonths: values.termMonths ?? undefined,
-      // No maturityDate input exists in this form yet; derive it from the
+      // The maturity preview is derived from the
       // term when possible instead of ever sending "" (see
       // `computeMaturityDate`'s comment for why the empty string breaks
       // the backend's date parser).
@@ -384,6 +391,19 @@ export default function LoanFormDrawer({
                 <FormLabel>{t("fields.name")}</FormLabel>
                 <FormControl>
                   <Input {...field} placeholder={t("fields.namePlaceholder")} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="providerName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("fields.lender")}</FormLabel>
+                <FormControl>
+                  <Input {...field} maxLength={255} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -616,6 +636,11 @@ export default function LoanFormDrawer({
                     }
                   />
                 </FormControl>
+                {maturity && (
+                  <FormDescription>
+                    {t("fields.maturity")} {maturity}
+                  </FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}

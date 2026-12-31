@@ -20,6 +20,11 @@ let mockProjection: { aheadOrBehindMonths: number } | null = null
 const mockRead = jest.fn(async ({ path }: { path: string }): Promise<unknown> => {
   const name = path.split('?')[0].split('/').at(-1)!
   if (mockHold) await new Promise<void>((resolve, reject) => { mockHeld.set(name, (failure) => { if (failure) reject(failure); else resolve() }) })
+  if (name === 'rate-periods') return { ratePeriods: [{ loanRatePeriodKey: 3, effectiveDate: '2026-03-01', annualInterestRateBps: 425 }] }
+  if (name === 'schedule') return { schedule: { totalPaid: 105, totalInterest: 5, rows: [
+    { number: 1, date: '2026-04-01', payment: 105, interest: 5, principal: 100, endingBalance: 900, paid: true },
+  ] } }
+  if (name === 'adjustments') return { adjustments: [] }
   if (name === 'repayments') return { repayments: [{ ...repaymentFixture, principalAmount: mockPrincipal, totalPaymentAmount: mockPrincipal + 305 }] }
   if (name === 'repayment-candidates') return { candidates: [repaymentCandidateFixture] }
   if (name === 'projection') {
@@ -119,5 +124,63 @@ describe('the warning about a payment that is too low', () => {
   it('shows when there is no projection to read', async () => {
     await answer('projection')
     expect(await screen.findByTestId('loan-payoff-beyond-contract')).toHaveTextContent(/900 months/)
+  })
+})
+
+describe('loan tools', () => {
+  let client: QueryClient
+
+  beforeEach(async () => {
+    mockHold = false
+    client = createQueryClient()
+    const i18n = await initMobileI18n('en')
+    await render(<I18nextProvider i18n={i18n}><QueryClientProvider client={client}><LoanDetailRoute /></QueryClientProvider></I18nextProvider>)
+    await waitFor(() => expect(button('Balance adjustments')).toBeEnabled())
+  })
+  afterEach(async () => { await screen.unmount(); client.clear() })
+
+  it('records an exact lender balance and refreshes the current loan', async () => {
+    await fireEvent.press(button('Balance adjustments'))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add adjustment' }))
+    const field = screen.getByLabelText('Balance on this date')
+    await fireEvent.changeText(field, '12.123')
+    expect(button('Save adjustment')).toBeDisabled()
+    await fireEvent.changeText(field, '0')
+    await fireEvent.changeText(screen.getByLabelText('Effective date'), '2026-03-01')
+    mockWrite.mockImplementationOnce(async (_, options) => { options.commit(undefined) })
+    mockRead.mockClear()
+    await fireEvent.press(button('Save adjustment'))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'POST', path: expect.stringContaining('/v1/loan/7/adjustments') }),
+      expect.objectContaining({ body: { type: 'BALANCE_CORRECTION', amount: 0, effectiveDate: '2026-03-01' } }),
+    ))
+    expect(mockRead.mock.calls.some(([{ path }]) => path.split('?')[0] === '/v1/loan/7')).toBe(true)
+  })
+
+  it('shows the payment split and balance, including paid status', async () => {
+    await fireEvent.press(button('Amortization schedule'))
+    expect(await screen.findByText(/Apr 1, 2026.*€105.00.*Paid/)).toBeOnTheScreen()
+    expect(screen.getByText('Balance €900.00')).toBeOnTheScreen()
+    expect(screen.getByText(/Principal €100.00.*Interest €5.00/)).toBeOnTheScreen()
+  })
+
+  it('shows previous rates and adds a new one in basis points', async () => {
+    await fireEvent.press(button('Rate history'))
+    expect(await screen.findByText(/Mar 1, 2026.*4.25%/)).toBeOnTheScreen()
+    await fireEvent.press(button('Add rate change'))
+    await fireEvent.changeText(screen.getByLabelText('Effective date'), '2026-03-02')
+    await fireEvent.changeText(screen.getByLabelText('Annual interest rate'), '3.25')
+    mockWrite.mockImplementationOnce(async (_, options) => { options.commit(undefined) })
+    await fireEvent.press(button('Save rate change'))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'POST', path: expect.stringContaining('/v1/loan/7/rate-periods') }),
+      expect.objectContaining({ body: { annualInterestRateBps: 325, effectiveDate: '2026-03-02' } }),
+    ))
+  })
+
+  it('uses the extra monthly payment in a new projection request', async () => {
+    await fireEvent.changeText(screen.getByLabelText('Extra monthly payment'), '25.50')
+    await fireEvent.press(button('Preview'))
+    await waitFor(() => expect(mockRead.mock.calls.some(([{ path }]) => path.includes('projection?extra=25.5'))).toBe(true))
   })
 })

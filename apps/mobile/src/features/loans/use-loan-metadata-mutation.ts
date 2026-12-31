@@ -8,6 +8,7 @@ import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
+import { loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite, type LoanRateWrite } from './loan-history-contract'
 import { createLoanWriteEndpoint, loanWriteSchema, type LoanWrite } from './loans-contract'
 import { loanKey, loanProjectionKey, loanOverviewKey, loansKey } from './query-keys'
 
@@ -26,6 +27,12 @@ export function classifyLoanWriteFailure(error: unknown): LoanWriteFailure {
   return 'general'
 }
 
+export type HistoryWrite =
+  | { kind: 'adjustment'; value: LoanAdjustmentWrite }
+  | { kind: 'rate'; value: LoanRateWrite }
+
+type Mutation = { loanId: number } & (HistoryWrite | { kind?: 'metadata'; value: LoanWrite })
+
 export function useLoanMetadataMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useLoanMetadataMutation requires an authenticated runtime')
@@ -42,29 +49,32 @@ export function useLoanMetadataMutation() {
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: async ({ loanId, value }: { loanId: number; value: LoanWrite }) => {
+    mutationFn: async ({ loanId, value, kind }: Mutation) => {
       if (loanLocks.current.has(loanId)) throw new Error('A change for this loan is already pending.')
       if (refreshRequired.current.has(loanId)) throw new ApiError('network')
       const lock = Symbol(`loan-${loanId}`)
       loanLocks.current.set(loanId, lock)
       setGuardVersion((version) => version + 1)
       try {
-        const body = loanWriteSchema.parse(value)
-        return await runtime.apiClient.write(onDeviceCalendar(createLoanWriteEndpoint(loanId)), {
-          body,
-          commit: () => {
-            void Promise.all([
-              queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId) }),
-              queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId) }),
-              queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId) }),
-              queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, loanId) }),
-              queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
-              queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(runtime.epochId) }),
-              // Linked debt and equity on the assets the loan secures.
-              queryClient.invalidateQueries({ predicate: isManualAssetQueryOfEpoch(runtime.epochId) }),
-            ])
-          },
-        })
+        const commit = () => {
+          void Promise.all([
+            queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId) }),
+            queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId) }),
+            queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId) }),
+            queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, loanId) }),
+            queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
+            queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(runtime.epochId) }),
+            // Linked debt and equity on the assets the loan secures.
+            queryClient.invalidateQueries({ predicate: isManualAssetQueryOfEpoch(runtime.epochId) }),
+          ])
+        }
+        if (kind === 'adjustment') {
+          return await runtime.apiClient.write(onDeviceCalendar(loanHistoryEndpoints(loanId).addAdjustment), { body: loanAdjustmentWriteSchema.parse(value), commit })
+        }
+        if (kind === 'rate') {
+          return await runtime.apiClient.write(onDeviceCalendar(loanHistoryEndpoints(loanId).addRate), { body: loanRateWriteSchema.parse(value), commit })
+        }
+        return await runtime.apiClient.write(onDeviceCalendar(createLoanWriteEndpoint(loanId)), { body: loanWriteSchema.parse(value), commit })
       } catch (error) {
         if (error instanceof ApiError && (error.code === 'network' || error.code === 'invalid-response')) {
           refreshRequired.current.add(loanId)

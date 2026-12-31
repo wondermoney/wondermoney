@@ -13,6 +13,7 @@
       "save": "Save changes"
     },
     "fields": {
+      "maturity": "Maturity date",
       "name": "Loan name",
       "currency": "Currency",
       "includeInNetWorth": "Include in net worth",

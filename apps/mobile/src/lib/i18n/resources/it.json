@@ -2610,7 +2610,83 @@
       "invalid-routeMessage": "Torna a Prestiti e scegli un prestito disponibile."
     }
   },
+  "loanTools": {
+    "extraLabel": "Versamento extra mensile",
+    "extraHelper": "Si somma alla rata del contratto. Lascia vuoto per vedere l'estinzione con la sola rata del contratto.",
+    "adjustment": {
+      "title": "Rettifica il saldo",
+      "description": "Registra il saldo indicato dal finanziatore o un'altra variazione del prestito. Saldo, piano e previsione di estinzione ne tengono conto dalla sua data.",
+      "type": "Tipo di rettifica",
+      "date": "Data di efficacia",
+      "amount": "Importo",
+      "balanceAmount": "Saldo a questa data",
+      "reason": "Motivo (facoltativo)",
+      "history": "Rettifiche del saldo",
+      "loadError": "Impossibile caricare le rettifiche.",
+      "saveError": "Impossibile salvare questa modifica.",
+      "empty": "Nessuna rettifica del saldo",
+      "add": "Aggiungi rettifica",
+      "save": "Salva rettifica",
+      "invalidAmount": "Inserisci un importo valido.",
+      "amountPositive": "Inserisci un importo maggiore di zero.",
+      "types": {
+        "BALANCE_CORRECTION": "Correzione del saldo",
+        "FEE": "Commissione",
+        "CAPITALIZED_INTEREST": "Interessi capitalizzati",
+        "PRINCIPAL_INCREASE": "Aumento del capitale",
+        "PRINCIPAL_DECREASE": "Riduzione del capitale",
+        "WRITE_OFF": "Remissione del debito"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Imposta il saldo alla cifra del finanziatore in questa data. È ammesso lo zero.",
+        "FEE": "Aggiunge al saldo una commissione addebitata sul prestito.",
+        "CAPITALIZED_INTEREST": "Aggiunge al saldo gli interessi non pagati.",
+        "PRINCIPAL_INCREASE": "Aggiunge al saldo altro denaro preso in prestito.",
+        "PRINCIPAL_DECREASE": "Riduce il saldo al di fuori di un rimborso collegato.",
+        "WRITE_OFF": "Riduce il saldo di un importo condonato dal finanziatore."
+      }
+    },
+    "rates": {
+      "title": "Storico dei tassi",
+      "effectiveDate": "Data di efficacia",
+      "apr": "Tasso di interesse annuo (TAN)",
+      "loadError": "Impossibile caricare lo storico dei tassi.",
+      "saveError": "Impossibile salvare questo tasso.",
+      "empty": "Ancora nessuna variazione del tasso.",
+      "add": "Aggiungi variazione del tasso",
+      "save": "Salva variazione del tasso",
+      "maxRate": "Il tasso deve essere compreso tra 0 e 100%."
+    },
+    "schedule": {
+      "title": "Piano di ammortamento",
+      "unavailable": "Il piano di ammortamento non è disponibile al momento.",
+      "missingInputs": "Aggiungi il tasso di interesse e la durata per vedere il piano previsto dal contratto.",
+      "empty": "Nessuna rata da mostrare.",
+      "totalInterest": "Interessi totali",
+      "totalPaid": "Totale pagato",
+      "principal": "Capitale",
+      "interest": "Interessi",
+      "balance": "Debito residuo",
+      "paid": "Pagata",
+      "scheduled": "Prevista",
+      "showAll": "Mostra tutti i {{count}} pagamenti",
+      "showLess": "Mostra meno"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Importo originario del prestito",
+    "amortizationMethod": "Metodo di ammortamento",
+    "rateType": "Tipo di tasso",
+    "originalPrincipalTooLow": "L'importo originario del prestito deve essere almeno pari al capitale.",
+    "methods": {
+      "french": "Alla francese (rata costante)",
+      "constantPrincipal": "All'italiana (quota capitale costante)"
+    },
+    "rateTypes": {
+      "FIXED": "Fisso",
+      "VARIABLE": "Variabile",
+      "UNKNOWN": "Non so"
+    },
     "paymentDay": "Giorno di pagamento",
     "paymentDayPlaceholder": "Facoltativo (1–31)",
     "paymentDayOptional": "Giorno di pagamento (facoltativo)",

@@ -2610,7 +2610,83 @@
       "invalid-routeMessage": "Kehren Sie zu den Krediten zurück und wählen Sie einen verfügbaren Kredit."
     }
   },
+  "loanTools": {
+    "extraLabel": "Zusätzlich pro Monat",
+    "extraHelper": "Kommt zur vereinbarten Rate hinzu. Ohne Angabe wird nur mit der vereinbarten Rate gerechnet.",
+    "adjustment": {
+      "title": "Restschuld korrigieren",
+      "description": "Erfassen Sie die Restschuld laut Ihrer Bank oder eine andere Änderung am Kredit. Restschuld, Tilgungsplan und Prognose richten sich ab diesem Datum danach.",
+      "type": "Art der Korrektur",
+      "date": "Gültig ab",
+      "amount": "Betrag",
+      "balanceAmount": "Restschuld an diesem Tag",
+      "reason": "Grund (optional)",
+      "history": "Korrekturen der Restschuld",
+      "loadError": "Korrekturen konnten nicht geladen werden.",
+      "saveError": "Diese Änderung konnte nicht gespeichert werden.",
+      "empty": "Keine Korrekturen der Restschuld",
+      "add": "Korrektur hinzufügen",
+      "save": "Korrektur speichern",
+      "invalidAmount": "Geben Sie einen gültigen Betrag ein.",
+      "amountPositive": "Geben Sie einen Betrag über null ein.",
+      "types": {
+        "BALANCE_CORRECTION": "Restschuld korrigieren",
+        "FEE": "Gebühr",
+        "CAPITALIZED_INTEREST": "Kapitalisierte Zinsen",
+        "PRINCIPAL_INCREASE": "Kredit erhöht",
+        "PRINCIPAL_DECREASE": "Kredit verringert",
+        "WRITE_OFF": "Schuldenerlass"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Setzt die Restschuld an diesem Tag auf den Betrag Ihrer Bank. Null ist erlaubt.",
+        "FEE": "Rechnet eine Gebühr für den Kredit zur Restschuld hinzu.",
+        "CAPITALIZED_INTEREST": "Rechnet offene Zinsen zur Restschuld hinzu.",
+        "PRINCIPAL_INCREASE": "Rechnet zusätzlich geliehenes Geld zur Restschuld hinzu.",
+        "PRINCIPAL_DECREASE": "Verringert die Restschuld ohne verknüpfte Kreditrate.",
+        "WRITE_OFF": "Verringert die Restschuld um einen Betrag, den die Bank erlassen hat."
+      }
+    },
+    "rates": {
+      "title": "Verlauf des Zinssatzes",
+      "effectiveDate": "Gültig ab",
+      "apr": "Sollzins pro Jahr",
+      "loadError": "Der Verlauf des Zinssatzes konnte nicht geladen werden.",
+      "saveError": "Dieser Zinssatz konnte nicht gespeichert werden.",
+      "empty": "Noch keine Zinsänderungen.",
+      "add": "Zinsänderung hinzufügen",
+      "save": "Zinsänderung speichern",
+      "maxRate": "Der Zinssatz muss zwischen 0 und 100 % liegen."
+    },
+    "schedule": {
+      "title": "Tilgungsplan",
+      "unavailable": "Der Tilgungsplan ist gerade nicht verfügbar.",
+      "missingInputs": "Tragen Sie Zinssatz und Laufzeit ein, um den Tilgungsplan zu sehen.",
+      "empty": "Keine Zeilen vorhanden.",
+      "totalInterest": "Zinsen insgesamt",
+      "totalPaid": "Insgesamt gezahlt",
+      "principal": "Tilgung",
+      "interest": "Zinsen",
+      "balance": "Restschuld",
+      "paid": "Bezahlt",
+      "scheduled": "Geplant",
+      "showAll": "Alle {{count}} Raten anzeigen",
+      "showLess": "Weniger anzeigen"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Ursprünglicher Kreditbetrag",
+    "amortizationMethod": "Tilgungsart",
+    "rateType": "Zinsart",
+    "originalPrincipalTooLow": "Der ursprüngliche Kreditbetrag muss mindestens so hoch sein wie der Kreditbetrag.",
+    "methods": {
+      "french": "Annuität (gleichbleibende Rate)",
+      "constantPrincipal": "Gleichbleibende Tilgung"
+    },
+    "rateTypes": {
+      "FIXED": "Fest",
+      "VARIABLE": "Variabel",
+      "UNKNOWN": "Nicht bekannt"
+    },
     "paymentDay": "Zahlungstag",
     "paymentDayPlaceholder": "Optional (1–31)",
     "paymentDayOptional": "Zahlungstag (optional)",

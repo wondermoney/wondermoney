@@ -2610,7 +2610,83 @@
       "invalid-routeMessage": "Return to Loans and choose an available loan."
     }
   },
+  "loanTools": {
+    "extraLabel": "Extra monthly payment",
+    "extraHelper": "Added to the contract payment. Leave empty to see the contract-only payoff.",
+    "adjustment": {
+      "title": "Adjust balance",
+      "description": "Record your lender's balance or another change to the loan. The balance, schedule and payoff projection follow it from its date.",
+      "type": "Adjustment type",
+      "date": "Effective date",
+      "amount": "Amount",
+      "balanceAmount": "Balance on this date",
+      "reason": "Reason (optional)",
+      "history": "Balance adjustments",
+      "loadError": "Could not load adjustments.",
+      "saveError": "Could not save this change.",
+      "empty": "No balance adjustments",
+      "add": "Add adjustment",
+      "save": "Save adjustment",
+      "invalidAmount": "Enter a valid amount.",
+      "amountPositive": "Enter an amount greater than zero.",
+      "types": {
+        "BALANCE_CORRECTION": "Correct balance",
+        "FEE": "Fee",
+        "CAPITALIZED_INTEREST": "Capitalized interest",
+        "PRINCIPAL_INCREASE": "Principal increase",
+        "PRINCIPAL_DECREASE": "Principal decrease",
+        "WRITE_OFF": "Write-off"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Sets the balance to your lender's figure on this date. Zero is allowed.",
+        "FEE": "Adds a fee charged to the loan to the balance.",
+        "CAPITALIZED_INTEREST": "Adds unpaid interest to the balance.",
+        "PRINCIPAL_INCREASE": "Adds borrowed money to the balance.",
+        "PRINCIPAL_DECREASE": "Reduces the balance outside a linked repayment.",
+        "WRITE_OFF": "Reduces the balance by an amount the lender forgave."
+      }
+    },
+    "rates": {
+      "title": "Rate history",
+      "effectiveDate": "Effective date",
+      "apr": "Annual interest rate",
+      "loadError": "Could not load rate history.",
+      "saveError": "Could not save this rate.",
+      "empty": "No rate changes yet.",
+      "add": "Add rate change",
+      "save": "Save rate change",
+      "maxRate": "Rate must be between 0 and 100%."
+    },
+    "schedule": {
+      "title": "Amortization schedule",
+      "unavailable": "The amortization schedule is unavailable right now.",
+      "missingInputs": "Add the interest rate and term to see the contract schedule.",
+      "empty": "No schedule rows to show.",
+      "totalInterest": "Total interest",
+      "totalPaid": "Total paid",
+      "principal": "Principal",
+      "interest": "Interest",
+      "balance": "Balance",
+      "paid": "Paid",
+      "scheduled": "Scheduled",
+      "showAll": "Show all {{count}} payments",
+      "showLess": "Show fewer"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Original loan amount",
+    "amortizationMethod": "Amortization method",
+    "rateType": "Rate type",
+    "originalPrincipalTooLow": "Original loan amount must be at least the principal.",
+    "methods": {
+      "french": "French (level payment)",
+      "constantPrincipal": "Constant principal (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fixed",
+      "VARIABLE": "Variable",
+      "UNKNOWN": "Not sure"
+    },
     "paymentDay": "Payment day",
     "paymentDayPlaceholder": "Optional (1–31)",
     "paymentDayOptional": "Payment day (optional)",

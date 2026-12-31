@@ -28,6 +28,25 @@ async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>
 }
 
 describe('LoanCreateScreen', () => {
+  it('uses the profile currency and personal loan default and submits the selected terms', async () => {
+    const { props, view } = await renderScreen({ defaultCurrency: 'USD' })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '1000')
+    await fireEvent.changeText(view.getByLabelText('Start date'), '2026-01-31')
+    await fireEvent.changeText(view.getByLabelText('Term, months (optional)'), '1')
+    expect(view.getByText(/2026-02-28/)).toBeOnTheScreen()
+    await choose(view, 'Rate type', 'Variable')
+    await choose(view, 'Amortization method', 'Constant principal (SAC)')
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '900')
+    expect(view.getByRole('button', { name: 'Add loan' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '1500')
+    await fireEvent.press(view.getByRole('button', { name: 'Add loan' }))
+    await waitFor(() => expect(props.onCreate).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'PERSONAL_LOAN', currencyKey: 2, originalPrincipal: 1500, rateType: 'VARIABLE',
+      amortizationMethod: 'CONSTANT_PRINCIPAL', maturityDate: '2026-02-28',
+    })))
+  })
+
   it('lets the user retry a failed currency lookup', async () => {
     const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ currencies: [], metadataError: true, onRetryMetadata })
@@ -42,6 +61,8 @@ describe('LoanCreateScreen', () => {
     await waitFor(() => expect(onCreate).toHaveBeenCalledWith({
       name: 'Home loan',
       type: 'MORTGAGE',
+      amortizationMethod: 'FRENCH',
+      rateType: 'FIXED',
       currencyKey: 1,
       openingPrincipalBalance: 250_000,
       openingBalanceDate: '2026-01-01',

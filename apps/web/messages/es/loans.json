@@ -13,6 +13,7 @@
       "save": "Guardar cambios"
     },
     "fields": {
+      "maturity": "Fecha de vencimiento",
       "name": "Nombre del préstamo",
       "currency": "Moneda",
       "includeInNetWorth": "Incluir en el patrimonio neto",
