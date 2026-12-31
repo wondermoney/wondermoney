@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   Keyboard,
   LayoutAnimation,
@@ -34,10 +34,10 @@ const hasFocusedField = () => TextInput.State.currentlyFocusedInput() != null
 
 /**
  * How far a bottom sheet rises on iOS: the part of the window the docked
- * keyboard covers while a text field has focus, anywhere in the app (an
- * option sheet opened from a focused field rises with it). That includes the
- * frame iPadOS reports for a hardware keyboard's shortcut bar, about 70pt.
- * It is 0 with nothing focused, once iOS says the keyboard is hiding, and for
+ * keyboard covers while a text field has focus, anywhere in the app. A sheet
+ * opened from a focused field starts at 0, since that field has lost its focus
+ * by then (`useFocusReleased`). The part covered includes the frame iPadOS
+ * reports for a hardware keyboard's shortcut bar, about 70pt. It is 0 with nothing focused, once iOS says the keyboard is hiding, and for
  * a floating keyboard, which doesn't reach the bottom edge. Android's lift is
  * `useAndroidKeyboardLift`.
  */
@@ -78,9 +78,6 @@ function useIosKeyboardInset(enabled: boolean): number {
       }, 0)
       timers.add(timer)
     }
-    // Opened over a keyboard that is already up: start from its frame rather than wait for the next event.
-    const metrics = Keyboard.metrics()
-    if (shown && metrics) move({ duration: 0, easing: 'keyboard', endCoordinates: metrics, startCoordinates: metrics })
     const subscriptions = [
       Keyboard.addListener('keyboardWillShow', (event) => {
         shown = true
@@ -181,6 +178,22 @@ function useSheetKeyboardLiftStyle() {
 }
 
 /**
+ * Whether a Modal asked for with `visible` may show: true once the field that had focus has lost it.
+ * iOS notes the focused field as it presents a Modal and gives it back the focus when the Modal goes,
+ * so the keyboard opened again after a picker was closed. The focus has to go before the Modal shows,
+ * hence the second render, which happens before anything is drawn.
+ */
+function useFocusReleased(visible: boolean): boolean {
+  const [released, setReleased] = useState(false)
+  useLayoutEffect(() => {
+    if (visible) Keyboard.dismiss()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the Modal must show in a later render than the one that takes the focus
+    setReleased(visible)
+  }, [visible])
+  return visible && released
+}
+
+/**
  * The modal under every bottom sheet: the scrim over the whole window, a tap
  * anywhere on it closes, and the panel (`children`) rests on the bottom edge,
  * or on the keyboard while a field in it has focus (`useSheetKeyboardLiftStyle`).
@@ -207,8 +220,9 @@ export function SheetModal({
   children: ReactNode
 }) {
   useReportOverlay(visible)
+  const shown = useFocusReleased(visible)
   return (
-    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={shown}>
       <SheetScrim dismissLabel={dismissLabel} dismissRole={dismissRole} onClose={onClose}>
         {children}
       </SheetScrim>
