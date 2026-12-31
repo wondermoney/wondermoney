@@ -1310,7 +1310,8 @@ export function toToolsHubPath(lang: Lang): string {
 }
 
 const SITE_URL = "https://wonder.money"
-const DEFAULT_LANG: Lang = "pt"
+/** The version search engines show people whose language the site does not have. */
+const X_DEFAULT_LANG: Lang = "en"
 
 export function buildAlternateLinksForPath(
 	pathByLang: (lang: Lang) => string,
@@ -1322,7 +1323,7 @@ export function buildAlternateLinksForPath(
 
 	return [
 		...links,
-		{ hrefLang: "x-default", href: `${SITE_URL}${pathByLang(DEFAULT_LANG)}` },
+		{ hrefLang: "x-default", href: `${SITE_URL}${pathByLang(X_DEFAULT_LANG)}` },
 	]
 }
 

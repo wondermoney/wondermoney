@@ -246,7 +246,6 @@ function NetWorthCalculatorContent() {
               <YAxis
                 tickFormatter={(v: number) => formatMoney(locale, v, { compact: true })}
                 tick={{ fontSize: 12 }}
-                width={64}
               />
               <Tooltip
                 // @ts-expect-error Recharts tooltip types are very broken

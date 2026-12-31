@@ -288,7 +288,6 @@ function EuriborContent() {
               <YAxis
                 tickFormatter={(value: number) => `${formatNumber(locale, value, 1)}%`}
                 tick={{ fontSize: 12 }}
-                width={52}
               />
               <Tooltip
                 // @ts-expect-error Recharts tooltip types are very broken

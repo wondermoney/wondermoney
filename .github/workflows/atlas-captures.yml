@@ -24,6 +24,8 @@ on:
       - '.github/scripts/atlas-captures.sh'
       - '.github/workflows/atlas-captures.yml'
   pull_request:
+    # Not the release pull request: develop already ran this.
+    branches-ignore: [main]
     paths:
       - 'scripts/qa/refresh.mjs'
       - '.github/actions/setup-atlas/**'
@@ -86,9 +88,40 @@ jobs:
           # A matrix value must be a string for the log to stay readable.
           echo "shards=$(jq -c 'map(tojson)' <<<"$shards")" >> "$GITHUB_OUTPUT"
 
+  # One production build for every runner. The development server compiles each page as it opens.
+  build:
+    name: Build the web app
+    needs: plan
+    if: needs.plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/build-libs
+        with:
+          node-version: ${{ steps.setup.outputs.node-version }}
+      # Written by the web build in ci.yml.
+      - uses: actions/cache/restore@v6
+        with:
+          path: apps/web/.next/cache
+          key: next-web-${{ runner.os }}-node${{ steps.setup.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-web-${{ runner.os }}-node${{ steps.setup.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: node scripts/qa/build-web.mjs
+      - run: tar -czf "$RUNNER_TEMP/web.tgz" --exclude=apps/web/.next/cache apps/web/.next
+      - uses: actions/upload-artifact@v7
+        with:
+          name: atlas-web-build
+          path: ${{ runner.temp }}/web.tgz
+          retention-days: 1
+          compression-level: 0
+
   capture:
     name: Capture (${{ strategy.job-index }})
-    needs: plan
+    needs: [plan, build]
     if: needs.plan.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -108,6 +141,11 @@ jobs:
       - uses: ./.github/actions/setup-atlas
         with:
           browser: 'true'
+      - uses: actions/download-artifact@v8
+        with:
+          name: atlas-web-build
+          path: ${{ runner.temp }}
+      - run: tar -xzf "$RUNNER_TEMP/web.tgz"
       - name: Capture
         env:
           TASKS: ${{ matrix.tasks }}

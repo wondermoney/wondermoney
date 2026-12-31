@@ -21,6 +21,16 @@ ordered screen IDs. `flows/*.flow.yaml` contains the steps and observable landma
 A profile-specific flow takes priority over a platform override and then the journey ID.
 Desktop and phone are web profiles. iOS and Android run the native app.
 
+Use the [pinned App Atlas revision](../.github/actions/setup-atlas/action.yml) or a newer
+release with `sourceProfiles` support. If the CLI reports an unknown `sourceProfiles`
+key, update your App Atlas checkout before running the catalog or refreshing boards.
+
+`sourceProfiles` limits mapped files under `apps/web` to desktop and phone, and
+`apps/mobile` to iOS and Android. This applies to journey sources and shared UI.
+Keep common packages and API dependencies outside those limits. Inspect the profiles in
+the PR comment and split captures by matching profiles and fixtures. Unmapped client
+files still produce warnings. A stale or uncommitted capture still needs review.
+
 ## Change a feature
 
 1. Use `discover-journeys` to locate the owning module, follow navigation to the feature

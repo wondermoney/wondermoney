@@ -3,7 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useLayoutEffect, useRef, useState } from "react";
+import {
+  type AriaAttributes,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -49,13 +54,14 @@ export function TagPicker({
   disabled,
   id,
   className,
+  ...ariaProps
 }: {
   value: number[];
   onChange: (tagKeys: number[]) => void;
   disabled?: boolean;
   id?: string;
   className?: string;
-}) {
+} & Pick<AriaAttributes, "aria-describedby" | "aria-invalid">) {
   const t = useTranslations("transactionTags");
   const tRoot = useTranslations();
   const queryClient = useQueryClient();
@@ -135,6 +141,7 @@ export function TagPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          {...ariaProps}
           id={id}
           type="button"
           variant="input"

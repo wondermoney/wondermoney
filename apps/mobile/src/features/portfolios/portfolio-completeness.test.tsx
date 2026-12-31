@@ -30,7 +30,7 @@ describe('a holding with no current price', () => {
     expect(new URLSearchParams(createPortfolioDashboardEndpoint(7).path.split('?')[1]).get('include')?.split(',')).toContain('completeness')
   })
 
-  it.each(['en', 'pt-PT', 'es', 'it', 'fr'])('makes the gains and the period return unknown, and says why (%s)', async (locale) => {
+  it.each(['en', 'pt-PT', 'es', 'it', 'fr', 'de'])('makes the gains and the period return unknown, and says why (%s)', async (locale) => {
     const { i18n, view } = await renderIn(locale, <PortfolioDetailScreen state={{ status: 'loaded', data: { ...detail, missingPrice: true } }} {...detailProps} />)
 
     expect(within(view.getByTestId('portfolio-total-gain')).getByText(i18n.t('portfolioSections.gainUnknown'))).toBeOnTheScreen()

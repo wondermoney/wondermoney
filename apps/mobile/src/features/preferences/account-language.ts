@@ -8,11 +8,11 @@ import { isValidationRefusal } from '@/lib/api/errors'
 import { writeEndpoint } from '@/lib/api/runtime-schema'
 
 /** The account language the API stores: emails and other server-written texts go out in it. */
-export type AccountLanguage = 'EN' | 'ES' | 'FR' | 'IT' | 'PT'
+export type AccountLanguage = 'DE' | 'EN' | 'ES' | 'FR' | 'IT' | 'PT'
 
-const ACCOUNT_LANGUAGE: Readonly<Record<SupportedLocale, AccountLanguage>> = { en: 'EN', es: 'ES', fr: 'FR', it: 'IT', 'pt-PT': 'PT' }
+const ACCOUNT_LANGUAGE: Readonly<Record<SupportedLocale, AccountLanguage>> = { de: 'DE', en: 'EN', es: 'ES', fr: 'FR', it: 'IT', 'pt-PT': 'PT' }
 
-/** The account language for an app locale (`es` → `ES`, `fr` → `FR`, `it` → `IT`, `pt-PT` → `PT`). */
+/** The account language for an app locale (`de` → `DE`, `es` → `ES`, `fr` → `FR`, `it` → `IT`, `pt-PT` → `PT`). */
 export const toAccountLanguage = (locale: SupportedLocale): AccountLanguage => ACCOUNT_LANGUAGE[locale]
 
 /**
@@ -28,16 +28,20 @@ export function accountLanguageEndpoint(userId: string) {
   })
 }
 
+/** The languages a server still in use may not know, because it is older than the app. */
+const NEWER_LANGUAGES: ReadonlySet<AccountLanguage> = new Set(['FR', 'DE'])
+
 /**
- * Saves the account language. A server that predates French refuses `FR`: the account is set to
- * English instead, as a sign-up from a French phone is there, and the app stays in French.
+ * Saves the account language. A server that predates French or German refuses it: the account is
+ * set to English instead, as a sign-up from a phone in that language is there, and the app stays in
+ * the person's language.
  */
 export async function saveAccountLanguage(apiClient: ApiClient, userId: string, language: AccountLanguage): Promise<void> {
   const send = (value: AccountLanguage) => apiClient.write(accountLanguageEndpoint(userId), { body: { language: value }, commit: () => undefined })
   try {
     await send(language)
   } catch (error) {
-    if (language !== 'FR' || !isValidationRefusal(error)) throw error
+    if (!NEWER_LANGUAGES.has(language) || !isValidationRefusal(error)) throw error
     await send('EN')
   }
 }

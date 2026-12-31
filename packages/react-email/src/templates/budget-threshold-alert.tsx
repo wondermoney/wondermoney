@@ -163,6 +163,37 @@ export const COPY = {
       "Cet e-mail peut réunir des catégories de plusieurs budgets, pour éviter plusieurs notifications le même jour.",
     ],
   },
+  de: {
+    subject: {
+      empty: "Neues zu Ihren Budgets",
+      over: "Einige Kategorien liegen über Plan",
+      atLimit: "Einige Kategorien haben ihr Budget ausgeschöpft",
+      near: "Einige Kategorien haben ihr Budget fast ausgeschöpft",
+    },
+    preheader: {
+      empty: "Prüfen Sie die Beträge und Transaktionen in Ihren Budgets.",
+      over: "Einige Kategorien liegen über dem für diesen Monat geplanten Betrag.",
+      atLimit: "Einige Kategorien haben den für diesen Monat geplanten Betrag erreicht.",
+      near: "Einige Kategorien haben den für diesen Monat geplanten Betrag fast erreicht.",
+    },
+    status: {
+      near: { suffix: "fast ausgeschöpft", secondaryLabel: "Noch übrig", ariaState: "Budget fast ausgeschöpft" },
+      at_limit: { suffix: "ausgeschöpft", secondaryLabel: "Übrig", ariaState: "Budget ausgeschöpft" },
+      over: { suffix: "über Plan", secondaryLabel: "Über Plan", ariaState: "über dem geplanten Betrag" },
+    },
+    usedOverPlanned: "Ausgegeben / geplant",
+    ariaOf: "von",
+    ariaCategoriesIncluded: (count: number) => `${count} ${count === 1 ? "Kategorie" : "Kategorien"} enthalten`,
+    heading: "Kategorien, die Sie prüfen sollten",
+    intro: (periodLabel: string) => `Hier ist die Übersicht für ${periodLabel} mit den Kategorien, die 80\u00a0% oder 100\u00a0% des geplanten Betrags erreicht haben.`,
+    ctaLabel: "Budgets ansehen",
+    footer: (brand: string) => `Sie erhalten diese E-Mail, weil Budgetwarnungen in ${brand} eingeschaltet sind.`,
+    unsubscribe: "Budgetwarnungen abbestellen",
+    bodyParagraphs: [
+      "Die Beträge beruhen auf den derzeit verfügbaren Transaktionen. Prüfen Sie die Transaktionen in jeder Kategorie, um sicherzugehen, dass die Übersicht stimmt.",
+      "Diese E-Mail kann Kategorien aus mehreren Budgets enthalten, damit Sie nicht mehrere Benachrichtigungen am selben Tag erhalten.",
+    ],
+  },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
 export function getBudgetThresholdSubject(
@@ -219,7 +250,7 @@ function BudgetItemRow({ item, language }: { item: BudgetThresholdItem; language
         <Column align="right" style={{ verticalAlign: "top", width: "142px" }}>
           <Text
             className="m-0 font-sans text-[11px] font-medium leading-[17px]"
-            style={{ color: item.state === "over" ? "#b42318" : "#6d28d9" }}
+            style={{ color: item.state === "over" ? "#b42318" : "#6044b5" }}
           >
             {statusCopy.status}
           </Text>

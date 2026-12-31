@@ -14,6 +14,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
+import deMessages from "../../messages/de/common.json";
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import frMessages from "../../messages/fr/common.json";
@@ -68,6 +69,7 @@ const locales = [
   ["es", esMessages, "Usa al menos 8 caracteres."],
   ["it", itMessages, "Usa almeno 8 caratteri."],
   ["fr", frMessages, "Utilisez au moins 8 caractères."],
+  ["de", deMessages, "Mindestens 8 Zeichen."],
 ] as const;
 
 /** Fills the fields in order, submits, and answers what the form says under them. */

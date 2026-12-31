@@ -2099,11 +2099,12 @@
     },
     "locale": {
       "device": "Langue de l’appareil",
-      "en": "Anglais",
+      "en": "English",
       "pt-PT": "Português (Portugal)",
       "es": "Español",
       "it": "Italiano",
-      "fr": "Français"
+      "fr": "Français",
+      "de": "Deutsch"
     },
     "languageScope": "La langue s’applique à l’interface de l’application sur cet appareil et à vos e-mails. Les e-mails pas encore traduits arrivent en anglais."
   },
@@ -3694,7 +3695,7 @@
       "title": "Réserve interne",
       "helper": "Ajustez l’argent réservé dans WonderMoney. Cela ne lance jamais de virement bancaire",
       "amount": "Montant",
-      "amountHint": "Saisissez un montant positif en {{currency}} avec quatre décimales au maximum",
+      "amountHint": "Saisissez un montant positif en {{currency}}. La plus petite unité est {{amount}}",
       "assign": "Affecter à l’objectif",
       "move-out": "Retirer de l’objectif",
       "working": "Mise à jour de la réserve",
@@ -3714,7 +3715,7 @@
         "move-out": "{{amount}} retirés de l’objectif {{goal}}"
       },
       "failures": {
-        "validation": "Saisissez un montant positif avec quatre décimales au maximum",
+        "validation": "Saisissez un montant supérieur à zéro. La plus petite unité est {{amount}}",
         "insufficient-reserve": "Le montant ne peut pas dépasser la réserve disponible. Actualisez avant d’essayer un autre montant",
         "demo": "La démo est en lecture seule. La réserve n’a pas changé",
         "read-only": "$t(common.householdReadOnly)",
@@ -6439,7 +6440,12 @@
       "amountInvalid": "Saisissez un montant de 0 ou plus, avec 4 décimales au maximum.",
       "rangeInvalid": "« De » ne doit pas dépasser « À ».",
       "categoryRequired": "Choisissez une catégorie.",
-      "merchantRequired": "Saisissez un nom de commerçant."
+      "merchantRequired": "Saisissez un nom de commerçant.",
+      "categoryNotFound": "Choisissez une autre catégorie ou modifiez l’action.",
+      "merchantNotFound": "Choisissez un autre commerçant ou modifiez l’action.",
+      "limitReached": "Un foyer peut avoir jusqu’à {{max}} règles. Supprimez-en une pour en ajouter une autre.",
+      "notFound": "Un élément de cette règle est introuvable. Vérifiez ses conditions et ses actions.",
+      "ruleDeleted": "Cette règle n’existe plus. Pour conserver vos modifications, créez une nouvelle règle."
     },
     "preview": {
       "title": "Aperçu",

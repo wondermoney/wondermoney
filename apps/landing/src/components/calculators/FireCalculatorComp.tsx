@@ -278,7 +278,6 @@ function FireCalculatorContent() {
                   label={{ value: t(k("chartYear")), position: "insideBottomRight", offset: -5 }}
                 />
                 <YAxis
-                  width={72}
                   tick={{ fontSize: 12 }}
                   tickFormatter={(value: number) => formatMoney(locale, value, { compact: true })}
                 />

@@ -28,7 +28,7 @@ const preview: StatementPreviewDto = {
 const missing: StatementMapping = { ...mapping, columns: {} }
 const notFound: StatementPreviewDto = { ...preview, firstDate: undefined, lastDate: undefined, mapping: missing, sample: [], source: 'none', totalRows: 0 }
 
-async function renderScreen(state: Partial<TransactionImportColumnsPhase> = {}, overrides: Partial<TransactionImportColumnsScreenProps> = {}, locale: 'en' | 'es' | 'fr' | 'it' | 'pt-PT' = 'en') {
+async function renderScreen(state: Partial<TransactionImportColumnsPhase> = {}, overrides: Partial<TransactionImportColumnsScreenProps> = {}, locale: 'de' | 'en' | 'es' | 'fr' | 'it' | 'pt-PT' = 'en') {
   const i18n = await initMobileI18n(locale)
   const props: TransactionImportColumnsScreenProps = {
     state: { phase: 'columns', fileName: 'january.xlsx', preview, mapping, busy: null, failure: null, unmatched: null, ...state },
@@ -73,6 +73,7 @@ describe('TransactionImportColumnsScreen', () => {
     ['en', /12 transactions/],
     ['es', /12 transacciones/],
     ['fr', /12 transactions/],
+    ['de', /12 Transaktionen/],
     ['it', /12 transazioni/],
     ['pt-PT', /12 transações/],
   ] as const)('reads in %s', async (locale, found) => {

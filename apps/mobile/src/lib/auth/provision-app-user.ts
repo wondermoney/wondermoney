@@ -64,7 +64,7 @@ export async function provisionAppUser(
  * above all: the unverified reconnect (`account_reconnect_email_unverified`) has already sent an
  * email, and asking again would send a second one.
  */
-const NEWER_LOCALES: ReadonlySet<SignupLocale> = new Set(['it', 'fr'])
+const NEWER_LOCALES: ReadonlySet<SignupLocale> = new Set(['it', 'fr', 'de'])
 
 function postCallback(apiClient: ApiClient, locale: SignupLocale, inviteToken?: string, fromDemo?: boolean) {
   const body = {

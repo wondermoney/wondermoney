@@ -114,3 +114,26 @@ Se désabonner des rappels d’import https://app.wonder.money/en/unsubscribe?to
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Importieren Sie Ihren Kontoauszug für Dezember
+Preheader: Halten Sie Ihre manuell geführten Konten aktuell.
+
+Guten Tag Marta,
+
+
+DER DEZEMBER IST VORBEI
+
+Der Kontoauszug für Dezember zum Konto „Everyday account“ wurde noch nicht importiert. Laden Sie ihn bei Ihrer Bank herunter und importieren Sie ihn, um das Konto zu aktualisieren.
+
+Wir senden diese E-Mail höchstens einmal im Monat und hören nach zwei Erinnerungen ohne Import auf.
+
+Kontoauszug importieren https://app.wonder.money/en/accounts/12?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+Sie erhalten diese E-Mail, weil Sie Kontoauszüge in WonderMoney importieren.
+
+Erinnerungen an Importe abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

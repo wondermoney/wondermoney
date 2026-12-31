@@ -1,0 +1,46 @@
+{
+  "unsubscribe": {
+    "metaTitle": "E-Mails abbestellen",
+    "checking": "Link wird geprüft…",
+    "kinds": {
+      "ACCOUNT_RECOVERY": "Hilfe bei Import und Synchronisierung",
+      "BANK_SYNC_ALERTS": "Warnungen zu Bankanbindungen",
+      "BUDGET_ALERTS": "Budgetwarnungen",
+      "CREDIT_CARD_DUE_REMINDERS": "Erinnerungen an Kartenabrechnungen",
+      "GROWTH": "Tipps für den Einstieg",
+      "IMPORT_REMINDERS": "Erinnerungen an Importe",
+      "MONTHLY_STORY": "Monatsrückblick",
+      "WEEKLY_INSIGHTS": "Wochenrückblick"
+    },
+    "confirm": {
+      "title": "Abbestellen: {kinds}?",
+      "titleAll": "Alle optionalen E-Mails abbestellen?",
+      "titleGeneric": "Diese E-Mails abbestellen?",
+      "body": "Diese E-Mails erhalten Sie dann nicht mehr: {kinds}. An Ihren anderen E-Mails ändert sich nichts.",
+      "bodyAll": "Sie erhalten dann keine E-Mails mehr, die sich ausschalten lassen, etwa Warnungen, Erinnerungen und Rückblicke. E-Mails zu Ihrem WonderMoney-Konto selbst, etwa zum Zurücksetzen des Passworts, kommen weiterhin an.",
+      "bodyGeneric": "E-Mails dieser Art erhalten Sie dann nicht mehr. An Ihren anderen E-Mails ändert sich nichts.",
+      "button": "Abbestellen"
+    },
+    "done": {
+      "title": "E-Mails abbestellt",
+      "body": "Diese E-Mails erhalten Sie nicht mehr: {kinds}.",
+      "bodyAll": "Optionale E-Mails erhalten Sie nicht mehr.",
+      "bodyGeneric": "E-Mails dieser Art erhalten Sie nicht mehr."
+    },
+    "settingsHint": "Das können Sie jederzeit in Ihren <link>Benachrichtigungseinstellungen</link> ändern.",
+    "error": {
+      "title": "Abbestellen fehlgeschlagen",
+      "body": "Es wurde nichts geändert. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
+    },
+    "invalid": {
+      "title": "Dieser Link zum Abbestellen funktioniert nicht mehr",
+      "body": "Er ist abgelaufen oder unvollständig. Links zum Abbestellen gelten 30 Tage ab Versand der E-Mail. Nach dem Anmelden können Sie jede E-Mail in Ihren Benachrichtigungseinstellungen ausschalten.",
+      "settingsLink": "Zu den Benachrichtigungseinstellungen"
+    },
+    "unavailable": {
+      "title": "Dieser Link lässt sich gerade nicht prüfen",
+      "body": "Es wurde nichts geändert. Versuchen Sie es in ein paar Minuten erneut.",
+      "retry": "Erneut versuchen"
+    }
+  }
+}

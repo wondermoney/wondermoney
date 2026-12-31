@@ -82,6 +82,19 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     unnamedCard: "votre carte",
     footer: (brand) => `Vous recevez cet e-mail car vous avez indiqué les dates de relevé d’une carte dans ${brand}.`,
   },
+  de: {
+    subject: (account, days) =>
+      days <= 0 ? `Kartenabrechnung heute fällig: ${account}`
+        : days === 1 ? `Kartenabrechnung morgen fällig: ${account}` : `Kartenabrechnung in ${days} Tagen fällig: ${account}`,
+    preheader: (amount, date) => `Bis zum ${date} sind ${amount} zu zahlen.`,
+    heading: "Ihre Kartenabrechnung ist bald fällig",
+    intro: (account, amount, period, date) =>
+      `Die Kartenabrechnung für ${account} (${period}) ist abgeschlossen. Offen sind noch ${amount}, fällig am ${date}. Wenn Sie bis dahin zahlen, vermeiden Sie Zinsen und Mahngebühren.`,
+    cta: "Abrechnung ansehen",
+    unsubscribe: "Erinnerungen an Kartenabrechnungen abbestellen",
+    unnamedCard: "Ihre Karte",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie für eine Karte in ${brand} einen Abrechnungstag festgelegt haben.`,
+  },
 };
 
 const accountNameOf = (props: Pick<CreditCardDueReminderEmailProps, "accountName" | "language">) =>

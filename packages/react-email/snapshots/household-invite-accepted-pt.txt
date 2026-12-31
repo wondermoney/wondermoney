@@ -114,3 +114,26 @@ Réglages https://app.wonder.money/pt/settings
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Rui ist Ihrem Haushalt beigetreten
+Preheader: Rui hat Ihre Einladung angenommen und gehört jetzt zu Ihrem WonderMoney-Haushalt.
+
+Guten Tag Marta,
+
+
+RUI IST IHREM HAUSHALT BEIGETRETEN
+
+Rui hat Ihre Einladung angenommen und gehört jetzt zu Ihrem WonderMoney-Haushalt.
+
+Geteilte Konten, Budgets und Ziele sind für das neue Mitglied schon sichtbar. Unter „Konten“ können Sie prüfen, wer Zugriff auf Ihre privaten Konten hat.
+
+Konten zum Teilen auswählen https://app.wonder.money/pt/accounts
+
+Sie erhalten diese E-Mail, weil Sie jemanden in Ihren WonderMoney-Haushalt eingeladen haben.
+
+Einstellungen https://app.wonder.money/pt/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

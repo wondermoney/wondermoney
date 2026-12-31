@@ -387,7 +387,6 @@ function Schedule({
             <YAxis
               tickFormatter={(value: number) => formatMoney(locale, value, { compact: true })}
               tick={{ fontSize: 12 }}
-              width={64}
             />
             <Tooltip
               itemSorter={bySeries}

@@ -68,6 +68,17 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     cta: "Télécharger vos données",
     footer: (brand) => `Vous recevez cet e-mail car vous avez demandé un export de vos données ${brand}.`,
   },
+  de: {
+    subject: (brand) => `Ihr ${brand}-Datenexport ist bereit`,
+    heading: "Ihr Datenexport ist bereit",
+    body: [
+      (brand) => `Der Export Ihrer ${brand}-Daten, den Sie angefordert haben, ist bereit.`,
+      "Laden Sie ihn innerhalb von 24 Stunden unter Einstellungen → Datenschutz herunter. Danach wird die Datei gelöscht, und Sie können einen neuen Export starten.",
+      "Falls Sie diesen Export nicht angefordert haben, ändern Sie Ihr Passwort und prüfen Sie, welche Geräte angemeldet sind.",
+    ],
+    cta: "Daten herunterladen",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie einen Export Ihrer ${brand}-Daten angefordert haben.`,
+  },
 };
 
 const paragraphs = (language: TransactionalEmailLanguage, brand: string) => {

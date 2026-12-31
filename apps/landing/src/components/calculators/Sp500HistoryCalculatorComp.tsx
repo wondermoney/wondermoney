@@ -277,7 +277,6 @@ function ValueChart({ result, usd }: { result: Sp500HistoryResult; usd: Usd }) {
           <YAxis
             tickFormatter={(value: number) => formatMoney(locale, value, { currency: "USD", compact: true })}
             tick={{ fontSize: 12 }}
-            width={72}
           />
           <Tooltip
             // @ts-expect-error Recharts tooltip types are very broken

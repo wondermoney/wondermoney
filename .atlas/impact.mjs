@@ -6,31 +6,37 @@ function matches(path, source) {
   return path === source || path.startsWith(source.replace(/\/$/, '') + '/')
 }
 
-export function impact({ modules, journeys, shared }, paths) {
-  const selected = new Set()
+export function impact({ modules, journeys, shared, sourceProfiles = {} }, paths) {
+  const selected = new Map()
+  // Collect every matching client across the diff. A later shared change can broaden a journey.
+  function add(journey, profiles = []) {
+    if (!selected.has(journey)) selected.set(journey, new Set())
+    const targets = selected.get(journey)
+    for (const t of journey.targets) {
+      if (!profiles.length || profiles.includes(t.profile)) targets.add(t)
+    }
+  }
   const unmapped = []
   for (const path of paths) {
     const module = /^\.atlas\/modules\/([^/]+)\//.exec(path)?.[1]
     if (module && modules.includes(module)) {
       for (const j of journeys) {
-        if (
-          j.module === module &&
-          (!path.endsWith('.flow.yaml') || j.targets.some((t) => t.flow === path))
-        )
-          selected.add(j)
+        if (j.module === module && (!path.endsWith('.flow.yaml') || j.targets.some((t) => t.flow === path)))
+          add(j)
       }
       continue
     }
-    if (
-      path === '.atlas/config.yaml' ||
-      path.startsWith('.atlas/fixtures/') ||
-      shared.some((dir) => matches(path, dir))
-    ) {
-      for (const j of journeys) selected.add(j)
+    if (path === '.atlas/config.yaml' || path.startsWith('.atlas/fixtures/')) {
+      for (const j of journeys) add(j)
       continue
     }
-    const related = journeys.filter((j) => j.sources.some((source) => matches(path, source)))
-    for (const j of related) selected.add(j)
+    const profiles = Object.entries(sourceProfiles)
+      .filter(([root]) => matches(path, root))
+      .flatMap(([, names]) => names)
+    const related = shared.some((dir) => matches(path, dir))
+      ? journeys
+      : journeys.filter((j) => j.sources.some((source) => matches(path, source)))
+    for (const j of related) add(j, profiles)
     if (
       !related.length &&
       /^apps\/(web|mobile)\//.test(path) &&
@@ -39,7 +45,13 @@ export function impact({ modules, journeys, shared }, paths) {
     )
       unmapped.push(path)
   }
-  return { selected: [...selected], unmapped }
+  return {
+    selected: [...selected].flatMap(([j, hits]) => {
+      if (hits.size === j.targets.length) return [j]
+      return hits.size ? [{ ...j, targets: j.targets.filter((t) => hits.has(t)) }] : []
+    }),
+    unmapped,
+  }
 }
 
 // Read the previous index as data. Never load or execute another revision's scripts.

@@ -2103,7 +2103,8 @@
       "pt-PT": "Português (Portugal)",
       "es": "Español",
       "it": "Italiano",
-      "fr": "Français"
+      "fr": "Français",
+      "de": "Deutsch"
     },
     "languageScope": "La lingua cambia l'interfaccia dell'app su questo dispositivo e la lingua delle tue email. Le email non ancora tradotte arrivano in inglese."
   },
@@ -3694,7 +3695,7 @@
       "title": "Riserva interna",
       "helper": "Modifica l'assegnazione pianificata dentro WonderMoney. Non avvia mai un bonifico bancario",
       "amount": "Importo",
-      "amountHint": "Inserisci un importo positivo in {{currency}} con al massimo quattro decimali",
+      "amountHint": "Inserisci un importo positivo in {{currency}}. L'unità minima è {{amount}}",
       "assign": "Assegna all'obiettivo",
       "move-out": "Sposta fuori dall'obiettivo",
       "working": "Aggiornamento della riserva",
@@ -3714,7 +3715,7 @@
         "move-out": "{{amount}} spostati fuori da {{goal}}"
       },
       "failures": {
-        "validation": "Inserisci un importo positivo con al massimo quattro decimali",
+        "validation": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}",
         "insufficient-reserve": "L'importo non può superare la riserva disponibile. Aggiorna prima di provare un importo diverso",
         "demo": "La modalità demo è in sola lettura. La riserva non è stata modificata",
         "read-only": "$t(common.householdReadOnly)",
@@ -6439,7 +6440,12 @@
       "amountInvalid": "Inserisci un importo pari o superiore a 0, con al massimo 4 decimali.",
       "rangeInvalid": "\"Da\" non può essere maggiore di \"A\".",
       "categoryRequired": "Scegli una categoria.",
-      "merchantRequired": "Scrivi il nome di un commerciante."
+      "merchantRequired": "Scrivi il nome di un commerciante.",
+      "categoryNotFound": "Scegli un'altra categoria o cambia l'azione.",
+      "merchantNotFound": "Scegli un altro commerciante o cambia l'azione.",
+      "limitReached": "Una famiglia può avere al massimo {{max}} regole. Eliminane una per aggiungerne un'altra.",
+      "notFound": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni.",
+      "ruleDeleted": "Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola."
     },
     "preview": {
       "title": "Anteprima",

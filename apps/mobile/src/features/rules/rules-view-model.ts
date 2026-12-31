@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 
+import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput, parseExactNumberInput } from '@/lib/formatters/decimal-input'
 
 import {
@@ -377,4 +378,27 @@ export function ruleEditorDraft(form: RuleEditorForm, locale: string): RuleDraft
   if (!conversion.ok) return null
   const { match, conditions, actions } = conversion.input
   return { match, conditions, actions }
+}
+
+/** Something the rule names was not found: the message, and the action it is about when the API says. */
+export type RuleNotFound = Readonly<{ problem: 'categoryNotFound' | 'merchantNotFound' | 'notFound'; actionId?: string }>
+
+/** The action a property of the API's path belongs to, with its message. */
+const NOT_FOUND_ACTIONS: Partial<Record<string, { type: EditableActionType; problem: RuleNotFound['problem'] }>> = {
+  categoryId: { type: 'set_category', problem: 'categoryNotFound' },
+  merchantId: { type: 'set_merchant', problem: 'merchantNotFound' },
+}
+
+/**
+ * What to change when the API answers that something in the rule was not found, or null for any
+ * other error. `form` is the one that was sent: the API names an action by its position in it.
+ * A path that does not fit its action names none, and the conditions this editor shows name
+ * nothing that can be missing.
+ */
+export function ruleNotFound(error: unknown, form: Pick<RuleEditorForm, 'actions'>): RuleNotFound | null {
+  if (!(error instanceof ApiError) || error.serverCode !== 'rule_reference_not_found') return null
+  const [, index, property = ''] = /^body\.actions\[(\d+)\]\.(\w+)$/.exec(error.requestPath ?? '') ?? []
+  const action = index === undefined ? undefined : form.actions[Number(index)]
+  const named = NOT_FOUND_ACTIONS[property]
+  return action && named?.type === action.type ? { problem: named.problem, actionId: action.id } : { problem: 'notFound' }
 }

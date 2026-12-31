@@ -44,6 +44,8 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
           <Text
             key={index}
             align={position === 0 ? 'left' : position === xLabels.length - 1 ? 'right' : 'center'}
+            // Past twice the size, "04/26" no longer fits its third of a 360 pt screen and breaks inside the year.
+            maxFontSizeMultiplier={2}
             style={styles.xLabel}
             tone="muted"
             variant="label"

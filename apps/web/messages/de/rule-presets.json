@@ -1,0 +1,39 @@
+{
+  "rulePresets": {
+    "names": {
+      "pt-PT": "Portugal",
+      "es-ES": "Spanien",
+      "it-IT": "Italien",
+      "pt-BR": "Brasilien",
+      "en": "Großbritannien und die USA"
+    },
+    "offer": {
+      "title": "Mit Regeln für {name} starten",
+      "description": "{count, plural, one {# Regel erkennt} other {# Regeln erkennen}} bekannte Geschäfte und Versorger und {count, plural, one {weist} other {weisen}} ihnen eine Kategorie zu. Es ändert sich nichts, bis Sie sie hinzufügen.",
+      "preview": "Regeln ansehen",
+      "dismiss": "Nicht jetzt"
+    },
+    "browse": "Regelvorlagen",
+    "browse-hint": "Fertige Regeln für bekannte Händler eines Landes",
+    "dialog": {
+      "title": "Regeln für {name}",
+      "description": "Jede Regel erkennt einen Händler oder ein Gehalt im Text der Bank und setzt dann die Kategorie oder den Händler. Regeln für Ausgaben greifen nur bei Geld, das abgeht, Regeln für Gehälter nur bei Geld, das eingeht. Einnahmen bekommen so nie eine Ausgabenkategorie. Umbuchungen und alles, was Sie selbst festgelegt haben, bleiben unverändert. Die Regeln kommen hinter Ihre eigenen, und Sie können sie danach bearbeiten oder löschen.",
+      "choose": "Land",
+      "list-label": "Regeln für {name}",
+      "loading": "Regeln werden geladen…",
+      "error": "Die Regeln konnten nicht geladen werden.",
+      "matches": "Beschreibung enthält „{values}“",
+      "excludes": "aber nicht „{value}“",
+      "merchant": "Händler: {name}",
+      "nothing": "Alle diese Regeln haben Sie schon.",
+      "install": "{count, plural, =0 {Nichts hinzuzufügen} one {# Regel hinzufügen} other {# Regeln hinzufügen}}"
+    },
+    "status": {
+      "installed": "Schon hinzugefügt",
+      "unavailable": "Kategorie nicht verfügbar"
+    },
+    "installed": "{count, plural, =0 {Keine Regeln hinzugefügt} one {# Regel hinzugefügt} other {# Regeln hinzugefügt}}",
+    "install-error": "Die Regeln konnten nicht hinzugefügt werden.",
+    "limit-reached": "Ein Haushalt kann bis zu {max, number} Regeln haben. Löschen Sie einige und versuchen Sie es dann erneut."
+  }
+}

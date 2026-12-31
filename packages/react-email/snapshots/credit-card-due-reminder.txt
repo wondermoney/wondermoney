@@ -104,3 +104,24 @@ Se désabonner des rappels de relevé de carte à payer https://app.wonder.money
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Kartenabrechnung in 3 Tagen fällig: Gold Card
+Preheader: Bis zum 25 November sind €428.30 zu zahlen.
+
+Guten Tag Marta,
+
+
+IHRE KARTENABRECHNUNG IST BALD FÄLLIG
+
+Die Kartenabrechnung für Gold Card (1 October – 31 October) ist abgeschlossen. Offen sind noch €428.30, fällig am 25 November. Wenn Sie bis dahin zahlen, vermeiden Sie Zinsen und Mahngebühren.
+
+Abrechnung ansehen https://app.wonder.money/en/accounts/12?tab=statements&utm_source=wondermoney&utm_medium=email&utm_campaign=card_payment_reminder
+
+Sie erhalten diese E-Mail, weil Sie für eine Karte in WonderMoney einen Abrechnungstag festgelegt haben.
+
+Erinnerungen an Kartenabrechnungen abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

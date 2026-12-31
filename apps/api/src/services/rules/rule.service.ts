@@ -35,6 +35,9 @@ import { RULE_DEFINITION_VERSION, type RuleAction, type RuleCondition, ruleCondi
 export const MAX_RULES_PER_HOUSEHOLD = 200;
 const CREATE_ATTEMPTS = 3;
 
+export const ruleLimitReached = () =>
+  new BadRequestError(`A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules`, ERROR_CODE.RULE_LIMIT_REACHED, { max: String(MAX_RULES_PER_HOUSEHOLD) });
+
 export interface Actor {
   appuserKey: number;
   tenantKey: number;
@@ -117,7 +120,7 @@ export async function createRule(em: EntityManager, actor: Actor, input: CreateR
   await assertReferencesVisible(em, actor, input.conditions, input.actions);
   for (let attempt = 1; ; attempt++) {
     const existing = await findLiveRules(em, actor.tenantKey);
-    if (existing.length >= MAX_RULES_PER_HOUSEHOLD) throw new BadRequestError(`A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules`);
+    if (existing.length >= MAX_RULES_PER_HOUSEHOLD) throw ruleLimitReached();
     const rule = new Rule();
     rule.actions = input.actions;
     rule.active = input.active;
@@ -217,13 +220,13 @@ async function findLiveRule(em: EntityManager, tenantKey: number, ruleKey: numbe
 /**
  * Refuse a rule naming anything the actor cannot see in their household, or an account they
  * cannot change: a rule acts only on accounts its owner can change, so an account they can only
- * view would leave the rule silently doing nothing there. The message names the offending
- * condition or action, like a validation error. `keptMerchantKeys` are merchants a rule already
+ * view would leave the rule silently doing nothing there. The message and `details.path` name the
+ * offending condition or action, like a validation error. `keptMerchantKeys` are merchants a rule already
  * there has and can keep ({@link findKeptMerchantKeys}), so they are not looked at.
  */
 export async function assertReferencesVisible(em: EntityManager, actor: Actor, conditions: RuleCondition[], actions: RuleAction[], keptMerchantKeys: readonly number[] = []): Promise<void> {
   const refuse = (path: string, what: string) => {
-    throw new BadRequestError(`Validation error: ${what} not found at "${path}"`);
+    throw new BadRequestError(`Validation error: ${what} not found at "${path}"`, ERROR_CODE.RULE_REFERENCE_NOT_FOUND, { path });
   };
 
   for (const [index, condition] of conditions.entries()) {

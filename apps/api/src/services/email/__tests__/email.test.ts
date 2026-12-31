@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { accountLocale } from '@utils/account-language';
+
 import type { BankRecoveryEmailInput } from '../email';
 
 const { loggerInfo, resendCtor, resendSendMock } = vi.hoisted(() => {
@@ -324,7 +326,7 @@ describe('bank recovery email provider seam', () => {
   });
 
   it.each([
-    [{ ...input, language: 'DE' }, 'invalid_language'],
+    [{ ...input, language: 'NL' }, 'invalid_language'],
     [{ ...input, recoveryUrl: 'http://app.wonder.money/accounts' }, 'invalid_recovery_url'],
     [{ ...input, recoveryUrl: 'https://user:secret@app.wonder.money/accounts' }, 'invalid_recovery_url'],
   ])('rejects invalid input before creating a client', async (invalidInput, code) => {
@@ -429,12 +431,12 @@ describe('transactional user emails (welcome)', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(['EN', 'PT', 'ES', 'IT', 'FR'] as const)('marks only the actual welcome action in %s, with no recipient parameters', async (language) => {
+  it.each(['EN', 'PT', 'ES', 'IT', 'FR', 'DE'] as const)('marks only the actual welcome action in %s, with no recipient parameters', async (language) => {
     const { sendWelcomeEmail } = await loadModule('production');
     for (const joined of [false, true]) {
       await sendWelcomeEmail({ ...user, ...(joined ? { householdOwnerName: 'Grace' } : {}), language, markAction: true });
       const { headers, html, text } = resendSendMock.mock.calls.at(-1)?.[0] as { headers?: object; html: string; text: string };
-      const home = `https://app.example.test/${language.toLowerCase()}`;
+      const home = `https://app.example.test/${accountLocale(language)}`;
       const url = `${home}${joined ? '' : '/accounts'}?utm_source=wondermoney&utm_medium=email&utm_campaign=welcome_${joined ? 'home' : 'setup'}`;
       expect(html.match(/href="[^"]*utm_[^"]*"/gu)).toEqual([`href="${url.replaceAll('&', '&amp;')}"`]);
       expect(html).toContain(`href="${home}/settings"`);
@@ -595,7 +597,7 @@ describe('password reset and email verification in the account language', () => 
   const resetUrl = 'https://api.example.test/api/auth/reset-password/T0K3N?callbackURL=https%3A%2F%2Fapp.example.test%2Fes%2Fauth%2Freset';
   const verificationUrl = 'https://api.example.test/api/auth/verify-email?token=T0K3N&callbackURL=https%3A%2F%2Fapp.example.test%2Fes';
 
-  it.each([['PT', 'pt'], ['ES', 'es'], ['FR', 'fr'], ['EN', 'en']] as const)('writes a %s account its emails in %s, carrying the link as given', async (language, locale) => {
+  it.each([['PT', 'pt'], ['ES', 'es'], ['FR', 'fr'], ['DE', 'de'], ['EN', 'en']] as const)('writes a %s account its emails in %s, carrying the link as given', async (language, locale) => {
     const { sendEmailVerificationEmail, sendPasswordResetEmail } = await loadModule('production');
 
     await sendPasswordResetEmail({ email: 'ana@example.test', name: 'Ana' }, resetUrl, language);
@@ -614,18 +616,18 @@ describe('password reset and email verification in the account language', () => 
   it('gives each language its own subject', async () => {
     const { sendEmailVerificationEmail, sendPasswordResetEmail } = await loadModule('production');
 
-    for (const language of ['EN', 'PT', 'ES', 'FR'] as const) {
+    for (const language of ['EN', 'PT', 'ES', 'FR', 'DE'] as const) {
       await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, language);
       await sendEmailVerificationEmail({ email: 'ana@example.test' }, verificationUrl, language);
     }
 
-    expect(new Set(resendSendMock.mock.calls.map(([payload]) => (payload as { subject: string }).subject)).size).toBe(8);
+    expect(new Set(resendSendMock.mock.calls.map(([payload]) => (payload as { subject: string }).subject)).size).toBe(10);
   });
 
   it('reads English for a language it has no copy in', async () => {
     const { sendPasswordResetEmail } = await loadModule('production');
 
-    await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, 'DE' as 'EN');
+    await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, 'NL' as 'EN');
 
     expect(languageOf(lastPayload())).toBe('en');
   });

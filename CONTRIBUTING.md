@@ -72,8 +72,9 @@ schema only (data goes in seeders), and `.env` must point at a local database.
 2. Keep the change focused: one fix or feature per pull request.
 3. Add or update tests for behaviour you change. A good test fails for a reason a user
    would care about; it asserts outcomes, not implementation details.
-4. Make sure the checks pass locally (see above); CI runs the same ones. An approved pull
-   request goes through a merge queue, which runs them again on top of `develop` and merges it.
+4. Make sure the checks pass locally (see above); CI runs the same ones for the packages
+   you changed. An approved pull request goes through a merge queue, which runs them again on top
+   of `develop`, with the API's database tests, and merges it.
 5. Use a [Conventional Commits](https://www.conventionalcommits.org) subject, such as
    `fix(budget): keep rollover when a category is renamed`.
 6. Open a pull request describing what changed and why, with screenshots for UI changes.
@@ -83,15 +84,14 @@ If `develop` moves on while you work, rebase your branch onto it and force-push:
 `git fetch upstream && git rebase upstream/develop`, where `upstream` is this repository.
 
 User-facing text goes through the translation files; please don't hardcode strings. The
-web app and the mobile app speak English, Portuguese, Spanish and Italian, and the web app
-speaks French too. Every key must exist in all of an app's locales with the same ICU
-placeholders (`{name}`, plural and select arguments). The emails and the API's own text speak
-all five. Every documentation page and `meta.json` entry must exist in `en`, `pt` and `es`;
-Italian is being added [page by page](#italian-documentation), and a French account gets the
-English docs and privacy links. CI enforces this: the web and mobile i18n tests, the email copy
-check, the API's copy test and the docs locale-parity check fail with the locale, file and key
-to fix. If
-you can't translate, add the English text to every locale and say so in the pull request.
+web app, the mobile app, the emails and the API's own text speak English, Portuguese, Spanish,
+Italian, French and German. Every key must exist in all of an app's locales with the same ICU
+placeholders (`{name}`, plural and select arguments). Every documentation page and `meta.json`
+entry must exist in `en`, `pt` and `es`; Italian is being added [page by
+page](#italian-documentation), and a French or German account gets the English docs and privacy
+links. CI enforces this: the web and mobile i18n tests, the email copy check, the API's copy
+test and the docs locale-parity check fail with the locale, file and key to fix. If you can't
+translate, add the English text to every locale and say so in the pull request.
 
 Portuguese copy is European Portuguese (pt-PT) and addresses the reader as **tu**, in the
 web app, the mobile app, emails, the docs and the marketing site. Write the verb in the
@@ -178,6 +178,66 @@ The email check and the API's copy test fail on "tu", on "(e)" and "·e" forms, 
 apostrophe and on a missing narrow no-break space. The web app's `fr-form-of-address` test does
 the same for `apps/web/messages/fr`, and the mobile app's for its `fr.json`.
 
+German copy addresses the reader as **Sie**, never "du", and without a gender: a word that would
+name the reader's gender is rephrased, never written "Nutzer:in" or "Nutzer/in", nor as a
+masculine meant for everyone ("der Nutzer"). "Sie", "Ihr" and "Ihnen" always take a capital.
+
+| Not this | This |
+|---|---|
+| Gib deine E-Mail-Adresse ein | Geben Sie Ihre E-Mail-Adresse ein |
+| Bitte geben Sie einen gültigen Betrag ein | Geben Sie einen gültigen Betrag ein |
+| Sind Sie sicher, dass Sie dieses Konto löschen möchten? | Dieses Konto löschen? |
+| Sie sind jetzt Nutzer von WonderMoney | Ihr WonderMoney-Konto ist bereit |
+| Als Eigentümer können Sie Mitglieder einladen | Sie können Mitglieder einladen |
+
+- **Written for readers in Germany, as short as the English.** Translate what the sentence does,
+  not its words, and reword a sentence that grows by more than a third. Prefer a verb to a noun
+  built from one ("Bank verbinden", not "Herstellung der Bankverbindung").
+- **Buttons and menu items end in the infinitive** ("Speichern", "Konto hinzufügen"). Sentences
+  that tell the reader what to do use the Sie imperative ("Fügen Sie ein Konto hinzu"). Leave out
+  "Bitte" unless the app really asks for a favour.
+- **Capitals.** Nouns take one everywhere. Titles, buttons and labels start with a capital and
+  otherwise follow the sentence: "Zu prüfen", "Ohne Kategorie", never "Zu Prüfen".
+- **Compounds must fit a narrow phone (320 px).** Take the shorter everyday word ("Abo",
+  "Kartenabrechnung"), or split the compound ("Verlauf der Synchronisierung"). A compound with a
+  name or an abbreviation takes a hyphen at every joint ("WonderMoney-Konto", "API-Token",
+  "Enable-Banking-Schlüssel"). A soft hyphen (U+00AD) is the last resort: only in a label of the web
+  or mobile app that was seen to overflow and has no shorter word, at the main joint, and written
+  `\u00AD` in the JSON file so that it shows. Never in an email, a push, an accessible label or
+  anything people search or copy.
+- **Punctuation.** Quotations use „…“ and, inside one, ‚…‘. Never put a straight apostrophe in an ICU
+  message: it starts a quoted passage and swallows the placeholder after it. German rarely needs
+  one; where it does, use ’. The ellipsis is one character (…), with no space before it when it
+  stands for work in progress ("Wird geladen…"). A dash between clauses becomes a comma, a colon or a
+  new sentence. Put the comma German needs before a subordinate clause ("Wählen Sie, was Sie sehen
+  möchten"), and none after an opening phrase ("Im März haben Sie …"), as English would.
+- **Numbers, amounts and dates** come from `Intl` in the German locale (`de`, which formats as
+  `de-DE`), never by hand: "1.234,56 €", "15 %", "30. Dezember 2026", "14:30". Where a message writes
+  the sign itself, put a no-break space (U+00A0) before `%` and `€` (`{percent} %`), and inside
+  "z. B.".
+- **"Sie" and "Ihre" mean the reader.** Never start a sentence with either when it means a thing or
+  another person, because the capital makes it read as the reader: "Die Bankanbindungen dieser
+  Person werden getrennt", not "Ihre Bankanbindungen werden getrennt". Repeat the noun, or join the
+  two sentences.
+- **Case and gender around a placeholder.** The value can have any gender and can't be declined, so
+  nothing around it may depend on it: write "das Konto {name}" or "Konto: {name}", never "der {name}",
+  "{name}s Haushalt" or "Ihre {name}". A person's name takes "von" ("der Haushalt von {name}"). A
+  value that is itself a word ("Monat", "Umbuchung") goes after a colon, or gets a message for
+  each value.
+- **Plurals** have `one` and `other` as in English, and zero is `other` ("0 Konten"). Put the whole
+  noun phrase in each branch, because the case changes the plural ("3 Tage", but "vor 3 Tagen"), and
+  the verb too ("1 Transaktion ist", "2 Transaktionen sind").
+- **Terms** are in [docs/german-terms.md](docs/german-terms.md), taken from the marketing site's
+  German. The web app, the mobile app, the emails and the API all use them; add a term there
+  before using a new one.
+- The legal pages and the docs are not in German: a German account gets the English ones, and the
+  link says so ("auf Englisch").
+
+The email check and the API's copy test fail on "du" and its forms, on "Nutzer:in" and the like, on
+"Bitte", on straight and English quotation marks, on "Email", on a dash between clauses and on a
+missing no-break space before `%` and `€`. The `de-form-of-address` tests of the web app
+and the mobile app do the same for `apps/web/messages/de` and `de.json`.
+
 ### Italian documentation
 
 A docs page that is not in Italian yet shows the English one with a notice, so a missing page
@@ -235,6 +295,15 @@ A bug here can get someone's money wrong or show it to the wrong person, so the 
   automatically. Raw SQL, Kysely and query-builder queries skip it, so they need explicit
   household and account-privacy conditions. Add a test that another household's data stays out.
 
+## Merge queue (maintainers)
+
+`gh pr merge <n> --auto` puts a pull request in
+[`develop`'s merge queue](https://github.com/wondermoney/wondermoney/queue/develop) once its
+checks pass. The queue is the "develop: merge queue" ruleset. It merges on the "Type-check,
+lint, test and build" check, which `.github/workflows/ci.yml` reports through its `merge_group`
+trigger: rename that job and the ruleset together. A pull request that fails in the queue is
+taken out; fix it and queue it again. If the queue itself is stuck, an admin can merge past it.
+
 ## Releasing (maintainers)
 
 There is no fixed release cadence: a release ships when enough has landed on `develop`, and a
@@ -243,8 +312,8 @@ patch release when a security or data bug needs it.
 1. Use the open pull request titled "Release: develop → main". A workflow
    (`.github/workflows/release-pr.yml`) opens it on a push to `develop` and keeps its list of
    changes current; if there is none, open one from `develop` into `main`.
-2. Its required check comes from CI's run on `develop`'s head commit. If it is missing, run CI
-   on `develop` again (Actions, CI, Run workflow).
+2. Its required check comes from CI's run on `develop`'s head commit. If it is missing or the
+   nightly run failed, run CI on `develop` again (Actions, CI, Run workflow).
 3. Merge it with a merge commit; squash and rebase merges are blocked on `main`. Merging
    deploys production.
 4. Optionally, tag the release to publish the self-hosting images and notes:

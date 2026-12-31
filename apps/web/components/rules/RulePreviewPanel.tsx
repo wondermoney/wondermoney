@@ -79,20 +79,10 @@ function ChangeList({
 }
 
 /**
- * The live preview beside the rule editor: how many of the household's
- * transactions (that this member can see) the unsaved rule matches, how many
- * it would change, and the most recent matches with their change. `draft` is
- * null while the rule is incomplete.
+ * The preview of the rule being edited, asked for once the edits pause.
+ * `draft` is null while the rule is incomplete.
  */
-export function RulePreviewPanel({
-  draft,
-  lookups,
-}: {
-  draft: RuleDraft | null;
-  lookups: SummaryLookups;
-}) {
-  const t = useTranslations("rules.preview");
-  const formatDate = useFormatShortDate();
+export function useDraftPreview(draft: RuleDraft | null) {
   // Serialized so an unchanged rule is the same query, whatever re-rendered it.
   const draftKey = useMemo(
     () => (draft ? JSON.stringify(draft) : null),
@@ -103,9 +93,39 @@ export function RulePreviewPanel({
     () => (debouncedKey ? (JSON.parse(debouncedKey) as RuleDraft) : null),
     [debouncedKey],
   );
-  const { data, isError, isFetching, isPlaceholderData } = useRulePreview(debouncedDraft);
+  const { data, error, isFetching, isPlaceholderData } =
+    useRulePreview(debouncedDraft);
   const showingPreviousDraft = draftKey !== debouncedKey || isPlaceholderData;
-  const settling = showingPreviousDraft || isFetching;
+  return {
+    data,
+    /** The draft as text, to tell one from another; null while incomplete. */
+    draftKey,
+    /** Why this draft has no preview; null while a new one is awaited. */
+    error: showingPreviousDraft ? null : error,
+    incomplete: draft === null,
+    settling: showingPreviousDraft || isFetching,
+    showingPreviousDraft,
+  };
+}
+
+/**
+ * The live preview beside the rule editor: how many of the household's
+ * transactions (that this member can see) the unsaved rule matches, how many
+ * it would change, and the most recent matches with their change.
+ */
+export function RulePreviewPanel({
+  preview,
+  notFound,
+  lookups,
+}: {
+  preview: ReturnType<typeof useDraftPreview>;
+  /** What to change when something the rule names was not found, as saving says it. */
+  notFound?: string;
+  lookups: SummaryLookups;
+}) {
+  const t = useTranslations("rules.preview");
+  const formatDate = useFormatShortDate();
+  const { data, error, incomplete, settling, showingPreviousDraft } = preview;
 
   return (
     <section
@@ -117,14 +137,16 @@ export function RulePreviewPanel({
         <h3 id="rule-preview-title" className="text-sm font-medium">
           {t("title")}
         </h3>
-        {draft && settling ? <Spinner className="size-4" /> : null}
+        {!incomplete && settling ? <Spinner className="size-4" /> : null}
       </div>
 
-      {!draft ? (
+      {incomplete ? (
         <p className="text-muted-foreground text-sm">{t("incomplete")}</p>
       ) : showingPreviousDraft ? (
         <p className="text-muted-foreground text-sm">{t("loading")}</p>
-      ) : isError && !data ? (
+      ) : notFound ? (
+        <p className="text-destructive-text text-sm">{notFound}</p>
+      ) : error && !data ? (
         <p role="alert" className="text-muted-foreground text-sm">
           {t("error")}
         </p>

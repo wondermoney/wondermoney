@@ -41,8 +41,8 @@ Turborepo runs a task only in packages that define it. `build` depends on `build
 Before pushing, run `pnpm verify:changed` once, after rebasing onto develop: it runs the related
 tests, type-check, lint and the CI-only checks (leak check, gitleaks, docs build, OpenAPI,
 migrations) for the packages the branch touches and, when the lockfile changed, the type-check
-and the tests a changed dependency can break for the packages it affects. CI runs the full suites. The
-`verify-changed` skill (`.claude/skills/verify-changed/SKILL.md`) has the loop, the test-worker
+and the tests a changed dependency can break for the packages it affects. CI runs the suites of
+the affected packages. The `verify-changed` skill (`.claude/skills/verify-changed/SKILL.md`) has the loop, the test-worker
 budget for parallel worktrees, and the conventions that otherwise fail late: migration order,
 the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-boss names.
 
@@ -67,9 +67,9 @@ the export format version, pt-PT copy, MDX placeholders, IP addresses and pg-bos
 ## Branches
 
 - `develop` is the default branch: open pull requests against it. They merge through a merge
-  queue (`gh pr merge <n> --auto`, without `--delete-branch`), which runs the full CI again
-  first. `main` is the release branch and changes only through the release pull request from
-  `develop`, which `.github/workflows/release-pr.yml` keeps open and current. Merge it with a
+  queue (`gh pr merge <n> --auto`, without `--delete-branch`), which runs CI again
+  first, with the API's database tests (`.github/QA-CI.md`). `main` is the release branch and
+  changes only through the release pull request from `develop`, which `.github/workflows/release-pr.yml` keeps open and current. Merge it with a
   merge commit (squash and rebase are blocked); merging deploys production. Never push to
   `main` directly.
 - The API applies pending migrations when it starts. Take a database backup before
@@ -100,6 +100,7 @@ Check `.atlas/COVERAGE.md` if present. For modular projects use `atlas catalog -
 - For features and fixes, use `discover-journeys` to trace affected tasks and states on each client.
   In the same PR, update the owning module’s `journeys.yaml`, `flows/` and `parity.yaml` as needed,
   including source mappings, fixtures and any project indexes. Keep stable IDs for equivalent states.
+  Check `sourceProfiles` for client-specific paths. Keep cross-client dependencies unscoped.
   For flat projects update the root journeys, flows and parity rules. Validate with `atlas doctor --json`.
 - For design exploration, use `explore-design` in a working copy of `exploration.fig`.
   Keep proposals separate from implemented journeys and generated boards.
@@ -107,12 +108,15 @@ Check `.atlas/COVERAGE.md` if present. For modular projects use `atlas catalog -
   Confirm ownership before use. Run `atlas doctor --live --profile <profiles> --json`, then
   `atlas capture --journey <ids> --profile <profiles> --json` for one fixture at a time.
   Preview scope with `atlas catalog --changed --base <ref> --json`. For a temporary web port,
-  pass `--web-port <port>` to both. For native pass `--ios <udid>` or `--android <serial>`.
+  pass `--web-port <port>` to both. Pass the same `--ios <udid>` or `--android <serial>` to both.
   For interactive discovery use `atlas device` (agent-device). Close it before capture.
 - Use `review-parity` to run `atlas compare --run <id> --json` and inspect the screenshots.
   For QA, run `atlas review --run <id> --json` and link to the verified Trazo view.
 - Use `sync-openpencil` for design review. Run `atlas sync --run <id> --json` and link to
   the verified OpenPencil boards. Check both with `openpencil tree FILE`.
+- A new worktree has no runs. Use `atlas baseline --json` and `atlas compare --shared --json` for the
+  latest merged captures. After merging, share a clean run with `atlas baseline --run <id> --json`
+  and refresh the project boards with `atlas sync --shared --json`.
 
 For multiple captures, pass comma-separated verified IDs to review and sync.
 Distinguish configured screens from verified captures. Include the revision, profiles and gaps.

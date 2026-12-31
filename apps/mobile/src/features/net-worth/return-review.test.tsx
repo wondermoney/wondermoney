@@ -144,7 +144,7 @@ it.each([false, true])('a household rejoin owns Home even after dismissal (late 
   expect((await open()).queryByText('Review now')).toBeNull()
 })
 
-it.each(['en', 'pt-PT', 'es', 'fr', 'it'])('the weekly action opens the unreviewed ledger in %s', async locale => {
+it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('the weekly action opens the unreviewed ledger in %s', async locale => {
   recordVisit(SecureStore, 'local/person-household', now - 86400000)
   const i18n = await initMobileI18n(locale)
   const view = await open(false, true, locale)

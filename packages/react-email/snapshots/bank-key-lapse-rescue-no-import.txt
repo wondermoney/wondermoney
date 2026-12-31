@@ -104,3 +104,24 @@ Se désabonner des conseils de prise en main https://app.wonder.money/en/unsubsc
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ihr Enable-Banking-Schlüssel ist abgelaufen
+Preheader: Erstellen Sie ein neues Zertifikat, sobald Sie Ihre Bank verbinden möchten.
+
+Guten Tag Marta,
+
+
+IHR ENABLE-BANKING-SCHLÜSSEL IST ABGELAUFEN
+
+Der Enable-Banking-Schlüssel, den Sie in WonderMoney erstellt haben, ist nach 7 Tagen ohne Aktivierung abgelaufen. Sie können jederzeit ein neues Zertifikat erstellen, um Ihre Bank zu verbinden.
+
+Neuen Schlüssel erstellen https://app.wonder.money/en?bankKeyStep=create_application&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_key_lapse_rescue
+
+Sie erhalten diese E-Mail, weil ein Enable-Banking-Schlüssel in Ihrem WonderMoney-Konto abgelaufen ist, bevor Transaktionen hinzugefügt wurden.
+
+Tipps für den Einstieg abbestellen https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Benachrichtigungseinstellungen https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

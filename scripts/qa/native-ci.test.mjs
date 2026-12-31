@@ -1,0 +1,338 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { parse } from 'yaml'
+import { nativeCI } from './native-ci.mjs'
+import { workspace } from './runtime.mjs'
+
+const read = (file) => parse(readFileSync('.atlas/modules/authentication/' + file + '.yaml', 'utf8'))
+const rules = read('parity')
+const journeys = read('journeys')
+const revision = 'f'.repeat(40)
+const privateText = 'private-test-output'
+const simulator = '00000000-0000-4000-8000-000000000001'
+
+// Use the checked-in native journey order, landmarks and profile-specific
+// parity rules to build synthetic evidence without invoking Atlas or an SDK.
+function evidence(home, profile, journey) {
+  const screens = journeys[journey].screens
+  const steps = read('flows/' + journey + '.flow').steps
+  const id = '2026-01-02T03-04-05-000Z-' + (journey === 'sign-in' ? '01234567' : '89abcdef')
+  const dir = join(home, 'runs', id)
+  mkdirSync(join(dir, profile, journey), { recursive: true })
+  const manifest = join(dir, 'run.json')
+  const run = {
+    project: 'wondermoney',
+    id,
+    profiles: [profile],
+    journeys: [journey],
+    shots: screens.length,
+    partial: true,
+    manifest,
+    trazo: { [profile]: 'native-run' },
+  }
+  writeFileSync(manifest, JSON.stringify(run))
+  const rows = screens.map((screen, index) => {
+    const text = rules[screen].checks
+      .filter((c) => !c.profiles || c.profiles.includes(profile))
+      .map((c) => c.any[0])
+    const children = [...new Set([...text, ...steps[index].landmarks])].map((text) => ({
+      role: 'text',
+      text,
+    }))
+    const stem = join(dir, profile, journey, screen)
+    const shot = {
+      screen,
+      profile,
+      journey,
+      missing: [],
+      actions: [],
+      width: 720,
+      height: 1600,
+      image: stem + '.webp',
+      tree: stem + '.json',
+    }
+    writeFileSync(shot.image, privateText)
+    writeFileSync(shot.tree, JSON.stringify({ children }))
+    return { journey, screen, captures: [shot] }
+  })
+  const review = {
+    id,
+    dir,
+    project: run.project,
+    profiles: [profile],
+    platforms: { [profile]: profile },
+    git: { commit: revision, dirty: false },
+    missing: 0,
+    unmatched: 0,
+    differences: 0,
+    rows,
+  }
+  return { run, review }
+}
+
+async function exercise({ profile = 'ios', change = () => {} } = {}) {
+  const app = 'builds/QA app.' + (profile === 'ios' ? 'app' : 'apk')
+  const owner = 'test-owner'
+  const device = { id: profile === 'ios' ? simulator : 'test-device', platform: profile, appInstalled: true }
+  const lease = { pid: 123, workspace, db: { owner }, device: { ...device, owner } }
+  const ready = {
+    phase: 'ready',
+    device,
+    api: 'http://127.0.0.1:3001',
+    fixture: 'anon',
+    generation: 1,
+    worker: false,
+  }
+  const calls = []
+  let home, current
+  const execute = async (bin, args, { env, timeout }) => {
+    home = env.ATLAS_HOME
+    assert.equal(env.WM_QA_WAIT_FOR_IOS, profile === 'ios' ? '1' : undefined)
+    const action = bin === process.execPath ? args[2] : bin
+    calls.push({ action, args })
+    if (action === 'git') return { stdout: revision + '\n' }
+    if (action === 'maestro') {
+      assert.equal(env.MAESTRO_CLI_NO_ANALYTICS, '1')
+      assert.equal(env.MAESTRO_DRIVER_STARTUP_TIMEOUT, '600000')
+      assert(timeout > Number(env.MAESTRO_DRIVER_STARTUP_TIMEOUT))
+    }
+    if (action === 'capture') current = evidence(home, profile, args[4])
+    const result = {
+      status: calls.some((c) => c.action === 'up') ? { ...ready } : { phase: 'stopped' },
+      up: { ...ready },
+      down: { phase: 'stopped' },
+      maestro: { text: privateText },
+      capture: current?.run,
+      atlas: current?.review,
+    }[action]
+    change({ action, result, lease, current })
+    return { stdout: JSON.stringify(result), stderr: privateText }
+  }
+  const stages = []
+  const { passed, message } = await nativeCI([profile, app], {
+    execute,
+    lease: () => lease,
+    progress: (stage) => stages.push(stage),
+  })
+  assert.equal(existsSync(home), false)
+  assert(!message.includes(privateText) && !message.includes(app) && !message.includes(device.id))
+  return { passed, message, calls, app, stages }
+}
+
+test('one managed anonymous lease runs both complete signed-out journeys on each native platform', async () => {
+  for (const profile of ['ios', 'android']) {
+    const { passed, message, calls, app, stages } = await exercise({ profile })
+    assert.equal(passed, true)
+    assert.match(message, /Verified 6 screens/)
+    assert.deepEqual(stages, [
+      'startup',
+      ...(profile === 'ios' ? ['iOS driver preflight'] : []),
+      'sign-in capture',
+      'sign-in comparison',
+      'sign-up capture',
+      'sign-up comparison',
+      'lease cleanup',
+    ])
+    if (profile === 'ios') assert.deepEqual(calls[4].args, ['--device', simulator, 'hierarchy'])
+    assert.deepEqual(
+      calls.map((c) => c.action),
+      [
+        'git',
+        'status',
+        'up',
+        ...(profile === 'ios' ? ['status', 'maestro'] : []),
+        'status',
+        'capture',
+        'atlas',
+        'status',
+        'capture',
+        'atlas',
+        'down',
+      ],
+    )
+    assert.deepEqual(calls[2].args, [
+      'scripts/qa/cli.mjs',
+      'env',
+      'up',
+      '--api-only',
+      '--fixture',
+      'anon',
+      '--device',
+      profile,
+      '--app',
+      app,
+      '--api-port',
+      '3001',
+      '--postgres',
+      profile === 'ios' ? 'native' : 'docker',
+    ])
+    for (const [offset, journey, suffix] of [
+      [4, 'sign-in', '01234567'],
+      [7, 'sign-up', '89abcdef'],
+    ]) {
+      const index = offset + (profile === 'ios' ? 2 : 0)
+      assert.deepEqual(calls[index].args.slice(3), ['--journey', journey, '--profile', profile])
+      assert.deepEqual(calls[index + 1].args, [
+        'compare',
+        '--run',
+        '2026-01-02T03-04-05-000Z-' + suffix,
+        '--fail-on-missing',
+        '--json',
+      ])
+    }
+  }
+})
+
+test('rejects stale, incomplete and mismatched evidence even when top-level counts look clean', async () => {
+  for (const mutate of [
+    ({ run }) => {
+      run.shots--
+    },
+    ({ run }) => {
+      run.profiles.push('android')
+    },
+    ({ run }) => {
+      run.journeys = ['sign-in']
+    },
+    ({ review }) => {
+      review.id = 'earlier-run'
+    },
+    ({ review }) => {
+      review.git.commit = 'a'.repeat(40)
+    },
+    ({ review }) => {
+      review.git.dirty = true
+    },
+    ({ review }) => {
+      review.missing = 1
+    },
+    ({ review }) => {
+      review.unmatched = 1
+    },
+    ({ review }) => {
+      review.rows.pop()
+    },
+    ({ review }) => {
+      review.rows[2] = review.rows[1]
+    },
+    ({ review }) => {
+      review.rows[0].captures[0].profile = 'android'
+    },
+    ({ review }) => {
+      review.rows[1].captures[0].missing = [privateText]
+    },
+    ({ review }) => {
+      writeFileSync(review.rows[2].captures[0].image, '')
+    },
+    ({ review }) => {
+      writeFileSync(review.rows[3].captures[0].tree, JSON.stringify({ text: 'Got it' }))
+    },
+    ({ review }) => {
+      writeFileSync(
+        review.rows[4].captures[0].tree,
+        JSON.stringify({ id: 'com.android.systemui:id/ok', text: 'Join now' }),
+      )
+    },
+  ]) {
+    const { passed, calls } = await exercise({
+      change: ({ action, current }) => {
+        if (action === 'capture' && current.run.journeys[0] === 'sign-up') mutate(current)
+      },
+    })
+    assert.equal(passed, false, String(mutate))
+    assert.equal(calls.at(-1).action, 'down')
+  }
+})
+
+test('never releases an existing lease, a failed startup or a replaced owner', async () => {
+  for (const change of [
+    ({ action, result }) => {
+      if (action === 'status') result.phase = 'ready'
+    },
+    ({ action }) => {
+      if (action === 'up') throw Error(privateText)
+    },
+    ({ action, lease }) => {
+      if (action === 'capture') lease.pid++
+    },
+    ({ action, lease }) => {
+      if (action === 'atlas') lease.device.owner = 'other'
+    },
+  ]) {
+    const { passed, calls } = await exercise({ change })
+    assert.equal(passed, false)
+    assert(!calls.some((c) => c.action === 'down'))
+  }
+})
+
+test('fails closed on a wrong API, capture, comparison or cleanup error and never replays a flow', async () => {
+  for (const failed of ['up', 'maestro', 'capture', 'atlas', 'down']) {
+    const { passed, calls } = await exercise({
+      change: ({ action, result }) => {
+        if (action !== failed) return
+        if (action === 'up') result.api = 'https://example.test'
+        else throw Error(privateText)
+      },
+    })
+    assert.equal(passed, false)
+    assert.equal(calls.at(-1).action, 'down')
+    assert.equal(
+      calls.filter((c) => c.action === 'capture').length,
+      failed === 'up' || failed === 'maestro' ? 0 : failed === 'down' ? 2 : 1,
+    )
+  }
+})
+
+test('only fixed diagnostic categories reach CI after a command fails', async () => {
+  for (const [action, detail, failure] of [
+    ['up', 'Command failed: xcrun simctl bootstatus', 'startup (simulator boot)'],
+    ['up', 'Command failed: xcrun simctl list devices', 'startup (simulator discovery)'],
+    ['up', 'Supervisor exited.', 'startup (supervisor stopped)'],
+    ['capture', 'Trazo run failed. No visible element', 'sign-in capture (screen assertion)'],
+    [
+      'capture',
+      'Landed on the wrong screen: "Continue" is missing.',
+      'sign-in capture (missing sign-in landmark)',
+    ],
+    ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
+    ['capture', 'Device discovery failed. Check xcrun', 'sign-in capture (device discovery)'],
+    ['capture', '{"required":{"maestro":false}}', 'sign-in capture (Maestro version probe)'],
+    ['capture', 'iOS driver not ready in time', 'sign-in capture (driver startup timeout)'],
+    ['capture', 'XCTest connection refused', 'sign-in capture (driver connection)'],
+    ['capture', 'unknown', 'sign-in capture'],
+  ]) {
+    const { message, stages } = await exercise({
+      change: (call) => {
+        if (call.action === action) {
+          throw Object.assign(Error(privateText), { stderr: detail + ' ' + privateText, stdout: privateText })
+        }
+      },
+    })
+    assert.equal(message, 'Native QA (ios) failed during ' + failure + '. Verified 0 screens.')
+    assert.deepEqual(
+      stages,
+      action === 'up' ? ['startup'] : ['startup', 'iOS driver preflight', 'sign-in capture', 'lease cleanup'],
+    )
+  }
+})
+
+test('invalid input fails without reflecting arguments to either CI output channel', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'native-summary-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const summary = join(home, 'summary')
+  const result = spawnSync(process.execPath, ['scripts/qa/native-ci.mjs', privateText, privateText], {
+    env: { HOME: home, GITHUB_STEP_SUMMARY: summary },
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 1)
+  assert.equal(result.stderr, '')
+  assert.equal(result.stdout, readFileSync(summary, 'utf8'))
+  assert.equal(
+    readFileSync(summary, 'utf8'),
+    'Native QA (unknown) failed during configuration. Verified 0 screens.\n',
+  )
+})

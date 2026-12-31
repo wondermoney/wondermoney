@@ -71,6 +71,31 @@ export function pushLanguageFor(language: string | SupportedLanguages | undefine
 }
 
 const COPY: Record<PushLanguage, Copy> = {
+  de: {
+    bank: {
+      body: {
+        [BankSyncAlertEventType.CONSENT_EXPIRING_1D]: 'Eine Bankanbindung läuft morgen ab. Erneuern Sie Ihre Einwilligung, damit die Synchronisierung weiterläuft.',
+        [BankSyncAlertEventType.CONSENT_EXPIRING_7D]: 'Eine Bankanbindung läuft in 7 Tagen ab. Erneuern Sie Ihre Einwilligung, damit die Synchronisierung weiterläuft.',
+        [BankSyncAlertEventType.CONSENT_REVOKED]: 'Eine Bank hat die Verbindung beendet. Verbinden Sie die Bank neu, damit die Synchronisierung weiterläuft.',
+        [BankSyncAlertEventType.SYNC_FAILING]: 'Eine Bankanbindung wird nicht mehr synchronisiert. Prüfen Sie die Verbindung in der App.',
+      },
+      title: 'Bankanbindung',
+    },
+    budget: {
+      many: (count) => `Werfen Sie einen Blick auf ${count} Budgets.`,
+      one: {
+        at_limit: (name) => `Ihr Budget „${name}“ ist ausgeschöpft.`,
+        near: (name) => `Ihr Budget „${name}“ ist fast ausgeschöpft.`,
+        over: (name) => `Ihr Budget „${name}“ ist überschritten.`,
+      },
+      title: 'Budgetwarnung',
+    },
+    card: {
+      body: (days) => (days <= 0 ? 'Eine Kartenabrechnung ist heute fällig.' : days === 1 ? 'Eine Kartenabrechnung ist morgen fällig.' : `Eine Kartenabrechnung ist in ${days} Tagen fällig.`),
+      title: 'Kartenabrechnung fällig',
+    },
+    test: { body: 'Push-Benachrichtigungen funktionieren auf diesem Smartphone.', title: 'Testbenachrichtigung' },
+  },
   en: {
     bank: {
       body: {
@@ -224,6 +249,7 @@ export function renderPush(notification: PushNotification, language: PushLanguag
 }
 
 const WEEKLY_COPY: Record<PushLanguage, string> = {
+  de: 'Ihr Wochencheck ist bereit.',
   en: 'Your weekly review is ready.',
   es: 'Tu revisión semanal está lista.',
   fr: 'Votre bilan hebdomadaire est prêt.',

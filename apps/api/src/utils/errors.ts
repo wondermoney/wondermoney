@@ -278,6 +278,24 @@ export const ERROR_CODE = {
    */
   RULE_APPLY_IN_PROGRESS: 'rule_apply_in_progress',
   /**
+   * Saving or previewing a rule: something it names (a merchant, category, tag, account, currency or
+   * transaction type) was not found (400). `details.path` says where, such as
+   * `body.actions[0].merchantId` or `body.conditions[1].values`. Ask for another one there.
+   */
+  RULE_REFERENCE_NOT_FOUND: 'rule_reference_not_found',
+  /** Adding or importing rules past what a household can have (400). `details.max` is how many that is. */
+  RULE_LIMIT_REACHED: 'rule_limit_reached',
+  /** Importing rules: the file is not JSON, or not a WonderMoney rules export (400). Ask for another file. */
+  RULE_FILE_INVALID: 'rule_file_invalid',
+  /** Importing rules: the file is larger than 1 MB (400). */
+  RULE_FILE_TOO_LARGE: 'rule_file_too_large',
+  /** Importing rules: the file holds more rules than one import takes (400). `details.max` is how many that is. */
+  RULE_FILE_TOO_MANY_RULES: 'rule_file_too_many_rules',
+  /** Importing rules: the file has a format version this server does not read (400). */
+  RULE_FILE_VERSION_UNSUPPORTED: 'rule_file_version_unsupported',
+  /** Importing rules: a rule in the file is not valid (400). `details.position` is its place in the file, from 1. */
+  RULE_FILE_RULE_INVALID: 'rule_file_rule_invalid',
+  /**
    * Recalculating an account's balances: the last recalculation of this account was started less
    * than a minute ago (429, with `Retry-After`).
    */
@@ -431,8 +449,9 @@ export class BadGatewayError extends ApplicationError {
 }
 
 export class BadRequestError extends ApplicationError {
-  constructor(message?: string, code: ErrorCode = ERROR_CODE.BAD_REQUEST) {
+  constructor(message?: string, code: ErrorCode = ERROR_CODE.BAD_REQUEST, details?: Record<string, string>) {
     super(message, StatusCodes.BAD_REQUEST, code);
+    if (details) this.details = details;
     logger.warn({ error: this }, `BadRequestError: ${message}`);
   }
 }

@@ -113,6 +113,10 @@ describe('Amount', () => {
       const frLabel = fr.getByLabelText(/1.?234,50/).props.accessibilityLabel as string
       expect(frLabel).toBe(new original('fr-FR', { style: 'currency', currency: 'EUR' }).format(-1234.5))
 
+      const de = await render(<Amount currency="EUR" locale="de" value={-1234.5} />)
+      const deLabel = de.getByLabelText(/1.234,50/).props.accessibilityLabel as string
+      expect(deLabel).toBe('-1.234,50\u00a0€')
+
       const delta = await render(<Amount currency="USD" delta locale="en" value={42} />)
       expect(delta.getByLabelText('+$42.00')).toBeTruthy()
     } finally {

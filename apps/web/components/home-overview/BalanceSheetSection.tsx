@@ -89,7 +89,7 @@ function Side({
                 {t(`groups.${group.type}`)}
                 <ChevronRight
                   aria-hidden="true"
-                  className="text-muted-foreground size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                  className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
                 />
               </span>
               <Amount
@@ -128,7 +128,7 @@ function Side({
                       ) : null}
                     </span>
                   </dt>
-                  <dd>
+                  <dd className="shrink-0">
                     {/* Already inside the account's balance: shown, not added. */}
                     <Amount
                       value={row.amount}

@@ -1,9 +1,59 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { shards, stacks, tasksFor } from './refresh.mjs'
+import { dueProfiles, shareRun, shards, stacks, tasksFor } from './refresh.mjs'
+
+const review = {
+  differences: 2,
+  rows: [
+    {
+      captures: [
+        { journey: 'plan', profile: 'desktop', screen: 'budgets', missing: [] },
+        { journey: 'plan', profile: 'phone', screen: 'budgets', missing: ['Create budget'] },
+      ],
+    },
+  ],
+}
+
+test('repair a missing landmark on just the affected profile, including on an otherwise current build', () => {
+  const status = { captured: 2, outdated: [], uncommitted: [], missing: ['ledger/desktop'] }
+  const calls = []
+  const due = dueProfiles((...args) => {
+    calls.push(args)
+    return args[0] === 'baseline' ? status : review
+  })
+  assert.deepEqual(due, new Set(['ledger/desktop', 'plan/phone']))
+  assert.deepEqual(calls[1], ['compare', '--shared', '--profile', 'desktop,phone'])
+})
+
+test('the first publication does not compare an empty baseline', () => {
+  const due = dueProfiles((cmd) => {
+    assert.equal(cmd, 'baseline')
+    return { captured: 0, outdated: [], uncommitted: [], missing: ['plan/desktop'] }
+  })
+  assert.deepEqual(due, new Set(['plan/desktop']))
+})
+
+test('keep the prior captures when a required control is absent and allow ordinary differences', () => {
+  const calls = []
+  const run = (...args) => {
+    calls.push(args)
+    return review
+  }
+  assert.throws(() => shareRun('broken', run), /plan\/phone.*budgets.*Create budget/)
+  assert.deepEqual(calls, [['compare', '--run', 'broken']])
+  shareRun('good', (...args) => {
+    calls.push(args)
+    return { differences: 2, rows: [{ captures: [review.rows[0].captures[0]] }] }
+  })
+  assert.deepEqual(calls.slice(1), [
+    ['compare', '--run', 'good'],
+    ['baseline', '--run', 'good'],
+  ])
+})
 
 const journey = (id, ...targets) => ({
   id,
+  screens: ['start', 'end'],
   targets: targets.map(([profile, fixture]) => ({ profile, fixture })),
 })
 
@@ -14,8 +64,8 @@ test('groups the due profiles of a journey by fixture', () => {
     journey('debt', ['desktop', 'owner'], ['phone', 'owner']),
   ]
   assert.deepEqual(tasksFor(journeys, new Set(['plan/phone', 'first-run/desktop'])), [
-    { fixture: 'owner', journeys: ['plan'], profiles: ['phone'] },
-    { fixture: 'startdesk', journeys: ['first-run'], profiles: ['desktop'] },
+    { fixture: 'owner', journeys: ['plan'], profiles: ['phone'], shots: 2 },
+    { fixture: 'startdesk', journeys: ['first-run'], profiles: ['desktop'], shots: 2 },
   ])
   assert.deepEqual(
     tasksFor(journeys).map((t) => [t.fixture, t.journeys[0], t.profiles.length]),
@@ -28,15 +78,24 @@ test('groups the due profiles of a journey by fixture', () => {
   )
 })
 
-test('uses more runners only for larger updates and never drops a task', () => {
-  const tasks = Array.from({ length: 77 }, (_, i) => i)
+test('splits by expected time, keeps small updates on one runner and never drops a task', () => {
+  const task = (fixture, shots) => ({ fixture, journeys: ['any'], profiles: ['desktop'], shots })
+  const same = Array.from({ length: 40 }, () => task('owner', 4))
   assert.deepEqual(shards([], 4), [])
-  assert.deepEqual(shards(tasks.slice(0, 5), 4), [[0, 1, 2, 3, 4]])
-  assert.equal(shards(tasks.slice(0, 9), 4).length, 2)
-  const all = shards(tasks, 4)
-  assert.equal(all.length, 4)
-  assert.deepEqual(all.flat(), tasks)
-  assert(Math.max(...all.map((s) => s.length)) - Math.min(...all.map((s) => s.length)) <= 1)
+  assert.equal(shards(same.slice(0, 5), 4).length, 1)
+  assert.equal(shards(same.slice(0, 25), 4).length, 2)
+  assert.deepEqual(
+    shards(same, 4, 0).map((s) => s.length),
+    [10, 10, 10, 10],
+  )
+  // Separate stacks and long journeys take more time, so their part holds fewer tasks.
+  const mixed = [
+    ...Array.from({ length: 20 }, (_, i) => task('own-' + i, 10)),
+    ...Array.from({ length: 20 }, () => task('owner', 2)),
+  ]
+  const [first, second] = shards(mixed, 2)
+  assert.deepEqual([...first, ...second], mixed)
+  assert(first.length < second.length)
 })
 
 test('starts a new stack for each fixture and before one serves too many journeys', () => {
@@ -57,11 +116,11 @@ test('runs a journey right after the one it continues from', () => {
     journey('add', ['desktop', 'wizard']),
     { ...journey('pay', ['desktop', 'wizard']), precondition: 'After add on this profile. Saves a payment.' },
   ]
-  const both = [{ fixture: 'wizard', journeys: ['add', 'pay'], profiles: ['desktop'] }]
+  const both = [{ fixture: 'wizard', journeys: ['add', 'pay'], profiles: ['desktop'], shots: 4 }]
   assert.deepEqual(tasksFor(pair), both)
   // The first one has to run again even if only the second is outdated.
   assert.deepEqual(tasksFor(pair, new Set(['pay/desktop'])), both)
   assert.deepEqual(tasksFor(pair, new Set(['add/desktop'])), [
-    { fixture: 'wizard', journeys: ['add'], profiles: ['desktop'] },
+    { fixture: 'wizard', journeys: ['add'], profiles: ['desktop'], shots: 2 },
   ])
 })

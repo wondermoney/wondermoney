@@ -44,7 +44,7 @@ Seleciona transações para lhes dar uma categoria, marcá-las como revistas, oc
 - **Na web**, marca as linhas na lista de transações; a caixa no cabeçalho seleciona todas as linhas da página. Aparece uma barra com as ações por baixo da lista.
 - **Na aplicação móvel**, abre o menu de uma linha e escolhe **Selecionar**; depois marca mais linhas ou escolhe **Selecionar as transações carregadas**.
 
-Quando todas as linhas da página (na aplicação móvel, todas as linhas carregadas) estão selecionadas e o período e os filtros abrangem mais, escolhe **Selecionar as transações correspondentes**. A ação passa a abranger todas as transações da lista, incluindo as que ainda não foram carregadas, e nada fora dela: nunca transações de outro agregado, nem das contas privadas que não vês. Na aplicação móvel não é oferecida enquanto estiver ativo um filtro que só restringe os resultados carregados (comerciante, conta, categoria ou tipo).
+Quando todas as linhas da página (na aplicação móvel, todas as linhas carregadas) estão selecionadas e o período e os filtros abrangem mais, escolhe **Selecionar as transações correspondentes**. A ação passa a abranger todas as transações da lista, incluindo as que ainda não foram carregadas, e nada fora dela: nunca transações de outro agregado, nem das contas privadas que não vês. Não é oferecida quando algumas das contas que vês são só de leitura para ti: na web, filtra primeiro por contas que podes alterar; na aplicação móvel, abre as transações de uma dessas contas.
 
 Uma ação abrange no máximo 5000 transações. Se os filtros abrangerem mais, restringe-os primeiro.
 
@@ -162,7 +162,7 @@ Por exemplo, um reembolso de 20 associado a uma compra de 50 em Supermercado dei
 
 ## Escrever montantes
 
-Os campos de montante leem os números como o idioma da aplicação os escreve. Em português, espanhol, italiano e francês, a vírgula separa as casas decimais e o ponto agrupa os milhares: `1.234,56` é mil duzentos e trinta e quatro e 56 cêntimos, e `1.000` é mil. O espaço que o francês põe entre os milhares, como em `1 234,56`, também é lido. Em inglês é ao contrário: `1,234.56`, e `1.000` é um.
+Os campos de montante leem os números como o idioma da aplicação os escreve. Em português, espanhol, italiano, francês e alemão, a vírgula separa as casas decimais e o ponto agrupa os milhares: `1.234,56` é mil duzentos e trinta e quatro e 56 cêntimos, e `1.000` é mil. O espaço que o francês põe entre os milhares, como em `1 234,56`, também é lido. Em inglês é ao contrário: `1,234.56`, e `1.000` é um.
 
 - Um número com os dois separadores, como `1.234,56` ou `1,234.56`, é lido da mesma forma em qualquer idioma.
 - Espaços e apóstrofos podem agrupar os milhares (`1 234,56`, `1'234.56`).

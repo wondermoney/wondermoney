@@ -421,13 +421,13 @@ function PendingInviteRow({ invite, first, roleLabel, onResend, onRevoke, resend
   revokePending: boolean
   palette: Palette
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (
     <View style={[styles.pending, !first && { borderTopWidth: 1, borderTopColor: palette.border }]} testID={`household-invite-${invite.householdInviteKey}`}>
       <View style={styles.memberText}>
         <Text ellipsizeMode="middle" numberOfLines={1} variant="bodyStrong">{t('household.pending.sentTo', { email: invite.email })}</Text>
         <Text tone="muted" variant="meta">
-          {t('household.pending.expires', { date: new Date(invite.expiresAt).toLocaleDateString() })}
+          {t('household.pending.expires', { date: new Date(invite.expiresAt).toLocaleDateString(i18n.resolvedLanguage ?? i18n.language) })}
         </Text>
         <View style={styles.memberMeta}>
           <LabelledBadge label={roleLabel} tone={ROLE_BADGE_TONE[invite.role]} />

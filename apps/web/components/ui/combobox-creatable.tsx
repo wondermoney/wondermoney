@@ -32,7 +32,10 @@ export type ComboboxOptions = {
 
 type Mode = "single" | "multiple";
 
-interface ComboboxProps {
+interface ComboboxProps extends Pick<
+  React.AriaAttributes,
+  "aria-describedby" | "aria-invalid"
+> {
   mode?: Mode;
   options?: ComboboxOptions[];
   selected?: string | string[]; // Updated to handle multiple selections
@@ -64,6 +67,7 @@ export function ComboboxCreatable({
   btnVariant = "input",
   closeOnSelect = true,
   required,
+  ...ariaProps
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -90,28 +94,32 @@ export function ComboboxCreatable({
 
   const buttonElement = isDesktop ? (
     <Button
+      {...ariaProps}
       type="button"
       variant={btnVariant}
       role="combobox"
       aria-required={required}
-      className="min-w-[200px] justify-between"
+      className="w-full min-w-0 justify-between"
     >
       {selected && selected.length > 0 ? (
         <div className="relative mr-auto flex grow flex-wrap items-center overflow-hidden">
           <span className="truncate">{selectedText}</span>
         </div>
       ) : (
-        <span className="text-muted-foreground">{computedPlaceholder}</span>
+        <span className="text-muted-foreground truncate">
+          {computedPlaceholder}
+        </span>
       )}
       <ChevronsUpDown className="text-muted-foreground icon-control opacity-50" />
     </Button>
   ) : (
     <Button
+      {...ariaProps}
       type="button"
       variant={btnVariant}
       role="combobox"
       aria-required={required}
-      className="min-w-[200px] justify-start"
+      className="w-full min-w-0 justify-start"
     >
       <span className="truncate">{selectedText ?? computedPlaceholder}</span>
     </Button>

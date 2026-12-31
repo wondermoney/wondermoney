@@ -1,0 +1,212 @@
+{
+  "reports": {
+    "monthReview": {
+      "title": "Monatscheck · {month}",
+      "higher": "Die Ausgaben waren höher als im {month}.",
+      "lower": "Die Ausgaben waren niedriger als im {month}.",
+      "same": "Die Ausgaben waren genauso hoch wie im {month}.",
+      "open": "Monatsbericht ansehen",
+      "dismiss": "Monatscheck ausblenden"
+    },
+    "title": "Berichte",
+    "subtitle": "Ihr Geld verstehen, klar und in Ruhe.",
+    "filters": {
+      "title": "Filter",
+      "accounts": "Konten",
+      "categories": "Kategorien",
+      "merchants": "Händler",
+      "tags": "Schlagwörter",
+      "currency": "Währung",
+      "dateRange": "Zeitraum",
+      "placeholder": {
+        "search": "Suchen…",
+        "allAccounts": "Alle Konten",
+        "allCategories": "Alle Kategorien",
+        "allMerchants": "Alle Händler",
+        "searchMerchants": "Händler suchen…",
+        "allCurrencies": "Alle Währungen",
+        "allTags": "Alle Schlagwörter"
+      },
+      "noResults": "Keine Ergebnisse gefunden.",
+      "merchantsUnavailable": "Die Händler konnten nicht geladen werden.",
+      "selected": "{count, plural, =1 {1 ausgewählt} other {# ausgewählt}}",
+      "preset": {
+        "thisMonth": "Dieser Monat",
+        "lastMonth": "Letzter Monat",
+        "last3Months": "Letzte 3 Monate",
+        "last6Months": "Letzte 6 Monate",
+        "last12Months": "Letzte 12 Monate",
+        "allTime": "Gesamter Zeitraum"
+      },
+      "includePending": "Vorgemerkte Transaktionen einschließen",
+      "includeTransfers": "Umbuchungen einschließen",
+      "reset": "Filter zurücksetzen"
+    },
+    "export": {
+      "csv": "CSV exportieren",
+      "downloading": "Download wird vorbereitet…",
+      "success": "Download gestartet",
+      "error": "Der Export konnte nicht erstellt werden. Versuchen Sie es erneut."
+    },
+    "trend": {
+      "up": "Gestiegen",
+      "down": "Gesunken",
+      "flat": "Unverändert",
+      "vsPriorPeriod": "ggü. vorherigem Zeitraum"
+    },
+    "reports": {
+      "spendingByCategory": {
+        "title": "Ausgaben nach Kategorie",
+        "total": "Insgesamt ausgegeben",
+        "viewTransactions": "Transaktionen hinter dieser Summe ansehen",
+        "noData": {
+          "title": "Keine Ausgaben in diesem Zeitraum",
+          "description": "Wählen Sie einen längeren Zeitraum oder prüfen Sie, ob Konten verbunden sind."
+        }
+      },
+      "cashflow": {
+        "title": "Cashflow",
+        "income": "Einnahmen",
+        "expenses": "Ausgaben",
+        "net": "Netto",
+        "trailingNetAverage": "Durchschnitt, letzte 3 Monate",
+        "lead": "Eingänge minus Ausgänge in diesem Zeitraum",
+        "partial": {
+          "monthToDate": "Monat bis heute",
+          "partialMonth": "Unvollständiger Monat",
+          "footnoteCurrent": "{month} läuft noch: Die Zahlen gelten bis heute.",
+          "footnoteRange": "{month} liegt nur teilweise im gewählten Zeitraum: Die Zahlen gelten nur für einen Teil des Monats."
+        },
+        "noData": {
+          "title": "Noch kein Cashflow",
+          "description": "Sobald Transaktionen gebucht sind, erscheint hier Ihr monatlicher Cashflow."
+        }
+      },
+      "sankey": {
+        "title": "Cashflow-Diagramm",
+        "legendIncome": "Einnahmen",
+        "legendCategory": "Kategorie",
+        "legendAccount": "Konto",
+        "ariaLabel": "Sankey-Diagramm mit einem Cashflow von insgesamt {total}",
+        "linkTooltip": "{source} → {target}: {value}",
+        "nodeTooltip": "{label}: {value}",
+        "mobileNotice": "Dieses Diagramm ist auf einem breiteren Bildschirm besser lesbar.",
+        "mobileTableSource": "Von",
+        "mobileTableTarget": "Nach",
+        "mobileTableValue": "Betrag",
+        "noData": {
+          "title": "Zu wenige Transaktionen",
+          "description": "Fügen Sie mehr Transaktionen hinzu, um zu sehen, wohin Ihr Geld fließt."
+        }
+      },
+      "netWorthHistory": {
+        "title": "Entwicklung des Nettovermögens",
+        "assets": "Vermögenswerte",
+        "liabilities": "Schulden",
+        "netWorth": "Nettovermögen",
+        "noData": {
+          "title": "Noch kein Verlauf",
+          "description": "Das Nettovermögen erscheint, sobald es auf Ihren Konten Bewegungen gibt."
+        }
+      },
+      "budgetVsActual": {
+        "title": "Budget und Ausgaben",
+        "subtitle": "Ihre Ausgaben im Vergleich zum Budget, gezählt wie in Ihrem Budget: mit vorgemerkten Zahlungen, ohne Umbuchungen.",
+        "budgeted": "Budget",
+        "actual": "Ausgegeben",
+        "variance": "Abweichung",
+        "percentUsed": "% genutzt",
+        "overBudget": "Über dem Budget",
+        "setupBudget": "Budget erstellen",
+        "category": "Kategorie",
+        "noBudget": {
+          "title": "Keine Budgets",
+          "description": "Erstellen Sie ein Budget, um Ihre Ausgaben damit zu vergleichen."
+        },
+        "noData": {
+          "title": "Nichts zu vergleichen",
+          "description": "In diesem Zeitraum gibt es noch keine Ausgaben oder Budgets."
+        }
+      },
+      "portfolioPerformance": {
+        "title": "Wertentwicklung der Portfolios",
+        "subtitle": "Wie sich der Wert jedes Portfolios im Zeitraum entwickelt hat, ohne Ein- und Auszahlungen.",
+        "portfolio": "Portfolio",
+        "startValue": "Anfangswert",
+        "netContributions": "Nettoeinzahlungen",
+        "change": "Veränderung",
+        "dividends": "Dividenden",
+        "endValue": "Endwert",
+        "total": "Gesamt",
+        "unknownValue": "Kein Wert erfasst",
+        "noExchangeRate": "Noch kein Wechselkurs",
+        "timeWeighted": "Zeitgewichtet",
+        "moneyWeighted": "Geldgewichtet",
+        "timeWeightedDescription": "Wie sich die Investments entwickelt haben, unabhängig von Ihren Ein- und Auszahlungen.",
+        "moneyWeightedDescription": "Wie sich Ihr Geld entwickelt hat, je nachdem, wann Sie es eingezahlt oder abgehoben haben. Ab einem Jahr als Rendite pro Jahr.",
+        "perYear": "pro Jahr",
+        "returnUnavailable": "Der Verlauf reicht noch nicht aus",
+        "notCombined": "Nicht über Portfolios hinweg zusammengefasst",
+        "missingSnapshots": "{count, plural, one {# Tag ohne Wert, letzter Wert übernommen} other {# Tage ohne Wert, letzter Wert übernommen}}",
+        "noCurrentPrice": "Eine Position hat keinen aktuellen Kurs",
+        "noData": {
+          "title": "Keine Portfolios vorhanden",
+          "description": "Fügen Sie ein Portfolio hinzu, um hier seine Wertentwicklung zu sehen."
+        }
+      },
+      "monthComparison": {
+        "title": "Monate vergleichen",
+        "baseMonth": "Monat",
+        "compareMonth": "Verglichen mit",
+        "metric": "Kennzahl",
+        "income": "Einnahmen",
+        "expenses": "Ausgaben",
+        "net": "Netto",
+        "savingsRate": "Sparquote",
+        "change": "Veränderung",
+        "category": "Kategorie",
+        "viewTransactions": "Transaktionen hinter diesem Betrag ansehen",
+        "noData": {
+          "title": "In keinem der beiden Monate Ausgaben",
+          "description": "Wählen Sie zwei andere Monate oder prüfen Sie, ob Konten verbunden sind."
+        },
+        "percentagePoints": "{value} Pp."
+      },
+      "spendingVsNormal": {
+        "title": "Ausgaben im Vergleich zum Üblichen",
+        "subtitle": "Wohin Ihr Geld in diesem Monat geflossen ist und welche Kategorien über oder unter dem Üblichen der letzten drei Monate lagen.",
+        "month": "Monat",
+        "category": "Kategorie",
+        "spent": "Ausgegeben",
+        "normal": "Üblich",
+        "change": "Abweichung vom Üblichen",
+        "noBaseline": "Kein Vergleichswert",
+        "baselineTooSmall": "Zu klein für einen Vergleich",
+        "aboveNormal": "mehr als üblich",
+        "belowNormal": "weniger als üblich",
+        "nearNormal": "etwa wie üblich",
+        "hoverHint": "Zeigen Sie auf eine Kachel oder nutzen Sie die Tabelle, um Ausgaben, üblichen Wert und Abweichung zu sehen.",
+        "tableCaption": "Ausgaben nach Kategorie im {month}, verglichen mit denselben Tagen der drei Monate davor.",
+        "subcategoryOf": "Unterkategorie von {parent}",
+        "viewTransactions": "Transaktionen hinter diesem Betrag ansehen",
+        "noData": {
+          "title": "Keine Ausgaben in diesem Monat",
+          "description": "Wählen Sie einen anderen Monat oder prüfen Sie, ob Konten verbunden sind."
+        }
+      }
+    },
+    "common": {
+      "loading": "Wird geladen…",
+      "error": "Etwas ist schiefgelaufen.",
+      "errorDescription": "Der Bericht konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+      "retry": "Erneut versuchen",
+      "currencyUnknown": "—",
+      "other": "Sonstiges"
+    }
+  },
+  "portfolio-tax-title": "Schätzung der portugiesischen Steuer auf Investments",
+  "portfolio-tax-description": "Wählen Sie 2026 und laden Sie diese Verkäufe herunter. Öffnen Sie dann den Steuerrechner und wählen Sie die Datei aus. Prüfen Sie in jeder Zeile Kaufpositionen, Datumsangaben, Gebühren und die damaligen Umrechnungen in Euro. Die Datei enthält private Finanzdaten.",
+  "portfolio-tax-download": "Verkäufe für die Schätzung herunterladen",
+  "portfolio-tax-open": "Steuerrechner öffnen und Datei prüfen",
+  "portfolio-tax-year": "Wählen Sie 2026 mit 1 bis 500 Verkäufen. Andere Jahre deckt der Steuerrechner derzeit nicht ab."
+}

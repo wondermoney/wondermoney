@@ -119,6 +119,20 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     footer: (brand) => `Vous recevez cet e-mail car vous avez créé un compte ${brand} et n’y avez pas encore ajouté de compte.`,
     unsubscribe: "Se désabonner des conseils de prise en main",
   },
+  de: {
+    subject: (brand) => `Fügen Sie Ihr erstes Konto zu ${brand} hinzu`,
+    preheader: "Drei Wege für den Einstieg. Wählen Sie, was Ihnen am besten passt.",
+    heading: "Es fehlt nur noch Ihr erstes Konto",
+    intro: (brand) => `Fügen Sie Ihr erstes Konto zu ${brand} hinzu, um Ihre Einnahmen und Ausgaben zu sehen. Falls Sie mit einem Rechner oder Ratgeber begonnen haben, können Sie Ihren Plan mit den Ausgaben eines Monats vergleichen.`,
+    connect: { label: "Bank verbinden", detail: "Neue Transaktionen werden jeden Tag automatisch abgerufen." },
+    import: { label: "Kontoauszug importieren", detail: "Eine CSV- oder PDF-Datei von der Website Ihrer Bank." },
+    manual: { label: "Konto manuell hinzufügen", detail: "Für Bargeld oder eine Bank, die noch nicht unterstützt wird." },
+    free: (brand) => `${brand} ist kostenlos, ohne Werbung und ohne Bezahlversion, und entsteht mit dem Feedback der Menschen, die es nutzen.`,
+    reply: "Kommen Sie nicht weiter, oder fehlt Ihnen etwas? Antworten Sie auf diese E-Mail: Wir lesen jede Nachricht.",
+    cta: "Erstes Konto hinzufügen",
+    footer: (brand) => `Sie erhalten diese E-Mail, weil Sie sich bei ${brand} registriert und noch kein Konto hinzugefügt haben.`,
+    unsubscribe: "Tipps für den Einstieg abbestellen",
+  },
 };
 
 export const getActivationNudgeSubject = (props: Pick<ActivationNudgeEmailProps, "brandName" | "language">) =>

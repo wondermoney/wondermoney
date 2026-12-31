@@ -33,8 +33,8 @@ onboarding	setup-completion	desktop	empty		.atlas/modules/onboarding/flows/setup
 onboarding	setup-completion	phone	empty		.atlas/modules/onboarding/flows/setup-completion.flow.yaml	onboarding-complete
 onboarding	native-setup	ios	startios	fresh	.atlas/modules/onboarding/flows/native-setup.flow.yaml	native-welcome, native-goals, native-privacy, native-connect, native-alternative
 onboarding	native-setup	android	startandroid	fresh	.atlas/modules/onboarding/flows/native-setup.flow.yaml	native-welcome, native-goals, native-privacy, native-connect, native-alternative
-onboarding	manual-first-entry	ios	startios	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
-onboarding	manual-first-entry	android	startandroid	Open the manual account form during native setup	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
+onboarding	manual-first-entry	ios	startios	Choose See everything in one place in native-setup and leave setup unfinished	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
+onboarding	manual-first-entry	android	startandroid	Choose See everything in one place in native-setup and leave setup unfinished	.atlas/modules/onboarding/flows/manual-first-entry.flow.yaml	manual-account, manual-account-review
 onboarding	example-tour	desktop	example		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
 onboarding	example-tour	phone	example		.atlas/modules/onboarding/flows/example-tour.flow.yaml	example-entry, example-home, example-transactions, example-budgets, example-portfolio
 onboarding	native-examples	ios	example-home		.atlas/modules/onboarding/flows/native-examples.flow.yaml	native-sample-entry, native-sample-home, native-sample-transactions, native-sample-budgets, native-sample-portfolio
@@ -211,8 +211,8 @@ investments	investments	desktop	owner		.atlas/modules/investments/flows/investme
 investments	investments	phone	owner		.atlas/modules/investments/flows/investments-web.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
 investments	investments	ios	owner		.atlas/modules/investments/flows/investments.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
 investments	investments	android	owner		.atlas/modules/investments/flows/investments.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
-investments	trade	desktop	owner		.atlas/modules/investments/flows/trade.flow.yaml	portfolio-holdings, trade-entry, portfolio-transaction-create
-investments	trade	phone	owner		.atlas/modules/investments/flows/trade.flow.yaml	portfolio-holdings, trade-entry, portfolio-transaction-create
+investments	trade	desktop	imports	Owner with file storage enabled for the import action. Stop before saving or uploading.	.atlas/modules/investments/flows/trade.flow.yaml	portfolio-holdings, trade-entry, portfolio-transaction-create
+investments	trade	phone	imports	Owner with file storage enabled for the import action. Stop before saving or uploading.	.atlas/modules/investments/flows/trade.flow.yaml	portfolio-holdings, trade-entry, portfolio-transaction-create
 investments	create-portfolio	desktop	wizarddesk	Disposable household with no portfolios. Saves a portfolio.	.atlas/modules/investments/flows/create-portfolio.flow.yaml	portfolio-entry, portfolio-name, portfolio-saved
 investments	create-portfolio	phone	wizardphone	Disposable household with no portfolios. Saves a portfolio.	.atlas/modules/investments/flows/create-portfolio-phone.flow.yaml	portfolio-entry, portfolio-name, portfolio-saved
 investments	first-investment	desktop	wizarddesk	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved

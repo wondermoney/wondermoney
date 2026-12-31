@@ -526,10 +526,17 @@ describe('rule export and import', () => {
     it('refuses a file that is not a rules export', async () => {
       const household = await seedHousehold(db.em());
 
-      const response = await importAs(household.appuser, { format: 'something-else', rules: [], version: 1 });
+      for (const [file, message] of [
+        [{ format: 'something-else', rules: [], version: 1 }, 'The file is not a WonderMoney rules export'],
+        ['[]', 'The file is not a WonderMoney rules export'],
+        ['not json', 'The file is not valid JSON'],
+        [{ format: RULE_EXPORT_FORMAT, version: RULE_EXPORT_VERSION }, 'The file has no rules list'],
+      ] as const) {
+        const response = await importAs(household.appuser, file);
 
-      expect(response.status).toBe(400);
-      expect(response.body.message).toContain('WonderMoney rules export');
+        expect(response.status).toBe(400);
+        expect(response.body).toEqual({ code: 'rule_file_invalid', message });
+      }
     });
 
     it('refuses an unsupported version', async () => {
@@ -538,21 +545,21 @@ describe('rule export and import', () => {
       const response = await importAs(household.appuser, { format: RULE_EXPORT_FORMAT, rules: [], version: 2 });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('version');
+      expect(response.body).toEqual({ code: 'rule_file_version_unsupported', message: 'Unsupported rules export version: 2' });
     });
 
     it('refuses a rule that does not read as a rule', async () => {
       const household = await seedHousehold(db.em());
       const file = {
         format: RULE_EXPORT_FORMAT,
-        rules: [{ actions: [], conditions: [], name: '' }],
+        rules: [netflixRule, { actions: [], conditions: [], name: '' }],
         version: RULE_EXPORT_VERSION,
       };
 
       const response = await importAs(household.appuser, file, { dryRun: false });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid rules file');
+      expect(response.body).toEqual({ code: 'rule_file_rule_invalid', details: { position: '2' }, message: expect.stringContaining('Invalid rules file: rules.1.') });
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
 
@@ -571,7 +578,7 @@ describe('rule export and import', () => {
         const response = await importAs(household.appuser, file, { dryRun });
 
         expect(response.status).toBe(400);
-        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/Nameless.*merchant name has no letters, digits or symbols/su) });
+        expect(response.body).toMatchObject({ code: 'rule_file_rule_invalid', details: { position: '2' }, message: expect.stringMatching(/Nameless.*merchant name has no letters, digits or symbols/su) });
       }
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
@@ -584,7 +591,7 @@ describe('rule export and import', () => {
       const response = await importAs(household.appuser, file);
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain(String(MAX_IMPORT_RULES));
+      expect(response.body).toEqual({ code: 'rule_file_too_many_rules', details: { max: String(MAX_IMPORT_RULES) }, message: `The file has more than ${MAX_IMPORT_RULES} rules` });
     });
 
     it('refuses a file over 1 MB before parsing it', () => {
@@ -600,7 +607,7 @@ describe('rule export and import', () => {
       const response = await importAs(household.appuser, file);
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('1 MB');
+      expect(response.body).toEqual({ code: 'rule_file_too_large', message: 'The file is larger than 1 MB' });
     });
 
     it('refuses a string that is not JSON', () => {
@@ -624,7 +631,7 @@ describe('rule export and import', () => {
       const response = await importAs(household.appuser, file, { dryRun: false });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('at most 200 rules');
+      expect(response.body).toEqual({ code: 'rule_limit_reached', details: { max: '200' }, message: 'A household can have at most 200 rules' });
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
   });

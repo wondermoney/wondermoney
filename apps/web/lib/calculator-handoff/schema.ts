@@ -118,6 +118,7 @@ export const CALCULATOR_HANDOFF_LOCALES = [
   "es",
   "it",
   "fr",
+  "de",
 ] as const;
 export type CalculatorHandoffLocale =
   (typeof CALCULATOR_HANDOFF_LOCALES)[number];

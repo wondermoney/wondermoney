@@ -18,6 +18,10 @@ import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 import { setAnalyticsCaptureContext } from "@/lib/analytics/capture-lifecycle";
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
 
+import deBudget from "../../messages/de/budget.json";
+import deCategories from "../../messages/de/categories.json";
+import deCommon from "../../messages/de/common.json";
+import deOnboarding from "../../messages/de/onboarding.json";
 import enBudget from "../../messages/en/budget.json";
 import enCategories from "../../messages/en/categories.json";
 import enCommon from "../../messages/en/common.json";
@@ -85,6 +89,7 @@ const locales = {
   es: { ...esCommon, ...esBudget, ...esCategories, ...esOnboarding },
   it: { ...itCommon, ...itBudget, ...itCategories, ...itOnboarding },
   fr: { ...frCommon, ...frBudget, ...frCategories, ...frOnboarding },
+  de: { ...deCommon, ...deBudget, ...deCategories, ...deOnboarding },
 };
 type Locale = keyof typeof locales;
 
@@ -177,14 +182,15 @@ const words = (texts: string[]) =>
   texts.filter((text) => /\p{L}{3}/u.test(text));
 
 for (const tour of tourNames) {
-  for (const locale of ["pt", "es", "it", "fr"] as const) {
+  for (const locale of ["pt", "es", "it", "fr", "de"] as const) {
     test(`the ${tour} tour has no English text in ${locale}`, () => {
       const english = new Set(words(textsOf(tour, "en")));
-      // Bank names and words both languages share.
+      // Bank names, words and a month both languages share.
       const shared = new Set(
         ["Banco BPI", "Revolut", "ActivoBank", "Total"].concat(
           locale === "pt" ? [] : ["Taxi"],
           locale === "fr" ? ["Date"] : [],
+          locale === "de" ? ["September 2026"] : [],
         ),
       );
 

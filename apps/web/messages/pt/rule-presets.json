@@ -33,6 +33,7 @@
       "unavailable": "Categoria indisponível"
     },
     "installed": "{count, plural, =0 {Nenhuma regra adicionada} one {# regra adicionada} other {# regras adicionadas}}",
-    "install-error": "Não foi possível adicionar as regras."
+    "install-error": "Não foi possível adicionar as regras.",
+    "limit-reached": "Um agregado pode ter até {max, number} regras. Elimina algumas e tenta de novo."
   }
 }

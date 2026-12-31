@@ -18,7 +18,7 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   `docs/telemetry-adr-sentry.md` (Sentry). Change those boundaries only together with the ADR.
 - Visual rules are in `DESIGN.md`; `DESIGN_HISTORY.md` holds the accepted-debt log and the
   cross-platform gaps code comments cite.
-- Copy lives in `src/lib/i18n/resources/` (en, es, pt-PT, it, fr). pt-PT addresses the reader as
+- Copy lives in `src/lib/i18n/resources/` (en, es, pt-PT, it, fr, de). pt-PT addresses the reader as
   **tu** ("Toca para atualizar", "a tua conta"), never "você" or the formal third person;
   labels stay infinitive. `CONTRIBUTING.md` has the rule and examples, and
   `src/lib/i18n/pt-form-of-address.test.ts` enforces it. Italian uses the informal **tu**
@@ -28,7 +28,11 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   ("Touchez pour actualiser", "votre compte") without a gender, takes its terms from
   `docs/french-terms.md` and the web app (`apps/web/messages/fr`), and has its own spacing before
   `; : ! ?` and `%`; `src/lib/i18n/fr-form-of-address.test.ts` enforces both. Its `_one` strings
-  also stand for zero, so they write `{{count}}`, never "1".
+  also stand for zero, so they write `{{count}}`, never "1". German uses **Sie** in sentences
+  ("Tippen Sie auf …", "Ihr Konto") and the infinitive on buttons, without a gender, and takes its
+  terms from `docs/german-terms.md` and the web app (`apps/web/messages/de`);
+  `src/lib/i18n/de-form-of-address.test.ts` enforces the form of address, the quotation marks and
+  the no-break spaces.
 
 ## UI captures
 

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import {
   existsSync,
   lstatSync,
@@ -9,14 +8,12 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { disposeDatabase } from './database.mjs'
 import { removeDevice } from './devices.mjs'
+import { dir, root, workspace } from './runtime.mjs'
 
-const root = join(homedir(), '.wondermoney', 'qa')
-export const workspace = createHash('sha256').update(process.cwd()).digest('hex').slice(0, 20)
-export const dir = join(root, workspace)
+export { dir, workspace }
 export const socket = join(dir, 'control.sock')
 const record = join(dir, 'lease.json')
 

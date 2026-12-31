@@ -43,7 +43,9 @@ async function run(command, args, env = runtimeEnv(), timeout = 30000, input) {
   return (await result).stdout.trim()
 }
 
-const simctl = (...args) => run('xcrun', ['simctl', ...args])
+// During a cold boot even discovery and shutdown can take longer than the
+// default command budget. Keep the same limit as simulator app installation.
+const simctl = (...args) => run('xcrun', ['simctl', ...args], runtimeEnv(), 120000)
 
 async function simulator(device) {
   const name = deviceName(device)
@@ -62,9 +64,12 @@ async function simulator(device) {
 
 async function createSimulator(pending, record) {
   const { runtimes } = JSON.parse(await simctl('list', 'runtimes', '--json'))
+  const version = process.env.WM_QA_IOS_RUNTIME
   const runtime = runtimes
     .filter((r) => r.isAvailable && r.name.startsWith('iOS ') && r.supportedDeviceTypes?.some(isPhone))
+    .filter((r) => version === undefined || r.name === 'iOS ' + version)
     .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0]
+  if (!runtime && version !== undefined) throw Error('The requested WM_QA_IOS_RUNTIME is unavailable')
   if (!runtime) throw Error('Install an iOS simulator runtime with iPhone support in Xcode')
   const phone = runtime.supportedDeviceTypes.find(isPhone)
   if (await simulator(pending)) throw Error('QA simulator name already exists')
@@ -76,7 +81,8 @@ async function createSimulator(pending, record) {
   record(device)
   if (!(await simulator(device))) throw Error('New simulator disappeared')
   await simctl('boot', id)
-  await run('xcrun', ['simctl', 'bootstatus', id, '-b'], runtimeEnv(), 180000)
+  // A fresh runtime can spend several minutes migrating system data on hosted Macs.
+  await run('xcrun', ['simctl', 'bootstatus', id, '-b'], runtimeEnv(), 360000)
   return device
 }
 
@@ -133,10 +139,19 @@ export function androidToolPath() {
   return existsSync(join(tools, 'adb')) ? tools + ':' + process.env.PATH : process.env.PATH
 }
 
-function systemImage(root) {
+export function systemImage(root, { platform, arch } = process) {
   const images = join(root, 'system-images')
-  const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
+  const abi = arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
   const requested = process.env.WM_QA_ANDROID_IMAGE
+  // On Apple Silicon the API 35 and 36 guests dropped adb reverse routes even
+  // during raw screencap. Prefer the verified phone image for local QA only.
+  if (
+    requested === undefined &&
+    platform === 'darwin' &&
+    arch === 'arm64' &&
+    existsSync(join(images, 'android-33', 'google_apis', abi, 'system.img'))
+  )
+    return 'system-images;android-33;google_apis;' + abi
   const apis = existsSync(images) ? readdirSync(images).filter((api) => /^android-\d+$/.test(api)) : []
   for (const api of apis.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))) {
     for (const tag of ['google_apis', 'google_apis_playstore', 'default']) {
@@ -269,7 +284,7 @@ async function createEmulator(pending, record) {
   )
   await once(child, 'spawn')
   child.unref()
-  const started = { ...device, pid: child.pid }
+  const started = { ...device, pid: child.pid, image }
   record(started)
   const deadline = Date.now() + 180000
   while (Date.now() < deadline) {

@@ -6,6 +6,7 @@ it.each([
   ['es', 'Echar un vistazo con datos de ejemplo', 'Datos de ejemplo. Nada de esto es tuyo.', 'Añadir mis datos', 'Hogar inventado'],
   ['it', "Dai un'occhiata con dati di esempio", 'Dati di esempio. Niente di questo è tuo.', 'Aggiungi i miei dati', 'Famiglia inventata'],
   ['fr', 'Découvrir avec des données d’exemple', 'Données d’exemple. Rien de tout cela n’est à vous.', 'Ajouter mes données', 'Foyer fictif'],
+  ['de', 'Mit Beispieldaten umsehen', 'Beispieldaten, nicht Ihre eigenen.', 'Eigene Daten hinzufügen', 'Fiktiver Haushalt'],
   ['pt-PT', 'Dar uma vista de olhos com dados de exemplo', 'Dados de exemplo. Nada disto é teu.', 'Adicionar os meus dados', 'Agregado inventado'],
 ] as const)('says it is example data in %s', async (locale, option, bar, action, household) => {
   const { t } = await initMobileI18n(locale)

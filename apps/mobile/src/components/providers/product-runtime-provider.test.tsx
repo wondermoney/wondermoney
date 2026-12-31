@@ -1071,15 +1071,15 @@ describe('ProductRuntimeProvider sign-up language', () => {
     expect(provision).toEqual([[expect.anything(), 'es', undefined]])
   })
 
-  it('signs up in French on a phone set to French', async () => {
-    const { signUp, provision } = await signUpWith({ deviceLocale: 'fr-FR' })
+  it.each([['fr-FR', 'fr'], ['de-DE', 'de']] as const)('signs up a phone set to %s in %s', async (deviceLocale, language) => {
+    const { signUp, provision } = await signUpWith({ deviceLocale })
 
-    expect(signUp).toEqual([['ana@example.com', 'pw12345678', 'fr']])
-    expect(provision).toEqual([[expect.anything(), 'fr', undefined]])
+    expect(signUp).toEqual([['ana@example.com', 'pw12345678', language]])
+    expect(provision).toEqual([[expect.anything(), language, undefined]])
   })
 
   it('falls back to English for a language the app does not have', async () => {
-    const { signUp, provision } = await signUpWith({ deviceLocale: 'de-DE' })
+    const { signUp, provision } = await signUpWith({ deviceLocale: 'nl-NL' })
 
     expect(signUp).toEqual([['ana@example.com', 'pw12345678', 'en']])
     expect(provision).toEqual([[expect.anything(), 'en', undefined]])

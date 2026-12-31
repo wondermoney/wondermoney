@@ -401,6 +401,18 @@ describe('GoalService', () => {
     expect(result.summary.fundedHistorically).toBe(75);
   });
 
+  it('needs nothing more once a month\'s assignments add up to the monthly target', async () => {
+    const { GoalService } = await import('../goal.service');
+    const service = new GoalService(emManager);
+    em.findOne.mockResolvedValue(Object.assign(new Goal(), { goalKey: 1, monthlyContributionTarget: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 }));
+    // Added as floats these make 0.9999999999999999.
+    em.find.mockResolvedValue([0.7, 0.2, 0.1].map((amount) => ({ amount, occurredAt: new Date('2024-01-10T00:00:00.000Z'), type: GoalActivityType.ASSIGNED })));
+
+    const { summary } = await service.getGoal({ appuserKey: 11, goalKey: 1, now: new Date('2024-01-31T00:00:00.000Z'), tenantKey: 22 });
+
+    expect(summary).toMatchObject({ assignedThisMonth: 1, monthlyShortfall: 0, status: 'on_track' });
+  });
+
   it('derives balance from all goal money activity types', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
@@ -462,7 +474,7 @@ describe('GoalService', () => {
       return [];
     });
 
-    const result = await service.getAvailableToAssign({ appuserKey: 11, tenantKey: 22 });
+    const { availableToAssign: result } = await service.getAvailableToAssignSummary({ appuserKey: 11, tenantKey: 22 });
 
     expect(result).toBe(350);
     expect(em.find.mock.calls.find(([Entity]) => Entity === Account)?.[1]).toEqual(
@@ -479,7 +491,7 @@ describe('GoalService', () => {
       return [];
     });
 
-    const result = await service.getAvailableToAssign({ appuserKey: 11, tenantKey: 22 });
+    const { availableToAssign: result } = await service.getAvailableToAssignSummary({ appuserKey: 11, tenantKey: 22 });
 
     expect(result).toBe(0);
   });
@@ -492,9 +504,24 @@ describe('GoalService', () => {
       return [];
     });
 
-    const result = await service.getAvailableToAssign({ appuserKey: 11, tenantKey: 22 });
+    const { availableToAssign: result } = await service.getAvailableToAssignSummary({ appuserKey: 11, tenantKey: 22 });
 
     expect(result).toBe(80);
+  });
+
+  it('answers a converted pool in the decimals of its currency, never more than there is', async () => {
+    const { GoalService } = await import('../goal.service');
+    const service = new GoalService(emManager);
+    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 10_000 });
+    em.findOne.mockResolvedValue(goal);
+    em.find.mockImplementation((Entity) => (Entity === Account ? [eurAccount({ appuserCurrencyBalance: 3000 }), eurAccount({ appuserCurrencyBalance: 503.1668 })] : []));
+    em.flush.mockResolvedValue(undefined);
+    const context = { appuserKey: 11, tenantKey: 22 };
+
+    await expect(service.getAvailableToAssignSummary(context)).resolves.toMatchObject({ availableToAssign: 3503.16 });
+    await expect(service.assignMoneyToGoal({ ...context, amount: 3503.17, currencyKey: 33, goalKey: 1 })).rejects.toBeInstanceOf(BadRequestError);
+    // The pool itself stays the limit, so none of it is out of reach.
+    await expect(service.assignMoneyToGoal({ ...context, amount: 3503.1668, currencyKey: 33, goalKey: 1 })).resolves.toBeDefined();
   });
 
   it('rejects assigning more than the available-to-assign ceiling', async () => {

@@ -124,3 +124,28 @@ Réglages https://app.wonder.money/en/settings?tab=api-tokens
 ----------------------------------------
 
 WonderMoney · Radix Catch, Lda. · Portugal
+
+## de
+Subject: Ihr WonderMoney-API-Token läuft bald ab
+Preheader: Ab dem 6. Dezember 2026 funktioniert es nicht mehr.
+
+Guten Tag Marta,
+
+
+IHR API-TOKEN LÄUFT BALD AB
+
+Das API-Token „Budget spreadsheet“, das Sie in WonderMoney erstellt haben, läuft am 6. Dezember 2026 ab.
+
+API-Tokens öffnen https://app.wonder.money/en/settings?tab=api-tokens
+
+Falls ein Skript, eine Tabelle oder ein Dashboard es verwendet, erstellen Sie vorher unter Einstellungen → API-Tokens ein neues. Das alte Token funktioniert ab dem Ablaufdatum nicht mehr.
+
+Wenn Sie es nicht mehr brauchen, können Sie es dort jetzt schon widerrufen.
+
+Sie erhalten diese E-Mail, weil ein API-Token Ihres WonderMoney-Kontos bald abläuft.
+
+Einstellungen https://app.wonder.money/en/settings?tab=api-tokens
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

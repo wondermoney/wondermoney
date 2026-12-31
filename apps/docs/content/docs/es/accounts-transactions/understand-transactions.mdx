@@ -44,7 +44,7 @@ Selecciona transacciones para darles una categoría, marcarlas como revisadas, o
 - **En la web**, marca las filas en la lista de transacciones; la casilla de la cabecera selecciona todas las filas de la página. Aparece una barra con las acciones debajo de la lista.
 - **En la aplicación móvil**, abre el menú de una fila y elige **Seleccionar**; después marca más filas o elige **Seleccionar las transacciones cargadas**.
 
-Cuando todas las filas de la página (en la aplicación móvil, todas las filas cargadas) están seleccionadas y el periodo y los filtros abarcan más, elige **Seleccionar las transacciones que coinciden**. La acción pasa a abarcar todas las transacciones de la lista, incluidas las que aún no se han cargado, y nada fuera de ella: nunca transacciones de otro hogar, ni de las cuentas privadas que no ves. En la aplicación móvil no se ofrece mientras haya activo un filtro que solo acota los resultados cargados (comercio, cuenta, categoría o tipo).
+Cuando todas las filas de la página (en la aplicación móvil, todas las filas cargadas) están seleccionadas y el periodo y los filtros abarcan más, elige **Seleccionar las transacciones que coinciden**. La acción pasa a abarcar todas las transacciones de la lista, incluidas las que aún no se han cargado, y nada fuera de ella: nunca transacciones de otro hogar, ni de las cuentas privadas que no ves. No se ofrece cuando algunas de las cuentas que ves son de solo lectura para ti: en la web, filtra primero por cuentas que puedas modificar; en la aplicación móvil, abre las transacciones de una de esas cuentas.
 
 Una acción abarca como máximo 5000 transacciones. Si los filtros abarcan más, acótalos primero.
 
@@ -162,7 +162,7 @@ Por ejemplo, un reembolso de 20 vinculado a una compra de 50 en Supermercado dej
 
 ## Escribir importes
 
-Los campos de importe leen los números como los escribe el idioma de la aplicación. En español, portugués, italiano y francés, la coma separa los decimales y el punto agrupa los miles: `1.234,56` es mil doscientos treinta y cuatro con 56 céntimos, y `1.000` es mil. El espacio que el francés pone entre los millares, como en `1 234,56`, también se lee. En inglés es al revés: `1,234.56`, y `1.000` es uno.
+Los campos de importe leen los números como los escribe el idioma de la aplicación. En español, portugués, italiano, francés y alemán, la coma separa los decimales y el punto agrupa los miles: `1.234,56` es mil doscientos treinta y cuatro con 56 céntimos, y `1.000` es mil. El espacio que el francés pone entre los millares, como en `1 234,56`, también se lee. En inglés es al revés: `1,234.56`, y `1.000` es uno.
 
 - Un número con los dos separadores, como `1.234,56` o `1,234.56`, se lee igual en cualquier idioma.
 - Los espacios y los apóstrofos pueden agrupar los miles (`1 234,56`, `1'234.56`).

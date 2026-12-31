@@ -21,6 +21,7 @@ import {
 import { EXAMPLE_INPUTS, computeCompoundInterest } from "./calculators/compoundInterest";
 import { EARLY_REPAYMENT_EXAMPLE, computeEarlyRepayment } from "./calculators/earlyRepayment";
 import { FIRE_WORKED_EXAMPLE, calculateFire } from "./calculators/fire";
+import { SUPPORTED_LANGS } from "./i18nLocale";
 
 describe("calculatorHandoff builders", () => {
   it("builds a mortgage budget handoff with payment and optional monthly fees", () => {
@@ -57,6 +58,13 @@ describe("calculatorHandoff builders", () => {
     expect(withoutFees?.locale).toBe("fr");
     expect(withoutFees?.items).toHaveLength(1);
     expect(withoutFees?.items[0]?.id).toBe("mortgage_payment");
+  });
+
+  it("opens the app in the page's language", () => {
+    for (const locale of SUPPORTED_LANGS) {
+      const handoff = buildMortgageBudgetHandoff(locale, { monthlyPayment: 700, monthlyTotal: 700 });
+      expect(handoff?.locale, locale).toBe(locale);
+    }
   });
 
   it("builds a rent update budget handoff", () => {
@@ -121,7 +129,7 @@ describe("calculatorHandoff builders", () => {
       totalFinanced: 48250.45,
       totalCash: 268250.45,
     });
-    expect(cash?.locale).toBe("en");
+    expect(cash?.locale).toBe("de");
     expect(cash?.goal.targetAmount).toBe(268250.45);
   });
 
@@ -209,7 +217,7 @@ describe("calculatorHandoff builders", () => {
 
     // In twelfths the allowances are already in the monthly pay.
     const twelfths = buildNetSalaryBudgetHandoff("de", { monthly: { netCents: 150000 }, allowancePayment: null });
-    expect(twelfths?.locale).toBe("en");
+    expect(twelfths?.locale).toBe("de");
     expect(twelfths?.incomes).toEqual([{ id: "net_salary", amount: 1500, recurrency: "MONTHLY" }]);
 
     expect(buildNetSalaryBudgetHandoff("pt", { monthly: { netCents: 0 }, allowancePayment: null })).toBeNull();
@@ -246,7 +254,7 @@ describe("calculatorHandoff builders", () => {
     expect(buildFireGoalHandoff("de", projected)).toEqual({
       version: 1,
       source: "pageFireCalculator",
-      locale: "en",
+      locale: "de",
       target: "goal",
       currency: "EUR",
       goal: { presetKey: "financial_independence", targetAmount: 685714, monthlyContributionTarget: 800 },
@@ -327,7 +335,7 @@ describe("calculatorHandoff builders", () => {
     expect(buildPorta65BudgetHandoff("de", { outOfPocketCents: 54_035 })).toEqual({
       version: 1,
       source: "toolPorta65",
-      locale: "en",
+      locale: "de",
       target: "budget",
       currency: "EUR",
       items: [

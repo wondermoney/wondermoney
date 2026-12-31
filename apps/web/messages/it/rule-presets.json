@@ -33,6 +33,7 @@
       "unavailable": "Categoria non disponibile"
     },
     "installed": "{count, plural, =0 {Nessuna regola aggiunta} one {# regola aggiunta} other {# regole aggiunte}}",
-    "install-error": "Impossibile aggiungere le regole."
+    "install-error": "Impossibile aggiungere le regole.",
+    "limit-reached": "Una famiglia può avere al massimo {max, number} regole. Eliminane alcune, poi riprova."
   }
 }

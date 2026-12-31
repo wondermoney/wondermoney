@@ -24,6 +24,7 @@ import { Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { Tenant } from '@entity/Tenant';
 import type { sendRenderedEmail } from '@service/email/email';
+import { accountLocale } from '@utils/account-language';
 
 import {
   acceptInviteAsExistingUser,
@@ -97,6 +98,7 @@ describe('household lifecycle emails', () => {
       [SupportedLanguages.ES, 'es'],
       [SupportedLanguages.IT, 'it'],
       [SupportedLanguages.FR, 'fr'],
+      [SupportedLanguages.DE, 'de'],
     ])('notifies the inviter in %s when a new signup accepts an invite', async (language, locale) => {
       const em = db.em();
       const inviter = await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey });
@@ -117,8 +119,8 @@ describe('household lifecycle emails', () => {
       expect(email?.to.email).toBe(inviter.emailAddress);
       expect(email?.html).toMatch(new RegExp(`<html[^>]*lang="${locale}"`, 'u'));
       expect(email?.subject).toContain('Rui');
-      expect(email?.html).toContain(`/${locale}/accounts`);
-      expect(email?.html).toContain(`/${locale}/settings`);
+      expect(email?.html).toContain(`/${accountLocale(language)}/accounts`);
+      expect(email?.html).toContain(`/${accountLocale(language)}/settings`);
       expect(email?.html).not.toMatch(/utm_|unsubscribe|email-opt-out/iu);
       expect(email?.idempotencyKey).toBe(`household-invite-accepted/${invite.householdInviteKey}`);
     });
@@ -293,6 +295,7 @@ describe('household lifecycle emails', () => {
       [SupportedLanguages.ES, 'es'],
       [SupportedLanguages.IT, 'it'],
       [SupportedLanguages.FR, 'fr'],
+      [SupportedLanguages.DE, 'de'],
     ])('notifies a removed member in %s with no CTA or links', async (language, locale) => {
       const partner = await addPartner(db.em(), household, { role: HouseholdRole.MEMBER });
       const em = db.em();

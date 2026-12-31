@@ -178,6 +178,8 @@ describe('AssistantService', () => {
     expect(portuguese).toContain(new Intl.NumberFormat('pt-PT', { currency: 'EUR', style: 'currency' }).format(1234.56));
     expect(english).toContain('GBP');
     expect(english).toContain(new Intl.NumberFormat('en', { currency: 'GBP', style: 'currency' }).format(1234.56));
+    // Someone can write in German whatever their app language is.
+    expect(english).toContain('In German, always address the user as "Sie", never "du".');
   });
 
   it('normalizes content-only messages into UI message parts', () => {

@@ -75,11 +75,13 @@ test("links an Italian page to the Italian docs, by a URL docs without Italian a
   assert.equal(hrefOf("singleSignOn"), `${DOCS}/en/docs/self-hosting/single-sign-on?lang=it`);
 });
 
-test("links a French page to the English docs, which have no French pages", () => {
+test("links a French or German page to the English docs, which have no pages in those languages", () => {
   const en = setupChecklist(instanceFeatures(), "en", DOCS);
 
-  assert.deepEqual(
-    setupChecklist(instanceFeatures(), "fr", DOCS).map((item) => item.docsHref),
-    en.map((item) => item.docsHref),
-  );
+  for (const locale of ["fr", "de"]) {
+    assert.deepEqual(
+      setupChecklist(instanceFeatures(), locale, DOCS).map((item) => item.docsHref),
+      en.map((item) => item.docsHref),
+    );
+  }
 });

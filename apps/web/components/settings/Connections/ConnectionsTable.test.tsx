@@ -9,6 +9,7 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 import api from "@/lib/api/api";
 import type { EnableBankingRequisition, GoCardlessRequisition } from "@/lib/api/user/useRequisitions";
 
+import deCommon from "../../../messages/de/common.json";
 import enCommon from "../../../messages/en/common.json";
 import frCommon from "../../../messages/fr/common.json";
 import ConnectionsTable from "./ConnectionsTable";
@@ -42,14 +43,14 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-function renderTable(data: Parameters<typeof ConnectionsTable>[0]["data"], locale: "en" | "fr" = "en") {
+function renderTable(data: Parameters<typeof ConnectionsTable>[0]["data"], locale: "en" | "fr" | "de" = "en") {
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <NextIntlClientProvider locale={locale} messages={locale === "fr" ? frCommon : enCommon} timeZone="UTC">
+      <NextIntlClientProvider locale={locale} messages={{ de: deCommon, en: enCommon, fr: frCommon }[locale]} timeZone="UTC">
         <ConnectionsTable data={data} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -135,4 +136,8 @@ test("says when a connection expires in the app's language", () => {
   renderTable([{ ...requisition([]), expiresAt: inTenDays }], "fr");
 
   assert.ok(screen.getByText("dans 10 jours"));
+  cleanup();
+  renderTable([{ ...requisition([]), expiresAt: inTenDays }], "de");
+
+  assert.ok(screen.getByText("in 10 Tagen"));
 });

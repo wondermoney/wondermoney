@@ -194,7 +194,7 @@ export function OfflineAccountCreateScreen({
                 keyboardType="decimal-pad"
                 label={t('offlineAccount.balance')}
                 onChangeText={setBalance}
-                placeholder="0.00"
+                placeholder="0"
                 value={balance}
               />
               <FormSelectRow

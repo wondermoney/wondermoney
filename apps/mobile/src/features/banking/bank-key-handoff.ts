@@ -15,7 +15,7 @@ export function bankKeyLinkEmailFailure(error: unknown): BankKeyLinkEmailResult 
 }
 
 /** The web app's locales; the app's pt-PT reads `pt`, and anything else it has no copy in reads `en`. */
-const WEB_LOCALES = ['en', 'pt', 'es', 'it', 'fr'] as const
+const WEB_LOCALES = ['en', 'pt', 'es', 'it', 'fr', 'de'] as const
 
 function webLocale(language: string): (typeof WEB_LOCALES)[number] {
   const base = language.trim().toLowerCase().split(/[-_]/)[0]
@@ -23,12 +23,19 @@ function webLocale(language: string): (typeof WEB_LOCALES)[number] {
 }
 
 /**
+ * Languages the web app may not have yet: a self-hosted one can be older than this app, and then
+ * `/de` is a page not found. Their links name no language, and the web app sends the person to the
+ * one their browser asks for, with the step kept.
+ */
+const NEW_WEB_LOCALES: readonly string[] = ['de']
+
+/**
  * The web app's link to the same setup step, for the person to open on a computer: its home in the
- * app's language, with `?bankKeyStep=<step>`, which opens the Enable Banking setup there (web's
- * `BankKeyWaitingCard`). Null without a web address the link can use: the server's `appUrl` must
- * be https (or plain http on a local-network host, as the app allows its own server), with no
- * credentials. An older server that does not report its web address gives null, and neither the
- * email nor the share sheet is offered.
+ * app's language (or none, see `NEW_WEB_LOCALES`), with `?bankKeyStep=<step>`, which opens the
+ * Enable Banking setup there (web's `BankKeyWaitingCard`). Null without a web address the link can
+ * use: the server's `appUrl` must be https (or plain http on a local-network host, as the app allows
+ * its own server), with no credentials. An older server that does not report its web address gives
+ * null, and neither the email nor the share sheet is offered.
  */
 export function bankKeySetupWebUrl(appUrl: string | null | undefined, language: string, step: EnableBankingSetupScreenStepId): string | null {
   if (!appUrl) return null
@@ -40,7 +47,9 @@ export function bankKeySetupWebUrl(appUrl: string | null | undefined, language: 
   }
   const allowed = base.protocol === 'https:' || (base.protocol === 'http:' && isPrivateHttpHostname(base.hostname))
   if (!allowed || base.username || base.password) return null
-  const url = new URL(`${base.pathname.replace(/\/+$/, '')}/${webLocale(language)}`, base.origin)
+  const locale = webLocale(language)
+  const home = base.pathname.replace(/\/+$/, '')
+  const url = new URL(NEW_WEB_LOCALES.includes(locale) ? home || '/' : `${home}/${locale}`, base.origin)
   url.searchParams.set('bankKeyStep', step)
   return url.toString()
 }

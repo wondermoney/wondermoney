@@ -21,6 +21,7 @@ export enum AppuserAccountType {
  * account's language falls back to English (`@utils/account-language`).
  */
 export enum SupportedLanguages {
+  DE = 'DE',
   EN = 'EN',
   ES = 'ES',
   FR = 'FR',

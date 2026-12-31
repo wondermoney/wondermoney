@@ -4,21 +4,60 @@ Run the [workspace setup](README.md) from a trusted checkout. Use one device per
 workspace. For concurrent iOS and Android sessions use separate worktrees. Check
 `pnpm wm env status` before starting and leave an existing session alone.
 
+## Native CI
+
+[Native Atlas smoke tests](../../.github/workflows/native-atlas.yml) runs the signed-out
+`sign-in` and `sign-up` journeys on Android and iOS. It runs after relevant merges to
+`develop`, on pull requests changing the workflow or its native helpers, and on
+manual dispatch. This advisory check is independent of the web capture publication.
+
+Each hosted runner builds a local app from the checked-out revision with telemetry
+disabled in a disposable copy. It starts the real API on loopback port 3001 and
+uses a new synthetic database. Android runs on Linux with KVM and Docker. The iOS
+simulator runs on macOS with [native PostgreSQL](README.md#choosing-a-database).
+The flows stop before submitting credentials. The Actions log shows the current
+stage. Both the log and job summary report verified screen counts and any failed
+stage. Screenshots, accessibility trees, raw capture logs and test builds stay
+on the runner. These checks do not publish or refresh the shared
+native baseline, or exercise authenticated journeys.
+
+The hosted Mac uses the current Xcode SDK for the build and installs the iOS
+18.5 runtime for the simulator. The iOS 26.5 simulator timed out starting the
+driver on hosted Macs. Before opening the app, the job starts XCTest by reading
+the leased simulator's home screen with `maestro --device UDID hierarchy`.
+This read-only check has a ten-minute driver startup allowance. Its output stays
+private and is never counted as a captured screen. If the installed app,
+device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
+seconds between live doctor checks. Each wait rechecks the lease. A missing
+device or changed lease stops the run. Subsequent driver starts get up to four
+minutes within Trazo's five-minute tool timeout. No capture is replayed.
+
 ## Local prerequisites
 
 - On macOS, select Xcode with an installed iOS simulator runtime. The launcher
-  chooses the newest available runtime that supports an iPhone.
+  chooses the newest available runtime that supports an iPhone. To select a
+  particular installed runtime, set `WM_QA_IOS_RUNTIME=18.5` on `pnpm wm env up`.
+  An unavailable version fails before creating a simulator.
 - For Android, set `ANDROID_HOME` to a local SDK with the emulator, platform
   tools, command line tools and a phone image. Install Java for `avdmanager`.
-  The launcher uses the newest installed numeric API with a `google_apis`,
-  `google_apis_playstore` or `default` image for the host ABI (`arm64-v8a` or
-  `x86_64`). It creates a headless Pixel 6 AVD with snapshots disabled.
+  On Apple Silicon the launcher prefers the installed API 33 Google APIs
+  arm64 image for capture stability. Otherwise it uses the newest installed
+  numeric API with a `google_apis`, `google_apis_playstore` or `default` image
+  for the host ABI (`arm64-v8a` or `x86_64`). It creates a headless Pixel 6
+  AVD with snapshots disabled. Check `device.image` in the returned status.
 - Use a local test build of `money.wonder.app` compiled for that simulator or
   emulator. The launcher can install a supplied build. Omit `--app` for a bare
   device. It leaves build compilation and Metro startup to the developer.
 
-Set `WM_QA_ANDROID_IMAGE` for one launch to reproduce a run on a specific
-Android image. This example selects API 35 with Google APIs on an ARM64 host.
+On Apple Silicon, install **Google APIs ARM 64 v8a System Image** for Android 13
+(API 33) in SDK Manager. The SDK package is
+`system-images;android-33;google_apis;arm64-v8a`. In local tests the API 35 and
+36 guests lost their reverse ports during raw screenshot transfers even with
+Maestro closed. API 33 kept both routes at the original 1080 × 2400 resolution.
+The launcher never installs packages or changes an existing AVD.
+
+For version-specific checks, set `WM_QA_ANDROID_IMAGE` on one launch. An
+explicit selection takes priority, including when API 33 is installed.
 
 ```sh
 WM_QA_ANDROID_IMAGE='system-images;android-35;google_apis;arm64-v8a' \
@@ -27,7 +66,7 @@ WM_QA_ANDROID_IMAGE='system-images;android-35;google_apis;arm64-v8a' \
 
 Use the exact SDK package ID, including the host ABI. Quote it so the shell
 preserves the semicolons. An empty, unavailable or incompatible selection
-fails before AVD creation. Omit the variable to use the newest compatible image.
+fails before AVD creation. Omit the variable for the host default above.
 Run `pnpm wm env down` before switching images.
 
 On iOS, a local build can use the lease's exact loopback origin. For that

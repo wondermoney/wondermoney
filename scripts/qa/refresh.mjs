@@ -1,9 +1,11 @@
 // Keep the shared Atlas captures of the web app current. CI runs this after merges to
 // develop (.github/workflows/atlas-captures.yml). See the README for running it by hand.
 import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { webBuild } from './services.mjs'
 
 const web = 'desktop,phone'
 const usage = `node scripts/qa/refresh.mjs plan [--all] [--shards 4]
@@ -17,12 +19,15 @@ export function tasksFor(journeys, due) {
   )
   const chain = (id) => (id ? [...chain(previous.get(id)), id] : [])
   const tasks = new Map()
+  const screens = new Map(journeys.map((j) => [j.id, j.screens.length]))
   for (const { id, targets } of journeys)
     for (const { profile, fixture } of targets) {
       if (due && !due.has(id + '/' + profile)) continue
       const key = fixture + '\t' + id
-      if (!tasks.has(key)) tasks.set(key, { fixture, journeys: chain(id), profiles: [] })
-      tasks.get(key).profiles.push(profile)
+      if (!tasks.has(key)) tasks.set(key, { fixture, journeys: chain(id), profiles: [], shots: 0 })
+      const task = tasks.get(key)
+      task.profiles.push(profile)
+      for (const each of task.journeys) task.shots += screens.get(each)
     }
   // A longer chain already captures the journeys it starts with.
   const covered = (task) =>
@@ -40,12 +45,32 @@ export function tasksFor(journeys, due) {
     .map(([, task]) => task)
 }
 
-/** Split into even runs of neighbours. Small updates stay on one runner. */
-export function shards(tasks, limit, minimum = 8) {
-  const count = Math.min(limit, Math.ceil(tasks.length / minimum))
-  return Array.from({ length: count }, (_, i) =>
-    tasks.slice(Math.round((i * tasks.length) / count), Math.round(((i + 1) * tasks.length) / count)),
-  )
+// Seconds on a CI runner with the production build, fitted to a full run on 2026-12-30.
+const cost = { stack: 12, journey: 9.5, shot: 2.3 }
+
+/** Split neighbours into parts that should take about as long. Small updates stay on one runner. */
+export function shards(tasks, limit, minimum = 360) {
+  const split = (most) => {
+    const parts = []
+    let spent = 0
+    for (const task of tasks) {
+      const work = task.journeys.length * cost.journey + task.shots * cost.shot
+      const last = parts.at(-1)
+      const start = last?.at(-1).fixture === task.fixture ? 0 : cost.stack
+      if (last && spent + start + work <= most) {
+        last.push(task)
+        spent += start + work
+      } else {
+        parts.push([task])
+        spent = cost.stack + work
+      }
+    }
+    return parts
+  }
+  // The shortest time that still fits on the allowed runners.
+  let most = minimum
+  while (split(most).length > limit) most += 5
+  return split(most)
 }
 
 /** Group neighbours by fixture. The Next development server grows with every page it compiles
@@ -85,13 +110,24 @@ const wm = (...args) => {
   }
 }
 
+function missingControls(review) {
+  return review.rows.flatMap((row) => row.captures.filter((capture) => capture.missing.length))
+}
+
+export function dueProfiles(call = atlas) {
+  const { captured, outdated, uncommitted, missing } = call('baseline', '--profile', web)
+  const due = new Set([...outdated, ...uncommitted, ...missing])
+  // An older publication can contain all the images but miss required controls.
+  if (captured) {
+    const review = call('compare', '--shared', '--profile', web)
+    for (const { journey, profile } of missingControls(review)) due.add(journey + '/' + profile)
+  }
+  return due
+}
+
 function plan({ all, shards: limit = '4' }) {
   if (!/^[1-9]\d?$/.test(limit)) throw Error(usage)
-  let due
-  if (!all) {
-    const { outdated, uncommitted, missing } = atlas('baseline', '--profile', web)
-    due = new Set([...outdated, ...uncommitted, ...missing])
-  }
+  const due = all ? undefined : dueProfiles()
   return shards(tasksFor(atlas('catalog', '--profile', web).journeys, due), Number(limit))
 }
 
@@ -117,7 +153,18 @@ async function stop() {
   }
 }
 
+const built = existsSync(webBuild)
+const up = (fixture) => wm('up', '--fixture', fixture, ...(built ? ['--built'] : []))
 const label = ({ journeys, profiles }) => journeys.join('+') + '/' + profiles.join(',')
+
+export function shareRun(run, call = atlas) {
+  const missing = missingControls(call('compare', '--run', run))
+  if (missing.length) {
+    const details = missing.map((c) => `${c.journey}/${c.profile} ${c.screen} missing ${c.missing.join(', ')}`)
+    throw Error(details.join(' | '))
+  }
+  call('baseline', '--run', run)
+}
 
 function captureJourney(id, profiles) {
   const before = new Set(atlas('runs'))
@@ -125,23 +172,31 @@ function captureJourney(id, profiles) {
   const added = atlas('runs').filter((run) => !before.has(run))
   if (added.length !== 1) throw Error('Expected one completed capture')
   // Share each one right away, so a later failure cannot lose it.
-  atlas('baseline', '--run', added[0])
+  shareRun(added[0])
 }
 
 async function run(group) {
   const [{ fixture }] = group
   const failed = []
-  let ready = attempt(fixture + ' startup', () => wm('up', '--fixture', fixture))
+  const begun = Date.now()
+  let ready = attempt(fixture + ' startup', () => up(fixture))
+  console.log('stack  ' + fixture, Math.round((Date.now() - begun) / 1000) + 's')
   for (const [i, task] of group.entries()) {
     const started = Date.now()
     // Some journeys save data. Give each one the original seed.
     if (ready && i && !attempt(fixture + ' reset', () => wm('reset'))) {
       await stop()
-      ready = attempt(fixture + ' restart', () => wm('up', '--fixture', fixture))
+      ready = attempt(fixture + ' restart', () => up(fixture))
     }
+    const ran = Date.now()
     const done = ready && task.journeys.every((id) => attempt(id, () => captureJourney(id, task.profiles)))
     if (!done) failed.push(task)
-    console.log((done ? 'ok     ' : 'failed ') + label(task), Math.round((Date.now() - started) / 1000) + 's')
+    const wait = Math.round((ran - started) / 1000)
+    console.log(
+      (done ? 'ok     ' : 'failed ') + label(task),
+      Math.round((Date.now() - started) / 1000) + 's',
+      '(reset ' + wait + 's)',
+    )
   }
   await stop()
   return failed
@@ -150,9 +205,14 @@ async function run(group) {
 async function capture(tasks) {
   if (execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim())
     throw Error('Commit your changes first. Only captures of a commit can be shared.')
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  if (built && JSON.parse(readFileSync(webBuild, 'utf8')).commit !== head)
+    throw Error(
+      'The web build is not from this commit. Run node scripts/qa/build-web.mjs or delete ' + webBuild,
+    )
   const pass = async (list) => {
     const failed = []
-    for (const group of stacks(list)) failed.push(...(await run(group)))
+    for (const group of stacks(list, built ? Infinity : undefined)) failed.push(...(await run(group)))
     return failed
   }
   let failed = await pass(tasks)

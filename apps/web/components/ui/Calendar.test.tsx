@@ -147,6 +147,16 @@ test("follows the app locale: French month and day names, the week starting on M
   assert.match(firstDay.getAttribute("aria-label") ?? "", /^lundi/i);
 });
 
+test("follows the app locale: German month and day names, the week starting on Monday", () => {
+  render(
+    withLocale("de", <Calendar mode="single" defaultMonth={MARCH_2026} />),
+  );
+
+  const grid = screen.getByRole("grid", { name: /März/ });
+  const [firstDay] = within(grid).getAllByRole("button");
+  assert.match(firstDay.getAttribute("aria-label") ?? "", /^Montag/);
+});
+
 test("in Portuguese the week starts on Monday, as it does in Portugal", () => {
   render(
     withLocale("pt", <Calendar mode="single" defaultMonth={MARCH_2026} />),

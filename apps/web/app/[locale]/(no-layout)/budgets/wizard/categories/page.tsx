@@ -9,7 +9,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
@@ -55,6 +55,7 @@ import {
   getStarterSuggestionOccurrences,
 } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
+import { midPhrase } from "@/lib/utils/midPhrase";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
@@ -70,6 +71,7 @@ const BudgetPieChart = dynamic(
 
 export default function CategoriesPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const formatPercentage = useFormatPercentage();
   const formatCurrency = useFormatCurrency();
   const {
@@ -492,7 +494,7 @@ export default function CategoriesPage() {
                   ? undefined
                   : `${formatPercentage(budgetUtilization, {
                       maximumFractionDigits: 1,
-                    })} ${t("budget-utilization").toLowerCase()}`
+                    })} ${midPhrase(t("budget-utilization"), locale)}`
               }
               help={{
                 tooltip:

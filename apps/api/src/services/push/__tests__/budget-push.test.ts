@@ -72,7 +72,7 @@ describe('budget alerts as push', () => {
     // Round-trip through JSON as a queued job does, including older jobs with no flag.
     const job = parsePushSendPayload(JSON.parse(JSON.stringify(sent[0])));
     if (job.type !== 'send') throw new Error('expected a push send job');
-    for (const [language, translated] of [['en', 'Groceries'], ['es', 'Supermercado'], ['it', 'Spesa alimentare'], ['fr', 'Courses'], ['pt', 'Mercearia']] as const) {
+    for (const [language, translated] of [['en', 'Groceries'], ['es', 'Supermercado'], ['it', 'Spesa alimentare'], ['fr', 'Courses'], ['de', 'Lebensmittel'], ['pt', 'Mercearia']] as const) {
       expect(renderPush(job.notification, language).body).toContain(isSystemCategory ? translated : 'GROCERIES');
     }
   });
@@ -87,7 +87,7 @@ describe('budget alerts as push', () => {
 
     const payload = JSON.stringify(sent);
     for (const figure of ['493', '400', '93.8', '123', 'EUR', '€']) expect(payload).not.toContain(figure);
-    for (const language of ['en', 'pt', 'es', 'it', 'fr'] as const) {
+    for (const language of ['en', 'pt', 'es', 'it', 'fr', 'de'] as const) {
       const [first] = sent;
       if (!first) throw new Error('nothing was queued');
       const rendered = renderPush(first.notification, language);

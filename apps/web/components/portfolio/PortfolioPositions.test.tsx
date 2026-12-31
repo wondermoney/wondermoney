@@ -8,6 +8,7 @@ import { afterEach, test, vi } from "vitest";
 
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
+import germanMessages from "../../messages/de/common.json";
 import messages from "../../messages/en/common.json";
 import PortfolioHoldingsTable from "./PortfolioHoldingsTable";
 import PortfolioPositions from "./PortfolioPositions";
@@ -97,6 +98,22 @@ test("positions run largest first, with the price's own move and never an amount
   // The API's contribution applies the whole period's move to today's value.
   assert.ok(!big.textContent?.includes("999"));
   assert.ok(within(small).getByText("—"));
+});
+
+test("in German the period keeps the capital of its noun in the column head", () => {
+  render(
+    <NextIntlClientProvider locale="de" messages={germanMessages} timeZone="UTC">
+      <PortfolioPositions
+        portfolioId={null}
+        holdings={[holding("BIG", 2, 800)]}
+        isLoading={false}
+        period="YTD"
+        periodLabel={germanMessages["year-to-date"]}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  assert.ok(screen.getAllByRole("row")[0].textContent?.includes("Kurs, seit Jahresbeginn"));
 });
 
 test("the bar names its parts for a screen reader, and follows the chosen split", async () => {

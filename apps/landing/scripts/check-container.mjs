@@ -38,12 +38,12 @@ async function start(suffix, args = []) {
   throw new Error("Container did not become healthy:\n" + docker("logs", name));
 }
 
-async function request(base, path, host, method = "GET") {
+async function request(base, path, host, method = "GET", headers = {}) {
   // Host is part of the routing contract. Fetch may discard a custom Host;
   // use the HTTP client so these assertions exercise the intended virtual host.
   const result = await new Promise((resolve, reject) => {
     const request = httpRequest(new URL(path, base), {
-      method, headers: host ? { Host: host } : {},
+      method, headers: host ? { ...headers, Host: host } : headers,
       signal: AbortSignal.timeout(15_000),
     }, (response) => {
       const chunks = [];
@@ -70,7 +70,13 @@ try {
   const app = await start("app", ["-e", "INDEXNOW_KEY=" + testKey]);
   let result = await request(app.base, "/");
   assert.equal(result.response.status, 302);
-  assert.equal(result.response.headers.get("location"), "/pt");
+  assert.equal(result.response.headers.get("location"), "/en");
+  assert.match(result.response.headers.get("vary") ?? "", /accept-language/i);
+  for (const [accept, location] of [["pt-PT,pt;q=0.9,en;q=0.8", "/pt"], ["de-CH,de;q=0.9", "/de"], ["nl", "/en"]]) {
+    result = await request(app.base, "/?utm_source=check", undefined, "GET", { "Accept-Language": accept });
+    assert.equal(result.response.status, 302);
+    assert.equal(result.response.headers.get("location"), location + "?utm_source=check");
+  }
   for (const locale of locales) {
     result = await request(app.base, "/" + locale);
     assert.equal(result.response.status, 200);

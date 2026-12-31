@@ -27,7 +27,7 @@ describe('the keyboard of a field that takes a sum', () => {
   })
 
   // Its first page has a full stop and no comma, so the full stop has to work in every language.
-  it.each(['en', 'es', 'pt-PT', 'it', 'fr'])('types amounts %s can read', (locale) => {
+  it.each(['en', 'es', 'pt-PT', 'it', 'fr', 'de'])('types amounts %s can read', (locale) => {
     expect(parseAmountInput('12.40', locale, 'EUR')).toBe('12.40')
     expect(parseAmountInput('-5', locale, 'EUR')).toBe('-5')
     expect(parseAmountInput('12.40+3.15', locale, 'EUR')).toBe('15.55')

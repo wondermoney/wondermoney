@@ -13,5 +13,8 @@ steps:
   - on: app
     do:
       - tap: 'Groceries, €184.00'
+      # The seven posted payments push both actions below the viewport.
+      - wait: { for: Market, timeout: 20000 }
+      - scroll: { to: Done }
     screen: spending-payments
     landmarks: [Back to spending, Done]

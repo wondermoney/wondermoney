@@ -589,7 +589,6 @@ function SavingsChart({ result, money }: { result: MortgageTransferResult; money
           <YAxis
             tickFormatter={(value: number) => formatMoney(locale, value, { compact: true })}
             tick={{ fontSize: 12 }}
-            width={64}
           />
           <Tooltip
             // @ts-expect-error Recharts tooltip types are very broken

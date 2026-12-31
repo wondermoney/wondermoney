@@ -17,8 +17,23 @@ function load(file) {
 }
 
 export function definitions() {
-  const { modules, profiles, shared } = load('.atlas/config.yaml')
+  const { modules, profiles, shared, sourceProfiles = {} } = load('.atlas/config.yaml')
   const names = Object.keys(profiles)
+  expect(
+    sourceProfiles && typeof sourceProfiles === 'object' && !Array.isArray(sourceProfiles),
+    'Invalid source profiles',
+  )
+  for (const [path, clients] of Object.entries(sourceProfiles)) {
+    expect(
+      !path.includes('\\') &&
+        path === path.trim() &&
+        path.split('/').every((part) => part && part !== '.' && part !== '..') &&
+        list(clients) &&
+        new Set(clients).size === clients.length &&
+        clients.every((name) => names.includes(name)),
+      'Invalid source profiles for ' + path,
+    )
+  }
   expect(
     Array.isArray(shared) && shared.every((s) => typeof s === 'string' && s.length),
     'Invalid shared sources',
@@ -155,6 +170,7 @@ export function definitions() {
   return {
     modules,
     shared,
+    sourceProfiles,
     journeys,
     counts: {
       journeys: journeys.length,

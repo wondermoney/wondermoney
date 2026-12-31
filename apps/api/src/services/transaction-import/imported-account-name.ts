@@ -5,6 +5,7 @@ const ACCOUNT_NAME_MAX_LENGTH = 255;
 
 /** What an account is called when neither the file's label nor the file's name has any text. */
 const IMPORTED_ACCOUNT: Readonly<Record<CopyLocale, string>> = {
+  de: 'Importiertes Konto',
   en: 'Imported account',
   es: 'Cuenta importada',
   fr: 'Compte importé',

@@ -166,6 +166,37 @@ export const COPY = {
     unsubscribe: "Se désabonner du bilan du mois",
     dataContext: "D’après les transactions disponibles à ce jour.",
   },
+  de: {
+    heading: "Ihr Monatsrückblick",
+    insufficientHeading: "Ihr Monatsrückblick entsteht",
+    insufficientBody: (monthsNeeded: number) => `Wir brauchen noch ${monthsNeeded} ${monthsNeeded === 1 ? "weiteren Monat" : "weitere Monate"}, um diesen Monat mit Ihren üblichen Werten zu vergleichen. Danach erscheint Ihr Rückblick hier.`,
+    monthHeading: "Ihr Monat in Zahlen",
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `Im ${monthLabel} hatten Sie ${formattedIncome} Einnahmen und ${formattedSpending} Ausgaben.`,
+    monthComparedLater: "Sobald drei frühere Monate zum Vergleich vorliegen, zeigt diese E-Mail auch, was anders war als üblich.",
+    monthIncome: "Einnahmen",
+    monthSpending: "Ausgaben",
+    monthTopCategories: "Ihre größten Kategorien",
+    zeroActivityBody: "Für diesen Monat haben wir keine Transaktionen gefunden, deshalb gibt es noch nichts zu vergleichen. Falls das nicht stimmen kann, prüfen Sie, ob Ihre Konten noch verbunden sind.",
+    income: "Einnahmen im Vergleich zum Üblichen",
+    spending: "Ausgaben im Vergleich zum Üblichen",
+    usual: "Üblich",
+    previousValue: (formattedBaseline: string) => `üblich: ${formattedBaseline}`,
+    metricsSummary: "Ihre Zahlen",
+    categoryChanges: "Was sich am meisten geändert hat",
+    recurringChanges: "Wiederkehrende Zahlungen",
+    recurringNew: "Neu",
+    budgetPressure: "Budgetstand",
+    budgetPressureState: {
+      near: { detail: "Ihre Budgets für diesen Monat sind fast ausgeschöpft.", status: "Fast ausgeschöpft" },
+      over: { detail: "In mindestens einer Kategorie ist das Budget für diesen Monat überschritten.", status: "Überschritten" },
+    },
+    savingsRate: "Sparquote",
+    netWorth: "Nettovermögen",
+    ctaLabel: "Berichte ansehen",
+    footer: (brand: string) => `Sie erhalten diese E-Mail, weil der Monatsrückblick in ${brand} eingeschaltet ist.`,
+    unsubscribe: "Monatsrückblick abbestellen",
+    dataContext: "Auf Grundlage der derzeit verfügbaren Transaktionen.",
+  },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
 export function getMonthlyStorySubject(props: Pick<MonthlyStoryProps, "language" | "monthLabel" | "status"> & { month?: MonthlyStoryInsufficientDataProps["month"] }) {
@@ -192,7 +223,7 @@ function widthPercent(baseline: number, subject: number): [number, number] {
  * Parses a pre-formatted money string (e.g. `formatMoney` output) back into a
  * plain number, honoring the thousands/decimal separator convention of the
  * given language. `en` uses `,` for thousands and `.` for decimals (e.g.
- * `"1,200.50"`); `pt`, `es`, `it` and `fr` use `.` or a space for thousands and `,` for decimals (e.g.
+ * `"1,200.50"`); every other language uses `.` or a space for thousands and `,` for decimals (e.g.
  * `"1.200,50 €"`, and es-ES and it-IT leave four-digit amounts ungrouped: `"1200,50 €"`) —
  * a locale-blind digit strip mis-parses either one.
  */

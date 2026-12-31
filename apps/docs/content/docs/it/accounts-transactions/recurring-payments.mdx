@@ -32,6 +32,16 @@ Un pagamento rilevato con alta affidabilità compare nell'elenco senza aspettare
 
 Verifica i pagamenti ricorrenti prima di pianificare il budget, così le spese fisse e le entrate previste sono chiare. Aggiorna la serie quando l'importo cambia o il pagamento finisce. Quando cambi la frequenza di un pagamento, la sua prossima data viene ricalcolata a partire dall'ultimo.
 
+## Quando un importo cambia [#when-an-amount-changes]
+
+Quando un pagamento confermato arriva con un importo diverso, **Bollette e abbonamenti** mostra **L’importo del pagamento è cambiato** sopra i pagamenti in arrivo, sul web e nell'app mobile. Confronta l'**Ultimo pagamento** con il **Pagamento precedente** e riporta le due date.
+
+- Compare quando gli ultimi due pagamenti differiscono, in più o in meno, di almeno il 10% e di almeno 2 nella loro valuta. Se l'importo della bolletta varia di solito, l'ultimo pagamento deve anche essere fuori dall'intervallo previsto.
+- I pagamenti ancora in sospeso, o convertiti con un tasso di cambio stimato, non vengono confrontati.
+- Compare una modifica alla volta, dalla più recente.
+
+**Vedi serie** mostra il conto, la frequenza, l'**Importo previsto** e la data del **Prossimo previsto**. Non cambia nulla: per correggere l'importo previsto, usa **Modifica dettagli** nell'app mobile. **Nascondi modifica** nasconde questa modifica sul dispositivo che stai usando. Un pagamento successivo con un'altra modifica compare di nuovo.
+
 ## Calendario [#calendar]
 
 Il calendario mostra ogni pagamento ricorrente confermato nel giorno in cui cade questo mese. Usa le frecce per passare da un mese all'altro, e seleziona un giorno per vederne i pagamenti.
@@ -52,6 +62,15 @@ La pagina di un conto ne prevede il saldo per i prossimi 30 giorni: il saldo di 
 I pagamenti previsti compaiono anche in cima all'elenco delle transazioni del conto, segnalati come previsioni. Sul web sono chiusi: espandi **Transazioni previste** per vederne le date e gli importi. Non sono transazioni: non contano nei report, nei budget o nei totali, e non viene registrato nulla finché non aggiungi tu il pagamento. Una bolletta già pagata, anche con qualche giorno di anticipo, esce dalla previsione, quindi non conta mai due volte. Finché il pagamento di una bolletta è in sospeso e il saldo del conto non lo comprende ancora, la bolletta resta nella previsione, nel giorno in cui era attesa o in quello di oggi se quel giorno è passato.
 
 La previsione di ogni conto è nella sua valuta. Una bolletta di un conto in una valuta diversa dalla tua conta per l'importo che i suoi pagamenti hanno tolto da quel conto, o all'ultimo tasso di cambio quando nessun pagamento lo indica. Quando la famiglia ha conti in più valute, il totale è mostrato per valuta e non come un'unica cifra mista. La previsione di un conto privato è visibile solo a chi può vedere il conto.
+
+### Avviso di saldo sotto zero [#below-zero-warning]
+
+Se la previsione porta un conto corrente, di risparmio o in contanti sotto zero, la pagina del conto dice **Il saldo potrebbe scendere sotto zero il** con il primo giorno in cui succede e il saldo previsto per quel giorno. L'avviso è sotto il grafico del saldo, sul web e nell'app mobile.
+
+- **Controlla i pagamenti** elenca i pagamenti previsti fino a quel giorno. Se uno di questi è terminato, scegli **Segna come non ricorrente** in **Bollette e abbonamenti** ed esce dalla previsione.
+- **Ignora** nasconde l'avviso finché non riapri il conto. Il resto della previsione rimane.
+
+È una stima: le spese o le entrate che non hai registrato possono cambiarla. L'avviso ha bisogno di un saldo aggiornato, quindi non compare quando un conto bancario non si è sincronizzato nell'ultimo giorno. Non compare nemmeno quando il saldo è già sotto zero, quando il conto non ha un tipo o mentre gli importi sono nascosti. Si vede solo in quella pagina: WonderMoney non invia email o notifiche al riguardo.
 
 ## Problemi comuni [#common-issues]
 

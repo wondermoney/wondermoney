@@ -2103,7 +2103,8 @@
       "pt-PT": "Português (Portugal)",
       "es": "Español",
       "it": "Italiano",
-      "fr": "Français"
+      "fr": "Français",
+      "de": "Deutsch"
     },
     "languageScope": "El idioma cambia la interfaz de la aplicación en este dispositivo y el idioma de tus correos. Los correos que aún no están traducidos llegan en inglés."
   },
@@ -3694,7 +3695,7 @@
       "title": "Reserva interna",
       "helper": "Ajusta la asignación de planificación dentro de WonderMoney. Esto nunca inicia una transferencia bancaria",
       "amount": "Importe",
-      "amountHint": "Introduce un importe positivo en {{currency}} con hasta cuatro decimales",
+      "amountHint": "Introduce un importe positivo en {{currency}}. La unidad mínima es {{amount}}",
       "assign": "Asignar al objetivo",
       "move-out": "Retirar del objetivo",
       "working": "Actualizando reserva",
@@ -3714,7 +3715,7 @@
         "move-out": "Se retiraron {{amount}} de {{goal}}"
       },
       "failures": {
-        "validation": "Introduce un importe positivo con un máximo de cuatro decimales",
+        "validation": "Introduce un importe mayor que cero. La unidad mínima es {{amount}}",
         "insufficient-reserve": "El importe no puede superar la reserva disponible. Actualiza antes de probar otro importe",
         "demo": "El modo de demostración es de solo lectura. La reserva no cambió",
         "read-only": "$t(common.householdReadOnly)",
@@ -6439,7 +6440,12 @@
       "amountInvalid": "Introduce un importe de 0 o más, con un máximo de 4 decimales.",
       "rangeInvalid": "«Desde» no puede ser mayor que «Hasta».",
       "categoryRequired": "Elige una categoría.",
-      "merchantRequired": "Escribe el nombre de un comercio."
+      "merchantRequired": "Escribe el nombre de un comercio.",
+      "categoryNotFound": "Elige otra categoría o cambia la acción.",
+      "merchantNotFound": "Elige otro comercio o cambia la acción.",
+      "limitReached": "Un hogar puede tener hasta {{max}} reglas. Elimina una para añadir otra.",
+      "notFound": "No se encontró algo de esta regla. Revisa sus condiciones y acciones.",
+      "ruleDeleted": "Esta regla ya no existe. Para conservar tus cambios, crea una regla nueva."
     },
     "preview": {
       "title": "Vista previa",

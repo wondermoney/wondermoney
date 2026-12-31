@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { databaseEnv, verifyContainer } from './database.mjs'
-import { reservePort, webEnvironment } from './services.mjs'
+import { webEnvironment } from './services.mjs'
+import { reservePort } from './runtime.mjs'
 
 const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url))
 const lease = new URL('./lease.mjs', import.meta.url).href
@@ -43,6 +44,7 @@ test('service environments discard inherited database and provider settings', (t
     'MIKRO_ORM_DB_NAME',
     'ALLOW_REMOTE_DB',
     'POSTHOG_API_KEY',
+    'ATLAS_HOME',
     'WM_QA_ANDROID_IMAGE',
     'NODE_OPTIONS',
   ]
@@ -71,6 +73,10 @@ test('the web receives separate public settings and two reserved ports cannot co
   assert.equal(env.NEXT_PUBLIC_API_URL, api.url)
   assert(!('DB_PASSWORD' in env))
   assert(!('BETTER_AUTH_SECRET' in env))
+  // A production build turns analytics on for any key, so it must not get one.
+  const built = webEnvironment(api, web, true)
+  assert.equal(built.NODE_ENV, 'production')
+  assert.equal(built.NEXT_PUBLIC_POSTHOG_KEY, '')
 })
 
 test('duplicate startup fails and down recovers a dead controller without signalling a PID', (t) => {
@@ -97,6 +103,12 @@ test('invalid selectors and lifetime fail before allocating anything', (t) => {
     ['--minutes', '0'],
     ['--minutes', 'NaN'],
     ['--minutes', '1500'],
+    ['--postgres', 'staging'],
+    ['--postgres', ''],
+    ['--api-port', '1023'],
+    ['--api-port', '65536'],
+    ['--api-port', '3e3'],
+    ['--api-port', '3001', '--built'],
   ]) {
     const result = spawnSync(process.execPath, [cli, 'env', 'up', ...args], options)
     assert.notEqual(result.status, 0)

@@ -29,7 +29,8 @@ export default defineConfig({
     defaultLocale,
     routing: {
       prefixDefaultLocale: true,
-      redirectToDefaultLocale: true,
+      // `src/pages/index.astro` handles `/` with Accept-Language negotiation (fallback `/en`).
+      redirectToDefaultLocale: false,
     },
   },
   integrations: [

@@ -4,7 +4,7 @@ import { Appearance, type ColorSchemeName, useColorScheme } from 'react-native'
 import { type PreferenceStorage, secureStorePreferenceStorage } from '@/features/preferences/preference-storage'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
-export type LanguagePreference = 'device' | 'en' | 'pt-PT' | 'es' | 'it' | 'fr'
+export type LanguagePreference = 'device' | 'en' | 'pt-PT' | 'es' | 'it' | 'fr' | 'de'
 export type SupportedLocale = Exclude<LanguagePreference, 'device'>
 
 type SessionPreferences = Readonly<{
@@ -32,6 +32,7 @@ export const resolveLocale = (preference: LanguagePreference, deviceLocale: stri
   if (base === 'es') return 'es'
   if (base === 'it') return 'it'
   if (base === 'fr') return 'fr'
+  if (base === 'de') return 'de'
   return 'en'
 }
 

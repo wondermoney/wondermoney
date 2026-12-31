@@ -15,14 +15,14 @@ export function StepFlow({ steps }: { steps: StepItem[] }) {
       {steps.map((step, index) => (
         <Row key={index} className={index < steps.length - 1 ? "mb-[12px]" : ""}>
           <Column style={{ verticalAlign: "top", width: "30px" }}>
-            <Text className="m-0 h-[22px] w-[22px] rounded-[6px] bg-[#ede9fe] text-center font-mono text-[11px] font-semibold leading-[22px] text-[#6d28d9]">
+            <Text className="m-0 h-[22px] w-[22px] rounded-[6px] bg-[#efecf8] text-center font-mono text-[11px] font-semibold leading-[22px] text-[#6044b5]">
               {index + 1}
             </Text>
           </Column>
           <Column style={{ verticalAlign: "top" }}>
             <Text className="m-0 font-sans text-[13px] font-medium leading-[20px] text-[#111111]">
               {step.href ? (
-                <Link href={step.href} className="text-[#6d28d9] underline">
+                <Link href={step.href} className="text-[#6044b5] underline">
                   {step.label}
                 </Link>
               ) : (
@@ -156,7 +156,7 @@ export function ComparisonBar({
                 <tr>
                   <td
                     width={`${Math.max(0, Math.min(100, row.widthPercent))}%`}
-                    style={{ backgroundColor: index === 0 ? "#ede9fe" : "#7c3aed", borderRadius: "4px", height: "8px" }}
+                    style={{ backgroundColor: index === 0 ? "#efecf8" : "#6044b5", borderRadius: "4px", height: "8px" }}
                   />
                   <td width={`${100 - Math.max(0, Math.min(100, row.widthPercent))}%`} />
                 </tr>

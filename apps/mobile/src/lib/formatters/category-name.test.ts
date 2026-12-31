@@ -52,6 +52,8 @@ describe('translateCategoryName', () => {
     expect(translateCategoryName('STREAMING_SERVICES', it.t)).toBe('Servizi di streaming')
     const fr = await initMobileI18n('fr')
     expect(translateCategoryName('STREAMING_SERVICES', fr.t)).toBe('Services de streaming')
+    const de = await initMobileI18n('de')
+    expect(translateCategoryName('GYM_AND_SPORTS', de.t)).toBe('Fitness und Sport')
     const en = await initMobileI18n('en')
     expect(translateCategoryName('GYM_AND_SPORTS', en.t)).toBe('Gym & Sports')
   })

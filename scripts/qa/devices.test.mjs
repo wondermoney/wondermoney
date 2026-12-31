@@ -14,7 +14,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { adb, allocateDevice, androidToolPath, removeDevice, verifyDevice } from './devices.mjs'
+import { adb, allocateDevice, androidToolPath, removeDevice, systemImage, verifyDevice } from './devices.mjs'
 import { configureDevice, ensureApiRoutes } from './mobile.mjs'
 import { stageNativeInvite } from './native-join.mjs'
 
@@ -33,8 +33,9 @@ function tools(t) {
   }
   Object.assign(process.env, env)
   delete process.env.WM_QA_ANDROID_IMAGE
+  delete process.env.WM_QA_IOS_RUNTIME
   t.after(() => {
-    for (const key of [...Object.keys(env), 'WM_QA_ANDROID_IMAGE']) {
+    for (const key of [...Object.keys(env), 'WM_QA_ANDROID_IMAGE', 'WM_QA_IOS_RUNTIME']) {
       if (original[key] === undefined) delete process.env[key]
       else process.env[key] = original[key]
     }
@@ -118,6 +119,43 @@ test('iOS records before creation and boot, verifies both identities and recover
   )
 })
 
+test('a pinned iOS runtime selects exactly that installed version or fails before creation', async (t) => {
+  const { home, stub, log } = tools(t)
+  const runtimes = ['18.5', '26.5'].map((version) => ({
+    name: 'iOS ' + version,
+    version,
+    identifier: 'ios' + version,
+    isAvailable: true,
+    supportedDeviceTypes: [{ productFamily: 'iPhone', identifier: 'iphone' }],
+  }))
+  stub(
+    join(home, 'xcrun'),
+    `
+    echo "$*" >> "$HOME/commands"
+    case "$3" in
+      runtimes) echo '${JSON.stringify({ runtimes })}' ;;
+      devices) echo '{"devices":{}}' ;;
+      *) exit 1 ;;
+    esac
+  `,
+  )
+  process.env.WM_QA_IOS_RUNTIME = '18.6'
+  await assert.rejects(allocateDevice('ios', randomUUID(), assert.fail), /WM_QA_IOS_RUNTIME/)
+  assert.doesNotMatch(log(), /simctl create/)
+  process.env.WM_QA_IOS_RUNTIME = '18.5'
+  await assert.rejects(
+    allocateDevice('ios', randomUUID(), () => {}),
+    /simctl create/,
+  )
+  assert.match(log(), /simctl create .* iphone ios18\.5/)
+  delete process.env.WM_QA_IOS_RUNTIME
+  await assert.rejects(
+    allocateDevice('ios', randomUUID(), () => {}),
+    /simctl create/,
+  )
+  assert.match(log(), /simctl create .* iphone ios26\.5/)
+})
+
 const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
 
 function androidTools(t) {
@@ -168,7 +206,26 @@ function androidTools(t) {
   return { ...fixture, install }
 }
 
-test('Android defaults to the newest numeric API and accepts an exact installed image', async (t) => {
+test('Apple Silicon prefers the tested Google APIs image when present and honors an explicit pin', (t) => {
+  const { sdk, install } = androidTools(t)
+  const apple = { platform: 'darwin', arch: 'arm64' }
+  const current = 'system-images;android-36;google_apis_playstore;arm64-v8a'
+  install(36, 'google_apis_playstore', 'arm64-v8a')
+  install(33, 'google_apis_playstore', 'arm64-v8a')
+  install(33, 'google_apis', 'x86_64')
+  assert.equal(systemImage(sdk, apple), current)
+  install(33, 'google_apis', 'arm64-v8a')
+  assert.equal(systemImage(sdk, apple), 'system-images;android-33;google_apis;arm64-v8a')
+  assert.equal(systemImage(sdk, { platform: 'linux', arch: 'arm64' }), current)
+  install(36, 'default', 'x86_64')
+  assert.match(systemImage(sdk, { platform: 'darwin', arch: 'x64' }), /android-36;.*;x86_64$/)
+  process.env.WM_QA_ANDROID_IMAGE = current
+  assert.equal(systemImage(sdk, apple), current)
+  process.env.WM_QA_ANDROID_IMAGE = 'system-images;android-34;google_apis;arm64-v8a'
+  assert.throws(() => systemImage(sdk, apple), /WM_QA_ANDROID_IMAGE/)
+})
+
+test('Android falls back to the newest numeric API and records the image used for the lease', async (t) => {
   const { root, install } = androidTools(t)
   install(9, 'google_apis')
   install(37, 'android-tv')
@@ -176,7 +233,8 @@ test('Android defaults to the newest numeric API and accepts an exact installed 
   const selected = async () => {
     const device = await allocateDevice('android', randomUUID(), () => {})
     try {
-      return readFileSync(join(root, device.id + '.lock', 'image'), 'utf8').trim()
+      assert.equal(device.image, readFileSync(join(root, device.id + '.lock', 'image'), 'utf8').trim())
+      return device.image
     } finally {
       await removeDevice(device)
     }

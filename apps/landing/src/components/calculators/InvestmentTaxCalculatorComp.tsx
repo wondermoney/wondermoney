@@ -52,6 +52,13 @@ function InvestmentTaxCalculator() {
   }, [input, valid]);
 
   const money = (value: number) => formatMoney(locale, value, { decimals: 2 });
+  const saleLabel = (operation: NonNullable<typeof result>["operations"][number]) =>
+    t(k("result.saleRow"), {
+      number: String(operation.index + 1),
+      asset: t(k(`assets.${operation.asset}`)),
+      days: String(operation.days),
+      exclusion: formatPercent(locale, operation.exclusionPercent, { decimals: 0 }),
+    });
   const deadline = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(INVESTMENT_TAX.incomeYear + 1, 7, 31)),
   );
@@ -273,9 +280,31 @@ function InvestmentTaxCalculator() {
               <p className="text-sm text-foreground">{t(k("result.loss"), { ...values, loss: money(result.loss) })}</p>
             )}
             {!result.isLoss && !result.chosen && <p className="text-sm text-foreground">{t(k("result.zero"))}</p>}
-            <div className="space-y-2">
+            <div className="@container space-y-2">
               <p className="text-sm font-medium text-foreground">{t(k("result.tableTitle"))}</p>
-              <div className="overflow-x-auto">
+              {/* The table needs about 36rem; in a narrower panel each sale is a short list instead. */}
+              <ul className="@xl:hidden">
+                {result.operations.map((operation) => (
+                  <li key={operation.index} className="border-t border-border/70 py-3 text-sm">
+                    <p className="text-foreground">{saleLabel(operation)}</p>
+                    <dl className="mt-1 space-y-0.5">
+                      {(
+                        [
+                          ["tableGain", operation.gain],
+                          ["tableExcluded", operation.excluded],
+                          ["tableTaxed", operation.taxed],
+                        ] as const
+                      ).map(([column, value]) => (
+                        <div key={column} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <dt className="text-muted-foreground">{t(k(`result.${column}`))}</dt>
+                          <dd className="ml-auto font-mono tabular-nums">{money(value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto @xl:block">
                 <table className="w-full">
                   <thead>
                     <tr className="text-left text-xs font-medium text-muted-foreground">
@@ -289,12 +318,7 @@ function InvestmentTaxCalculator() {
                     {result.operations.map((operation) => (
                       <tr key={operation.index} className="border-t border-border/70">
                         <th scope="row" className="py-1.5 pr-3 text-left font-normal text-foreground">
-                          {t(k("result.saleRow"), {
-                            number: String(operation.index + 1),
-                            asset: t(k(`assets.${operation.asset}`)),
-                            days: String(operation.days),
-                            exclusion: formatPercent(locale, operation.exclusionPercent, { decimals: 0 }),
-                          })}
+                          {saleLabel(operation)}
                         </th>
                         <td className="py-1.5 pr-3 font-mono tabular-nums">{money(operation.gain)}</td>
                         <td className="py-1.5 pr-3 font-mono tabular-nums">{money(operation.excluded)}</td>

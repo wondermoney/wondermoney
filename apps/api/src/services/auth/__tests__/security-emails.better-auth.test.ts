@@ -91,8 +91,9 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('security emails through better
       .send({ currentPassword: PASSWORD, newPassword: 'another long passphrase' }).expect(200);
     await vi.waitFor(async () => { expect(await securityRows()).toEqual(['new_sign_in', 'password_changed']); });
 
+    // The row is claimed before the email is sent, so the row alone doesn't mean it went out.
+    await vi.waitFor(() => { expect(securityEmails()).toHaveLength(2); });
     const [newSignIn, passwordChanged] = securityEmails();
-    expect(securityEmails()).toHaveLength(2);
     expect(newSignIn?.to.email).toBe('marta@example.test');
     expect(newSignIn?.text).toContain('Safari on macOS');
     expect(passwordChanged?.to.email).toBe('marta@example.test');

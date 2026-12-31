@@ -228,7 +228,7 @@ it('keeps three-decimal thresholds and range endpoints when editing in a comma-d
     { field: 'amount', operator: 'gte', value: 1.234 },
     { field: 'amount', operator: 'between', min: 2.345, max: 3.456 },
   ] })
-  for (const locale of ['pt-PT', 'es', 'it', 'fr', 'en']) {
+  for (const locale of ['pt-PT', 'es', 'it', 'fr', 'de', 'en']) {
     const form = ruleToEditorForm(rule, locale)!
     expect(formToRuleInput(form, locale)).toMatchObject({ ok: true, input: { conditions: rule.conditions } })
   }

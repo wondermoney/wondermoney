@@ -27,7 +27,7 @@ const SelectTrigger = React.forwardRef<
       // returns focus to the trigger when the menu closes, so under `focus:` a
       // mouse user would be left holding a keyboard ring after every selection.
       fieldControl,
-      "bg-background text-foreground data-[placeholder]:text-muted-foreground h-11 lg:h-10 items-center justify-between gap-2 [&>span]:line-clamp-1",
+      "bg-background text-foreground data-[placeholder]:text-muted-foreground h-11 lg:h-10 items-center justify-between gap-2 text-left [&>span]:line-clamp-1",
       className,
     )}
     {...props}

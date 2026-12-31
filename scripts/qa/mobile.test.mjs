@@ -3,7 +3,53 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import timers from 'node:timers/promises'
-import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
+import { appPath, captureAndroid, targetFlags, waitForIOS } from './mobile.mjs'
+
+test('hosted iOS waits for slow read-only probes and rechecks the same lease each time', async (t) => {
+  const waits = []
+  t.mock.method(timers, 'setTimeout', async (ms) => waits.push(ms))
+  const info = {
+    phase: 'ready',
+    device: { id: 'ios-test', platform: 'ios', appInstalled: true },
+    api: 'http://127.0.0.1:3001',
+    generation: 1,
+  }
+  const failure = (ios, maestro = true) => {
+    const report = { ok: false, required: { xcrun: true, maestro }, checks: { ios } }
+    return Object.assign(Error('doctor failed'), { stdout: Buffer.from(JSON.stringify(report)) })
+  }
+  const slow = failure({ state: 'unchecked' })
+  const errors = [
+    slow,
+    failure({ state: 'detected' }, false),
+    failure({ state: 'missing', detail: 'Could not verify money.wonder.app.' }),
+  ]
+  let checks = 0
+  const keep = () => {
+    checks++
+    return info
+  }
+  const doctor = () => {
+    if (errors.length) throw errors.shift()
+    return 'ready'
+  }
+  assert.equal(await waitForIOS(info, keep, doctor), 'ready')
+  assert.equal(checks, 3)
+  assert.deepEqual(waits, [15000, 30000, 45000])
+
+  const fail = (error) => () => {
+    throw error
+  }
+  for (const error of [Error('invalid catalog'), failure({ state: 'missing', detail: 'wrong device' })])
+    await assert.rejects(waitForIOS(info, keep, fail(error)), error)
+  assert.equal(checks, 3)
+  await assert.rejects(
+    waitForIOS(info, () => ({ ...info, generation: 2 }), fail(slow)),
+    /changed/,
+  )
+  await assert.rejects(waitForIOS(info, keep, fail(slow)), slow)
+  assert.equal(checks, 6)
+})
 
 test('Android waits for its own missing serial to reattach and fails a capture that lost routes', async (t) => {
   const waits = []

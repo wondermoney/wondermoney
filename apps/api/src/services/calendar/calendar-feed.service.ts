@@ -18,7 +18,7 @@ export const CALENDAR_LOCALES = COPY_LOCALES;
 export type CalendarLocale = CopyLocale;
 
 /** European Portuguese, matching the web and the assistant, not Intl's Brazilian default. */
-const FORMATTING_LOCALE: Readonly<Record<CalendarLocale, string>> = { en: 'en', es: 'es', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT' };
+const FORMATTING_LOCALE: Readonly<Record<CalendarLocale, string>> = { de: 'de-DE', en: 'en', es: 'es', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT' };
 
 interface CalendarText {
   calendarDescription: string;
@@ -27,6 +27,11 @@ interface CalendarText {
 }
 
 export const CALENDAR_TEXT: Readonly<Record<CalendarLocale, CalendarText>> = {
+  de: {
+    calendarDescription: 'Anstehende Rechnungen aus WonderMoney',
+    calendarName: 'Rechnungen (WonderMoney)',
+    recurringPayment: 'Wiederkehrende Zahlung',
+  },
   en: {
     calendarDescription: 'Upcoming bills from WonderMoney',
     calendarName: 'WonderMoney bills',

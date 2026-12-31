@@ -1,0 +1,37 @@
+{
+  "exchangeRates": {
+    "title": "Wechselkurse",
+    "description": "Legen Sie für ein Währungspaar an einem bestimmten Tag einen eigenen Kurs fest: für eine Währung, die der Kursdienst nicht abdeckt, oder für einen Tag, an dem er falsch lag. Diese Kurse gelten für alle im Haushalt.",
+    "how-it-applies": "Ein Kurs gilt ab seinem Tag, bis der Kursdienst oder ein anderer Ihrer Kurse einen neueren hat. An seinem eigenen Tag ersetzt er den Kurs des Kursdienstes. Bereits gespeicherte Beträge werden im Hintergrund neu umgerechnet.",
+    "table-label": "Ihre Wechselkurse",
+    "pair": "Währungspaar",
+    "date": "Tag",
+    "rate": "Kurs",
+    "from": "Von",
+    "to": "Nach",
+    "rate-hint": "1 {from} = ? {to}",
+    "rate-reading": "1 {from} = {rate} {to}",
+    "empty": "Noch keine eigenen Wechselkurse. Umgerechnet wird mit dem Kursdienst.",
+    "load-error": "Ihre Wechselkurse konnten nicht geladen werden.",
+    "currencies-load-error": "Die Liste der Währungen konnte nicht geladen werden.",
+    "add": "Kurs hinzufügen",
+    "save-error": "Der Kurs konnte nicht gespeichert werden.",
+    "created": "Kurs hinzugefügt. Beträge werden neu umgerechnet.",
+    "updated": "Kurs geändert. Beträge werden neu umgerechnet.",
+    "deleted": "Kurs gelöscht. Beträge werden neu umgerechnet.",
+    "edit-named": "Kurs für {pair} am {date} bearbeiten",
+    "delete-named": "Kurs für {pair} am {date} löschen",
+    "delete": "Kurs löschen",
+    "delete-title": "Kurs für {pair} am {date} löschen?",
+    "delete-description": "Umrechnungen mit diesem Kurs verwenden wieder den Kursdienst. Hat er keinen Kurs für dieses Paar, werden sie als nicht umgerechnet angezeigt.",
+    "select-currency": "Währung auswählen",
+    "errors": {
+      "currency-required": "Wählen Sie beide Währungen aus.",
+      "same-currency": "Wählen Sie zwei verschiedene Währungen aus.",
+      "date-required": "Geben Sie einen Tag ein.",
+      "date-future": "Der Tag darf nicht in der Zukunft liegen.",
+      "rate-invalid": "Geben Sie einen Kurs über null ein.",
+      "exists": "Für dieses Paar gibt es an diesem Tag schon einen Kurs von Ihnen. Bearbeiten Sie diesen."
+    }
+  }
+}

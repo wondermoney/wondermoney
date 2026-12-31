@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -92,7 +92,8 @@ export function TopBar({ person, tools, pathname, onNavigateSection, onPressLogo
 /**
  * The current section's pages as a tab row — web `TopBar.tsx` `SectionTabs`:
  * 44pt tall, 24pt apart, 14/500 labels, current page in foreground with a 2pt
- * violet underline, others muted. Scrolls sideways when the labels overflow.
+ * violet underline, others muted. Scrolls sideways when the labels overflow, and
+ * brings the current page into view.
  * Renders nothing outside a section with sibling pages.
  *
  * Items are links (`accessibilityRole="link"`, `selected` on the current one),
@@ -108,9 +109,23 @@ export function SectionTabs({
   const palette = usePalette()
   const { t } = useTranslation()
   const section = currentSection(pathname)
+  const current = section ? currentPage(section, pathname) : undefined
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  const viewport = useRef(0)
+  const tabEnds = useRef<Record<string, number>>({})
+
+  const revealCurrent = () => {
+    const end = current && tabEnds.current[current.id]
+    if (!end || !viewport.current) return
+    const x = Math.max(0, end + themeTokens.layout.screenPadding - viewport.current)
+    scroller.current?.scrollTo({ x, animated: false })
+  }
+  // Layout events cover the first render; this covers moving between pages while mounted.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(revealCurrent, [current?.id])
+
   // Detail screens own their named parent link, including disabled and pending states.
   if (!section?.pages.some((page) => page.href === pathname)) return null
-  const current = currentPage(section, pathname)
 
   return (
     <View
@@ -118,7 +133,17 @@ export function SectionTabs({
       testID="section-tabs"
     >
       <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
-      <ScrollView contentContainerStyle={styles.tabs} horizontal showsHorizontalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.tabs}
+        horizontal
+        onLayout={({ nativeEvent }) => {
+          viewport.current = nativeEvent.layout.width
+          revealCurrent()
+        }}
+        ref={scroller}
+        showsHorizontalScrollIndicator={false}
+        testID="section-tabs-scroll"
+      >
         {section.pages.map((page) => {
           const active = current?.id === page.id
           return (
@@ -126,6 +151,10 @@ export function SectionTabs({
               accessibilityRole="link"
               accessibilityState={{ selected: active }}
               key={page.id}
+              onLayout={({ nativeEvent }) => {
+                tabEnds.current[page.id] = nativeEvent.layout.x + nativeEvent.layout.width
+                if (active) revealCurrent()
+              }}
               onPress={() => {
                 if (!active) onNavigate(page, section)
               }}

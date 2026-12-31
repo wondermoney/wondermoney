@@ -2103,7 +2103,8 @@
       "pt-PT": "Português (Portugal)",
       "es": "Español",
       "it": "Italiano",
-      "fr": "Français"
+      "fr": "Français",
+      "de": "Deutsch"
     },
     "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
   },
@@ -3694,7 +3695,7 @@
       "title": "Internal reserve",
       "helper": "Adjust the planning allocation inside WonderMoney. This never initiates a bank transfer",
       "amount": "Amount",
-      "amountHint": "Enter a positive amount in {{currency}} with up to four decimal places",
+      "amountHint": "Enter a positive amount in {{currency}}. The smallest unit is {{amount}}",
       "assign": "Assign to goal",
       "move-out": "Move out of goal",
       "working": "Updating reserve",
@@ -3714,7 +3715,7 @@
         "move-out": "Moved {{amount}} out of {{goal}}"
       },
       "failures": {
-        "validation": "Enter a positive amount with no more than four decimal places",
+        "validation": "Enter an amount above zero. The smallest unit is {{amount}}",
         "insufficient-reserve": "The amount cannot exceed the available reserve. Refresh before trying a different amount",
         "demo": "Demo mode is read-only. No reserve change was made",
         "read-only": "$t(common.householdReadOnly)",
@@ -6439,7 +6440,12 @@
       "amountInvalid": "Enter an amount of 0 or more, with at most 4 decimals.",
       "rangeInvalid": "\"From\" must not be more than \"To\".",
       "categoryRequired": "Choose a category.",
-      "merchantRequired": "Type a merchant name."
+      "merchantRequired": "Type a merchant name.",
+      "categoryNotFound": "Choose another category, or change the action.",
+      "merchantNotFound": "Choose another merchant, or change the action.",
+      "limitReached": "A household can have up to {{max}} rules. Delete one to add another.",
+      "notFound": "Something in this rule wasn't found. Check its conditions and actions.",
+      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule."
     },
     "preview": {
       "title": "Preview",
