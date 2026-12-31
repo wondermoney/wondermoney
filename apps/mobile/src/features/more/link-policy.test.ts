@@ -98,8 +98,7 @@ describe('self-hosting docs destination', () => {
     ['pt', selfHostingDocs.pt],
     ['es', selfHostingDocs.es],
     ['nl', selfHostingDocs.en],
-    // The guide is not in Italian yet, nor in French or German.
-    ['it', selfHostingDocs.en],
+    ['it', 'https://docs.wonder.money/it/docs/self-hosting'],
     ['fr', selfHostingDocs.en],
     ['de', selfHostingDocs.en],
   ])('sends %s to its docs language', (locale, expected) => {

@@ -27,20 +27,16 @@ export function helpDocsUrl(locale: string): string {
   return helpDocs[docsLanguage(locale)]
 }
 
-/** The self-hosting guide in each language it is written in (the docs site always prefixes the locale). */
+/** Italian keeps its navigation and shows a notice above the English guide until it is translated. */
 export const selfHostingDocs = {
-  en: 'https://docs.wonder.money/en/docs/self-hosting',
-  es: 'https://docs.wonder.money/es/docs/self-hosting',
-  pt: 'https://docs.wonder.money/pt/docs/self-hosting',
+  en: `${helpDocs.en}/docs/self-hosting`,
+  es: `${helpDocs.es}/docs/self-hosting`,
+  it: `${helpDocs.it}/docs/self-hosting`,
+  pt: `${helpDocs.pt}/docs/self-hosting`,
 } as const
 
-/**
- * The self-hosting guide in the app's language: pt-PT reads the pt docs, and Italian,
- * French and German, which this guide is not written in, or anything unknown reads en.
- */
 export function selfHostingDocsUrl(locale: string): string {
-  const language = docsLanguage(locale)
-  return language === 'it' ? selfHostingDocs.en : selfHostingDocs[language]
+  return selfHostingDocs[docsLanguage(locale)]
 }
 
 export type ApprovedEnvironment = 'local' | 'staging'

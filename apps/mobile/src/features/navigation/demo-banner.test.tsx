@@ -159,6 +159,7 @@ describe('DemoBanner', () => {
     ['en', selfHostingDocs.en],
     ['pt-PT', selfHostingDocs.pt],
     ['es', selfHostingDocs.es],
+    ['it', selfHostingDocs.it],
   ])('opens the self-hosting docs in the app language (%s)', async (locale, url) => {
     await renderApp({ demo: true, locale })
 
