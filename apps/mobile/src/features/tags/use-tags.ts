@@ -128,6 +128,13 @@ export function useDeleteTag() {
   })
 }
 
+/** The tag filter without the tags the household no longer has. `tags` is undefined until the list has loaded, and the filter then stays as it is. */
+export function effectiveTagFilter(tagIds: readonly number[] | undefined, tags: readonly TagDto[] | undefined): readonly number[] | undefined {
+  if (!tagIds || !tags) return tagIds
+  const known = tagIds.filter((id) => tags.some((tag) => tag.tagKey === id))
+  return known.length === tagIds.length ? tagIds : known
+}
+
 /** The tag list as the picker and filters read it. */
 export function toTagsState(query: ReturnType<typeof useTags>): TagsState {
   if (query.data) return { status: 'loaded', tags: query.data.tags }

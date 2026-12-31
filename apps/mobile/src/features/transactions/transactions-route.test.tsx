@@ -33,8 +33,11 @@ jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference
 jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { ai: { ocr: boolean }; fileStorage: boolean }) => boolean) => select({ ai: { ocr: mockOcr }, fileStorage: mockFileStorage }) }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => ({ isLoading: true }) }))
 const mockSetTags = jest.fn()
+const tripTag = { tagKey: 5, name: 'Trip', color: '#ef4444' }
+let mockTagsQuery: Record<string, unknown> = { isSuccess: true, data: { tags: [tripTag] } }
 jest.mock('@/features/tags/use-tags', () => ({
-  useTags: () => ({ isLoading: false, data: { tags: [{ tagKey: 5, name: 'Trip', color: '#ef4444' }] } }),
+  effectiveTagFilter: jest.requireActual('@/features/tags/use-tags').effectiveTagFilter,
+  useTags: () => mockTagsQuery,
   useSetTransactionTags: () => ({ mutateAsync: mockSetTags, isPending: false }),
   useCreateTagForPicker: () => jest.fn(),
   toTagsState: (query: { data?: { tags: unknown[] } }) => query.data ? { status: 'loaded', tags: query.data.tags } : { status: 'error' },
@@ -356,6 +359,23 @@ describe('TransactionsRoute', () => {
     expect(result).toBe('success')
     expect(mockMutateAmountAsync).toHaveBeenCalledWith({ transactionId: 41, updatedAmount: '9.99', description: 'Corner shop groceries' })
   })
+  it('drops a deleted tag from the filter once the tags have loaded, not while loading or after an error', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    const view = await render(<TransactionsRoute />)
+    const filter = () => ({ shown: (mockCapturedProps.filters as { tagIds?: number[] }).tagIds, sent: mockUseTransactions.mock.calls.at(-2)![0].tagIds })
+    const show = async (query: Record<string, unknown>) => { mockTagsQuery = query; await view.rerender(<TransactionsRoute />) }
+    await show({ isSuccess: false, isLoading: true })
+    await act(async () => { (mockCapturedProps.onFiltersChange as (filters: object) => void)({ tagIds: [5, 6] }) })
+    expect(filter()).toEqual({ shown: [5, 6], sent: [5, 6] })
+    await show({ isSuccess: false, isError: true, data: { tags: [tripTag] } })
+    expect(filter()).toEqual({ shown: [5, 6], sent: [5, 6] })
+    await show({ isSuccess: true, data: { tags: [tripTag] } })
+    expect(filter()).toEqual({ shown: [5], sent: [5] })
+    await show({ isSuccess: true, data: { tags: [] } })
+    expect(filter()).toEqual({ shown: [], sent: [] })
+    mockTagsQuery = { isSuccess: true, data: { tags: [tripTag] } }
+  })
+
   it('passes the household tags through and maps a tag change to its result', async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     mockSetTags.mockReset()
