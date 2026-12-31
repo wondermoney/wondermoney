@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 
 import { MonthPickerField } from './month-picker-field'
@@ -97,7 +98,7 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
     const { report } = state
     const baseLabel = formatMonthLabel(report.base.month, locale)
     const compareLabel = formatMonthLabel(report.compare.month, locale)
-    const rate = (value: number | null) => (value === null ? MISSING : new Intl.NumberFormat(locale, { maximumFractionDigits: 0, style: 'percent' }).format(value))
+    const rate = (value: number | null) => (value === null ? MISSING : formatNumber(value, locale, { style: 'percent' }))
     const fields = (change: React.ReactNode, base: React.ReactNode, compare: React.ReactNode): ReportCardRow['fields'] => [
       { key: 'change', label: t('reports.monthComparison.change'), value: change, wide: true },
       { key: 'base', label: baseLabel, value: base },
@@ -108,7 +109,7 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
     const signedMoney = (value: number) => `${value > 0 ? '+' : ''}${money(value)}`
     // A difference between two rates is in percentage points, not a percentage of either.
     const points = (value: number) => t('reports.monthComparison.percentagePoints', {
-      value: `${value > 0 ? '+' : value < 0 ? '\u2212' : ''}${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(value) * 100)}`,
+      value: `${value > 0 ? '+' : value < 0 ? '\u2212' : ''}${formatNumber(Math.abs(value) * 100, locale, { maximumFractionDigits: 1 })}`,
     })
     const totalRow = (key: string, title: string, base: number, compare: number): ReportCardRow => ({
       accessibilityLabel: `${title}, ${baseLabel} ${money(base)}, ${compareLabel} ${money(compare)}, ${t('reports.monthComparison.change')} ${money(base - compare)}`,

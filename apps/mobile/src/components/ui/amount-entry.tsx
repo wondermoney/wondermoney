@@ -6,6 +6,7 @@ import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { amountExpressionResult, formatNumberInput } from '@/lib/formatters/decimal-input'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -162,7 +163,7 @@ export function AmountEntry({
 /** The locale's symbol for a currency and which side of the number it sits on. */
 function currencySymbol(currency: string, locale: string): { text: string; before: boolean } {
   try {
-    const formatted = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(1)
+    const formatted = formatNumber(1, locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
     const digit = formatted.search(/\d/)
     const text = formatted.replace(/[\d.,\s  ]/g, '')
     if (!text) return { text: currency, before: false }

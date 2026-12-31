@@ -13,6 +13,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -98,7 +99,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
   const changeText = data.change === null
     ? changePercentText ?? unavailable
     : `${signPrefix(data.change)}${amount(data.change)}${changePercentText === null ? '' : ` (${changePercentText})`}`
-  const volumeText = data.volume === null ? null : new Intl.NumberFormat(locale).format(data.volume)
+  const volumeText = data.volume === null ? null : formatNumber(data.volume, locale)
   const marketStateText = closing || data.marketState === null || data.marketState === 'unknown' ? null : t(`assetDetail.marketStates.${data.marketState}`)
   const asOfText = data.source.asOf === null || closing ? null : t('assetDetail.asOf', { date: formatAsOfTimestamp(data.source.asOf, locale, unavailable) })
   const priceLabel = closing ? t('watchlist.lastCloseOn', { date: formatCloseDate(closing.date, locale) }) : t('assetDetail.price')

@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text'
 import { MilestoneNotice } from '@/features/milestones/milestone-notice'
 import { useSampleMoney } from '@/features/accounts/use-sample-money'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { PlanningViewport, planningViewport } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -228,7 +229,7 @@ export function goalStatusLabelKey(status: GoalListItemViewModel['lifecycleStatu
 
 function formatPercent(value: number | null, locale: string): string {
   if (value === null) return '—'
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value / 100)
+  return formatNumber(value / 100, locale, { style: 'percent' })
 }
 
 export function formatGoalDate(value: string, locale: string, timeZone?: string): string {

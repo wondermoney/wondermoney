@@ -1,4 +1,4 @@
-import { currencyFractionDigits } from '@wondermoney/shared/budget-recurrence'
+import { formatNumber, type NumberFormatOptions } from './number-format'
 
 type LocaleInput = string
 
@@ -32,20 +32,14 @@ const assertFiniteValue = (value: number) => {
   }
 }
 
-const formatValue = (
-  value: number,
-  locale: LocaleInput,
-  options: Intl.NumberFormatOptions,
-): string => new Intl.NumberFormat(locale, options).format(value)
-
 const isZero = (value: number) => value === 0 || Object.is(value, -0)
 
 const formatSignedValue = (
   value: number,
   locale: LocaleInput,
-  options: Intl.NumberFormatOptions,
+  options: NumberFormatOptions,
 ): string => {
-  const formatted = formatValue(isZero(value) ? 0 : value, locale, options)
+  const formatted = formatNumber(isZero(value) ? 0 : value, locale, options)
 
   if (isZero(value) || value < 0) {
     return formatted
@@ -59,10 +53,11 @@ export function formatCurrency(value: number, options: CurrencyOptions): string 
   assertCurrency(options.currency)
   assertFiniteValue(value)
 
-  return formatValue(value, options.locale, {
+  return formatNumber(value, options.locale, {
     style: 'currency',
     currency: options.currency,
-    ...currencyFractionDigits(options.currency, options),
+    minimumFractionDigits: options.minimumFractionDigits,
+    maximumFractionDigits: options.maximumFractionDigits,
   })
 }
 

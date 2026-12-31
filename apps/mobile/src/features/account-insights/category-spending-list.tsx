@@ -9,6 +9,7 @@ import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 
 import type { CategoryRow } from './insights-view-model'
@@ -63,7 +64,7 @@ export function CategorySpendingList({ rows, currency, locale, completeness, tot
 
 function formatShare(value: number, locale: string) {
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value)
+    return formatNumber(value, locale, { style: 'percent' })
   } catch {
     return `${Math.round(value * 100)}%`
   }

@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import type { BudgetVsActualReportViewModel } from './budget-vs-actual-view-model'
 import type { ReportDatePreset } from './report-date-presets'
@@ -64,7 +65,7 @@ export function BudgetVsActualBody({ state, currencyCode, categoryMarks, exportS
   const categoryName = useReportCategoryName()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const money = (value: number) => formatMoney(value, { locale, currency: currencyCode })
-  const percent = (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value / 100)
+  const percent = (value: number) => formatNumber(value / 100, locale, { style: 'percent' })
 
   if (state.status === 'access-transition') return null
 

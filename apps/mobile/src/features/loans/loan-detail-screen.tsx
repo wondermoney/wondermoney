@@ -21,6 +21,7 @@ import { Text } from '@/components/ui/text'
 import { confirmAction } from '@/features/manual-assets/asset-archive'
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -84,7 +85,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
   }
   const { loan } = state
   const money = (value: number) => formatMoney(value, { locale, currency: loan.currencyCode })
-  const percent = (value: number, digits = 0) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value / 100)
+  const percent = (value: number, digits = 0) => formatNumber(value / 100, locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
   const remaining = loan.remainingTerm
   const closed = loan.status === 'CLOSED' || loan.status === 'PAID_OFF'
   const reopen = async () => {
