@@ -1,3 +1,43 @@
+/**
+ * This oracle owns the two checks a loan repayment form makes before it saves: whether an amount is
+ * over its limit, and whether principal, interest and fees add up to the payment. It owns
+ * `exceedsRepaymentAmountLimit`, `repaymentComponentsMatchTotal` and their helpers in
+ * `lib/loan-repayment/index.ts`.
+ *
+ * ```ts
+ * exceedsRepaymentAmountLimit(11.3, 11.29)    // → false: one cent over is allowed
+ * exceedsRepaymentAmountLimit(11.3001, 11.29) // → true: any more is not
+ * const interest = { interestAmount: 0.005, feeAmount: 0 }
+ * repaymentComponentsMatchTotal({ ...interest, principalAmount: 10, totalPaymentAmount: 10 }) // → true: 10.005 is 10.00
+ * repaymentComponentsMatchTotal({ ...interest, principalAmount: 10.01, totalPaymentAmount: 10.02 }) // → true: 10.015 is 10.02
+ * repaymentComponentsMatchTotal({ ...interest, principalAmount: 10.01, totalPaymentAmount: 10.01 }) // → false
+ * ```
+ *
+ * As doubles, `11.3 - 11.29` is a hair more than 0.01, so a plain comparison refuses the one cent the
+ * API accepts. A half cent goes to the even cent, so 10.005 rounds down and 10.015 rounds up, and
+ * -10.015 rounds to -10.02.
+ *
+ * The laws:
+ *
+ * - Inclusive cent. For every repayment amount and limit, the amount exceeds the limit only when it is
+ *   more than one cent above it. The API's repayment-limit oracle
+ *   (`repayment-limits.oracle.ts` in `apps/api`) states the same cent. A form that breaks this refuses
+ *   a payment the API takes, or sends one the API refuses.
+ * - Same rounded cent. For every repayment, the components match the total when their exact sum and the
+ *   total round half-even to the same cent. The sum rounds once, after the addition: 10.004, 0.004 and
+ *   0.004 make 10.012, which matches 10.01. The API's repayment validator and money utility state this
+ *   exact addition and rounding.
+ *
+ * The model adds and compares with big.js decimals, never doubles. Histories mix amounts of any
+ * size, up to 1e21 and on both signs, with decimals of up to eight places. Constructed ones reach the
+ * exact cent, half cents on even, odd and negative cents, amounts that print with an exponent
+ * (`1e-7`), large components that cancel out, and one cent at the top of the ledger's range. The
+ * driver records both answers.
+ *
+ * Limits. Finite amounts as JSON carries them, so a number means its shortest decimal text. The form
+ * schemas check that an amount is positive.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import Big from 'big.js';
 import fc from 'fast-check';

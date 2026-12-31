@@ -1,12 +1,41 @@
 /**
- * A booked CAMT.053 batch imports as its signed details if they exactly add up to its booked
- * amount, or as the entry otherwise. The import guide (accounts-transactions/import-transactions-csv)
- * and the v1.26.10 release notes state this rule, including fractional cents. Amounts in
- * different currencies cannot add up to a booked amount without conversion.
+ * This oracle owns how a booked CAMT.053 batch entry becomes rows: its signed details when they
+ * add up exactly to the booked amount, or the entry itself as one row. The promise is owed on the
+ * rows that `camt053ImportAdapter.parse` returns. It owns `splitDetails` and `camtAmountUnits` in
+ * `lib/import/camt053.ts`.
+ *
+ * ```ts
+ * camt053ImportAdapter.parse(file) // → [0.1, 0.2] when a `0.30` entry has details `0.10` and `0.20`
+ * camt053ImportAdapter.parse(file) // → [0.3] when a `0.30` entry has details `0.10` and `0.2001`
+ * camt053ImportAdapter.parse(file) // → [-5, 2.5] when a `-2.50` entry has details `-5.00` and `2.50`
+ * camt053ImportAdapter.parse(file) // → [-7.5] when a `-7.50` entry has details `-2.50` and `-5.00 USD`
+ * camt053ImportAdapter.parse(file) // → [-7.5] when a `-7.50` entry has the one detail `-7.50`
+ * ```
+ *
+ * 0.10 and 0.20 must make 0.30, which they don't as doubles, while a batch of fifty trillion that is
+ * off by a ten-thousandth must stay whole, which it doesn't once a double or a tolerance rounds it.
+ *
+ * The law:
+ *
+ * - Balanced batches split. For every booked entry in a known currency, several readable details
+ *   become rows of their own when their signed amounts, at four decimals, add up exactly in the
+ *   booked currency. Otherwise the booked entry is one row: when the sum is off by one
+ *   ten-thousandth, when a detail is in another currency or unreadable, and when there is only one
+ *   detail. A detail that names no currency inherits the booked one. The import guide
+ *   (accounts-transactions/import-transactions-csv) and the v1.26.10 release notes state the rule,
+ *   and amounts in different currencies cannot add up without a conversion. A caller who breaks this
+ *   imports a total that the bank never booked.
+ *
+ * The direction (`CdtDbtInd`) decides an amount's sign and overrides a minus in its text; without
+ * one, the text's own sign counts, and a detail without one takes the entry's direction.
  *
  * The histories generate signed values at the storage scale and render a statement with one
  * batch. The model calculates the booked total in integer ten-thousandths. It predicts the
  * amounts, currencies and bank references in the rows returned by the real adapter.
+ *
+ * Limits. One booked entry with a reference, a known currency and one or two details, with amounts of
+ * four decimals or fewer. Dates, merchants, remittance text and the other amounts of a file are
+ * outside; `import-amounts.oracle.ts` covers how an amount's text is read.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
