@@ -8,33 +8,21 @@ import { initMobileI18n } from '@/lib/i18n'
 import WelcomeRoute from './welcome'
 
 const mockPush = jest.fn()
-const mockParams: { via?: string } = {}
 const mockSetItem = jest.fn()
 const mockDeleteItem = jest.fn()
 jest.mock('expo-secure-store', () => ({
   setItemAsync: (...args: unknown[]) => mockSetItem(...args),
   deleteItemAsync: (...args: unknown[]) => mockDeleteItem(...args),
 }))
-const mockIntro = { signedInBefore: false, defaultServer: true, demo: false, passwordSignIn: true }
+const mockIntro = { demo: false, passwordSignIn: true }
 
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: mockPush }),
   useFocusEffect: () => undefined,
-  Redirect: ({ href }: { href: string }) => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Text } = require('react-native')
-    return <Text>{`redirect:${href}`}</Text>
-  },
 }))
 
 jest.mock('@/lib/auth/first-run-intro', () => ({
-  hasSignedInBefore: () => mockIntro.signedInBefore,
   markIntroCompleted: jest.fn(),
-}))
-
-jest.mock('@/components/providers/server-switch-provider', () => ({
-  useServerSwitch: () => ({ apiBaseUrl: 'https://api.example.test', usesDefaultServer: mockIntro.defaultServer, switchServer: jest.fn() }),
 }))
 
 jest.mock('@/lib/server/use-instance', () => ({
@@ -73,25 +61,11 @@ describe('WelcomeRoute', () => {
     mockSetItem.mockReset()
     mockDeleteItem.mockReset()
     jest.mocked(markIntroCompleted).mockClear()
-    delete mockParams.via
-    Object.assign(mockIntro, { signedInBefore: false, defaultServer: true, demo: false, passwordSignIn: true })
+    Object.assign(mockIntro, { demo: false, passwordSignIn: true })
     takeSignUpAfterSignOut()
   })
 
   it('shows the intro to someone new', async () => {
-    const view = await renderRoute()
-    expect(view.getByRole('button', { name: 'Get started' })).toBeOnTheScreen()
-  })
-
-  it('sends someone who has signed in here before straight to sign-in', async () => {
-    mockIntro.signedInBefore = true
-    const view = await renderRoute()
-    expect(view.getByText('redirect:/sign-in')).toBeOnTheScreen()
-  })
-
-  it('allows another person to start setup from sign-in on a shared device', async () => {
-    mockIntro.signedInBefore = true
-    mockParams.via = 'signup'
     const view = await renderRoute()
     expect(view.getByRole('button', { name: 'Get started' })).toBeOnTheScreen()
   })
@@ -105,12 +79,6 @@ describe('WelcomeRoute', () => {
     await fireEvent.press(view.getByText('social-sign-in-block'))
     expect(mockSetItem).toHaveBeenCalledWith('wondermoney.onboarding.goals', JSON.stringify(['investments_net_worth']))
     expect(markIntroCompleted).toHaveBeenCalled()
-  })
-
-  it('sends someone on their own server straight to sign-in', async () => {
-    mockIntro.defaultServer = false
-    const view = await renderRoute()
-    expect(view.getByText('redirect:/sign-in')).toBeOnTheScreen()
   })
 
   it('opens sign-in from "I already have an account"', async () => {

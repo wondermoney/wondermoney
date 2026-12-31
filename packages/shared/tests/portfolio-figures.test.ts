@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { allocationDriftStatus, upcomingDividends } from '../lib/portfolio-figures';
+import { allocationDriftStatus, allocationGuidance, hasDividendSource, upcomingDividends } from '../lib/portfolio-figures';
 
 describe('allocationDriftStatus', () => {
   it('is on target up to and including two points either way', () => {
@@ -13,6 +13,37 @@ describe('allocationDriftStatus', () => {
 
   it('names the side past five points', () => {
     expect([5.01, 40, -5.01, -40].map(allocationDriftStatus)).toEqual(['overweight', 'overweight', 'underweight', 'underweight']);
+  });
+});
+
+describe('allocationGuidance', () => {
+  const rows = (drifts: Record<string, number>) => Object.entries(drifts).map(([assetClass, driftPts]) => ({ assetClass, driftPts }));
+
+  it('has nothing to say while no class is called underweight', () => {
+    expect(allocationGuidance([])).toBeNull();
+    expect(allocationGuidance(rows({ Equities: 40, 'Fixed Income': -5 }))).toBeNull();
+  });
+
+  it('names one or two underweight classes, the furthest below its target first', () => {
+    expect(allocationGuidance(rows({ Equities: 6, 'Fixed Income': -6 }))).toEqual({ kind: 'one', assetClass: 'Fixed Income' });
+    expect(allocationGuidance(rows({ Crypto: -7, Equities: 20, 'Fixed Income': -13 }))).toEqual({ kind: 'two', first: 'Fixed Income', second: 'Crypto' });
+  });
+
+  it('names none of three or more', () => {
+    expect(allocationGuidance(rows({ Alternatives: -6, Crypto: -7, Equities: 26, 'Fixed Income': -13 }))).toEqual({ kind: 'several' });
+  });
+});
+
+describe('hasDividendSource', () => {
+  it('follows what the server says its providers can be asked', () => {
+    expect(hasDividendSource({ marketData: true, marketDataCapabilities: ['quote', 'dividends'] })).toBe(true);
+    expect(hasDividendSource({ marketData: true, marketDataCapabilities: ['quote'] })).toBe(false);
+    expect(hasDividendSource({ marketData: false, marketDataCapabilities: [] })).toBe(false);
+  });
+
+  it('goes by market data alone on a server too old to list capabilities', () => {
+    expect(hasDividendSource({ marketData: true })).toBe(true);
+    expect(hasDividendSource({ marketData: false })).toBe(false);
   });
 });
 

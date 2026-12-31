@@ -59,7 +59,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const defaultColor = props.initial?.color ?? '#2563EB'
   const defaultIcon = props.initial?.icon ?? 'folder'
   const defaultCounts = props.initial?.countsAsSpending ?? true
-  const dirty = reviewed !== null || name !== defaultName || color !== defaultColor || icon !== defaultIcon || parent !== null || counts !== defaultCounts
+  const dirty = reviewed !== null || name !== defaultName || color.toUpperCase() !== defaultColor.toUpperCase() || icon !== defaultIcon || parent !== null || counts !== defaultCounts
   const previousResetToken = useRef(props.resetReviewToken)
   const onDirtyChange = props.onDirtyChange
 
@@ -103,10 +103,12 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
     ? parent !== null && props.parents.find(({ id }) => id === parent)?.income === true
     : props.alwaysCounts === true
   const effectiveCounts = alwaysCounts || (!parentBlocksSpending && counts)
+  // The field keeps what was typed: changing it under the person's fingers leaves it as wide as the old text.
+  const hex = color.toUpperCase()
   const candidate = props.mode === 'create'
     // Counting is the server's default, so only "does not count" is sent.
-    ? { name, color: color.toUpperCase(), icon, ...(effectiveCounts ? {} : { countsAsSpending: false }), ...(parent === null ? {} : { parentCategoryKey: String(parent) }) }
-    : { name, color: color.toUpperCase(), icon, ...(counts === defaultCounts ? {} : { countsAsSpending: counts }) }
+    ? { name, color: hex, icon, ...(effectiveCounts ? {} : { countsAsSpending: false }), ...(parent === null ? {} : { parentCategoryKey: String(parent) }) }
+    : { name, color: hex, icon, ...(counts === defaultCounts ? {} : { countsAsSpending: counts }) }
   const parsedCandidate = (props.mode === 'create' ? categoryCreateWriteSchema : categoryEditWriteSchema).safeParse(candidate)
   const stageReview = () => {
     if (!parsedCandidate.success) { setValidation(true); return }
@@ -114,9 +116,9 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
     setReviewed(Object.freeze(parsedCandidate.data))
   }
   const shown = reviewed
-  const colorValid = HEX_COLOR.test(color)
+  const colorValid = HEX_COLOR.test(hex)
   const warningName = props.duplicateName(name)
-  const warningColor = colorValid && props.duplicateColor(color)
+  const warningColor = colorValid && props.duplicateColor(hex)
   // Errors show for what was entered and is wrong; an empty field only keeps ✓ disabled.
   const nameError = name.length > 0 && (name.trim().length === 0 || name.trim().length > 255) ? t('categoryManage.nameError') : null
   const colorError = color.length > 0 && !colorValid ? t('categoryManage.colorHint') : null
@@ -148,12 +150,12 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
       <Text tone="muted" variant="meta">{t(`categoryManage.${props.mode}Helper`)}</Text>
       <FormGroup>
         <FormTextRow key="name" accessibilityLabel={t('categoryManage.name')} autoCapitalize="sentences" error={nameError} hint={warningName ? t('categoryManage.duplicateName') : null} label={t('categoryManage.name')} maxLength={255} onChangeText={setName} value={name} />
-        <FormTextRow key="color" accessibilityLabel={t('categoryManage.color')} autoCapitalize="characters" autoCorrect={false} error={colorError} hint={warningColor ? t('categoryManage.duplicateColor') : t('categoryManage.colorHint')} label={t('categoryManage.color')} maxLength={7} onChangeText={(value) => setColor(value.toUpperCase())} value={color} />
+        <FormTextRow key="color" accessibilityLabel={t('categoryManage.color')} autoCapitalize="characters" autoCorrect={false} error={colorError} hint={warningColor ? t('categoryManage.duplicateColor') : t('categoryManage.colorHint')} label={t('categoryManage.color')} maxLength={7} onChangeText={setColor} value={color} />
         <FormSelectRow
           key="icon"
           label={t('categoryManage.icon')}
           onChange={setIcon}
-          options={CATEGORY_ICONS.map((option) => ({ value: option, label: iconLabel(option), leading: mark(option, color) }))}
+          options={CATEGORY_ICONS.map((option) => ({ value: option, label: iconLabel(option), leading: mark(option, hex) }))}
           placeholder={t('transactionCreate.choose')}
           value={icon}
         />
@@ -189,8 +191,8 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
       </View>
       <View style={[styles.review, { borderColor: palette.border }]}>
         <Review first label={t('categoryManage.name')} value={shown.name ?? name.trim()} />
-        <Review label={t('categoryManage.color')} value={shown.color ?? color} data />
-        <Review label={t('categoryManage.icon')} leading={mark(shown.icon ?? icon, shown.color ?? color)} value={iconLabel(shown.icon ?? icon)} />
+        <Review label={t('categoryManage.color')} value={shown.color ?? hex} data />
+        <Review label={t('categoryManage.icon')} leading={mark(shown.icon ?? icon, shown.color ?? hex)} value={iconLabel(shown.icon ?? icon)} />
         {props.mode === 'create' ? <Review label={t('categoryManage.parent')} value={reviewedParent} /> : null}
         <Review label={t('categoryManage.countsAsSpending')} value={t((shown.countsAsSpending ?? effectiveCounts) ? 'categoryManage.countsYes' : 'categoryManage.countsNo')} />
       </View>

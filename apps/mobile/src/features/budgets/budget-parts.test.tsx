@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
-import { initMobileI18n } from '@/lib/i18n'
+import { foundationResources, initMobileI18n } from '@/lib/i18n'
 
 import { BudgetLine, BudgetOverviewTable, MonthNavigator } from './budget-parts'
 
@@ -37,6 +37,15 @@ describe('budget percentages', () => {
     for (const budgeted of [0, -50]) {
       expect((await renderOverview(budgeted, 40)).queryByText(/\d%\)/)).toBeNull()
     }
+  })
+})
+
+describe('BudgetOverviewTable', () => {
+  it.each(Object.keys(foundationResources))('heads its amounts with words that fit a narrow column (%s)', async (language) => {
+    const i18n = await initMobileI18n(language)
+    // About 74pt on a 360pt phone: ten letters of the table's size run past it and break inside the word.
+    const words = ['spent', 'budgeted', 'remaining'].flatMap((heading) => i18n.t(`budgetMonth.${heading}`).split(' '))
+    expect(words.filter((word) => word.length > 9)).toEqual([])
   })
 })
 

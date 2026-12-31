@@ -129,7 +129,7 @@ describe('SignInRoute', () => {
   })
 
   it.each([
-    [true, '/welcome?via=signup'],
+    [true, '/welcome'],
     [false, '/sign-up'],
   ] as const)('shows the hosted intro only on the default server (default=%s)', async (usesDefaultServer, href) => {
     mockServerSwitch.usesDefaultServer = usesDefaultServer

@@ -1,3 +1,4 @@
+import { valuationChanges } from '@wondermoney/shared/asset-valuation'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
@@ -19,7 +20,8 @@ import { Text } from '@/components/ui/text'
 import { Alert, Failure, Header, Loading } from '@/features/loans/loans-screen'
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -218,7 +220,8 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
 
 /**
  * The valuations, newest first. With `actions`, each row's "…" corrects it or removes it, by web's
- * rules: an asset's only valuation has no Remove, and removing asks first.
+ * rules: an asset's only valuation has no Remove, and removing asks first. Under its value, a
+ * valuation gives its difference from the one before (`valuationChanges`), as web does.
  */
 function Valuations({ actions, currency, locale, valuations }: { actions?: ValuationActions; currency: string; locale: string; valuations: readonly ManualAssetValuationDto[] }) {
   const { t } = useTranslation()
@@ -226,6 +229,12 @@ function Valuations({ actions, currency, locale, valuations }: { actions?: Valua
   const [menuFor, setMenuFor] = useState<ManualAssetValuationDto | null>(null)
   const [failure, setFailure] = useState<ValuationWriteFailure | null>(null)
   const canRemove = valuations.length > 1
+  const moneyLabel = useMoneyLabel()
+  const { hidden } = usePrivacyMode()
+  const changes = valuationChanges(valuations, currency)
+  const changeLabel = (change: number | null) => change === null
+    ? null
+    : t('manualAssetDetail.valuationChange', { amount: `${change > 0 && !hidden ? '+' : ''}${moneyLabel(change, { locale, currency })}` })
   const remove = async (valuationId: number) => {
     if (!actions) return
     const confirmed = await confirmAction(t('manualAssetDetail.valuationActions.removeTitle'), t('manualAssetDetail.valuationActions.removeMessage'), t('common.cancel'), t('manualAssetDetail.valuationActions.remove'), true)
@@ -244,8 +253,9 @@ function Valuations({ actions, currency, locale, valuations }: { actions?: Valua
         {valuations.map((valuation, index) => (
           <ListRow
             key={valuation.manualAssetValuationKey}
-            accessibilityLabel={[formatDay(valuation.date, locale), formatMoney(valuation.value, { locale, currency }), valuation.note].filter(Boolean).join(', ')}
+            accessibilityLabel={[formatDay(valuation.date, locale), formatMoney(valuation.value, { locale, currency }), changeLabel(changes[index]), valuation.note].filter(Boolean).join(', ')}
             figure={<Amount currency={currency} locale={locale} size="amountBase" value={valuation.value} />}
+            figureMeta={changes[index] === null ? undefined : <Amount align="right" currency={currency} locale={locale} signed size="amountSmall" testID="asset-valuation-change" tone="muted" value={changes[index]} />}
             leading={<DateBlock date={transactionDisplayDate(`${valuation.date.slice(0, 10)}T00:00:00.000Z`)} withYear />}
             moreAccessibilityLabel={t('transactions.rowActions', { name: formatDay(valuation.date, locale) })}
             onMorePress={actions && !actions.pending ? () => setMenuFor(valuation) : undefined}

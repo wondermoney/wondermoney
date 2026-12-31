@@ -135,7 +135,7 @@ const PortfolioSettingsModal: React.FC<PortfolioSettingsModalProps> = ({
         portfolioId: portfolio.portfolioKey,
         ...changes,
       });
-      toast.success(t("save"));
+      toast.success(t("toast-changes-saved"));
       closeModal();
     } catch (error) {
       const holder = getPortfolioLinkHolderName(error);

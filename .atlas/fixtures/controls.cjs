@@ -154,6 +154,8 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           report('sankey-report', sankey, 'sankey')
           report('spending-by-category-report', 'li', 'spending')
           report('spending-vs-normal-report', 'tbody tr', 'normal')
+          report('realized-gains', 'tbody tr', 'sales')
+          report('closed-positions', 'tbody tr', 'closed')
           const normalMonth = document.getElementById('spending-vs-normal-month')
           if (normalMonth && !normalMonth.dataset.testid) normalMonth.dataset.testid = 'atlas-normal-month'
           const normalChart = document.querySelector('[data-testid="spending-vs-normal-report"] [data-chart]')

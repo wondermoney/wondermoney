@@ -51,6 +51,9 @@ An expired link in a recovery flow is intentionally inert. Never submit it.
 
 ## Web
 
+For `investments` and `native-portfolio`, use the dedicated `sales` fixture: the `owner` household
+with three sales in portfolio 7, which close two positions.
+
 For `imports`, use the dedicated `imports` fixture. It enables the file controls on a
 local server without a real storage backend. Do not select or upload a file.
 
@@ -78,8 +81,8 @@ Use a fresh state file per role and independent profiles for writes. The optiona
 [controls preload](controls.cjs) provides Trazo selectors for icon actions and form controls.
 It waits for Next's client-side route announcer before adding test IDs. If a Next upgrade
 changes that element, check hydration and the browser console before updating the selector.
-Use the preload for `forecast-shortfall`, `report-spending-detail` and `report-normal-detail`.
-The report flows scroll to a loaded row or month control. Their heading IDs ending in
+Use the preload for `forecast-shortfall`, `investments`, `report-spending-detail` and
+`report-normal-detail`. These flows scroll to a heading, a loaded row or a month control. The heading IDs ending in
 `-visible` only exist while the whole heading is in the viewport, clear of the fixed bars.
 If that check fails, inspect the captured frame and element bounds before retrying.
 Use it for `first-expense` to distinguish the selected Card payment from the option in

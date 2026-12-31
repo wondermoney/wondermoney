@@ -1,5 +1,6 @@
 "use client";
 
+import { valuationChanges } from "@wondermoney/shared/asset-valuation";
 import {
   Archive,
   ArchiveRestore,
@@ -249,6 +250,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
     );
 
   const { asset, valuations, history } = data;
+  const changes = valuationChanges(valuations, asset.currency);
   const wallet = data.wallet ?? null;
   // A wallet's value comes from its balances: no valuation is typed or edited.
   const isWallet = isCryptoWallet(asset);
@@ -493,7 +495,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
         >
           <ul className="divide-border divide-y">
             {valuations.map((valuation, index) => {
-              const previous = valuations[index + 1];
+              const valuationChange = changes[index];
               const canEdit = !isWallet;
               const canRemove = valuations.length > 1;
               return (
@@ -511,9 +513,9 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
                       currency={asset.currency}
                       className="font-mono text-sm"
                     />
-                    {previous && previous.value !== valuation.value ? (
+                    {valuationChange !== null ? (
                       <Amount
-                        value={valuation.value - previous.value}
+                        value={valuationChange}
                         currency={asset.currency}
                         signed
                         className="text-muted-foreground font-mono text-xs"

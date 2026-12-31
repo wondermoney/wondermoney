@@ -973,7 +973,6 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             ? [
                 columnHelper.display({
                   id: "actions",
-                  enableHiding: false,
                   size: 48,
                   cell: ({ row }) =>
                     canEditRow(row.original) ? (

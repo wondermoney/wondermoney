@@ -25,7 +25,7 @@ jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => 
 
 const household = {
   members: [
-    { appuserKey: 10, emailAddress: 'ana@example.com', firstName: 'Ana', role: 'owner' },
+    { appuserKey: 10, emailAddress: 'ana@example.com', firstName: 'Ana', lastName: 'Sousa', role: 'owner' },
     { appuserKey: 11, emailAddress: 'rui@example.com', firstName: 'Rui', role: 'member' },
   ],
   maxMembers: 6,
@@ -72,7 +72,7 @@ async function renderRoute() {
 type View = Awaited<ReturnType<typeof renderRoute>>
 async function leave(view: View) {
   await fireEvent.press(await view.findByRole('button', { name: 'Actions for Ana' }))
-  await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+  await fireEvent.press(view.getByRole('menuitem', { name: 'Leave group' }))
   await waitFor(() => expect(mockWrite).toHaveBeenCalled())
 }
 const reply = () => act(async () => answer())
@@ -86,7 +86,7 @@ it('lets someone who left add themselves back', async () => {
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/groups'))
   await waitFor(() => expect(view.queryByRole('button', { name: 'Actions for Ana' })).toBeNull())
   await fireEvent.press(view.getByRole('button', { name: 'Add person' }))
-  await fireEvent.press(await view.findByRole('button', { name: 'Ana' }))
+  await fireEvent.press(await view.findByRole('button', { name: 'Ana Sousa' }))
   expect(mockWrite.mock.calls[1]).toMatchObject([{ method: 'POST', path: '/v1/expense-groups/4/members' }, { body: { householdMemberId: 10 } }])
   expect(view.queryByRole('button', { name: 'Rui' })).toBeNull()
 })

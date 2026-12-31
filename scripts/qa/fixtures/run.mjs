@@ -12,15 +12,20 @@ process.once('message', async (request) => {
     if (request.fixture === 'waiting-key')
       await import('../../../apps/api/src/services/enable-banking/enable-banking-certificate.ts')
     process.send('connecting to the private seed')
+    const { RequestContext } = await import('@mikro-orm/core')
     const { connectDatabase, closeDatabase, DI } = await import('../../../apps/api/src/database/di.ts')
     await connectDatabase()
     try {
       const em = DI.em.fork()
-      if (request.reserve || !plan.role) {
+      // The reviewer household these sales belong to already has its keys.
+      if (plan.sales) {
+        const { addSales } = await import('./sales.mjs')
+        await RequestContext.create(em, () => addSales(em, request.ownerEmail))
+      } else if (request.reserve || !plan.role) {
         process.send('reserving the catalog keys on a fresh seed')
         await reserveKeys(em, plan)
       }
-      if (!request.reserve) {
+      if (!request.reserve && !plan.sales) {
         process.send('loading the local account helpers')
         const { closeBetterAuthPool } = await import('../../../apps/api/src/services/auth/better-auth.ts')
         try {

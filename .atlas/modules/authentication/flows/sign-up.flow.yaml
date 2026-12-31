@@ -2,7 +2,7 @@ name: sign-up
 title: Choose a goal and register with email
 steps:
   - on: app
-    open: /welcome?via=signup
+    open: /welcome
     screen: sign-up-welcome
     landmarks: [Get started]
   - on: app

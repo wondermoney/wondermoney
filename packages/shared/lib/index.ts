@@ -25,5 +25,6 @@ export * from './rule-presets';
 export * from './crypto-wallet';
 export * from './csv-escape';
 export * from './analytics';
+export { allocationGuidance } from './portfolio-figures';
 export { isTradeCalendarDay } from './trade-date';
 export { planPaths, planSteps, type PlanStep } from './onboarding-goals';

@@ -12,10 +12,9 @@ import type { CashflowSeriesPoint } from './cashflow-report-view-model'
 const LABEL_WIDTH = 64
 /** Above this many months their names would run into each other: the first, middle and last stay. */
 const NAMES_UP_TO = 6
+/** Of the months' width, what is left between them. Fewer than six leave more, so their bars are as wide as six months'. */
+const paddingFor = (months: number) => 1 - (0.55 * Math.min(months, NAMES_UP_TO)) / NAMES_UP_TO
 const ROUNDED = { topLeft: 3, topRight: 3 }
-
-/** Two bars a month, as wide as the number of months leaves room for. */
-const barWidthFor = (months: number) => (months <= 6 ? 16 : months <= 13 ? 7 : 2)
 
 /** Expenses are the same ink as income, lighter: spending is not an error. */
 export const expensesInk = (chart1: string) => `${chart1}73`
@@ -68,7 +67,7 @@ export function CashflowChart({ points, months, currency, locale, accessibilityL
       >
         {({ points: series, chartBounds }) => (
           <>
-            <BarGroup barWidth={barWidthFor(count)} betweenGroupPadding={0.45} chartBounds={chartBounds} roundedCorners={ROUNDED} withinGroupPadding={0.15}>
+            <BarGroup betweenGroupPadding={paddingFor(count)} chartBounds={chartBounds} roundedCorners={ROUNDED} withinGroupPadding={0.15}>
               <BarGroup.Bar color={palette.chart1} points={series.income} />
               <BarGroup.Bar color={expensesInk(palette.chart1)} points={series.expenses} />
             </BarGroup>

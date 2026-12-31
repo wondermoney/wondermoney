@@ -202,22 +202,26 @@ export type ReportTableRow = Readonly<{
  */
 export function ReportTable({ columns, rows, testID }: { columns: readonly ReportTableColumn[]; rows: readonly ReportTableRow[]; testID?: string }) {
   const palette = usePalette()
-  const cellStyle = (column: ReportTableColumn) => [styles.cell, styles.flexCell, column.weight ? { flexGrow: column.weight } : null, column.align === 'right' && styles.right]
+  const cellStyle = (column: ReportTableColumn, index: number) => [
+    styles.cell, styles.flexCell,
+    index === 0 && styles.firstCell, index === columns.length - 1 && styles.lastCell,
+    column.weight ? { flexGrow: column.weight } : null, column.align === 'right' && styles.right,
+  ]
   return (
     <View style={styles.fill} testID={testID}>
       <View style={[styles.row, { backgroundColor: palette.muted }]}>
-        {columns.map((column) => (
-          <View key={column.key} style={cellStyle(column)}>
+        {columns.map((column, index) => (
+          <View key={column.key} style={cellStyle(column, index)}>
             <Text align={column.align ?? 'left'} tone="muted" variant="metaStrong">{column.label}</Text>
           </View>
         ))}
       </View>
       {rows.map((row) => (
         <View key={row.key} accessible accessibilityLabel={row.accessibilityLabel} style={[styles.row, { borderTopWidth: 1, borderTopColor: palette.border }]}>
-          {columns.map((column) => {
+          {columns.map((column, index) => {
             const cell = row.cells[column.key]
             return (
-              <View key={column.key} style={cellStyle(column)}>
+              <View key={column.key} style={cellStyle(column, index)}>
                 {typeof cell === 'string' ? <Text align={column.align ?? 'left'} variant="meta">{cell}</Text> : cell}
               </View>
             )
@@ -358,7 +362,10 @@ export const styles = StyleSheet.create({
   trend: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   fill: { width: '100%' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  cell: { paddingHorizontal: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[2] },
+  // 8 between two columns and at the edges.
+  cell: { paddingHorizontal: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[2] },
+  firstCell: { paddingLeft: themeTokens.spacing[2] },
+  lastCell: { paddingRight: themeTokens.spacing[2] },
   flexCell: { flex: 1 },
   shrink: { flexShrink: 1 },
   card: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[4] },

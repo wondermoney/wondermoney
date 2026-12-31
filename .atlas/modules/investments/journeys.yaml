@@ -1,9 +1,11 @@
 investments:
   title: Trace portfolio performance to trades
-  fixture: owner
+  fixture: sales
   screens:
     - portfolio
     - portfolio-detail
+    - realized-gains
+    - closed-positions
     - portfolio-transactions
     - all-trades
   flows:
@@ -79,7 +81,7 @@ native-portfolio:
   profiles:
     - ios
     - android
-  fixture: owner
+  fixture: sales
   screens:
     - portfolio-target
     - holding-detail
