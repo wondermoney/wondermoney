@@ -45,8 +45,8 @@ describe('budget child-category write', () => {
     const hook = await renderHook(() => useBudgetCategoryMutation(), { wrapper })
     const move = {
       amount: 10, currencyCode: 'EUR', periodStartDay: 1,
-      source: { categoryKey: 11, planned: 100, rolledOver: 0, spent: 80 },
-      target: { categoryKey: 12, planned: 100, rolledOver: 0, spent: 110 },
+      source: { adjustment: 0, categoryKey: 11, planned: 100, rolledOver: 0, spent: 80 },
+      target: { adjustment: 0, categoryKey: 12, planned: 100, rolledOver: 0, spent: 110 },
     }
     await act(async () => {
       await expect(hook.result.current.mutateAsync({ budgetId: 7, year: 2026, month: 4, move })).rejects.toMatchObject({ status: 409 })
@@ -64,7 +64,7 @@ describe('budget child-category write', () => {
     const invalidate = jest.spyOn(client, 'invalidateQueries').mockReturnValue(new Promise(() => {}))
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
     const hook = await renderHook(() => useBudgetCategoryMutation(), { wrapper })
-    const side = { categoryKey: 11, planned: 100, rolledOver: 0, spent: 80 }
+    const side = { adjustment: 0, categoryKey: 11, planned: 100, rolledOver: 0, spent: 80 }
     const move = { amount: 10, currencyCode: 'EUR', periodStartDay: 1, source: side, target: { ...side, categoryKey: 12, spent: 110 } }
     await act(async () => {
       await expect(hook.result.current.mutateAsync({ budgetId: 7, year: 2026, month: 4, move })).rejects.toMatchObject({ code: 'network' })

@@ -105,6 +105,10 @@ export const budgetCategoryWriteSchema = z.object({
   applyToFollowingMonths: z.boolean(),
   /** Sent only when the switch changed, so a forward amount edit never rewrites later months' rollover. */
   rolloverEnabled: z.boolean().optional(),
+  /** This month's only, whatever `applyToFollowingMonths` says: negative takes out, null removes it. Sent only when it changed. */
+  adjustment: z.number().finite().nullable().optional(),
+  /** Agreed to lose the adjustments of the months rollover is turned off for. */
+  removeAdjustments: z.boolean().optional(),
 }).strict()
 
 export type BudgetCategoryWrite = z.input<typeof budgetCategoryWriteSchema>
@@ -178,17 +182,18 @@ const budgetCategoryRowFields = {
 // Rollover fields (budget rollover). Optional so a server without rollover still parses: nothing
 // rolled over, available equals budgeted, rollover off, nothing incomplete.
 const budgetCategoryRolloverFields = {
+  category_adjustment: moneySchema.default(0),
   category_available: moneySchema.optional(),
   category_rolled_over: moneySchema.default(0),
   category_rollover_enabled: z.boolean().default(false),
   category_rollover_incomplete: z.boolean().default(false),
 }
 
-const withAvailableDefault = <Row extends { category_available?: number; category_budgeted_amount: number; category_rolled_over: number }>(
+const withAvailableDefault = <Row extends { category_adjustment: number; category_available?: number; category_budgeted_amount: number; category_rolled_over: number }>(
   { category_available, ...row }: Row,
 ): Omit<Row, 'category_available'> & { category_available: number } => ({
   ...row,
-  category_available: category_available ?? row.category_budgeted_amount + row.category_rolled_over,
+  category_available: category_available ?? row.category_budgeted_amount + row.category_rolled_over + row.category_adjustment,
 })
 
 export const budgetCategoryRowSchema = z.union([

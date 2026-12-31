@@ -3389,6 +3389,8 @@
       "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
       "invalid-response": "The server did not confirm the category change safely. Your values were retained.",
       "invalid": "Enter a positive amount and explicitly select a recurrence.",
+      "adjustment-over-left": "You can’t take out more than this category has left this month.",
+      "adjustment-left-unknown": "Some spending couldn’t be converted, so we can’t tell what’s left to take out.",
       "general": "The category change could not be saved. Your values were retained."
     },
     "scopeForward": "Selected month and all following months",
@@ -3613,6 +3615,7 @@
     "chartCaption": "Planned income against expected spending per month. Expected spending is each category's plan, or more where spending so far plus upcoming recurring items already exceed it.",
     "planned": "Planned",
     "carried": "Carried in",
+    "adjustments": "Adjustments",
     "spentSoFar": "Spent so far",
     "recurringProjected": "Recurring (projected)",
     "expectedSpending": "Expected spending",
@@ -7012,6 +7015,21 @@
     "stale": "The figures changed. Check the updated amounts before trying again.",
     "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
     "failed": "Could not confirm the move. Check this month’s plan before trying again."
+  },
+  "budgetAdjustment": {
+    "starting": "Starting balance",
+    "startingHelp": "What this category already has. It’s added to this month only, and your plan stays the same.",
+    "label": "Adjustment this month",
+    "help": "Changes what this category can spend this month. Your plan stays the same.",
+    "direction": "Add or take out",
+    "add": "Add",
+    "takeOut": "Take out",
+    "lineIn": "+{{amount}} adjustment",
+    "lineOut": "−{{amount}} adjustment",
+    "invalid": "Enter a positive amount with the currency’s decimals, or leave it empty.",
+    "removeTitle": "Turn rollover off?",
+    "removeBody": "This category has a starting balance or adjustment in the months you’re changing. Turning rollover off removes it.",
+    "removeConfirm": "Turn off and remove"
   },
   "budgetReview": {
     "helper": "Enter the amount per occurrence. Changing the plan leaves recorded spending unchanged.",

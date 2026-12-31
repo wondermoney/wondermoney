@@ -15,6 +15,23 @@
     "gone": "Rien n’a été déplacé. Les chiffres ont changé et cette modification n’est plus possible.",
     "failed": "Impossible de confirmer la modification. Vérifiez le budget du mois avant de réessayer."
   },
+  "budgetAdjustment": {
+    "starting": "Solde initial",
+    "starting-help": "Ce que cette catégorie contient déjà. Ce montant s’ajoute à ce mois-ci seulement et votre budget reste le même.",
+    "label": "Ajustement de ce mois",
+    "help": "Modifie ce que cette catégorie peut dépenser ce mois-ci. Votre budget reste le même.",
+    "direction": "Ajouter ou retirer",
+    "add": "Ajouter",
+    "take-out": "Retirer",
+    "line-in": "<money>+{amount}</money> d’ajustement",
+    "line-out": "<money>−{amount}</money> d’ajustement",
+    "invalid": "Saisissez un montant positif avec les décimales de la devise, ou laissez vide.",
+    "over-left": "Vous ne pouvez pas retirer plus que ce qui reste dans cette catégorie ce mois-ci.",
+    "left-unknown": "Certaines dépenses n’ont pas pu être converties : impossible de savoir ce qu’il reste à retirer.",
+    "remove-title": "Désactiver le report ?",
+    "remove-body": "Cette catégorie a un solde initial ou un ajustement dans les mois que vous modifiez. Désactiver le report le supprime.",
+    "remove-confirm": "Désactiver et supprimer"
+  },
   "budgetReview": {
     "helper": "Indiquez le montant par occurrence. Les dépenses enregistrées restent inchangées.",
     "review": "Revoir le budget",
@@ -112,6 +129,7 @@
     "month": "Mois",
     "planned": "Prévu",
     "carried": "Reporté",
+    "adjustments": "Ajustements",
     "spent-so-far": "Dépensé à ce jour",
     "recurring-projected": "Récurrent (prévision)",
     "expected-spending": "Dépenses attendues",

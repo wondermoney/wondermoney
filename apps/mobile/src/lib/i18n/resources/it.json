@@ -3389,6 +3389,8 @@
       "network-ambiguous": "La connessione si è interrotta durante il salvataggio. L'esito è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
       "invalid-response": "Il server non ha confermato in modo sicuro la modifica alla categoria. I tuoi valori sono stati conservati.",
       "invalid": "Inserisci un importo positivo e seleziona esplicitamente una ricorrenza.",
+      "adjustment-over-left": "Non puoi togliere più di quanto resta in questa categoria questo mese.",
+      "adjustment-left-unknown": "Non è stato possibile convertire alcune spese, quindi non sappiamo quanto resta da togliere.",
       "general": "Impossibile salvare la modifica alla categoria. I tuoi valori sono stati conservati."
     },
     "scopeForward": "Il mese selezionato e tutti quelli successivi",
@@ -3613,6 +3615,7 @@
     "chartCaption": "Entrate previste a confronto con le spese attese per mese. Le spese attese sono il piano di ogni categoria, o di più se le spese finora e le voci ricorrenti in arrivo lo superano già.",
     "planned": "Previsto",
     "carried": "Riportato",
+    "adjustments": "Rettifiche",
     "spentSoFar": "Speso finora",
     "recurringProjected": "Ricorrenti (stimati)",
     "expectedSpending": "Spese attese",
@@ -7012,6 +7015,21 @@
     "stale": "I dati sono cambiati. Controlla gli importi aggiornati prima di riprovare.",
     "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
     "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
+  },
+  "budgetAdjustment": {
+    "starting": "Saldo iniziale",
+    "startingHelp": "Quello che questa categoria ha già. Si aggiunge solo a questo mese e il tuo piano resta invariato.",
+    "label": "Rettifica di questo mese",
+    "help": "Cambia quanto può spendere questa categoria questo mese. Il tuo piano resta invariato.",
+    "direction": "Aggiungi o togli",
+    "add": "Aggiungi",
+    "takeOut": "Togli",
+    "lineIn": "+{{amount}} di rettifica",
+    "lineOut": "−{{amount}} di rettifica",
+    "invalid": "Inserisci un importo positivo con i decimali della valuta, oppure lascia vuoto.",
+    "removeTitle": "Disattivare il riporto?",
+    "removeBody": "Questa categoria ha un saldo iniziale o una rettifica nei mesi che stai modificando. Disattivando il riporto viene eliminato.",
+    "removeConfirm": "Disattiva ed elimina"
   },
   "budgetReview": {
     "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",

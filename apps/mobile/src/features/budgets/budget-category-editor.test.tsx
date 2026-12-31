@@ -67,6 +67,67 @@ describe('budget child-category editor', () => {
     await waitFor(() => expect(unchanged).toHaveBeenCalledWith({ amount: 100, recurrency: 'MONTHLY', applyToFollowingMonths: false }))
   })
 
+  const rolling = (adjustment = 0) => mapBudget({ ...budgetFixture, categories: [parentRow, { ...rolloverChildRow(0), category_adjustment: adjustment }] }, fixtureT).categories[0].children[0]
+  const base = { amount: 100, recurrency: 'MONTHLY', applyToFollowingMonths: false }
+
+  it('offers a starting balance once rollover is turned on, and saves both', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({ onSave: save })
+    expect(view.queryByLabelText('Starting balance')).toBeNull()
+    await fireEvent(view.getByRole('switch', { name: 'Roll over leftover to next month' }), 'valueChange', true)
+    await fireEvent.changeText(view.getByLabelText('Starting balance'), '400')
+    expect(view.queryByRole('radio', { name: 'Take out' })).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ ...base, rolloverEnabled: true, adjustment: 400 }))
+  })
+
+  it('takes out, keeps or removes a later adjustment, and sends it only when it changed', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({ child: rolling(-30.5), onSave: save })
+    expect(view.getByLabelText('Adjustment this month').props.value).toBe('30.5')
+    expect(view.getByRole('radio', { name: 'Take out' }).props.accessibilityState.checked).toBe(true)
+    const press = () => fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
+    await press()
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(base))
+    await fireEvent.press(view.getByRole('radio', { name: 'Add' }))
+    await press()
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ ...base, adjustment: 30.5 }))
+    await fireEvent.changeText(view.getByLabelText('Adjustment this month'), '')
+    await press()
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ ...base, adjustment: null }))
+  })
+
+  it('refuses an amount that cannot be an adjustment, unless rollover is off', async () => {
+    const { view } = await renderEditor({ child: rolling() })
+    await fireEvent.changeText(view.getByLabelText('Adjustment this month'), '1.005')
+    expect(view.getByRole('alert')).toHaveTextContent(/positive amount/)
+    expect(view.getByRole('button', { name: 'Save category budget' }).props.accessibilityState.disabled).toBe(true)
+    await fireEvent(view.getByRole('switch', { name: 'Roll over leftover to next month' }), 'valueChange', false)
+    expect(view.getByRole('button', { name: 'Save category budget' }).props.accessibilityState.disabled).toBe(false)
+  })
+
+  it('says when an adjustment takes out more than is left', async () => {
+    const save = jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode: 'budget_adjustment_over_left' }))
+    const { props, view } = await renderEditor({ child: rolling(-30), onSave: save })
+    await fireEvent.changeText(view.getByLabelText('Adjustment this month'), '500')
+    await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
+    expect(await view.findByRole('alert')).toHaveTextContent(/more than this category has left/)
+    expect(props.onCancel).not.toHaveBeenCalled()
+  })
+
+  it.each([[0, 1], [1, 2]])('asks before turning rollover off removes an adjustment (answer %s)', async (answer, saves) => {
+    const save = jest.fn().mockResolvedValue(undefined).mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'budget_adjustment_removal_unconfirmed' }))
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[answer]?.onPress?.() })
+    const { props, view } = await renderEditor({ child: rolling(400), onSave: save })
+    await fireEvent(view.getByRole('switch', { name: 'Roll over leftover to next month' }), 'valueChange', false)
+    await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(saves))
+    expect(save).toHaveBeenNthCalledWith(1, { ...base, rolloverEnabled: false })
+    if (answer) expect(save).toHaveBeenLastCalledWith({ ...base, rolloverEnabled: false, removeAdjustments: true })
+    expect(props.onCancel).toHaveBeenCalledTimes(answer)
+  })
+
   it('requires an explicit recurrence for legacy null rows and exposes every exact recurrence', async () => {
     const legacy = mapBudget({ ...budgetFixture, categories: [budgetFixture.categories[0], { ...childRow, category_recurrency: null }] }, fixtureT).categories[0].children[0]
     const { view } = await renderEditor({ child: legacy })

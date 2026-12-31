@@ -123,9 +123,10 @@ const fixture = (): GetBudgetTemplateByYearAndMonthResponse => ({
   },
 });
 
-function setup({ menu = false } = {}) {
+function setup({ adjustment = 0, menu = false } = {}) {
   const client = new QueryClient();
   const data = fixture();
+  data.budget.categories[1]!.category_adjustment = adjustment;
   let enabled = true;
   const page = () => {
     const rows = convertBudgetTemplatesIntoRows(data.budget.categories);
@@ -233,8 +234,10 @@ test("opens the actual quarterly amount, previews a month-only draft, cancels an
     categoryKey: 11,
     year: 2027,
     month: 1,
+    adjustment: undefined,
     amount: 345,
     recurrency: undefined,
+    removeAdjustments: undefined,
     rolloverEnabled: undefined,
     applyToFollowingMonths: false,
   });
@@ -269,6 +272,19 @@ test("previews the gap to the income with what the month counts for goals", asyn
 
   // 305 of income less 315 planned less 40 for goals.
   assert.match(screen.getByRole("status").textContent!, /315\.00.*50\.00/);
+});
+
+test("the review counts an adjustment, saved or being typed, in what is available and left", async () => {
+  const { user } = setup({ adjustment: 2 });
+  assert.match(document.body.textContent!, /€3.00 over/);
+  assert.match(document.body.textContent!, /Available this month €122.00/);
+  assert.match(document.body.textContent!, /\+€2.00 adjustment/);
+  await user.click(review());
+  const field = screen.getByRole("textbox", { name: messages.budgetAdjustment.label });
+  await user.clear(field);
+  await user.type(field, "7");
+  // 100 planned + 20 carried + 7 − 125 spent. The total planned stays.
+  assert.match(screen.getByRole("status").textContent!, /125.00.*2.00.*300.00/);
 });
 
 test("losing edit access closes the draft and keeps the ledger scoped to category, budget accounts and UTC days", async () => {
@@ -464,8 +480,8 @@ test("moves a monthly plan in one request, with a stale snapshot requiring anoth
         amount: 4,
         currencyCode: "EUR",
         periodStartDay: 25,
-        source: { categoryKey: 12, planned: 35, rolledOver: 0, spent: 20 },
-        target: { categoryKey: 11, planned: 100, rolledOver: 20, spent: 125 },
+        source: { adjustment: 0, categoryKey: 12, planned: 35, rolledOver: 0, spent: 20 },
+        target: { adjustment: 0, categoryKey: 11, planned: 100, rolledOver: 20, spent: 125 },
       },
     ],
   ]);

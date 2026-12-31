@@ -97,3 +97,15 @@ test("shows what goals take only for the budget that counts them", () => {
   renderView(forecast([month({ goals: 0 })]));
   assert.equal(screen.queryByRole("columnheader", { name: "Goals" }), null);
 });
+
+test("makes room for adjustments only when a month has one", () => {
+  renderView(forecast([month({ kind: "current", month: 11, spent: 0 })]));
+  assert.equal(screen.queryByRole("columnheader", { name: "Adjustments" }), null);
+
+  cleanup();
+  renderView(forecast([month({ adjustment: 400, kind: "current", month: 11, spent: 0 }), month({ kind: "future", month: 12 })]));
+  assert.ok(screen.getByRole("columnheader", { name: "Adjustments" }));
+  const [, november, december] = screen.getAllByRole("row");
+  assert.match(november!.textContent ?? "", /Adjustments€400\.00/);
+  assert.match(december!.textContent ?? "", /Adjustments—/);
+});

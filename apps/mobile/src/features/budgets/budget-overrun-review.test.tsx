@@ -224,8 +224,8 @@ it('shows both monthly results, checks the limit and refreshes the draft after a
   await fireEvent.press(submit())
   expect(move).toHaveBeenCalledWith({
     amount: 15, currencyCode: 'EUR', periodStartDay: 25,
-    source: { categoryKey: 12, planned: 100, rolledOver: 0, spent: 65 },
-    target: { categoryKey: 11, planned: 100, rolledOver: 0, spent: 120 },
+    source: { adjustment: 0, categoryKey: 12, planned: 100, rolledOver: 0, spent: 65 },
+    target: { adjustment: 0, categoryKey: 11, planned: 100, rolledOver: 0, spent: 120 },
   })
   await view.rerender(renderMonth(90))
   expect(amount().props.value).toBe('10')

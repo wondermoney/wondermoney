@@ -3389,6 +3389,8 @@
       "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
       "invalid-response": "Le serveur n’a pas confirmé le changement. Vos valeurs ont été conservées.",
       "invalid": "Saisissez un montant positif et choisissez une fréquence.",
+      "adjustment-over-left": "Vous ne pouvez pas retirer plus que ce qui reste dans cette catégorie ce mois-ci.",
+      "adjustment-left-unknown": "Certaines dépenses n’ont pas pu être converties : impossible de savoir ce qu’il reste à retirer.",
       "general": "Le changement n’a pas pu être enregistré. Vos valeurs ont été conservées."
     },
     "scopeForward": "Au mois choisi et à tous les suivants",
@@ -3613,6 +3615,7 @@
     "chartCaption": "Revenus prévus et dépenses attendues par mois. Les dépenses attendues sont le montant prévu de chaque catégorie, ou plus quand les dépenses déjà faites et les paiements récurrents à venir le dépassent.",
     "planned": "Prévu",
     "carried": "Reporté",
+    "adjustments": "Ajustements",
     "spentSoFar": "Dépensé à ce jour",
     "recurringProjected": "Récurrent (prévision)",
     "expectedSpending": "Dépenses attendues",
@@ -7012,6 +7015,21 @@
     "stale": "Les chiffres ont changé. Vérifiez les nouveaux montants avant de réessayer.",
     "gone": "Rien n’a été déplacé. Les chiffres ont changé et cette modification n’est plus possible.",
     "failed": "Impossible de confirmer la modification. Vérifiez le budget du mois avant de réessayer."
+  },
+  "budgetAdjustment": {
+    "starting": "Solde initial",
+    "startingHelp": "Ce que cette catégorie contient déjà. Ce montant s’ajoute à ce mois-ci seulement et votre budget reste le même.",
+    "label": "Ajustement de ce mois",
+    "help": "Modifie ce que cette catégorie peut dépenser ce mois-ci. Votre budget reste le même.",
+    "direction": "Ajouter ou retirer",
+    "add": "Ajouter",
+    "takeOut": "Retirer",
+    "lineIn": "+{{amount}} d’ajustement",
+    "lineOut": "−{{amount}} d’ajustement",
+    "invalid": "Saisissez un montant positif avec les décimales de la devise, ou laissez vide.",
+    "removeTitle": "Désactiver le report ?",
+    "removeBody": "Cette catégorie a un solde initial ou un ajustement dans les mois que vous modifiez. Désactiver le report le supprime.",
+    "removeConfirm": "Désactiver et supprimer"
   },
   "budgetReview": {
     "helper": "Indiquez le montant par occurrence. Les dépenses enregistrées restent inchangées.",

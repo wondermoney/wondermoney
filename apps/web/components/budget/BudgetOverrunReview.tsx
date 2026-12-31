@@ -22,6 +22,7 @@ import type { BudgetRow, BudgetSubRow } from "@/lib/budget/rows";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 
+import { AdjustmentLine } from "./AdjustmentLine";
 import { BudgetCategoryEditSheet } from "./BudgetCategoryEditSheet";
 import { useBudgetMove } from "./BudgetMove";
 import { RolloverCarryLine } from "./RolloverCarryLine";
@@ -116,6 +117,7 @@ function Review({
       row.budgeted,
       row.recurrency,
       row.rolloverEnabled,
+      row.adjustment,
       budget.currencyCode,
     ],
   );
@@ -152,12 +154,13 @@ function Review({
             <span>
               {t("budgetReview.available")}{" "}
               <Amount
-                value={plan.budgeted + plan.rolledOver}
+                value={plan.budgeted + plan.rolledOver + plan.adjustment}
                 currency={currency}
               />
             </span>
           </div>
           <RolloverCarryLine row={row} currency={currency} />
+          <AdjustmentLine row={row} currency={currency} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && move && (

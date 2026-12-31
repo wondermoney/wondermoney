@@ -2,6 +2,11 @@ import { big, toNumber } from '@utils/money';
 
 /** One stored month of one budget category, with what the budget's spending figures say it spent. */
 export interface RolloverMonthInput {
+  /**
+   * The amount a person set for this month on top of its plan: positive adds (a starting balance),
+   * negative takes out, 0 for none. Counted only while the month has rollover on.
+   */
+  adjustment: number;
   budgeted: number;
   month: number;
   rolloverEnabled: boolean;
@@ -13,7 +18,9 @@ export interface RolloverMonthInput {
 }
 
 export interface RolloverMonthResult {
-  /** `budgeted + rolledOver`: what the month may spend. */
+  /** The month's own adjustment, 0 for none. Never part of `rolledOver`. */
+  adjustment: number;
+  /** `budgeted + rolledOver + adjustment`: what the month may spend. */
   available: number;
   month: number;
   /** What the month before left over (negative when it overspent); 0 when nothing carries in. */
@@ -38,8 +45,9 @@ export interface RolloverOptions {
  * months (December into January included). Then
  *
  *   carry(n)     = available(n-1) - spent(n-1)     (at least 0 when overspend is not carried)
- *   available(n) = budgeted(n) + carry(n)
+ *   available(n) = budgeted(n) + carry(n) + adjustment(n)
  *
+ * An adjustment counts in its own month only. Later months get what is left of it through the carry.
  * Anywhere else carry is 0: the first month of a chain, a month with rollover off, and a month
  * after a gap (no row) start from their own budget. A month with incomplete spending carries what
  * is known, and every month that carry reaches is flagged.
@@ -58,8 +66,9 @@ export function computeRollover(months: readonly RolloverMonthInput[], options: 
       if (!options.carryOverspend && carry.lt(0)) carry = big(0);
       incomplete = previous.incomplete || !previous.input.spendingComplete;
     }
-    const available = big(input.budgeted).plus(carry);
-    results.push({ available: toNumber(available), month: input.month, rolledOver: toNumber(carry), rolledOverIncomplete: incomplete, year: input.year });
+    const adjustment = big(input.rolloverEnabled ? input.adjustment : 0);
+    const available = big(input.budgeted).plus(carry).plus(adjustment);
+    results.push({ adjustment: toNumber(adjustment), available: toNumber(available), month: input.month, rolledOver: toNumber(carry), rolledOverIncomplete: incomplete, year: input.year });
     previous = { available, incomplete, input };
   }
   return results;

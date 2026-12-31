@@ -3,7 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { convertRecurrencyIntoMonthsInYear, Recurrency } from '@utils/budget';
-import { addMoney, big, sumMoney, toNumber } from '@utils/money';
+import { big, sumMoney, toNumber } from '@utils/money';
 
 import { computeRollover, monthIndex, type RolloverMonthResult } from './budget-rollover';
 import { type BudgetSpendingCategory, getBudgetRowSpending } from './spending';
@@ -25,6 +25,8 @@ export interface MonthRolloverInput {
 export interface RolloverBudgetRow {
   /** The accounts linked to the row: a month's spending counts the accounts of all its rows. */
   accountKeys: number[];
+  /** The month's own adjustment, 0 for none (`BudgetTemplateCategory.adjustment`). */
+  adjustment: number;
   amountBudgeted: number;
   budgetTemplateCategoryKey: number;
   categoryKey: number;
@@ -67,7 +69,7 @@ export async function getMonthRollover(input: MonthRolloverInput): Promise<Map<n
   for (const [categoryKey, { current, earlier }] of chains) {
     const months = [...earlier, current].map((row) => {
       const spent = spending.get(row.budgetTemplateCategoryKey);
-      return { budgeted: row.amountBudgeted, month: row.month, rolloverEnabled: true, spendingComplete: spent?.complete ?? true, spent: spent?.spent ?? 0, year: row.year };
+      return { adjustment: row.adjustment, budgeted: row.amountBudgeted, month: row.month, rolloverEnabled: true, spendingComplete: spent?.complete ?? true, spent: spent?.spent ?? 0, year: row.year };
     });
     const last = computeRollover(months, { carryOverspend: input.carryOverspend }).at(-1);
     if (last) result.set(categoryKey, last);
@@ -106,16 +108,21 @@ async function measureMonths(input: MonthRolloverInput, rows: RolloverBudgetRow[
 }
 
 /**
- * The available amount (budget plus rollover) of each budget row in one month that has rollover on,
+ * The available amount (budget plus rollover and adjustment) of each budget row in one month that has rollover on,
  * keyed by `budgetTemplateCategoryKey`, for budget emails and badges. The carry is the one the app
  * shows `viewerAppuserKey`. Runs outside a request (the worker), so the budgets are read without
  * the tenant filter and each is measured within its own household.
  */
 export interface BudgetCategoryWithRollover extends BudgetSpendingCategory {
   /**
+   * The amount set for this month on top of the plan, negative when it takes out; 0 for none.
+   * Not part of `category_rolled_over` or the plan.
+   */
+  category_adjustment: number;
+  /**
    * What the month may spend: its monthly plan (`category_budgeted_amount` spread by its
-   * recurrency, as the month shows it) plus `category_rolled_over`. A parent row adds up its
-   * subcategories'.
+   * recurrency, as the month shows it) plus `category_rolled_over` and `category_adjustment`. A
+   * parent row adds up its subcategories'.
    */
   category_available: number;
   /** What last month left over (negative when it overspent); 0 without rollover. */
@@ -173,6 +180,7 @@ export function monthlyPlan(amount: number, recurrency: null | string | undefine
 export function rolloverRowsOf(templates: BudgetTemplateCategory[]): RolloverBudgetRow[] {
   return templates.map((template) => ({
     accountKeys: template.accounts.getItems().map((account) => account.accountKey),
+    adjustment: template.adjustment ?? 0,
     amountBudgeted: monthlyPlan(template.amountBudgeted ?? 0, template.recurrency),
     budgetTemplateCategoryKey: template.budgetTemplateCategoryKey,
     categoryKey: template.categoryKey.categoryKey,
@@ -183,7 +191,7 @@ export function rolloverRowsOf(templates: BudgetTemplateCategory[]): RolloverBud
 }
 
 /**
- * Add each category's rollover to a budget month's spending rows. A subcategory row takes its own;
+ * Add each category's rollover and adjustment to a budget month's spending rows. A subcategory row takes its own;
  * a parent row (no `child_category_name`) adds up its subcategories'.
  */
 export function withRollover(
@@ -194,9 +202,11 @@ export function withRollover(
     if (row.child_category_name == null) return null;
     const own = rollover.get(row.category_key);
     const rolledOver = own?.rolledOver ?? 0;
+    const adjustment = own?.adjustment ?? 0;
     return {
       ...row,
-      category_available: addMoney(monthlyPlan(row.category_budgeted_amount, row.category_recurrency), rolledOver),
+      category_adjustment: adjustment,
+      category_available: sumMoney([monthlyPlan(row.category_budgeted_amount, row.category_recurrency), rolledOver, adjustment]),
       category_rolled_over: rolledOver,
       category_rollover_enabled: own != null,
       category_rollover_incomplete: own?.rolledOverIncomplete ?? false,
@@ -209,6 +219,7 @@ export function withRollover(
     const subcategories = children.filter((candidate) => candidate.parent_category_key === row.category_key);
     return {
       ...row,
+      category_adjustment: sumMoney(subcategories.map((candidate) => candidate.category_adjustment)),
       category_available: sumMoney(subcategories.map((candidate) => candidate.category_available)),
       category_rolled_over: sumMoney(subcategories.map((candidate) => candidate.category_rolled_over)),
       category_rollover_enabled: subcategories.some((candidate) => candidate.category_rollover_enabled),

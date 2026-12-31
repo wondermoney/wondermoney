@@ -1,11 +1,11 @@
-import { amountPerOccurrence, previewBudgetEdit, type BudgetEditPlan } from '@wondermoney/shared/budget-recurrence'
+import { amountPerOccurrence, previewBudgetEdit, signedAdjustment, type BudgetEditPlan } from '@wondermoney/shared/budget-recurrence'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { budgetCategoryWriteSchema, type BudgetCategoryWrite, type BudgetRecurrence, type BudgetSuggestionDto } from './budgets-contract'
 import { normalizePlannedMonthly, occurrencesPerYear, type BudgetCategoryChildViewModel } from './budgets-view-model'
-import { classifyBudgetCategoryWriteFailure, type BudgetCategoryWriteFailure } from './use-budget-category-mutation'
+import { classifyBudgetCategoryWriteFailure, removesAdjustments, type BudgetCategoryWriteFailure } from './use-budget-category-mutation'
 import { FormSwitchRow } from '@/components/ui/form-row'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
@@ -24,7 +24,13 @@ export function parseRawBudgetAmount(value: string, locale: string): number | nu
   return amount !== null && amount > 0 ? amount : null
 }
 
-const confirmForwardScope = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
+/** The typed adjustment with its sign, 0 for an empty field and `null` for an amount that can't be one. */
+const readAdjustment = (value: string, takeOut: boolean, locale: string, currency: string): number | null => {
+  const amount = value.trim() === '' ? 0 : parseNumberInput(value, locale)
+  return amount === null ? null : signedAdjustment(amount, takeOut, currency)
+}
+
+const confirmChange = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
   Alert.alert(title, message, [
     { text: cancel, style: 'cancel', onPress: () => resolve(false) },
     { text: proceed, onPress: () => resolve(true) },
@@ -34,12 +40,20 @@ const confirmForwardScope = (title: string, message: string, cancel: string, pro
 export function BudgetCategoryEditor({ child, currency, year, month, locale, pending, palette, suggestion, review, onSave, onCancel }: { child: BudgetCategoryChildViewModel; currency: string; year: number; month: number; locale: string; pending: boolean; palette: Palette; review?: BudgetEditPlan; suggestion?: BudgetSuggestionDto | null; onSave: (value: BudgetCategoryWrite) => Promise<void>; onCancel: () => void }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
-  const initialAmount = formatNumber(child.rawAmount, locale, { useGrouping: false, maximumFractionDigits: 20 })
+  const plainNumber = (figure: number) => formatNumber(figure, locale, { useGrouping: false, maximumFractionDigits: 20 })
+  const initialAmount = plainNumber(child.rawAmount)
   const [amountInput, setAmountInput] = useState(initialAmount)
   const readingNote = useReadingNote({ value: amountInput, keyboardType: 'decimal-pad' })
   const [recurrence, setRecurrence] = useState<BudgetRecurrence | null>(child.recurrence)
   const [scope, setScope] = useState<BudgetCategoryScope>('month')
   const [rolloverEnabled, setRolloverEnabled] = useState(child.rolloverEnabled)
+  const [adjustmentInput, setAdjustmentInput] = useState(child.adjustment === 0 ? '' : plainNumber(Math.abs(child.adjustment)))
+  const [takeOut, setTakeOut] = useState(child.adjustment < 0)
+  const adjustmentNote = useReadingNote({ value: adjustmentInput, keyboardType: 'decimal-pad' })
+  // Turning rollover on starts the category from what it already has; after that the same amount
+  // is a correction to one month.
+  const starting = !child.rolloverEnabled
+  const adjustment = readAdjustment(adjustmentInput, takeOut, locale, currency)
   const [failure, setFailure] = useState<BudgetCategoryWriteFailure | null>(null)
   const amount = parseRawBudgetAmount(amountInput, locale)
   const value = amount === null || recurrence === null ? null : {
@@ -48,6 +62,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     applyToFollowingMonths: scope === 'following-months',
     // Only a change is sent: an unchanged switch leaves each month's own setting alone.
     ...(rolloverEnabled !== child.rolloverEnabled ? { rolloverEnabled } : {}),
+    ...(rolloverEnabled && adjustment !== null && adjustment !== child.adjustment ? { adjustment: adjustment || null } : {}),
   }
   // The confirmation alert can outlive the review when a role or month changes.
   const mounted = useRef(false)
@@ -55,8 +70,8 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
-  const preview = review && value && previewBudgetEdit(review, normalizePlannedMonthly(value.amount, value.recurrency), rolloverEnabled)
-  const valid = value !== null && budgetCategoryWriteSchema.safeParse(value).success
+  const preview = review && value && previewBudgetEdit(review, normalizePlannedMonthly(value.amount, value.recurrency), rolloverEnabled, adjustment ?? 0)
+  const valid = value !== null && budgetCategoryWriteSchema.safeParse(value).success && (!rolloverEnabled || adjustment !== null)
 
   // Follows the recurrence picked here: applying it fills the amount per occurrence. Without a
   // recurrence yet there is no such amount, so it can only be read.
@@ -74,7 +89,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     if (scope === 'following-months') {
       const formatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
       const start = formatter.format(new Date(Date.UTC(year, month - 1, 15)))
-      const confirmed = await confirmForwardScope(
+      const confirmed = await confirmChange(
         t('budgetCategory.confirmTitle'),
         t('budgetCategory.confirmMessage', { start }),
         t('common.cancel'),
@@ -82,14 +97,23 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
       )
       if (!confirmed) return
     }
-    if (review && (!mounted.current || Date.now() >= review.expiresAt)) return
-    setFailure(null)
-    try {
-      await onSave(value)
-      onCancel()
-    } catch (error) {
-      setFailure(classifyBudgetCategoryWriteFailure(error))
+    // Asked again, with their agreement, when the save would remove an adjustment.
+    const send = async (change: BudgetCategoryWrite) => {
+      if (review && (!mounted.current || Date.now() >= review.expiresAt)) return
+      setFailure(null)
+      try {
+        await onSave(change)
+        onCancel()
+      } catch (error) {
+        if (!removesAdjustments(error) || change.removeAdjustments) {
+          setFailure(classifyBudgetCategoryWriteFailure(error))
+          return
+        }
+        const agreed = await confirmChange(t('budgetAdjustment.removeTitle'), t('budgetAdjustment.removeBody'), t('common.cancel'), t('budgetAdjustment.removeConfirm'))
+        if (agreed) await send({ ...change, removeAdjustments: true })
+      }
     }
+    await send(value)
   }
 
   return <View accessibilityLabel={t('budgetCategory.editorLabel', { name: child.name })} style={[styles.editor, { borderColor: palette.border, backgroundColor: palette.muted }]}>
@@ -119,7 +143,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     {suggested !== null ? (
       <View style={[styles.suggestion, { borderColor: palette.border, backgroundColor: palette.background }]}>
         <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionLabel', { amount: suggestionText(suggested) })}</Text>
-        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} busy={false} onPress={() => { if (suggestedAmount !== null) setAmountInput(formatNumber(suggestedAmount, locale, { useGrouping: false, maximumFractionDigits: 20 })) }} palette={palette} />
+        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} busy={false} onPress={() => { if (suggestedAmount !== null) setAmountInput(plainNumber(suggestedAmount)) }} palette={palette} />
       </View>
     ) : suggestion ? (
       <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionNotEnoughData')}</Text>
@@ -137,6 +161,21 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
         value={rolloverEnabled}
       />
     </View>
+    {rolloverEnabled ? (
+      <View style={styles.adjustment}>
+        <Text style={[styles.label, { color: palette.foreground }]}>{t(starting ? 'budgetAdjustment.starting' : 'budgetAdjustment.label')}</Text>
+        <TextInput accessibilityLabel={t(starting ? 'budgetAdjustment.starting' : 'budgetAdjustment.label')} accessibilityHint={t(starting ? 'budgetAdjustment.startingHelp' : 'budgetAdjustment.help')} editable={!pending} keyboardType="decimal-pad" value={adjustmentInput} onChangeText={setAdjustmentInput} style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]} testID="budget-category-adjustment" />
+        {adjustment === null ? <Text accessibilityRole="alert" style={[styles.helper, { color: palette.destructiveText }]}>{t('budgetAdjustment.invalid')}</Text> : null}
+        {adjustmentNote ? <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{adjustmentNote}</Text> : null}
+        <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t(starting ? 'budgetAdjustment.startingHelp' : 'budgetAdjustment.help')}</Text>
+        {starting ? null : (
+          <View accessibilityLabel={t('budgetAdjustment.direction')} accessibilityRole="radiogroup" style={styles.choices}>
+            <Choice label={t('budgetAdjustment.add')} selected={!takeOut} disabled={pending} onPress={() => setTakeOut(false)} palette={palette} />
+            <Choice label={t('budgetAdjustment.takeOut')} selected={takeOut} disabled={pending} onPress={() => setTakeOut(true)} palette={palette} />
+          </View>
+        )}
+      </View>
+    ) : null}
     <Text style={[styles.label, { color: palette.foreground }]}>{t('budgetCategory.scope')}</Text>
     <View accessibilityRole="radiogroup" style={styles.choices}>
       <Choice label={t('budgetCategory.scopeMonth')} selected={scope === 'month'} disabled={pending} onPress={() => setScope('month')} palette={palette} />
@@ -170,6 +209,7 @@ function EditorButton({ label, disabled, busy, onPress, primary = false, palette
 
 const styles = StyleSheet.create({
   preview: { gap: themeTokens.spacing[1] },
+  adjustment: { gap: themeTokens.spacing[2] },
   figure: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[2] },
   editor: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] }, title: { ...textStyles.section, fontWeight: '700' as const }, helper: { ...textStyles.meta }, label: { ...textStyles.bodyStrong, fontWeight: '700' as const, marginTop: themeTokens.spacing[1] }, input: { ...textStyles.amountBase, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] }, choices: { gap: themeTokens.spacing[2] }, choice: { minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] }, radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, radioDot: { width: 10, height: 10, borderRadius: 5 }, choiceLabel: { ...textStyles.body, flex: 1 }, legacy: { ...textStyles.meta }, scopeNote: { ...textStyles.label }, switch: { borderWidth: 1, borderRadius: themeTokens.radius.md, overflow: 'hidden' }, suggestion: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] }, button: { minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, justifyContent: 'center', alignItems: 'center', paddingHorizontal: themeTokens.spacing[4] }, buttonText: { ...textStyles.bodyStrong, fontWeight: '700' as const }, disabled: { opacity: 0.45 }, alert: { ...textStyles.meta, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3] },
 })

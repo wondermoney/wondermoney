@@ -36,7 +36,7 @@ Confirma se o mês está selecionado corretamente e se as transações recentes 
 
 ## Rever uma categoria acima do plano
 
-Quando uma categoria gastou mais do que tem para o mês atual, o mês do orçamento mostra-a acima das categorias. Se houver várias, é a que mais passou do plano. Vês quanto passou, quanto foi gasto e quanto estava disponível, incluindo o que transitou.
+Quando uma categoria gastou mais do que tem para o mês atual, o mês do orçamento mostra-a acima das categorias. Se houver várias, é a que mais passou do plano. Vês quanto passou, quanto foi gasto e quanto estava disponível, incluindo o que transitou e o ajuste.
 
 - **Rever plano** abre o formulário de edição da categoria com uma **Pré-visualização deste mês**: o que o novo valor deixa na categoria, o total planeado e, se o plano passar o teu rendimento, em quanto. A alteração aplica-se só a este mês, a não ser que escolhas também os meses seguintes. Quem tem acesso só de leitura no agregado não vê este botão.
 - **Mover de outra categoria** também aparece no menu da categoria que ultrapassou o plano. Escolhe uma categoria mensal com dinheiro disponível. O montante inicial é o que falta ou o que a categoria pode dar, o que for menor. Podes alterá-lo até ao valor disponível, sem ultrapassar o planeado para este mês. Ambas as categorias têm de ser mensais.
@@ -73,9 +73,21 @@ Com a transição ativa, cada mês mostra o que pode gastar: o seu orçamento ma
 - Se o mês anterior tiver uma transação numa moeda que ainda não tem taxa de câmbio, os gastos conhecidos continuam a transitar e o valor transitado fica assinalado como podendo estar acima do real até ser publicada uma taxa.
 - Os emails de alerta do orçamento comparam os gastos com o mesmo valor, orçamento mais transição.
 
+### Começar com o que já tens
+
+Quando ligas a transição, podes introduzir um **Saldo inicial**: o que a categoria já tem. Com um saldo inicial de 400 e um plano de 50, o mês tem 450 para gastar e, se não gastares nada, o mês seguinte recebe 450.
+
+Mais tarde, edita a categoria em qualquer mês com a transição ativa para definires um **Ajuste deste mês**. **Somar** acrescenta dinheiro e **Retirar** tira-o, até ao que resta na categoria. Muda o montante, ou apaga-o para remover o ajuste. Cada mês tem no máximo um, por isso um novo montante substitui o anterior.
+
+- O ajuste tem a sua própria linha por baixo do orçamento, como "+400 € de ajuste", à parte do que transitou do mês anterior.
+- Pertence ao mês em que o defines, mesmo quando aplicas o resto da alteração aos meses seguintes. Esses recebem o que sobrar dele através da transição.
+- O teu plano, o valor **Por planear**, os teus gastos, os saldos das contas e o relatório Orçamento vs real ficam iguais, e não é registada nenhuma transação. O usado, o restante, os alertas do orçamento, a previsão e o assistente contam com ele.
+- Se desligares a transição num mês que tem um, o WonderMoney pergunta primeiro, porque isso remove-o.
+- Quem tem acesso só de leitura no agregado pode vê-lo, mas não alterá-lo.
+
 ## Ver os próximos meses
 
-Na web e na aplicação móvel, a página do ano do orçamento termina com uma **Previsão** deste mês e dos 3, 6 ou 12 meses seguintes. Para cada mês mostra o plano, o valor transitado, o que foi gasto até agora (só este mês), o que os pagamentos recorrentes devem levar, os gastos esperados, o rendimento previsto e o que sobra.
+Na web e na aplicação móvel, a página do ano do orçamento termina com uma **Previsão** deste mês e dos 3, 6 ou 12 meses seguintes. Para cada mês mostra o plano, o valor transitado, os ajustes, o que foi gasto até agora (só este mês), o que os pagamentos recorrentes devem levar, os gastos esperados, o rendimento previsto e o que sobra.
 
 - Só o **Gasto até agora** deste mês é gasto real, até à data que a previsão indica. Os meses seguintes não têm gastos e mostram um traço; todos os outros valores são projeções.
 - Os pagamentos recorrentes vêm de **Faturas e subscrições**: os confirmados e os detetados com confiança elevada, quando a categoria está no orçamento e são pagos por uma das contas do orçamento. Cada um é colocado nas datas que o seu calendário prevê, a partir de hoje. Um pagamento noutra moeda é convertido à taxa de câmbio mais recente; um sem taxa fica de fora e o mês é assinalado como incompleto.

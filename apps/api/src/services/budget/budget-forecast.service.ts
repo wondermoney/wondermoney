@@ -187,6 +187,7 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
         const categoryKey = row.categoryKey.categoryKey;
         const carry = rollover.get(categoryKey);
         return {
+          adjustment: row.adjustment ?? 0,
           budgeted: monthlyPlan(row.amountBudgeted ?? 0, row.recurrency),
           categoryKey,
           projected: sumMoney(projected.get(categoryKey) ?? []),

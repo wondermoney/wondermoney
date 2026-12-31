@@ -108,4 +108,5 @@ test("a category is unplanned only when nothing under it is planned or spent", (
 
   assert.equal(isUnplanned(empty), true);
   assert.equal(isUnplanned(spent), false);
+  assert.equal(isUnplanned({ ...empty, adjustment: 400 }), false);
 });

@@ -16,7 +16,7 @@ import { MikroOrmTenantAggregationRepository } from '../tenant-aggregation.repos
 describe('budget allocations for emails, with rollover', () => {
   const db = useTestDatabase();
 
-  async function setup(rolloverEnabled: boolean) {
+  async function setup(rolloverEnabled: boolean, adjustment?: number) {
     const em = db.em();
     const household = await seedHousehold(em);
     const food = await addCategory(em, household, 'Food');
@@ -24,7 +24,7 @@ describe('budget allocations for emails, with rollover', () => {
     food.appuserKey = household.appuser;
     groceries.appuserKey = household.appuser;
     await em.flush();
-    await addBudget(em, household, { lines: [{ accounts: [household.account], amount: 100, category: groceries, months: [6, 7], rolloverEnabled, year: 2026 }] });
+    await addBudget(em, household, { lines: [{ accounts: [household.account], adjustment, amount: 100, category: groceries, months: [6, 7], rolloverEnabled, year: 2026 }] });
     await addTransaction(em, household, { amount: -70, category: groceries, date: new Date('2026-06-10T12:00:00Z'), status: 'BOOKED' });
     return household;
   }
@@ -36,6 +36,15 @@ describe('budget allocations for emails, with rollover', () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ amountAvailable: '130', amountBudgeted: '100.0000' });
+  });
+
+  it('adds the month\'s adjustment, so alerts and emails warn against what the month may really spend', async () => {
+    const household = await setup(true, -20);
+
+    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadBudgetAllocations(household.appuser.appuserKey, household.tenant.tenantKey, { month: 7, year: 2026 });
+
+    // June: 100 - 20 - 70 spent leaves 10. July: 100 + 10 - 20.
+    expect(rows[0]).toMatchObject({ amountAvailable: '90', amountBudgeted: '100.0000' });
   });
 
   it('leaves the available amount out when rollover is off', async () => {

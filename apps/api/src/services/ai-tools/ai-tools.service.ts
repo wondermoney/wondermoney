@@ -120,14 +120,14 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
       );
     }, () => emptyResult({ accounts: [], currency: context.currency, total: 0 }, 'account_balances'))),
 
-  defineTool('get_budget_status', 'Budget totals for one period, as the budget page shows them, in the budget currency: budgeted (each row\'s monthly share of its plan), rolledOver (what rollover carried into the period\'s first month), spent, and remaining (budgeted plus rolledOver less spent). Use for "how is my budget doing?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
+  defineTool('get_budget_status', 'Budget totals for one period, as the budget page shows them, in the budget currency: budgeted (each row\'s monthly share of its plan), rolledOver (what rollover carried into the period\'s first month), adjustments (starting balances and corrections set by hand on top of the plan, negative when they take out), spent, and remaining (budgeted plus rolledOver plus adjustments less spent). Use for "how is my budget doing?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
       const status = await budgetStatusFor(viewer, input.period);
       return result(
-        { budgeted: status.budgeted, currency: status.currency, remaining: status.remaining, rolledOver: status.rolledOver, spent: status.spent, status: status.status, unconvertedTransactions: status.unconvertedTransactions },
+        { adjustments: status.adjustments, budgeted: status.budgeted, currency: status.currency, remaining: status.remaining, rolledOver: status.rolledOver, spent: status.spent, status: status.status, unconvertedTransactions: status.unconvertedTransactions },
         { granularity: 'budget_status', period: status.period, recordCount: status.recordCount },
       );
-    }, () => emptyResult({ budgeted: 0, currency: context.currency, remaining: 0, rolledOver: 0, spent: 0, status: 'no_tenant_access', unconvertedTransactions: 0 }, 'budget_status', input.period))),
+    }, () => emptyResult({ adjustments: 0, budgeted: 0, currency: context.currency, remaining: 0, rolledOver: 0, spent: 0, status: 'no_tenant_access', unconvertedTransactions: 0 }, 'budget_status', input.period))),
 
   defineTool('get_cashflow_summary', 'Money in, money out and the net for one period, as the home cash flow shows them, in the base currency: transfers between own accounts and money moved to categories that are not spending (investments and savings) are left out, and a loan repayment counts only its interest and fees. Use for "did I save money this month?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
@@ -417,6 +417,8 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
 export const AI_TOOL_NAMES = AI_TOOL_DEFINITIONS.map((definition) => definition.name);
 
 interface BudgetStatus {
+  /** The adjustments set on the period's months, net: starting balances and corrections, not plan. */
+  adjustments: number;
   budgeted: number;
   currency: string;
   period: string;
@@ -436,8 +438,9 @@ interface BudgetStatus {
  * budget page counts for them (`measureBudgetRows`): each row's category, on the accounts its
  * month links, in the budget's own month and currency, of the rows the viewer may see, whoever
  * created them. Budgeted is each row's monthly share of its plan, and remaining adds what rollover
- * carried into the period's first month, as that month on the budget page does. Over several months
- * the carry within the period is already in budgeted less spent.
+ * carried into the period's first month and the adjustments of all its months, as those months on
+ * the budget page do. Over several months the carry within the period is already in budgeted and
+ * adjustments less spent.
  */
 async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promise<BudgetStatus> {
   const now = new Date();
@@ -445,7 +448,7 @@ async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promi
   const currency = viewer.appuser.currencyKey.code || 'EUR';
   const budget = await DI.em.findOne(Budget, { deletedAt: undefined }, { orderBy: HOUSEHOLD_BUDGETS_FIRST, populate: ['currencyKey'] });
   if (!budget) {
-    return { budgeted: 0, currency, period: resolved.key, recordCount: 0, remaining: 0, rolledOver: 0, spent: 0, status: 'no_budget', unconvertedTransactions: 0 };
+    return { adjustments: 0, budgeted: 0, currency, period: resolved.key, recordCount: 0, remaining: 0, rolledOver: 0, spent: 0, status: 'no_budget', unconvertedTransactions: 0 };
   }
   const months = budgetMonths(budget, resolved, now);
   const budgetRows = await DI.em.find(BudgetTemplateCategory, {
@@ -455,15 +458,17 @@ async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promi
   }, { populate: ['accounts'] });
   // Each row's monthly share: a yearly 1200 is 100 a month, as the budget page shows it.
   const budgeted = sumMoney(budgetRows.map((row) => monthlyPlan(toNumber(row.amountBudgeted), row.recurrency)));
+  const adjustments = sumMoney(budgetRows.map((row) => (row.rolloverEnabled ? row.adjustment : 0)));
   const { spent, unconvertedTransactions } = await budgetMonthsSpending(viewer, budget, budgetRows);
   const [firstMonth] = months;
   const rolledOver = firstMonth ? await rolledOverInto(viewer, budget, firstMonth, budgetRows) : 0;
   return {
+    adjustments,
     budgeted,
     currency: budget.currencyKey.code || currency,
     period: resolved.key,
     recordCount: budgetRows.length,
-    remaining: subtractMoney(addMoney(budgeted, rolledOver), spent),
+    remaining: subtractMoney(sumMoney([budgeted, rolledOver, adjustments]), spent),
     rolledOver,
     spent,
     status: budgetRows.length ? 'active' : 'empty',

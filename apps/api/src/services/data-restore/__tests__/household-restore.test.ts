@@ -835,7 +835,7 @@ describe('household restore', () => {
     function asVersion17(parsed: ParsedExport): ParsedExport {
       const newFiles: DataFileName[] = ['credit-cards', 'exchange-rate-overrides', 'installment-plans', 'installments', 'price-overrides'];
       const newFields: Partial<Record<DataFileName, string[]>> = {
-        accounts: ['position'], 'budget-categories': ['rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
+        accounts: ['position'], 'budget-categories': ['adjustment', 'rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
         transactions: ['bankDate', 'installmentNumber', 'installmentPlanId', 'installmentUnlinkedPlanId', 'statementDateOverride', 'transferExchangeRate'],
       };
       const rows = { ...parsed.rows } as Record<DataFileName, Record<string, unknown>[]>;
@@ -894,6 +894,24 @@ describe('household restore', () => {
       expect(counts).toEqual({ attributed: 0, joint: 0 });
     });
 
+    it('restores a budget month\'s adjustment, and none from a 1.34 export or for a month without rollover', async () => {
+      const { owner } = await richHousehold(db.em());
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const lines = parsed.rows['budget-categories'];
+      const adjustments = async (rows: Record<string, unknown>[]) => {
+        const target = await emptyHousehold(db.em());
+        const read = rows.map((row) => DATA_FILES['budget-categories'].parse(row));
+        await restore(scopeOf(target), { ...parsed, rows: { ...parsed.rows, 'budget-categories': read } });
+        const stored = await db.em().getConnection().execute<{ adjustment: null | string }[]>(
+          `select btc.adjustment::float8 as adjustment from budget_template_category btc join budget b using (budget_key) where b.tenant_key = ?`, [target.tenant.tenantKey]);
+        return stored.map((row) => row.adjustment);
+      };
+
+      expect(await adjustments(lines)).toEqual([-12.5]);
+      expect(await adjustments(lines.map(({ adjustment: _adjustment, ...line }) => line))).toEqual([null]);
+      expect(await adjustments(lines.map((line) => ({ ...line, rolloverEnabled: false })))).toEqual([null]);
+    });
+
     it('restores a 1.7 export, giving every 1.8 field what the app gives a new row', async () => {
       const { owner } = await richHousehold(db.em());
       const target = await emptyHousehold(db.em());
@@ -905,11 +923,12 @@ describe('household restore', () => {
       const [settings] = await connection.execute<Record<string, unknown>[]>(
         `select (select rollover_carries_overspend from budget where tenant_key = ?) as carries,
            (select bool_or(rollover_enabled) from budget_template_category btc join budget b using (budget_key) where b.tenant_key = ?) as rollover,
+           (select count(btc.adjustment)::int from budget_template_category btc join budget b using (budget_key) where b.tenant_key = ?) as adjusted,
            (select amortization_method from loan where tenant_key = ?) as amortization, (select cost_basis_method from portfolio where tenant_key = ?) as cost_basis,
            (select count(*)::int from "transaction" where tenant_key = ? and (installment_plan_key is not null or installment_unlinked_plan_key is not null or statement_date_override is not null)) as linked,
            (select credit_card_due_reminders_enabled from email_notification_preference where appuser_key = ?) as reminders`,
-        [target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.appuser.appuserKey]);
-      expect(settings).toEqual({ amortization: 'FRENCH', carries: true, cost_basis: 'FIFO', linked: 0, reminders: true, rollover: false });
+        [target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.appuser.appuserKey]);
+      expect(settings).toEqual({ adjusted: 0, amortization: 'FRENCH', carries: true, cost_basis: 'FIFO', linked: 0, reminders: true, rollover: false });
     });
   });
 

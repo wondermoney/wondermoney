@@ -9,7 +9,7 @@ const monthDay = (day: number) => `${year}-${String(month).padStart(2, '0')}-${S
 const category = (overrides: Record<string, unknown>) => ({
   child_category_name: null, parent_category_name: 'GROCERIES', category_amount: 120, category_budgeted_amount: 300, category_recurrency: null,
   category_icon: 'tag', category_text_color: '#111827', category_bg_color: '#fde68a', category_is_system_category: true, category_key: 7,
-  parent_category_key: null, category_available: 180, category_rolled_over: 0, category_rollover_enabled: false, category_rollover_incomplete: false,
+  parent_category_key: null, category_adjustment: 0, category_available: 180, category_rolled_over: 0, category_rollover_enabled: false, category_rollover_incomplete: false,
   ...overrides,
 })
 

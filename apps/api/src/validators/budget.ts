@@ -152,6 +152,8 @@ export const getBudgetTemplateByYearAndMonthRequestSchema = z.object({
 });
 
 const moveSnapshot = z.object({
+  adjustment: z.number().default(0)
+    .describe('The category\'s adjustment for the month, as `category_adjustment` gives it. Leave out for none.'),
   categoryKey: z.number().int().positive(),
   planned: z.number().nonnegative(),
   rolledOver: z.number(),
@@ -186,12 +188,19 @@ export const getBudgetTemplateByYearUntilMonthRequestSchema = z.object({
 
 export const updateBudgetCategoryAmountRequestSchema = z.object({
   body: z.object({
+    adjustment: z.number().min(-MAX_BUDGET_CATEGORY_AMOUNT).max(MAX_BUDGET_CATEGORY_AMOUNT, { error: budgetCategoryAmountErrorMessage })
+      .multipleOf(0.0001, { error: 'Adjustment must have at most 4 decimals' })
+      .nullable()
+      .optional()
+      .describe('An amount added to what this month may spend, on top of the plan and what rollover carries in, in the budget\'s currency: a starting balance, or a correction. Negative takes out, and cannot take out more than the category has left. `null` or 0 removes it. Needs rollover on. It is set for this month only, whatever `applyToFollowingMonths` says, and what is left of it carries on through rollover.'),
     amount: finiteAmount
       .pipe(z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { message: budgetCategoryAmountErrorMessage }))
       .optional()
       .describe(`A decimal amount greater than zero and at most ${MAX_BUDGET_CATEGORY_AMOUNT}.`),
     applyToFollowingMonths: z.boolean().optional().default(true),
     recurrency: z.enum(Recurrency).optional(),
+    removeAdjustments: z.boolean().optional().default(false)
+      .describe('Send true to turn rollover off for months that have an adjustment, which removes them. Without it, that change answers 409 with the code `budget_adjustment_removal_unconfirmed` and changes nothing.'),
     rolloverEnabled: z.boolean().optional(),
   }),
   params: z.object({

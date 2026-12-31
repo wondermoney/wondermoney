@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { budgetMoveOptions, previewBudgetMove } from '../lib/budget-recurrence';
+import { budgetMoveOptions, budgetMoveRequest, previewBudgetMove } from '../lib/budget-recurrence';
 
-const source = { categoryKey: 3, name: 'Dining', planned: 50, rolledOver: 0, spent: 13.41 };
-const target = { categoryKey: 4, name: 'Food', planned: 100, rolledOver: 5, spent: 125.17 };
+const source = { adjustment: 0, categoryKey: 3, name: 'Dining', planned: 50, rolledOver: 0, spent: 13.41 };
+const target = { adjustment: 0, categoryKey: 4, name: 'Food', planned: 100, rolledOver: 5, spent: 125.17 };
 const choices = (from = source, to = target, currency = 'EUR') => budgetMoveOptions([from, to], to.categoryKey, currency);
 
 describe('cover a category overrun', () => {
@@ -19,6 +19,15 @@ describe('cover a category overrun', () => {
     expect(choices({ ...source, spent: 49.9999 })).toEqual([]);
     expect(choices(source, { ...target, spent: 101 })).toEqual([]);
     expect(choices({ ...source, rolledOver: 100 })[0]?.limit).toBe(50);
+  });
+
+  it('counts an adjustment in what is left and names it in the request, without moving it', () => {
+    const [option] = choices({ ...source, adjustment: -20 }, { ...target, adjustment: 10 });
+    expect(option).toMatchObject({ amount: 10.17, limit: 16.59 });
+    expect(previewBudgetMove(option!, 10.17)).toMatchObject({ sourcePlan: 39.83, targetLeft: 0, targetPlan: 110.17 });
+    expect(budgetMoveRequest(option!, 10.17, 1)).toMatchObject({ source: { adjustment: -20 }, target: { adjustment: 10 } });
+    // An adjustment that adds cannot be moved: only the plan can.
+    expect(choices({ ...source, adjustment: 400 })[0]?.limit).toBe(50);
   });
 
   it('rounds available funds down to whole yen and will not preview invalid amounts', () => {
