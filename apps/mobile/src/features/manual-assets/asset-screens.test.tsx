@@ -345,7 +345,7 @@ describe('Update value and Edit valuation', () => {
     expect(view.getByLabelText('Value').props.value).toBe('250000')
     expect(view.getByText('Starts from €250,000.00, the value of Jun 1, 2026.')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 250_000, date: localToday() }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 250_000, date: localToday(), note: null }))
   })
 
   it("says when the current value is the yearly change's estimate, in the reader's own number format", async () => {
@@ -380,6 +380,17 @@ describe('Update value and Edit valuation', () => {
     await fireEvent.changeText(view.getByLabelText('Note, optional'), '')
     await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 205_000, date: '2025-01-10', note: null }))
+  })
+
+  it('corrects a valuation dated tomorrow here, which it already is further east', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined)
+    const now = new Date()
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toLocaleDateString('sv-SE')
+    const view = await renderScreen(form({ correcting: true, start: { kind: 'correction', value: 200_000, date: tomorrow, note: null }, onSave }))
+    expect(view.queryByText(/future/i)).not.toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Value'), '205000')
+    await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 205_000, date: tomorrow, note: null }))
   })
 
   it('cannot save a correction to a valuation that is gone, and says so', async () => {

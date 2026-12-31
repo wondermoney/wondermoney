@@ -93,16 +93,13 @@ export type ValuationDraft = Readonly<{ value: string; date: string; note: strin
 export type ValuationField = 'value' | 'date'
 
 /**
- * "Update value" and "Edit valuation": a value on a day, with an optional note. A blank note is
- * left out of a new valuation, and clears the note of the one being corrected.
+ * "Update value" and "Edit valuation": a value on a day, with an optional note. A blank note is sent
+ * as none, as on the web: the API keeps the note of a valuation it replaces unless told otherwise.
  */
-export function buildValuationPayload(draft: ValuationDraft, purpose: 'new' | 'correction' = 'new'): FormResult<ManualAssetValuationWrite, ValuationField> {
+export function buildValuationPayload(draft: ValuationDraft): FormResult<ManualAssetValuationWrite, ValuationField> {
   const invalidFields = new Set<ValuationField>()
   if (draft.value === '') invalidFields.add('value')
-  const payload: ManualAssetValuationWrite = { value: number(draft.value) ?? Number.NaN, date: draft.date }
-  const note = draft.note.trim()
-  if (note) payload.note = note
-  else if (purpose === 'correction') payload.note = null
+  const payload: ManualAssetValuationWrite = { value: number(draft.value) ?? Number.NaN, date: draft.date, note: draft.note.trim() || null }
   const parsed = manualAssetValuationWriteSchema.safeParse(payload)
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {

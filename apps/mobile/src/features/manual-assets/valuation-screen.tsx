@@ -65,13 +65,14 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
   const date = typedDate ?? (start?.kind === 'correction' ? start.date : today)
   const note = typedNote ?? (start?.kind === 'correction' ? start.note ?? '' : '')
   const wireValue = toWireDecimalInput(value, locale)
-  const result = buildValuationPayload({ value: wireValue, date, note }, correcting ? 'correction' : 'new')
+  const result = buildValuationPayload({ value: wireValue, date, note })
   const startNote = start?.kind === 'new' && start.value !== null && start.valuedOn !== null && currency
     ? t(start.estimated ? 'manualAssetValuation.startsFromEstimate' : 'manualAssetValuation.startsFrom', { amount: formatMoney(start.value, { locale, currency }), date: formatDay(start.valuedOn, locale) })
     : null
   const dateError = !result.success && result.invalidFields.has('date')
     ? t('manualAssetCreate.fieldErrors.date')
-    : date > today ? t('manualAssetValuation.futureDate') : undefined
+    // A date left as it was saved is not checked: further east that day may already have begun.
+    : date > today && !(start?.kind === 'correction' && date === start.date) ? t('manualAssetValuation.futureDate') : undefined
   const valueError = value.trim() !== '' && !result.success && result.invalidFields.has('value')
     ? Number(wireValue) > MAX_MANUAL_ASSET_VALUE
       ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
