@@ -5,8 +5,13 @@ vi.mock('@service/assistant/assistant-audit.service', () => ({ AssistantAuditSer
 
 import { addAccount, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { Category } from '@entity/Category';
+import { Tag } from '@entity/Tag';
+import type { Transaction } from '@entity/Transaction';
+import { TransactionTag } from '@entity/TransactionTag';
 import { InsightsService } from '@service/insights/insights.service';
+import { listTransactions } from '@service/transaction/transaction-list.service';
 import { reportFiltersSchema } from '@validators/reports';
 
 import { round2 } from '../csv';
@@ -152,4 +157,113 @@ describe('spending vs normal agrees with the insight it explains', () => {
     // Every account the viewer sees, as Spending by category reads them: the shared 700, not the private 300.
     expect(data.rows.find((row) => row.categoryKey === String(food.categoryKey))?.total).toBe(700);
   });
+
+  it('counts only what carries one of the chosen tags, this month and in the normal it is compared with', async () => {
+    const { household } = await seed();
+    const { groceries, holiday, rows, work } = await seedTagged(household);
+
+    const { data } = await reportFor(household, [holiday, work]);
+
+    // 60 + 20 of November's 80 + 40, each once however many of the tags it carries; the normal is
+    // the tagged 30 of each month. The complete baseline is still read from every row.
+    expect(data.rows).toEqual([
+      expect.objectContaining({ categoryKey: String(groceries.parentCategory?.categoryKey), normal: 30, total: 80 }),
+      expect.objectContaining({ categoryKey: String(groceries.categoryKey), normal: 30, total: 80 }),
+    ]);
+
+    // The list a figure opens (`spendingVsNormalScope`) holds the same rows and adds up to the figure.
+    const list = await listTransactions({
+      filters: {
+        categoryKeys: { includeUncategorized: false, keys: [groceries.categoryKey] },
+        excludeNonSpending: true,
+        excludeTransfers: true,
+        fromDate: new Date('2026-11-01T00:00:00.000Z'),
+        statuses: [],
+        tagKeys: [holiday.tagKey, work.tagKey],
+        timeZone: TIME_ZONE,
+        toDate: NOW,
+      },
+      householdRole: HouseholdRole.OWNER,
+      limit: 50,
+      scope: 'all-accounts',
+      tenantKey: household.tenant.tenantKey,
+      viewerAppuserKey: household.appuser.appuserKey,
+    });
+    expect(new Set(list.transactions.map((row) => row.transactionKey))).toEqual(new Set([rows.both.transactionKey, rows.work.transactionKey]));
+    expect(list.totalAmount).toBe(-80);
+  });
+
+  it('keeps the normal when a month has no spending with the tag', async () => {
+    const { household } = await seed();
+    const { late } = await seedTagged(household);
+
+    const { data } = await reportFor(household, [late]);
+
+    // Only October carries it: 45 over three complete months.
+    expect(data.rows).toEqual([
+      expect.objectContaining({ normal: 15, total: 40 }),
+      expect.objectContaining({ normal: 15, total: 40 }),
+    ]);
+  });
+
+  it('finds nothing by another household’s tag', async () => {
+    const { household } = await seed();
+    const { rows } = await seedTagged(household);
+    const other = await seedHousehold(db.em());
+    const { holiday: theirs } = await seedTagged(other);
+    // A link of the other household's on this one's transaction: the app writes none, and it must not count.
+    await link(rows.work, theirs, other);
+
+    expect((await reportFor(household, [theirs])).data.rows).toEqual([]);
+    expect((await reportFor(other, [theirs])).data.rows.map((row) => row.total)).toEqual([60, 60]);
+  });
+
+  it('leaves out a tagged row on another member’s private account', async () => {
+    const { household } = await seed();
+    const { groceries, holiday } = await seedTagged(household);
+    const partner = await addPartner(db.em(), household);
+    const shared = await addAccount(db.em(), household, { name: 'Partner account', owner: partner });
+    const secret = await addAccount(db.em(), household, { isPrivate: true, name: 'Partner only', owner: partner });
+    for (const [account, amount] of [[shared, -7], [secret, -500]] as const) {
+      const transaction = await addTransaction(db.em(), household, { account, amount, appuser: partner, category: groceries, date: new Date('2026-11-07T12:00:00Z'), enableBankingTransactionId: `eb-${++sequence}`, status: 'BOOKED' });
+      await link(transaction, holiday, household);
+    }
+
+    // The viewer's 60 and the partner's 7 on the account both see, not the private 500.
+    expect((await reportFor(household, [holiday])).data.rows.map((row) => row.total)).toEqual([67, 67]);
+  });
+
+  async function link(transaction: Transaction, tag: Tag, household: Household) {
+    const em = db.em();
+    em.create(TransactionTag, { tagKey: tag, tenantKey: household.tenant, transactionKey: transaction }, { partial: true });
+    await em.flush();
+  }
+
+  function reportFor(household: Household, tags: Tag[]) {
+    const filters = reportFiltersSchema.parse({ tagKeys: tags.map((tag) => String(tag.tagKey)), timezone: TIME_ZONE });
+    return new SpendingVsNormalReportService(undefined, () => NOW).getReport({ ...input(household), filters }, '2026-11');
+  }
+
+  /** Groceries of its own with tags on some rows: 30 a month before, then 60 with two tags, 20 with one, 40 with a third. */
+  async function seedTagged(household: Household) {
+    const em = db.em();
+    const category = (name: string, parentCategory?: Category) =>
+      em.create(Category, { appuserKey: household.appuser, bgColor: '#000', name, parentCategory, tenantKey: household.tenant, textColor: '#fff' }, { partial: true });
+    const groceries = category('Tagged groceries', category('Tagged food'));
+    const tag = (name: string) => em.create(Tag, { color: '#94a3b8', createdByAppuserKey: household.appuser, name, tenantKey: household.tenant }, { partial: true });
+    const [holiday, work, late] = [tag('Holiday'), tag('Work'), tag('Late')];
+    await em.flush();
+    const book = async (amount: number, date: string, tags: Tag[]): Promise<Transaction> => {
+      const transaction = await addTransaction(em, household, { amount, category: groceries, date: new Date(date), enableBankingTransactionId: `eb-${++sequence}`, status: 'BOOKED' });
+      for (const tagKey of tags) em.create(TransactionTag, { tagKey, tenantKey: household.tenant, transactionKey: transaction }, { partial: true });
+      await em.flush();
+      return transaction;
+    };
+    for (const month of ['08', '09', '10']) await book(-30, `2026-${month}-05T12:00:00Z`, [holiday]);
+    await book(-45, '2026-10-06T12:00:00Z', [late]);
+    const both = await book(-60, '2026-11-04T12:00:00Z', [holiday, work]);
+    const single = await book(-20, '2026-11-05T12:00:00Z', [work]);
+    await book(-40, '2026-11-06T12:00:00Z', [late]);
+    return { groceries, holiday, late, rows: { both, work: single }, work };
+  }
 });

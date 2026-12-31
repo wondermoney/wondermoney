@@ -1,5 +1,6 @@
 import { fireEvent, render, renderHook } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -7,6 +8,9 @@ import { formatMonthLabel, monthKeyOf, shiftMonthKey } from './month-comparison-
 import { mapMonthComparisonReport } from './month-comparison-report-view-model'
 import { MonthComparisonReportScreen } from './month-comparison-report-screen'
 import { useReportFilters } from './use-report-filters'
+
+let mockHidden = false
+jest.mock('@/lib/privacy/privacy-mode', () => ({ usePrivacyMode: () => ({ hidden: mockHidden }) }))
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
 
@@ -44,6 +48,8 @@ const renderWithI18n = async (props: Omit<React.ComponentProps<typeof MonthCompa
 }
 
 describe('MonthComparisonReportScreen', () => {
+  beforeEach(() => { mockHidden = false })
+
   it('shows both months and the category changes', async () => {
     const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', months: monthsState(), onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
 
@@ -56,6 +62,30 @@ describe('MonthComparisonReportScreen', () => {
     // Every row names both months.
     expect(view.getAllByText(formatMonthLabel(THIS_MONTH, 'en')).length).toBeGreaterThan(0)
     expect(view.getAllByText(formatMonthLabel(LAST_MONTH, 'en')).length).toBeGreaterThan(0)
+  })
+
+  it('signs the change of each total like the categories’, and reads it out signed', async () => {
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', months: monthsState(), onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+
+    // A rise in expenses, one in income and a fall of what is left; the two months carry no sign.
+    expect(view.getByText('+€150.00')).toBeOnTheScreen()
+    expect(view.getByText('+€20.00')).toBeOnTheScreen()
+    expect(view.getByText('-€130.00')).toBeOnTheScreen()
+    expect(view.getByText('€1,150.00')).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Expenses, .*Change \+€150\.00$/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^Rent, .*Change \+€100\.00$/)).toBeOnTheScreen()
+    // The change of a total keeps the ink of any other figure.
+    const ink = (text: string) => StyleSheet.flatten(view.getByText(text).props.style).color
+    expect(ink('+€150.00')).toBe(ink('€1,150.00'))
+  })
+
+  it('does not say in privacy mode which way an amount went', async () => {
+    mockHidden = true
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', months: monthsState(), onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+
+    expect(view.getByText('Rent')).toBeOnTheScreen()
+    expect(view.queryByText(/[+-]€/)).toBeNull()
+    expect(view.queryByLabelText(/Change \+/)).toBeNull()
   })
 
   it('offers a picker for each month and reports a change', async () => {

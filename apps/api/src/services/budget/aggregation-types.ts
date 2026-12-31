@@ -198,9 +198,10 @@ export interface TenantAggregationRepository {
   /**
    * The category lines of every transaction the member sees in the household, as the reports read
    * them (`transaction-scope.ts`), on the days of `range` on the calendar of `timeZone`
-   * (`transaction-date-range.ts`), with amounts in the member's currency.
+   * (`transaction-date-range.ts`), with amounts in the member's currency. With `tagKeys`, `hasTag`
+   * says which rows carry any of them; the others stay in the answer.
    */
-  loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange, timeZone: string): Promise<TransactionAggregationRow[]>;
+  loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange, timeZone: string, tagKeys?: readonly number[]): Promise<TransactionAggregationRow[]>;
 }
 
 export interface TransactionAggregationRow {
@@ -221,6 +222,8 @@ export interface TransactionAggregationRow {
    * spending, deleted since or not, and when it is split only among people outside the household.
    */
   hasSpendingLine?: boolean;
+  /** Whether the transaction carries any of the tags asked for; absent when none were. */
+  hasTag?: boolean;
   /** Built in, so its name is a key to translate; false for a household's own. */
   isSystemCategory?: boolean | null;
   /** The signed amount (money out is negative), net of reimbursements, in the member's currency; null when it cannot be converted. */

@@ -204,7 +204,7 @@ describe('SpendingVsNormalReportService', () => {
     expect(loadTransactions).toHaveBeenCalledWith(7, 11, {
       end: NOW,
       start: new Date('2026-07-31T23:00:00.000Z'),
-    }, 'Europe/Lisbon');
+    }, 'Europe/Lisbon', undefined);
   });
 
   it('counts the rows it could not value in the viewer currency', async () => {
