@@ -2,7 +2,7 @@
 
 ## OVERVIEW
 
-Next.js 16/Fumadocs 16 site with React 19 and MDX content, `en`, `pt`, `es` and
+Next.js 16/Fumadocs 17 site with React 19 and MDX content, `en`, `pt`, `es` and
 `it` locales (`en` is default; `it` is translated page by page), and generated search/LLM/OG endpoints. Node 26 (root `.nvmrc`)
 and pnpm from the repository root; `pnpm dev:docs` at the root starts it.
 
@@ -21,6 +21,7 @@ content/docs/          # Paired en, pt, and es MDX content; it page by page
 content/lastmod.json   # Each page source's hash and the date it last changed (sitemap lastmod)
 lib/content.ts         # The content files and their frontmatter schemas
 lib/source.ts          # Shared Fumadocs loader
+lib/search.ts          # Search endpoint, one index per locale
 lib/metadata.ts        # Canonical/hreflang helpers
 lib/schema.ts          # Structured data
 lib/lastmod.ts         # Sitemap dates from content/lastmod.json

@@ -1,6 +1,6 @@
 # WonderMoney documentation site
 
-Next.js 16 and Fumadocs 16 documentation site using React 19 and MDX, part of the
+Next.js 16 and Fumadocs 17 documentation site using React 19 and MDX, part of the
 pnpm workspace (Node 26, see the root `.nvmrc`). The public site is
 `https://docs.wonder.money`.
 

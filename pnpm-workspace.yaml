@@ -72,7 +72,7 @@ overrides:
   # Popover private copies each. A Dialog could not see a Popover inside it, so its focus
   # trap pulled focus out of every combobox search box, and a DropdownMenu that
   # opened a Dialog left `pointer-events: none` on <body> after both closed.
-  # Bump these together with the @radix-ui packages in apps/web and fumadocs-ui.
+  # Bump these together with the @radix-ui packages in apps/web.
   '@radix-ui/react-dismissable-layer': 1.2.5
   '@radix-ui/react-focus-guards': 1.2.2
   '@radix-ui/react-focus-scope': 1.3.5
