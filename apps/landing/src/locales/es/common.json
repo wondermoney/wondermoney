@@ -9702,6 +9702,25 @@
     "hubDescription": "Compara certificados, depósitos, cuentas de ahorro y seguros en garantía, retiradas e impuestos."
   },
   "learn": {
+    "banks": {
+      "heading": "Bancos por país",
+      "titles": {
+        "PT": "Bancos en Portugal",
+        "ES": "Bancos en España",
+        "IT": "Bancos en Italia",
+        "FR": "Bancos en Francia",
+        "DE": "Bancos en Alemania"
+      },
+      "description": "Comprueba si tu banco permite consultar saldos y movimientos a través de Enable Banking. El acceso es de solo lectura y depende del tipo de cuenta.",
+      "search": "Buscar entre {{count}} bancos",
+      "empty": "No hay coincidencias. Prueba con un nombre más corto.",
+      "setup": "Configura tu clave gratuita de Enable Banking una sola vez. Después, inicia sesión en tu banco y elige qué cuentas compartir.",
+      "guide": "Conectar una cuenta bancaria",
+      "missing": "¿Falta tu banco o tu cuenta? Consulta la lista actual o crea una cuenta manual e importa un extracto.",
+      "source": "Fuente",
+      "checked": "Revisado el {{date}}",
+      "personal": "Cuentas de particulares"
+    },
     "hub": {
       "pageTitle": "Aprender — Guías de finanzas personales — WonderMoney",
       "pageDescription": "Guías y artículos en profundidad sobre finanzas personales, inversión y gestión del dinero.",

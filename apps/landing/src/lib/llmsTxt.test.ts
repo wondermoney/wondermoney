@@ -4,7 +4,7 @@ import { scanContent } from "../../scripts/claims-alignment.mjs"
 import { buildLlmsTxt, llmsTxtPath, type LlmsGuide } from "./llmsTxt"
 import { llmsFullTxtPath, markdownPath } from "./markdownCopies"
 import { getComparisonStaticPaths, getFeatureStaticPaths } from "./pageStaticPaths"
-import { SUPPORTED_LANGS, toLocalizedPath, toToolsHubPath } from "./routes"
+import { SUPPORTED_LANGS, BANK_COUNTRIES, bankDirectoryPath, toLocalizedPath, toToolsHubPath } from "./routes"
 import { TOOLS_IN_DISPLAY_ORDER } from "./toolsCatalog"
 
 const SITE = "https://wonder.money"
@@ -35,6 +35,7 @@ describe("llms.txt", () => {
 				...getComparisonStaticPaths(locale).map(({ props }) => toLocalizedPath(props.routeId, locale)),
 				toToolsHubPath(locale),
 				...TOOLS_IN_DISPLAY_ORDER.map(({ routeId }) => toLocalizedPath(routeId, locale)),
+				...BANK_COUNTRIES.map(country => bankDirectoryPath(country, locale)),
 				`/${locale}/learn/build-monthly-budget`,
 			]
 			const otherLlmsFiles = SUPPORTED_LANGS.filter((other) => other !== locale).map((other) => llmsTxtPath(other))
@@ -66,7 +67,7 @@ describe("llms.txt", () => {
 	})
 
 	it("leaves out the guides section where the locale has none", () => {
-		expect(buildLlmsTxt("fr", [])).not.toMatch(/\/learn\//u)
+		expect(buildLlmsTxt("fr", [])).not.toMatch(/\/learn\/(?!banks\/)/u)
 	})
 })
 

@@ -9704,6 +9704,25 @@ self.__WM_TRANSLATIONS__.it = {
     "hubDescription": "Confronta certificati, depositi, conti di risparmio e assicurazioni su garanzia, prelievi e imposte."
   },
   "learn": {
+    "banks": {
+      "heading": "Banche per paese",
+      "titles": {
+        "PT": "Banche in Portogallo",
+        "ES": "Banche in Spagna",
+        "IT": "Banche in Italia",
+        "FR": "Banche in Francia",
+        "DE": "Banche in Germania"
+      },
+      "description": "Verifica se la tua banca permette di consultare saldi e movimenti tramite Enable Banking. L’accesso è in sola lettura e dipende dal tipo di conto.",
+      "search": "Cerca tra {{count}} banche",
+      "empty": "Nessuna banca trovata. Prova con un nome più breve.",
+      "setup": "Configura una sola volta la tua chiave gratuita di Enable Banking. Poi accedi alla tua banca e scegli quali conti condividere.",
+      "guide": "Collega un conto bancario",
+      "missing": "Manca la tua banca o il tuo conto? Consulta l’elenco aggiornato oppure crea un conto manuale e importa un estratto conto.",
+      "source": "Fonte",
+      "checked": "Verificato il {{date}}",
+      "personal": "Conti personali"
+    },
     "hub": {
       "pageTitle": "Impara — Guide alla finanza personale — WonderMoney",
       "pageDescription": "Guide e articoli approfonditi sulla finanza personale, gli investimenti e la gestione del denaro.",
