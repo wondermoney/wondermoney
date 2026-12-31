@@ -267,6 +267,13 @@ test("the weekly review and the prompt to check one transaction have different n
   }
 });
 
+/*
+ * "Bilan mensuel" and "bilan du mois" are one name to a reader, so the words for the month
+ * don't count as a difference: the email needs a noun of its own.
+ */
+const MONTHLY =
+  /\b(?:monthly|mensal|do mês|mensual|del mes|mensile|del mese|mensuel|du mois)(?![\p{L}])|\bmonats/u;
+
 test("the monthly review in Reports and the monthly email have different names", async () => {
   for (const locale of routing.locales) {
     const { messages } = await loadedMessages(locale);
@@ -275,7 +282,9 @@ test("the monthly review in Reports and the monthly email have different names",
       assert.ok(typeof value === "string", `${locale}: "${path}"`);
       return value.toLocaleLowerCase(locale);
     };
-    const review = text("reports.monthReview.title").split(" · ")[0]!;
+    const title = text("reports.monthReview.title").split(" · ")[0]!;
+    const review = title.replace(MONTHLY, "").trim();
+    assert.ok(review && review !== title, `${locale}: no word for the month in "${title}"`);
 
     // The email's name in Settings, on the unsubscribe page and in the AI setting.
     for (const path of [
@@ -285,7 +294,7 @@ test("the monthly review in Reports and the monthly email have different names",
     ]) {
       assert.ok(
         !text(path).includes(review),
-        `${locale}: "${path}" calls the monthly email "${review}", the name of the review in Reports`,
+        `${locale}: "${path}" calls the monthly email "${review}", as the review in Reports is called`,
       );
     }
   }

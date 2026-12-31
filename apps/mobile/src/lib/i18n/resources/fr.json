@@ -4564,7 +4564,7 @@
       "detail": "Avec vos dépenses, vos catégories et vos budgets lorsque ces informations sont disponibles."
     },
     "monthlyStory": {
-      "title": "Bilan du mois",
+      "title": "Résumé du mois",
       "description": "Un résumé du mois précédent, le 1er du mois : vos revenus et vos dépenses comparés à votre niveau habituel, et ce qui a le plus changé.",
       "detail": "Au maximum un e-mail par mois."
     },
@@ -5956,7 +5956,7 @@
       "heading": "Fonctionnalités d’IA",
       "description": "Désactivez toutes les fonctionnalités d’IA de votre compte.",
       "label": "Masquer les fonctionnalités d’IA",
-      "hint": "Désactive l’assistant, la lecture des reçus, l’association des colonnes par l’IA et le texte du bilan du mois écrit par l’IA. Vos transactions ne sont plus envoyées à un modèle pour leur attribuer une catégorie.",
+      "hint": "Désactive l’assistant, la lecture des reçus, l’association des colonnes par l’IA et le texte du résumé du mois écrit par l’IA. Vos transactions ne sont plus envoyées à un modèle pour leur attribuer une catégorie.",
       "saving": "Enregistrement…",
       "saveError": "L’enregistrement a échoué. Réessayez.",
       "loadError": "Vos préférences n’ont pas pu être chargées."
