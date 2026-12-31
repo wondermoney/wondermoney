@@ -10,6 +10,7 @@ import {
   defaultPayer,
   describePayment,
   draftFromExpense,
+  groupExpenseChoices,
   groupShareOf,
   householdCandidates,
   isHouseholdViewer,
@@ -137,6 +138,17 @@ describe('transactions and groups', () => {
       ],
     })
     expect(groupShareOf(row())).toBeNull()
+  })
+
+  it('offers a group only expenses not shared yet, on accounts the reader can change', () => {
+    const own = row({ transactionKey: 1 })
+    const viewOnly = row({ transactionKey: 2, accountKey: { ...transactionFixture.accountKey, accountKey: 8 } })
+    const transfer = row({ transactionKey: 3, transactionTypeKey: { name: 'TRANSFER_OUT' } })
+    const shared = row({ transactionKey: 4, splits: [{
+      transactionSplitKey: 5, amount: -60, appuserAmount: -60, category: null, notes: null, position: 0,
+      expenseGroupMember: { expenseGroupKey: 9, expenseGroupMemberKey: 1, isHouseholdMember: true, name: 'Ana' },
+    }] })
+    expect(groupExpenseChoices([own, viewOnly, transfer, shared], new Set([8])).map((choice) => choice.id)).toEqual([1])
   })
 })
 

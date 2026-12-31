@@ -1,11 +1,15 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { useCategories } from '@/features/categories/use-categories'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
+import { SettingsLoading } from '@/features/more/settings-ui'
+import { themeTokens } from '@/theme/tokens'
 
 import type { CreateGroupDraft } from './expense-groups-contract'
 import { ExpenseGroupCreateScreen } from './expense-group-create-screen'
@@ -25,7 +29,7 @@ import {
 /** `/groups`: the household's groups. */
 export function ExpenseGroupsRoute() {
   const query = useExpenseGroups()
-  const { canWrite } = useGroupAccess()
+  const { canWrite, refetch: refetchAccess } = useGroupAccess()
   const router = useRouter()
   let state: ExpenseGroupsViewState
   if (query.isLoading) state = { status: 'loading' }
@@ -36,20 +40,27 @@ export function ExpenseGroupsRoute() {
       canWrite={canWrite}
       onCreateGroup={() => router.push('/groups/create' as Href)}
       onOpenGroup={(groupId) => router.push({ pathname: '/groups/[groupId]', params: { groupId: String(groupId) } } as Href)}
-      onRefresh={async () => { await query.refetch() }}
+      onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
       state={state}
     />
   )
 }
 
-/** `/groups/create`: a new group, then its page. */
+/** `/groups/create`: a new group, then its page. Someone who can't create one goes back to the list. */
 export function ExpenseGroupCreateRoute() {
+  const { t } = useTranslation()
+  const { access, candidates } = useGroupAccess()
+  if (access === 'checking') return <SafeAreaView style={styles.checking}><SettingsLoading label={t('expenseGroups.loading')} /></SafeAreaView>
+  if (access === 'refused') return <Redirect href="/groups" />
+  return <CreateGroup candidates={candidates} />
+}
+
+function CreateGroup({ candidates }: Readonly<{ candidates: ReturnType<typeof useGroupAccess>['candidates'] }>) {
   const { t } = useTranslation()
   const router = useRouter()
   const create = useCreateExpenseGroup()
   const currencies = useLoanCurrencies()
   const accounts = useAccounts()
-  const { candidates } = useGroupAccess()
   const [error, setError] = useState<string | null>(null)
   const defaultCurrency = viewerCurrencyCode(accounts.data)
   const submit = (draft: CreateGroupDraft) => {
@@ -116,8 +127,12 @@ export function ExpenseGroupDetailRoute() {
       currencies={currencies.data?.currencies.map((currency) => currency.code) ?? []}
       onBack={() => router.replace('/groups' as Href)}
       onDeleted={() => router.replace('/groups' as Href)}
-      onRefresh={async () => { await Promise.all([group.refetch(), balances.refetch(), expenses.refetch(), settlements.refetch()]) }}
+      onRefresh={async () => { await Promise.all([group.refetch(), balances.refetch(), expenses.refetch(), settlements.refetch(), access.refetch()]) }}
       state={state}
     />
   )
 }
+
+const styles = StyleSheet.create({
+  checking: { flex: 1, padding: themeTokens.layout.screenPadding },
+})

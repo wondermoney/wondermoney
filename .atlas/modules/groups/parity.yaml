@@ -10,7 +10,20 @@ group-detail:
     - label: Add shared expense
       any:
         - Add shared expense
-        - Porto dinner with friends
+  notes:
+    - Add shared expense is the main action. Record settlement comes second, in the actions menu on web and beside it on native.
+    - An archived group offers no Add shared expense. A viewer has no actions at all, on the group or on its people.
+    - A group with no shared expenses offers Add shared expense in the empty section on native. Web says how to share from a transaction there.
+    - Each person can be renamed. Someone outside the household can also have their email changed. Web has Rename and Remove in the row, native has them behind "…", as Edit person and Remove.
+group-expense-choose:
+  checks:
+    - label: Choose a transaction
+      any:
+        - Choose a transaction
+  notes:
+    - Only expenses that can be shared are listed, without transfers, shared ones and view-only accounts. Selecting one opens the share editor for this group. Closing the editor returns to the list.
+    - For a transaction already split by category, the editor says on both clients that the shares replace that split. Native also marks it in the list.
+    - Web can set a category for the shares in the editor. Native keeps the transaction's own category.
 group-entry:
   checks:
     - label: New group
