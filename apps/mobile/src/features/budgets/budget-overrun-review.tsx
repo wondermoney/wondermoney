@@ -62,7 +62,7 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
     return <BudgetCategoryEditor
       child={line} currency={currency} locale={locale} palette={palette} pending={pending}
       year={budget.year} month={budget.month} suggestion={suggestions?.get(line.id)}
-      review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, expiresAt }}
+      review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, goals: budget.goalContributions?.amount ?? 0, expiresAt }}
       onSave={async value => {
         await onSave(line.id, value)
         if (value.amount !== line.rawAmount || value.recurrency !== line.recurrence || value.rolloverEnabled !== undefined) {

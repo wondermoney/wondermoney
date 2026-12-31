@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, Pressable, StyleSheet, View } from 'react-native'
 
+import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
@@ -24,6 +25,7 @@ function HelpControl({ helpText, showLabel }: { helpText: string; showLabel: boo
   const [open, setOpen] = useState(false)
   const [focused, setFocused] = useState(false)
   useReportOverlay(open)
+  const shown = useFieldBlurred(open)
 
   // Web's help hint: a 14pt circle-help glyph and "Help" in muted 12px
   // (`components/ui/help-hint.tsx`). The explanation opens on demand.
@@ -49,7 +51,7 @@ function HelpControl({ helpText, showLabel }: { helpText: string; showLabel: boo
           </Text>
         ) : null}
       </Pressable>
-      <Modal animationType="fade" onRequestClose={() => setOpen(false)} transparent visible={open}>
+      <Modal animationType="fade" onRequestClose={() => setOpen(false)} transparent visible={shown}>
         <Pressable onPress={() => setOpen(false)} style={[styles.backdrop, { backgroundColor: palette.scrim }]}>
           <View
             style={[

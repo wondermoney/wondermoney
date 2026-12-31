@@ -41,7 +41,9 @@ export interface BudgetForecastMonth {
   expectedSpend: number;
   /** The budget's planned income. */
   income: number;
-  /** `income - expectedSpend`. */
+  /** What is planned for goals, in the budget that counts them. Never spending; absent from older servers. */
+  goals?: number;
+  /** `income - expectedSpend - goals`. */
   net: number;
   /** False when some spending, carry or recurring item could not be converted. */
   complete: boolean;

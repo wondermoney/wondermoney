@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { DeviceEventEmitter, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, type KeyboardEvent } from 'react-native'
 import { KeyboardEvents, useKeyboardContext, type KeyboardEventData } from 'react-native-keyboard-controller'
@@ -142,12 +143,94 @@ describe('a bottom sheet and the keyboard', () => {
     expect(liftOf('Filters')).toBe(0)
   })
 
-  it('rises at once when it opens over a keyboard that is already up for a focused field', async () => {
-    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
-    jest.spyOn(Keyboard, 'metrics').mockReturnValue(keyboardEvent(IPAD_KEYBOARD).endCoordinates)
-    focused = { measureLayout: jest.fn() }
-    await renderSheet()
-    expect(liftOf('Filters')).toBe(IPAD_KEYBOARD)
+  describe('opened while a field has focus', () => {
+    // iOS gives the focus back after a Modal to the field that had it when the Modal was presented. Whether it
+    // does on a phone can't be seen here; these hold the order: the field natively blurred, then the Modal.
+    const picker = (visible: boolean) => <OptionSheet dismissLabel="Close category" onClose={() => {}} onSelect={() => {}} options={[{ value: 'a', label: 'Groceries' }]} title="Category" visible={visible} />
+    const shown = () => screen.queryByText('Groceries') !== null
+    const hides = () => keyboard(['keyboardWillHide', keyboardEvent(IPAD_KEYBOARD, mockWindow.height)])
+    const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms) })
+    let dismiss: jest.SpyInstance
+
+    beforeEach(() => {
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+      focused = { measureLayout: jest.fn() }
+      dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => { focused = null })
+    })
+
+    it('shows once the keyboard starts to hide, on the bottom edge', async () => {
+      const { rerender } = await render(picker(false))
+      expect(dismiss).not.toHaveBeenCalled()
+
+      await rerender(picker(true))
+      expect(dismiss).toHaveBeenCalledTimes(1)
+      expect(shown()).toBe(false)
+
+      await hides()
+      expect(shown()).toBe(true)
+      expect(liftOf('Close category')).toBe(0)
+    })
+
+    it('waits too when it is visible from its first render', async () => {
+      await render(picker(true))
+      expect(shown()).toBe(false)
+      await hides()
+      expect(shown()).toBe(true)
+    })
+
+    it('shows after a short while when no keyboard hides, as with a hardware keyboard', async () => {
+      await render(picker(true))
+      await wait(1000)
+      expect(shown()).toBe(true)
+    })
+
+    it('stays closed when it is closed before it could show, and waits again the next time', async () => {
+      const { rerender } = await render(picker(true))
+      await rerender(picker(false))
+      await hides()
+      await wait(1000)
+      expect(shown()).toBe(false)
+
+      focused = { measureLayout: jest.fn() }
+      await rerender(picker(true))
+      expect(shown()).toBe(false)
+      await hides()
+      expect(shown()).toBe(true)
+    })
+
+    it('leaves nothing waiting when it is unmounted before it could show', async () => {
+      const before = DeviceEventEmitter.listenerCount('keyboardWillHide')
+      const { unmount } = await render(picker(true))
+      expect(DeviceEventEmitter.listenerCount('keyboardWillHide')).toBe(before + 1)
+      await unmount()
+      expect(DeviceEventEmitter.listenerCount('keyboardWillHide')).toBe(before)
+    })
+
+    it('keeps the focus of a field of its own, however often it renders', async () => {
+      const { rerender } = await render(picker(true))
+      await hides()
+      focused = { measureLayout: jest.fn() }
+      await rerender(picker(true))
+      expect(shown()).toBe(true)
+      expect(dismiss).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('shows in the same render, and leaves the keyboard alone, with no field focused', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss')
+    const mounted: string[] = []
+    const Mark = ({ children, name }: { children?: React.ReactNode; name: string }) => {
+      useLayoutEffect(() => { mounted.push(name) }, [name])
+      return children ?? null
+    }
+    // In one commit a child is mounted before its parent; a sheet shown later would come second.
+    await render(
+      <Mark name="screen">
+        <Sheet onClose={() => {}} title="Filters" visible><Mark name="sheet" /></Sheet>
+      </Mark>,
+    )
+    expect(mounted).toEqual(['sheet', 'screen'])
+    expect(dismiss).not.toHaveBeenCalled()
   })
 
   it('stays on the bottom edge when it opens over a keyboard that is up with nothing focused', async () => {
@@ -176,12 +259,12 @@ describe('a bottom sheet and the keyboard', () => {
     jest.spyOn(ScrollView.prototype as unknown as { getInnerViewRef: () => object }, 'getInnerViewRef').mockReturnValue({})
     // A field 40pt tall, 600pt down the sheet's content.
     const field = { top: 600, height: 40 }
-    focused = { measureLayout: jest.fn((_relativeTo, onSuccess: (x: number, y: number, w: number, h: number) => void) => onSuccess(0, field.top, 760, field.height)) }
     await render(
       <Sheet onClose={() => {}} testID="panel" title="Filters" visible>
         <Text>Body</Text>
       </Sheet>,
     )
+    focused = { measureLayout: jest.fn((_relativeTo, onSuccess: (x: number, y: number, w: number, h: number) => void) => onSuccess(0, field.top, 760, field.height)) }
     const scroller = screen.getByTestId('panel').children.find((child) => typeof child !== 'string' && child.props.onScroll)
     if (!scroller || typeof scroller === 'string') throw new Error('The sheet has no scroll view')
     const layout = (height: number) => fireEvent(scroller, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 760, height } } })

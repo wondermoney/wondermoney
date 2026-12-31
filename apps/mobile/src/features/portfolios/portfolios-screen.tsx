@@ -57,7 +57,7 @@ const idleSections: PortfolioOverviewSections = {
   holdings: { status: 'loading' },
   calendar: { status: 'loading' },
   dividendsAvailable: true,
-  gains: { lifetime: { status: 'loading' }, selected: { status: 'loading' }, years: [], year: null, onSelectYear: () => undefined, onRetry: () => undefined },
+  gains: { lifetime: { status: 'loading' }, selected: { status: 'loading' }, years: [], year: null, outdated: false, onSelectYear: () => undefined, onRetry: () => undefined },
 }
 
 export type PortfoliosScreenProps = {

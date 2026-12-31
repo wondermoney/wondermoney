@@ -24,6 +24,7 @@ import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { convertMoney, Money, roundDownDisplay, subtractMoney, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
+import { goalActivityDelta, goalBalance, SPENDING_TYPES } from './goal-balance';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
 import { isGoalMutable, returnMoneyOfPaymentsDeletedSinceArchived, reverseFunding } from './goal-funding-reversal';
 import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
@@ -59,9 +60,6 @@ export interface UpdateGoalInput extends DebtGoalFields, GoalContext { currencyK
 /** What a goal paid for still left it when the transaction is hidden. Who may see its account still applies. */
 const HIDDEN_TOO = { filters: { [HIDDEN_FILTER]: false } };
 
-/** Money leaving a goal for a payment, and coming back when the payment is unlinked. */
-const SPENDING_TYPES = [GoalActivityType.SPENT_FROM_GOAL, GoalActivityType.TRANSACTION_FUNDING_REVERSED];
-
 export class GoalService {
   constructor(private readonly em: EntityManager) {}
 
@@ -69,7 +67,7 @@ export class GoalService {
     return this.em.transactional(async (em) => {
       const goal = await this.lockGoal(em, input, ['currencyKey']);
       const activities = await em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, HIDDEN_TOO);
-      if (!this.getBalance(activities).eq(0)) throw new BadRequestError('Goal must have zero balance before archiving');
+      if (!goalBalance(activities).eq(0)) throw new BadRequestError('Goal must have zero balance before archiving');
       goal.status = GoalStatus.ARCHIVED;
       goal.archivedAt = new Date();
       const activity = new GoalActivity();
@@ -154,7 +152,7 @@ export class GoalService {
       if (rawAmount.lte(0)) throw new BadRequestError('Amount must be greater than zero');
       const remainingTransactionAmount = transactionAmount.abs().minus(this.getFundedTransactionAmount(fundings));
       if (rawAmount.gt(remainingTransactionAmount)) throw new BadRequestError('Funding amount cannot exceed transaction remaining amount');
-      if (rawAmount.gt(this.getBalance(goalActivities))) throw new BadRequestError('Funding amount cannot exceed goal available balance');
+      if (rawAmount.gt(goalBalance(goalActivities))) throw new BadRequestError('Funding amount cannot exceed goal available balance');
 
       const amount = this.normalizeAndValidateAmount(input.amount);
       const funding = new GoalTransactionFunding();
@@ -231,7 +229,7 @@ export class GoalService {
       const ofGoal = activitiesByGoal.get(goal.goalKey) ?? [];
       return {
         balance: remainingGoalDebt({
-          availableAmount: this.getBalance(ofGoal).toNumber(),
+          availableAmount: goalBalance(ofGoal).toNumber(),
           currentBalance: goal.currentBalance,
           currentBalanceEnteredAt: goal.currentBalanceEnteredAt,
           currentBalanceIncludesUntil: goal.currentBalanceIncludesUntil,
@@ -339,7 +337,7 @@ export class GoalService {
       this.assertAmountInGoalCurrency(goal, input.currency);
       const existing = await this.getGoalActivities(goal, input, em);
       const amount = this.normalizeAndValidateAmount(input.amount);
-      const balance = this.getBalance(existing);
+      const balance = goalBalance(existing);
       const rawAmount = new Big(input.amount);
       if (balance.lt(rawAmount)) throw new BadRequestError('Goal balance cannot go negative');
       const activity = this.buildGoalActivity(em, goal, input, GoalActivityType.MOVED_OUT, amount);
@@ -396,7 +394,7 @@ export class GoalService {
       this.assertGoalIsMutable(goal);
       if (input.currencyKey !== undefined && input.currencyKey !== goal.currencyKey.currencyKey) {
         const activities = await this.getGoalActivities(goal, input, em);
-        if (activities.some((activity) => !this.activityDelta(activity).eq(0))) {
+        if (activities.some((activity) => !goalActivityDelta(activity).eq(0))) {
           throw new BadRequestError('Goal currency cannot change after recording monetary activity');
         }
         goal.currencyKey = getRef(em, Currency, input.currencyKey);
@@ -425,13 +423,6 @@ export class GoalService {
       await em.flush();
       return goal;
     });
-  }
-
-  private activityDelta(activity: GoalActivity): Big {
-    const amount = new Big(activity.amount ?? 0);
-    if ([GoalActivityType.ASSIGNED, GoalActivityType.MANUAL_ADJUSTMENT, GoalActivityType.MOVED_IN, GoalActivityType.TRANSACTION_FUNDING_REVERSED].includes(activity.type)) return amount;
-    if ([GoalActivityType.MOVED_OUT, GoalActivityType.SPENT_FROM_GOAL].includes(activity.type)) return amount.times(-1);
-    return new Big(0);
   }
 
   private assertAmountInGoalCurrency(goal: Goal, currency?: string) {
@@ -465,8 +456,8 @@ export class GoalService {
     const isDebt = goal.type === GoalType.DEBT_PAYDOWN;
     return buildGoalSummary({
       assignedThisMonth: this.sumActivities(thisMonth, [GoalActivityType.ASSIGNED, GoalActivityType.MOVED_IN]),
-      availableAmount: this.getBalance(activities).toNumber(),
-      contributedThisMonth: this.getBalance(thisMonth.filter(({ type }) => !SPENDING_TYPES.includes(type))).toNumber(),
+      availableAmount: goalBalance(activities).toNumber(),
+      contributedThisMonth: goalBalance(thisMonth.filter(({ type }) => !SPENDING_TYPES.includes(type))).toNumber(),
       currency: goal.currencyKey.code,
       debt: isDebt
         ? {
@@ -484,7 +475,7 @@ export class GoalService {
       now,
       paused: goal.status === GoalStatus.PAUSED,
       spentAmount: this.sumNetSpentActivities(activities),
-      spentThisMonth: this.getBalance(thisMonth.filter(({ type }) => SPENDING_TYPES.includes(type))).times(-1).toNumber(),
+      spentThisMonth: goalBalance(thisMonth.filter(({ type }) => SPENDING_TYPES.includes(type))).times(-1).toNumber(),
       targetAmount: goal.targetAmount,
       targetDate: goal.targetDate ?? null,
     });
@@ -510,10 +501,6 @@ export class GoalService {
     const transaction = await em.findOne(Transaction, { deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey), transactionKey }, { lockMode, populate: ['transactionStatusKey'], strategy: 'select-in' });
     if (!transaction) throw new NotFoundError('Transaction not found');
     return transaction;
-  }
-
-  private getBalance(activities: GoalActivity[]): Big {
-    return activities.reduce((sum, activity) => sum.plus(this.activityDelta(activity)), new Big(0));
   }
 
   private getFundedTransactionAmount(fundings: GoalTransactionFunding[]): Big {
@@ -587,7 +574,7 @@ export class GoalService {
     const assignedByCurrency = new Map<string, Big>();
     for (const activity of activities) {
       const code = activity.currencyKey?.code ?? currency;
-      assignedByCurrency.set(code, (assignedByCurrency.get(code) ?? new Big(0)).plus(this.activityDelta(activity)));
+      assignedByCurrency.set(code, (assignedByCurrency.get(code) ?? new Big(0)).plus(goalActivityDelta(activity)));
     }
     const assignedCurrencies = [...assignedByCurrency].filter(([, amount]) => !amount.eq(0));
     const activityRates = await loadRateTable(em, [...assignedCurrencies.map(([from]) => ({ from, to: currency })), { from: currency, to: viewerCurrency }], { from: asOf, to: asOf }, rateScope(input.tenantKey));

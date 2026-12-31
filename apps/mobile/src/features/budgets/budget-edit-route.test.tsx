@@ -15,10 +15,11 @@ jest.mock('./use-budget-detail', () => ({ useBudgetDetail: (...args: unknown[]) 
 jest.mock('./use-budget-metadata-mutation', () => ({ useBudgetMetadataMutation: () => mockMutation }))
 jest.mock('./use-budget-delete-mutation', () => ({ useBudgetDeleteMutation: () => mockDeleteMutation }))
 jest.mock('./budget-edit-screen', () => ({
-  BudgetEditScreen: ({ state, onSaveMetadata, onDeleteBudget }: { state: { status: string; model?: { name: string } }; onSaveMetadata: (value: { name: string; description: string }) => Promise<void>; onDeleteBudget: () => Promise<void> }) => {
+  BudgetEditScreen: ({ state, onSaveMetadata, onDeleteBudget }: { state: { status: string; model?: { name: string; countsGoals: boolean | null } }; onSaveMetadata: (value: { name: string; description: string }) => Promise<void>; onDeleteBudget: () => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <>
       <Native.Text>{`${state.status}:${state.model?.name ?? '-'}`}</Native.Text>
+      <Native.Text>{`counts goals: ${state.model?.countsGoals ?? 'not offered'}`}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Save metadata route" onPress={() => void onSaveMetadata({ name: 'Plan', description: '' })} />
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Delete budget route" onPress={() => void onDeleteBudget()} />
     </>
@@ -40,6 +41,18 @@ describe('budget edit route', () => {
     expect(view.getByText('loaded:Authoritative plan')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Save metadata route' }))
     expect(mockMutation.mutateAsync).toHaveBeenCalledWith({ budgetId: 7, value: { name: 'Plan', description: '' } })
+  })
+
+  it.each([
+    ['false', { visibility: 'household', countsGoals: false, countsGoalsAutomatically: false }],
+    ['true', { visibility: 'household', countsGoals: true, countsGoalsAutomatically: false }],
+    ['not offered', { visibility: 'household', countsGoals: true, countsGoalsAutomatically: true }],
+    ['not offered', { visibility: 'personal', countsGoals: false, countsGoalsAutomatically: false }],
+    ['not offered', { visibility: 'household' }],
+  ])('offers counting goals only to a household budget with a choice: %s', async (offered, budget) => {
+    mockUseDetail.mockReturnValue({ data: { budget: { budgetKey: 7, name: 'Plan', ...budget } }, refetch: jest.fn() })
+    const view = await render(<BudgetEditRoute />)
+    expect(view.getByText(`counts goals: ${offered}`)).toBeOnTheScreen()
   })
 
   it('deletes the budget then navigates back to the list', async () => {

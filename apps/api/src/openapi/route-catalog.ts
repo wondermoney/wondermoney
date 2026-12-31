@@ -601,7 +601,10 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Forecast a budget',
     request: getBudgetForecastRequestSchema,
-    response: z.object({ forecast: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: z.object({
+      forecast: z.record(z.string(), z.unknown())
+        .describe('In each of its `months`, `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
+    }).passthrough(),
   },
   'GET /v1/budget/:budgetKey/suggestions': {
     tag: 'Budgets',

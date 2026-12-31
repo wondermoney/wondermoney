@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import type { TickerSearchResultDto } from '@/features/markets/markets-contract'
 import { useTickerSearch } from '@/features/markets/use-ticker-search'
 import { themeTokens } from '@/theme/tokens'
@@ -32,7 +33,7 @@ export function PortfolioTickerSearchField({ label, palette, onSelect, disabled 
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: palette.foreground }]}>{label}</Text>
-      <TextInput
+      <BoxedInput
         accessibilityLabel={label}
         editable={!disabled}
         autoCapitalize="none"

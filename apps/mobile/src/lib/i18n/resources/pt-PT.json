@@ -3398,6 +3398,10 @@
     "title": "Rendimento",
     "empty": "Adiciona o teu rendimento para veres quanto falta planear.",
     "over": "Planeaste mais {{amount}} por mês do que o teu rendimento.",
+    "overWithGoals": "As tuas categorias e os teus objetivos precisam de mais {{amount}} por mês do que o teu rendimento.",
+    "goals": "Objetivos",
+    "goalsUnconverted_one": "{{count}} objetivo em {{currencies}} fica de fora até haver uma taxa de câmbio.",
+    "goalsUnconverted_other": "{{count}} objetivos em {{currencies}} ficam de fora até haver uma taxa de câmbio.",
     "aMonth": "{{amount}} por mês",
     "monthly": "Rendimento por mês",
     "left": "Por planear",
@@ -3640,6 +3644,8 @@
     "description": "Descrição",
     "carryOverspend": "Transitar gastos a mais para o mês seguinte",
     "carryOverspendHint": "O que for gasto acima do montante de uma categoria é descontado no mês seguinte. Desligado, só transita o dinheiro não gasto.",
+    "countGoals": "Descontar os objetivos do valor por planear",
+    "countGoalsHint": "O que os teus objetivos de poupança precisam por mês só conta num orçamento do agregado. Se ligares esta opção aqui, desliga-se nos outros.",
     "periodStartDay": "O mês começa no",
     "periodStartDayHint": "O dia 1 segue o calendário. Um dia mais tarde, como o dia do salário, passa a ser o início de cada mês do orçamento: com 25, novembro vai de 25 de outubro a 24 de novembro.",
     "periodStartDayOption": "Dia {{day}}",
@@ -6296,7 +6302,16 @@
       "costBasis": "Custo de aquisição",
       "sales": "Vendas",
       "heldSince": "Detido desde",
-      "emptyYear": "Sem vendas neste ano."
+      "emptyYear": "Sem vendas neste ano.",
+      "exportError": "Não foi possível exportar estas vendas. Tenta novamente.",
+      "columns": {
+        "date": "Data",
+        "portfolio": "Portefólio",
+        "asset": "Ativo",
+        "name": "Nome",
+        "quantity": "Quantidade",
+        "currency": "Moeda"
+      }
     },
     "closed": {
       "title": "Posições fechadas",

@@ -3398,6 +3398,10 @@
     "title": "Einnahmen",
     "empty": "Fügen Sie Ihre Einnahmen hinzu, um zu sehen, wie viel davon noch nicht verplant ist.",
     "over": "Sie haben pro Monat {{amount}} mehr geplant, als Sie einnehmen.",
+    "overWithGoals": "Ihre Kategorien und Ziele brauchen pro Monat {{amount}} mehr, als Sie einnehmen.",
+    "goals": "Ziele",
+    "goalsUnconverted_one": "{{count}} Ziel in {{currencies}} fehlt hier, bis es einen Wechselkurs gibt.",
+    "goalsUnconverted_other": "{{count}} Ziele in {{currencies}} fehlen hier, bis es einen Wechselkurs gibt.",
     "aMonth": "{{amount}} pro Monat",
     "monthly": "Einnahmen pro Monat",
     "left": "Noch nicht verplant",
@@ -3640,6 +3644,8 @@
     "description": "Beschreibung",
     "carryOverspend": "Überschreitung in den nächsten Monat übertragen",
     "carryOverspendHint": "Was über den Betrag einer Kategorie hinausgeht, wird im nächsten Monat abgezogen. Ist das ausgeschaltet, wird nur übertragen, was übrig ist.",
+    "countGoals": "Ziele vom noch nicht verplanten Geld abziehen",
+    "countGoalsHint": "Was Ihre Sparziele pro Monat brauchen, zählt nur in einem Budget des Haushalts. Wenn Sie die Option hier einschalten, wird sie in den anderen ausgeschaltet.",
     "periodStartDay": "Der Monat beginnt am",
     "periodStartDayHint": "Am 1. folgt der Budgetmonat dem Kalender. Mit einem späteren Tag, etwa dem Tag Ihres Gehalts, beginnt er an diesem Tag: Beim 25. geht der November vom 25. Oktober bis zum 24. November.",
     "periodStartDayOption": "{{day}}. des Monats",
@@ -6296,7 +6302,16 @@
       "costBasis": "Einstandswert",
       "sales": "Verkäufe",
       "heldSince": "Gehalten seit",
-      "emptyYear": "Keine Verkäufe in diesem Jahr."
+      "emptyYear": "Keine Verkäufe in diesem Jahr.",
+      "exportError": "Diese Verkäufe konnten nicht exportiert werden. Versuchen Sie es erneut.",
+      "columns": {
+        "date": "Datum",
+        "portfolio": "Portfolio",
+        "asset": "Wertpapier",
+        "name": "Name",
+        "quantity": "Anzahl",
+        "currency": "Währung"
+      }
     },
     "closed": {
       "title": "Geschlossene Positionen",

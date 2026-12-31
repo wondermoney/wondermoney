@@ -85,6 +85,7 @@
     "monthly": "Rendimento por mês",
     "left": "Por planear",
     "over": "Planeaste mais <money></money> por mês do que o teu rendimento.",
+    "over-with-goals": "As tuas categorias e os teus objetivos precisam de mais <money></money> por mês do que o teu rendimento.",
     "review": "Rever o rendimento",
     "empty": "Adiciona o teu rendimento para veres quanto falta planear.",
     "payment": "<money></money>, {times}",
@@ -94,6 +95,12 @@
     "delete-description": "Os valores das categorias e as tuas transações ficam como estão.",
     "saved": "Rendimento guardado",
     "deleted": "Rendimento eliminado"
+  },
+  "budgetGoals": {
+    "line": "Objetivos",
+    "unconverted": "{count, plural, one {# objetivo em {currencies} fica de fora até haver uma taxa de câmbio.} other {# objetivos em {currencies} ficam de fora até haver uma taxa de câmbio.}}",
+    "setting": "Descontar os objetivos do valor por planear",
+    "setting-help": "O que os teus objetivos de poupança precisam por mês só conta num orçamento do agregado. Se ligares esta opção aqui, desliga-se nos outros."
   },
   "budgetForecast": {
     "title": "Previsão",

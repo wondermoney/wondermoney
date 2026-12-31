@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
-  AccessibilityInfo,
   Keyboard,
   LayoutAnimation,
   Modal,
@@ -25,26 +24,25 @@ import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 're
 import { Button } from '@/components/ui/button'
 import { useSheetPanelStyle } from '@/components/ui/content-column'
 import { fieldFrame } from '@/components/ui/field-frame'
+import { hasFocusedField, useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
 import { matchesSearch } from '@/lib/formatters/search-text'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
-/** The rule on both platforms: the keyboard counts only while a text field, anywhere in the app, has focus. */
-const hasFocusedField = () => TextInput.State.currentlyFocusedInput() != null
-
 /**
  * How far a bottom sheet rises on iOS: the part of the window the docked
- * keyboard covers while a text field has focus, anywhere in the app (an
- * option sheet opened from a focused field rises with it). That includes the
- * frame iPadOS reports for a hardware keyboard's shortcut bar, about 70pt.
- * It is 0 with nothing focused, once iOS says the keyboard is hiding, and for
- * a floating keyboard, which doesn't reach the bottom edge. Android's lift is
- * `useAndroidKeyboardLift`.
+ * keyboard covers while a text field has focus, anywhere in the app. That
+ * includes the frame iPadOS reports for a hardware keyboard's shortcut bar,
+ * about 70pt. A sheet opened from a focused field starts on the bottom edge:
+ * the field has been blurred by then (`useFieldBlurred`). It is 0 with nothing
+ * focused, once iOS says the keyboard is hiding, and for a floating keyboard,
+ * which doesn't reach the bottom edge. Android's lift is `useAndroidKeyboardLift`.
  */
 function useIosKeyboardInset(enabled: boolean): number {
   const { height } = useWindowDimensions()
@@ -83,9 +81,6 @@ function useIosKeyboardInset(enabled: boolean): number {
       }, 0)
       timers.add(timer)
     }
-    // Opened over a keyboard that is already up: start from its frame rather than wait for the next event.
-    const metrics = Keyboard.metrics()
-    if (shown && metrics) move({ duration: 0, easing: 'keyboard', endCoordinates: metrics, startCoordinates: metrics })
     const subscriptions = [
       Keyboard.addListener('keyboardWillShow', (event) => {
         shown = true
@@ -212,8 +207,9 @@ export function SheetModal({
   children: ReactNode
 }) {
   useReportOverlay(visible)
+  const shown = useFieldBlurred(visible)
   return (
-    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={shown}>
       <SheetScrim dismissLabel={dismissLabel} dismissRole={dismissRole} onClose={onClose}>
         {children}
       </SheetScrim>
@@ -410,11 +406,7 @@ function OptionPanel<T extends string | number>({
     : all
   const choice = mode === 'choice'
   const noMatches = search && runs.length === 0
-  // iOS has no live regions, so the line below is read out for it.
-  const announcement = noMatches ? t('reports.filters.noResults') : null
-  useEffect(() => {
-    if (announcement && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(announcement)
-  }, [announcement])
+  useIosAnnouncement(noMatches ? t('reports.filters.noResults') : null)
   const searchLabel = t('reports.filters.searchPlaceholder', { label: title })
   return (
     <FullScreenSafeAreaView

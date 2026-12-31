@@ -147,6 +147,31 @@ budget-plan-preview:
     - Stop before saving. Check that applying the edit to later months requires an explicit choice.
     - The editor preserves the amount per occurrence, including the third decimal in currencies such as KWD.
     - Under the amount, every client says what it comes to in a year and in a month.
+budget-goals-line:
+  checks:
+    - label: Goals line
+      any:
+        - Goals
+        - budget-goal-contributions
+    - label: Left to plan
+      any:
+        - Left to plan
+  notes:
+    - Left to plan is the income less the planned categories less the goals, the same figure on every client.
+    - A past month, a personal budget and a household budget that isn't the one counting goals have no line.
+budget-goals-setting:
+  checks:
+    - label: Take goals off Left to plan
+      any:
+        - Take goals off Left to plan
+        - budget-count-goals
+    - label: Save
+      any:
+        - Save
+        - Save details
+  notes:
+    - Offered only when the household has several household budgets. With one, it counts goals by itself (see the owner's budget-controls).
+    - Turning it on here turns it off in the other budgets.
 create-plan:
   checks:
     - label: Create budget

@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
+import budgetMessages from "../../messages/en/budget.json";
 import enMessages from "../../messages/en/common.json";
 import BudgetDeleteModal from "./BudgetDeleteModal";
 import BudgetEditModal from "./BudgetEditModal";
@@ -69,7 +70,7 @@ function renderWithClient(node: React.ReactNode) {
   }) as typeof client.invalidateQueries;
   const tree = (content: React.ReactNode) => (
     <QueryClientProvider client={client}>
-      <NextIntlClientProvider locale="en" messages={enMessages}>
+      <NextIntlClientProvider locale="en" messages={{ ...enMessages, ...budgetMessages }}>
         {content}
       </NextIntlClientProvider>
     </QueryClientProvider>
@@ -221,6 +222,30 @@ test.each([
     assert.deepEqual(h.edit.mock.calls, [
       [{ budgetKey: 4, description: sent }],
     ]),
+  );
+});
+
+test("only a household budget with a choice offers to count goals, and saves it alone", async () => {
+  const label = budgetMessages.budgetGoals.setting;
+  const base = { isOpen: true, onOpenChange: () => {}, budgetKey: 4, budgetName: "Home" };
+  for (const props of [
+    {},
+    { countsGoals: true, countsGoalsAutomatically: true },
+    { countsGoals: false, countsGoalsAutomatically: false, visibility: "personal" as const },
+  ]) {
+    renderWithClient(<BudgetEditModal {...base} {...props} />);
+    assert.equal(screen.queryByRole("switch", { name: label }), null);
+    cleanup();
+  }
+
+  renderWithClient(
+    <BudgetEditModal {...base} countsGoals={false} countsGoalsAutomatically={false} visibility="household" />,
+  );
+  await userEvent.click(screen.getByRole("switch", { name: label }));
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  await vi.waitFor(() =>
+    assert.deepEqual(h.edit.mock.calls, [[{ budgetKey: 4, countsGoals: true }]]),
   );
 });
 

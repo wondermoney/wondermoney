@@ -502,6 +502,29 @@ describe('household restore', () => {
       expect(budgets).toEqual([{ name: 'Home', owner_appuser_key: null }, { name: 'Mine', owner_appuser_key: target.appuser.appuserKey }]);
     });
 
+    it('restores which budget counts goals: none from an older export, and the first household one from a file that marks more', async () => {
+      expect(DATA_FILES.budgets.parse({ currency: 'EUR', description: null, id: 1, memberId: 1, name: 'Old', numAdults: 1, numDependents: 0 })).toMatchObject({ countsGoals: false });
+
+      const { owner } = await richHousehold(db.em());
+      const em = db.em();
+      for (const [name, countsGoals, isPersonal] of [['Chosen', true, false], ['Another', false, false], ['Mine', false, true]] as const) {
+        em.create(Budget, { appuserKey: owner.appuser, countsGoals, currencyKey: owner.currency, name, numAdults: 1, numDependents: 0, ownerAppuserKey: isPersonal ? owner.appuser : null, tenantKey: owner.tenant }, { partial: true });
+        await em.flush();
+      }
+      const counting = async (target: Pick<Household, 'tenant'>) => (await db.em().getConnection().execute<{ name: string }[]>('select name from budget where tenant_key = ? and counts_goals', [target.tenant.tenantKey])).map(({ name }) => name);
+
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+      expect(await counting(target)).toEqual(['Chosen']);
+
+      const edited = await parsedExportOf(scopeOf(owner));
+      for (const budget of edited.rows.budgets) budget.countsGoals = budget.name !== 'Home';
+      edited.rows.budgets.reverse();
+      const another = await emptyHousehold(db.em());
+      await restore(scopeOf(another), edited);
+      expect(await counting(another)).toEqual(['Another']);
+    });
+
     it('restores the asset each loan is secured against', async () => {
       const { owner } = await richHousehold(db.em());
       const target = await emptyHousehold(db.em());

@@ -148,14 +148,15 @@ export function incomePayment(monthlyAmount: number, paymentsPerYear: number, cu
 
 /**
  * What a month's income leaves to plan: negative when the plan asks for more than comes in, null
- * without an income to plan from. `incomes` are monthly equivalents and `planned` the month's plan,
- * without what rollover carried in. Each kept income can be half a smallest amount off, so a
+ * without an income to plan from. `incomes` are monthly equivalents, `planned` the month's plan,
+ * without what rollover carried in, and `goals` what the budget counts for goals (the API's
+ * `goalContributions`). Each kept income can be half a smallest amount off, so a
  * difference that rounding alone explains is 0: a plan that uses every cent is not over.
  */
-export function leftToPlan(incomes: readonly { amount: number }[], planned: number, currency: string): number | null {
+export function leftToPlan(incomes: readonly { amount: number }[], planned: number, currency: string, goals = 0): number | null {
   const income = incomes.reduce((sum, { amount }) => sum + amount, 0);
   if (income <= 0) return null;
-  const left = income - planned;
+  const left = income - planned - goals;
   const rounding = (incomes.length * 0.5) / 10 ** incomeDecimals(currency);
   return Math.abs(left) <= rounding + 1e-6 ? 0 : zeroIfUnshown(left, currency);
 }
@@ -230,6 +231,8 @@ interface ReviewLine {
 export interface BudgetEditPlan extends ReviewLine {
   totalPlanned: number;
   incomes: readonly { amount: number }[];
+  /** What the month counts for goals, which this edit leaves as it is. */
+  goals: number;
   currency: string;
   expiresAt: number;
 }
@@ -241,7 +244,7 @@ export function previewBudgetEdit(plan: BudgetEditPlan, monthly: number, rollove
   const remaining = rolloverEnabled && !plan.rolloverEnabled
     ? null
     : zeroIfUnshown(monthly + (rolloverEnabled ? plan.rolledOver : 0) - plan.spent, plan.currency);
-  const left = leftToPlan(plan.incomes, total, plan.currency);
+  const left = leftToPlan(plan.incomes, total, plan.currency, plan.goals);
   return { remaining, total, gap: left !== null && Number.isFinite(left) && left < 0 ? -left : null };
 }
 

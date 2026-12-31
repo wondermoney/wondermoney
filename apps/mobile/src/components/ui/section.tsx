@@ -1,6 +1,7 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
 import { Card } from '@/components/ui/card'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -40,26 +41,27 @@ export function Section({
   const palette = usePalette()
   const ruled = variant === 'ruled'
   const open = variant === 'open'
+  const line = useFigureRow(title ?? '', 'heading')
   return (
     <View
       style={[styles.section, ruled && [styles.ruled, { borderTopColor: palette.border }], open && styles.open, style]}
       testID={testID}
     >
       {title || action || aside ? (
-        <View style={styles.head}>
+        <View style={[styles.head, line.row]}>
           {title ? (
-            <Text accessibilityRole="header" variant={open ? 'heading' : 'section'} style={styles.title}>
+            <Text accessibilityRole="header" variant={open ? 'heading' : 'section'} style={[styles.title, line.row && line.name]}>
               {title}
             </Text>
           ) : (
             <View style={styles.title} />
           )}
           {aside ? (
-            <Text tone="muted" variant="meta">
+            <Text style={line.figure} tone="muted" variant="meta">
               {aside}
             </Text>
           ) : null}
-          {action}
+          {action ? <View style={line.figure}>{action}</View> : null}
         </View>
       ) : null}
       {children}
@@ -72,12 +74,13 @@ export function Section({
  * (`text-sm font-medium`) — with an optional trailing control.
  */
 export function SectionHeading({ title, action, testID }: { title: string; action?: React.ReactNode; testID?: string }) {
+  const line = useFigureRow(title, 'metaStrong')
   return (
-    <View style={styles.head} testID={testID}>
-      <Text accessibilityRole="header" style={styles.title} variant="metaStrong">
+    <View style={[styles.head, line.row]} testID={testID}>
+      <Text accessibilityRole="header" style={[styles.title, line.row && line.name]} variant="metaStrong">
         {title}
       </Text>
-      {action}
+      {action ? <View style={line.figure}>{action}</View> : null}
     </View>
   )
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -32,7 +32,7 @@ const renderScreen = async (income: BudgetIncomeViewModel | null, overrides: Par
 }
 
 describe('a budget month and its income', () => {
-  const plan = { currency: 'EUR', locale: 'en' }
+  const plan = { currency: 'EUR', goals: null, locale: 'en' }
 
   it('warns by how much the plan passes the income, and only then', async () => {
     const over = await renderWithI18n(<OverIncomeWarning {...plan} incomes={[salary]} planned={2150} />)
@@ -41,6 +41,26 @@ describe('a budget month and its income', () => {
       const view = await renderWithI18n(<OverIncomeWarning {...plan} incomes={incomes} planned={2150} />)
       expect(view.queryByTestId('budget-over-income')).toBeNull()
     }
+  })
+
+  it('takes what the budget counts for goals off what is left to plan, on its own line', async () => {
+    const goals = { amount: 300, unconvertedCurrencies: [], unconvertedGoals: 0 }
+    const view = await renderWithI18n(<><OverIncomeWarning {...plan} goals={goals} incomes={[salary]} planned={1500} /><BudgetIncomeSection {...plan} goals={goals} incomes={[salary]} planned={1500} /></>)
+    expect(within(view.getByTestId('budget-goal-contributions')).getByText('€300.00')).toBeTruthy()
+    expect(view.getByText('€200.00')).toBeTruthy()
+    expect(view.queryByTestId('budget-over-income')).toBeNull()
+
+    const over = await renderWithI18n(<OverIncomeWarning {...plan} goals={{ ...goals, amount: 650 }} incomes={[salary]} planned={1500} />)
+    expect(over.getByText(/goals.*€150\.00/)).toBeTruthy()
+  })
+
+  it('says which goals no exchange rate reaches, and has no line in a budget that counts none', async () => {
+    const missing = await renderWithI18n(<BudgetIncomeSection {...plan} goals={{ amount: 0, unconvertedCurrencies: ['CHF'], unconvertedGoals: 1 }} incomes={[salary]} planned={1500} />)
+    expect(missing.getByText(/1 goal in CHF/)).toBeTruthy()
+    expect(missing.getByTestId('budget-goal-contributions')).toBeTruthy()
+
+    const none = await renderWithI18n(<BudgetIncomeSection {...plan} incomes={[salary]} planned={1500} />)
+    expect(none.queryByTestId('budget-goal-contributions')).toBeNull()
   })
 
   it('opens an income, or a new one', async () => {
@@ -53,7 +73,7 @@ describe('a budget month and its income', () => {
 
   it('keeps the capital of German nouns in how often an income comes', async () => {
     const twice: BudgetIncomeViewModel = { id: 6, name: 'Weihnachtsgeld', amount: 100, recurrence: 'BI_ANNUALLY' }
-    const view = await renderWithI18n(<BudgetIncomeSection currency="EUR" incomes={[twice]} locale="de" onOpenIncome={jest.fn()} planned={50} />, 'de')
+    const view = await renderWithI18n(<BudgetIncomeSection currency="EUR" goals={null} incomes={[twice]} locale="de" onOpenIncome={jest.fn()} planned={50} />, 'de')
     expect(view.getByText(/^600,00\s€, zweimal im Jahr$/)).toBeTruthy()
     expect(view.getByLabelText(/, zweimal im Jahr, /)).toBeTruthy()
   })

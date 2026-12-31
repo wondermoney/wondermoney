@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { balanceChainBreaks } from '@app/__tests__/__helpers__/balance-chain-breaks';
+import { seededLeftToPlan } from '@app/__tests__/__helpers__/left-to-plan';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { ReferenceDataSeeder } from '@app/database/seeders/ReferenceDataSeeder';
 import { Account } from '@entity/Account';
@@ -129,6 +130,10 @@ describe('seeding the store-screenshot household', () => {
       // Its own things are named in Portuguese, and a goal is part way there.
       const goals = await em.find(Goal, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false });
       expect(goals.map((goal) => goal.name).sort()).toEqual(['Fundo de emergência', 'Férias nos Açores']);
+      // The budget on the screenshots leaves something to plan, goals included.
+      const plan = await seededLeftToPlan(em.fork(), first.tenantKey, AS_OF);
+      expect(plan.goals).toBeGreaterThan(0);
+      expect(plan.left).toBeGreaterThan(100);
       const counts = await householdCounts(first.tenantKey);
       expect(counts.pendingProposals).toBe(2);
 
@@ -222,6 +227,10 @@ describe('seeding the store-screenshot household', () => {
       expect(usage.length).toBeGreaterThan(10);
       expect(usage.filter((row) => row.spent <= 0 || row.spent >= row.limit || row.spent / row.limit <= 0.5)).toEqual([]);
 
+      // The budget on the screenshots leaves something to plan, goals included.
+      const plan = await seededLeftToPlan(em.fork(), first.tenantKey, AS_OF);
+      expect(plan.goals).toBeGreaterThan(0);
+      expect(plan.left).toBeGreaterThan(100);
       const counts = await householdCounts(first.tenantKey);
       expect(counts.pendingProposals).toBe(2);
 

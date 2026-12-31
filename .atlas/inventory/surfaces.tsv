@@ -283,9 +283,9 @@ apps/mobile/src/features/portfolios/portfolio-transaction-create-route.tsx	state
 apps/mobile/src/features/portfolios/portfolio-transaction-create-screen.tsx	navigation	FormBar	investments, native-empty, native-portfolio
 apps/mobile/src/features/portfolios/portfolio-transaction-create-screen.tsx	states	Notice, holdingsUnavailable, isInvalid, isUnavailable	investments, native-empty, native-portfolio
 apps/mobile/src/features/portfolios/portfolios-route.tsx	states	isInitialLoading	investments, native-empty, native-portfolio
-apps/mobile/src/features/portfolios/portfolios-screen.tsx	dialogs	OptionSheet	investments, native-empty, native-portfolio
-apps/mobile/src/features/portfolios/portfolios-screen.tsx	navigation	PageHeader	investments, native-empty, native-portfolio
-apps/mobile/src/features/portfolios/portfolios-screen.tsx	states	PortfolioLoading	investments, native-empty, native-portfolio
+apps/mobile/src/features/portfolios/portfolios-screen.tsx	dialogs	OptionSheet	investments, native-empty, native-portfolio, upcoming-dividends
+apps/mobile/src/features/portfolios/portfolios-screen.tsx	navigation	PageHeader	investments, native-empty, native-portfolio, upcoming-dividends
+apps/mobile/src/features/portfolios/portfolios-screen.tsx	states	PortfolioLoading	investments, native-empty, native-portfolio, upcoming-dividends
 apps/mobile/src/features/portfolios/redemption-amount.tsx	states	isInvalid, isPending	investments, native-empty, native-portfolio
 apps/mobile/src/features/preferences/ai-hidden-section.tsx	states	SettingsNotice, isLoading	customize, personal-settings
 apps/mobile/src/features/preferences/customize-home-route.tsx	states	isLoading	customize, personal-settings
@@ -889,7 +889,7 @@ apps/web/components/portfolio/HoldingValuationMetrics.tsx	states	isLoading	creat
 apps/web/components/portfolio/PortfolioAllocationEmptyState.tsx	states	PortfolioAllocationEmptyState	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioBenchmarkChart.tsx	states	PortfolioHistoryCurrencyNotice, Skeleton, isLoading	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioBreakdown.tsx	navigation	Link	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
-apps/web/components/portfolio/PortfolioCalendar.tsx	states	RowsSkeleton, isLoading	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
+apps/web/components/portfolio/PortfolioCalendar.tsx	states	RowsSkeleton, isLoading	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade, upcoming-dividends
 apps/web/components/portfolio/PortfolioCreateDialog.tsx	dialogs	DrawerDialog	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioCreateDialog.tsx	states	useRateLimitToast	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioDashboardSummary.tsx	states	FeeConversionNotice, UnconvertedAmountsNotice	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
