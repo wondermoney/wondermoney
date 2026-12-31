@@ -40,8 +40,9 @@ export function useBudgetCategoryMutation() {
         try {
           await runtime.apiClient.write(createBudgetMoveEndpoint(budgetId, year, month), { body: input.move, commit: () => undefined })
         } finally {
-          // A stale request needs refreshed figures as much as a successful move.
-          await queryClient.invalidateQueries({
+          // A stale request needs refreshed figures as much as a successful move. The answer never
+          // waits for them: with the server down the refresh fails late or not at all.
+          void queryClient.invalidateQueries({
             predicate: query => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId),
           })
         }

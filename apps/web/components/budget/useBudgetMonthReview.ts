@@ -8,27 +8,34 @@ import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { getMonthlyBudgetedValue } from "@/lib/utils/budget";
 import { Recurrency } from "@/lib/utils/recurrency";
 
-export function useBudgetMonthReview({
-  data,
-  rows,
-  totalPlanned,
-}: {
+type Month = {
   data: GetBudgetTemplateByYearAndMonthResponse;
   rows: BudgetRow[];
-  totalPlanned: number;
-}) {
+  totalPlanned?: number;
+};
+
+/** The month's review, or null while it can't be offered. */
+export function useBudgetMonthReview(month: Month) {
+  const { settled, review } = useBudgetMonthReviewState(month);
+  return settled ? review : null;
+}
+
+/**
+ * For a form that is already open. `concealed`: the person may not see the figures. Without
+ * `settled` the profile or household is being read again, so nothing new is offered.
+ */
+export function useBudgetMonthReviewState({ data, rows, totalPlanned }: Month) {
   const { hidden } = usePrivacyMode();
   const profile = useProfile({ fetch: false });
   const household = useHousehold();
   const { budget, completeness } = data;
-  if (
-    hidden ||
-    profile.data?.demo !== false ||
-    profile.isError ||
-    household.isError ||
-    household.isFetching
-  )
-    return null;
+  const concealed = hidden || profile.data?.demo === true;
+  const settled =
+    profile.data?.demo === false &&
+    !profile.isError &&
+    !household.isError &&
+    !household.isFetching;
+  if (concealed) return { concealed, settled, review: null };
   // The legacy row mapper supplies a fallback recurrence. Never offer an edit based on a guess.
   if (
     budget.categories.some(
@@ -37,7 +44,7 @@ export function useBudgetMonthReview({
         !Object.values(Recurrency).some((r) => r === c.category_recurrency),
     )
   )
-    return null;
+    return { concealed, settled, review: null };
 
   const accountKeys = budget.accounts.map((a) => a.accountKey);
   const review = budgetReview({
@@ -52,6 +59,7 @@ export function useBudgetMonthReview({
       completeness?.isComplete === true &&
       completeness.currencyCode === budget.currencyCode &&
       data.rolloverComplete !== false &&
+      totalPlanned !== undefined &&
       Number.isFinite(totalPlanned),
     lines: rows.flatMap((group) =>
       group.subRows.map((row) => ({
@@ -65,5 +73,5 @@ export function useBudgetMonthReview({
       })),
     ),
   });
-  return review;
+  return { concealed, settled, review };
 }

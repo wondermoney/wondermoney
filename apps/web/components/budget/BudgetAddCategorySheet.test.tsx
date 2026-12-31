@@ -146,7 +146,12 @@ function openMonth(
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
   h.get.mockImplementation(async (url: string) => ({
-    data: url === "/v1/category" ? { categories } : month(now),
+    data:
+      url === "/v1/category"
+        ? { categories }
+        : url === "/v1/household"
+          ? { members: [], viewerAppuserKey: null }
+          : month(now),
   }));
   const data = month(rows, year, on, currency);
   render(

@@ -16,13 +16,14 @@ describe('moving a monthly category plan', () => {
   useRequestContextEm(db);
   const http = tenantHttp('/v1/budget', budgetRoutes);
 
-  async function setup(options: { annual?: 'source' | 'target'; carry?: boolean; currency?: string; startDay?: number; } = {}) {
+  async function setup(options: { annual?: 'source' | 'target'; carry?: boolean; currency?: string; overspent?: number; startDay?: number; } = {}) {
     const em = db.em();
     const household = await seedHousehold(em);
     if (options.currency) household.currency = await currencyFor(em, options.currency);
     const food = await addCategory(em, household, 'Food');
     const source = await addCategory(em, household, 'Dining', food);
     const target = await addCategory(em, household, 'Groceries', food);
+    const spent = options.overspent ?? 130;
     const line = { accounts: [household.account], months: [7, 8], rolloverEnabled: true, year: 2025 };
     const { budget } = await addBudget(em, household, {
       lines: [
@@ -34,12 +35,12 @@ describe('moving a monthly category plan', () => {
     });
     const date = new Date(options.startDay ? '2025-06-26T12:00Z' : '2025-07-10T12:00Z');
     await addTransaction(em, household, { amount: -20, category: source, date, status: 'BOOKED' });
-    await addTransaction(em, household, { amount: -130, category: target, date, status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -spent, category: target, date, status: 'BOOKED' });
     const path = `/v1/budget/${budget.budgetKey}/2025/7`;
     const body = {
       amount: 30, currencyCode: household.currency.code, periodStartDay: budget.periodStartDay,
       source: { categoryKey: source.categoryKey, planned: 60, rolledOver: options.carry ? 90 : 0, spent: 20 },
-      target: { categoryKey: target.categoryKey, planned: 100, rolledOver: 0, spent: 130 },
+      target: { categoryKey: target.categoryKey, planned: 100, rolledOver: 0, spent },
     };
     const move = (patch: Partial<typeof body> = {}, user = household.appuser) => http.as(user).post(`${path}/move`).send({ ...body, ...patch });
     const plans = async () => (await budgetRows(db.em(), budget.budgetKey)).filter(row => row.month === 7).map(row => Number(row.amountBudgeted));
@@ -85,6 +86,12 @@ describe('moving a monthly category plan', () => {
     await move({ amount: 10.1 }).expect(400);
     await move({ amount: 10 }).expect(200);
     expect(await plans()).toEqual([50, 110]);
+  });
+
+  it.each([[100.5, 200, [59, 101]], [100.49, 400, [60, 100]]])('counts %s JPY spent of 100 as over plan the way the clients do', async (overspent, status, expected) => {
+    const { move, plans } = await setup({ currency: 'JPY', overspent });
+    await move({ amount: 1 }).expect(status);
+    expect(await plans()).toEqual(expected);
   });
 
   it('rejects even a still affordable move after a new payment', async () => {

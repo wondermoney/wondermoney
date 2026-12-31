@@ -6900,6 +6900,7 @@
   "budgetMove": {
     "title": "Move from another category",
     "from": "From",
+    "choose": "Choose a category",
     "to": "To",
     "amount": "Amount to move",
     "limit": "Can move",
@@ -6909,6 +6910,7 @@
     "help": "Only this month’s plan changes. The total stays the same.",
     "invalid": "Enter a positive amount within the limit, using the currency’s decimals.",
     "stale": "The figures changed. Check the updated amounts before trying again.",
+    "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
     "failed": "Could not confirm the move. Check this month’s plan before trying again."
   },
   "budgetReview": {

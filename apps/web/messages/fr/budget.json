@@ -2,6 +2,7 @@
   "budgetMove": {
     "title": "Déplacer depuis une autre catégorie",
     "from": "Depuis",
+    "choose": "Choisir une catégorie",
     "to": "Vers",
     "amount": "Montant à déplacer",
     "limit": "Disponible à déplacer",
@@ -11,6 +12,7 @@
     "help": "Seul le budget de ce mois change. Le total reste le même.",
     "invalid": "Saisissez un montant positif dans la limite indiquée, avec les décimales de la devise.",
     "stale": "Les chiffres ont changé. Vérifiez les nouveaux montants avant de réessayer.",
+    "gone": "Rien n’a été déplacé. Les chiffres ont changé et cette modification n’est plus possible.",
     "failed": "Impossible de confirmer la modification. Vérifiez le budget du mois avant de réessayer."
   },
   "budgetReview": {

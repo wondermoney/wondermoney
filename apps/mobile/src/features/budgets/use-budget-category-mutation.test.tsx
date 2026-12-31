@@ -59,6 +59,21 @@ describe('budget child-category write', () => {
     client.clear()
   })
 
+  it('reports a failed move without waiting for a refresh that never ends', async () => {
+    const { client, wrapper } = setup()
+    const invalidate = jest.spyOn(client, 'invalidateQueries').mockReturnValue(new Promise(() => {}))
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    const hook = await renderHook(() => useBudgetCategoryMutation(), { wrapper })
+    const side = { categoryKey: 11, planned: 100, rolledOver: 0, spent: 80 }
+    const move = { amount: 10, currencyCode: 'EUR', periodStartDay: 1, source: side, target: { ...side, categoryKey: 12, spent: 110 } }
+    await act(async () => {
+      await expect(hook.result.current.mutateAsync({ budgetId: 7, year: 2026, month: 4, move })).rejects.toMatchObject({ code: 'network' })
+    })
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('refreshes Budget vs Actual for the current session after editing a budget amount', async () => {
     const { client, wrapper } = setup()
     const filters = { fromDate: '2026-04-01', toDate: '2026-04-30' }

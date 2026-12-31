@@ -22,8 +22,10 @@ export function useMoveBudgetAmount(month: Month) {
   return useMutation({
     mutationFn: (body: BudgetMoveRequest) => moveBudgetAmount(month, body),
     retry: false,
-    // A conflict needs the same fresh month as a successful move.
-    onSettled: () =>
-      invalidateBudgets(client, { refresh: () => router.refresh() }),
+    // A conflict needs the same fresh month as a successful move. The answer never waits for
+    // it: with the server down the refresh keeps retrying.
+    onSettled: () => {
+      void invalidateBudgets(client, { refresh: () => router.refresh() });
+    },
   });
 }

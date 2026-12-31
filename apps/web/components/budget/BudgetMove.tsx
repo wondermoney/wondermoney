@@ -45,7 +45,10 @@ import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
-import { useBudgetMonthReview } from "./useBudgetMonthReview";
+import { useBudgetMonthReviewState } from "./useBudgetMonthReview";
+
+const isConflict = (error: unknown) =>
+  getApiErrorCode(error) === API_ERROR_CODE.CONFLICT;
 
 type MoveAction = (target: number) => (() => void) | undefined;
 const MoveContext = createContext<MoveAction>(() => undefined);
@@ -54,39 +57,38 @@ export function useBudgetMove(categoryKey: number) {
   return useContext(MoveContext)(categoryKey);
 }
 
-type Props = {
-  children: ReactNode;
-  data: GetBudgetTemplateByYearAndMonthResponse;
-  rows: BudgetRow[];
-  totalPlanned?: number;
-};
+type Target = { key: number; name: string; scope: string };
 
+/**
+ * Offers the move to everything inside. `enabled` only withdraws the offer: the page below stays
+ * mounted, and so does an open form.
+ */
 export function BudgetMoveProvider({
-  enabled,
-  totalPlanned,
-  ...props
-}: Props & { enabled: boolean }) {
-  if (!enabled || totalPlanned === undefined) return props.children;
-  return <MonthMoves {...props} totalPlanned={totalPlanned} />;
-}
-
-function MonthMoves({
   children,
   data,
   rows,
   totalPlanned,
-}: Props & { totalPlanned: number }) {
-  const review = useBudgetMonthReview({ data, rows, totalPlanned });
+  enabled,
+}: {
+  children: ReactNode;
+  data: GetBudgetTemplateByYearAndMonthResponse;
+  rows: BudgetRow[];
+  totalPlanned?: number;
+  enabled: boolean;
+}) {
+  const { concealed, settled, review } = useBudgetMonthReviewState({
+    data,
+    rows,
+    totalPlanned,
+  });
   const t = useTranslations();
-  const [target, setTarget] = useState<{ key: number; scope: string } | null>(
-    null,
-  );
-  const [expired, setExpired] = useState(false);
+  const [target, setTarget] = useState<Target | null>(null);
+  const [expired, setExpired] = useState<number | null>(null);
   const expiresAt = review?.expiresAt;
   useEffect(
     () =>
       expiresAt
-        ? onBudgetReviewExpiry(expiresAt, () => setExpired(true))
+        ? onBudgetReviewExpiry(expiresAt, () => setExpired(expiresAt))
         : undefined,
     [expiresAt],
   );
@@ -104,22 +106,29 @@ function MonthMoves({
         rolledOver: row.rolledOver ?? 0,
       })),
   );
+  const editable =
+    review?.canEdit && review.expiresAt !== expired ? review : null;
   const options = (key: number) =>
-    budgetMoveOptions(lines, key, data.budget.currencyCode);
-  const current =
-    review?.canEdit && !expired && target?.scope === review.key
-      ? options(target.key)
-      : [];
-  const action: MoveAction = (key) =>
-    review?.canEdit && !expired && options(key).length
-      ? () => setTarget({ key, scope: review.key })
-      : undefined;
+    editable ? budgetMoveOptions(lines, key, data.budget.currencyCode) : [];
+  // Losing the right to see or change this plan closes the form. Changed figures never do:
+  // the form says what happened.
+  if (
+    target &&
+    (concealed || (review && (!review.canEdit || review.key !== target.scope)))
+  )
+    setTarget(null);
+  const action: MoveAction = (key) => {
+    const name = options(key)[0]?.target.name;
+    if (!enabled || !settled || !editable || name === undefined) return;
+    return () => setTarget({ key, name, scope: editable.key });
+  };
   return (
     <MoveContext.Provider value={action}>
       {children}
       {target && (
         <MoveSheet
-          options={current}
+          name={target.name}
+          options={options(target.key)}
           budget={data.budget}
           onClose={() => setTarget(null)}
         />
@@ -129,10 +138,12 @@ function MonthMoves({
 }
 
 function MoveSheet({
+  name,
   options,
   budget,
   onClose,
 }: {
+  name: string;
   options: BudgetMoveOption[];
   budget: TemplateBudget;
   onClose: () => void;
@@ -144,28 +155,40 @@ function MoveSheet({
   const move = useMoveBudgetAmount(budget);
   const flight = useRef(false);
   const [selection, setSelection] = useState(options[0]?.source.categoryKey);
+  // A refresh can drop the chosen source. The person picks the next one, never the form.
   const choice = options.find((o) => o.source.categoryKey === selection);
   const [draft, setDraft] = useState<string | null>(null);
-  // Never apply the draft to a different source after a background refresh.
-  useEffect(() => {
-    if (!choice) onClose();
-  }, [choice, onClose]);
-  if (!choice) return null;
-  const text = draft ?? formatLocaleNumberInput(choice.amount, locale);
+  const text =
+    draft ?? (choice ? formatLocaleNumberInput(choice.amount, locale) : "");
   const amount = parseLocaleNumber(text, locale);
-  const preview = amount === null ? null : previewBudgetMove(choice, amount);
+  const preview =
+    choice && amount !== null ? previewBudgetMove(choice, amount) : null;
+  const failure = move.isError
+    ? isConflict(move.error)
+      ? "stale"
+      : "failed"
+    : null;
+  // After a failure that isn't a conflict the move may still have been saved, so "gone", which
+  // says nothing was moved, never replaces it.
+  const notice = move.isPending
+    ? null
+    : choice || failure === "failed"
+      ? failure
+      : options.length
+        ? "stale"
+        : "gone";
 
   const save = async () => {
-    if (!preview || amount === null || flight.current) return;
+    if (!choice || !preview || amount === null || flight.current) return;
     flight.current = true;
     try {
       await move.mutateAsync(
         budgetMoveRequest(choice, amount, budget.periodStartDay ?? 1),
       );
       onClose();
-    } catch {
-      // The mutation refreshes the month even on a conflict. Show the new default.
-      setDraft(null);
+    } catch (error) {
+      // On a conflict the figures the amount was typed for are gone. Show the new default.
+      if (isConflict(error)) setDraft(null);
     } finally {
       flight.current = false;
     }
@@ -184,52 +207,56 @@ function MoveSheet({
           <SheetDescription>{t("help")}</SheetDescription>
         </SheetHeader>
         <p>
-          {t("to")} · <strong>{choice.target.name}</strong>
+          {t("to")} · <strong>{name}</strong>
         </p>
-        <div className="space-y-2">
-          <label htmlFor="budget-move-from">{t("from")}</label>
-          <Select
-            value={String(choice.source.categoryKey)}
-            disabled={move.isPending}
-            onValueChange={(value) => {
-              setSelection(Number(value));
-              setDraft(null);
-            }}
-          >
-            <SelectTrigger id="budget-move-from" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map((o) => (
-                <SelectItem
-                  key={o.source.categoryKey}
-                  value={String(o.source.categoryKey)}
-                >
-                  {o.source.name} · {money(o.limit)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="budget-move-amount">{t("amount")}</label>
-          <MoneyInput
-            id="budget-move-amount"
-            currency={budget.currencyCode}
-            value={text}
-            onChange={(event) => setDraft(event.target.value)}
-            disabled={move.isPending}
-          />
-          <p className="text-muted-foreground text-sm">
-            {t("limit")} · {money(choice.limit)}
-          </p>
-          {!preview && (
-            <p role="alert" className="text-destructive-text text-sm">
-              {t("invalid")}
+        {options.length > 0 && (
+          <div className="space-y-2">
+            <label htmlFor="budget-move-from">{t("from")}</label>
+            <Select
+              value={choice ? String(choice.source.categoryKey) : ""}
+              disabled={move.isPending}
+              onValueChange={(value) => {
+                setSelection(Number(value));
+                setDraft(null);
+              }}
+            >
+              <SelectTrigger id="budget-move-from" className="w-full">
+                <SelectValue placeholder={t("choose")} />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((o) => (
+                  <SelectItem
+                    key={o.source.categoryKey}
+                    value={String(o.source.categoryKey)}
+                  >
+                    {o.source.name} · {money(o.limit)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {choice && (
+          <div className="space-y-2">
+            <label htmlFor="budget-move-amount">{t("amount")}</label>
+            <MoneyInput
+              id="budget-move-amount"
+              currency={budget.currencyCode}
+              value={text}
+              onChange={(event) => setDraft(event.target.value)}
+              disabled={move.isPending}
+            />
+            <p className="text-muted-foreground text-sm">
+              {t("limit")} · {money(choice.limit)}
             </p>
-          )}
-        </div>
-        {preview && (
+            {!preview && (
+              <p role="alert" className="text-destructive-text text-sm">
+                {t("invalid")}
+              </p>
+            )}
+          </div>
+        )}
+        {choice && preview && (
           <div role="status" className="space-y-4 border-t pt-4 text-sm">
             {(
               [
@@ -249,24 +276,22 @@ function MoveSheet({
             ))}
           </div>
         )}
-        {move.isError && (
+        {notice && (
           <p role="alert" className="text-destructive-text text-sm">
-            {t(
-              getApiErrorCode(move.error) === API_ERROR_CODE.CONFLICT
-                ? "stale"
-                : "failed",
-            )}
+            {t(notice)}
           </p>
         )}
-        <SheetFooter>
-          <Button
-            type="button"
-            disabled={!preview || move.isPending}
-            onClick={save}
-          >
-            {t("submit")}
-          </Button>
-        </SheetFooter>
+        {options.length > 0 && (
+          <SheetFooter>
+            <Button
+              type="button"
+              disabled={!preview || move.isPending}
+              onClick={save}
+            >
+              {t("submit")}
+            </Button>
+          </SheetFooter>
+        )}
       </SheetContent>
     </Sheet>
   );

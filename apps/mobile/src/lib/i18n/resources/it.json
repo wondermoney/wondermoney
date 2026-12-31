@@ -6900,6 +6900,7 @@
   "budgetMove": {
     "title": "Sposta da un’altra categoria",
     "from": "Da",
+    "choose": "Scegli una categoria",
     "to": "A",
     "amount": "Importo da spostare",
     "limit": "Disponibile da spostare",
@@ -6909,6 +6910,7 @@
     "help": "Cambia solo il piano di questo mese. Il totale resta invariato.",
     "invalid": "Inserisci un importo positivo entro il limite, con i decimali della valuta.",
     "stale": "I dati sono cambiati. Controlla gli importi aggiornati prima di riprovare.",
+    "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
     "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
   },
   "budgetReview": {

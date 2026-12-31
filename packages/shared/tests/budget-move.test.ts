@@ -24,6 +24,9 @@ describe('cover a category overrun', () => {
   it('rounds available funds down to whole yen and will not preview invalid amounts', () => {
     const [option] = choices(source, target, 'JPY');
     expect(option).toMatchObject({ limit: 36, amount: 21 });
+    // Half a yen over shows as one, so it can be covered; the API measures it the same way.
+    expect(choices(source, { ...target, rolledOver: 0, spent: 100.5 }, 'JPY')[0]?.amount).toBe(1);
+    expect(choices(source, { ...target, rolledOver: 0, spent: 100.49 }, 'JPY')).toEqual([]);
     for (const amount of [0, -1, 0.1, 37, NaN]) expect(previewBudgetMove(option!, amount)).toBeNull();
   });
 });

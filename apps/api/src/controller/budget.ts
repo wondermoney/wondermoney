@@ -1,6 +1,6 @@
 import { LockMode, PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { currencyDecimals } from '@wondermoney/shared';
+import { currencyDecimals, zeroIfUnshown } from '@wondermoney/shared';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
@@ -953,7 +953,7 @@ export async function moveBudgetAmount(req: Request, res: Response) {
     const over = balance(target);
     const decimals = currencyDecimals(currency);
     if (!big(amount).round(decimals).eq(amount) || amount > left || amount > source.planned ||
-      target.spent <= 0 || !big(over).round(decimals).lt(0) || addMoney(target.planned, amount) > MAX_BUDGET_CATEGORY_AMOUNT) {
+      target.spent <= 0 || zeroIfUnshown(over, currency) >= 0 || addMoney(target.planned, amount) > MAX_BUDGET_CATEGORY_AMOUNT) {
       throw new BadRequestError('Amount cannot be moved between these plans');
     }
     from.amountBudgeted = subtractMoney(source.planned, amount);

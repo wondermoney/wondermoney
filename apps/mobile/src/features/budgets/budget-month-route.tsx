@@ -70,9 +70,10 @@ export function BudgetMonthRoute() {
     if (budgetId === null || year === null || month === null) return
     await categoryMutation.mutateAsync({ budgetId, year, month, categoryId, value })
   }
-  const reviewBudget = state.status === 'loaded' && query.data?.completeness?.isComplete === true &&
+  const completeBudget = (state.status === 'loaded' || state.status === 'refresh-error') && query.data?.completeness?.isComplete === true &&
     query.data.completeness.currencyCode === state.budget.currencyCode && query.data.budget.budgetKey === budgetId &&
     query.data.budget.year === year && query.data.budget.month === month ? state.budget : null
+  const reviewBudget = state.status === 'loaded' ? completeBudget : null
   const screen = <BudgetMonthScreen
     state={state}
     pushOffer={(
@@ -126,13 +127,17 @@ export function BudgetMonthRoute() {
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     onViewYear={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]', params: { budgetId: String(budgetId), year: String(year) } }) }}
   />
-  if (!reviewBudget || !canWrite || !budgetId || !month || !year) return screen
+  // Always around the screen: a wrapper that comes and goes would remount it, and lose an open editor's amount.
   return (
     <BudgetMoveProvider
       key={`${budgetId}.${year}.${month}`}
-      budget={reviewBudget}
+      budget={completeBudget}
+      offered={canWrite && reviewBudget !== null}
       pending={anyCategoryMutationPending || query.isRefreshing}
-      onMove={move => categoryMutation.mutateAsync({ budgetId, year, month, move })}
+      onMove={async move => {
+        if (budgetId === null || year === null || month === null) return
+        await categoryMutation.mutateAsync({ budgetId, year, month, move })
+      }}
     >
       {screen}
     </BudgetMoveProvider>

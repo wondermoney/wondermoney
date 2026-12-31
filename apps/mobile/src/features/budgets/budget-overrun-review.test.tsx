@@ -196,7 +196,7 @@ it('shows both monthly results, checks the limit and refreshes the draft after a
     }, fixtureT)
     return (
       <I18nextProvider i18n={i18n}>
-        <BudgetMoveProvider budget={budget} pending={false} onMove={move}>
+        <BudgetMoveProvider budget={budget} offered pending={false} onMove={move}>
           <BudgetOverrunReview budget={budget} pending={false} onSave={jest.fn()} />
         </BudgetMoveProvider>
       </I18nextProvider>
@@ -223,10 +223,23 @@ it('shows both monthly results, checks the limit and refreshes the draft after a
   await fireEvent.press(submit())
   expect(move).toHaveBeenCalledTimes(2)
   expect(view.queryByLabelText('Amount to move')).toBeNull()
-  // A refresh replaced the selected source. Never submit the draft against the replacement.
+  // A refresh replaced the selected source. The form stays, and the draft never goes to the replacement.
   await fireEvent.press(await view.findByRole('button', { name: 'Move from another category' }))
   await fireEvent.changeText(amount(), '4')
   await view.rerender(renderMonth(65, 13))
   expect(view.queryByLabelText('Amount to move')).toBeNull()
+  expect(view.getByRole('alert')).toHaveTextContent(i18n.t('budgetMove.stale'))
+  expect(view.getByText('Choose a category')).toBeOnTheScreen()
+  expect(submit()).toBeDisabled()
   expect(move).toHaveBeenCalledTimes(2)
+  // Nothing can cover it any more.
+  await view.rerender(renderMonth(100, 13))
+  expect(view.getByRole('alert')).toHaveTextContent(i18n.t('budgetMove.gone'))
+  expect(view.queryByText('Choose a category')).toBeNull()
+  // Hidden amounts close the form for good.
+  mockState.hidden = true
+  await view.rerender(renderMonth(65, 13))
+  mockState.hidden = false
+  await view.rerender(renderMonth(65, 13))
+  expect(view.queryByRole('alert')).toBeNull()
 })

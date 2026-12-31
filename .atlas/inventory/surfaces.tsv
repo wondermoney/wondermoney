@@ -647,8 +647,8 @@ apps/web/components/budget/BudgetAccountSelectModal.tsx	dialogs	DrawerDialog	bud
 apps/web/components/budget/BudgetAccountSelectModal.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetAccountSelectModal.tsx	states	OpenBankingNotice	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetAddCategorySheet.tsx	dialogs	Sheet	budget-page-change
-apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-move, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-move, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetCategoryEditSheet.tsx	dialogs	Sheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetCategoryEditSheet.tsx	navigation	SheetHeader	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetDeleteModal.tsx	dialogs	AlertDialog	budget-planning, empty-household, plan, privacy-persistence
@@ -663,8 +663,8 @@ apps/web/components/budget/BudgetIncomeSection.tsx	dialogs	AlertDialog, IncomeNe
 apps/web/components/budget/BudgetIncomeSection.tsx	navigation	AlertDialogHeader	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetIncomeSection.tsx	states	isPending, useRateLimitToast	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetMove.tsx	dialogs	Sheet	budget-move
-apps/web/components/budget/BudgetOverrunReview.tsx	dialogs	BudgetCategoryEditSheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetOverrunReview.tsx	states	BudgetOverrunReview	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetOverrunReview.tsx	dialogs	BudgetCategoryEditSheet	budget-move, budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetOverrunReview.tsx	states	BudgetOverrunReview	budget-move, budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetOverviewTable.tsx	navigation	TableHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetPieChart.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetSuggestionsCard.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence

@@ -34,6 +34,9 @@ vi.mock("@/components/budget/BudgetIncomeSection", () => ({
   BudgetIncomeSection: () => null,
   OverIncomeWarning: () => null,
 }));
+vi.mock("@/components/budget/BudgetMove", () => ({
+  BudgetMoveProvider: ({ children }: { children: unknown }) => children,
+}));
 vi.mock("@/components/budget/BudgetForecast", () => ({ default: () => null }));
 const access = vi.hoisted(() => ({ canWrite: true }));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({

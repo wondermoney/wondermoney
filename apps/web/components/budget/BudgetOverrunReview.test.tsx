@@ -9,6 +9,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 
 import { parseTransactionReportScope } from "@/lib/account/transaction-report-scope";
 import type { GetBudgetTemplateByYearAndMonthResponse } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import type { BudgetRow } from "@/lib/budget/rows";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
@@ -16,6 +17,7 @@ import {
 
 import messages from "../../messages/en/budget.json";
 import common from "../../messages/en/common.json";
+import { BudgetCategoryActionsMenu } from "./BudgetCategoryActionsMenu";
 import { BudgetMoveProvider } from "./BudgetMove";
 import { BudgetOverrunReview } from "./BudgetOverrunReview";
 
@@ -121,9 +123,10 @@ const fixture = (): GetBudgetTemplateByYearAndMonthResponse => ({
   },
 });
 
-function setup() {
+function setup({ menu = false } = {}) {
   const client = new QueryClient();
   const data = fixture();
+  let enabled = true;
   const page = () => {
     const rows = convertBudgetTemplatesIntoRows(data.budget.categories);
     return (
@@ -133,7 +136,7 @@ function setup() {
           messages={{ ...common, ...messages }}
         >
           <BudgetMoveProvider
-            enabled
+            enabled={enabled}
             data={data}
             rows={rows}
             totalPlanned={
@@ -147,6 +150,19 @@ function setup() {
                 calculatePlannedAndSpentValue(rows, "EUR").totalPlanned
               }
             />
+            {menu && (
+              <BudgetCategoryActionsMenu
+                trigger={<button type="button">{common.actions}</button>}
+                budgetKey={7}
+                year={2027}
+                month={1}
+                category={
+                  rows[0]!.subRows.find((row) => row.key === 11) as BudgetRow
+                }
+                currency="EUR"
+                onDelete={() => {}}
+              />
+            )}
           </BudgetMoveProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
@@ -154,8 +170,13 @@ function setup() {
   };
   const view = render(page());
   return {
+    client,
     data,
     refresh: () => view.rerender(page()),
+    enable: (next: boolean) => {
+      enabled = next;
+      view.rerender(page());
+    },
     user: userEvent.setup(),
   };
 }
@@ -444,8 +465,16 @@ test("moves a monthly plan in one request, with a stale snapshot requiring anoth
   assert.equal(screen.queryByText(messages.budgetReview.review), null);
 });
 
-test("a refresh cannot switch the source of a draft to another category", async () => {
-  const { data, user, refresh } = setup();
+const { budgetMove } = messages;
+const moveAmount = () =>
+  screen.queryByLabelText<HTMLInputElement>(budgetMove.amount);
+const moveSource = () => screen.getByRole("combobox");
+const submitMove = () =>
+  screen.getByRole<HTMLButtonElement>("button", { name: budgetMove.submit });
+const conflict = { response: { status: 409, data: { code: "conflict" } } };
+
+/** Groceries is 5 over, Lunch has 600 left and both are monthly. */
+function overspend({ data, refresh }: ReturnType<typeof setup>) {
   const [, target, source] = data.budget.categories;
   Object.assign(target!, {
     category_recurrency: "MONTHLY",
@@ -453,19 +482,126 @@ test("a refresh cannot switch the source of a draft to another category", async 
   });
   source!.category_recurrency = "MONTHLY";
   refresh();
-  await user.click(
-    screen.getByRole("button", { name: messages.budgetMove.title }),
-  );
-  const amount = screen.getByLabelText(messages.budgetMove.amount);
-  await user.clear(amount);
-  await user.type(amount, "4");
+  return { target: target!, source: source! };
+}
+
+async function openMove(options?: Parameters<typeof setup>[0]) {
+  const page = setup(options);
+  const lines = overspend(page);
+  await page.user.click(screen.getByRole("button", { name: budgetMove.title }));
+  return { ...page, ...lines };
+}
+
+test("a refresh that drops the source keeps the form open and waits for another choice", async () => {
+  const { data, user, refresh, source } = await openMove();
+  await user.clear(moveAmount()!);
+  await user.type(moveAmount()!, "4");
   data.budget.categories.push({
-    ...source!,
+    ...source,
     category_key: 13,
     child_category_name: "Travel",
   });
-  source!.category_amount = 600;
+  source.category_amount = 600;
   refresh();
-  assert.ok(!screen.queryByLabelText(messages.budgetMove.amount));
+  assert.equal(screen.getByRole("alert").textContent, budgetMove.stale);
+  assert.equal(moveSource().textContent, budgetMove.choose);
+  assert.equal(moveAmount(), null);
+  assert.equal(submitMove().disabled, true);
   assert.equal(state.move.mock.calls.length, 0);
+
+  await user.click(moveSource());
+  await user.click(await screen.findByRole("option", { name: /Travel/ }));
+  // The draft belonged to the other source.
+  assert.equal(moveAmount()!.value, "5");
+  await user.click(submitMove());
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.equal(state.move.mock.calls[0]?.[1].source.categoryKey, 13);
+});
+
+test("a conflict whose refresh drops the source says so, and that nothing moved once no source is left", async () => {
+  const { data, user, refresh, source } = await openMove();
+  state.move.mockRejectedValueOnce(conflict);
+  await user.click(submitMove());
+  await screen.findByText(budgetMove.stale);
+  data.budget.categories.push({
+    ...source,
+    category_key: 13,
+    child_category_name: "Travel",
+  });
+  source.category_amount = 600;
+  refresh();
+  assert.ok(screen.getByText(budgetMove.stale));
+  assert.equal(moveSource().textContent, budgetMove.choose);
+
+  data.budget.categories.pop();
+  refresh();
+  assert.ok(screen.getByRole("dialog"));
+  assert.equal(screen.getByRole("alert").textContent, budgetMove.gone);
+  assert.equal(screen.queryByRole("combobox"), null);
+  assert.equal(state.move.mock.calls.length, 1);
+});
+
+test("a failed move shows at once, keeps the typed amount and never claims that nothing moved", async () => {
+  const { client, user, refresh, target } = await openMove();
+  await user.clear(moveAmount()!);
+  await user.type(moveAmount()!, "4");
+  // The server is down, so the refresh after the move never ends either.
+  vi.spyOn(client, "invalidateQueries").mockReturnValue(new Promise(() => {}));
+  state.move.mockRejectedValueOnce(new Error("network"));
+  await user.click(submitMove());
+  await screen.findByText(budgetMove.failed);
+  assert.equal(moveAmount()!.value, "4");
+  assert.equal(submitMove().disabled, false);
+
+  // The answer was lost, but the move had been saved.
+  target.category_budgeted_amount = 105;
+  refresh();
+  assert.equal(screen.getByRole("alert").textContent, budgetMove.failed);
+});
+
+test("turning the move off leaves the page under it mounted", async () => {
+  const page = setup({ menu: true });
+  overspend(page);
+  const trigger = screen.getByRole("button", { name: common.actions });
+  trigger.focus();
+  page.enable(false);
+  assert.equal(document.activeElement, trigger);
+  assert.equal(screen.queryByRole("button", { name: budgetMove.title }), null);
+  page.enable(true);
+  assert.equal(document.activeElement, trigger);
+  assert.ok(screen.getByRole("button", { name: budgetMove.title }));
+});
+
+test("the category menu opens the move, except for viewers and with hidden amounts", async () => {
+  const page = setup({ menu: true });
+  const { user, refresh } = page;
+  overspend(page);
+  const openMenu = () =>
+    user.click(screen.getByRole("button", { name: common.actions }));
+  const entry = () =>
+    screen.queryByRole("menuitem", { name: budgetMove.title });
+  await openMenu();
+  await user.click(entry()!);
+  await waitFor(() => assert.equal(moveAmount()!.value, "5"));
+
+  // Hiding the amounts takes the open form away too, and showing them does not bring it back.
+  state.hidden = true;
+  refresh();
+  assert.equal(screen.queryByRole("dialog"), null);
+  state.hidden = false;
+  refresh();
+  assert.equal(screen.queryByRole("dialog"), null);
+
+  for (const change of [{ hidden: true }, { role: "viewer" }]) {
+    Object.assign(state, { hidden: false, role: "member" }, change);
+    refresh();
+    assert.equal(
+      screen.queryByRole("button", { name: budgetMove.title }),
+      null,
+    );
+    await openMenu();
+    assert.ok(screen.getByRole("menuitem", { name: common.edit }));
+    assert.equal(entry(), null);
+    await user.keyboard("{Escape}");
+  }
 });

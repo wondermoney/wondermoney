@@ -6900,6 +6900,7 @@
   "budgetMove": {
     "title": "Mover de outra categoria",
     "from": "De",
+    "choose": "Escolher uma categoria",
     "to": "Para",
     "amount": "Montante a mover",
     "limit": "Disponível para mover",
@@ -6909,6 +6910,7 @@
     "help": "Só muda o plano deste mês. O total fica igual.",
     "invalid": "Introduz um montante positivo dentro do limite, com as casas decimais da moeda.",
     "stale": "Os valores mudaram. Confirma os novos montantes antes de tentares novamente.",
+    "gone": "Nada foi movido. Os valores mudaram e esta alteração já não é possível.",
     "failed": "Não foi possível confirmar a alteração. Verifica o plano deste mês antes de tentares novamente."
   },
   "budgetReview": {
