@@ -100,7 +100,17 @@
       "progressLabel": "{value} % remboursés",
       "interestAndFeesThisMonth": "Intérêts et frais ce mois-ci",
       "repaidOf": "<repaid></repaid> sur <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# prêt n’est pas compté dans le total : il n’y a pas encore de taux de change pour sa devise.} other {# prêts ne sont pas comptés dans le total : il n’y a pas encore de taux de change pour leurs devises.}}"
+      "unconverted": "{count, plural, one {# prêt n’est pas compté dans le total : il n’y a pas encore de taux de change pour sa devise.} other {# prêts ne sont pas comptés dans le total : il n’y a pas encore de taux de change pour leurs devises.}}",
+      "remainingTermEstimated": "Durée restante estimée",
+      "frequency": {
+        "MONTHLY": "tous les mois"
+      },
+      "rateType": {
+        "FIXED": "Taux fixe",
+        "UNKNOWN": "Type de taux indisponible",
+        "VARIABLE": "Taux variable"
+      },
+      "payoffBeyondContract": "Avec la mensualité et le taux actuels, il faut {count, plural, one {# mois} other {# mois}} pour rembourser le capital restant dû, plus que la durée restante de ce prêt. Vérifiez la mensualité et le taux."
     },
     "detail": {
       "actions": {
@@ -112,7 +122,6 @@
       "providerUnavailableShort": "Informations indisponibles",
       "na": "—",
       "unavailableAccount": "Compte indisponible",
-      "months": "{count} mois",
       "description": "Description",
       "loading": "Chargement du prêt…",
       "errors": {

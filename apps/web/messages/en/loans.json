@@ -100,7 +100,17 @@
       "progressLabel": "{value}% repaid",
       "interestAndFeesThisMonth": "Interest and fees this month",
       "repaidOf": "<repaid></repaid> of <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# loan is left out of the total: there is no exchange rate for its currency yet.} other {# loans are left out of the total: there is no exchange rate for their currencies yet.}}"
+      "unconverted": "{count, plural, one {# loan is left out of the total: there is no exchange rate for its currency yet.} other {# loans are left out of the total: there is no exchange rate for their currencies yet.}}",
+      "remainingTermEstimated": "Estimated remaining term",
+      "frequency": {
+        "MONTHLY": "monthly"
+      },
+      "rateType": {
+        "FIXED": "Fixed rate",
+        "UNKNOWN": "Rate type unavailable",
+        "VARIABLE": "Variable rate"
+      },
+      "payoffBeyondContract": "At the current payment and rate, the balance takes {count, plural, one {# month} other {# months}} to clear, longer than the term left on this loan. Check the payment and the rate."
     },
     "detail": {
       "actions": {
@@ -112,7 +122,6 @@
       "providerUnavailableShort": "Metadata unavailable",
       "na": "—",
       "unavailableAccount": "Account unavailable",
-      "months": "{count} months",
       "description": "Description",
       "loading": "Loading loan details...",
       "errors": {

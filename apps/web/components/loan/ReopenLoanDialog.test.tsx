@@ -52,7 +52,8 @@ function Page({ status }: { status: LoanDetail["status"] }) {
             payment: null,
             progress: 0,
             rate: null,
-            remaining: null,
+            remainingTerm: null,
+            payoffBeyondContractMonths: null,
           }}
           onEdit={vi.fn()}
           onLinkRepayments={vi.fn()}

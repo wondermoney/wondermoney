@@ -100,15 +100,25 @@ export function LeadChange({
 /** A supporting figure: its label above, one size for every page. */
 export function LeadStat({
   label,
+  detail,
   children,
 }: {
   label: ReactNode;
+  /** What qualifies the figure, muted under it, such as "monthly". */
+  detail?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="text-foreground font-mono text-lg">{children}</dd>
+      <dd className="text-foreground font-mono text-lg">
+        {children}
+        {detail ? (
+          <span className="text-muted-foreground block font-sans text-xs">
+            {detail}
+          </span>
+        ) : null}
+      </dd>
     </div>
   );
 }

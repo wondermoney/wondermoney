@@ -100,7 +100,17 @@
       "progressLabel": "{value}% pagado",
       "interestAndFeesThisMonth": "Intereses y comisiones este mes",
       "repaidOf": "<repaid></repaid> de <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# préstamo queda fuera del total} other {# préstamos quedan fuera del total}}: aún no hay tipo de cambio para la moneda."
+      "unconverted": "{count, plural, one {# préstamo queda fuera del total} other {# préstamos quedan fuera del total}}: aún no hay tipo de cambio para la moneda.",
+      "remainingTermEstimated": "Plazo restante estimado",
+      "frequency": {
+        "MONTHLY": "al mes"
+      },
+      "rateType": {
+        "FIXED": "Tipo fijo",
+        "UNKNOWN": "Tipo no disponible",
+        "VARIABLE": "Tipo variable"
+      },
+      "payoffBeyondContract": "Con la cuota y el tipo actuales, el saldo tarda {count, plural, one {# mes} other {# meses}} en liquidarse, más que el plazo que le queda a este préstamo. Revisa la cuota y el tipo."
     },
     "detail": {
       "actions": {
@@ -112,7 +122,6 @@
       "providerUnavailableShort": "Metadatos no disponibles",
       "na": "—",
       "unavailableAccount": "Cuenta no disponible",
-      "months": "{count} meses",
       "description": "Descripción",
       "loading": "Cargando detalles del préstamo...",
       "errors": {

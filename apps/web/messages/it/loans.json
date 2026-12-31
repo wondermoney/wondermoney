@@ -100,7 +100,17 @@
       "progressLabel": "{value}% rimborsato",
       "interestAndFeesThisMonth": "Interessi e commissioni di questo mese",
       "repaidOf": "<repaid></repaid> di <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# prestito resta fuori dal totale} other {# prestiti restano fuori dal totale}}: non c'è ancora un tasso di cambio per la valuta."
+      "unconverted": "{count, plural, one {# prestito resta fuori dal totale} other {# prestiti restano fuori dal totale}}: non c'è ancora un tasso di cambio per la valuta.",
+      "remainingTermEstimated": "Durata residua stimata",
+      "frequency": {
+        "MONTHLY": "al mese"
+      },
+      "rateType": {
+        "FIXED": "Tasso fisso",
+        "UNKNOWN": "Tipo di tasso non disponibile",
+        "VARIABLE": "Tasso variabile"
+      },
+      "payoffBeyondContract": "Con la rata e il tasso attuali, il saldo si estingue in {count, plural, one {# mese} other {# mesi}}, più della durata residua di questo prestito. Controlla la rata e il tasso."
     },
     "detail": {
       "actions": {
@@ -112,7 +122,6 @@
       "providerUnavailableShort": "Metadati non disponibili",
       "na": "—",
       "unavailableAccount": "Conto non disponibile",
-      "months": "{count} mesi",
       "description": "Descrizione",
       "loading": "Caricamento dei dettagli del prestito...",
       "errors": {

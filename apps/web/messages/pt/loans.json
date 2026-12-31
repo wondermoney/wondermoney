@@ -100,7 +100,17 @@
       "progressLabel": "{value}% pago",
       "interestAndFeesThisMonth": "Juros e taxas este mês",
       "repaidOf": "<repaid></repaid> de <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# empréstimo fica fora do total} other {# empréstimos ficam fora do total}}: ainda não há taxa de câmbio para a moeda."
+      "unconverted": "{count, plural, one {# empréstimo fica fora do total} other {# empréstimos ficam fora do total}}: ainda não há taxa de câmbio para a moeda.",
+      "remainingTermEstimated": "Prazo restante estimado",
+      "frequency": {
+        "MONTHLY": "por mês"
+      },
+      "rateType": {
+        "FIXED": "Taxa fixa",
+        "UNKNOWN": "Tipo de taxa indisponível",
+        "VARIABLE": "Taxa variável"
+      },
+      "payoffBeyondContract": "Com a prestação e a taxa atuais, o capital leva {count, plural, one {# mês} other {# meses}} a liquidar, mais do que o prazo que resta a este empréstimo. Confirma a prestação e a taxa."
     },
     "detail": {
       "actions": {
@@ -112,7 +122,6 @@
       "providerUnavailableShort": "Metadados indisponíveis",
       "na": "—",
       "unavailableAccount": "Conta indisponível",
-      "months": "{count} meses",
       "description": "Descrição",
       "loading": "A carregar detalhes do empréstimo...",
       "errors": {
