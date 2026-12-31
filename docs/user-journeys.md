@@ -512,6 +512,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | Automatically at sign-up (even when `AI_REQUIRES_VERIFIED_EMAIL` is on) |
 | Consent | None needed: about the account |
 | Action | Confirm email address |
+| Greeting | The first name on the profile, or the sign-up name if there is no first name yet |
 | Languages | All six |
 | How we know it works | Private. In synthetic `auth-email-language.better-auth.test.ts`, following the link leaves the address unverified until the recipient submits the confirmation form. Do not track verification links or decisions. |
 | Code | Template `email-verification`; `services/auth/better-auth.ts` |
@@ -526,6 +527,7 @@ They have no unsubscribe link and no switch. Each says at the bottom why the per
 | Never when | The address has no account |
 | Consent | None needed: asked for |
 | Action | Choose a new password. Using it signs the account out everywhere |
+| Greeting | The first name on the profile, or the sign-up name if there is no first name yet |
 | Languages | All six |
 | How we know it works | Private. Synthetic `password-reset-sessions.better-auth.test.ts` checks that the new password works and previous sessions end, including a paired phone. An invalid token leaves sessions intact. Keep recovery activity out of analytics. |
 | Code | Template `password-reset`; `services/auth/better-auth.ts` |

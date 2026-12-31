@@ -198,7 +198,7 @@ Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=wondermoney&ut
 
 Ricevi questa email perché la storia finanziaria mensile è attiva su WonderMoney.
 
-Annulla l'iscrizione alla storia finanziaria mensile https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Annulla l'iscrizione alla storia finanziaria mensile https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy (in inglese) https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 

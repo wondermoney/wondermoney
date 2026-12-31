@@ -55,7 +55,7 @@ export function BudgetForecastChart({ months, currency, locale, accessibilityLab
       {/* Half a month of room at each end, so every month has a slot of its own. */}
       <CartesianChart data={data} domain={{ x: [-0.5, last + 0.5], y: plot.domain }} padding={0} xKey="x" yAxis={NO_GRID} yKeys={['income', 'expectedSpend']}>
         {({ points, chartBounds }) => (
-          <BarGroup barWidth={count <= NAMES_UP_TO ? 16 : 7} betweenGroupPadding={0.45} chartBounds={chartBounds} roundedCorners={ROUNDED} withinGroupPadding={0.15}>
+          <BarGroup betweenGroupPadding={0.45} chartBounds={chartBounds} roundedCorners={ROUNDED} withinGroupPadding={0.15}>
             <BarGroup.Bar color={palette.chart1} points={points.income} />
             <BarGroup.Bar color={expectedSpendInk(palette.chart1)} points={points.expectedSpend} />
           </BarGroup>

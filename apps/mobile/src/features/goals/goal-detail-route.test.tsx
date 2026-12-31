@@ -3,8 +3,9 @@ import { render } from '@testing-library/react-native'
 import { GoalDetailRoute } from './goal-detail-route'
 import { goalFixture } from './test-fixtures'
 
-const mockMembers = { roleConfirmed: true, readOnly: false }
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
+let mockAccess = 'allowed'
+const mockRefetchAccess = jest.fn(async () => undefined)
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: mockRefetchAccess }) }))
 
 const mockUseGoalDetail = jest.fn()
 const mockMutate = jest.fn()
@@ -59,19 +60,21 @@ describe('GoalDetailRoute', () => {
     mockClearUnknown.mockReset()
     baseQuery.refresh.mockReset()
     mockMutate.mockReset()
-    mockMembers.readOnly = false
-    mockMembers.roleConfirmed = true
+    mockAccess = 'allowed'
+    mockRefetchAccess.mockClear()
     captured = null
   })
 
-  it.each([[true, true, false], [false, false, false], [true, false, true]])(
-    'gates goal actions on confirmed access (confirmed %s, viewer %s)',
-    async (confirmed, viewer, editable) => {
-      mockMembers.roleConfirmed = confirmed
-      mockMembers.readOnly = viewer
+  // use-write-access.test.ts covers who is refused: viewers, the demo account and an unread role.
+  it.each([['allowed', true], ['checking', false], ['refused', false]])(
+    'gates goal actions on write access (%s)',
+    async (access, editable) => {
+      mockAccess = access
       mockUseGoalDetail.mockReturnValue({ ...baseQuery, data: { detail: { goal, summary }, activities: [], totalActivities: 0 } })
       await render(<GoalDetailRoute />)
       expect(captured?.state.data?.goal.editable).toBe(editable)
+      await captured?.onRefresh()
+      expect(mockRefetchAccess).toHaveBeenCalledTimes(1)
     },
   )
 

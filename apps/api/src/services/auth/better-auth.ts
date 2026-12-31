@@ -28,7 +28,7 @@ import { SupportedLanguages } from '@entity/Appuser';
 import { BETTER_AUTH_IP_ADDRESS_OPTIONS } from '@middleware/client-ip';
 import { recordOAuthClientConnected } from '@service/analytics/service-events.service';
 import { configuredAppleOptions } from '@service/auth/apple-options';
-import { type AccountLanguageLookup, authEmailLanguage, linkInAccountLocale } from '@service/auth/auth-email-language';
+import { type AccountProfile, type AccountProfileLookup, authEmailRecipient, linkInAccountLocale } from '@service/auth/auth-email-language';
 import { BETTER_AUTH_SCHEMA, buildBetterAuthPool } from '@service/auth/better-auth-pool';
 import { confirmEmail } from '@service/auth/confirm-email';
 import { resolveAuthCookieDomain } from '@service/auth/cookie-domain';
@@ -250,18 +250,18 @@ const signupPolicyDeps: SignupPolicyDeps = {
 };
 
 /**
- * The account language of a better-auth user: its own account first, then one with its address
+ * The profile of a better-auth user: its own account first, then one with its address
  * (an account from before better-auth, which the auth callback reconnects). On the better-auth
  * pool, which better-auth's own hooks already run beside, outside any MikroORM request context.
  */
-const accountLanguageOf: AccountLanguageLookup = async (user) => {
-  const { rows } = await betterAuthPool.query<{ language: string }>(
-    `select language from public.appuser
+const accountProfileOf: AccountProfileLookup = async (user) => {
+  const { rows } = await betterAuthPool.query<AccountProfile>(
+    `select language, first_name as "firstName" from public.appuser
      where record_active and deleted_at is null and (external_user_id = $1 or lower(email_address) = lower($2))
      order by (external_user_id = $1) desc limit 1`,
     [user.id, user.email],
   );
-  return rows[0]?.language ?? null;
+  return rows[0] ?? null;
 };
 
 /**
@@ -322,16 +322,16 @@ const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     // In-process, in the account's language, landing on the reset page in its locale. better-auth
     // calls this only for an address with an account and answers the same either way, so the
-    // language lookup never throws (services/auth/auth-email-language.ts).
+    // profile lookup never throws (services/auth/auth-email-language.ts).
     // A new password takes back every OAuth grant (services/auth/mcp-oauth.ts does the same for
     // a password change and for signing out other devices).
     onPasswordReset: async ({ user }) => {
       await revokeAllMcpOAuthGrants(user.id);
     },
     sendResetPassword: async ({ url, user }) => {
-      const language = await authEmailLanguage({ appUrl: FRONTEND_URL, link: url, user }, accountLanguageOf);
+      const { language, name } = await authEmailRecipient({ appUrl: FRONTEND_URL, link: url, user }, accountProfileOf);
       const link = language ? linkInAccountLocale(url, FRONTEND_URL, language) : url;
-      await sendPasswordResetEmail({ email: user.email, name: user.name }, link, language ?? SupportedLanguages.EN);
+      await sendPasswordResetEmail({ email: user.email, name }, link, language ?? SupportedLanguages.EN);
     },
   },
   emailVerification: {
@@ -341,10 +341,10 @@ const auth = betterAuth({
     sendOnSignUp: false,
     // In the account's language, or the request's locale when no account exists yet, as above.
     sendVerificationEmail: async ({ url, user }) => {
-      const language = await authEmailLanguage({ appUrl: FRONTEND_URL, link: url, user }, accountLanguageOf);
+      const { language, name } = await authEmailRecipient({ appUrl: FRONTEND_URL, link: url, user }, accountProfileOf);
       const landing = verificationLinkLandingOnApp(url, FRONTEND_URL, language && accountLocale(language));
       const link = language ? linkInAccountLocale(landing, FRONTEND_URL, language) : landing;
-      await sendEmailVerificationEmail({ email: user.email, name: user.name }, link, language ?? SupportedLanguages.EN);
+      await sendEmailVerificationEmail({ email: user.email, name }, link, language ?? SupportedLanguages.EN);
     },
   },
   // twoFactor (TOTP + backup codes), jwt (JWKS at /api/auth/jwks for web's local

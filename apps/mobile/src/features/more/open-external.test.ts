@@ -21,7 +21,7 @@ const iosRefusal = (url: string) => new Error(`Unable to open URL: ${url}`)
 const pages = [
   ['privacy policy', externalDestinations.privacy],
   ['terms', externalDestinations.terms],
-  ['help', externalDestinations.help],
+  ['help', 'https://docs.wonder.money/en'],
   ["what's new", externalDestinations.whatsNew],
 ] as const
 

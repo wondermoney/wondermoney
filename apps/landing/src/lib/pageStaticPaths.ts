@@ -5,6 +5,8 @@
 import { CURATED_LIST_IDS, getCuratedList } from "./resources/curatedLists";
 import {
   AD_LANDING_ROUTE_IDS,
+  BANK_COUNTRIES,
+  BANK_COUNTRY_SLUGS,
   COMPARISON_ROUTE_IDS,
   FEATURE_ROUTE_IDS,
   TOP_LEVEL_PAGE_ROUTE_IDS,
@@ -70,3 +72,10 @@ export type {
   AdLandingRouteId,
   ComparisonRouteId,
 };
+
+export function getBankDirectoryStaticPaths(locale: Lang) {
+  return BANK_COUNTRIES.map((country) => ({
+    params: { country: BANK_COUNTRY_SLUGS[country][locale] },
+    props: { country },
+  }));
+}
