@@ -5,12 +5,15 @@ import { Alert, Modal, StyleSheet, View } from 'react-native'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
+import { EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
+import { mapCategories } from '@/features/categories/categories-view-model'
+import { useCategories } from '@/features/categories/use-categories'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
@@ -20,6 +23,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { type ExpenseGroupDto, SPLIT_METHODS, type SplitMethod } from './expense-groups-contract'
 import {
+  categoryChoices,
   classifyGroupFailure,
   draftFromExpense,
   groupShareOf,
@@ -62,9 +66,9 @@ export function SplitWithGroupScreen(props: SplitWithGroupScreenProps) {
 /**
  * "Split with group": the group, who paid (someone of the household), how it is shared (equally, by
  * amount or by percentage) and between whom, with what is left to assign worked out live by the
- * API's own rules. A transaction already shared shows its current shares first; the form edits
- * them, and "Stop sharing" at the bottom makes it whole again. A household viewer sees the shares
- * only.
+ * API's own rules, and the category every share goes in. A transaction already shared shows its
+ * current shares first; the form edits them, and "Stop sharing" at the bottom makes it whole again.
+ * A household viewer sees the shares only.
  */
 export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGroup, onClose, onSaved = onClose, onPendingChange }: SplitWithGroupFormProps) {
   const { t } = useTranslation()
@@ -82,6 +86,9 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
   const replacesSplit = editing && !shared && transaction.isSplit
   // What the person changed; until then the draft is the existing share's, or the group's default.
   const [editedDraft, setEditedDraft] = useState<ShareDraft | null>(null)
+  const categories = useCategories()
+  // The category someone picked; until then the transaction's own, which a save leaves out.
+  const [chosenCategoryId, setChosenCategoryId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const allGroups = ownGroup ? [ownGroup] : groups.data?.groups ?? []
@@ -96,6 +103,9 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
 
   const total = splitTotalUnits(transaction)
   const currency = transaction.settlementCurrency
+  const categoryOptions = editing && categories.data && categories.data.categories.length > 0 ? categoryChoices(mapCategories(categories.data, t, locale), transaction, t) : []
+  // One deleted after it was chosen counts no more.
+  const categoryId = categoryOptions.find((option) => option.id === chosenCategoryId)?.id ?? transaction.categoryId
   const ordered = [...(group?.members ?? [])].sort((a, b) => a.position - b.position)
   const lines = draft
     ? ordered.filter((member) => draft.memberIds.includes(member.expenseGroupMemberKey)).map((member) => ({ memberId: member.expenseGroupMemberKey, value: draft.values[member.expenseGroupMemberKey] ?? '' }))
@@ -131,14 +141,24 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
   const save = async () => {
     if (!canSave || !group || !draft || !preview || payerId === null) return
     setError(null)
+    const newCategoryId = categoryId !== null && categoryId !== transaction.categoryId ? categoryId : null
     try {
       await share.mutateAsync({
         groupId: group.expenseGroupKey,
-        share: { transactionId: transaction.id, paidByMemberId: payerId, method: draft.method, shares: toShareLines(draft.method, lines, preview) },
+        share: {
+          transactionId: transaction.id,
+          paidByMemberId: payerId,
+          method: draft.method,
+          shares: toShareLines(draft.method, lines, preview),
+          ...(newCategoryId !== null ? { categoryId: newCategoryId } : {}),
+        },
       })
       onSaved()
     } catch (caught) {
-      setError(failure(caught))
+      // The API does not say what it did not find, and the category may be it.
+      const maybeCategory = newCategoryId !== null && classifyGroupFailure(caught) === 'not-found'
+      if (maybeCategory) void categories.refetch()
+      setError(maybeCategory ? t('expenseGroups.split.notFound') : failure(caught))
     }
   }
 
@@ -317,6 +337,19 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
                   {problemCopy ? <Text accessibilityRole="alert" tone="warning" variant="meta">{problemCopy}</Text> : null}
                   {ordered.some((member) => !member.isHouseholdMember && draft.memberIds.includes(member.expenseGroupMemberKey)) ? (
                     <Text tone="muted" variant="label">{t('expenseGroups.split.outsiderHint')}</Text>
+                  ) : null}
+                  {categoryOptions.length > 0 ? (
+                    <FormGroup>
+                      <FormSelectRow
+                        disabled={pending}
+                        hint={t('expenseGroups.split.categoryHint')}
+                        label={t('expenseGroups.split.category')}
+                        onChange={(value) => { setError(null); setChosenCategoryId(value) }}
+                        options={categoryOptions.map((option) => ({ value: option.id, label: option.name, leading: <EntityMark icon={{ name: option.icon, bgColor: option.color }} size="sm" /> }))}
+                        placeholder={t('transactions.split.uncategorized')}
+                        value={categoryId}
+                      />
+                    </FormGroup>
                   ) : null}
                   {shared && canWrite ? (
                     <View style={styles.danger}>

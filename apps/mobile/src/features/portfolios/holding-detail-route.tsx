@@ -1,12 +1,15 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
 import { HoldingDetailScreen, type HoldingDetailViewState } from './holding-detail-screen'
 import { mapPortfolioActivity } from './portfolio-activity-view-model'
 import { parsePortfolioId } from './portfolios-contract'
 import { mapPortfolioDetail } from './portfolios-view-model'
 import { isNotFound } from './query-state'
+import { useDeletePortfolioTransaction } from './use-delete-portfolio-transaction'
+import { useEditPortfolioTransaction } from './use-edit-portfolio-transaction'
 import { usePortfolioActivity } from './use-portfolio-activity'
 import { useHoldingTotals } from './use-holding-totals'
 import { usePortfolioDetail } from './use-portfolio-detail'
@@ -22,6 +25,10 @@ export function HoldingDetailRoute() {
   const activity = usePortfolioActivity(portfolioId, {}, { assetId: holding?.id, enabled: holding !== undefined })
   // The holding's totals, summed by the API over every trade; never added up from the loaded rows.
   const totals = useHoldingTotals(portfolioId, assetId, { enabled: holding !== undefined })
+  const deleteMutation = useDeletePortfolioTransaction()
+  const editMutation = useEditPortfolioTransaction()
+  // Someone who can only read is offered no edit or delete, as the API refuses them.
+  const canWrite = useHouseholdWriteAccess().access === 'allowed'
   const router = useRouter()
   const { signOut } = useProductRuntime()
 
@@ -68,6 +75,14 @@ export function HoldingDetailRoute() {
       onRetryTotals={totals.refetch}
       onLoadMoreActivity={activity.loadMore}
       onLogout={signOut}
+      portfolioId={portfolioId}
+      onDeleteTransaction={canWrite ? async (trade) => {
+        const onlyTrade = activity.data?.transactions.length === 1 && !activity.hasMore
+        await deleteMutation.mutateAsync(trade)
+        // Without a trade there is no holding, so there is no page to stay on.
+        if (onlyTrade) back()
+      } : undefined}
+      onEditTransaction={canWrite ? async (trade, draft) => { await editMutation.mutateAsync({ ...trade, draft }) } : undefined}
     />
   )
 }

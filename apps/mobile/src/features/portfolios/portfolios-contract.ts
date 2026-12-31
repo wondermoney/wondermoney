@@ -387,6 +387,65 @@ export const portfolioAllocationResponseSchema = z.object({
   guidanceText: z.string().nullable().optional(),
   unclassifiedHoldings: z.array(unclassifiedHoldingSchema),
 })
+/** A date as the API sends it: an instant, or a calendar day alone. */
+const wireDate = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'A date is required.')
+
+/** The holdings' scheduled dividends. The provider's other fields are not read. */
+export const portfolioCalendarResponseSchema = z.object({
+  dividends: z.array(z.object({ date: wireDate, symbol: z.string().min(1) })),
+})
+export type PortfolioCalendarDto = z.infer<typeof portfolioCalendarResponseSchema>
+
+const realizedTotalsSchema = z.object({
+  costBasis: finite,
+  proceeds: finite,
+  realizedGain: finite,
+  sales: z.number().int().nonnegative(),
+})
+/** One sale, in `currencyCode`: the viewer's, or its own when no exchange rate converts it. */
+const realizedDisposalSchema = z.object({
+  // Null when the sale reads a trade no exchange rate converts.
+  costBasis: finiteNullable,
+  currencyCode: currencyCodeSchema.nullable(),
+  date: wireDate,
+  // Sent (true) only when a fee behind the sale could not be converted and counted as zero.
+  feeConversionIncomplete: z.boolean().optional(),
+  financialAssetName: z.string(),
+  // The purchase date of the oldest lot the sale used.
+  holdingPeriodStart: wireDate.nullable(),
+  portfolioName: z.string(),
+  // After the sale's own fee.
+  proceeds: finite,
+  quantity: finite,
+  realizedGain: finiteNullable,
+  symbol: z.string(),
+  transactionKey: z.number().int().positive(),
+})
+/** An asset sold out of every portfolio asked about, with its lifetime result. */
+const closedPositionSchema = realizedTotalsSchema.extend({
+  financialAssetKey: z.number().int().positive(),
+  financialAssetLogoUrl: z.string().nullable(),
+  financialAssetName: z.string(),
+  lastSaleDate: wireDate,
+  quantity: finite,
+  symbol: z.string(),
+})
+/**
+ * `disposals` and `totals` cover the year asked for, all of them without one; `byYear` and
+ * `closedPositions` always cover the whole history. A sale no rate converts is listed in its own
+ * currency and left out of the totals, which `completeness` says.
+ */
+export const realizedGainsResponseSchema = z.object({
+  byYear: z.array(z.object({ year: z.number().int() })),
+  closedPositions: z.array(closedPositionSchema),
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
+  currencyCode: currencyCodeSchema,
+  disposals: z.array(realizedDisposalSchema),
+  totals: realizedTotalsSchema,
+})
+export type RealizedGainsDto = z.infer<typeof realizedGainsResponseSchema>
+export type RealizedDisposalDto = RealizedGainsDto['disposals'][number]
+export type ClosedPositionDto = RealizedGainsDto['closedPositions'][number]
 // The totals are in the viewer's currency, which `completeness` names; a dividend with no exchange
 // rate is left out of them and counted there.
 export const portfolioDividendIncomeResponseSchema = z.object({
@@ -484,6 +543,19 @@ export const createAggregatePortfolioHoldingsEndpoint = (member?: string) => onD
 export const aggregatePortfolioHoldingsEndpoint = createAggregatePortfolioHoldingsEndpoint()
 export const createAggregateDividendIncomeEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/dividend-income', member), schema: portfolioDividendIncomeResponseSchema })
 export const portfolioDividendIncomeEndpoint = createAggregateDividendIncomeEndpoint()
+/** The dividends scheduled for the holdings of every portfolio, or of the member filter's. */
+export const createPortfolioCalendarEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/calendar', member), schema: portfolioCalendarResponseSchema })
+/**
+ * What each sale made or lost, of one portfolio or, with null, of them all (then the member filter
+ * narrows them), in one year or, with null, in every one. The year a sale counts in is the one on
+ * the device's calendar, as the trade list shows it.
+ */
+export const createRealizedGainsEndpoint = (portfolioId: number | null, year: number | null, member?: string) => {
+  if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
+  const query = [portfolioId === null ? null : `portfolioId=${portfolioId}`, year === null ? null : `year=${year}`].filter(Boolean).join('&')
+  const path = `/v1/portfolio/realized-gains${query ? `?${query}` : ''}`
+  return onDeviceCalendar(readEndpoint({ method: 'GET' as const, path: portfolioId === null ? withMember(path, member) : path, schema: realizedGainsResponseSchema }))
+}
 /** `fromDate` (yyyy-MM-dd) is where the risk measures start reading; without it, all of the history. */
 export const createPortfolioMetricsEndpoint = (member?: string, fromDate?: string) => readEndpoint({ method: 'GET' as const, path: withMember(fromDate ? `/v1/portfolio/metrics?fromDate=${fromDate}` : '/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
 export const portfolioMetricsEndpoint = createPortfolioMetricsEndpoint()

@@ -357,6 +357,7 @@ Schedule Water, Power, Phone, Transit and Later bill
 for 10 each on successive days from today. The first negative balance is −5 on the fourth
 day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.
+On native the page itself lists Water through Transit too, and Show all adds Later bill.
 The ordinary forecast should remain. Check hidden amounts and a lost read share separately.
 
 ## Goal contribution

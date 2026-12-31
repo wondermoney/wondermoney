@@ -6,6 +6,21 @@ import {
 
 type LocalizedSlugByLang = Record<Lang, string>
 
+export const BANK_COUNTRY_SLUGS = {
+	PT: { en: "portugal", es: "portugal", pt: "portugal", it: "portogallo", de: "portugal", fr: "portugal" },
+	ES: { en: "spain", es: "espana", pt: "espanha", it: "spagna", de: "spanien", fr: "espagne" },
+	IT: { en: "italy", es: "italia", pt: "italia", it: "italia", de: "italien", fr: "italie" },
+	FR: { en: "france", es: "francia", pt: "franca", it: "francia", de: "frankreich", fr: "france" },
+	DE: { en: "germany", es: "alemania", pt: "alemanha", it: "germania", de: "deutschland", fr: "allemagne" },
+} satisfies Record<string, LocalizedSlugByLang>
+
+export type BankCountry = keyof typeof BANK_COUNTRY_SLUGS
+export const BANK_COUNTRIES = Object.keys(BANK_COUNTRY_SLUGS) as BankCountry[]
+
+export function bankDirectoryPath(country: BankCountry, lang: Lang) {
+	return `/${lang}/learn/banks/${BANK_COUNTRY_SLUGS[country][lang]}`
+}
+
 const ROUTE_SLUGS = {
 	pageResources: {
 	
@@ -1411,6 +1426,11 @@ export function toLocalizedPathname(pathname: string, nextLang: Lang): string {
 		} catch {
 			// Not a curated list: handled as a top-level page below.
 		}
+	}
+
+	if (first === "learn" && second === "banks" && rest.length === 1) {
+		const country = BANK_COUNTRIES.find((code) => BANK_COUNTRY_SLUGS[code][currentLang] === rest[0])
+		if (country) return bankDirectoryPath(country, nextLang)
 	}
 
 	if (first === "learn" || first === "glossary") {

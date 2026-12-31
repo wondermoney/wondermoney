@@ -1,11 +1,12 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { effectiveMemberFilter, type AccountAttributionDto, type SpentByValue } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { RuleApplyOffer } from '@/features/rules/rule-apply-offer'
 import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
@@ -26,8 +27,9 @@ import { useTranslation } from 'react-i18next'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
-import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft } from './transactions-contract'
-import { firstParam, focusParam, initialFilters, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
+import { transactionFilterParams, type TransactionFilters, type TransactionSplitLineRequest, type TransferEditDraft } from './transactions-contract'
+import { firstParam, focusParam, initialFilters, reportSource, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
+import type { TransactionsReportSource } from './transactions-report-panel'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
@@ -47,6 +49,11 @@ import { useTransferDestinations } from './use-transfer-destinations'
 
 /** One row, hidden ones included, with no date or filter: whether there is any transaction at all. */
 const ANY_TRANSACTION: TransactionFilters = { includeHidden: true, limit: 1 }
+
+/** Whether two filters ask the server for the same rows. */
+const sameFilters = (left: TransactionFilters, right: TransactionFilters) => (
+  JSON.stringify(transactionFilterParams(left)) === JSON.stringify(transactionFilterParams(right))
+)
 
 function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => void): ReviewResult {
   if (!(error instanceof ApiError)) return 'error'
@@ -73,7 +80,9 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   // range: an unreviewed row from last year must not be hidden by the list's 60-day default.
   const reviewOnly = !perAccount && firstParam(params.filter) === 'unreviewed'
   // Web opens both ledgers on the last 60 days (`subDays(new Date(), 60)`).
-  const [filters, setFilters] = useState<TransactionFilters>(() => initialFilters(params, reviewOnly))
+  // A report's figure opens the ledger on exactly the rows it counted.
+  const [openedFrom] = useState(() => perAccount || reviewOnly ? null : reportSource(params))
+  const [filters, setFilters] = useState<TransactionFilters>(() => openedFrom?.filters ?? initialFilters(params, reviewOnly))
   const members = useHouseholdMembers()
   // The member filter applies to the all-accounts ledger only, and never names someone who left.
   const memberFilter = perAccount ? null : effectiveMemberFilter(filters.memberKeys?.[0] ?? null, members)
@@ -114,6 +123,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
   const groupAccess = useGroupAccess()
+  const { access } = useHouseholdWriteAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
   const tagsMutation = useSetTransactionTags()
@@ -127,7 +137,10 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const { t, i18n } = useTranslation()
   const router = useRouter()
   // "Create rule" from a row: the pre-filled form, then the saved rule's apply offer.
-  const [ruleSeed, setRuleSeed] = useState<RuleEditorForm | null>(null)
+  const [ruleSeed, setRuleSeedState] = useState<RuleEditorForm | null>(null)
+  /** The open editor as it is now, for a save that ends after its own editor was closed. */
+  const openRuleSeed = useRef<RuleEditorForm | null>(null)
+  const setRuleSeed = (seed: RuleEditorForm | null) => { openRuleSeed.current = seed; setRuleSeedState(seed) }
   const [savedRule, setSavedRule] = useState<RuleDto | null>(null)
   // A recategorization that repeats a pattern offers a rule; "Create rule" opens the editor seeded with it.
   const [ruleSuggestion, setRuleSuggestion] = useState<RuleSuggestionDto | null>(null)
@@ -290,6 +303,25 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     ? categoryState.categories.flatMap((category) => [category, ...category.children]).map((category) => ({ id: category.id, name: category.name }))
     : []
 
+  const merchants = (requestFilters.merchantIds ?? []).flatMap((id) => {
+    const merchant = query.data?.transactions.find((row) => row.transactionMerchantKey?.transactionMerchantKey === id)?.transactionMerchantKey
+    return merchant ? [{ id, name: merchant.name }] : []
+  })
+  const source: TransactionsReportSource | null = openedFrom && {
+    report: openedFrom.report,
+    asCounted: sameFilters(requestFilters, openedFrom.filters),
+    totalAmount: query.data?.totalAmount ?? null,
+    completeness: query.data?.completeness ?? null,
+    merchants,
+  }
+  const goBack = () => {
+    if (openedFrom) {
+      // The report is still there underneath, as it was left; a link opened on its own has none.
+      if (router.canGoBack()) router.back()
+      else router.replace('/reports' as Href)
+    } else router.replace(perAccount && accountId ? `/accounts/${accountId}` : '/accounts')
+  }
+
   return <>
   <TransactionsScreen
     state={state}
@@ -308,7 +340,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     perAccount={perAccount}
     lead={perAccount ? undefined : lead}
     freshness={perAccount ? null : freshness}
-    onBack={() => perAccount && accountId ? router.replace(`/accounts/${accountId}`) : router.replace('/accounts')}
+    reportSource={source}
+    onBack={goBack}
     onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
@@ -331,7 +364,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       if (!row.installment) return
       router.push({ pathname: '/accounts/[accountId]/installments/[planId]', params: { accountId: String(row.accountId), planId: String(row.installment.installmentPlanKey) } })
     }}
-    onCreateRule={(row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
+    onCreateRule={access !== 'allowed' ? undefined : (row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
     onSaveSplit={runSaveSplit}
     onRemoveSplit={runRemoveSplit}
     onMatchBank={setMatchRow}
@@ -370,9 +403,13 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     />
   ) : null}
   <RuleEditorSheet
-    categories={ruleCategories}
     onClose={() => setRuleSeed(null)}
-    onSaved={(rule) => { setRuleSeed(null); setSavedRule(rule) }}
+    onSaved={(rule) => {
+      // `ruleSeed` is the editor that sent the save: another one opened since stays as it is.
+      if (openRuleSeed.current !== null && openRuleSeed.current !== ruleSeed) return
+      setRuleSeed(null)
+      if (rule.active) setSavedRule(rule)
+    }}
     rule={null}
     seed={ruleSeed}
     visible={ruleSeed !== null}

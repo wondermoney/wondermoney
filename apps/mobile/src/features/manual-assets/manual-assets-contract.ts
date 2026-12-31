@@ -120,10 +120,11 @@ export const manualAssetCreateWriteSchema = z.object({
   growthRule: z.object({ annualRatePercent: z.number().finite().gt(-100).max(1000), startDate: day.optional() }).strict().optional(),
 }).strict()
 
+/** A valuation to record, or a correction to one, whose emptied note is sent as null. */
 export const manualAssetValuationWriteSchema = z.object({
   value: manualAssetAmountSchema,
   date: day,
-  note: z.string().max(2000).optional(),
+  note: z.string().max(2000).nullable().optional(),
 }).strict()
 
 export type ManualAssetDto = z.infer<typeof manualAssetSchema>
@@ -218,4 +219,24 @@ export function createManualAssetValuationEndpoint(assetId: number) {
     schema: z.object({ asset: manualAssetSchema, valuation: manualAssetValuationSchema }),
     successStatuses: [200, 201],
   })
+}
+
+function valuationPath(assetId: number, valuationId: number) {
+  if (!isValidManualAssetId(assetId) || !isValidManualAssetId(valuationId)) throw new Error('A positive safe asset id and valuation id are required.')
+  return `/v1/manual-assets/${assetId}/valuations/${valuationId}` as const
+}
+
+/** Correct a valuation. Unlike recording one, moving it onto another's date is a 409. */
+export function createManualAssetValuationUpdateEndpoint(assetId: number, valuationId: number) {
+  return writeEndpoint({
+    method: 'PATCH',
+    path: valuationPath(assetId, valuationId),
+    schema: z.object({ asset: manualAssetSchema, valuation: manualAssetValuationSchema }),
+    successStatuses: [200],
+  })
+}
+
+/** Remove a valuation (204, no body). An asset's last one is a 409, `manual_asset_last_valuation`. */
+export function createManualAssetValuationDeleteEndpoint(assetId: number, valuationId: number) {
+  return writeEndpoint({ method: 'DELETE', path: valuationPath(assetId, valuationId), schema: z.undefined(), successStatuses: [204] })
 }

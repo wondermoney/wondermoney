@@ -67,9 +67,11 @@ Use the Actions timeline to follow dependencies through the required check.
 
 ## Advisory web visual review
 
-On a ready, same-repository PR to `develop`, **PR visual review** compares the
-exact base SHA with GitHub's candidate merge commit. It runs separately from
-the required check. The existing App Atlas comment still covers structural
+On a ready, same-repository PR to `develop`, **PR visual review** compares
+GitHub's candidate merge commit with its first parent, the `develop` commit it
+was merged with. That stays the base when `develop` moves while the job waits.
+A checkout that merges another PR commit is skipped with a notice. It runs
+separately from the required check. The existing App Atlas comment still covers structural
 errors and the full source impact, including native screens. Forks, Dependabot
 and drafts skip visual capture.
 
@@ -107,7 +109,8 @@ stage if a pair is missing.
 ### Reproduce a trusted PR locally
 
 Use Node 26, pnpm, a local Docker daemon and a clean, trusted candidate
-checkout. Set `BASE` to the full PR base SHA available in the clone. The
+checkout. Set `BASE` to the full SHA of the `develop` commit the candidate
+contains, which must be available in the clone. The
 planner reads committed changes. If no journeys qualify, stop after planning.
 
 ```sh

@@ -37,7 +37,21 @@ describe('guarded goal creation', () => {
     await act(async () => { await expect(hook.result.current.mutateAsync(payload)).resolves.toEqual({ goalId: 42 }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['goals', 8], exact: true })
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['goals', 'debt-strategy', 8], exact: true })
     expect(client.getMutationCache().getAll()[0].options).toMatchObject({ retry: false, networkMode: 'always' })
+    await hook.unmount(); client.clear()
+  })
+
+  it('refreshes the debt strategy with a new debt', async () => {
+    const { client, wrapper } = setup()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    mockWrite.mockImplementation(async (_endpoint, options) => {
+      options.commit({ goalId: 42 })
+      return { goalId: 42 }
+    })
+    const hook = await renderHook(() => useCreateGoal(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ name: 'Card', type: 'debt_paydown', currentBalance: 500, annualInterestRatePercent: 5, minimumPayment: 20 }) })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['goals', 'debt-strategy', 8], exact: true })
     await hook.unmount(); client.clear()
   })
 

@@ -32,6 +32,7 @@ report-options:
         - Cash flow
   notes:
     - Web filters apply to the page. Native report filters are scoped to a detail screen.
+    - Both filter by account, category, merchant, tag, currency and member. Each filter in use is named above the figures and is removed on its own. On native the whole chip removes it, and the member, pending and transfer filters have a chip too, because their controls are inside the sheet.
 report-cashflow:
   checks:
     - label: Cash flow
@@ -46,6 +47,7 @@ report-spending:
         - Spending by category
   notes:
     - Scroll to a section on web. Open the corresponding detail on native, when available.
+    - Select the total to open its transactions on both clients.
 report-sankey:
   checks:
     - label: Cash flow Sankey
@@ -60,6 +62,7 @@ report-months:
         - Compare months
   notes:
     - Scroll to a section on web. Open the corresponding detail on native, when available.
+    - Select either month's amount on a category row to open its transactions. Uncategorized spending has no link on either client.
 net-worth-history:
   checks:
     - label: Net worth over time
@@ -87,6 +90,7 @@ report-normal:
       any: [Spending vs normal]
   notes:
     - Use the same calendar month and member. Compare a category with a baseline and one without. Native lists the values below the month selector.
+    - The tile chart is on web only. At phone width its hint says to select a tile, and does not ask to point at one.
 report-normal-month:
   checks:
     - label: Month
@@ -101,6 +105,21 @@ report-normal-categories:
   notes:
     - iOS reads the change label and percentage as one phrase. Check it in the tree.
     - Check that the selected month's spending, baseline and percent change agree across category rows.
+    - A category more than 15% above normal is red on both. Native also says Above normal beside an icon, since it has no tile chart to show it.
+    - Select Spent to open the category's transactions with its subcategories.
+report-figure:
+  checks:
+    - label: Spending by category
+      any: [Spending by category]
+report-figure-transactions:
+  checks:
+    - label: Where the list comes from
+      any: [Transactions behind a report total, From the Spending by category report]
+    - label: Leave the report's filters
+      any: [Show all transactions]
+  notes:
+    - The sum shown must be the figure selected, with no filter, a tag, one account and a category that has subcategories.
+    - Native names the report and its filters. The merchant, currency, pending and transfer ones are chips removed one by one, since the native list has no other control for them. Its back control returns to the report as it was. On web the browser's back button does, and the filters show in the list's own controls.
 native-flow-entry:
   checks:
     - label: Cash flow
@@ -111,3 +130,5 @@ native-flow-filters:
     - label: Include pending transactions
       any:
         - Include pending transactions
+  notes:
+    - The owner fixture has no tags, so the tag filter is not offered there. Create a tag first to check it.

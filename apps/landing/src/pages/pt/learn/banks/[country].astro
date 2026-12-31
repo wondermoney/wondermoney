@@ -1,0 +1,11 @@
+---
+import BankDirectoryPage from "@/components/pages/BankDirectoryPage.astro";
+import { getBankDirectoryStaticPaths } from "@/lib/pageStaticPaths";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return getBankDirectoryStaticPaths("pt");
+}
+---
+
+<BankDirectoryPage locale="pt" country={Astro.props.country} />

@@ -1,16 +1,14 @@
 import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
-import { tradeDisplayDate } from '@wondermoney/shared/trade-date'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { DateBlock } from '@/components/ui/date-block'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
-import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -24,12 +22,12 @@ import { usePalette } from '@/theme/use-palette'
 
 import { translateAssetType } from './asset-type'
 import { FeeConversionNotice } from './fee-conversion-notice'
+import { ActivityRow, dayOf, type PortfolioTradeRef } from './portfolio-activity-screen'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
 import { points } from './portfolio-sections'
-import type { HoldingTotalsDto } from './portfolios-contract'
+import type { HoldingTotalsDto, PortfolioTransactionEditDraft } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
-import { formatTradeDate, tradeCalendarDay } from './trade-date'
 
 export type HoldingDetailViewState =
   | { status: 'loading' }
@@ -47,9 +45,14 @@ export type HoldingDetailScreenProps = {
   onLogout: () => void | Promise<void>
   /** Reads the asset's next page of activity while `activityHasMore`. */
   onLoadMoreActivity?: () => void | Promise<unknown>
+  /** The holding's own portfolio, which a trade is edited and deleted in. */
+  portfolioId?: number | null
+  /** Absent for someone who can only read. */
+  onDeleteTransaction?: (trade: PortfolioTradeRef) => Promise<void>
+  onEditTransaction?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void>
 }
 
-export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity }: HoldingDetailScreenProps) {
+export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity, portfolioId = null, onDeleteTransaction, onEditTransaction }: HoldingDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t, i18n } = useTranslation()
@@ -89,7 +92,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <View style={styles.header}>
             <BackControl fallback="/portfolio" onPress={onBack} label={t('holdingDetail.back')} />
@@ -141,9 +144,9 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
             ) : activity.length === 0 ? (
               <UiText tone="muted" variant="meta">{t('holdingDetail.emptyActivity')}</UiText>
             ) : (
-              <List divided>
-                {activity.map((row, index) => <ActivityRow dayStart={index === 0 || dayOf(activity[index - 1]!) !== dayOf(row)} key={row.id} row={row} locale={locale} />)}
-              </List>
+              <View>
+                {activity.map((row, index) => <ActivityRow dayStart={index === 0 || dayOf(activity[index - 1]!) !== dayOf(row)} inHolding key={row.id} locale={locale} onDelete={onDeleteTransaction} onEdit={onEditTransaction} palette={palette} portfolioId={portfolioId} row={row} separated={index > 0} />)}
+              </View>
             )}
             {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
             {!state.activityUnavailable && state.activityHasMore && onLoadMoreActivity ? (
@@ -151,7 +154,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
             ) : null}
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -188,37 +191,6 @@ function HoldingTotalsStats({ totals, locale }: { totals: HoldingTotalsDto; loca
   )
 }
 
-const dayOf = (row: PortfolioActivityRow) => (row.timestamp ? tradeCalendarDay(row.timestamp) : null)
-
-function ActivityRow({ dayStart, row, locale }: { /** The first row of its day, which shows the date. */ dayStart: boolean; row: PortfolioActivityRow; locale: string }) {
-  const formatMoney = useFormatMoney()
-  const formatQuantity = useFormatQuantity()
-  const { t } = useTranslation()
-  const date = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('holdingDetail.unavailable')
-  const amount = row.amount === null ? null : formatMoney(row.amount, row.currency
-    ? { locale, currency: row.currency }
-    : { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
-  const label = row.itemType === 'STOCK_SPLIT'
-    ? t('holdingDetail.stockSplit')
-    : row.type
-      ? t(`portfolioActivity.types.${row.type}`, { defaultValue: row.typeLabel ?? row.type })
-      : t('holdingDetail.unavailable')
-  const quantity = row.quantity === null ? null : t('portfolioActivity.quantityValue', { value: formatQuantity(row.quantity, { locale }) })
-  return (
-    <ListRow
-      accessibilityLabel={`${label}, ${date}${amount ? `, ${amount}` : ''}`}
-      leading={(
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.day}>
-          {dayStart && row.timestamp ? <DateBlock date={tradeDisplayDate(row.timestamp)} withYear /> : null}
-        </View>
-      )}
-      title={label}
-      figure={amount ? <UiText align="right" variant="amount">{amount}</UiText> : undefined}
-      figureMeta={quantity ? <UiText align="right" tone="muted" variant="amountSmall">{quantity}</UiText> : undefined}
-    />
-  )
-}
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
@@ -226,7 +198,6 @@ const styles = StyleSheet.create({
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[4] },
   lead: { gap: themeTokens.spacing[6], marginTop: -themeTokens.spacing[4] },
-  day: { width: 60 },
   fact: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[3] },
   factLabel: { flexShrink: 1 },
   factValue: { flexShrink: 1, alignItems: 'flex-end', gap: 2 },

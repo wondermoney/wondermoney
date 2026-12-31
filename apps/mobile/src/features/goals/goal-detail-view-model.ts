@@ -34,6 +34,10 @@ export type GoalDetailViewModel = Readonly<{
   linkedAccounts: readonly { accountId: number; name: string | null }[]
   editable: boolean
   description: string | null
+  priority: number
+  currentBalance: number | null
+  minimumPayment: number | null
+  extraPayment: number | null
   isDebt: boolean
   /** Web's header progress: the API's percentage clamped 0..100 (`null` when unknowable). */
   displayProgress: number | null
@@ -77,6 +81,10 @@ export function mapGoalDetail(response: GoalDetailResponseDto): GoalDetailViewMo
     linkedAccounts: goal.accountLinks.map((link) => ({ accountId: link.accountKey.accountKey, name: link.accountKey.accountName })),
     editable: goal.status === 'active' || goal.status === 'paused',
     description: goal.description?.trim() ? goal.description : null,
+    priority: goal.priority,
+    currentBalance: goal.currentBalance ?? null,
+    minimumPayment: goal.minimumPayment ?? null,
+    extraPayment: goal.extraPayment ?? null,
     isDebt: goal.type === 'debt_paydown',
     displayProgress: goalDisplayProgress(goal.targetAmount, summary),
     annualInterestRateBps: goal.annualInterestRateBps ?? null,

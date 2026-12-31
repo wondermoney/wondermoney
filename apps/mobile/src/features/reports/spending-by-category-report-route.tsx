@@ -9,13 +9,15 @@ import { SpendingByCategoryReportScreen, type SpendingByCategoryReportViewState 
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
+import { useReportTransactions } from './use-report-transactions'
 import { useSpendingByCategoryReport } from './use-spending-by-category-report'
 
 export function SpendingByCategoryReportRoute() {
   const router = useRouter()
   const { t } = useTranslation()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
+  const transactions = useReportTransactions(filterState.filters)
   const query = useSpendingByCategoryReport(filterState.filters)
   const currencyCode = reportCurrencyCode(query.data)
   const { state: exportState, exportCsv } = useReportExport('spending-by-category', filterState.filters)
@@ -44,6 +46,7 @@ export function SpendingByCategoryReportRoute() {
       onSelectPreset={filterState.selectPreset}
       onExport={exportCsv}
       onRefresh={async () => { if (!filterState.refreshDate?.()) await query.refetch() }}
+      onOpenTransactions={transactions.spendingByCategory}
       onBack={() => router.replace('/reports' as unknown as Href)}
     />
   )

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -31,6 +31,7 @@ const loaded: ExpenseGroupDetailState = {
 async function renderScreen(canWrite: boolean, state = loaded) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
+  const onLeave = jest.fn()
   const screen = (current: ExpenseGroupDetailState) => (
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
@@ -39,7 +40,7 @@ async function renderScreen(canWrite: boolean, state = loaded) {
           candidates={[]}
           currencies={['EUR', 'USD']}
           onBack={jest.fn()}
-          onDeleted={jest.fn()}
+          onLeave={onLeave}
           onRefresh={jest.fn()}
           state={current}
         />
@@ -47,7 +48,7 @@ async function renderScreen(canWrite: boolean, state = loaded) {
     </QueryClientProvider>
   )
   const view = await render(screen(state))
-  return { view, client, refresh: (current: ExpenseGroupDetailState) => view.rerender(screen(current)) }
+  return { view, client, onLeave, refresh: (current: ExpenseGroupDetailState) => view.rerender(screen(current)) }
 }
 
 const written = () => mockWrite.mock.calls.map(([endpoint, options]) => ({ method: endpoint.method, path: endpoint.path, body: options.body }))
@@ -149,10 +150,9 @@ describe('Edit person', () => {
     expect(mockWrite).not.toHaveBeenCalled()
   })
 
-  it('changes only the name of someone of the household, the reader included, who cannot remove themselves', async () => {
+  it('changes only the name of someone of the household, the reader included', async () => {
     const { view } = await renderScreen(true)
     await fireEvent.press(view.getByRole('button', { name: 'Actions for Ana' }))
-    expect(view.queryByRole('menuitem', { name: 'Remove' })).toBeNull()
     await fireEvent.press(view.getByRole('menuitem', { name: 'Edit person' }))
     expect(view.queryByLabelText('Email (optional)')).toBeNull()
     await fireEvent.changeText(view.getByLabelText('Name'), 'Ana M.')
@@ -185,6 +185,54 @@ describe('Edit person', () => {
     expect(view.getByText('Sam')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: /Actions for/ })).toBeNull()
   })
+})
+
+describe('Leaving the group', () => {
+  const leave = async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => {
+    await fireEvent.press(view.getByRole('button', { name: 'Actions for Ana' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+  }
+  let alert: jest.SpyInstance
+  beforeEach(() => { alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined) })
+  afterEach(() => alert.mockRestore())
+  const confirm = () => act(async () => { alert.mock.calls[0][2][1].onPress() })
+
+  it('asks like web, removes the reader and goes to the groups', async () => {
+    const { view, onLeave } = await renderScreen(true)
+    await leave(view)
+    expect(alert.mock.calls[0].slice(0, 2)).toEqual(['Remove Ana?', 'They leave the group. Someone with shared expenses or settlements cannot be removed.'])
+    expect(written()).toEqual([])
+    await confirm()
+    await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
+    expect(written()).toEqual([{ method: 'DELETE', path: '/v1/expense-groups/4/members/1', body: undefined }])
+  })
+
+  it('stays, and says why, when the API refuses someone with shares or settlements', async () => {
+    mockWrite.mockRejectedValue(new ApiError('http', 409, { serverCode: 'expense_group_member_in_use' }))
+    const { view, onLeave } = await renderScreen(true)
+    await leave(view)
+    await confirm()
+    expect(await view.findByRole('alert')).toHaveTextContent("This person has shared expenses or settlements, so they can't be removed.")
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('stays when someone else is removed', async () => {
+    const { view, onLeave } = await renderScreen(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+    await confirm()
+    await waitFor(() => expect(written()).toHaveLength(1))
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+})
+
+it('shows every share under an expense in full, on as many lines as it takes', async () => {
+  const names = ['Maximiliana Schwarzenberger', 'Bartholomeus van den Heuvel', 'Anna-Katharina Obermeier', 'Constantino Albuquerque']
+  const members = names.map((name, index) => ({ ...groupFixture.members[0]!, expenseGroupMemberKey: index + 1, name, isYou: index === 0, position: index }))
+  const shares = members.map((member) => ({ expenseGroupMemberKey: member.expenseGroupMemberKey, amount: -1234.5 }))
+  const { view } = await renderScreen(true, { ...loaded, group: { ...groupFixture, members }, expenses: [expenseFixture({ shares })] })
+  const line = view.getByText(names.map((name) => `${name} €1,234.50`).join(', '))
+  expect(line.props.numberOfLines).toBeUndefined()
 })
 
 describe('Edit group', () => {

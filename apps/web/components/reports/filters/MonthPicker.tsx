@@ -35,63 +35,6 @@ export function shiftMonthKey(monthKey: string, delta: number): string {
   return monthKeyOf(shifted);
 }
 
-/** The instant `date`'s UTC wall-clock time happens at in `timezone`. */
-function instantIn(timezone: string, date: Date): number {
-  const wallClock = new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    hour: "numeric",
-    hourCycle: "h23",
-    minute: "numeric",
-    month: "numeric",
-    second: "numeric",
-    timeZone: timezone,
-    year: "numeric",
-  });
-  const offsetAt = (instant: number) => {
-    const parts = wallClock.formatToParts(instant);
-    const part = (type: Intl.DateTimeFormatPartTypes) =>
-      Number(parts.find((candidate) => candidate.type === type)?.value);
-    return (
-      Date.UTC(
-        part("year"),
-        part("month") - 1,
-        part("day"),
-        part("hour"),
-        part("minute"),
-        part("second"),
-      ) - instant
-    );
-  };
-  // The offset is the one in force at the answer, which a clock change can make another than the
-  // first guess's.
-  const guess = date.getTime() - offsetAt(date.getTime());
-  const answer = date.getTime() - offsetAt(guess);
-  // Where the clocks skip that time neither offset gives it: the later one is the first after it.
-  return offsetAt(answer) === offsetAt(guess)
-    ? answer
-    : Math.max(guess, answer);
-}
-
-/**
- * The whole days a `YYYY-MM` month covers on `timezone`'s calendar, as the transaction list wants
- * them: the calendar the report's month was read in, which is not always the browser's.
- */
-export function monthKeyDateRange(
-  monthKey: string,
-  timezone: string,
-): {
-  fromDate: string;
-  toDate: string;
-} {
-  const [year, month] = monthKey.split("-").map(Number) as [number, number];
-  const start = (monthIndex: number) =>
-    instantIn(timezone, new Date(Date.UTC(year, monthIndex, 1)));
-  return {
-    fromDate: new Date(start(month - 1)).toISOString(),
-    toDate: new Date(start(month) - 1).toISOString(),
-  };
-}
-
 /** "August 2026", or "Aug 2026" when short, in the viewer's language. */
 export function formatMonthLabel(
   monthKey: string,

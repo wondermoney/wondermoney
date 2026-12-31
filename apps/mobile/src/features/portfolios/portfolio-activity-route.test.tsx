@@ -7,15 +7,17 @@ const mockReplace = jest.fn()
 const mockDeleteMutateAsync = jest.fn()
 const mockEditMutateAsync = jest.fn()
 let mockParams: Record<string, string | string[] | undefined> = {}
-type CapturedProps = { state: { status: string }; aggregate: boolean; portfolioId?: number | null; onRowFiltersChange?: (filters: { type: string | null; ticker: string | null; portfolio: string | null }) => void; filterChoices?: { tickers: { value: string; label: string }[] }; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
+type CapturedProps = { state: { status: string }; aggregate: boolean; portfolioId?: number | null; onRowFiltersChange?: (filters: { type: string | null; ticker: string | null; portfolio: string | null }) => void; filterChoices?: { tickers: { value: string; label: string }[] }; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onAddTransaction?: (portfolioId?: number) => void; onDeleteTransaction?: (trade: { portfolioId: number; transactionId: number }) => Promise<void>; onEditTransaction?: (trade: { portfolioId: number; transactionId: number }, draft: { quantity?: string }) => Promise<void> }
 let captured: CapturedProps | null = null
+let mockCanWrite = true
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockCanWrite ? 'allowed' : 'refused' }) }))
 jest.mock('./use-portfolio-resource', () => ({ usePortfolioResource: () => ({ state: { status: 'loading' }, isAccessTransition: false, refetch: jest.fn() }) }))
 jest.mock('./use-portfolio-activity', () => ({ usePortfolioActivity: (...args: unknown[]) => mockUseActivity(...args) }))
-jest.mock('./use-delete-portfolio-transaction', () => ({ useDeletePortfolioTransaction: (...args: unknown[]) => ({ mutateAsync: (transactionKey: number) => mockDeleteMutateAsync(...args, transactionKey) }) }))
-jest.mock('./use-edit-portfolio-transaction', () => ({ useEditPortfolioTransaction: (...args: unknown[]) => ({ mutateAsync: (value: unknown) => mockEditMutateAsync(...args, value) }) }))
+jest.mock('./use-delete-portfolio-transaction', () => ({ useDeletePortfolioTransaction: () => ({ mutateAsync: mockDeleteMutateAsync }) }))
+jest.mock('./use-edit-portfolio-transaction', () => ({ useEditPortfolioTransaction: () => ({ mutateAsync: mockEditMutateAsync }) }))
 jest.mock('./portfolio-activity-screen', () => ({
   PortfolioActivityScreen: (props: CapturedProps) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
@@ -27,7 +29,7 @@ jest.mock('./portfolio-activity-screen', () => ({
 const base = { data: undefined, isInvalidRequest: false, isAccessTransition: false, isInitialLoading: false, isRateLimited: false, isNotFound: false, isInvalidResponse: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() }
 
 describe('PortfolioActivityRoute', () => {
-  beforeEach(() => { mockParams = {}; mockUseActivity.mockReset(); mockReplace.mockReset(); mockDeleteMutateAsync.mockReset().mockResolvedValue(undefined); mockEditMutateAsync.mockReset().mockResolvedValue(undefined); captured = null })
+  beforeEach(() => { mockParams = {}; mockCanWrite = true; mockUseActivity.mockReset(); mockReplace.mockReset(); mockDeleteMutateAsync.mockReset().mockResolvedValue(undefined); mockEditMutateAsync.mockReset().mockResolvedValue(undefined); captured = null })
 
   it('loads aggregate activity and serializes applied filters into the route', async () => {
     mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
@@ -84,10 +86,19 @@ describe('PortfolioActivityRoute', () => {
   })
 
   describe('transaction deletion wiring', () => {
-    it('never offers a delete handler in the aggregate view', async () => {
+    it('deletes from the portfolio the trade is in, on the page of every portfolio', async () => {
       mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
       await render(<PortfolioActivityRoute aggregate />)
-      expect(captured?.onDeleteTransaction).toBeUndefined()
+      await captured?.onDeleteTransaction?.({ portfolioId: 9, transactionId: 41 })
+      expect(mockDeleteMutateAsync).toHaveBeenCalledWith({ portfolioId: 9, transactionId: 41 })
+    })
+
+    it.each([true, false])('offers someone who can only read no add, edit or delete (aggregate %s)', async (aggregate) => {
+      mockCanWrite = false
+      mockParams = aggregate ? {} : { portfolioId: '3' }
+      mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
+      await render(<PortfolioActivityRoute aggregate={aggregate} />)
+      expect([captured?.onAddTransaction, captured?.onEditTransaction, captured?.onDeleteTransaction]).toEqual([undefined, undefined, undefined])
     })
 
     it('never offers a delete handler for an invalid portfolio id', async () => {
@@ -96,23 +107,9 @@ describe('PortfolioActivityRoute', () => {
       await render(<PortfolioActivityRoute aggregate={false} />)
       expect(captured?.onDeleteTransaction).toBeUndefined()
     })
-
-    it('deletes by the validated portfolio id and the given transaction key', async () => {
-      mockParams = { portfolioId: '3' }
-      mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
-      await render(<PortfolioActivityRoute aggregate={false} />)
-      await captured?.onDeleteTransaction?.(41)
-      expect(mockDeleteMutateAsync).toHaveBeenCalledWith(3, 41)
-    })
   })
 
   describe('transaction editing wiring', () => {
-    it('never offers an edit handler in the aggregate view', async () => {
-      mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
-      await render(<PortfolioActivityRoute aggregate />)
-      expect(captured?.onEditTransaction).toBeUndefined()
-    })
-
     it('never offers an edit handler for an invalid portfolio id', async () => {
       mockParams = { portfolioId: '03' }
       mockUseActivity.mockReturnValue({ ...base, isInvalidRequest: true })
@@ -120,13 +117,13 @@ describe('PortfolioActivityRoute', () => {
       expect(captured?.onEditTransaction).toBeUndefined()
     })
 
-    it('edits by the validated portfolio id, the given transaction key, and the given draft', async () => {
+    it('edits the given trade with the given draft', async () => {
       mockParams = { portfolioId: '3' }
       mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
       await render(<PortfolioActivityRoute aggregate={false} />)
       expect(captured?.portfolioId).toBe(3)
-      await captured?.onEditTransaction?.(41, { quantity: '5' })
-      expect(mockEditMutateAsync).toHaveBeenCalledWith(3, { transactionId: 41, draft: { quantity: '5' } })
+      await captured?.onEditTransaction?.({ portfolioId: 3, transactionId: 41 }, { quantity: '5' })
+      expect(mockEditMutateAsync).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41, draft: { quantity: '5' } })
     })
   })
 })

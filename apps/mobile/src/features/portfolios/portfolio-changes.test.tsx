@@ -16,12 +16,13 @@ import { usePortfolioDetail } from './use-portfolio-detail'
 import { usePortfolioDividendIncome } from './use-portfolio-dividend-income'
 import { usePortfolioPerformance } from './use-portfolio-performance'
 import { usePortfolios } from './use-portfolios'
+import { useRealizedGains } from './use-realized-gains'
 
 /**
  * A server that counts what is read: a portfolio screen left before a trade and opened again after
  * it must ask again, and must not when nothing changed.
  */
-const mockRead = jest.fn(async (_endpoint: { path: string }): Promise<unknown> => ({ transactions: [], nextCursor: null }))
+const mockRead = jest.fn(async (_endpoint: { path: string }): Promise<unknown> => ({ transactions: [], nextCursor: null, byYear: [] }))
 const mockWrite = jest.fn(async (_endpoint: unknown, options: { commit: (value: unknown) => void }): Promise<unknown> => {
   options.commit(undefined)
   return undefined
@@ -38,15 +39,16 @@ const screens: Record<string, () => unknown> = {
   'its activity': function useActivity() { return usePortfolioActivity(3, {}) },
   'its performance': function usePerformance() { return usePortfolioPerformance(3, 'YTD') },
   'its dividends': function useDividends() { return usePortfolioDividendIncome(3) },
+  'its sales': function useSales() { return useRealizedGains(3, { enabled: true }) },
   'a holding': function useHolding() { return useHoldingTotals(3, 8) },
   'the allocation': function useAllocation() { return usePortfolioAnalytics(true) },
 }
 
 const trade = { assetSymbol: 'VWCE', financialTransactionTypeId: 1, notes: '', quantity: '2', settlementCurrencyId: 2, transactionDate: '2026-01-05', unitPrice: '100' }
-const useChanges = () => ({ add: useCreatePortfolioTransaction(3), removeTrade: useDeletePortfolioTransaction(3), removePortfolio: useDeletePortfolio() })
+const useChanges = () => ({ add: useCreatePortfolioTransaction(3), removeTrade: useDeletePortfolioTransaction(), removePortfolio: useDeletePortfolio() })
 const changes: [string, (writes: ReturnType<typeof useChanges>) => Promise<unknown>][] = [
   ['adding a trade', ({ add }) => add.mutateAsync(trade)],
-  ['deleting a trade', ({ removeTrade }) => removeTrade.mutateAsync(9)],
+  ['deleting a trade', ({ removeTrade }) => removeTrade.mutateAsync({ portfolioId: 3, transactionId: 9 })],
   ['deleting another portfolio', ({ removePortfolio }) => removePortfolio.mutateAsync(4)],
 ]
 

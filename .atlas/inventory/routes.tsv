@@ -93,8 +93,8 @@ native	apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx	/budgets/
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/edit.tsx	/budgets/[budgetId]/edit	budget-change / budget-controls	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx	/budgets/[budgetId]/income	native-budget / budget-earnings, native-income / income-create, native-income / income-edit	—	—
 native	apps/mobile/src/app/(app)/budgets/create.tsx	/budgets/create	native-budget / create-plan	—	—
-native	apps/mobile/src/app/(app)/goals/[goalId].tsx	/goals/[goalId]	savings / goal-detail	16	—
-native	apps/mobile/src/app/(app)/goals/create.tsx	/goals/create	savings / goal-form	—	—
+native	apps/mobile/src/app/(app)/goals/[goalId].tsx	/goals/[goalId]	goal-tools / goal-assignment-entry, savings / goal-detail	16	—
+native	apps/mobile/src/app/(app)/goals/create.tsx	/goals/create	goal-tools / goal-debt, savings / goal-form	—	—
 native	apps/mobile/src/app/(app)/goals/debt-strategy.tsx	/goals/debt-strategy	native-finances / debt-strategy	—	—
 native	apps/mobile/src/app/(app)/goals/index.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment	15,17	—
 native	apps/mobile/src/app/(app)/groups/[groupId].tsx	/groups/[groupId]	split-expenses / group-detail	32	—
@@ -142,7 +142,7 @@ native	apps/mobile/src/app/(app)/settings/preferences.tsx	/settings/preferences	
 native	apps/mobile/src/app/(app)/settings/privacy.tsx	/settings/privacy	personal-settings / settings-privacy	—	—
 native	apps/mobile/src/app/(app)/settings/profile/edit.tsx	/settings/profile/edit	native-personal / profile-edit	—	—
 native	apps/mobile/src/app/(app)/settings/profile.tsx	/settings/profile	personal-settings / settings	37	—
-native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules	40	—
+native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules, native-rules / rule-apply, native-rules / rule-new, native-rules / rule-order, native-rules / rule-search	40	—
 native	apps/mobile/src/app/(app)/settings/security.tsx	/settings/security	personal-settings / settings-security	41	—
 native	apps/mobile/src/app/(app)/settings/tags.tsx	/settings/tags	native-tags / settings-tags	—	—
 native	apps/mobile/src/app/(app)/weekly-review/[ref].tsx	/weekly-review/[ref]	weekly-spending-summary / summary-breakdown, weekly-spending-summary / summary-complete, weekly-spending-summary / summary-skip	—	—

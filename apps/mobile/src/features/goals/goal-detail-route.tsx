@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
 
 import { GoalDetailScreen, type GoalDetailViewState } from './goal-detail-screen'
@@ -15,7 +15,7 @@ export function GoalDetailRoute() {
   const params = useLocalSearchParams<{ goalId?: string | string[] }>()
   const goalId = parseGoalId(params.goalId)
   const query = useGoalDetail(goalId)
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const accounts = useAccounts()
   const mutation = useGoalMutations()
   const router = useRouter()
@@ -31,7 +31,7 @@ export function GoalDetailRoute() {
     const goal = mapGoalDetail(query.data.detail)
     const loaded = {
       data: {
-        goal: { ...goal, editable: goal.editable && roleConfirmed && !readOnly },
+        goal: { ...goal, editable: goal.editable && access === 'allowed' },
         activities: mapGoalActivities(query.data.activities, goal.currencyCode),
         totalActivities: query.data.totalActivities,
       },
@@ -59,6 +59,7 @@ export function GoalDetailRoute() {
   const goalWritePending = goalId !== null && mutation.isGoalPending(goalId)
   const goalWriteUnknown = goalId !== null && mutation.isGoalUnknown(goalId)
   const refresh = async () => {
+    void refetchAccess()
     const successful = await query.refresh()
     if (successful && goalId !== null) mutation.clearGoalUnknown(goalId)
   }
@@ -66,6 +67,8 @@ export function GoalDetailRoute() {
   return (
     <GoalDetailScreen
       state={state}
+      assignable={query.assignable}
+      onCheckAvailable={() => { void query.checkAvailable() }}
       onBack={() => router.replace('/goals')}
       onRefresh={refresh}
       onRetryActivity={async () => { await query.retryActivity() }}

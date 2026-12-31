@@ -22,8 +22,8 @@ describe('useDeletePortfolioTransaction', () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
-    const hook = await renderHook(() => useDeletePortfolioTransaction(7), { wrapper })
-    await act(async () => { await hook.result.current.mutateAsync(41) })
+    const hook = await renderHook(() => useDeletePortfolioTransaction(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ portfolioId: 7, transactionId: 41 }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'DELETE', path: '/v1/portfolio/7/transaction/41', successStatuses: [204] })
     expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
@@ -49,8 +49,8 @@ describe('useDeletePortfolioTransaction', () => {
 
   it('rejects an invalid portfolio id before ever calling write', async () => {
     const { client, wrapper } = setup()
-    const hook = await renderHook(() => useDeletePortfolioTransaction(0), { wrapper })
-    await act(async () => { await expect(hook.result.current.mutateAsync(41)).rejects.toThrow() })
+    const hook = await renderHook(() => useDeletePortfolioTransaction(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ portfolioId: 0, transactionId: 41 })).rejects.toThrow() })
     expect(mockWrite).not.toHaveBeenCalled()
     await hook.unmount(); client.clear()
   })
@@ -58,8 +58,8 @@ describe('useDeletePortfolioTransaction', () => {
   it('blocks access on an MFA rejection', async () => {
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValue(new ApiError('mfa-required'))
-    const hook = await renderHook(() => useDeletePortfolioTransaction(7), { wrapper })
-    await act(async () => { await expect(hook.result.current.mutateAsync(41)).rejects.toMatchObject({ code: 'mfa-required' }) })
+    const hook = await renderHook(() => useDeletePortfolioTransaction(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ portfolioId: 7, transactionId: 41 })).rejects.toMatchObject({ code: 'mfa-required' }) })
     expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
     await hook.unmount(); client.clear()
   })

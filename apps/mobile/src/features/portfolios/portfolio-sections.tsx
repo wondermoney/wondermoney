@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DataProvenance } from '@/components/ui/data-provenance'
 import { assetMark, EntityMark, portfolioMark } from '@/components/ui/entity-mark'
@@ -162,13 +163,20 @@ export function SignedMoney({ value, currency, locale, signed = false, size = 's
 
 // ─── Section states ─────────────────────────────────────────────────────────
 
-export function SectionStatus({ state, children }: { state: PortfolioResourceState<unknown>; children: () => React.ReactNode }) {
+export function SectionStatus({ state, onRetry, children }: { state: PortfolioResourceState<unknown>; /** Reads the section again after it failed. */ onRetry?: () => void; children: () => React.ReactNode }) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'loading') {
     return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('portfolioSections.loading')} style={styles.placeholder}><View style={[styles.skeleton, { backgroundColor: palette.muted }]} /></View>
   }
-  if (state.status === 'error') return <Text accessibilityRole="alert" tone="muted" variant="meta">{t('portfolioSections.sectionError')}</Text>
+  if (state.status === 'error') {
+    return (
+      <View style={styles.failed}>
+        <Text accessibilityRole="alert" tone="muted" variant="meta">{t('portfolioSections.sectionError')}</Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : null}
+      </View>
+    )
+  }
   return <>{children()}</>
 }
 
@@ -450,6 +458,7 @@ const styles = StyleSheet.create({
   inlineValue: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing[2] },
   signed: { flexDirection: 'row', alignItems: 'baseline' },
   placeholder: { paddingVertical: spacing[2] },
+  failed: { alignItems: 'flex-start', gap: spacing[2] },
   skeleton: { height: 96, borderRadius: radius.md },
   stack: { gap: spacing[3] },
   allocationBar: { height: 16, flexDirection: 'row', overflow: 'hidden', borderRadius: radius.sm, gap: 2 },

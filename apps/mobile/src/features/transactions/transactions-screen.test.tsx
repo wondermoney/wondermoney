@@ -328,6 +328,17 @@ describe('TransactionsScreen', () => {
     expect(view.queryByRole('button', { name: 'Clear filters' })).not.toBeOnTheScreen()
   })
 
+  it('clears everything a report limited the list to along with the filters, leaving only the dates it shows', async () => {
+    const dates = { fromDate: '2026-11-01T00:00:00.000Z', toDate: '2026-11-30T23:59:59.999Z', timeZone: 'Europe/Lisbon', limit: 100 as const }
+    const fromReport = { ...dates, categoryIds: [7], merchantIds: [12], memberCurrency: 'USD', statuses: ['BOOKED' as const], direction: 'out' as const, excludeNonSpending: true, excludeTransfers: true }
+    const reportSource = { report: 'spending-by-category' as const, asCounted: true, totalAmount: 0, completeness: null, merchants: [] }
+    const { view, changeFilters } = await renderLoaded([], fromReport, { accountCount: 1, hasAnyTransactions: true, reportSource })
+    expect(view.getByTestId('transactions-report')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Back' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Clear filters' }))
+    expect(changeFilters).toHaveBeenCalledWith(dates)
+  })
+
   it('with a filter set on a ledger whose only rows are opening balances, keeps the filters rather than the first-run copy, as web does', async () => {
     const { view } = await renderLoaded([], { categoryIds: [7] }, { accountCount: 1, hasAnyTransactions: false, onCreate: jest.fn() })
     expect(view.getByText('No matching transactions')).toBeOnTheScreen()

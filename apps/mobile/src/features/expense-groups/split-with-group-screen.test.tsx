@@ -4,6 +4,7 @@ import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { transactionFixture } from '@/features/transactions/test-fixtures'
+import type { TransactionDto } from '@/features/transactions/transactions-contract'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
@@ -48,10 +49,18 @@ const sharedDinner = mapTransactions({ transactions: [{
   splits: [sharedLine(5, 1, 'Ana', 0), sharedLine(6, 2, 'Rui', 1), sharedLine(7, 3, 'Sam', 2)],
 }] })[0]!
 
+const category = (categoryKey: number, name: string, isSystemCategory: boolean) => ({ categoryKey, name, textColor: '#000000', bgColor: '#FFFFFF', icon: 'coffee', isSystemCategory })
+/** A built-in main category with a child, and one the household made. */
+const categories = [
+  { ...category(1, 'FOOD', true), childCategory: [category(3, 'GROCERIES', true)] },
+  { ...category(8, 'Trips', false), childCategory: [category(9, 'Lisbon', false)] },
+]
+
 function serve(groups: ExpenseGroupDto[] = [groupFixture, { ...groupFixture, expenseGroupKey: 9, name: 'Old flat', archived: true }], expense: GroupExpenseDto = expenseFixture()) {
   mockRead.mockImplementation(async (endpoint: { path: string }) => {
     if (endpoint.path === '/v1/expense-groups') return { groups }
     if (endpoint.path === '/v1/expense-groups/4/shares/41') return { expense }
+    if (endpoint.path === '/v1/category') return { categories }
     throw new Error(`Unexpected read ${endpoint.path}`)
   })
 }
@@ -263,4 +272,119 @@ it('masks each group share when the transaction has no currency', async () => {
   await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
   expect(renderedText(view.toJSON())).not.toContain('320.91')
   client.clear()
+})
+
+describe('the category of the shares', () => {
+  const assigned = (categoryKey: number, name: string, extra: Partial<TransactionDto> = {}) => mapTransactions({ transactions: [{
+    ...transactionFixture,
+    transactionKey: 41,
+    transactionTypeKey: { name: 'debit' },
+    settlementAmount: 60,
+    appuserSettlementAmount: 60,
+    appuserTransactionCategories: [category(categoryKey, name, true)],
+    ...extra,
+  }] })[0]!
+  const groceries = assigned(3, 'GROCERIES')
+  const uncategorized = { ...groceries, category: null, categoryId: null }
+
+  it('starts on the transaction\'s own, which a save leaves to the API', async () => {
+    serve()
+    const { view, onClose } = await renderScreen(groceries)
+    expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+    expect(view.getByText('Every share goes in this category. Leave it to keep the current one.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+  })
+
+  it('is saved when another is chosen, among the ones web offers', async () => {
+    serve()
+    const { view, onClose } = await renderScreen(groceries)
+    await fireEvent.press(await view.findByRole('button', { name: 'Category, Groceries' }))
+    // Built-in main categories only group the others; a household's own can be chosen.
+    expect(view.getAllByRole('radio').map((option) => option.props.accessibilityLabel)).toEqual(['Groceries', 'Trips', 'Lisbon'])
+    await fireEvent.press(view.getByRole('radio', { name: 'Trips' }))
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[0]!.body).toMatchObject({ categoryId: 8 })
+  })
+
+  it('starts on a split transaction\'s own category, the one its largest line gave it', async () => {
+    serve()
+    const line = (key: number, amount: number, name: string) => ({ transactionSplitKey: key, amount, appuserAmount: amount, category: { ...category(key, name, true) }, notes: null, position: key })
+    const { view } = await renderScreen(assigned(3, 'GROCERIES', { splits: [line(4, -10, 'COFFEE'), line(3, -50, 'GROCERIES')] }))
+    expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+    expect(view.getByText('Its current split is replaced by the shares.')).toBeOnTheScreen()
+  })
+
+  it('shows a built-in main category the transaction already has', async () => {
+    serve()
+    const { view } = await renderScreen(assigned(1, 'FOOD'))
+    expect(await view.findByRole('button', { name: /^Category, (?!Uncategorized)/ })).toBeOnTheScreen()
+  })
+
+  it('shows a transaction without one as uncategorized, and saves the shares that way', async () => {
+    serve()
+    const { view, onClose } = await renderScreen(uncategorized)
+    expect(await view.findByRole('button', { name: 'Category, Uncategorized' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+  })
+
+  it('can be changed on shares already saved, and is not offered to a viewer', async () => {
+    serve()
+    const { view, onClose } = await renderScreen({ ...sharedDinner, category: 'GROCERIES', categoryId: 3 })
+    await fireEvent.press(await view.findByRole('button', { name: 'Category, Groceries' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Lisbon' }))
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[0]!.body).toMatchObject({ categoryId: 9 })
+    await view.unmount()
+
+    const viewer = await renderScreen(groceries, false)
+    expect(viewer.view.queryByRole('button', { name: /^Category/ })).toBeNull()
+  })
+
+  it('is left out when the categories could not be loaded, and the shares still save', async () => {
+    serve()
+    const read = mockRead.getMockImplementation()!
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/category') throw new ApiError('network')
+      return read(endpoint)
+    })
+    const { view, onClose } = await renderScreen(groceries)
+    await view.findByRole('button', { name: 'Group, Lisbon trip' })
+    expect(view.queryByRole('button', { name: /^Category/ })).toBeNull()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('names a category that was deleted, which a save keeps', async () => {
+    serve()
+    const { view, onClose } = await renderScreen({ ...groceries, category: 'Old trips', categoryIsSystem: false, categoryId: 77 })
+    expect(await view.findByRole('button', { name: 'Category, Old trips' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+  })
+
+  it('says a chosen category is gone and goes back to the one of the transaction', async () => {
+    serve()
+    const { view, onClose } = await renderScreen(groceries)
+    await fireEvent.press(await view.findByRole('button', { name: 'Category, Groceries' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Lisbon' }))
+    // Someone deletes it before the shares are saved.
+    const read = mockRead.getMockImplementation()!
+    mockRead.mockImplementation(async (endpoint: { path: string }) => (
+      endpoint.path === '/v1/category' ? { categories: [categories[0], { ...categories[1]!, childCategory: [] }] } : read(endpoint)
+    ))
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    expect(await view.findByText("It was not found. It may have been deleted, or be on another member's private account.")).toBeOnTheScreen()
+    expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[1]!.body).not.toHaveProperty('categoryId')
+  })
 })

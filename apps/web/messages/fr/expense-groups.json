@@ -152,7 +152,7 @@
       "amount-label": "Montant pour {name}",
       "percent-label": "Pourcentage pour {name}",
       "category": "Catégorie",
-      "category-hint": "Toutes les parts vont dans cette catégorie. Laissez vide pour garder la catégorie actuelle.",
+      "category-hint": "Toutes les parts vont dans cette catégorie. Ne la modifiez pas pour garder la catégorie actuelle.",
       "left-amount": "Reste à répartir : {amount}",
       "over-amount": "Dépassement de {amount}",
       "left-percent": "Reste à répartir : {percent} %",

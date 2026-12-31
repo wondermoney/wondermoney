@@ -14,6 +14,19 @@ budget-year:
         - Spent
   notes:
     - Categories with no plan and no spending sit together at the end on every client.
+budget-forecast:
+  checks:
+    - label: 3 months
+      any:
+        - 3 mo
+    - label: Planned income
+      any:
+        - Planned income
+    - label: Left over
+      any:
+        - Left over
+  notes:
+    - The same months and figures as web. Phones show one month per block in place of the wide table.
 budget-month:
   checks:
     - label: Planned

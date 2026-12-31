@@ -39,11 +39,13 @@
     "./return-visit": "./lib/return-visit/index.ts",
     "./month-review": "./lib/month-review/index.ts",
     "./report-range": "./lib/report-range/index.ts",
+    "./report-transactions": "./lib/report-transactions/index.ts",
     "./trade-date": "./lib/trade-date/index.ts",
     "./name-match": "./lib/import/name-match.ts",
     "./first-answer": "./lib/first-answer/index.ts",
     "./first-spending": "./lib/first-spending/index.ts",
     "./analytics": "./lib/analytics/index.ts",
+    "./portfolio-figures": "./lib/portfolio-figures/index.ts",
     "./portfolio-tax-review": "./lib/portfolio-tax-review/index.ts",
     "./package.json": "./package.json"
   },

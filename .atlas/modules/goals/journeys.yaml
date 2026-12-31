@@ -55,3 +55,22 @@ allocations:
     - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/page.tsx
     - apps/web/app/[locale]/(full-layout)/groups/[groupId]/page.tsx
     - apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx
+goal-tools:
+  title: Check funds, edit a goal and plan a debt payoff on mobile
+  fixture: owner
+  precondition: A writable Emergency fund goal with visible amounts. Leave without saving.
+  profiles: [ios, android]
+  screens: [goal-assignment-entry, goal-assignment, goal-edit, goal-debt]
+  sources:
+    - apps/mobile/src/features/goals/goal-create-screen.tsx
+    - apps/mobile/src/features/goals/goal-date.ts
+    - apps/mobile/src/features/goals/goal-detail-route.tsx
+    - apps/mobile/src/features/goals/goal-detail-screen.tsx
+    - apps/mobile/src/features/goals/goal-detail-view-model.ts
+    - apps/mobile/src/features/goals/goal-priority-field.tsx
+    - apps/mobile/src/features/goals/goals-contract.ts
+    - apps/mobile/src/features/goals/use-create-goal.ts
+    - apps/mobile/src/features/goals/use-goal-detail.ts
+    - apps/mobile/src/features/goals/use-goal-mutations.ts
+    - apps/mobile/src/app/(app)/goals/[goalId].tsx
+    - apps/mobile/src/app/(app)/goals/create.tsx

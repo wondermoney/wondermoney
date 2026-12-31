@@ -27,6 +27,7 @@ import { usePortfolioPerformanceReport } from './use-portfolio-performance-repor
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
+import { useReportTransactions } from './use-report-transactions'
 import { useSankeyReport } from './use-sankey-report'
 import { useSpendingVsNormal } from './use-spending-vs-normal'
 import { useSpendingByCategoryReport } from './use-spending-by-category-report'
@@ -39,9 +40,10 @@ import { useSpendingByCategoryReport } from './use-spending-by-category-report'
  * doesn't block the rest of the page. */
 export function ReportsHubRoute() {
   const { t } = useTranslation()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
   const { filters } = filterState
+  const transactions = useReportTransactions(filters)
 
   const sankeyQuery = useSankeyReport(filters)
   const sankeyExport = useReportExport('sankey', filters)
@@ -140,9 +142,9 @@ export function ReportsHubRoute() {
       onRefreshAll={refreshAll}
       sankey={{ state: sankeyState, currencyCode: reportCurrencyCode(sankeyQuery.data), exportState: sankeyExport.state, onExport: sankeyExport.exportCsv, onRefresh: async () => { await sankeyQuery.refetch() } }}
       cashflow={{ state: cashflowState, currencyCode: reportCurrencyCode(cashflowQuery.data), exportState: cashflowExport.state, onExport: cashflowExport.exportCsv, onRefresh: async () => { await cashflowQuery.refetch() } }}
-      normal={normal}
-      spendingByCategory={{ state: spendingState, currencyCode: reportCurrencyCode(spendingQuery.data), exportState: spendingExport.state, onExport: spendingExport.exportCsv, onRefresh: async () => { await spendingQuery.refetch() } }}
-      monthComparison={{ state: comparisonState, currencyCode: reportCurrencyCode(comparisonQuery.data), months: comparisonMonths, exportState: comparisonExport.state, onExport: comparisonExport.exportCsv, onRefresh: async () => { await comparisonQuery.refetch() } }}
+      normal={{ query: normal, transactionsOf: normal.data ? transactions.spendingVsNormal(normal.data, filterOptions.categoryTree) : undefined }}
+      spendingByCategory={{ state: spendingState, currencyCode: reportCurrencyCode(spendingQuery.data), exportState: spendingExport.state, onExport: spendingExport.exportCsv, onOpenTransactions: transactions.spendingByCategory, onRefresh: async () => { await spendingQuery.refetch() } }}
+      monthComparison={{ state: comparisonState, currencyCode: reportCurrencyCode(comparisonQuery.data), months: comparisonMonths, exportState: comparisonExport.state, onExport: comparisonExport.exportCsv, transactionsOf: transactions.monthComparison, onRefresh: async () => { await comparisonQuery.refetch() } }}
       netWorthHistory={{ state: netWorthState, currencyCode: reportCurrencyCode(netWorthQuery.data), exportState: netWorthExport.state, onExport: netWorthExport.exportCsv, onRefresh: async () => { await netWorthQuery.refetch() } }}
       budgetVsActual={{ state: budgetState, currencyCode: reportCurrencyCode(budgetQuery.data), exportState: budgetExport.state, onExport: budgetExport.exportCsv, onRefresh: async () => { await budgetQuery.refetch() } }}
       portfolioPerformance={{ state: portfolioState, currencyCode: reportCurrencyCode(portfolioQuery.data) ?? portfolioQuery.data?.data[0]?.currency ?? null, exportState: portfolioExport.state, onExport: portfolioExport.exportCsv, onRefresh: async () => { await portfolioQuery.refetch() } }}
