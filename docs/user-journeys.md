@@ -1874,7 +1874,7 @@ accounts.
 | Purpose | Offer a set of rules for the shops and services of the person's country |
 | Audience and conditions | There is a set for their language and country, and the household has none of it |
 | Timing and frequency | In Settings, Rules; on the web also at the end of onboarding. "Not now" hides it for good on that browser, and only until the app restarts on mobile |
-| Never when | Any of the set is installed; on mobile, in the demo |
+| Never when | Any of the set is installed; on mobile, in the demo, for a household viewer, or once the household has every rule it can have |
 | Consent | None asked. Nothing is installed without a preview and a confirmation |
 | Action | Preview, then add |
 | Languages | All six |
@@ -1886,9 +1886,9 @@ accounts.
 | Field | |
 |---|---|
 | Purpose | Show how many existing transactions a saved rule would change |
-| Audience and conditions | They save a rule and the preview finds changes. Web offers this only for an active rule. Installing ready-made rules in web Settings also offers to run all active rules if any were added |
+| Audience and conditions | They save an active rule and the preview finds changes. Installing ready-made rules in Settings also offers to run all active rules if any were added |
 | Timing and frequency | After each qualifying save or installation. Closing the dialog or sheet during a run leaves it running in the background |
-| Never when | The preview fails or finds no changes. On the web, opening the dialog by hand can still show a zero count |
+| Never when | The preview fails or finds no changes. Opening the dialog or sheet by hand can still show a zero count |
 | Consent | Only confirmation starts a run. It includes hidden transactions but skips accounts the person cannot edit |
 | Action | Apply or choose "Not now" |
 | Languages | All six |
