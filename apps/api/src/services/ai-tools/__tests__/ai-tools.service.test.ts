@@ -6,6 +6,7 @@ import { DI } from '@app/database/di';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { Goal, GoalType } from '@entity/Goal';
+import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
 import type { AiToolContext, AiToolName } from '@service/ai-tools/ai-tool-types';
 import { executeAiTool } from '@service/ai-tools/ai-tool-types';
 import { AI_TOOL_DEFINITIONS } from '@service/ai-tools/ai-tools.service';
@@ -210,6 +211,23 @@ describe('shared read-only tools', () => {
     expect(goals.data).toMatchObject({
       goals: [expect.objectContaining({ name: 'Holiday', progress: 0, targetAmount: 2000 })],
     });
+  });
+
+  it('says no more is available in a goal than the apps show, in the goal\'s own currency', async () => {
+    const { a } = await seedTwoHouseholds();
+    const em = db.em();
+    const yen = await currencyFor(em, 'JPY');
+    for (const [name, currency, amount] of [['Euros', a.currency, 6.0068], ['Yen', yen, 666.67]] as const) {
+      const goal = em.create(Goal, { appuserKey: a.appuser, currencyKey: currency, name, targetAmount: 2000, tenantKey: a.tenant, type: GoalType.SAVE_UP }, { partial: true });
+      em.create(GoalActivity, { amount, appuserKey: a.appuser, goalKey: goal, tenantKey: a.tenant, type: GoalActivityType.ASSIGNED }, { partial: true });
+    }
+    await em.flush();
+
+    const { data } = await runTool('get_goal_progress_summary', {}, contextFor(a));
+    expect((data as { goals: object[] }).goals).toEqual(expect.arrayContaining([
+      expect.objectContaining({ availableAmount: 6, currency: 'EUR', name: 'Euros' }),
+      expect.objectContaining({ availableAmount: 666, currency: 'JPY', name: 'Yen' }),
+    ]));
   });
 
   it('reports real portfolio and income summaries, empty when there is no portfolio', async () => {

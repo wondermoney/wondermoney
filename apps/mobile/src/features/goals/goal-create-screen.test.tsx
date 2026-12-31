@@ -98,7 +98,6 @@ describe('GoalCreateScreen', () => {
     ['JPY', '500.5', '¥1', '500', '500'],
     ['EUR', '100.1234', '€0.01', '100.12', '100.12'],
     ['KWD', '100.1234', 'KWD\u00a00.001', '100.123', '100.123'],
-    [undefined, '100.1234', '0.01', '100.12', '100.12'],
   ])('takes and reviews no more decimals than %s has', async (currencyCode, tooMany, unit, typed, shown) => {
     const view = await renderScreen({ currencyCode })
     await fireEvent.changeText(view.getByLabelText('Goal name'), 'Trip')
@@ -108,6 +107,28 @@ describe('GoalCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Target amount'), typed)
     await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
     expect(view.getByLabelText(`Target amount: ${shown}`)).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['JPY', '500.5', 'Enter an amount above zero. The smallest unit is ¥1.'],
+    ['KWD', '100.123', null],
+  ])('judges no decimals until the currency is known, then checks what was typed in %s', async (currencyCode, typed, error) => {
+    const i18n = await initMobileI18n('en')
+    const screen = (currency: string | undefined) => <I18nextProvider i18n={i18n}><GoalCreateScreen {...baseProps} currencyCode={currency} /></I18nextProvider>
+    const view = await render(screen(undefined))
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Trip')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), typed)
+    expect(view.queryByText(/smallest unit/)).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
+    expect(view.getByLabelText(`Target amount: ${typed}`)).toBeOnTheScreen()
+
+    await view.rerender(screen(currencyCode))
+    if (error) {
+      expect(view.getByText(error)).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: 'Review goal' })).toBeDisabled()
+    } else {
+      expect(view.getByRole('button', { name: 'Confirm and create' })).toBeEnabled()
+    }
   })
 
   it('closes through the form bar', async () => {

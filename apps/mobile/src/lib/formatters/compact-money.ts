@@ -24,8 +24,13 @@ const COMPACT_UNITS: Readonly<Record<string, readonly (readonly [size: number, s
  */
 export function formatCompactMoney(value: number, currency: string | null, locale: string, maximumFractionDigits = 2): string {
   const units = COMPACT_UNITS[locale.split('-')[0]!] ?? COMPACT_UNITS.en!
-  const [divisor, suffix] = units.find(([size]) => Math.abs(value) >= size) ?? [1, '']
-  const scaled = Number((value / divisor).toFixed(maximumFractionDigits))
+  const scaledBy = (size: number) => Number((value / size).toFixed(maximumFractionDigits))
+  // Judged as rounded: 999.96 billion is a trillion, not "1,000B".
+  const [divisor, suffix] = units.find(([size], at) => {
+    const below = units[at + 1]?.[0] ?? 1
+    return Math.abs(scaledBy(below)) * below >= size
+  }) ?? [1, '']
+  const scaled = scaledBy(divisor)
   try {
     // Exactly the digits it needs: Hermes pads to its own minimum when only a maximum is given.
     const digits = String(scaled).split('.')[1]?.length ?? 0

@@ -13,6 +13,24 @@ vi.mock("@/lib/goals/useFormatGoalCurrency", () => ({
     new Intl.NumberFormat("en", { currency, style: "currency" }).format(value),
 }));
 
+it("shows what an older target with more decimals needs rounded up", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <GoalFundingPanel
+        goal={{ currencyCode: "EUR" } as Goal}
+        summary={
+          {
+            assignedThisMonth: 0,
+            monthlyShortfall: 123.46,
+            requiredMonthlyContribution: 123.4512,
+          } as GoalSummary
+        }
+      />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getAllByText("€123.46")).toHaveLength(2);
+});
+
 it("shows assigned, needed and short figures that add up", () => {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">

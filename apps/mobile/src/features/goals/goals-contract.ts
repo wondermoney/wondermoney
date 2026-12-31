@@ -1,4 +1,4 @@
-import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
+import { currencyDecimals, roundToCurrency } from '@wondermoney/shared/budget-recurrence'
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
@@ -145,6 +145,11 @@ export const goalCreateWriteSchema = z.object({
 }).strict()
 
 export type GoalCreateWrite = z.infer<typeof goalCreateWriteSchema>
+
+/** Whether every amount of a new goal can be typed in `currency`: 500.5 can't in yen. */
+export function goalCreateFitsCurrency({ targetAmount, monthlyContributionTarget }: GoalCreateWrite, currency: string): boolean {
+  return [targetAmount, monthlyContributionTarget ?? 0].every((amount) => roundToCurrency(amount, currency) === amount)
+}
 
 export type GoalCreateField = 'name' | 'target' | 'description' | 'monthly' | 'date'
 

@@ -18,12 +18,12 @@ import { themeTokens } from '@/theme/tokens'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { usePalette } from '@/theme/use-palette'
 
-import { goalCreateWriteSchema, invalidGoalCreateFields, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalCreateWrite } from './goals-contract'
+import { goalCreateFitsCurrency, goalCreateWriteSchema, invalidGoalCreateFields, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalCreateWrite } from './goals-contract'
 import type { GoalCreateFailure } from './use-create-goal'
 
 
 export type GoalCreateScreenProps = Readonly<{
-  /** The person's own currency, which the goal is kept in; undefined until it is known, which counts as two decimals. */
+  /** The person's own currency, which the goal is kept in; undefined until it is known, and until then no decimals are judged. */
   currencyCode: string | undefined
   pending: boolean
   failure: GoalCreateFailure | null
@@ -61,7 +61,9 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const [targetDate, setTargetDate] = useState(props.unknownPayload?.targetDate?.slice(0, 10) ?? '')
   const [reviewed, setReviewed] = useState<Readonly<GoalCreateWrite> | null>(props.unknownPayload)
   const unknown = props.unknownPayload !== null
-  const effectiveReviewed = props.unknownPayload ?? reviewed
+  // The currency can arrive after the review was opened: an amount it has no decimals for goes back to the form.
+  const fits = reviewed === null || props.currencyCode === undefined || goalCreateFitsCurrency(reviewed, props.currencyCode)
+  const effectiveReviewed = props.unknownPayload ?? (fits ? reviewed : null)
 
   useEffect(() => {
     if (!props.pending) return
@@ -69,7 +71,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
     return () => subscription.remove()
   }, [props.pending])
 
-  const currency = props.currencyCode ?? ''
+  const currency = props.currencyCode
   const targetAmountValue = parseLocalizedGoalMoney(target, locale, currency)
   const monthlyAmount = monthly.trim() ? parseLocalizedGoalMoney(monthly, locale, currency) : undefined
   const targetDateValue = targetDate.trim() ? parseGoalTargetDate(targetDate) : undefined
@@ -87,9 +89,9 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const ready = invalid.size === 0
   const nameError = invalid.has('name') && name.length > 0 ? t('goalCreate.fieldErrors.name') : null
   // Nobody's figure, so privacy mode leaves it readable.
-  const smallestUnit = formatMoneyForDisplay(smallestAmount(currency), { locale, currency: props.currencyCode ?? null }, false)
-  const targetError = invalid.has('target') && target.trim() !== '' ? t('goalCreate.fieldErrors.target', { amount: smallestUnit }) : null
-  const monthlyError = invalid.has('monthly') ? t('goalCreate.fieldErrors.monthly', { amount: smallestUnit }) : null
+  const smallestUnit = currency === undefined ? null : formatMoneyForDisplay(smallestAmount(currency), { locale, currency }, false)
+  const targetError = smallestUnit !== null && invalid.has('target') && target.trim() !== '' ? t('goalCreate.fieldErrors.target', { amount: smallestUnit }) : null
+  const monthlyError = smallestUnit !== null && invalid.has('monthly') ? t('goalCreate.fieldErrors.monthly', { amount: smallestUnit }) : null
   const dateError = invalid.has('date') ? t('goalCreate.fieldErrors.date') : undefined
 
   const stageReview = () => {
@@ -99,7 +101,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
     setReviewed(Object.freeze(result.data))
   }
 
-  const amount = (value: number) => formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: currencyDecimals(currency) })
+  const amount = (value: number) => formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: currency === undefined ? 4 : currencyDecimals(currency) })
   const date = effectiveReviewed?.targetDate ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(effectiveReviewed.targetDate)) : null
   const confirming = effectiveReviewed !== null && !unknown && props.confirmedGoalId === null
 

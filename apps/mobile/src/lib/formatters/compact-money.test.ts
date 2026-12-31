@@ -69,6 +69,16 @@ describe('formatCompactMoney', () => {
     expect(formatCompactMoney(-1_960_000, 'EUR', 'en', 1)).toBe('-€2M')
   })
 
+  it.each([
+    ['en', 999_960_000_000, '$1T'],
+    ['en', -999_960, '-$1M'],
+    ['es', 999_999_960_000, '1 B US$'],
+    ['de', 999_999.96, '1 Mio. $'],
+    ['en', 999_940_000_000, '$999.9B'],
+  ])('moves on to the next unit when rounding reaches it, in %s', (locale, value, label) => {
+    expect(plainSpaces(formatCompactMoney(value, 'USD', locale, 1))).toBe(label)
+  })
+
   it('writes a plain number when no currency is known', () => {
     expect(formatCompactMoney(3_450_000_000_000, null, 'en', 1)).toBe('3.5T')
   })

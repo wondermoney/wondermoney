@@ -316,6 +316,13 @@ describe('GoalDetailScreen', () => {
     expect(view.getByText('Less than €0.01')).toBeOnTheScreen()
   })
 
+  it('shows what is still to come rounded up, so that no figure is a cent short of another', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, targetAmount: 10, availableAmount: 7.4068, remainingToTarget: 2.5932, monthlyShortfall: 2.6, requiredMonthlyContribution: 123.4512 } }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByLabelText('Remaining, €2.60')).toBeOnTheScreen()
+    expect(view.getByLabelText('Short by, €2.60')).toBeOnTheScreen()
+    expect(view.getByLabelText('Needed this month, €123.46')).toBeOnTheScreen()
+  })
+
   it('edits stored amounts in the currency’s decimals and saves only the one that changed', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, monthlyContributionTarget: 10.5678, targetAmount: 100.1234 } }, activityStatus: 'loaded', hasMore: false })
     await openEdit(view)

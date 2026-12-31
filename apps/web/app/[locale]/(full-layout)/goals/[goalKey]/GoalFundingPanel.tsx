@@ -1,4 +1,7 @@
-import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
+import {
+  roundDownToCurrency,
+  roundUpToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LeadStat } from "@/components/ui/PageLead";
@@ -40,7 +43,7 @@ export default function GoalFundingPanel({
           {summary.requiredMonthlyContribution === null
             ? "—"
             : formatGoalCurrency(
-                summary.requiredMonthlyContribution,
+                roundUpToCurrency(summary.requiredMonthlyContribution, c ?? ""),
                 c,
                 locale,
               )}

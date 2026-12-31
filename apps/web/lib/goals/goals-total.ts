@@ -1,4 +1,7 @@
-import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
+import {
+  roundDownToCurrency,
+  roundUpToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
 
 import type { Goal } from "@/lib/api/goals/types";
 
@@ -46,7 +49,12 @@ export function goalsTotal(goals: Goal[]): {
     ),
     target,
     percent: target > 0 ? (filled / target) * 100 : 0,
-    neededThisMonth: sum((goal) => goal.summary?.requiredMonthlyContribution),
+    neededThisMonth: sum((goal) =>
+      roundUpToCurrency(
+        goal.summary?.requiredMonthlyContribution ?? 0,
+        currency,
+      ),
+    ),
     assignedThisMonth: sum((goal) =>
       roundDownToCurrency(goal.summary?.assignedThisMonth ?? 0, currency),
     ),

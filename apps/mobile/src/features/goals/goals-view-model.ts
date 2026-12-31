@@ -1,4 +1,4 @@
-import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
+import { roundDownToCurrency, roundUpToCurrency } from '@wondermoney/shared/budget-recurrence'
 
 import type { GoalListItemDto } from './goals-contract'
 
@@ -76,7 +76,7 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
     targetAmount: dto.targetAmount,
     remainingToTarget: Math.max(dto.targetAmount - dto.summary.availableAmount, 0),
     assignedThisMonth: roundDownToCurrency(dto.summary.assignedThisMonth, dto.currencyCode),
-    neededThisMonth: dto.summary.requiredMonthlyContribution,
+    neededThisMonth: dto.summary.requiredMonthlyContribution === null ? null : roundUpToCurrency(dto.summary.requiredMonthlyContribution, dto.currencyCode),
     spentAmount: dto.summary.spentAmount,
     linkedAccounts: dto.accountLinks.map((link) => ({
       accountId: link.accountKey.accountKey,

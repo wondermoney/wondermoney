@@ -1,4 +1,4 @@
-import { amountToUse, isBelowSmallestAmount, roundDownToCurrency, roundToCurrency, smallestAmount } from '@wondermoney/shared/budget-recurrence'
+import { amountToUse, isBelowSmallestAmount, roundDownToCurrency, roundToCurrency, roundUpToCurrency, smallestAmount } from '@wondermoney/shared/budget-recurrence'
 import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -217,10 +217,10 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             <Section title={t('goalDetail.monthlyContribution')} variant="open">
               <LeadStats>
                 <LeadStat label={t('goalDetail.assignedThisMonth')} text={money(roundDownToCurrency(goal.assignedThisMonth, goal.currencyCode))} />
-                <LeadStat label={t('goalDetail.neededThisMonth')} text={goal.requiredMonthlyContribution === null ? '—' : money(goal.requiredMonthlyContribution)} />
+                <LeadStat label={t('goalDetail.neededThisMonth')} text={goal.requiredMonthlyContribution === null ? '—' : money(roundUpToCurrency(goal.requiredMonthlyContribution, goal.currencyCode))} />
                 <LeadStat label={t('goalDetail.shortBy')} text={goal.monthlyShortfall === null ? '—' : money(goal.monthlyShortfall)} />
                 {/* Mobile-only figures web leaves off this page, kept after web's three. */}
-                <LeadStat label={t('goals.remaining')} text={money(goal.remainingToTarget)} />
+                <LeadStat label={t('goals.remaining')} text={money(roundUpToCurrency(goal.remainingToTarget, goal.currencyCode))} />
                 <LeadStat label={t('goals.spent')} text={money(goal.spentAmount)} />
               </LeadStats>
               <Text tone="muted" variant="meta">{t('goalDetail.budgetExplainer')}</Text>
