@@ -2572,6 +2572,10 @@
     }
   },
   "loanForm": {
+    "paymentDay": "Día de pago",
+    "paymentDayPlaceholder": "Opcional (1–31)",
+    "paymentDayOptional": "Día de pago (opcional)",
+    "invalidPaymentDay": "Introduce un número entero del 1 al 31.",
     "securedAsset": "Garantizado con",
     "securedAssetNone": "Ninguno",
     "securedAssetHint": "Opcional. El bien que garantiza este préstamo, como la casa comprada con una hipoteca. Su página muestra entonces el capital propio: lo que vale menos lo que aún se debe."

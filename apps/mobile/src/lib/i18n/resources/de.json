@@ -2572,6 +2572,10 @@
     }
   },
   "loanForm": {
+    "paymentDay": "Zahlungstag",
+    "paymentDayPlaceholder": "Optional (1–31)",
+    "paymentDayOptional": "Zahlungstag (optional)",
+    "invalidPaymentDay": "Geben Sie eine ganze Zahl von 1 bis 31 ein.",
     "securedAsset": "Gesichert durch",
     "securedAssetNone": "Nichts",
     "securedAssetHint": "Optional. Der Vermögenswert, mit dem dieser Kredit gesichert ist, etwa das damit gekaufte Haus. Auf dessen Seite steht dann der Nettowert: der Wert minus Restschuld."

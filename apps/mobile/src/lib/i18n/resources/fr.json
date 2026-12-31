@@ -2572,6 +2572,10 @@
     }
   },
   "loanForm": {
+    "paymentDay": "Jour de paiement",
+    "paymentDayPlaceholder": "Facultatif (1–31)",
+    "paymentDayOptional": "Jour de paiement (facultatif)",
+    "invalidPaymentDay": "Saisissez un nombre entier de 1 à 31.",
     "securedAsset": "Garanti par",
     "securedAssetNone": "Aucun",
     "securedAssetHint": "Facultatif. L’actif qui garantit ce prêt, comme le logement acheté avec un prêt immobilier. Sa page affiche alors sa valeur nette : ce qu’il vaut moins ce qui reste dû."

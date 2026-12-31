@@ -39,6 +39,28 @@ describe('loan metadata editor', () => {
     expect(props.onSaveLoan).not.toHaveBeenCalled()
   })
 
+  it('saves only the new payment day on a loan without one', async () => {
+    const { props, view } = await renderEditor()
+    await fireEvent.changeText(view.getByLabelText('Payment day (optional)'), '31')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(props.onSaveLoan).toHaveBeenCalledWith({ paymentDayOfMonth: 31 }))
+  })
+
+  it('protects an existing day from an invalid or empty edit while saving other fields', async () => {
+    const { props, view } = await renderEditor({ state: { status: 'loaded', model: { ...model, paymentDayOfMonth: 29 } } })
+    const day = view.getByLabelText('Payment day')
+    expect(day.props.value).toBe('29')
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
+    for (const value of ['', '0', '32', '1.5', '1e1']) {
+      await fireEvent.changeText(day, value)
+      expect(view.getByText('Enter a whole number from 1 to 31.')).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+    }
+    await fireEvent.changeText(day, '29')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(props.onSaveLoan).toHaveBeenCalledWith({ name: 'Renamed' }))
+  })
+
   it('preserves nullable originals and builds only semantically dirty keys', () => {
     expect(createLoanMetadataChanges(model, currentFromModel)).toBeNull()
     expect(createLoanMetadataChanges(model, { ...currentFromModel, name: 'Renamed', notes: '' })).toEqual({ name: 'Renamed', notes: '' })
@@ -52,20 +74,21 @@ describe('loan metadata editor', () => {
 
   it('keeps a local edit and adopts untouched terms after refreshing the loan', async () => {
     const save = jest.fn().mockResolvedValue(undefined)
-    const refresh = jest.fn().mockResolvedValue({ ...model, openingPrincipalBalance: 260_000, notes: 'Updated elsewhere' })
+    const refresh = jest.fn().mockResolvedValue({ ...model, openingPrincipalBalance: 260_000, notes: 'Updated elsewhere', paymentDayOfMonth: 30 })
     const { view } = await renderEditor({ state: { status: 'refresh-error', model }, onRefreshAuthoritative: refresh, onSaveLoan: save })
     await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
     await fireEvent.press(view.getByRole('button', { name: 'Refresh loan data' }))
 
     expect(view.getByLabelText('Opening principal balance').props.value).toBe('260000')
     expect(view.getByLabelText('Notes').props.value).toBe('Updated elsewhere')
+    expect(view.getByLabelText('Payment day').props.value).toBe('30')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Renamed' }))
   })
 
   it('widens the diff to financial terms, coercing numeric strings and ignoring blanked optionals', () => {
     expect(createLoanMetadataChanges(model, { ...currentFromModel, type: 'PERSONAL_LOAN', openingPrincipalBalance: '300000', openingBalanceDate: '2026-02-01', regularPaymentAmount: '1500', annualInterestRateBps: '5', termMonths: '240' }))
-      .toEqual({ type: 'PERSONAL_LOAN', openingPrincipalBalance: 300_000, openingBalanceDate: '2026-02-01', regularPaymentAmount: 1500, annualInterestRateBps: 500, termMonths: 240 })
+      .toEqual({ type: 'PERSONAL_LOAN', openingPrincipalBalance: 300_000, openingBalanceDate: '2026-02-01', regularPaymentAmount: 1500, annualInterestRateBps: 500, termMonths: 240, maturityDate: '2046-02-01' })
     expect(createLoanMetadataChanges(model, { ...currentFromModel, regularPaymentAmount: '', annualInterestRateBps: '', termMonths: '' })).toBeNull()
   })
 

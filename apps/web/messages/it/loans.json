@@ -27,6 +27,8 @@
       "balance": "Saldo",
       "interestRate": "Tasso di interesse",
       "installment": "Rata mensile",
+      "paymentDay": "Giorno di pagamento",
+      "paymentDayPlaceholder": "Facoltativo (1–31)",
       "termMonths": "Durata (mesi)",
       "amortizationMethod": "Metodo di ammortamento",
       "amortizationMethodHint": "Alla francese la rata resta costante; all'italiana la quota capitale è la stessa ogni mese, quindi la rata diminuisce.",
@@ -69,6 +71,7 @@
     "validation": {
       "required": "Questo campo è obbligatorio.",
       "positiveAmount": "Inserisci un importo positivo.",
+      "validPaymentDay": "Inserisci un numero intero da 1 a 31.",
       "validTerm": "Inserisci un numero intero di mesi maggiore di 0.",
       "validRate": "Inserisci un tasso di interesse valido.",
       "originalPrincipalTooLow": "L'importo originario del prestito deve essere almeno pari al capitale.",

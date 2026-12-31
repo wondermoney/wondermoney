@@ -61,6 +61,7 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
   const [openingPrincipalBalance, setOpeningPrincipalBalance] = useState('')
   const [openingBalanceDate, setOpeningBalanceDate] = useState(localToday)
   const [providerName, setProviderName] = useState('')
+  const [paymentDayOfMonth, setPaymentDay] = useState('')
   const [regularPaymentAmount, setRegularPaymentAmount] = useState('')
   const [annualInterestRateBps, setAnnualInterestRateBps] = useState('')
   const [termMonths, setTermMonths] = useState('')
@@ -82,6 +83,7 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
     openingBalanceDate,
     providerName,
     regularPaymentAmount: decimal(regularPaymentAmount),
+    paymentDayOfMonth,
     annualInterestRateBps: decimal(annualInterestRateBps),
     termMonths,
     includeInNetWorth,
@@ -132,6 +134,17 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('loanCreate.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
             <FormTextRow key="provider" accessibilityLabel={t('loanCreate.providerOptional')} editable={!locked} label={t('loanCreate.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} value={providerName} />
             <FormTextRow key="installment" accessibilityLabel={t('loanCreate.installmentOptional')} editable={!locked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
+            <FormTextRow
+              key="payment-day"
+              accessibilityLabel={t('loanForm.paymentDayOptional')}
+              editable={!locked}
+              error={invalid.has('paymentDayOfMonth') ? t('loanForm.invalidPaymentDay') : null}
+              keyboardType="number-pad"
+              label={t('loanForm.paymentDay')}
+              onChangeText={setPaymentDay}
+              placeholder={t('loanForm.paymentDayPlaceholder')}
+              value={paymentDayOfMonth}
+            />
             <FormTextRow key="rate" accessibilityLabel={t('loanCreate.interestRateOptional')} editable={!locked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
             <FormTextRow key="term" accessibilityLabel={t('loanCreate.termMonthsOptional')} editable={!locked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
             {securedAssets.length > 0 ? (

@@ -27,6 +27,8 @@
       "balance": "Saldo",
       "interestRate": "Tipo de interés",
       "installment": "Cuota mensual",
+      "paymentDay": "Día de pago",
+      "paymentDayPlaceholder": "Opcional (1–31)",
       "termMonths": "Plazo (meses)",
       "amortizationMethod": "Método de amortización",
       "amortizationMethodHint": "El francés mantiene la cuota constante; el de capital constante paga el mismo capital cada mes, así que la cuota baja.",
@@ -69,6 +71,7 @@
     "validation": {
       "required": "Este campo es obligatorio.",
       "positiveAmount": "Introduce una cantidad positiva.",
+      "validPaymentDay": "Introduce un número entero del 1 al 31.",
       "validTerm": "Introduce un número entero de meses mayor que 0.",
       "validRate": "Introduce un tipo de interés válido.",
       "originalPrincipalTooLow": "El importe original del préstamo debe ser al menos igual al capital.",

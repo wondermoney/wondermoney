@@ -27,6 +27,8 @@
       "balance": "Balance",
       "interestRate": "Interest rate",
       "installment": "Monthly installment",
+      "paymentDay": "Payment day",
+      "paymentDayPlaceholder": "Optional (1–31)",
       "termMonths": "Term (months)",
       "amortizationMethod": "Amortization method",
       "amortizationMethodHint": "French keeps the payment level; constant principal pays the same principal each month, so the payment falls.",
@@ -69,6 +71,7 @@
     "validation": {
       "required": "This field is required.",
       "positiveAmount": "Enter a positive amount.",
+      "validPaymentDay": "Enter a whole number from 1 to 31.",
       "validTerm": "Enter a whole number of months greater than 0.",
       "validRate": "Enter a valid interest rate.",
       "originalPrincipalTooLow": "Original loan amount must be at least the principal.",
