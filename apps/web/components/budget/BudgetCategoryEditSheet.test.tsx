@@ -422,6 +422,7 @@ const review: BudgetEditPlan = {
   budgeted: 100,
   currency: "EUR",
   expiresAt: Date.now() + 86_400_000,
+  goals: 0,
   id: 7,
   incomes: [],
   rolledOver: 0,
