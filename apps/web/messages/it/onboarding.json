@@ -146,7 +146,7 @@
         "syncing": {
           "processing": "Collegato. Stiamo importando saldi e transazioni…",
           "statusUnavailable": "Impossibile controllare lo stato della sincronizzazione bancaria.",
-          "consentExpiring": "L’accesso alla tua banca scade a breve. Rinnovalo in Impostazioni → Connessioni bancarie.",
+          "consentExpiring": "L’accesso alla tua banca scade a breve. Rinnovalo in Impostazioni → Connessioni.",
           "succeeded": "I tuoi conti sono collegati e sincronizzati.",
           "trouble": "Collegato. La prima sincronizzazione sta richiedendo un po' più del previsto. Continueremo a provare in background."
         }

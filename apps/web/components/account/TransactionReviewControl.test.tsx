@@ -23,11 +23,25 @@ import {
   TRANSACTION_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
+import deTransactions from "../../messages/de/transactions.json";
 import enCommon from "../../messages/en/common.json";
 import enTransactions from "../../messages/en/transactions.json";
+import esTransactions from "../../messages/es/transactions.json";
+import frTransactions from "../../messages/fr/transactions.json";
+import itTransactions from "../../messages/it/transactions.json";
+import ptTransactions from "../../messages/pt/transactions.json";
 import TransactionReviewControl, {
   type SelectAllMatching,
 } from "./TransactionReviewControl";
+
+const bulkMessages = {
+  en: enTransactions,
+  pt: ptTransactions,
+  es: esTransactions,
+  it: itTransactions,
+  fr: frTransactions,
+  de: deTransactions,
+};
 
 const state = vi.hoisted(() => ({
   edit: vi.fn(),
@@ -116,17 +130,37 @@ const row = (transactionKey: number, overrides: Partial<Transaction> = {}) =>
     ...overrides,
   }) as unknown as Transaction;
 
+test.each([
+  ["en", "1 selected", "3 selected"],
+  ["pt", "1 selecionada", "3 selecionadas"],
+  ["es", "1 seleccionada", "3 seleccionadas"],
+  ["it", "1 selezionata", "3 selezionate"],
+  ["fr", "1 sélectionnée", "3 sélectionnées"],
+  ["de", "1 ausgewählt", "3 ausgewählt"],
+] as const)("counts the selected transactions in %s", (locale, one, three) => {
+  for (const [rows, label] of [
+    [[row(1)], one],
+    [[row(1), row(2), row(3)], three],
+  ] as const) {
+    renderControl([...rows], undefined, new QueryClient(), locale);
+    const count = screen.getByText(String(rows.length), { selector: "strong" });
+    assert.equal(count.parentElement?.textContent, label);
+    cleanup();
+  }
+});
+
 function renderControl(
   transactions: Transaction[],
   selectAllMatching?: SelectAllMatching,
   client = new QueryClient(),
+  locale: keyof typeof bulkMessages = "en",
 ) {
   const onResetSelection = vi.fn();
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider
-        locale="en"
-        messages={{ ...enCommon, ...enTransactions }}
+        locale={locale}
+        messages={{ ...enCommon, ...enTransactions, ...bulkMessages[locale] }}
         timeZone="UTC"
       >
         <TransactionReviewControl

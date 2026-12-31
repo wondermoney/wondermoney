@@ -146,7 +146,7 @@
         "syncing": {
           "processing": "Connected. Pulling in your balances and transactions…",
           "statusUnavailable": "Could not check the bank sync status.",
-          "consentExpiring": "Your bank access expires soon. Renew it in Settings → Bank connections.",
+          "consentExpiring": "Your bank access expires soon. Renew it in Settings → Connections.",
           "succeeded": "Your accounts are connected and synced.",
           "trouble": "Connected. Finishing the first sync is taking a little longer. We'll keep trying in the background."
         }

@@ -35,6 +35,28 @@ describe('mobile product i18n', () => {
     expect(validateFoundationResources(resources)).toBe(true)
   })
 
+  it('gives the monthly review in Reports and the monthly email different names', () => {
+    for (const [locale, { reports, notifications, settings }] of Object.entries(resources)) {
+      const review = reports.monthReview.title.split(' · ')[0].toLowerCase()
+      const email = [notifications.monthlyStory.title, settings.ai.hint].filter((text) => text.toLowerCase().includes(review))
+
+      expect({ locale, email }).toEqual({ locale, email: [] })
+    }
+  })
+
+  it('sends people to Settings under the name the menu has', () => {
+    const directions = leafValues(en).filter(([, text]) => /Settings [→›>] /.test(text)).map(([key]) => key)
+    expect(directions).not.toEqual([])
+
+    for (const [locale, resource] of Object.entries(resources)) {
+      const texts = new Map(leafValues(resource))
+      const menu = resource.navigation.settings
+      const wrong = directions.filter((key) => !['→', '›', '>'].some((arrow) => texts.get(key)?.includes(`${menu} ${arrow} `)))
+
+      expect({ locale, wrong }).toEqual({ locale, wrong: [] })
+    }
+  })
+
   it('keeps every locale’s interpolation placeholders in step with English', () => {
     const reference = new Map(leafValues(en))
 

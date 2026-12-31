@@ -244,13 +244,12 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
       <div className="bg-card mx-auto mb-8 flex w-fit max-w-full flex-col gap-3 rounded-md border p-4">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
           <Text className="min-w-[120px] text-center">
-            {allMatching ? (
-              tb("all-matching-selected", { count: selectedCount })
-            ) : (
-              <>
-                <strong>{selectedCount}</strong> {t("selected").toLowerCase()}
-              </>
-            )}
+            {allMatching
+              ? tb("all-matching-selected", { count: selectedCount })
+              : tb.rich("selected", {
+                  count: selectedCount,
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
           </Text>
           <div className="flex flex-wrap gap-3 md:gap-4">
             <CategorySelect
