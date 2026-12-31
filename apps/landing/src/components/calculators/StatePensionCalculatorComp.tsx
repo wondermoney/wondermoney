@@ -21,7 +21,7 @@ import {
 } from "@/lib/calculators/statePension";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import { toLocalizedPath } from "@/lib/routes";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 
@@ -60,7 +60,7 @@ function StatePensionCalculator() {
 
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
   const percent = (bp: number, digits = 2) =>
-    `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(bp / 100)}%`;
+    `${numberFormatter(locale, { maximumFractionDigits: digits }).format(bp / 100)}%`;
   const update = <K extends keyof StatePensionInput>(key: K, value: StatePensionInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }));
   const err = (field: keyof typeof errors, params?: Record<string, string>) =>
@@ -83,7 +83,7 @@ function StatePensionCalculator() {
       return t(k("result.adjustment.early"), {
         months: String(result.adjustmentMonths),
         penalty: percent(result.penaltyBp),
-        factor: new Intl.NumberFormat(locale, { minimumFractionDigits: 4 }).format(SUSTAINABILITY_FACTOR_2026_BP / 10_000),
+        factor: numberFormatter(locale, { minimumFractionDigits: 4 }).format(SUSTAINABILITY_FACTOR_2026_BP / 10_000),
         normal: normalAge,
       });
     }

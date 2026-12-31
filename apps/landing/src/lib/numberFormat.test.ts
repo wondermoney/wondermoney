@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { Lang } from "./i18nLocale"
-import { formatMoney, formatMonth, formatMonthYear, formatPercent, toIntlLocale } from "./numberFormat"
+import { formatMoney, formatMonth, formatMonthYear, formatPercent, numberFormatter, toIntlLocale } from "./numberFormat"
 
 // Intl separates with no-break spaces; compare on plain spaces.
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, " ")
@@ -54,6 +54,14 @@ describe("numberFormat", () => {
 	it("gives the calculators Portugal's currency format for a whole-euro figure", () => {
 		const eur = new Intl.NumberFormat(toIntlLocale("pt"), { style: "currency", currency: "EUR", maximumFractionDigits: 0 })
 		expect(plain(eur.format(250000))).toBe("250 000 €")
+	})
+
+	it("groups any number as in Portugal: four digits together, more by a space", () => {
+		const count = numberFormatter("pt")
+		expect(plain(count.format(1234.5))).toBe("1234,5")
+		expect(plain(count.format(1_000_000_000))).toBe("1 000 000 000")
+		expect(plain(numberFormatter("de").format(1234.5))).toBe("1.234,5")
+		expect(plain(numberFormatter("en").format(1234.5))).toBe("1,234.5")
 	})
 
 	it("formats a month and year the same way on the server and in the browser", () => {

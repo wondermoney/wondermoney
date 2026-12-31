@@ -25,7 +25,7 @@ import {
   UNEMPLOYMENT_EXAMPLE,
   computeUnemploymentBenefit,
 } from "@/lib/calculators/unemploymentBenefit";
-import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
+import { formatMoney, formatNumber, formatPercent, numberFormatter } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 import {
@@ -245,7 +245,7 @@ export function buildDismissalGuide(locale: Lang): BenefitGuideContent {
   const money = centsToMoney(locale);
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
-  const years = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  const years = (value: number) => numberFormatter(locale, { maximumFractionDigits: 2 }).format(value);
   const { result } = example;
   const line = (key: string) => result.lines.find((entry) => entry.key === key);
   const values = {

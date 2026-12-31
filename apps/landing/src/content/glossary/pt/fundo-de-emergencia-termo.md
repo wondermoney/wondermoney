@@ -2,7 +2,7 @@
 term: Fundo de Emergência
 definition: Fundo de emergência é uma reserva para despesas essenciais inesperadas.
 category: budgeting
-example: Com despesas essenciais de 1.200, um objetivo de 3 meses implica 3.600 na reserva.
+example: Com despesas essenciais de 1200, um objetivo de 3 meses implica 3600 na reserva.
 relatedCalculator: emergency-fund-calculator
 relatedGuide: fundo-de-emergencia
 relatedTerms:
