@@ -37,6 +37,11 @@ describe('BalanceGrowthChart', () => {
     expect(view.getByRole('image', { name: new RegExp(`${text.replace(' ', '\\s')}$`) })).toBeOnTheScreen()
   })
 
+  it('spaces the colon as French does', async () => {
+    const view = await renderChart({}, 'fr')
+    expect(view.getByRole('image').props.accessibilityLabel).toMatch(/Aujourd’hui\u202f: 35,00.*Solde prévu, 29 janv\. 2027\u202f: -15,50/)
+  })
+
   it('is the plain chart without a projection', async () => {
     const view = await renderChart({ projection: [] })
     expect(view.getByRole('image', { name: 'Balance growth' })).toBeOnTheScreen()

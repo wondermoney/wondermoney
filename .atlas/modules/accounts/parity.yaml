@@ -130,7 +130,7 @@ forecast-shortfall:
       any:
         - Dismiss
   notes:
-    - The balance chart goes on as a dashed line to the same last day on every client, with today marked. Native lists the next three payments and Transit, which takes the balance below zero, and shows all five on request.
+    - The balance chart goes on as a dashed line to the same last day on every client. Native also marks today, and lists the next three payments and Transit, which takes the balance below zero, and shows all five on request.
 forecast-payments:
   checks:
     - label: Crossing payment

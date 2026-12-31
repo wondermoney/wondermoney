@@ -133,6 +133,15 @@ describe('money charts plot on the scale their labels name', () => {
       expect(screen.getByText('2026-04-01')).toBeOnTheScreen()
     })
 
+    it('gives today’s name its whole width, after its rule while the past is short', async () => {
+      // Twenty days, then the 30 of the forecast: at 360 dp half of the past is narrower than "Aujourd’hui".
+      const points = Array.from({ length: 20 }, (_, index) => ({ date: `2026-03-${String(index + 1).padStart(2, '0')}`, value: 40 }))
+      await render(<NetWorthChart {...frame} points={points} projection={{ startLabel: 'Aujourd’hui', points: [{ date: '2026-03-20', value: 40 }, { date: '2026-04-18', value: 5 }] }} timeAxis={timeAxis} />)
+      expect(screen.queryByText('2026-03-01')).toBeNull()
+      expect(StyleSheet.flatten(screen.getByText('Aujourd’hui').props.style)).toMatchObject({ flexShrink: 0 })
+      expect(StyleSheet.flatten(screen.getByText('Aujourd’hui').props.style).flex).toBeUndefined()
+    })
+
     it('leaves a chart without one as it was', async () => {
       await render(<NetWorthChart {...frame} points={past} timeAxis={timeAxis} />)
       expect(Object.keys(drawn.series)).toEqual(['value'])

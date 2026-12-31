@@ -479,10 +479,11 @@ describe('AccountDetailScreen', () => {
   })
 
   it.each([
-    ['in the chart’s currency', 'USD', {}, /Balance growth, Today: \$950\.00, Projected balance, Mar 6, 2026: \$880\.00/],
-    ['in another currency than the chart', 'EUR', {}, /^Balance growth$/],
-    ['after a failed refresh', 'USD', { stale: true }, /^Balance growth$/],
-  ])('draws the forecast the low point reads: %s', async (_name, balanceCurrencyCode, forecast, name) => {
+    ['after the line itself failed to refresh', 'USD', { balanceStale: true }, {}, /^Balance growth$/],
+    ['in the chart’s currency', 'USD', {}, {}, /Balance growth, Today: \$950\.00, Projected balance, Mar 6, 2026: \$880\.00/],
+    ['in another currency than the chart', 'EUR', {}, {}, /^Balance growth$/],
+    ['after a failed refresh', 'USD', {}, { stale: true }, /^Balance growth$/],
+  ])('draws the forecast the low point reads: %s', async (_name, balanceCurrencyCode, line, forecast, name) => {
     const day = (date: string, balance: number) => ({ x: new Date(`${date}T12:00:00`).getTime(), balance })
     const points = [{ balance: 950, date: '2026-03-02' }, { balance: 880, date: '2026-03-06' }]
     const { view } = await renderScreen({
@@ -491,6 +492,7 @@ describe('AccountDetailScreen', () => {
         ...openBanking,
         balance: { status: 'loaded', data: [day('2026-03-01', 1000), day('2026-03-02', 950)] },
         balanceCurrencyCode,
+        ...line,
         forecast: { status: 'loaded', series: { accountKey: 42, complete: true, currency: 'USD', lowPoint: points[1], openingBalance: 950, points, projected: [] }, ...forecast },
       },
     })

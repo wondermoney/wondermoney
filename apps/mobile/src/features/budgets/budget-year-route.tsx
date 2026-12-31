@@ -39,7 +39,7 @@ export function BudgetYearRoute() {
   else if (full.isLoading || detail.isLoading) state = { status: 'loading' }
   else if (full.data && detail.data && year !== null) {
     state = {
-      status: full.isRefreshFailure || detail.isRefreshFailure || forecast.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
+      status: full.isRefreshFailure || detail.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
       year: mapBudgetYear(full.data.budget, t, year),
       toDate: hasToDate && toDate.data ? mapBudgetYear(toDate.data.budget, t, year) : null,
       toDateStatus: hasToDate && !toDate.data ? (toDate.isLoading ? 'loading' : 'error') : undefined,
@@ -48,7 +48,8 @@ export function BudgetYearRoute() {
   } else if (full.isNotFound || detail.isNotFound) state = { status: 'not-found' }
   else state = { status: 'error' }
 
-  const forecastState: BudgetForecastState = forecast.data
+  // A forecast that failed to refresh would sit beside newer totals: it gives way to a retry.
+  const forecastState: BudgetForecastState = forecast.data && !forecast.isRefreshFailure
     ? { status: 'loaded', forecast: forecast.data, updating: forecast.isPlaceholderData }
     : { status: forecast.isLoading ? 'loading' : 'error' }
 

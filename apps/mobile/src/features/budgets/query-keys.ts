@@ -47,9 +47,10 @@ export const isBudgetQueryForEpoch = (queryKey: readonly unknown[], epochId: num
   && queryKey[2] === epochId
 )
 
+/** The budget reads that hold its categories. */
 export const isBudgetContentQueryForEpoch = (queryKey: readonly unknown[], epochId: number): boolean => (
   queryKey[0] === 'budgets'
-  && (queryKey[1] === 'list' || queryKey[1] === 'detail' || queryKey[1] === 'month')
+  && (queryKey[1] === 'list' || queryKey[1] === 'detail' || queryKey[1] === 'month' || queryKey[1] === 'year' || queryKey[1] === 'year-to-date' || queryKey[1] === 'forecast')
   && queryKey[2] === epochId
 )
 

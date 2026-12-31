@@ -66,12 +66,13 @@ jest.mock('./accounts-screen', () => ({
   },
 }))
 jest.mock('./account-detail-screen', () => ({
-  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, onReviewBankConnection, onOpenExpectedEntry, holdsPortfolio }: { onOpenExpectedEntry?: (entry: object) => void; state: { status: string; data?: { forecast?: { stale?: boolean; shortfall?: { point: { balance: number } } }; installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; onReviewBankConnection?: () => void; holdsPortfolio?: boolean }) => {
+  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, onReviewBankConnection, onOpenExpectedEntry, holdsPortfolio }: { onOpenExpectedEntry?: (entry: object) => void; state: { status: string; data?: { balanceStale?: boolean; forecast?: { stale?: boolean; shortfall?: { point: { balance: number } } }; installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; onReviewBankConnection?: () => void; holdsPortfolio?: boolean }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const commitment = state.data?.installmentPlans?.commitment
     return <><Native.Text>{state.status}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open entry" onPress={() => onOpenExpectedEntry?.({ amount: -20, transactionDate: '2026-12-28T12:00:00.000Z', transactionKey: 90 })}><Native.Text>Open entry</Native.Text></Native.Pressable>
       {state.data?.forecast?.shortfall ? <Native.Text>{`shortfall ${state.data.forecast.shortfall.point.balance}`}</Native.Text> : null}
+      {state.data?.balanceStale ? <Native.Text>stale balance</Native.Text> : null}
       {state.data?.forecast?.stale ? <Native.Text>stale forecast</Native.Text> : null}
       {commitment ? <Native.Text>{`commitment ${commitment.status} ${commitment.data?.remainingAmount ?? 'none'}`}</Native.Text> : null}
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => onOpenInstallmentPlan?.(5)}><Native.Text>Open plan</Native.Text></Native.Pressable>
@@ -317,6 +318,12 @@ describe('accounts route adapters', () => {
     await view.rerender(<AccountDetailRoute />)
     expect(view.queryByText('shortfall -4')).toBeNull()
     expect(view.getByText('stale forecast')).toBeOnTheScreen()
+    expect(view.queryByText('stale balance')).toBeNull()
+    const line = mockUseBalanceSeries()
+    mockUseBalanceSeries.mockReturnValue({ ...line, isRefreshFailure: true })
+    await view.rerender(<AccountDetailRoute />)
+    expect(view.getByText('stale balance')).toBeOnTheScreen()
+    mockUseBalanceSeries.mockReturnValue(line)
     mockForecast.mockReturnValue({ data })
     mockUseAccount.mockReturnValue({ isNotFound: true })
     await view.rerender(<AccountDetailRoute />)

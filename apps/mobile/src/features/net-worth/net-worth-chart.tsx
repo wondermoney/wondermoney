@@ -111,23 +111,25 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
   )
 }
 
-/** Below this share the past has no room for its two dates, and the first one gives way to today's. */
-const ROOM_FOR_BOTH = 0.4
+/** Below this share the past has no room for its two dates on a narrow phone, and the first one gives way to today's. */
+const ROOM_FOR_BOTH = 0.5
 
 /** The first day and today over the past, the last day over the projection: today's name ends (or starts) at its rule. */
 function ProjectionLabels({ start, today, end, pastShare }: { start: string; today: string; end: string; pastShare: number }) {
-  const label = (text: string, align: 'left' | 'right', tone: 'default' | 'muted' = 'muted') => (
-    <Text align={align} maxFontSizeMultiplier={1.5} style={styles.spanLabel} tone={tone} variant="label">{text}</Text>
+  const day = (text: string, align: 'left' | 'right') => (
+    <Text align={align} maxFontSizeMultiplier={1.3} style={styles.day} tone="muted" variant="label">{text}</Text>
   )
+  // One word in every language ("Aujourd’hui"): it takes the width it needs, and is never broken in two.
+  const now = <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.now} variant="label">{today}</Text>
   const room = pastShare >= ROOM_FOR_BOTH
   return (
     <>
       <View style={[styles.span, { flexGrow: pastShare }]}>
-        {room ? <>{label(start, 'left')}{label(today, 'right', 'default')}</> : null}
+        {room ? <>{day(start, 'left')}{now}</> : null}
       </View>
       <View style={[styles.span, { flexGrow: 1 - pastShare }]}>
-        {room ? null : label(today, 'left', 'default')}
-        {label(end, 'right')}
+        {room ? null : now}
+        {day(end, 'right')}
       </View>
     </>
   )
@@ -138,7 +140,8 @@ const DASH = [6, 4]
 
 const styles = StyleSheet.create({
   xLabel: { flex: 1 },
-  spanLabel: { flex: 1 },
+  day: { flex: 1 },
+  now: { flexShrink: 0 },
   span: { flexBasis: 0, flexDirection: 'row', columnGap: themeTokens.spacing[1] },
   today: { position: 'absolute', top: 0, bottom: 0, width: 1, marginLeft: -0.5 },
 })

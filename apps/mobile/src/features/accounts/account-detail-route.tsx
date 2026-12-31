@@ -111,6 +111,7 @@ export function AccountDetailRoute() {
         : balanceSeries.isLoading ? { status: 'loading' } : { status: 'error' },
       balanceCurrencyCode: balanceSeries.data?.currencyCode,
       balanceCompleteness: balanceSeries.data?.completeness,
+      balanceStale: balanceSeries.isRefreshFailure,
       forecast: forecastSeries
         ? { status: 'loaded', series: forecastSeries, shortfall, stale: forecast.isRefreshFailure }
         : forecast.isLoading ? { status: 'loading' } : forecast.data ? { status: 'unavailable' } : { status: 'error' },

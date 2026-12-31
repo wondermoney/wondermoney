@@ -52,6 +52,8 @@ export type AccountDetailData = AccountDetailViewModel & {
   balance?: SectionState<readonly BalancePoint[]>
   /** The currency the API summed the balance line in, the viewer's. Another member's shared account can have another owner's. */
   balanceCurrencyCode?: string
+  /** The line's last refresh failed: a newer forecast has nothing to continue. */
+  balanceStale?: boolean
   /** Set when no exchange rate converts the account, which the balance line then leaves out. */
   balanceCompleteness?: AccountsCompleteness
   /** The projected low point and the recurring payments still to come. */
@@ -301,7 +303,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
             {metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={metrics} testID="account-metrics" /> : null}
             {data.balance ? (
               data.balance.status === 'loaded'
-                ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={chartCurrency} locale={locale} points={data.balance.data} projection={projectionAfter(data.balance.data, drawnForecast(data.forecast), chartCurrency)} testID="account-balance-chart" />
+                ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={chartCurrency} locale={locale} points={data.balance.data} projection={projectionAfter(data.balance.data, data.balanceStale ? null : drawnForecast(data.forecast), chartCurrency)} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />
             ) : null}
             {data.forecast ? <ForecastLine viewport={inspection} days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}

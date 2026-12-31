@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text'
 import { type AccountsCompleteness, UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
+import { labelValue } from '@/lib/formatters/label-value'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -24,8 +25,8 @@ export function BalanceGrowthChart({ points, currency, locale, testID, completen
   const today = points.at(-1)
   const last = projection.at(-1)
   const summary = currency && today && last ? [
-    `${t('accountForecast.today')}: ${moneyLabel(today.balance, { locale, currency })}`,
-    `${t('accountForecast.projectedBalance')}, ${formatTransactionDate(localDay(last.x), locale)}: ${moneyLabel(last.balance, { locale, currency })}`,
+    labelValue(t('accountForecast.today'), moneyLabel(today.balance, { locale, currency }), locale),
+    labelValue(`${t('accountForecast.projectedBalance')}, ${formatTransactionDate(localDay(last.x), locale)}`, moneyLabel(last.balance, { locale, currency }), locale),
   ] : []
   const label = (day: string) => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00`))
   return (

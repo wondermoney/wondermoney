@@ -205,6 +205,13 @@ describe('BudgetYearRoute', () => {
     expect(mockForecast!.state).toEqual({ status: 'error' })
   })
 
+  it('drops the forecast, not the year, when only the forecast’s refresh fails', async () => {
+    mockUseBudgetForecast.mockReturnValue({ ...loadedQuery({ currencyCode: 'EUR' }), isPlaceholderData: false, isRefreshFailure: true })
+    const view = await render(<BudgetYearRoute />)
+    expect(view.getByText(`loaded:${thisYear}:0`)).toBeOnTheScreen()
+    expect(mockForecast!.state).toEqual({ status: 'error' })
+  })
+
   it('maps not-found when the full year 404s', async () => {
     mockUseBudgetYear.mockReturnValue({ data: undefined, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: true, isRefreshFailure: false, refetch: jest.fn() })
     const view = await render(<BudgetYearRoute />)

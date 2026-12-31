@@ -53,6 +53,11 @@ describe('BudgetForecastSection', () => {
     expect(within(view.getByTestId('budget-forecast-2027-1')).getAllByText('—')).toHaveLength(2)
   })
 
+  it('spaces the colon as French does', async () => {
+    const { view } = await renderSection(loaded([december]), { locale: 'fr' })
+    expect(view.getByTestId('budget-forecast-2026-12').props.accessibilityLabel).not.toMatch(/\w: /)
+  })
+
   it('draws planned income and expected spending from zero, on the scale of its labels', async () => {
     await renderSection(loaded([december, month({ expectedSpend: 2300, net: -300 })]))
     const step = chartScale([2000, 260, 2300]).ticks[1]!

@@ -13,6 +13,7 @@ import { formatCurrencyList } from '@/components/ui/unconverted-amounts-note'
 import { useLargeText } from '@/components/ui/use-large-text'
 import { formatMonthName } from '@/features/net-worth/home-model'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
+import { labelValue } from '@/lib/formatters/label-value'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -154,7 +155,7 @@ function ForecastMonth({ month, currency, locale }: { month: BudgetForecastMonth
     [t('budgetForecast.expectedSpending'), month.expectedSpend],
     [t('budgetForecast.plannedIncome'), month.income],
   ]
-  const spoken = (label: string, value: number | null) => `${label}: ${value === null ? t('common.unavailable') : moneyLabel(value, { locale, currency })}`
+  const spoken = (label: string, value: number | null) => labelValue(label, value === null ? t('common.unavailable') : moneyLabel(value, { locale, currency }), locale)
   return (
     <View
       accessibilityLabel={[name, kind, spoken(t('budgetForecast.net'), month.net), ...figures.map(([label, value]) => spoken(label, value))].join(', ')}

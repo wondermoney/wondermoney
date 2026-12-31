@@ -74,10 +74,11 @@ const flows: Affects = (key, epochId) => (
 /** One card statement with its rows. */
 const statementRows: Affects = (key, epochId) => key[0] === 'account' && key[1] === epochId && key[3] === 'credit-card-statement'
 
-/** The bills a payment settles, and the account forecasts built on them. */
+/** The bills a payment settles, and the account and budget forecasts built on them. */
 const bills: Affects = (key, epochId) => (
   (key[0] === 'recurring' && key[1] === epochId)
   || (key[0] === 'account' && key[1] === epochId && key[3] === 'forecast')
+  || (key[0] === 'budgets' && key[1] === 'forecast' && key[2] === epochId)
 )
 
 /** Net worth over time. It has a point on every day with a visible row. */
