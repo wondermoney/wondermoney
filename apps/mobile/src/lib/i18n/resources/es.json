@@ -1418,6 +1418,9 @@
       },
       "label": "Transferencia",
       "to": "A {{name}}",
+      "titleTo": "Transferencia a {{name}}",
+      "incoming": "Transferencia recibida",
+      "outgoing": "Transferencia enviada",
       "excluded": "Entre tu propio dinero: queda fuera de gastos e ingresos",
       "spendingLabel": "Gasto",
       "notSpending": "Su categoría no cuenta como gasto"

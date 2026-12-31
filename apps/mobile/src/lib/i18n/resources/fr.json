@@ -1418,6 +1418,9 @@
       },
       "label": "Virement",
       "to": "Vers {{name}}",
+      "titleTo": "Virement vers {{name}}",
+      "incoming": "Virement reçu",
+      "outgoing": "Virement émis",
       "excluded": "Entre vos propres comptes : non compté dans les dépenses ni les revenus",
       "spendingLabel": "Dépenses",
       "notSpending": "Sa catégorie ne compte pas comme dépense"

@@ -1418,6 +1418,9 @@
       },
       "label": "Umbuchung",
       "to": "An {{name}}",
+      "titleTo": "Umbuchung zu {{name}}",
+      "incoming": "Eingehende Umbuchung",
+      "outgoing": "Ausgehende Umbuchung",
       "excluded": "Zwischen Ihren eigenen Konten: zählt weder als Ausgabe noch als Einnahme",
       "spendingLabel": "Ausgaben",
       "notSpending": "Die Kategorie zählt nicht als Ausgabe"

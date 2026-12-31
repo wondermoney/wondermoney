@@ -3326,7 +3326,9 @@
     "destination-goals": "Ziele",
     "destination-unnamed-account": "Konto ohne Namen",
     "badge": "Umbuchung",
-    "badge-to": "Umbuchung zu {name}"
+    "badge-to": "Umbuchung zu {name}",
+    "incoming": "Eingehende Umbuchung",
+    "outgoing": "Ausgehende Umbuchung"
   },
   "budget-rollover-toggle": "Rest in den nächsten Monat übertragen",
   "budget-rollover-toggle-help": "Was diesen Monat übrig bleibt, kommt zum Betrag dieser Kategorie im nächsten Monat dazu.",

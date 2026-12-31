@@ -1418,6 +1418,9 @@
       },
       "label": "Transferência",
       "to": "Para {{name}}",
+      "titleTo": "Transferência para {{name}}",
+      "incoming": "Transferência recebida",
+      "outgoing": "Transferência enviada",
       "excluded": "Entre o teu próprio dinheiro: fica fora das despesas e receitas",
       "spendingLabel": "Despesa",
       "notSpending": "A categoria não conta como despesa"

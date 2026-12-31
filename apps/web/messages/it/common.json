@@ -3328,7 +3328,9 @@
     "destination-goals": "Obiettivi",
     "destination-unnamed-account": "Conto senza nome",
     "badge": "Trasferimento",
-    "badge-to": "Trasferimento a {name}"
+    "badge-to": "Trasferimento a {name}",
+    "incoming": "Trasferimento in entrata",
+    "outgoing": "Trasferimento in uscita"
   },
   "budget-rollover-toggle": "Riporta l'avanzo al mese successivo",
   "budget-rollover-toggle-help": "Quello che avanza questo mese si aggiunge all'importo del mese successivo per questa categoria.",

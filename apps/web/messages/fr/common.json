@@ -3326,7 +3326,9 @@
     "destination-goals": "Objectifs",
     "destination-unnamed-account": "Compte sans nom",
     "badge": "Virement",
-    "badge-to": "Virement vers {name}"
+    "badge-to": "Virement vers {name}",
+    "incoming": "Virement reçu",
+    "outgoing": "Virement émis"
   },
   "budget-rollover-toggle": "Reporter le reste au mois suivant",
   "budget-rollover-toggle-help": "Ce qui reste ce mois-ci est ajouté au montant du mois suivant pour cette catégorie.",

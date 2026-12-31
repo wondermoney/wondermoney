@@ -305,6 +305,7 @@ manual-transfer-choice:
   notes:
     - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.
     - When a deposit there is hidden, income, a reimbursement or one of several, both show the same note instead of the switch. The owner fixture has no such deposit, so component tests cover it.
+    - Once saved, both list the added entry as "Incoming transfer", since it has no description. An outgoing transfer without one is "Transfer to" its destination, or "Outgoing transfer" when the reader can't see that account.
 manual-transfer-decision:
   checks:
     - label: Keep
@@ -314,4 +315,4 @@ manual-transfer-decision:
     - label: Cancel
       any: [Cancel]
   notes:
-    - Asked before undoing, choosing another destination or deleting either side. The text says an entry you keep counts as income. Cancel saves nothing. Web uses a dialog, native the system alert.
+    - Asked before undoing, choosing another destination or deleting either side. The text says an entry you keep counts as income. Cancel saves nothing and goes back to the open sheet with everything typed still there. Web uses a dialog, native the system alert.

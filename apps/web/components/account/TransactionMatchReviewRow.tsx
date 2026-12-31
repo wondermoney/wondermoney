@@ -23,7 +23,7 @@ export function TransactionMatchReviewRow({
   const formatShortDate = useFormatShortDate();
   const bank = transaction.matchSuggestion;
   if (!bank) return null;
-  const name = getTransactionDisplayName(transaction);
+  const name = getTransactionDisplayName(transaction, t);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
       <div className="flex min-w-0 flex-1 basis-60 items-start gap-3">

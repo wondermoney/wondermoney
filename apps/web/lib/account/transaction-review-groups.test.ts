@@ -49,6 +49,8 @@ function transaction(
   };
 }
 
+const t = (key: string) => key;
+
 test("review buckets split unreviewed transactions by category presence", () => {
   const uncategorized = transaction({ transactionKey: 1 });
   const suggested = transaction({
@@ -89,7 +91,7 @@ test("display name prefers merchant name over dirty description", () => {
         transactionKey: 1,
         transactionMerchantKey: merchant("Continente"),
         descriptionDirty: "CONTINENTE 123",
-      }),
+      }), t,
     ),
     "Continente",
   );
@@ -98,7 +100,7 @@ test("display name prefers merchant name over dirty description", () => {
 test("display name falls back to dirty description and then description", () => {
   assert.equal(
     getTransactionDisplayName(
-      transaction({ transactionKey: 1, descriptionDirty: "Dirty value" }),
+      transaction({ transactionKey: 1, descriptionDirty: "Dirty value" }), t,
     ),
     "Dirty value",
   );
@@ -108,7 +110,7 @@ test("display name falls back to dirty description and then description", () => 
         transactionKey: 2,
         description: "Clean value",
         descriptionDirty: "",
-      }),
+      }), t,
     ),
     "Clean value",
   );
@@ -121,7 +123,7 @@ test("display name trims whitespace and falls back to the next candidate", () =>
         transactionKey: 1,
         transactionMerchantKey: merchant("   "),
         descriptionDirty: " Dirty value ",
-      }),
+      }), t,
     ),
     "Dirty value",
   );
@@ -132,7 +134,7 @@ test("display name trims whitespace and falls back to the next candidate", () =>
         transactionMerchantKey: merchant("   "),
         descriptionDirty: "   ",
         description: " Clean value ",
-      }),
+      }), t,
     ),
     "Clean value",
   );
@@ -146,9 +148,24 @@ test("display name falls back to transaction key when merchant and descriptions 
         transactionMerchantKey: undefined,
         descriptionDirty: "",
         description: "",
-      }),
+      }), t,
     ),
     "#42",
+  );
+});
+
+test("a transfer with no text is named as one instead of by its key", () => {
+  assert.equal(
+    getTransactionDisplayName(
+      transaction({
+        transactionKey: 42,
+        description: "",
+        descriptionDirty: "",
+        transactionTypeKey: { name: "TRANSFER_IN" },
+      }),
+      t,
+    ),
+    "transferEdit.incoming",
   );
 });
 
@@ -170,7 +187,7 @@ test("merchant grouping keeps unknown merchants separate by description", () => 
       descriptionDirty: "UNKNOWN A",
       settlementAmount: -5,
     }),
-  ]);
+  ], t);
 
   assert.equal(groups.length, 2);
   assert.equal(groups[0]?.label, "Spotify");
@@ -195,7 +212,7 @@ test("merchant grouping is case-insensitive and sorts larger groups first", () =
       transactionMerchantKey: merchant("Netflix"),
       settlementAmount: -12.99,
     }),
-  ]);
+  ], t);
 
   assert.equal(groups.length, 2);
   assert.equal(groups[0]?.label, "spotify");
@@ -218,7 +235,7 @@ test("merchant grouping splits the same merchant across settlement currencies", 
       settlementAmount: -9.99,
       settlementCurrencyKey: { code: "USD" },
     }),
-  ]);
+  ], t);
 
   assert.equal(groups.length, 2);
   assert.deepEqual(
