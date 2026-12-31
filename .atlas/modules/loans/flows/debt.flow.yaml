@@ -18,6 +18,9 @@ steps:
   - Add loan
 - on: app
   open: /loans/create
+  do:
+  - scroll: { to: Payment day }
   screen: loan-create
   landmarks:
+  - Payment day
   - Add loan
