@@ -170,7 +170,10 @@ function HomeActivation({
   return (
     <>
       {spending && !readOnly && member === null && accountCount > 0 && !returning && (
-        <SpendingActivation latestVisible={latestVisible} onShown={setSpendingShown} />
+        // A card of its own: 16px from the figures above it and the checklist below.
+        <div className="my-2 empty:hidden">
+          <SpendingActivation latestVisible={latestVisible} onShown={setSpendingShown} />
+        </div>
       )}
       {checklist}
       {weekly && !spending && (

@@ -54,7 +54,7 @@
     "incomplete": "Some spending is unavailable. Check your accounts and currency rates.",
     "retry": "Try again",
     "error": "We couldn’t update your report. Your progress is saved.",
-    "complete": "Setup complete",
+    "complete": "Spending setup complete",
     "total": "Recorded spending",
     "accounts": "All visible accounts",
     "more": "Show all categories",

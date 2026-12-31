@@ -206,7 +206,7 @@ function ScopedReview({
           ? t("gap")
           : t("invitation");
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:p-5">
+    <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
         <span className="flex items-center gap-2">
           <CalendarDays aria-hidden className="text-primary size-5" />

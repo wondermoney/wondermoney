@@ -51,6 +51,8 @@ test('showing the answer earns step three, then the member can inspect the categ
   expect(mockWrite).not.toHaveBeenCalled()
   await fireEvent.press(view.getByRole('button', { name: 'See my spending' }))
   expect(await view.findByText('3/3')).toBeOnTheScreen()
+  // Other setup may be unfinished beside it, so the card speaks for spending only.
+  expect(view.getByText('Spending setup complete')).toBeOnTheScreen()
   await fireEvent.press(view.getByText('Groceries'))
   expect(await view.findByText('Market Hall')).toBeOnTheScreen()
   await fireEvent.press(view.getByRole('button', { name: 'Done' }))

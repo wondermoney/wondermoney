@@ -278,7 +278,7 @@ spending-ready:
 spending-answer:
   checks:
     - label: Recognize the completed setup
-      any: [Setup complete]
+      any: [Spending setup complete]
     - label: Finish on either device
       any: [Done]
   notes:

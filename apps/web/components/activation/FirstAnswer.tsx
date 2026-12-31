@@ -232,7 +232,7 @@ function ScopedAnswer({
       ? detail.data.summary?.payments
       : undefined;
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:p-5">
+    <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-3 text-sm font-medium">
         <span className="flex items-center gap-2">
           {state === "answered" ? (

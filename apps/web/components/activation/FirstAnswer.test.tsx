@@ -71,6 +71,8 @@ test("a report is earned on reveal and the next device can finish it", async () 
   await user.click(screen.getByText("See my spending"));
   await screen.findByText("Groceries");
   await screen.findByText("3/3");
+  // Other setup may be unfinished beside it, so the card speaks for spending only.
+  screen.getByText("Spending setup complete");
   expect(post.mock.calls.map(([, body]) => body)).toEqual([
     { action: "seen", revision: "v1" },
   ]);
