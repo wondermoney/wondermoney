@@ -26,7 +26,7 @@ afterEach(() => {
   jest.clearAllMocks()
 })
 
-async function mount(report?: AnswerReport, settings = false) {
+async function mount(report?: AnswerReport, settings = false, onShown?: (shown: boolean) => void) {
   AppState.currentState = 'active'
   const client = new QueryClient()
   const i18n = await initMobileI18n('en')
@@ -42,7 +42,7 @@ async function mount(report?: AnswerReport, settings = false) {
     data = body.action === 'seen' ? { ...data, state: 'answered', revision: 'v2' } : { state: 'closed', revision: 'v3' }
     commit(data)
   })
-  return render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><FirstAnswer report={report} settings={settings} /></I18nextProvider></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><FirstAnswer report={report} settings={settings} onShown={onShown} /></I18nextProvider></QueryClientProvider>)
 }
 
 test('showing the answer earns step three, then the member can inspect the category and finish', async () => {
@@ -58,6 +58,17 @@ test('showing the answer earns step three, then the member can inspect the categ
   expect(mockWrite.mock.calls.map(([, options]) => options.body)).toEqual([
     { action: 'seen', revision: 'v1' }, { action: 'close', revision: 'v2' },
   ])
+})
+
+test('Home learns when the card shows its steps and when Done puts it away', async () => {
+  const shown = jest.fn()
+  const view = await mount(undefined, false, shown)
+  await fireEvent.press(await view.findByRole('button', { name: 'See my spending' }))
+  expect(await view.findByText('3/3')).toBeOnTheScreen()
+  expect(shown.mock.calls).toEqual([[true]])
+  await fireEvent.press(view.getByRole('button', { name: 'Done' }))
+  await waitFor(() => expect(view.queryByText('3/3')).toBeNull())
+  expect(shown.mock.calls).toEqual([[true], [false]])
 })
 
 test('hidden amounts withhold the breakdown and do not earn completion', async () => {

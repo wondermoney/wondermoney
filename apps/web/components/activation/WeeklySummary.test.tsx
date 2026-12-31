@@ -183,7 +183,7 @@ test("a blocked Home invitation stays hidden while Reports remains available", a
 });
 
 test("the Home switch leaves the current week in Reports", async () => {
-  const overview = { ...ready, homeHidden: true };
+  const overview = { ...ready, started: false, current: undefined, reportsCurrent: entry };
   const client = new QueryClient();
   mount(overview, false, false, client);
   await waitFor(() => expect(client.isFetching()).toBe(0));

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { answerDates, answerRows, matchesAnswer, type AnswerReport, type AnswerAction, type AnswerCategory, type HomeProgress } from '@wondermoney/shared/first-answer'
+import { answerDates, answerRows, matchesAnswer, showsAnswerSteps, type AnswerReport, type AnswerAction, type AnswerCategory, type HomeProgress } from '@wondermoney/shared/first-answer'
 import { useIsFocused } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, BackHandler, Pressable, StyleSheet, View } from 'react-native'
 
@@ -23,16 +23,22 @@ import { usePalette } from '@/theme/use-palette'
 
 import { progressActionEndpoint, progressEndpoint } from './first-answer-contract'
 
-type Props = { report?: AnswerReport; children?: ReactNode; onNavigate?: (href: string) => void; settings?: boolean }
+type Props = {
+  report?: AnswerReport
+  onNavigate?: (href: string) => void
+  /** Told while the card with its steps stands on Home, so nothing beside it asks for the same. */
+  onShown?: (shown: boolean) => void
+  settings?: boolean
+}
 
 export function FirstAnswer(props: Props) {
   const profile = useProfile()
   const scope = profile.data?.profile.reviewScope
-  if (!scope || profile.data?.profile.demo) return props.children
+  if (!scope || profile.data?.profile.demo) return null
   return <ScopedAnswer {...props} key={scope} scope={scope} />
 }
 
-function ScopedAnswer({ scope, children, onNavigate, settings, report }: Props & { scope: string }) {
+function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & { scope: string }) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('Home progress requires an authenticated runtime')
   const { t, i18n } = useTranslation()
@@ -95,8 +101,14 @@ function ScopedAnswer({ scope, children, onNavigate, settings, report }: Props &
     return () => handle.remove()
   }, [category, focused, shown])
 
+  const stepsShown = !report && !settings && !query.isError && showsAnswerSteps(state)
+  useEffect(() => {
+    if (!stepsShown) return
+    onShown?.(true)
+    return () => onShown?.(false)
+  }, [stepsShown, onShown])
   if (report) return null
-  if (query.error instanceof ApiError && query.error.status === 404) return children
+  if (query.error instanceof ApiError && query.error.status === 404) return null
   const retry = (
     <View>
       <Text accessibilityRole="alert" tone="destructive" variant="meta">{t('firstAnswer.error')}</Text>

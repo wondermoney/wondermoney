@@ -140,9 +140,16 @@ jest.mock('./weekly-summary', () => ({
     return homeBlocked ? null : <Text>Weekly spending preview</Text>
   },
 }))
-jest.mock('./first-answer', () => ({ FirstAnswer: () => {
+let mockSpendingCard = true
+jest.mock('./first-answer', () => ({ FirstAnswer: ({ onShown }: { onShown: (shown: boolean) => void }) => {
   const { Text } = jest.requireActual('react-native')
-  return <Text>First answer preview</Text>
+  const { useEffect } = jest.requireActual<typeof import('react')>('react')
+  useEffect(() => {
+    if (!mockSpendingCard) return
+    onShown(true)
+    return () => onShown(false)
+  }, [onShown])
+  return mockSpendingCard ? <Text>First answer preview</Text> : null
 } }))
 let mockGoals: string[] = []
 jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: { goals: [] }, isSuccess: true }) }))
@@ -188,6 +195,7 @@ describe('NetWorthRoute', () => {
     mockPreview = false
     mockIntroGoals = []
     mockDismissed = false
+    mockSpendingCard = true
     mockWeekly = mockHideLatest = false
     mockReturning = false
     mockProviders = ['enable_banking']
@@ -810,12 +818,24 @@ describe('NetWorthRoute', () => {
     expect(view.queryByTestId('home-setup-checklist')).toBeNull()
   })
 
-  it('replaces unfinished setup when spending was chosen second in the preview', async () => {
+  it('keeps the checklist beside the spending card for another goal, without repeating its steps', async () => {
     mockPreview = true
-    mockGoals = ['all_in_one', 'spending']
+    mockGoals = ['budget']
     const view = await renderRoute()
     expect(view.getByText('First answer preview')).toBeOnTheScreen()
-    expect(view.queryByTestId('home-setup-checklist')).toBeNull()
+    expect(view.getByText('0 of 2 steps complete')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Show onboarding steps' }))
+    expect(view.getByRole('link', { name: 'Track your investments, Incomplete' })).toBeOnTheScreen()
+    expect(view.queryByRole('link', { name: /Add your transactions|Connect or add your accounts/ })).toBeNull()
+  })
+
+  it('keeps the whole checklist after Done or with the Home switch off', async () => {
+    mockPreview = true
+    mockGoals = ['budget']
+    mockSpendingCard = false
+    const view = await renderRoute()
+    expect(view.queryByText('First answer preview')).toBeNull()
+    expect(view.getByText('1 of 4 steps complete')).toBeOnTheScreen()
   })
 
   it.each(['empty inbox', 'payments waiting', 'stale sync', 'hidden'])(

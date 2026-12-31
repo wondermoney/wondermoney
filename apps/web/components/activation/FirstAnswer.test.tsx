@@ -29,12 +29,12 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function mount(report?: AnswerReport, settings = false) {
+function mount(report?: AnswerReport, settings = false, onShown?: (shown: boolean) => void) {
   const client = new QueryClient();
   render(
     <NextIntlClientProvider locale="en" messages={home}>
       <QueryClientProvider client={client}>
-        <FirstAnswer report={report} settings={settings}>Original setup</FirstAnswer>
+        <FirstAnswer report={report} settings={settings} onShown={onShown} />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -99,10 +99,33 @@ test("Later pauses setup across clients without counting the report", async () =
   ]);
 });
 
-test("an older server keeps the original checklist", async () => {
+test("Home learns when the card shows its steps and when it is put away", async () => {
+  get.mockResolvedValue({ data: ready });
+  post.mockResolvedValue({ data: { state: "paused", revision: "v2" } });
+  const shown = vi.fn();
+  const user = mount(undefined, false, shown);
+  await user.click(await screen.findByText("Later"));
+  await screen.findByText("Resume spending setup");
+  expect(shown.mock.calls).toEqual([[true], [false]]);
+});
+
+test.each(["disabled", "closed"])("a %s card leaves its steps to the checklist", async (state) => {
+  get.mockResolvedValue({ data: { state, revision: "v2" } });
+  const shown = vi.fn();
+  mount(undefined, false, shown);
+  await waitFor(() => expect(get).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(shown).not.toHaveBeenCalled();
+});
+
+test("an older server shows no card and no error", async () => {
   get.mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
-  mount();
-  await screen.findByText("Original setup");
+  const shown = vi.fn();
+  mount(undefined, false, shown);
+  await waitFor(() => expect(get).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(document.body.textContent).toBe("");
+  expect(shown).not.toHaveBeenCalled();
 });
 
 test("a matching category report earns credit without rendering a second card", async () => {

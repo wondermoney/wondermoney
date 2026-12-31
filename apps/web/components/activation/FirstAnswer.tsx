@@ -9,11 +9,12 @@ import {
   answerRows,
   type HomeProgress,
   matchesAnswer,
+  showsAnswerSteps,
 } from "@wondermoney/shared/first-answer";
 import { isAxiosError } from "axios";
 import { ChartPie, CheckCircle2, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,36 +31,36 @@ import { getCategoryDisplayName } from "@/lib/utils/categories";
 const path = "/v1/user/me/home-progress";
 
 export function FirstAnswer({
-  children,
+  onShown,
   report,
   settings = false,
 }: {
-  children?: ReactNode;
+  /** Told while the card with its steps stands on Home, so nothing beside it asks for the same. */
+  onShown?: (shown: boolean) => void;
   report?: AnswerReport;
   settings?: boolean;
 }) {
   const { data: profile } = useProfile({ fetch: false });
-  if (!profile?.reviewScope || profile.demo) return children;
+  if (!profile?.reviewScope || profile.demo) return null;
   return (
     <ScopedAnswer
       key={profile.reviewScope}
       scope={profile.reviewScope}
       report={report}
       settings={settings}
-    >
-      {children}
-    </ScopedAnswer>
+      onShown={onShown}
+    />
   );
 }
 
 function ScopedAnswer({
   scope,
-  children,
+  onShown,
   report,
   settings,
 }: {
   scope: string;
-  children?: ReactNode;
+  onShown?: (shown: boolean) => void;
   report?: AnswerReport;
   settings: boolean;
 }) {
@@ -157,9 +158,16 @@ function ScopedAnswer({
     });
     return () => cancelAnimationFrame(frame);
   }, [visibleAnswer, busy, failed, action, query.dataUpdatedAt]);
+  const stepsShown =
+    !report && !settings && !query.isError && showsAnswerSteps(state);
+  useEffect(() => {
+    if (!stepsShown) return;
+    onShown?.(true);
+    return () => onShown?.(false);
+  }, [stepsShown, onShown]);
   if (report) return null;
   if (isAxiosError(query.error) && query.error.response?.status === 404)
-    return children;
+    return null;
   const retry = (
     <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
       <span>{t("error")}</span>

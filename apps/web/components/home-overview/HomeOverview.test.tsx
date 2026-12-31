@@ -20,9 +20,11 @@ const state = vi.hoisted(() => ({
   firstGoal: undefined as string | undefined,
   preview: false,
   checklistHidden: false,
+  spendingCard: true,
   recovery: "",
   readOnly: false,
   heroHidesEmptyAction: undefined as boolean | undefined,
+  checklistHidesStart: undefined as boolean | undefined,
   checklistHidesAccount: undefined as boolean | undefined,
   checklistHasTransactions: undefined as boolean | undefined,
   fallbackReads: 0,
@@ -80,21 +82,35 @@ vi.mock("@/lib/utils/useDismissibleActivation", () => ({
 vi.mock("@/components/activation/WeeklySummary", () => ({
   WeeklySummary: ({ children }: { children: import("react").ReactNode }) => children,
 }));
-vi.mock("@/components/activation/FirstAnswer", () => ({
-  FirstAnswer: () => <div data-testid="first-answer" />,
-}));
+vi.mock("@/components/activation/FirstAnswer", async () => {
+  const { useEffect } = await import("react");
+  return {
+    FirstAnswer: ({ onShown }: { onShown: (shown: boolean) => void }) => {
+      useEffect(() => {
+        if (!state.spendingCard) return;
+        onShown(true);
+        return () => onShown(false);
+      }, [onShown]);
+      return state.spendingCard ? <div data-testid="first-answer" /> : null;
+    },
+  };
+});
 vi.mock("@/components/banking/ExistingAccountOffers", () => ({ default: () => null }));
 vi.mock("./LegacyBankMigrationBanner", () => ({ LegacyBankMigrationBanner: () => null }));
 vi.mock("./CustomizeHomeSheet", () => ({ CustomizeHomeSheet: () => null }));
 vi.mock("@/components/activation/SetupChecklistCard", () => ({
   SetupChecklistCard: ({
     hideAccountStep,
+    hideStartSteps,
     hasTransactions,
   }: {
     hideAccountStep?: boolean;
+    hideStartSteps?: boolean;
     hasTransactions: boolean;
   }) => {
+    if (state.checklistHidden) return null;
     state.checklistHidesAccount = hideAccountStep;
+    state.checklistHidesStart = hideStartSteps;
     state.checklistHasTransactions = hasTransactions;
     return <div>Checklist</div>;
   },
@@ -193,6 +209,8 @@ afterEach(() => {
   state.firstGoal = undefined;
   state.preview = false;
   state.checklistHidden = false;
+  state.spendingCard = true;
+  state.checklistHidesStart = undefined;
   state.recovery = "";
   state.readOnly = false;
   state.heroHidesEmptyAction = undefined;
@@ -381,7 +399,22 @@ test.each(["", "bank", "key", "import"])("the spending preview yields to recover
   state.recovery = recovery;
   renderHome();
   assert.equal(!!screen.queryByTestId("first-answer"), !recovery);
-  assert.equal(state.checklistHasTransactions, undefined);
+  assert.ok(screen.getByText("Checklist"));
+  assert.equal(state.checklistHidesStart, !recovery);
+});
+
+test.each([
+  ["beside the spending card, without repeating its steps", true],
+  ["after Done or with the Home switch off", false],
+])("a preview member with another goal keeps the checklist %s", (_, card) => {
+  state.noAccounts = false;
+  state.firstGoal = "budget";
+  state.preview = true;
+  state.spendingCard = card;
+  renderHome();
+  assert.equal(!!screen.queryByTestId("first-answer"), card);
+  assert.ok(screen.getByText("Checklist"));
+  assert.equal(state.checklistHidesStart, card);
 });
 
 test("hiding the checklist still offers a first report without a spending goal", () => {
@@ -391,4 +424,5 @@ test("hiding the checklist still offers a first report without a spending goal",
   state.checklistHidden = true;
   renderHome();
   assert.ok(screen.queryByTestId("first-answer"));
+  assert.equal(screen.queryByText("Checklist"), null);
 });

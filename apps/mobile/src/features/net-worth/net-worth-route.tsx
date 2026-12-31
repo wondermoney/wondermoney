@@ -251,6 +251,7 @@ export function NetWorthRoute() {
   const freshness = accounts.data ? oldestRefresh(accounts.data.accounts, new Date()) : null
 
   const canSetUp = !members.readOnly && accounts.data !== undefined
+  // "Hide for now" puts away the checklist only, never the spending card.
   const setupReady = canSetUp && !setupDismissal.dismissed
   const hasTransactions = hasRealTransaction(latest.data?.transactions)
   const saveGoals = useSaveOnboardingGoals()
@@ -304,9 +305,7 @@ export function NetWorthRoute() {
     (visible('balance-sheet') && !!portfolioLink) || (visible('insights') && !!insights.data?.insights.length)
   const confirmedWriter = profile.isSuccess && profile.data?.profile.demo === false && members.roleConfirmed &&
     (members.viewerRole === 'owner' || members.viewerRole === 'admin' || members.viewerRole === 'member')
-  const firstAnswer = canSetUp && !noAccounts && spendingPreview
-  const showAnswer = firstAnswer && household && !returning?.offeredAt && !waiting && !bankAlerts.banner && !bankAlerts.failed
-  const setupComplete = setup && setupChecklist(onboardingGoals, setup).steps.every(step => setup[step])
+  const showAnswer = canSetUp && !noAccounts && spendingPreview && household && !returning?.offeredAt && !waiting && !bankAlerts.banner && !bankAlerts.failed
   // What decides which parts stand on the page, and in what order. An empty Home and the setup
   // checklist read a few more answers than a Home with data and no checklist.
   const arranged = useFirstArrangement(!(
@@ -328,7 +327,7 @@ export function NetWorthRoute() {
     } : undefined,
     history: historyState,
     freshness,
-    setup: reviewPromoted || (firstAnswer && (!showAnswer || setupComplete)) ? null : setup,
+    setup: reviewPromoted ? null : setup,
     noAccounts: noAccounts && {
       ...noAccounts,
       enableBanking,

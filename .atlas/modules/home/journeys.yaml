@@ -182,6 +182,8 @@ first-answer:
     - apps/api/src/services/home-progress
     - apps/web/components/activation/FirstAnswer.tsx
     - apps/web/components/activation/ReportAnswer.tsx
+    - apps/web/components/activation/SetupChecklistCard.tsx
+    - apps/mobile/src/features/net-worth/home-sections.tsx
     - apps/web/components/home-overview/HomeOverview.tsx
     - apps/web/components/settings/PreviewFeatures.tsx
     - apps/mobile/src/features/preferences/preview-features-section.tsx

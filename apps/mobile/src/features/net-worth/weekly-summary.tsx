@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   answerDates,
   answerRows,
+  reportsOverview,
   reviewHistory,
   reviewMonth,
   reviewMondays,
@@ -74,7 +75,8 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     refetchOnReconnect: 'always',
     refetchInterval: reports || !focused ? false : 30000,
   })
-  const overview = weeks.data?.pages[0]
+  const page = weeks.data?.pages[0]
+  const overview = page && (reports || linkedRef) ? reportsOverview(page) : page
   const current = overview?.current
   const history = reviewHistory(weeks.data?.pages ?? [])
   const match = selected === current?.ref ? current : history.find(w => w.ref === selected)
@@ -110,7 +112,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     networkMode: 'always',
   })
   const busy = decision.isPending
-  useTrackNudgeShown('weekly_spending_summary', focused && !reports && !linkedRef && !homeBlocked && !overview?.homeHidden && !active && current?.status === 'ready')
+  useTrackNudgeShown('weekly_spending_summary', focused && !reports && !linkedRef && !homeBlocked && !active && current?.status === 'ready')
   useEffect(() => {
     if (!active || !focused) return
     const handle = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -151,8 +153,8 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     if (!weeks.data) return retry
   }
   if (!overview) return null
-  if (!reports && !overview.started) return children
-  if (!reports && !linkedRef && (homeBlocked || overview.homeHidden)) return null
+  if (!reports && !linkedRef && !overview.started) return children
+  if (!reports && !linkedRef && homeBlocked) return null
   if (!current && (!reports || !history.length)) return null
   const reviewed = detail.data?.entry
   const summary = detail.data?.summary

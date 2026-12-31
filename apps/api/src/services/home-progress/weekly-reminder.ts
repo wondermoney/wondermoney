@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { reportsOverview } from '@wondermoney/shared';
 import { formatInTimeZone } from 'date-fns-tz';
 
 import { DI } from '@app/database/di';
@@ -109,7 +110,8 @@ async function candidate(em: EntityManager, membershipKey: number, now: Date) {
   const actor = { tenant, user };
   const pushDeviceKey = member.weeklyDevice.pushDeviceKey;
   if (!(await registration(em, actor, now, pushDeviceKey))) return;
-  const { current } = await listWeeks(actor, now);
+  // Whether reviews show on Home does not decide the reminder.
+  const { current } = reportsOverview(await listWeeks(actor, now));
   // A reopened skip may be ready for voluntary review. It never prompts again.
   if (
     current?.status !== 'ready' ||

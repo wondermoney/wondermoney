@@ -273,6 +273,7 @@ spending-ready:
       any: [Later]
   notes:
     - Confirm two out of three steps and the correct account, date range and payment count.
+    - With setup unfinished, check that the setup checklist stands beside the card without the account and transactions steps, and shows all its steps again once Home hides the card.
     - Check that an editor without a spending goal can still start after completing or hiding setup. Check the first report instructions in Preview features.
 spending-answer:
   checks:

@@ -97,9 +97,10 @@ export type HomeSections = {
   /** How long ago the oldest synced balance refreshed; null hides the line. */
   /** The oldest sync among the connected accounts; null when none syncs. */
   freshness: Date | null
-  /** null while its inputs load, or once dismissed. */
+  /** Whether Home may show the spending card or the weekly review of the preview. */
   firstAnswer?: boolean
   weeklySummaryBlocked?: boolean
+  /** null while its inputs load, or once dismissed. */
   setup: SetupSteps | null
   /** Home's no-accounts card (web `NoAccountsCard`); null or absent shows none. */
   noAccounts?: NoAccountsCardModel | null
@@ -175,7 +176,8 @@ export type NetWorthScreenProps = {
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
   const { arranged = true, state, sections, today, onRefresh, layout = defaultDashboardLayout() } = props
-  const checklist = sections.setup ? <SetupChecklist onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null
+  const [spendingShown, setSpendingShown] = useState(false)
+  const checklist = sections.setup ? <SetupChecklist hideStart={spendingShown} onDismiss={props.onDismissSetup} onNavigate={props.onNavigate} steps={sections.setup} /> : null
   const { i18n, t } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -284,7 +286,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
           {emptyHero ? (
             starting ? null : <PageHeader title={t('navigation.home')} />
           ) : <NetWorthHero {...props} locale={locale} answer={sections.firstAnswer ? (
-            <WeeklySummary homeBlocked={sections.weeklySummaryBlocked}><FirstAnswer onNavigate={props.onNavigate}>{checklist}</FirstAnswer></WeeklySummary>
+            <WeeklySummary homeBlocked={sections.weeklySummaryBlocked}><FirstAnswer onNavigate={props.onNavigate} onShown={setSpendingShown} /></WeeklySummary>
           ) : null} />}
 
           {sections.bankAlert ? (
@@ -327,7 +329,7 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
             </View>
           ) : null}
 
-          {!noAccounts && !sections.firstAnswer ? checklist : null}
+          {!noAccounts ? checklist : null}
 
           {layout
             .filter((entry) => entry.id !== 'net-worth' && !entry.hidden && hasContent(entry.id))

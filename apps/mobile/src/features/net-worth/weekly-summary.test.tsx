@@ -183,7 +183,7 @@ test('a skipped reminder stays skipped until explicit reopening', async () => {
 })
 
 test('the Home switch keeps Reports and reminder links available', async () => {
-  const overview = { ...ready, homeHidden: true }
+  const overview = { ...ready, started: false, current: undefined, reportsCurrent: entry }
   const client = new QueryClient()
   const home = await mount(false, false, client, undefined, overview)
   await waitFor(() => expect(client.isFetching()).toBe(0))
