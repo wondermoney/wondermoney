@@ -273,7 +273,7 @@ export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[
               {row.fields.map((field) => {
                 const cell = field.wide ? styles.wideField : styles.halfField
                 return field.onPress ? (
-                  <ReportFigureLink key={field.key} label={field.linkLabel ?? field.label} onPress={field.onPress} style={cell} testID={`report-figure-${row.key}-${field.key}`}>
+                  <ReportFigureLink key={field.key} label={field.linkLabel ?? field.label} onPress={field.onPress} style={[cell, styles.linkedField]} testID={`report-figure-${row.key}-${field.key}`}>
                     <Text tone="muted" variant="label">{field.label}</Text>
                     <LinkedFigure>{field.value}</LinkedFigure>
                   </ReportFigureLink>
@@ -365,6 +365,8 @@ export const styles = StyleSheet.create({
   firstCard: { paddingTop: 0 },
   nestedCard: { marginLeft: themeTokens.spacing[4] },
   cardTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
+  // Its label stays level with the label of a figure beside it that opens nothing.
+  linkedField: { justifyContent: 'flex-start' },
   cardFields: { flexDirection: 'row', flexWrap: 'wrap', rowGap: themeTokens.spacing[3] },
   wideField: { width: '100%', gap: 2 },
   halfField: { width: '50%', gap: 2, paddingRight: themeTokens.spacing[2] },
