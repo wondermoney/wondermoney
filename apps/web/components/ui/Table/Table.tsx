@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type ColumnVisibilityState,
   type ExpandedState,
   flexRender,
   type RowData,
@@ -16,13 +15,6 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { Button } from "../button";
-import { Checkbox } from "../checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "../dropdown-menu";
 import {
   Pagination,
   SimpleTable,
@@ -69,7 +61,6 @@ interface DataTableProps<TData extends RowData> {
   paginationResetKey?: string | number;
   paginationDataReady?: boolean;
   paginationBoundsKnown?: boolean;
-  withColumnVisibility?: boolean;
   withSelectRow?: boolean;
   withMultiSelectRow?: boolean;
   /** Says, and fades the edge, when the table is wider than its box. */
@@ -105,7 +96,6 @@ export function Table<TData extends RowData>({
   paginationResetKey,
   paginationDataReady = true,
   paginationBoundsKnown = true,
-  withColumnVisibility = false,
   withSelectRow = false,
   withMultiSelectRow = false,
   withScrollAffordance = false,
@@ -137,8 +127,6 @@ export function Table<TData extends RowData>({
   const [expanded, setExpanded] = useState<ExpandedState>(
     defaultExpanded === true ? true : {},
   );
-  const [columnVisibility, setColumnVisibility] =
-    useState<ColumnVisibilityState>({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const { pagination, onPaginationChange } = useUrlPagination(
     withPagination,
@@ -156,13 +144,11 @@ export function Table<TData extends RowData>({
       sorting: withSorting ? sorting : EMPTY_SORTING,
       pagination,
       expanded: withExpandableRows ? expanded : {},
-      columnVisibility: withColumnVisibility ? columnVisibility : {},
       rowSelection: withSelectRow || withMultiSelectRow ? rowSelection : {},
     },
     onExpandedChange: withExpandableRows ? setExpanded : undefined,
     onSortingChange: withSorting ? setSorting : undefined,
     onPaginationChange,
-    onColumnVisibilityChange: setColumnVisibility,
     enableRowSelection:
       withSelectRow && canSelectRow
         ? (row) => canSelectRow(row.original)
@@ -231,36 +217,6 @@ export function Table<TData extends RowData>({
 
   return (
     <>
-      {withColumnVisibility && (
-        <div className="flex items-center py-4">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="ml-auto">
-                Columns
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {table
-                .getAllColumns()
-                .filter((column) => column.getCanHide())
-                .map((column) => {
-                  return (
-                    <Checkbox
-                      key={column.id}
-                      className="capitalize"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                    >
-                      {column.id}
-                    </Checkbox>
-                  );
-                })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
       {overflows && (
         <p className="text-muted-foreground mb-2 text-xs">{affordanceLabel}</p>
       )}
