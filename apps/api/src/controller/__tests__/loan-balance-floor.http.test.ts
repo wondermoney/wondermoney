@@ -12,6 +12,7 @@ import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
@@ -134,6 +135,21 @@ describe('a loan balance never goes below zero', () => {
     expect((await link(await pay('2026-06-01', 700), 700)).result[0]).toBe(201);
     expect(await editTransaction(payment, { updatedAmount: -700 })).toEqual(REFUSED);
     expect(refusalCodes).toEqual(['transaction_has_loan_repayment']);
+  });
+
+  it('gives the loan as the reason for an amount sent with a transfer, and undoes both', async () => {
+    const { editTransaction, link, pay, refusalCodes, store } = await setup();
+    const payment = await pay('2026-05-01', 700);
+    expect((await editTransaction(payment, { updatedAmount: -100 }))[0]).toBe(200);
+    await store(payment, 700);
+    expect((await link(await pay('2026-06-01', 700), 700)).result[0]).toBe(201);
+    const types = db.em();
+    types.create(TransactionType, { displayName: 'Transfer', name: 'TRANSFER_OUT' }, { partial: true });
+    await types.flush();
+    expect(await editTransaction(payment, { transactionType: 'TRANSFER_OUT', updatedAmount: -700 })).toEqual(REFUSED);
+    expect(refusalCodes).toEqual(['transaction_has_loan_repayment']);
+    const stored = await db.em().fork().findOneOrFail(Transaction, { transactionKey: payment.transactionKey }, { filters: false, populate: ['transactionTypeKey'] });
+    expect(stored).toMatchObject({ settlementAmount: -100, transactionTypeKey: { name: 'card_payment' } });
   });
 
   it('refuses the change to a member who does not own the loan too', async () => {

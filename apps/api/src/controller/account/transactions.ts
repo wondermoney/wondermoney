@@ -9,7 +9,6 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
-import type { Loan } from '@entity/Loan';
 import { Rule } from '@entity/Rule';
 import { BankWait, FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -579,8 +578,9 @@ async function applyTransactionUpdate(
   }
   if (lockedEdit) {
     const { account, loans, transaction: lockedTransaction } = lockedEdit;
-    // A repayment's date and amount are part of its loan's balance.
-    await keepLoansPayable(em, loans, async () => {
+    // A repayment's date and amount are part of its loan's balance. The refusal says that the transaction pays
+    // a loan, which the person editing it may not know.
+    await keepLoanBalancesCovered(em, loans, async () => {
       if (updatedAmount !== undefined) {
         const auditBefore = {
           appuserCurrencyBalance: lockedTransaction.appuserCurrencyBalance,
@@ -678,7 +678,7 @@ async function applyTransactionUpdate(
         });
       }
       await em.flush();
-    });
+    }, undefined, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
   }
   // A statement override moves the row between credit-card statements without touching its date,
   // its amount or any balance. `null` clears it, so the transaction date decides again.
@@ -736,24 +736,6 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
   // One linked while this waited cannot be locked now: its own routes lock the loan, then the row.
   if (await repaysUnlockedLoan(em, tenant.tenantKey, transaction.transactionKey, loans)) throw new LoanLinkedMeanwhileError();
   return { account, loans, transaction: lockedTransaction };
-}
-
-/**
- * {@link keepLoanBalancesCovered} for a transaction's own edit: the refusal says that the transaction
- * pays a loan, which the person editing it may not know. The text stays for older apps.
- */
-async function keepLoansPayable(em: EntityManager, loans: readonly Loan[], change: () => Promise<void>): Promise<void> {
-  const edit = { written: false };
-  try {
-    await keepLoanBalancesCovered(em, loans, async () => {
-      await change();
-      edit.written = true;
-    });
-  } catch (error) {
-    // Refused by the change itself, a date too far for one: that has its own reason.
-    if (!edit.written || !(error instanceof BadRequestError)) throw error;
-    throw new BadRequestError(error.message, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
-  }
 }
 
 /**
