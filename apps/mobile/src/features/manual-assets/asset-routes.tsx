@@ -1,7 +1,8 @@
-import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router'
-import { type ReactNode, useState } from 'react'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useState } from 'react'
 
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
+import { WritersOnly } from '@/features/household/writers-only'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { ApiError } from '@/lib/api/errors'
 import { useCryptoWalletChains } from '@/lib/server/use-instance'
@@ -178,13 +179,6 @@ function useCryptoWalletActions(assetId: number | null, onDeleted: () => void): 
       return outcome
     },
   }
-}
-
-/** A form only for someone the API lets save it: a direct link takes a viewer and the demo to what they can see. */
-function WritersOnly({ elsewhere, children }: { elsewhere: Href; children: ReactNode }) {
-  const { access } = useHouseholdWriteAccess()
-  if (access === 'checking') return null
-  return access === 'refused' ? <Redirect href={elsewhere} /> : children
 }
 
 const useAssetHref = () => {
