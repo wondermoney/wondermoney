@@ -2,12 +2,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from 'react-native'
+import { Alert, StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
-import { useHousehold } from '@/features/household/use-household'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
+import { SettingsLoading } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
+import { themeTokens } from '@/theme/tokens'
 
 import { categoriesEndpoint, categoryIconSchema, isIncomeCategory, parseCategoryId, type CategoryCreateWrite, type CategoryEditWrite } from './categories-contract'
 import { CategoryManageScreen, type CategoryManageReconciliation } from './category-manage-screen'
@@ -197,9 +199,12 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   }
 }
 
-/** The API refuses a viewer's category changes, so a link to a form leads to the list instead. */
+/** A saved link can reach a form the API would refuse to save: it leads to the list instead. */
 function CategoryWriteGuard({ children }: { children: ReactNode }) {
-  return isHouseholdViewer(useHousehold().data) ? <Redirect href="/settings/categories" /> : children
+  const { t } = useTranslation()
+  const { access } = useHouseholdWriteAccess()
+  if (access === 'checking') return <SafeAreaView style={styles.checking}><SettingsLoading label={t('categoryManage.states.loading')} /></SafeAreaView>
+  return access === 'refused' ? <Redirect href="/settings/categories" /> : children
 }
 
 export function CategoryCreateRoute() {
@@ -215,3 +220,7 @@ export function CategoryEditRoute() {
 function CategoryForm({ mode, categoryId }: { mode: 'create' | 'edit'; categoryId: number | null }) {
   return <CategoryManageScreen {...useManagementRoute(mode, categoryId)} />
 }
+
+const styles = StyleSheet.create({
+  checking: { flex: 1, padding: themeTokens.layout.screenPadding },
+})

@@ -15,7 +15,7 @@ const mockEdit = jest.fn()
 const mockDelete = jest.fn()
 const mockRefetch = jest.fn()
 let mockPending = false
-let mockRole = 'member'
+let mockAccess = 'allowed'
 let mockQuery: Record<string, unknown>
 
 const trip = { tagKey: 1, name: 'Trip', color: '#ef4444' }
@@ -24,9 +24,8 @@ const work = { tagKey: 2, name: 'Work', color: '#94a3b8' }
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: mockReplace }),
 }))
-jest.mock('@/features/household/use-household', () => ({
-  useHousehold: () => ({ data: { viewerAppuserKey: 1, members: [{ appuserKey: 1, role: mockRole }] } }),
-}))
+const mockRefetchAccess = jest.fn(async () => undefined)
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: mockRefetchAccess }) }))
 jest.mock('./use-tags', () => ({
   ...jest.requireActual('./use-tags'),
   useTags: () => ({ refetch: mockRefetch, ...mockQuery }),
@@ -51,7 +50,7 @@ describe('TagsRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPending = false
-    mockRole = 'member'
+    mockAccess = 'allowed'
     mockQuery = { data: { tags: [trip, work] } }
     mockCreate.mockResolvedValue({ ...trip, tagKey: 9 })
     mockEdit.mockResolvedValue(trip)
@@ -169,8 +168,8 @@ describe('TagsRoute', () => {
     expect(await view.findByText('The tag could not be deleted. Try again.')).toBeOnTheScreen()
   })
 
-  it('offers a household viewer the list and nothing to change', async () => {
-    mockRole = 'viewer'
+  it.each(['checking', 'refused'])('offers the list and nothing to change while access is %s', async (access) => {
+    mockAccess = access
     const view = await renderRoute()
     expect(view.getByText('Trip')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: /Edit|Delete|Add/ })).not.toBeOnTheScreen()
@@ -180,7 +179,7 @@ describe('TagsRoute', () => {
     mockQuery = { data: { tags: [] } }
     const view = await renderRoute()
     expect(view.getByText(/^No tags yet\. Add one here/)).toBeOnTheScreen()
-    mockRole = 'viewer'
+    mockAccess = 'refused'
     const viewer = await renderRoute()
     expect(viewer.getByText('No tags yet.')).toBeOnTheScreen()
   })

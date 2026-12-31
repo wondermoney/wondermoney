@@ -2,8 +2,7 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 
-import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
-import { useHousehold } from '@/features/household/use-household'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
 import { TagsScreen } from './tags-screen'
 import { classifyTagManageFailure, toTagsState, useCreateTag, useDeleteTag, useEditTag, useTags, type TagManageFailure } from './use-tags'
@@ -15,8 +14,7 @@ export function TagsRoute() {
   const create = useCreateTag()
   const edit = useEditTag()
   const remove = useDeleteTag()
-  // The API lets a viewer read the household's tags and change none of them.
-  const readOnly = isHouseholdViewer(useHousehold().data)
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   if (query.isAccessTransition) return null
 
   const describe = (failure: TagManageFailure, fallback: 'saveFailed' | 'deleteFailed') => {
@@ -42,7 +40,7 @@ export function TagsRoute() {
         AccessibilityInfo.announceForAccessibility(t('tags.manage.deleted'))
         return null
       }}
-      onRefresh={() => void query.refetch()}
+      onRefresh={() => { void query.refetch(); void refetchAccess() }}
       onSave={async (tag, { name, color }) => {
         try {
           if (tag) await edit.mutateAsync({ tagKey: tag.tagKey, name, color })
@@ -54,7 +52,7 @@ export function TagsRoute() {
         return null
       }}
       pending={create.isPending || edit.isPending || remove.isPending}
-      readOnly={readOnly}
+      readOnly={access !== 'allowed'}
       refreshing={query.isRefreshing}
       stale={query.isRefreshFailure}
       state={toTagsState(query)}

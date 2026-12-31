@@ -22,8 +22,8 @@ let mockDemoLocked = false
 let mockQuery = { data, isAccessTransition: false, isLoading: false, error: null as Error | null, refetch: jest.fn(async () => undefined) }
 
 const mockRedirect = jest.fn()
-let mockRole = 'member'
-jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({ data: { viewerAppuserKey: 1, members: [{ appuserKey: 1, role: mockRole }] } }) }))
+let mockAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
 jest.mock('expo-router', () => ({ Redirect: ({ href }: { href: string }) => { mockRedirect(href); return null }, useLocalSearchParams: () => ({ categoryId: mockParam }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead } } }) }))
 jest.mock('./use-categories', () => {
@@ -53,7 +53,7 @@ describe('category management routes', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockParam = undefined
-    mockRole = 'member'
+    mockAccess = 'allowed'
     mockGate = null
     mockPending = false
     mockDemoLocked = false
@@ -70,9 +70,17 @@ describe('category management routes', () => {
     client.clear()
   })
 
-  it.each([CategoryCreateRoute, CategoryEditRoute])('leads a household viewer from a form link to the list: %p', async (Route) => {
-    mockRole = 'viewer'
+  it.each([CategoryCreateRoute, CategoryEditRoute])('leads from a form link to the list once access is refused: %p', async (Route) => {
     mockParam = '2'
+    mockAccess = 'checking'
+    const loading = await renderRoute(<Route />)
+    expect(loading.view.getByRole('progressbar')).toBeOnTheScreen()
+    expect(loading.view.queryByRole('button', { name: 'Submit category route' })).not.toBeOnTheScreen()
+    expect(mockRedirect).not.toHaveBeenCalled()
+    await loading.view.unmount()
+    loading.client.clear()
+
+    mockAccess = 'refused'
     const { client, view } = await renderRoute(<Route />)
     expect(mockRedirect).toHaveBeenCalledWith('/settings/categories')
     expect(view.queryByRole('button', { name: 'Submit category route' })).not.toBeOnTheScreen()
