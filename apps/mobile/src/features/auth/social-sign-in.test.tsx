@@ -95,11 +95,18 @@ describe('SocialSignIn', () => {
   })
 
   it('hides Google while the server description is still loading', async () => {
-    fetchSpy.mockReturnValue(new Promise(() => {}))
+    let answer!: (response: Response) => void
+    fetchSpy.mockReturnValue(new Promise<Response>((resolve) => { answer = resolve }))
     await render(<SocialSignIn />, { wrapper: Harness })
     await flushQueryNotifications()
 
     expect(capturedProps?.providers).toEqual(['apple'])
+
+    // Answered, not left open: the request's 20-second deadline (lib/async/with-deadline.ts) would
+    // keep Jest running after the last test.
+    answer(instanceResponse(instance({ googleSignIn: true })))
+    await settled()
+    expect(capturedProps?.providers).toEqual(['apple', 'google'])
   })
 
   it.each([
