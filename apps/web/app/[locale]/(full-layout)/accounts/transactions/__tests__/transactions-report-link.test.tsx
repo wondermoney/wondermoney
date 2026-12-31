@@ -56,7 +56,7 @@ const day = (date?: Date) =>
 vi.mock("@/components/account/AccountTransactionsTable", () => ({
   default: (props: {
     footerActions?: React.ReactNode;
-    selectionFilter: TransactionListFilter;
+    selectionFilter?: TransactionListFilter;
     transactionDateRange?: DateRange;
     setTransactionDateRange?: (range?: DateRange) => void;
   }) => (
@@ -66,7 +66,9 @@ vi.mock("@/components/account/AccountTransactionsTable", () => ({
         {day(props.transactionDateRange?.to)}
       </p>
       <p data-testid="selection">
-        {JSON.stringify(transactionSelectionFilter(props.selectionFilter))}
+        {props.selectionFilter
+          ? JSON.stringify(transactionSelectionFilter(props.selectionFilter))
+          : null}
       </p>
       {props.footerActions}
       <button

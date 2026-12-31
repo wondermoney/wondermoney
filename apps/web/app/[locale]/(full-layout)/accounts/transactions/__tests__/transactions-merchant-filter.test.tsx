@@ -250,3 +250,56 @@ test("it narrows a report's rows instead of replacing the report's merchants", a
   assert.equal(requests()[0].merchantKeys, "51,52");
   assert.equal(requests()[0].merchantSearch, "Lisboa");
 });
+
+test("all matching rows are not offered while a new filter still shows the previous ones", async () => {
+  const row = (transactionKey: number) => ({
+    transactionKey,
+    transactionDate: "2026-11-02T00:00:00.000Z",
+    description: `Row ${transactionKey}`,
+    settlementAmount: -10,
+    accountKey: account,
+    settlementCurrencyKey: { code: "EUR" },
+    appuserSettlementAmount: -10,
+    appuserCurrencyKey: { code: "EUR" },
+    appuserTransactionCategories: [],
+    reviewed: true,
+    hidden: false,
+  });
+  let answer = () => {};
+  h.get.mockImplementation(async (_url, { params }) => {
+    if (params.merchantSearch === "Lisboa")
+      await new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+    return {
+      data: { nextCursor: null, total: 9, transactions: [row(1), row(2)] },
+    };
+  });
+  const { "select-page": SELECT_PAGE } = transactionMessages.transactionBulk;
+  const selectPage = () =>
+    userEvent.click(screen.getByRole("checkbox", { name: SELECT_PAGE }));
+  const offers = () =>
+    screen.queryAllByRole("button", {
+      name: "Select all 9 matching transactions",
+    }).length;
+
+  open("/en/accounts/transactions?merchant=Porto");
+  await screen.findAllByText("Row 1");
+  await selectPage();
+  await waitFor(() => assert.equal(offers(), 1));
+
+  act(() =>
+    window.history.replaceState(null, "", "/en/accounts/transactions?merchant=Lisboa"),
+  );
+  await waitFor(() => assert.ok(searched().includes("Lisboa")));
+  await selectPage();
+  assert.equal(screen.getAllByRole("checkbox", { checked: true }).length, 3);
+  assert.equal(offers(), 0);
+
+  await act(async () => answer());
+  await waitFor(() =>
+    assert.equal(screen.queryAllByRole("checkbox", { checked: true }).length, 0),
+  );
+  await selectPage();
+  await waitFor(() => assert.equal(offers(), 1));
+});

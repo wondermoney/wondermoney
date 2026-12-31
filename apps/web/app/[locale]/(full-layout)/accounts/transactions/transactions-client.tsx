@@ -253,6 +253,7 @@ export default function AccountsTransactionsClient({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingTransactions,
+    isPlaceholderData: showsPreviousFilter,
     isError: listFailed,
     refetch,
   } = useInfiniteTransactions(listFilter, {
@@ -496,7 +497,9 @@ export default function AccountsTransactionsClient({
         }
         onServerFiltersChange={handleTableFiltersChange}
         merchantFilter={merchantFilter}
-        selectionFilter={listFilter}
+        // While a new filter still shows the previous one's rows, "all matching" would reach rows
+        // the person has not seen.
+        selectionFilter={showsPreviousFilter ? undefined : listFilter}
         categories={configsData?.categories ?? []}
         accountChoices={accountsData?.accounts.map((account) => ({
           accountKey: account.accountKey,
