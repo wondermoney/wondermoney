@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -77,6 +78,7 @@ const createFormSchema = (
 
 type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
+/** Mount it per use: it keeps the budget as it was when the sheet opened. */
 const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   isOpen,
   onCloseAutoFocus,
@@ -88,7 +90,13 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   periodStartDay = 1,
 }) => {
   const t = useTranslations();
-  const savedDescription = budgetDescription ?? "";
+  // Only what the person changed since is sent, whatever is read again meanwhile.
+  const [opened] = useState({
+    name: budgetName,
+    description: budgetDescription ?? "",
+    periodStartDay,
+    rolloverCarriesOverspend,
+  });
   const methods = useForm({
     resolver: zodResolver(
       createFormSchema(
@@ -97,12 +105,7 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         t("max-characters", { max: DESCRIPTION_MAX_LENGTH }),
       ),
     ),
-    defaultValues: {
-      name: budgetName,
-      description: savedDescription,
-      periodStartDay,
-      rolloverCarriesOverspend,
-    },
+    defaultValues: opened,
   });
   const {
     handleSubmit,
@@ -114,22 +117,25 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   const notifyIfRateLimited = useRateLimitToast();
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
+    const changes = {
+      ...(data.name !== opened.name.trim() ? { name: data.name } : {}),
+      // An empty description clears the one the budget had.
+      ...(data.description !== opened.description.trim()
+        ? { description: data.description }
+        : {}),
+      ...(data.periodStartDay !== opened.periodStartDay
+        ? { periodStartDay: data.periodStartDay }
+        : {}),
+      ...(data.rolloverCarriesOverspend !== opened.rolloverCarriesOverspend
+        ? { rolloverCarriesOverspend: data.rolloverCarriesOverspend }
+        : {}),
+    };
+    if (Object.keys(changes).length === 0) {
+      onOpenChange(false);
+      return;
+    }
     try {
-      await editBudgetMutation.mutateAsync({
-        budgetKey,
-        name: data.name,
-        // Only a changed setting is sent, so a rename stays a rename.
-        // An empty description clears the one the budget had.
-        ...(data.description !== savedDescription.trim()
-          ? { description: data.description }
-          : {}),
-        ...(data.periodStartDay !== periodStartDay
-          ? { periodStartDay: data.periodStartDay }
-          : {}),
-        ...(data.rolloverCarriesOverspend !== rolloverCarriesOverspend
-          ? { rolloverCarriesOverspend: data.rolloverCarriesOverspend }
-          : {}),
-      });
+      await editBudgetMutation.mutateAsync({ budgetKey, ...changes });
     } catch (error) {
       if (notifyIfRateLimited(error)) return;
       if (isDemoReadOnlyError(error)) {

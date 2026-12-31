@@ -11,7 +11,7 @@ import {
 
 /** What the account edit sheet saved, whether or not a later step failed. */
 export interface AccountEditSaved {
-  /** The name (and, when it changed, the joint flag) went through. */
+  /** The name or the joint flag, whichever changed, went through. */
   account: boolean;
   /** A new closing or due day for the card went through. */
   cardCycle: boolean;

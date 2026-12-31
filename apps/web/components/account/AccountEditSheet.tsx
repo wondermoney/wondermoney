@@ -101,6 +101,7 @@ const dayOfMonth = (value: string): number | null => {
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31 ? parsed : null;
 };
 
+/** Mount it per use: it keeps the account as it was when the sheet opened. */
 const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   accountName,
   accountKey,
@@ -118,10 +119,13 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   // Attribution only means something with someone to attribute to; the API also refuses it
   // (403 `account_owner_required`) from anyone but the owner.
   const canSetJoint = isOwner && members.length > 1;
+  // What was saved when the sheet opened, or since by the sheet itself. Only what the person changed
+  // from it is sent, whatever is read again meanwhile.
+  const [savedAccount, setSavedAccount] = useState({ accountName, isJoint });
   const formSchema = useMemo(() => buildFormSchema(t), [t]);
   const methods = useForm({
     resolver: zodResolver(formSchema),
-    defaultValues: { accountName, isJoint },
+    defaultValues: savedAccount,
   });
   const {
     handleSubmit,
@@ -233,7 +237,8 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
         ? sharesRequest(shares.members, sharing)
         : null;
     // Sent only when it changed: who the spending belongs to moves every member total.
-    const jointChanged = canSetJoint && data.isJoint !== isJoint;
+    const jointChanged = canSetJoint && data.isJoint !== savedAccount.isJoint;
+    const nameChanged = data.accountName !== savedAccount.accountName.trim();
     let step: "account" | "ownership" | "sharing" = "account";
     // What went through, even when a later step fails: refreshed once, in `finally`.
     const saved: AccountEditSaved = {
@@ -258,12 +263,18 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
           card.statementCloseDay !== savedCard?.statementCloseDay ||
           card.paymentDueDay !== savedCard.paymentDueDay;
       }
-      await editAccountMutation.mutateAsync({
-        accountKey,
-        accountName: data.accountName,
-        ...(jointChanged ? { isJoint: data.isJoint } : {}),
-      });
-      saved.account = true;
+      if (nameChanged || jointChanged) {
+        await editAccountMutation.mutateAsync({
+          accountKey,
+          ...(nameChanged ? { accountName: data.accountName } : {}),
+          ...(jointChanged ? { isJoint: data.isJoint } : {}),
+        });
+        setSavedAccount({
+          accountName: data.accountName,
+          isJoint: jointChanged ? data.isJoint : savedAccount.isJoint,
+        });
+        saved.account = true;
+      }
       if (sharesBody) {
         step = "sharing";
         await updateShares.mutateAsync(sharesBody);

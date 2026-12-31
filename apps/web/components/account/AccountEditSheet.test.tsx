@@ -424,10 +424,7 @@ describe("sharing in the account edit sheet", () => {
         shares: [],
       }),
     );
-    expect(api.editAccount).toHaveBeenCalledWith({
-      accountKey: 7,
-      accountName: "Everyday card",
-    });
+    expect(api.editAccount).not.toHaveBeenCalled();
   });
 
   test("a member below their maximum makes the account private, with each visible member's share", async () => {
@@ -453,7 +450,7 @@ describe("sharing in the account edit sheet", () => {
 
     save();
 
-    await waitFor(() => expect(api.editAccount).toHaveBeenCalled());
+    await waitFor(() => expect(api.invalidate).toHaveBeenCalled());
     expect(api.updateShares).not.toHaveBeenCalled();
   });
 
@@ -480,7 +477,7 @@ describe("sharing in the account edit sheet", () => {
     ).toBeTruthy();
 
     save();
-    await waitFor(() => expect(api.editAccount).toHaveBeenCalled());
+    await waitFor(() => expect(api.invalidate).toHaveBeenCalled());
     expect(api.updateShares).not.toHaveBeenCalled();
   });
 
@@ -517,28 +514,32 @@ const householdMember = (
 
 const jointLabel = householdMessages.household.attribution.jointAccount;
 
-function renderOwnership({
+const ownershipSheet = ({
+  accountName = "Everyday card",
   isOwner,
   isJoint = false,
 }: {
+  accountName?: string;
   isOwner: boolean;
   isJoint?: boolean;
-}) {
-  return render(
-    <NextIntlClientProvider
-      locale="en"
-      messages={{ ...commonMessages, ...householdMessages }}
-    >
-      <AccountEditSheet
-        accountKey={7}
-        accountName="Everyday card"
-        isOpen
-        isOwner={isOwner}
-        isJoint={isJoint}
-        onOpenChange={() => {}}
-      />
-    </NextIntlClientProvider>,
-  );
+}) => (
+  <NextIntlClientProvider
+    locale="en"
+    messages={{ ...commonMessages, ...householdMessages }}
+  >
+    <AccountEditSheet
+      accountKey={7}
+      accountName={accountName}
+      isOpen
+      isOwner={isOwner}
+      isJoint={isJoint}
+      onOpenChange={() => {}}
+    />
+  </NextIntlClientProvider>
+);
+
+function renderOwnership(account: Parameters<typeof ownershipSheet>[0]) {
+  return render(ownershipSheet(account));
 }
 
 describe("the joint account switch", () => {
@@ -562,16 +563,66 @@ describe("the joint account switch", () => {
     });
   });
 
-  test("saving without touching it does not send isJoint", async () => {
+  test("a rename leaves the joint setting alone, and saving with nothing changed edits nothing", async () => {
     renderOwnership({ isOwner: true, isJoint: true });
 
     expect(
       screen.getByRole("switch", { name: jointLabel }).getAttribute("aria-checked"),
     ).toBe("true");
     save();
+    await waitFor(() => expect(api.invalidate).toHaveBeenCalled());
+    expect(api.editAccount).not.toHaveBeenCalled();
 
+    fireEvent.change(screen.getByRole("textbox", { name: /Name/ }), {
+      target: { value: "Bills" },
+    });
+    save();
     await waitFor(() => expect(api.editAccount).toHaveBeenCalled());
-    expect("isJoint" in api.editAccount.mock.calls[0][0]).toBe(false);
+    expect(api.editAccount.mock.calls).toEqual([
+      [{ accountKey: 7, accountName: "Bills" }],
+    ]);
+  });
+
+  test("a change read again while the sheet is open is not sent back as it was", async () => {
+    const view = renderOwnership({ isOwner: true });
+    view.rerender(ownershipSheet({ isOwner: true, isJoint: true }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Name/ }), {
+      target: { value: "Bills" },
+    });
+    save();
+    await waitFor(() => expect(api.editAccount).toHaveBeenCalledTimes(1));
+    expect(api.editAccount.mock.calls[0]).toEqual([
+      { accountKey: 7, accountName: "Bills" },
+    ]);
+
+    view.unmount();
+    api.editAccount.mockClear();
+    const renamed = renderOwnership({ isOwner: true });
+    renamed.rerender(ownershipSheet({ isOwner: true, accountName: "Renamed" }));
+    fireEvent.click(screen.getByRole("switch", { name: jointLabel }));
+    save();
+    await waitFor(() => expect(api.editAccount).toHaveBeenCalledTimes(1));
+    expect(api.editAccount.mock.calls[0]).toEqual([
+      { accountKey: 7, isJoint: true },
+    ]);
+  });
+
+  test("a joint setting already saved can be taken back after a later step failed", async () => {
+    api.updateShares.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    renderOwnership({ isOwner: true });
+    fireEvent.click(screen.getByRole("switch", { name: jointLabel }));
+    await chooseAccess(user, "Rui", "Can view");
+    save();
+    await waitFor(() => expect(api.toastError).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("switch", { name: jointLabel }));
+    save();
+    await waitFor(() => expect(api.editAccount).toHaveBeenCalledTimes(2));
+    expect(api.editAccount.mock.calls).toEqual([
+      [{ accountKey: 7, isJoint: true }],
+      [{ accountKey: 7, isJoint: false }],
+    ]);
   });
 
   test("someone who does not own the account does not get the switch", () => {
@@ -682,7 +733,7 @@ describe("ownership in the account edit sheet", () => {
 
     save();
 
-    await waitFor(() => expect(api.editAccount).toHaveBeenCalled());
+    await waitFor(() => expect(api.invalidate).toHaveBeenCalled());
     expect(api.updateOwnership).not.toHaveBeenCalled();
   });
 

@@ -2,9 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 
 import api from "../api";
 
+/** Send at least one editable field. Omitted fields keep their stored values. */
 export interface AccountEditRequest {
   accountKey: string | number;
-  accountName: string;
+  accountName?: string;
   // Only the account owner may set this; omit it otherwise so the
   // API's owner-guard isn't tripped when a member merely renames a shared account.
   isPrivate?: boolean;
