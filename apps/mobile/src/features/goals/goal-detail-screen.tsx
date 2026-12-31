@@ -87,6 +87,7 @@ export type GoalDetailScreenProps = Readonly<{
   onSaveMetadata: (value: GoalMetadataWrite) => Promise<void>
   onLinkAccount: (accountId: number) => Promise<void>
   onUnlinkAccount: (accountId: number) => Promise<void>
+  /** What can be assigned in the goal's currency; `null` when the check could not say. */
   assignable?: { amount: number; exchangeRateMissing: boolean } | null
   onCheckAvailable?: () => void
   onAssign: (amount: number) => Promise<void>
@@ -338,7 +339,8 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
   if (error instanceof ApiError && error.code === 'http' && error.status === 400) {
     if (error.serverCode === 'goal_amount_not_available') return 'not-available'
     if (error.serverCode === 'goal_exchange_rate_missing') return 'no-rate'
-    return action === 'move-out' ? 'insufficient-reserve' : 'validation'
+    // Older servers give no reason, and the amount was already checked here.
+    return action === 'move-out' ? 'insufficient-reserve' : 'general'
   }
   return classifyGoalWriteFailure(error)
 }
@@ -360,7 +362,9 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const available = review?.available ?? (action === 'assign' ? assignable?.amount : undefined)
-  const checking = action === 'assign' && !review && !!onCheckAvailable && available === undefined
+  // Without an amount to check against, the API still refuses too much.
+  const checkFailed = action === 'assign' && !review && assignable === null
+  const checking = action === 'assign' && !review && !!onCheckAvailable && assignable === undefined
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
   // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
   const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
@@ -425,12 +429,13 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
       {available !== undefined ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(roundDownToCurrency(available, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
       {action === 'assign' && assignable?.exchangeRateMissing ? <Text tone="muted" variant="meta">{t('goalDetail.reserve.failures.no-rate', { currency: goal.currencyCode })}</Text> : null}
-      {checking && (assignable === null ? (
+      {checking ? <Text tone="muted">{t('goalCreate.checking')}</Text> : null}
+      {checkFailed ? (
         <View>
           <Text tone="muted">{t('goalCreate.checkFailed')}</Text>
-          <Button label={t('common.retry')} variant="link" onPress={onCheckAvailable} />
+          {onCheckAvailable ? <Button label={t('common.retry')} variant="link" onPress={onCheckAvailable} /> : null}
         </View>
-      ) : <Text tone="muted">{t('goalCreate.checking')}</Text>)}
+      ) : null}
       {action === 'move-out' && rest === null && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
       {failure ? <Notice tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
@@ -449,9 +454,10 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   )
 }
 
-type MetadataDraft<T> = { value: string; original: T; changed: boolean }
+type MetadataDraft<T, Value = string> = { value: Value; original: T; changed: boolean }
 
-function draftText<T>(draft: MetadataDraft<T> | null, current: T, formatted: string) {
+/** What a field shows: what was typed, unless it was typed back to a value that has changed since. */
+function draftText<T, Value>(draft: MetadataDraft<T, Value> | null, current: T, formatted: Value): Value {
   return draft && (draft.changed || draft.original === current) ? draft.value : formatted
 }
 
@@ -461,10 +467,10 @@ type DebtField = typeof debtFields[number]
 function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCancel }: { goal: GoalDetailViewModel; pending: boolean; disabled: boolean; onSave: GoalDetailScreenProps['onSaveMetadata']; onDirtyChange: (dirty: boolean) => void; onCancel: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const [descriptionDraft, setDescriptionDraft] = useState<string>()
-  const [dateDraft, setDateDraft] = useState<string>()
-  const [priorityDraft, setPriorityDraft] = useState<number>()
-  const [debtDraft, setDebtDraft] = useState<Partial<Record<DebtField, string>>>({})
+  const [descriptionDraft, setDescriptionDraft] = useState<MetadataDraft<string> | null>(null)
+  const [dateDraft, setDateDraft] = useState<MetadataDraft<string> | null>(null)
+  const [priorityDraft, setPriorityDraft] = useState<MetadataDraft<number, number> | null>(null)
+  const [debtDrafts, setDebtDrafts] = useState<Partial<Record<DebtField, MetadataDraft<number | null>>>>({})
   const [nameDraft, setNameDraft] = useState<MetadataDraft<string> | null>(null)
   const [targetDraft, setTargetDraft] = useState<MetadataDraft<number> | null>(null)
   const [monthlyDraft, setMonthlyDraft] = useState<MetadataDraft<number | null> | null>(null)
@@ -483,48 +489,62 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
   const candidateTarget = read(target, goal.targetAmount)
   const candidateMonthly = monthly.trim() === '' ? null : read(monthly, goal.monthlyContributionTarget)
-  const description = descriptionDraft ?? goal.description ?? ''
-  const targetDate = dateDraft ?? goal.targetDate?.slice(0, 10) ?? ''
-  const dateChanged = targetDate !== (goal.targetDate?.slice(0, 10) ?? '')
+  const storedDescription = goal.description ?? ''
+  const description = draftText(descriptionDraft, storedDescription, storedDescription)
+  const descriptionChanged = description.trim() !== storedDescription.trim()
+  const storedDate = goal.targetDate?.slice(0, 10) ?? ''
+  const targetDate = draftText(dateDraft, storedDate, storedDate)
+  const dateChanged = targetDate !== storedDate
   const date = dateChanged && targetDate ? parseGoalTargetDate(targetDate) : null
-  const priority = priorityDraft ?? goal.priority
+  const priority = draftText(priorityDraft, goal.priority, goal.priority)
   const debtValues = {
     currentBalance: goal.currentBalance,
     annualInterestRatePercent: goal.annualInterestRateBps === null ? null : goal.annualInterestRateBps / 100,
     minimumPayment: goal.minimumPayment,
     extraPayment: goal.extraPayment ?? 0,
   }
+  const debtText = (field: DebtField) => {
+    const stored = debtValues[field]
+    if (stored === null) return ''
+    return field === 'annualInterestRatePercent' ? formatNumberInput(stored, locale) : shown(stored)
+  }
+  const readDebt = (field: DebtField, text: string) => {
+    const typed = parseDebtInput(field, text, locale, goal.currencyCode)
+    // A balance typed again says what is owed today, even when the number is the same: it is always sent.
+    if (field === 'currentBalance') return { value: typed, changed: true, invalid: typed === null }
+    if (text === debtText(field)) return { value: debtValues[field], changed: false, invalid: false }
+    return { value: typed, changed: typed !== debtValues[field], invalid: typed === null }
+  }
+  const debt = goal.isDebt ? debtFields.map((field) => {
+    const draft = debtDrafts[field] ?? null
+    const text = draftText(draft, debtValues[field], debtText(field))
+    return { field, text, ...(draft ? readDebt(field, text) : { value: debtValues[field], changed: false, invalid: false }) }
+  }) : []
   const changes: GoalMetadataWrite = buildGoalMetadataChanges(goal, {
     name: trimmedName,
     targetAmount: goal.isDebt ? goal.targetAmount : candidateTarget ?? goal.targetAmount,
     monthlyContributionTarget: goal.isDebt ? goal.monthlyContributionTarget : candidateMonthly,
   }) ?? {}
-  if (description !== (goal.description ?? '')) changes.description = description || null
+  if (descriptionChanged) changes.description = description.trim() || null
   if (priority !== goal.priority) changes.priority = priority
   if (dateChanged) changes.targetDate = date
 
-  let invalid = trimmedName.length < 1 || trimmedName.length > 100 || (dateChanged && !!targetDate && !date) ||
+  for (const { field, value, changed } of debt) if (changed && value !== null) changes[field] = value
+
+  const nameInvalid = trimmedName.length < 1 || trimmedName.length > 100
+  const invalid = nameInvalid || (dateChanged && !!targetDate && !date) || debt.some((field) => field.invalid) ||
     (!goal.isDebt && (candidateTarget === null || (monthly.trim() !== '' && candidateMonthly === null)))
-  if (goal.isDebt) {
-    for (const field of debtFields) {
-      const text = debtDraft[field]
-      if (text === undefined) continue
-      const value = parseDebtInput(field, text, locale, goal.currencyCode)
-      if (value === null) invalid = true
-      else if (value !== debtValues[field]) changes[field] = value
-    }
-  }
   const rawChanged = name !== goal.name || target !== canonicalTarget || monthly !== canonicalMonthly ||
-    dateChanged || description !== (goal.description ?? '') || priority !== goal.priority || Object.keys(debtDraft).length > 0
+    dateChanged || descriptionChanged || priority !== goal.priority || debt.some(({ changed }) => changed)
   const dirty = Object.keys(changes).length > 0 || (rawChanged && invalid)
   const saveEnabled = !disabled && dirty
   useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
 
   const discard = useCallback(() => {
-    setDescriptionDraft(undefined)
-    setDateDraft(undefined)
-    setPriorityDraft(undefined)
-    setDebtDraft({})
+    setDescriptionDraft(null)
+    setDateDraft(null)
+    setPriorityDraft(null)
+    setDebtDrafts({})
     setNameDraft(null)
     setTargetDraft(null)
     setMonthlyDraft(null)
@@ -568,27 +588,44 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     setMonthlyDraft({ value, original: goal.monthlyContributionTarget, changed: !unchanged })
     setFailure(null)
   }
+  const changePriority = (value: number) => {
+    setPriorityDraft({ value, original: goal.priority, changed: value !== goal.priority })
+    setFailure(null)
+  }
+  const changeDate = (value: string) => {
+    setDateDraft({ value, original: storedDate, changed: value !== storedDate })
+    setFailure(null)
+  }
+  const changeDescription = (value: string) => {
+    setDescriptionDraft({ value, original: storedDescription, changed: value.trim() !== storedDescription.trim() })
+    setFailure(null)
+  }
+  const changeDebt = (field: DebtField, value: string) => {
+    setDebtDrafts((previous) => ({ ...previous, [field]: { value, original: debtValues[field], changed: readDebt(field, value).changed } }))
+    setFailure(null)
+  }
+  const debtError = (field: DebtField) => {
+    if (field === 'annualInterestRatePercent') return t('goalCreate.rateError')
+    return t(field === 'minimumPayment' ? 'goalCreate.fieldErrors.monthly' : 'goalCreate.extraError', { amount: smallestUnit })
+  }
 
   return (
     <View style={styles.form}>
       <Text tone="muted" variant="meta">{t('goalDetail.editor.helper')}</Text>
-      {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
-      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} />
-      <GoalPriorityField disabled={disabled} value={priority} onChange={value => { setPriorityDraft(value); setFailure(null) }} />
-      {goal.isDebt ? debtFields.map(field => {
-        const value = debtValues[field]
-        return <Field key={field} label={t(`goalCreate.${field}`)} value={debtDraft[field] ?? (value === null ? '' : formatNumberInput(value, locale))} money editable={!disabled} onChange={text => {
-          setDebtDraft(previous => ({ ...previous, [field]: text }))
-          setFailure(null)
-        }} />
-      }) : (
+      {/* A debt's fields say what is wrong themselves: some of them take zero. */}
+      {failure && !(failure === 'validation' && goal.isDebt) ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
+      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} error={failure === 'validation' && nameInvalid ? t('goalCreate.fieldErrors.name') : undefined} />
+      <GoalPriorityField disabled={disabled} value={priority} onChange={changePriority} />
+      {goal.isDebt ? debt.map(({ field, text, invalid: fieldInvalid }) => (
+        <Field key={field} label={t(`goalCreate.${field}`)} value={text} money editable={!disabled} onChange={(value) => changeDebt(field, value)} error={failure === 'validation' && fieldInvalid ? debtError(field) : undefined} />
+      )) : (
         <>
           <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
-          <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money />
+          <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money invalid={failure === 'validation' && monthly.trim() !== '' && candidateMonthly === null} />
         </>
       )}
-      <DateField label={t('goalCreate.date')} disabled={disabled} minimumDate={tomorrow()} optional value={targetDate || null} onChange={value => { setDateDraft(value ?? ''); setFailure(null) }} error={dateChanged && targetDate && !date ? t('goalCreate.fieldErrors.date') : undefined} />
-      <Field label={t('goalCreate.description')} value={description} editable={!disabled} maxLength={500} onChange={value => { setDescriptionDraft(value); setFailure(null) }} />
+      <DateField label={t('goalCreate.date')} disabled={disabled} minimumDate={tomorrow()} optional value={targetDate || null} onChange={(value) => changeDate(value ?? '')} error={dateChanged && targetDate && !date ? t('goalCreate.fieldErrors.date') : undefined} />
+      <Field label={t('goalCreate.description')} value={description} editable={!disabled} maxLength={500} onChange={changeDescription} />
       <View style={styles.formActions}>
         <Button block disabled={!saveEnabled} label={pending ? t('goalDetail.editor.saving') : t('goalDetail.editor.save')} loading={pending} onPress={save} />
         <Button block label={t('common.cancel')} onPress={() => (dirty ? confirmDiscard(onCancel) : onCancel())} variant="secondary" />
@@ -597,7 +634,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   )
 }
 
-function Field({ label, hint, value, onChange, editable, money = false, maxLength, invalid = false }: { label: string; hint?: string; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; invalid?: boolean }) {
+function Field({ label, hint, value, onChange, editable, money = false, maxLength, error, invalid = Boolean(error) }: { label: string; hint?: string; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; error?: string; invalid?: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   const readingNote = useReadingNote({ value, keyboardType: money ? 'decimal-pad' : 'default' })
@@ -605,7 +642,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
       <TextInput
-        accessibilityHint={hint}
+        accessibilityHint={error ?? hint}
         accessibilityLabel={label}
         editable={editable}
         keyboardType={money ? 'decimal-pad' : 'default'}
@@ -623,6 +660,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
         value={value}
       />
       {readingNote ? <Text accessibilityLiveRegion="polite" tone="muted" variant="meta">{readingNote}</Text> : null}
+      {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
       {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
     </View>
   )
@@ -760,12 +798,11 @@ function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewMo
   const date = formatGoalDate(activity.occurredAt, locale)
   const money = (value: number) => formatMoney(value, { locale, currency: activity.currencyCode })
   // Rounded down, as when it was confirmed: all of 6.0068 was 6.00.
-  const unsigned = activity.amount === null
+  const amount = activity.amount === null
     ? null
     : isBelowSmallestAmount(activity.amount, activity.currencyCode)
       ? t('goalDetail.lessThan', { amount: money(smallestAmount(activity.currencyCode)) })
-      : money(roundDownToCurrency(activity.amount, activity.currencyCode))
-  const amount = unsigned === null ? null : (activityDirection[activity.type] ?? '') + unsigned
+      : (activityDirection[activity.type] ?? '') + money(roundDownToCurrency(activity.amount, activity.currencyCode))
   const title = t(`goalDetail.activityType.${activity.type}`)
   // Said in words, not colour alone. There is no reversal action in the app yet, so this only warns.
   const expiredWarning = activity.transactionExpired ? t('goalDetail.transactionExpired') : null

@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
+import { parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 
 const finiteNullable = z.number().finite().nullable()
 
@@ -175,10 +175,18 @@ export function goalCreateFitsCurrency(goal: GoalCreateWrite, currency: string):
   return values.every((amount) => amount === undefined || roundToCurrency(amount, currency) === amount)
 }
 
-export function parseDebtInput(field: 'annualInterestRatePercent' | 'extraPayment' | 'currentBalance' | 'minimumPayment', value: string, locale: string, currency?: string) {
-  if (field === 'annualInterestRatePercent') return parseExactNumberInput(value, locale, 2)
+/**
+ * What was typed for an existing debt, read in the app's language; `null` unless the field takes it.
+ * A rate takes any decimals and is rounded to basis points, as the API stores it.
+ */
+export function parseDebtInput(field: 'annualInterestRatePercent' | 'extraPayment' | 'currentBalance' | 'minimumPayment', value: string, locale: string, currency?: string): number | null {
+  if (field === 'annualInterestRatePercent') {
+    const rate = interestSchema.safeParse(parseNumberInput(value, locale))
+    return rate.success ? Math.round(rate.data * 100) / 100 : null
+  }
   if (field === 'extraPayment' && !value.trim()) return 0
-  return parseExactNumberInput(value, locale, currency ? currencyDecimals(currency) : 4)
+  const amount = parseExactNumberInput(value, locale, currency ? currencyDecimals(currency) : 4)
+  return (field === 'minimumPayment' ? positiveMoneySchema : nonnegativeMoneySchema).safeParse(amount).data ?? null
 }
 
 const goalCreateResponseSchema = z.object({
@@ -340,13 +348,16 @@ export const availableToAssignEndpoint = readEndpoint({
   schema: availableToAssignSchema,
 })
 
-// Older servers can ignore the currency query. Never label their main-currency
-// figure as the goal's balance without checking the response.
+// Servers up to v1.48.0 ignore the currency query and answer in the person's own currency without
+// naming it. Such a figure is unknown (`null`), never shown as the goal's.
 export function availableForGoalEndpoint(currency: string) {
   return readEndpoint({
     method: 'GET',
     path: `/v1/goals/available-to-assign?currency=${encodeURIComponent(currency)}`,
-    schema: availableToAssignSchema.extend({ currency: z.literal(currency), exchangeRateMissing: z.boolean() }),
+    schema: availableToAssignSchema.extend({ currency: z.string().optional(), exchangeRateMissing: z.boolean().optional() })
+      .transform((answer) => (answer.currency === currency
+        ? { amount: answer.availableToAssign, exchangeRateMissing: answer.exchangeRateMissing === true }
+        : null)),
   })
 }
 

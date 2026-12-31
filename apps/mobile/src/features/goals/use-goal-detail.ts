@@ -90,10 +90,8 @@ export function useGoalDetail(goalId: number | null) {
       totalActivities: activity.data?.pages.at(-1)?.total ?? 0,
     } : undefined,
     checkAvailable: available.refetch,
-    assignable: available.isFetching ? undefined : available.isError ? null : available.data ? {
-      amount: available.data.availableToAssign,
-      exchangeRateMissing: available.data.exchangeRateMissing,
-    } : undefined,
+    /** `undefined` until it was checked, `null` when the check gave no amount in the goal's currency. */
+    assignable: available.isFetching ? undefined : available.isError ? null : available.data,
     error: errors[0] ?? null,
     isInvalidId: !validId,
     isAccessTransition: hasAccessError,

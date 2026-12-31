@@ -6,7 +6,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
 import { createGoalEndpoint, goalCreateWriteSchema, type GoalCreateWrite } from './goals-contract'
-import { archivedGoalsKey, goalCreateUnknownKey, goalsKey } from './query-keys'
+import { archivedGoalsKey, debtStrategyKey, goalCreateUnknownKey, goalsKey } from './query-keys'
 
 export type GoalCreateFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'request' | 'cancelled' | 'unknown' | 'general'
 export type GoalCreateUnknownGate = Readonly<{ payload: Readonly<GoalCreateWrite> }>
@@ -73,6 +73,7 @@ export function useCreateGoal() {
               void queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true })
               // The Goals page lists from this one.
               void queryClient.invalidateQueries({ queryKey: archivedGoalsKey(runtime.epochId), exact: true })
+              if (payload.type === 'debt_paydown') void queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true })
             },
           })
         } catch (error) {

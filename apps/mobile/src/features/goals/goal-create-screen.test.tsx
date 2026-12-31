@@ -77,6 +77,26 @@ describe('GoalCreateScreen', () => {
     expect(submit).toHaveBeenCalledWith({ name: 'Card', type: 'debt_paydown', priority: 2, currentBalance: 1234.5, minimumPayment: 25, extraPayment: 10, annualInterestRatePercent: 5.25 })
   })
 
+  it('says what is wrong with a debt’s rate and extra payment, and rounds a rate to basis points', async () => {
+    const submit = jest.fn()
+    const view = await renderScreen({ onSubmit: submit })
+    await fireEvent.press(view.getByRole('button', { name: /^Goal type,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Pay off debt' }))
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Card')
+    await fireEvent.changeText(view.getByLabelText('Current balance'), '500')
+    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '25')
+    await fireEvent.changeText(view.getByLabelText('Extra payment'), '1.234')
+    expect(view.getByText('Enter zero or a positive amount. The smallest unit is €0.01.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Extra payment'), '0')
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '1000.001')
+    expect(view.getByText('Enter a rate between 0 and 1,000%.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.375')
+    await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
+    expect(view.getByLabelText('Annual interest rate (%): 5.38')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and create' }))
+    expect(submit).toHaveBeenCalledWith({ name: 'Card', type: 'debt_paydown', currentBalance: 500, minimumPayment: 25, extraPayment: 0, annualInterestRatePercent: 5.38 })
+  })
+
   it('validates the form, omits empty optional values, and submits the frozen reviewed payload', async () => {
     const submit = jest.fn<Promise<void>, [GoalCreateWrite]>(async () => undefined)
     const view = await renderScreen({ onSubmit: submit })

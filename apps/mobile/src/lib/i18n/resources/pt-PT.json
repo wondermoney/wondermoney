@@ -3703,7 +3703,7 @@
     "minimumPayment": "Pagamento mínimo",
     "extraPayment": "Pagamento extra",
     "rateError": "Introduz uma taxa entre 0 e 1000%.",
-    "extraError": "Introduz zero ou um montante positivo.",
+    "extraError": "Introduz zero ou um montante positivo. A unidade mínima é {{amount}}.",
     "checking": "A verificar o dinheiro disponível…",
     "checkFailed": "Não foi possível carregar o montante disponível.",
     "title": "Criar objetivo",

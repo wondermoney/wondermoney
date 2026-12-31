@@ -3703,7 +3703,7 @@
     "minimumPayment": "Minimum payment",
     "extraPayment": "Extra payment",
     "rateError": "Enter a rate between 0 and 1,000%.",
-    "extraError": "Enter zero or a positive amount.",
+    "extraError": "Enter zero or a positive amount. The smallest unit is {{amount}}.",
     "checking": "Checking available money…",
     "checkFailed": "Couldn’t load the available amount.",
     "title": "Create goal",
