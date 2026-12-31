@@ -1,4 +1,4 @@
-import { type Href, Redirect, Stack } from 'expo-router'
+import { type Href, router, Stack } from 'expo-router'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 // After the testing library, which installs its own stand-in for this module.
 import * as Linking from 'expo-linking'
@@ -25,6 +25,8 @@ import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
 import { getAppLockPreference } from '@/lib/security/app-lock-preference'
 
+import { rememberSignedIn } from '@/lib/auth/first-run-intro'
+
 import { useFirstScreenReady } from './first-screen'
 import { RootRouter } from './root-router'
 
@@ -39,6 +41,7 @@ const mockKeychain = new Map<string, string>()
 jest.mock('expo-secure-store', () => ({
   getItem: (key: string) => mockKeychain.get(key) ?? null,
   setItem: (key: string, value: string) => { mockKeychain.set(key, value) },
+  setItemAsync: async (key: string, value: string) => { mockKeychain.set(key, value) },
 }))
 jest.mock('expo-crypto', () => ({
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
@@ -47,6 +50,8 @@ jest.mock('expo-crypto', () => ({
     jest.requireActual<typeof import('node:crypto')>('node:crypto').createHash('sha256').update(value).digest('hex')
   ),
 }))
+/** Where the app keeps that someone has signed in on this phone (`lib/auth/first-run-intro.ts`). */
+const SIGNED_IN_BEFORE = 'wondermoney.auth.signedInBefore'
 beforeEach(() => mockKeychain.clear())
 
 const person = { user: { id: 'person' }, accessToken: 'token' } as unknown as AuthSession
@@ -73,7 +78,19 @@ function createLifecycle() {
   }
 }
 
+/** Every screen in the order it opened, so one that shows only for a moment counts too. */
+let screensOpened: string[] = []
+function useNoteOpened(name: string) {
+  useEffect(() => { screensOpened.push(name) }, [name])
+}
+
+function Welcome() {
+  useNoteOpened('welcome screen')
+  return <Text>welcome screen</Text>
+}
+
 function SignIn() {
+  useNoteOpened('sign-in screen')
   const { activationError, blockAccess } = useProductRuntime()
   return (
     <>
@@ -84,19 +101,33 @@ function SignIn() {
 }
 
 function Access() {
-  const { completeMfaVerification } = useProductRuntime()
+  const { completeMfaVerification, signOut } = useProductRuntime()
   return (
     <>
       <Text>access screen</Text>
       <Pressable accessibilityLabel="accept the code" onPress={() => { void completeMfaVerification() }} />
+      <Pressable accessibilityLabel="sign out" onPress={() => { void signOut() }} />
     </>
   )
 }
 
 /** A page that stands in for a real one: like them, it says when it can be shown. */
 function Page({ name }: { name: string }) {
+  useNoteOpened(name)
   useFirstScreenReady()
   return <Text>{name}</Text>
+}
+
+/** Home remembers who signed in, as the signed-in shell does, when the test asks for it. */
+function Home({ remembers }: { remembers: boolean }) {
+  const { signOut } = useProductRuntime()
+  useEffect(() => { if (remembers) rememberSignedIn() }, [remembers])
+  return (
+    <>
+      <Page name="home screen" />
+      <Pressable accessibilityLabel="sign out" onPress={() => { void signOut() }} />
+    </>
+  )
 }
 
 /** Reads its invite once, when it opens, as the sign-up and join screens do. */
@@ -150,8 +181,10 @@ function createPhone(startLink: string | null) {
 }
 
 /** Starts the app from a link the phone hands it, with the real providers and guards; only the screens are stand-ins. */
-async function startApp(link: string, options: { signedInBefore?: boolean; tappedUnheard?: string; server?: string } = {}) {
+async function startApp(link: string, options: { signedInBefore?: boolean; tappedUnheard?: string; server?: string; ownServer?: boolean; remembers?: boolean } = {}) {
   resetEarlyLinks()
+  screensOpened = []
+  if (options.signedInBefore) mockKeychain.set(SIGNED_IN_BEFORE, '1')
   const phone = createPhone(link)
   const route = redirectSystemPath({ path: link, initial: true }) ?? '/'
   if (options.tappedUnheard) phone.openUnheard(options.tappedUnheard)
@@ -162,6 +195,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     getSession: jest.fn(async () => ({ data: { session: person }, error: null })),
   }
   let apiBaseUrl = options.server ?? FIRST_SERVER
+  let usesDefaultServer = !options.ownServer
   const rebuilds = new Set<() => void>()
   const Providers = ({ children }: { children: ReactNode }) => {
     const [server, setServer] = useState(0)
@@ -171,7 +205,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
       return () => { rebuilds.delete(rebuild) }
     }, [])
     return (
-      <ServerSwitchProvider value={{ apiBaseUrl, usesDefaultServer: true, switchServer: jest.fn() }}>
+      <ServerSwitchProvider value={{ apiBaseUrl, usesDefaultServer, switchServer: jest.fn() }}>
         <AppProviders key={server} createSessionLifecycle={createSessionLifecycle} locale="en">
           <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
             <AppLockProvider appState={appState}>{children}</AppLockProvider>
@@ -186,7 +220,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     _layout: () => <Providers><RootRouter /></Providers>,
     // Metro discovers sign-in before welcome in the production route map.
     'sign-in': SignIn,
-    welcome: () => (options.signedInBefore ? <Redirect href={'/sign-in' as Href} /> : <Text>welcome screen</Text>),
+    welcome: Welcome,
     'connect-server': () => null,
     'sign-up': () => <InviteScreen name="sign-up screen" take={takePendingInviteToken} />,
     'forgot-password': () => null,
@@ -199,7 +233,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     example: ExampleDataRoute,
     '(app)/_layout': () => <AuthenticatedRouteBoundary><AppLockGate><Stack /></AppLockGate></AuthenticatedRouteBoundary>,
     '(app)/(tabs)/_layout': () => <Stack />,
-    '(app)/(tabs)/index': () => <Page name="home screen" />,
+    '(app)/(tabs)/index': () => <Home remembers={options.remembers === true} />,
     '(app)/goals/index': () => <Page name="goals screen" />,
     '(app)/more/banking/index': () => <Page name="banking screen" />,
     '(app)/settings/household/join': () => <InviteScreen name="join screen" take={takeJoinInviteToken} />,
@@ -208,10 +242,11 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     /** A link tapped while the app runs, loading included. */
     tap: (url: string) => act(async () => { phone.open(url) }),
     /** The root layout rebuilds every provider on a server switch, and the session is read again. */
-    switchServer: () => act(async () => {
+    switchServer: (to: { ownServer?: boolean } = {}) => act(async () => {
       lifecycle.emit({ status: 'loading' })
       await forgetServerLinks(apiBaseUrl)
       apiBaseUrl = NEXT_SERVER
+      usesDefaultServer = !to.ownServer
       rebuilds.forEach((rebuild) => rebuild())
     }),
     /** The system ends the app: only the keychain and the link that started it are left. */
@@ -437,6 +472,117 @@ describe('a link that starts the app', () => {
     await app.sessionRead(person)
     expect(await screen.findByText(page === 'onboarding' ? 'onboarding screen' : 'create-account screen')).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeOnTheScreen()
+  })
+})
+
+describe('the first signed-out screen', () => {
+  const warn = jest.spyOn(console, 'warn')
+  beforeEach(() => {
+    warn.mockClear()
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
+  })
+
+  it.each([
+    ['someone new', {}, 'welcome screen', '/welcome'],
+    ['someone who signed in here before', { signedInBefore: true }, 'sign-in screen', '/sign-in'],
+    ['someone new on their own server', { ownServer: true }, 'sign-in screen', '/sign-in'],
+  ])('is the only one that opens: %s', async (_case, options, expected, path) => {
+    for (const link of ['wondermoney://', 'wondermoney://goals']) {
+      const app = await startApp(link, options)
+      await app.sessionRead(null)
+      await settle()
+      expect(screen.getByText(expected)).toBeOnTheScreen()
+      expect(screen.queryByRole('progressbar')).not.toBeOnTheScreen()
+      expect(screensOpened).toEqual([expected])
+      expect(app.path()).toBe(path)
+      await app.end()
+    }
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('redirectTo'))
+  })
+
+  it('is sign-in after signing out, for someone who was new when the app started', async () => {
+    const app = await startApp('wondermoney://', { remembers: true })
+    await app.sessionRead(null)
+    expect(await screen.findByText('welcome screen')).toBeOnTheScreen()
+    await app.sessionRead(person)
+    await settle()
+    screensOpened = []
+
+    await fireEvent.press(screen.getByLabelText('sign out'))
+    await settle()
+
+    expect(screen.getByText('sign-in screen')).toBeOnTheScreen()
+    expect(screensOpened).toEqual(['sign-in screen'])
+  })
+
+  it('gives way to the intro when another person creates an account on the same phone', async () => {
+    const app = await startApp('wondermoney://', { signedInBefore: true })
+    await app.sessionRead(null)
+    expect(await screen.findByText('sign-in screen')).toBeOnTheScreen()
+
+    await act(async () => { router.push('/welcome' as Href) })
+    await settle()
+
+    expect(screen.getByText('welcome screen')).toBeOnTheScreen()
+    expect(app.path()).toBe('/welcome')
+  })
+
+  it('is the intro after signing out of the demo, which is not remembered', async () => {
+    const app = await startApp('wondermoney://')
+    await app.sessionRead(person)
+    await settle()
+    screensOpened = []
+
+    await fireEvent.press(screen.getByLabelText('sign out'))
+    await settle()
+
+    expect(screen.getByText('welcome screen')).toBeOnTheScreen()
+    expect(screensOpened).toEqual(['welcome screen'])
+  })
+
+  it('is sign-in when the session expires on a page', async () => {
+    const app = await startApp('wondermoney://goals', { signedInBefore: true })
+    await app.sessionRead(person)
+    expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+
+    await app.sessionRead(null)
+    await settle()
+
+    expect(screen.getByText('sign-in screen')).toBeOnTheScreen()
+    expect(screensOpened).toEqual(['goals screen', 'sign-in screen'])
+  })
+
+  it('is sign-in after leaving the two-factor step', async () => {
+    const app = await startApp('wondermoney://', { signedInBefore: true })
+    await app.sessionRead(null)
+    await fireEvent.press(await screen.findByLabelText('ask for a code'))
+    expect(await screen.findByText('access screen')).toBeOnTheScreen()
+    screensOpened = []
+
+    await fireEvent.press(screen.getByLabelText('sign out'))
+    await settle()
+
+    expect(screen.getByText('sign-in screen')).toBeOnTheScreen()
+    expect(screensOpened).toEqual(['sign-in screen'])
+  })
+
+  it('does not leave the hosted intro behind sign-in after a switch to their own server', async () => {
+    const app = await startApp('wondermoney://')
+    await app.sessionRead(null)
+    expect(await screen.findByText('welcome screen')).toBeOnTheScreen()
+    await act(async () => { router.push('/sign-in' as Href) })
+    await act(async () => { router.push('/connect-server' as Href) })
+    screensOpened = []
+
+    await app.switchServer({ ownServer: true })
+    await app.sessionRead(null)
+    await settle()
+    while (router.canGoBack()) await act(async () => { router.back() })
+    await settle()
+
+    expect(screen.getByText('sign-in screen')).toBeOnTheScreen()
+    expect(screensOpened).not.toContain('welcome screen')
   })
 })
 

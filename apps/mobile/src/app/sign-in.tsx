@@ -32,7 +32,7 @@ export default function SignInRoute() {
   // Signing out of the demo to create an account comes back through here (see
   // sign-up-after-sign-out.ts): carry on to sign-up.
   const router = useRouter()
-  // On someone's own server the intro is skipped (welcome.tsx), so its demo line is too: the
+  // On someone's own server the intro is skipped (root-router.tsx), so its demo line is too: the
   // demo stays here, where the self-hosting docs say it is.
   const ownServer = useServerSwitch()?.usesDefaultServer === false
   useEffect(() => {
@@ -74,7 +74,7 @@ export default function SignInRoute() {
         title={t('auth.welcomeBack')}
         lead={(
           <AuthLead
-            link={<Link asChild href={ownServer ? '/sign-up' : '/welcome?via=signup' as Href}><AuthLink label={t('auth.createAccountLink')} strong /></Link>}
+            link={<Link asChild href={ownServer ? '/sign-up' : '/welcome' as Href}><AuthLink label={t('auth.createAccountLink')} strong /></Link>}
             text={t('auth.notMember')}
           />
         )}

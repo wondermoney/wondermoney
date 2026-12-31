@@ -7,7 +7,7 @@ apps/mobile/src/app/sign-in.tsx	/sign-up?from_demo=1	sign-up
 apps/mobile/src/app/sign-in.tsx	/forgot-password	native-recovery / password-email
 apps/mobile/src/app/sign-in.tsx	/connect-server	native-recovery / alternate-server
 apps/mobile/src/app/sign-up.tsx	/sign-in	sign-in
-apps/mobile/src/app/sign-up.tsx	/welcome?via=signup	sign-up
+apps/mobile/src/app/sign-up.tsx	/welcome	sign-up
 apps/mobile/src/app/welcome.tsx	/sign-up?from_demo=1	sign-up
 apps/mobile/src/app/welcome.tsx	/sign-in	sign-in
 apps/mobile/src/app/welcome.tsx	/sign-up?via=intro	sign-up
