@@ -4,6 +4,8 @@
 
 // First, so it is set before any schema parses.
 import "@/lib/security/zod-jitless";
+// Before React renders a number.
+import "@/i18n/portuguese-numbers";
 
 import {
   getCrashReportsConsent,
