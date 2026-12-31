@@ -76,7 +76,8 @@ async function createSimulator(pending, record) {
   record(device)
   if (!(await simulator(device))) throw Error('New simulator disappeared')
   await simctl('boot', id)
-  await run('xcrun', ['simctl', 'bootstatus', id, '-b'], runtimeEnv(), 180000)
+  // A fresh runtime can spend several minutes migrating system data on hosted Macs.
+  await run('xcrun', ['simctl', 'bootstatus', id, '-b'], runtimeEnv(), 360000)
   return device
 }
 

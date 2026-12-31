@@ -15,9 +15,10 @@ Each hosted runner builds a local app from the checked-out revision with telemet
 disabled in a disposable copy. It starts the real API on loopback port 3001 and
 uses a new synthetic database. Android runs on Linux with KVM and Docker. The iOS
 simulator runs on macOS with [native PostgreSQL](README.md#choosing-a-database).
-The flows stop before submitting credentials. The job summary lists verified
-screen counts or the failed stage. Screenshots, accessibility trees, logs and
-test builds stay on the runner. These checks do not publish or refresh the shared
+The flows stop before submitting credentials. The Actions log shows the current
+stage. Both the log and job summary report verified screen counts and any failed
+stage. Screenshots, accessibility trees, raw capture logs and test builds stay
+on the runner. These checks do not publish or refresh the shared
 native baseline, or exercise authenticated journeys.
 
 ## Local prerequisites

@@ -72,9 +72,30 @@ function leaseIdentity(info, lease) {
 
 const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8'))
 
+// Subprocess errors may contain credentials, paths, or text from the device.
+// Only report fixed categories. Never interpolate a match or the command.
+function failureHint(error) {
+  const output = String(error?.stderr ?? '') + '\n' + String(error?.stdout ?? '')
+  for (const [pattern, hint] of [
+    [/simctl boot/, 'simulator boot'],
+    [/simctl (install|get_app_container)/, 'simulator app installation'],
+    [/simctl|QA simulator/, 'simulator control'],
+    [/EADDRINUSE/, 'port in use'],
+    [/disposable database|initdb|pg_ctl|native Postgres/i, 'database setup'],
+    [/atlas doctor/, 'live doctor'],
+    [/wrong screen|landmark|visible element|assertion.*failed/i, 'screen assertion'],
+    [/maestro.*(driver|connect|start)|XCTest/i, 'device driver'],
+    [/timed? out|timeout/i, 'timeout'],
+    [/Trazo run failed/, 'Trazo flow'],
+  ]) {
+    if (pattern.test(output)) return ' (' + hint + ')'
+  }
+  return ''
+}
+
 export async function nativeCI(
   [profile, app, ...extras],
-  { execute = promisify(execFile), lease = readLease } = {},
+  { execute = promisify(execFile), lease = readLease, progress = () => {} } = {},
 ) {
   const valid = ['ios', 'android'].includes(profile)
   const cancel = new AbortController()
@@ -82,6 +103,7 @@ export async function nativeCI(
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
   let stage = 'configuration'
+  let hint = ''
   let home
   let shots = 0
   try {
@@ -120,6 +142,7 @@ export async function nativeCI(
     stage = 'lease preflight'
     check((await qa('status')).phase === 'stopped')
     stage = 'startup'
+    progress(stage)
     const info = await qa(
       'up',
       '--api-only',
@@ -153,31 +176,35 @@ export async function nativeCI(
           status.api === info.api && status.fixture === info.fixture && status.generation === info.generation,
         )
         stage = journey + ' capture'
+        progress(stage)
         const run = await qa('capture', '--journey', journey, '--profile', profile)
         check(/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[a-f0-9]{8}$/.test(run.id))
         stage = journey + ' comparison'
+        progress(stage)
         const review = JSON.parse(
           await command('atlas', ['compare', '--run', run.id, '--fail-on-missing', '--json'], 90000),
         )
+        stage = journey + ' evidence'
         shots += verifyReview({ home, revision, profile, journey, run, review })
       }
     } finally {
       const previous = stage
       stage = 'lease cleanup'
+      progress(stage)
       check(leaseIdentity(info, lease()) === identity)
       check((await qa('down')).phase === 'stopped')
       stage = previous
     }
     cancel.signal.throwIfAborted()
     stage = 'passed'
-  } catch {
-    // Report only a fixed stage name. The command error can contain app data.
+  } catch (error) {
+    hint = failureHint(error)
   } finally {
     if (home) rmSync(home, { recursive: true, force: true })
     process.off('SIGINT', stop)
     process.off('SIGTERM', stop)
   }
-  const result = stage === 'passed' ? stage : 'failed during ' + stage
+  const result = stage === 'passed' ? stage : 'failed during ' + stage + hint
   const message =
     'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + shots + ' screens.'
   return { passed: stage === 'passed', message }
@@ -185,10 +212,12 @@ export async function nativeCI(
 
 if (import.meta.main) {
   try {
-    const { message, passed } = await nativeCI(process.argv.slice(2))
+    const { message, passed } = await nativeCI(process.argv.slice(2), {
+      progress: (stage) => console.log('Native QA starting ' + stage),
+    })
     if (!passed) process.exitCode = 1
+    console.log(message)
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n')
-    else console.log(message)
   } catch {
     console.error('Native QA failed during cleanup or reporting.')
     process.exitCode = 1

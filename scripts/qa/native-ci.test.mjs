@@ -104,17 +104,30 @@ async function exercise({ profile = 'ios', change = () => {} } = {}) {
     change({ action, result, lease, current })
     return { stdout: JSON.stringify(result), stderr: privateText }
   }
-  const { passed, message } = await nativeCI([profile, app], { execute, lease: () => lease })
+  const stages = []
+  const { passed, message } = await nativeCI([profile, app], {
+    execute,
+    lease: () => lease,
+    progress: (stage) => stages.push(stage),
+  })
   assert.equal(existsSync(home), false)
   assert(!message.includes(privateText) && !message.includes(app) && !message.includes(device.id))
-  return { passed, message, calls, app }
+  return { passed, message, calls, app, stages }
 }
 
 test('one managed anonymous lease runs both complete signed-out journeys on each native platform', async () => {
   for (const profile of ['ios', 'android']) {
-    const { passed, message, calls, app } = await exercise({ profile })
+    const { passed, message, calls, app, stages } = await exercise({ profile })
     assert.equal(passed, true)
     assert.match(message, /Verified 6 screens/)
+    assert.deepEqual(stages, [
+      'startup',
+      'sign-in capture',
+      'sign-in comparison',
+      'sign-up capture',
+      'sign-up comparison',
+      'lease cleanup',
+    ])
     assert.deepEqual(
       calls.map((c) => c.action),
       ['git', 'status', 'up', 'status', 'capture', 'atlas', 'status', 'capture', 'atlas', 'down'],
@@ -251,6 +264,25 @@ test('fails closed on a wrong API, capture, comparison or cleanup error and neve
   }
 })
 
+test('only fixed diagnostic categories reach CI after a command fails', async () => {
+  for (const [action, detail, failure] of [
+    ['up', 'Command failed: xcrun simctl bootstatus', 'startup (simulator boot)'],
+    ['capture', 'Trazo run failed. No visible element', 'sign-in capture (screen assertion)'],
+    ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
+    ['capture', 'unknown', 'sign-in capture'],
+  ]) {
+    const { message, stages } = await exercise({
+      change: (call) => {
+        if (call.action === action) {
+          throw Object.assign(Error(privateText), { stderr: detail + ' ' + privateText, stdout: privateText })
+        }
+      },
+    })
+    assert.equal(message, 'Native QA (ios) failed during ' + failure + '. Verified 0 screens.')
+    assert.deepEqual(stages, action === 'up' ? ['startup'] : ['startup', 'sign-in capture', 'lease cleanup'])
+  }
+})
+
 test('invalid input fails without reflecting arguments to either CI output channel', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'native-summary-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
@@ -260,7 +292,8 @@ test('invalid input fails without reflecting arguments to either CI output chann
     encoding: 'utf8',
   })
   assert.equal(result.status, 1)
-  assert.equal(result.stdout + result.stderr, '')
+  assert.equal(result.stderr, '')
+  assert.equal(result.stdout, readFileSync(summary, 'utf8'))
   assert.equal(
     readFileSync(summary, 'utf8'),
     'Native QA (unknown) failed during configuration. Verified 0 screens.\n',
