@@ -2,7 +2,7 @@
 term: Imposto sobre Mais-Valias
 definition: Imposto sobre mais-valias é a tributação aplicada ao ganho na venda de ativos.
 category: tax
-example: Uma mais-valia de 2.000 pode gerar imposto conforme taxa aplicável no teu enquadramento.
+example: Uma mais-valia de 2000 pode gerar imposto conforme taxa aplicável no teu enquadramento.
 relatedCalculator: capital-gains-calculator
 relatedGuide: planeamento-fiscal-investidores
 relatedTerms:

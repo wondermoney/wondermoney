@@ -393,6 +393,9 @@ const wireDate = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 
 /** The holdings' scheduled dividends. The provider's other fields are not read. */
 export const portfolioCalendarResponseSchema = z.object({
   dividends: z.array(z.object({ date: wireDate, symbol: z.string().min(1) })),
+  // How far the holdings could be checked: `complete` with no dividends means none is announced,
+  // `failed` says nothing. Absent on an older server; an unknown value must not read as a full check.
+  dividendsStatus: tolerantEnum(['complete', 'partial', 'failed'], 'partial').optional(),
 })
 export type PortfolioCalendarDto = z.infer<typeof portfolioCalendarResponseSchema>
 

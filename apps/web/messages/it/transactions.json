@@ -58,6 +58,7 @@
     "add": "Aggiungi tag",
     "delete": "Elimina tag",
     "delete-title": "Eliminare “{name}”?",
+    "delete-count": "{count, plural, =0 {Nessuna delle tue transazioni ha questo tag.} one {# delle tue transazioni ha questo tag.} other {# delle tue transazioni hanno questo tag.}}",
     "delete-description": "Il tag viene rimosso da tutte le transazioni della tua famiglia. Le transazioni restano invariate."
   },
   "transactionSplit": {

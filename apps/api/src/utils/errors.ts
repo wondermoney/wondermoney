@@ -236,6 +236,15 @@ export const ERROR_CODE = {
    * when every selected row is one.
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
+  /**
+   * Undoing, redirecting or deleting a transfer whose other side was added with it (409). Ask whether to
+   * keep or delete that entry, and send the request again with `pairedEntry`. Nothing changed.
+   */
+  TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
+  /** Adding the other side of a transfer: the account has several transactions, or a hidden one, that could be it (409). Nothing changed. */
+  TRANSFER_MATCH_REVIEW: 'transfer_match_review',
+  /** Changing a pair a person made while the household's transfers are being matched (409). Nothing changed; try again in a moment. */
+  TRANSFER_MATCHING_BUSY: 'transfer_matching_busy',
   /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
   TRANSACTION_DATE_TOO_FAR: 'transaction_date_too_far',
   /** Dating a transaction the bank sent on a day that has not come yet (400). */
@@ -368,6 +377,10 @@ export const ERROR_CODE = {
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: 'loan_repayment_exceeds_transaction',
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
   LOAN_REPAYMENT_NOT_OUTFLOW: 'loan_repayment_not_outflow',
+  /** Adding or moving a loan's rate change to a date that already has one (409). */
+  LOAN_RATE_DATE_TAKEN: 'loan_rate_date_taken',
+  /** Changing a loan's starting balance, its date or an adjustment, where the balance would fall below zero on some date (400). */
+  LOAN_BALANCE_BELOW_ZERO: 'loan_balance_below_zero',
   /** A loan schedule needs a principal, an interest rate and a term (422). */
   LOAN_SCHEDULE_UNAVAILABLE: 'loan_schedule_unavailable',
   /** A loan payoff projection needs a principal, an interest rate and a term (422). */

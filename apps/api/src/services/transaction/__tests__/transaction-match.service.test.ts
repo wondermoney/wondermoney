@@ -10,9 +10,9 @@ import { Account } from '@entity/Account';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { Tag } from '@entity/Tag';
-import { Transaction } from '@entity/Transaction';
+import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
-import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionAuditActorType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
 import { TransactionType } from '@entity/TransactionType';
@@ -26,7 +26,7 @@ import { keepBothTransactions, matchWithBankTransaction } from '../transaction-m
 import { getTransactionReimbursements, linkReimbursement } from '../transaction-reimbursement.service';
 import { getTransactionReviewSummary } from '../transaction-review-summary.service';
 import { setTransactionSplits } from '../transaction-split.service';
-import { rematchTransfersAfterEdit } from '../transfer-matching.service';
+import { reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
 
 import { bankRow, day, type MatchWorld, matchWorld } from './match-world';
 
@@ -422,6 +422,28 @@ describe('matching an entry with the bank\'s transaction', () => {
 
     expect((await world.row(far?.transactionKey ?? 0)).transferCounterpartKey ?? null).toBeNull();
     expect((await world.row(entered)).transferCounterpartKey?.transactionKey).toBe(own?.transactionKey);
+  });
+
+  it('keeps an entry added with the transfer known as one, on either row', async () => {
+    const world = await matchWorld(db);
+    // Private: only a pair a person made joins it to the shared account, so matching must know it as one.
+    const savings = await addAccount(db.em(), world.household, { isPrivate: true, name: 'Savings' });
+    const entered = await world.enter(-20, -10);
+    await world.sync([bankRow('b', -20, -10)]);
+    const bank = await keyOf(world, 'b');
+    const em = db.em();
+    const added = await addTransaction(em, world.household, { account: savings, amount: 20, date: day(-10), status: 'BOOKED', type: await em.findOneOrFail(TransactionType, { name: 'TRANSFER_IN' }) });
+    const paid = await em.findOneOrFail(Transaction, { transactionKey: bank }, { filters: false });
+    Object.assign(paid, { manualTransferRole: ManualTransferRole.OUTGOING, transactionTypeKey: await em.findOneOrFail(TransactionType, { name: 'TRANSFER_OUT' }), transferCounterpartKey: added, transferDestinationAccountKey: savings });
+    Object.assign(added, { manualTransferRole: ManualTransferRole.CREATED, transferCounterpartKey: paid });
+    await em.flush();
+
+    await match(world, entered, bank);
+    await reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYNC, apply: true, source: 'test', tenantKey: world.actor.tenantKey });
+
+    expect(await world.row(entered)).toMatchObject({ manualTransferRole: 'outgoing', transferCounterpartKey: { transactionKey: added.transactionKey } });
+    expect(await world.row(added.transactionKey)).toMatchObject({ manualTransferRole: 'created', transferCounterpartKey: { transactionKey: entered } });
+    expect((await world.row(bank)).manualTransferRole ?? null).toBeNull();
   });
 
   it('keeps the file\'s id of an imported entry, so the same file is not imported again', async () => {

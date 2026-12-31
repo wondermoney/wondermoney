@@ -1182,6 +1182,7 @@
       "message": "Torna a Conti e scegli un conto"
     },
     "reviewResult": {
+      "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Non è un trasferimento",
       "chooseDestination": "Destinazione",
       "destinationTitle": "Dove sono andati questi soldi?",
+      "addIncoming": "Aggiungi il movimento in entrata",
+      "received": "Importo ricevuto",
+      "noRate": "Non è disponibile un tasso per questa data. Inserisci l’importo ricevuto.",
+      "bankNote": "La banca invia l’altro movimento. L’app lo collega quando arriva.",
+      "noteOnly": "Viene salvata solo una nota. Non viene spostato denaro.",
+      "pairTitle": "Mantenere il movimento in entrata?",
+      "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
+      "keep": "Mantieni",
+      "remove": "Elimina",
+      "previewError": "Non è stato possibile verificare la destinazione. Riprova.",
+      "continue": "Continua",
       "noDestination": "Non specificata",
       "destinationGroups": {
         "account": "Conti",
@@ -1500,6 +1512,9 @@
       "deleteNamed": "Elimina {{name}}",
       "delete": "Elimina tag",
       "deleteTitle": "Eliminare “{{name}}”?",
+      "deleteCount_zero": "Nessuna delle tue transazioni ha questo tag.",
+      "deleteCount_one": "{{count}} delle tue transazioni ha questo tag.",
+      "deleteCount_other": "{{count}} delle tue transazioni hanno questo tag.",
       "deleteDescription": "Il tag viene rimosso da tutte le transazioni della tua famiglia. Le transazioni restano invariate.",
       "created": "Tag creato",
       "updated": "Tag aggiornato",
@@ -2592,6 +2607,7 @@
       "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà in automatico. Aggiorna il prestito prima di riprovare.",
       "invalid": "Inserisci un nome e controlla importi, date e limiti di caratteri.",
       "invalid-response": "Non è stato possibile verificare la risposta del server. Il modulo non è stato svuotato.",
+      "below-zero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale iniziale o controlla la data di inizio.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
     "states": {
@@ -5017,22 +5033,7 @@
         "skip": "Salta per ora"
       }
     },
-    "heading": "Ti diamo il benvenuto in WonderMoney",
-    "helper": "Una breve panoramica di cosa fa il tuo account e di come vengono trattati i tuoi dati. Puoi completarla senza collegare una banca.",
     "loading": "Caricamento del percorso iniziale",
-    "cardIndex": "Passaggio {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Passaggio della configurazione",
-        "body": "Questo passaggio fa parte del percorso iniziale."
-      }
-    },
-    "actions": {
-      "connectBank": "Collega una banca per continuare",
-      "createAccount": "Crea il tuo primo conto",
-      "skip": "Continua senza collegare una banca"
-    },
-    "footnote": "Collegare una banca è facoltativo. Puoi continuare a usare WonderMoney con conti manuali e tornare qui più tardi.",
     "error": {
       "title": "Impossibile caricare il percorso iniziale",
       "message": "Controlla la connessione e riprova. I tuoi dati sono intatti."
@@ -6296,6 +6297,8 @@
     "upcoming": {
       "title": "In arrivo",
       "empty": "Nessun dividendo in programma.",
+      "emptyPartial": "Non è stato possibile controllare alcune posizioni. Per le altre non ci sono dividendi in programma.",
+      "partial": "Non è stato possibile controllare alcune posizioni, quindi potrebbe mancare un dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Dati di mercato non disponibili"
     },

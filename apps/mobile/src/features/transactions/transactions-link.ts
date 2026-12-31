@@ -26,10 +26,13 @@ export function focusParam(params: TransactionsRouteParams): number | null {
  */
 export const REVIEW_FILTERS: TransactionFilters = { excludeTransfers: true, limit: 100, needsReview: true }
 
-/** The needs-review switch. Transfers come back with it off, unless a home link had left them out. */
+/**
+ * The needs-review switch, which keeps the transfers the list showed, as web's does. Off, it brings
+ * back the ones the review count's list leaves out, unless a home link had left them out.
+ */
 export function withNeedsReview(filters: TransactionFilters, on: boolean): TransactionFilters {
+  if (on) return { ...filters, needsReview: true }
   const { needsReview: _, excludeTransfers, ...rest } = filters
-  if (on) return { ...rest, excludeTransfers: true, needsReview: true }
   return excludeTransfers && filters.excludeNonSpending ? { ...rest, excludeTransfers } : rest
 }
 

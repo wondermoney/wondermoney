@@ -29723,6 +29723,28 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "manual_transfer_role": {
+          "name": "manual_transfer_role",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "created",
+            "matched",
+            "matched_transfer",
+            "outgoing"
+          ],
+          "mappedType": "enum"
+        },
         "merchant_edited_by_user": {
           "name": "merchant_edited_by_user",
           "type": "boolean",
@@ -30378,6 +30400,12 @@
           "expression": "\"fx_status\" in ('exact', 'missing', 'provisional')",
           "definition": "check (\"fx_status\" in ('exact', 'missing', 'provisional'))",
           "columnName": "fx_status"
+        },
+        {
+          "name": "transaction_manual_transfer_role_check",
+          "expression": "\"manual_transfer_role\" in ('created', 'matched', 'matched_transfer', 'outgoing')",
+          "definition": "check (\"manual_transfer_role\" in ('created', 'matched', 'matched_transfer', 'outgoing'))",
+          "columnName": "manual_transfer_role"
         },
         {
           "name": "transaction_settlement_basis_check",

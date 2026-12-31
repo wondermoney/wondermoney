@@ -2,7 +2,7 @@
 term: Drawdown
 definition: Drawdown é a queda entre um pico e o mínimo seguinte antes de recuperação.
 category: market-metrics
-example: Uma carteira de 80.000 que desce para 64.000 teve drawdown de 20%.
+example: Uma carteira de 80 000 que desce para 64 000 teve drawdown de 20%.
 relatedGuide: inflacao-e-rendimento-real
 relatedTerms:
   - volatilidade

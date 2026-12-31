@@ -5,7 +5,7 @@ import { AccessibilityInfo } from 'react-native'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
 import { TagsScreen } from './tags-screen'
-import { classifyTagManageFailure, toTagsState, useCreateTag, useDeleteTag, useEditTag, useTags, type TagManageFailure } from './use-tags'
+import { classifyTagManageFailure, toTagsState, useCreateTag, useDeleteTag, useEditTag, useTaggedTransactionCount, useTags, type TagManageFailure } from './use-tags'
 
 export function TagsRoute() {
   const { t } = useTranslation()
@@ -14,6 +14,7 @@ export function TagsRoute() {
   const create = useCreateTag()
   const edit = useEditTag()
   const remove = useDeleteTag()
+  const countTagged = useTaggedTransactionCount()
   const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   if (query.isAccessTransition) return null
 
@@ -28,6 +29,7 @@ export function TagsRoute() {
   return (
     <TagsScreen
       onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }}
+      onCount={(tag) => countTagged(tag.tagKey)}
       onDelete={async (tag) => {
         try {
           await remove.mutateAsync(tag.tagKey)

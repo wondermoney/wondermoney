@@ -5,12 +5,13 @@ import type { ReactNode } from 'react'
 import { ApiError } from '@/lib/api/errors'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
-import { classifyTagManageFailure, tagsKey, useCreateTag, useDeleteTag, useEditTag } from './use-tags'
+import { classifyTagManageFailure, tagsKey, useCreateTag, useDeleteTag, useEditTag, useTaggedTransactionCount } from './use-tags'
 
 const mockWrite = jest.fn()
+const mockRead = jest.fn()
 const mockBlockAccess = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }),
+  useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 
 const affected = [tagsKey(4), ['transactions', 4, 'aggregate', {}]]
@@ -22,6 +23,43 @@ const setup = () => {
   return { client, wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> }
 }
 const tag = { tagKey: 7, name: 'Holiday', color: '#22c55e' }
+
+describe('the transactions a tag is on', () => {
+  it('counts the rows the person may see, whatever their date, hidden ones too', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTaggedTransactionCount(), { wrapper })
+    mockRead.mockResolvedValueOnce({ transactions: [], total: 3 })
+    await expect(hook.result.current(7)).resolves.toBe(3)
+    const query = new URL(mockRead.mock.calls[0]![0].path, 'https://api.example.test')
+    expect(query.pathname).toBe('/v1/account/transaction')
+    expect(Object.fromEntries(query.searchParams)).toMatchObject({ includeHidden: 'true', limit: '1', tagKeys: '7' })
+    expect(query.searchParams.has('fromDate')).toBe(false)
+    // An older server without a total, or a read that failed.
+    mockRead.mockResolvedValueOnce({ transactions: [] })
+    await expect(hook.result.current(7)).resolves.toBeNull()
+    mockRead.mockRejectedValueOnce(new ApiError('network'))
+    await expect(hook.result.current(7)).resolves.toBeNull()
+    await hook.unmount(); client.clear()
+  })
+
+  it('stops waiting for a server that never answers', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTaggedTransactionCount(), { wrapper })
+    jest.useFakeTimers()
+    try {
+      mockRead.mockReturnValueOnce(new Promise(() => {}))
+      const settled = jest.fn()
+      void hook.result.current(7).then(settled)
+      await jest.advanceTimersByTimeAsync(3_900)
+      expect(settled).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(200)
+      expect(settled).toHaveBeenCalledWith(null)
+    } finally {
+      jest.useRealTimers()
+    }
+    await hook.unmount(); client.clear()
+  })
+})
 
 describe('tag writes', () => {
   beforeEach(() => jest.clearAllMocks())

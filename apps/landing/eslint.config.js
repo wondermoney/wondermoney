@@ -73,6 +73,24 @@ export default [
     },
   },
   {
+    // A bare "pt" is Brazil to Intl ("1.234,5"); the site writes numbers as in Portugal ("1234,5").
+    files: ["src/**/*.{ts,tsx,astro}"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "NewExpression[callee.object.name='Intl'][callee.property.name='NumberFormat'][arguments.0.name=/^(locale|lang)$/]",
+          message: "Use numberFormatter from @/lib/numberFormat, which writes Portuguese numbers as in Portugal.",
+        },
+        {
+          selector: "CallExpression[callee.property.name='toLocaleString'][arguments.0.name=/^(locale|lang)$/]",
+          message: "Use formatNumber or numberFormatter from @/lib/numberFormat, which write Portuguese numbers as in Portugal.",
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       "dist",
       "node_modules",

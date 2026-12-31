@@ -144,7 +144,7 @@ export function ComboboxCreatable({
         >
           <Command>
             <CommandInput
-              placeholder={placeholder ?? "Select an option..."}
+              placeholder={computedPlaceholder}
               value={query}
               onValueChange={(value: string) => {
                 setQuery(value);
@@ -232,7 +232,7 @@ export function ComboboxCreatable({
         <div className="mt-4 border-t">
           <Command>
             <CommandInput
-              placeholder={placeholder ?? "Select an option..."}
+              placeholder={computedPlaceholder}
               value={query}
               onValueChange={(value: string) => {
                 setQuery(value);

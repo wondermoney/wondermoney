@@ -58,6 +58,7 @@
     "add": "Añadir etiqueta",
     "delete": "Eliminar etiqueta",
     "delete-title": "¿Eliminar “{name}”?",
+    "delete-count": "{count, plural, =0 {Ninguna de tus transacciones tiene esta etiqueta.} one {# de tus transacciones tiene esta etiqueta.} other {# de tus transacciones tienen esta etiqueta.}}",
     "delete-description": "La etiqueta se quita de todas las transacciones del hogar. Las transacciones se quedan como están."
   },
   "transactionSplit": {

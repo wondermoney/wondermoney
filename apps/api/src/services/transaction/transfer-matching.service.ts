@@ -1,7 +1,7 @@
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
@@ -11,6 +11,7 @@ import { loadAccountAudiences } from '@service/account/account-access';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { getRef } from '@utils/em-helpers';
+import { ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 import { big, roundMoney, toNumber } from '@utils/money';
 
@@ -31,7 +32,8 @@ import { recordTransferMatchOutbox } from './transfer-match-outbox';
  *
  * An outgoing row O and an incoming row I are a pair when:
  * - they are in the same tenant (household) and on two different accounts;
- * - both are BOOKED, not soft-deleted, not hidden, dated, and not already in a pair;
+ * - both are BOOKED, not soft-deleted, not hidden, not on a deleted account, dated, and not already
+ *   in a pair (a pair made before its account was deleted stays);
  * - they have the same settlement currency and the same absolute settlement amount, to the cent, or
  *   they are a pair across currencies (below);
  * - the same people can see both accounts: both shared with the household, or both private to the
@@ -80,7 +82,7 @@ import { recordTransferMatchOutbox } from './transfer-match-outbox';
  * never re-typed as a transfer, whoever or whatever categorized it ({@link incomeCategoryOf} and
  * {@link heldAsIncome}, the one place this is decided). One exception: an Income category the
  * categorizer only guessed (learned statistics, Bayes, AI; not `user_edit`, `user_mapping` or a
- * rule's `rule:<key>`) gives way when the other row is an anchor: a person said that other row is a
+ * rule's `rule:<key>`; a restored row, which has no reason, goes by its category's source) gives way when the other row is an anchor: a person said that other row is a
  * transfer, which outweighs a guess. Not when that person also said the money went to a portfolio
  * or a goal that is not linked to the other row's account ({@link TransferRow.destinationAccounts}):
  * then the transfer's other half is not that row, and the deposit stays income. Every other category,
@@ -170,7 +172,7 @@ import { recordTransferMatchOutbox } from './transfer-match-outbox';
  * weekend. A wider window mostly adds false pairs between unrelated round amounts (a 50 out and a 50
  * in a week later), which this rule would then hide from income and spending.
  */
-const TRANSFER_MATCH_WINDOW_DAYS = 3;
+export const TRANSFER_MATCH_WINDOW_DAYS = 3;
 
 /**
  * How many times a run bounded to edited dates reads one window further because a changeable row's
@@ -255,6 +257,8 @@ export interface TransferReconciliationResult {
 
 /** What the planner knows about a row. Plain data: planning never touches an entity. */
 export interface TransferRow {
+  /** Its account was deleted: it makes no new pair. */
+  accountDeleted?: boolean;
   accountKey: null | number;
   booked: boolean;
   /** Whether its category, or a line of its split, is in the Income tree, and who put it there: {@link incomeCategoryOf}. */
@@ -263,6 +267,7 @@ export interface TransferRow {
   cents: number;
   counterpartKey: null | number;
   currencyKey: null | number;
+  explicitlyPaired?: boolean;
   /**
    * A person has just edited this row's date ({@link TransferReconciliationInput.dateEditedKeys}):
    * a pair it is in keeps only while the two rows are within the matching window.
@@ -335,6 +340,26 @@ export async function lockTransferMatchingForEdit(em: EntityManager, tenantKey: 
   }
 }
 
+/**
+ * How long a request that links, unlinks or deletes a pair a person made waits for a matching run.
+ * It can't put matching off as an ordinary edit does: the run may be about to write the same links.
+ */
+const PAIRING_LOCK_TIMEOUT = '2s';
+
+/** A matching run holds the household, or a row was paired while the request waited: nothing changed, and trying again works. */
+export function transferMatchingBusy(): ConflictError {
+  return new ConflictError('Transfers are being matched. Try again in a moment', ERROR_CODE.TRANSFER_MATCHING_BUSY);
+}
+
+/** {@link lockTransferMatching} for a change to a pair a person made: a bounded wait, then 409 `transfer_matching_busy`. */
+export async function lockTransferMatchingForPairing(em: EntityManager, tenantKey: number): Promise<void> {
+  try {
+    await withLockTimeout(em, PAIRING_LOCK_TIMEOUT, () => lockTransferMatching(em, tenantKey));
+  } catch (error) {
+    throw isLockTimeout(error) ? transferMatchingBusy() : error;
+  }
+}
+
 export async function reconcileTransfers(em: EntityManager, input: TransferReconciliationInput): Promise<TransferReconciliationResult> {
   if (input.apply) {
     // The lock is held until the transaction ends: one around the planning and the writes.
@@ -382,7 +407,10 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   if (relinked.length > 0) {
     for (const change of relinked) {
       const entity = byKey.get(change.transactionKey);
-      if (entity) entity.transferCounterpartKey = undefined;
+      if (entity) {
+        entity.transferCounterpartKey = undefined;
+        entity.manualTransferRole = undefined;
+      }
     }
     await em.flush();
   }
@@ -422,11 +450,15 @@ function isLockTimeout(error: unknown): boolean {
   return value?.code === '55P03' || (value?.cause != null && isLockTimeout(value.cause));
 }
 
-async function withEditLockTimeout<T>(em: EntityManager, run: () => Promise<T>): Promise<T> {
+function withEditLockTimeout<T>(em: EntityManager, run: () => Promise<T>): Promise<T> {
+  return withLockTimeout(em, '250ms', run);
+}
+
+async function withLockTimeout<T>(em: EntityManager, timeout: string, run: () => Promise<T>): Promise<T> {
   const connection = em.getConnection();
   const context = em.getTransactionContext();
   const [previous] = await connection.execute<{ timeout: string }[]>("select current_setting('lock_timeout') as timeout", [], 'all', context);
-  await connection.execute("select set_config('lock_timeout', '250ms', true)", [], 'all', context);
+  await connection.execute("select set_config('lock_timeout', ?, true)", [timeout], 'all', context);
   const result = await run();
   await connection.execute("select set_config('lock_timeout', ?, true)", [previous?.timeout ?? '0'], 'all', context);
   return result;
@@ -597,7 +629,7 @@ interface DayRange {
 }
 
 /** A date's calendar day, as a UTC day number. */
-function dayOf(date: Date): number {
+export function dayOf(date: Date): number {
   return Math.floor(new Date(date).getTime() / MS_PER_DAY);
 }
 
@@ -665,19 +697,30 @@ function defaultSyncedType(cents: number): string {
 
 function isCandidate(row: TransferRow): boolean {
   if (row.counterpartKey !== null || !row.booked || row.deleted || row.hidden || row.day === null || row.cents === 0) return false;
-  if (row.accountKey === null || row.currencyKey === null) return false;
+  if (row.accountKey === null || row.accountDeleted || row.currencyKey === null) return false;
   return isRetypeable(row) || isAnchor(row);
 }
 
 /**
- * Who put a row in the Income tree, from whether it is there at all and its `categorizationReason`:
- * a person (`user_edit`, or `user_mapping`, their own merchant mapping) or a household rule
- * (`rule:<key>`) chose it; anything else is a categorizer's guess.
+ * Who put a row in the Income tree, from its `categorizationReason`: a person (`user_edit`, or
+ * `user_mapping`, their own merchant mapping) or a household rule (`rule:<key>`) chose it; any other
+ * reason is a categorizer's guess. A row with no reason, as a restore leaves it, goes by what its
+ * Income category itself says (`setBy`, {@link loadIncomeCategorized}); undefined: it is in none.
  */
-export function incomeCategoryOf(inIncomeTree: boolean, categorizationReason: null | string | undefined): IncomeCategory {
-  if (!inIncomeTree) return null;
-  const chosen = categorizationReason != null && (CHOSEN_CATEGORIZATION_REASONS.has(categorizationReason) || categorizationReason.startsWith(RULE_CATEGORIZATION_PREFIX));
-  return chosen ? 'chosen' : 'guessed';
+export function incomeCategoryOf(setBy: 'chosen' | 'guessed' | undefined, categorizationReason: null | string | undefined): IncomeCategory {
+  if (setBy === undefined) return null;
+  if (categorizationReason == null) return setBy;
+  return CHOSEN_CATEGORIZATION_REASONS.has(categorizationReason) || categorizationReason.startsWith(RULE_CATEGORIZATION_PREFIX) ? 'chosen' : 'guessed';
+}
+
+/**
+ * Of these transactions of the tenant, the ones a person or a rule put in the Income tree. Such a
+ * deposit is never a transfer's other half, whoever pairs it: matching ({@link heldAsIncome}) or a
+ * person adding the incoming side (`manual-transfer.service.ts`), who named the payment, not it.
+ */
+export async function loadChosenAsIncome(em: EntityManager, tenantKey: number, rows: readonly Pick<Transaction, 'categorizationReason' | 'transactionKey'>[]): Promise<Set<number>> {
+  const inIncome = await loadIncomeCategorized(em, tenantKey, rows.map((row) => row.transactionKey));
+  return new Set(rows.filter((row) => incomeCategoryOf(inIncome.get(row.transactionKey), row.categorizationReason) === 'chosen').map((row) => row.transactionKey));
 }
 
 /** A synced row still carrying the sync's type for its direction, which no user changed: pairing re-types it. */
@@ -718,6 +761,12 @@ function isTransferType(row: TransferRow): boolean {
 }
 
 function isValidPair(row: TransferRow, partner: TransferRow, options: TransferPlanOptions): boolean {
+  // A pair the person saved together is not an inference from its date, visibility or FX rate.
+  // Never apply that exception to inferred pairs or to a third transaction.
+  if (row.explicitlyPaired && partner.explicitlyPaired) {
+    return partner.counterpartKey === row.transactionKey && !row.deleted && !partner.deleted
+      && isTransferType(row) && isTransferType(partner) && row.cents * Math.sign(partner.cents) < 0;
+  }
   // Pairing types both rows as transfers; a row a user has since re-typed as something else
   // (PATCH /transaction/:id, "not a transfer") has left the pair.
   const linked = partner.counterpartKey === row.transactionKey
@@ -762,8 +811,12 @@ function acceptsAcrossCurrencies(out: TransferRow, into: TransferRow, options: T
   if (out.cents >= 0 || into.cents <= 0 || !sameVisibility(out, into)) return false;
   const rate = options.rateOn(out.currencyKey, into.currencyKey, out.day);
   if (rate === null || !(rate > 0)) return false;
-  const received = big(into.cents);
-  return big(-out.cents).times(rate).minus(received).abs().lte(received.times(options.fxTolerance));
+  return withinFxTolerance(big(-out.cents).times(rate), into.cents, options.fxTolerance);
+}
+
+/** Whether what an outgoing amount converts to is close enough to `received` to be the same money, as a fraction of `received`. */
+export function withinFxTolerance(converted: Parameters<typeof big>[0], received: number, tolerance = transferMatchFxTolerance()): boolean {
+  return big(converted).minus(received).abs().lte(big(received).times(tolerance));
 }
 
 /** The rate a pair implies (I's amount over O's), or null for a same-currency pair. */
@@ -800,18 +853,20 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
     deletedAt: undefined,
     tenantKey: getRef(em, Tenant, input.tenantKey),
   };
+  // The household is stated above, and its rows are read whole, whoever's request this runs in: under a
+  // member's view a pair with a side on an account they cannot see would look unlinked, and be broken.
   // Hidden rows are read too: a hidden row in a pair stays in it (hiding changes where a row shows,
   // not what it is); it just never forms a new one.
   // A plan compares the whole candidate set. Load just the facts it needs (and the
   // owner for the audit), leaving descriptions, bank metadata and balances out.
   const options = {
     fields: [
-      'accountKey.accountKey', 'accountKey.isPrivate', 'appuserKey', 'categorizationReason', 'deletedAt',
-      'enableBankingTransactionId', 'hidden', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
+      'accountKey.accountKey', 'accountKey.deletedAt', 'accountKey.isPrivate', 'appuserKey', 'categorizationReason', 'deletedAt',
+      'enableBankingTransactionId', 'hidden', 'manualTransferRole', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
       'transactionDate', 'transactionKey', 'transactionStatusKey.name', 'transactionTypeKey.name', 'transferCounterpartKey',
       'transferDestinationGoalKey', 'transferDestinationPortfolioKey', 'transferExchangeRate',
     ] as const,
-    filters: { [HIDDEN_FILTER]: false },
+    filters: { [HIDDEN_FILTER]: false, [TENANT_FILTER]: false },
     populate: ['accountKey', 'transactionStatusKey', 'transactionTypeKey'] as const,
   };
   const rows = await em.find(Transaction, where, options);
@@ -860,33 +915,36 @@ async function loadDestinationLinks(em: EntityManager, tenantKey: number, entiti
 /**
  * Which of these transactions of the tenant are in the Income tree: their category, or a live line
  * of their split, is the Income category or one under it. A soft-deleted category does not count.
+ * With each, whether what put it there was set by a person or a rule: the category's `source`, and
+ * any split line, which only a person makes.
  * Scoped to the tenant on every table, and read in chunks to stay well under the bind-parameter
  * limit on a whole history. Returns keys only: no entity enters the unit of work.
  */
-async function loadIncomeCategorized(em: EntityManager, tenantKey: number, transactionKeys: readonly number[]): Promise<Set<number>> {
-  const found = new Set<number>();
+async function loadIncomeCategorized(em: EntityManager, tenantKey: number, transactionKeys: readonly number[]): Promise<Map<number, 'chosen' | 'guessed'>> {
+  const found = new Map<number, 'chosen' | 'guessed'>();
   for (let start = 0; start < transactionKeys.length; start += KEY_LOOKUP_CHUNK) {
     const keys = transactionKeys.slice(start, start + KEY_LOOKUP_CHUNK);
     const rows = (await em.getConnection().execute(
-      `select distinct line.transaction_key
+      `select line.transaction_key, bool_or(line.chosen) as chosen
          from (
-           select assignment.transaction_key, assignment.category_key
+           select assignment.transaction_key, assignment.category_key, assignment.source in ('manual', 'rule', 'user') as chosen
              from "appuser_transaction_category" assignment
             where assignment.deleted_at is null and assignment.transaction_key in (?)
            union all
-           select split.transaction_key, split.category_key
+           select split.transaction_key, split.category_key, true as chosen
              from "transaction_split" split
             where ${liveSplitLineSql('split')} and split.tenant_key = ? and split.transaction_key in (?)
          ) line
          join "transaction" t on t.transaction_key = line.transaction_key and t.tenant_key = ?
          join "category" c on c.category_key = line.category_key and c.deleted_at is null
           and (c.tenant_key is null or c.tenant_key = ?)
-        where ${isIncomeCategorySql('c')}`,
+        where ${isIncomeCategorySql('c')}
+        group by line.transaction_key`,
       [keys, tenantKey, keys, tenantKey, tenantKey],
       'all',
       em.getTransactionContext(),
-    )) as { transaction_key: number }[];
-    for (const row of rows) found.add(row.transaction_key);
+    )) as { chosen: boolean; transaction_key: number }[];
+    for (const row of rows) found.set(row.transaction_key, row.chosen ? 'chosen' : 'guessed');
   }
   return found;
 }
@@ -948,8 +1006,8 @@ function matchPairs(candidates: TransferRow[], options: TransferPlanOptions): { 
 /** What {@link toTransferRow} reads besides the entity. */
 interface RowContext {
   audiences: ReadonlyMap<number, string>;
-  /** Keys of the rows in the Income tree ({@link loadIncomeCategorized}). */
-  inIncome: ReadonlySet<number>;
+  /** The rows in the Income tree ({@link loadIncomeCategorized}). */
+  inIncome: ReadonlyMap<number, 'chosen' | 'guessed'>;
   /** The accounts each named portfolio and goal is linked to ({@link loadDestinationLinks}). */
   linkedAccounts: DestinationLinks;
   userTyped: ReadonlySet<number>;
@@ -1022,6 +1080,7 @@ function toTransferRow(entity: MatchingEntity, { audiences, inIncome, linkedAcco
   const portfolioKey = entity.transferDestinationPortfolioKey?.portfolioKey;
   const goalKey = entity.transferDestinationGoalKey?.goalKey;
   return {
+    accountDeleted: account?.deletedAt != null,
     accountKey: account?.accountKey ?? null,
     booked: entity.transactionStatusKey?.name === 'BOOKED',
     cents: Math.round(roundMoney(amount, 2) * 100),
@@ -1030,8 +1089,9 @@ function toTransferRow(entity: MatchingEntity, { audiences, inIncome, linkedAcco
     day: entity.transactionDate ? Math.floor(new Date(entity.transactionDate).getTime() / MS_PER_DAY) : null,
     deleted: entity.deletedAt != null,
     destinationAccounts: portfolioKey != null ? (linkedAccounts.portfolios.get(portfolioKey) ?? []) : goalKey != null ? (linkedAccounts.goals.get(goalKey) ?? []) : null,
+    explicitlyPaired: entity.manualTransferRole != null,
     hidden: entity.hidden,
-    incomeCategory: incomeCategoryOf(inIncome.has(entity.transactionKey), entity.categorizationReason),
+    incomeCategory: incomeCategoryOf(inIncome.get(entity.transactionKey), entity.categorizationReason),
     privateTo: account?.isPrivate ? (audiences.get(account.accountKey) ?? '') : null,
     synced: isSyncedEntity(entity),
     transactionKey: entity.transactionKey,

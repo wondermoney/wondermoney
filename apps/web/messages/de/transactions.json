@@ -58,6 +58,7 @@
     "add": "Schlagwort hinzufügen",
     "delete": "Schlagwort löschen",
     "delete-title": "„{name}“ löschen?",
+    "delete-count": "{count, plural, =0 {Keine Ihrer Transaktionen hat dieses Schlagwort.} one {# Ihrer Transaktionen hat dieses Schlagwort.} other {# Ihrer Transaktionen haben dieses Schlagwort.}}",
     "delete-description": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind."
   },
   "transactionSplit": {

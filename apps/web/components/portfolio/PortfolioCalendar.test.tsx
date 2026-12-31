@@ -59,3 +59,47 @@ test("says market data is unavailable on a server with no source of dividends", 
   assert.ok(screen.getByText(upcoming["dividends-unavailable"]));
   assert.equal(screen.queryByText(upcoming["nothing-upcoming"]), null);
 });
+
+test("says a failed lookup failed instead of claiming there are none", async () => {
+  const refetch = vi.fn();
+  calendar.current = {
+    data: { dividends: [], dividendsStatus: "failed" },
+    isError: false,
+    isLoading: false,
+    refetch,
+  };
+  renderCalendar();
+  assert.equal(screen.queryByText(upcoming["nothing-upcoming"]), null);
+  assert.ok(screen.getByRole("alert").textContent?.includes(messages["error-loading-data"]));
+  await userEvent.click(screen.getByRole("button", { name: messages.retry }));
+  assert.equal(refetch.mock.calls.length, 1);
+});
+
+test("shows what it found when some holdings could not be checked, and says so", async () => {
+  const refetch = vi.fn();
+  calendar.current = {
+    data: {
+      dividends: [{ date: "2999-01-15", symbol: "AAPL" }],
+      dividendsStatus: "partial",
+    },
+    isError: false,
+    isLoading: false,
+    refetch,
+  };
+  renderCalendar();
+  assert.ok(screen.getByText("AAPL"));
+  assert.ok(screen.getByText(upcoming["upcoming-partial"]));
+  await userEvent.click(screen.getByRole("button", { name: messages.retry }));
+  assert.equal(refetch.mock.calls.length, 1);
+});
+
+test("does not say none are scheduled for holdings it could not check", () => {
+  calendar.current = {
+    data: { dividends: [], dividendsStatus: "partial" },
+    isError: false,
+    isLoading: false,
+  };
+  renderCalendar();
+  assert.ok(screen.getByText(upcoming["nothing-upcoming-partial"]));
+  assert.equal(screen.queryByText(upcoming["nothing-upcoming"]), null);
+});

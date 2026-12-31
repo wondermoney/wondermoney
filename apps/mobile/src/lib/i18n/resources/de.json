@@ -1182,6 +1182,7 @@
       "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "reviewResult": {
+      "ambiguous": "Eine Gutschrift auf diesem Konto könnte die andere Seite sein. Sie ist aber ausgeblendet, unter „Einnahmen“ eingeordnet oder als Erstattung verknüpft, oder es gibt mehrere. Ändern Sie sie dort oder fügen Sie die eingehende Transaktion selbst hinzu.",
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Keine Umbuchung",
       "chooseDestination": "Wohin es ging",
       "destinationTitle": "Wohin ging dieses Geld?",
+      "addIncoming": "Eingehende Transaktion hinzufügen",
+      "received": "Erhaltener Betrag",
+      "noRate": "Für dieses Datum ist kein Kurs verfügbar. Geben Sie den erhaltenen Betrag ein.",
+      "bankNote": "Die Bank sendet die andere Seite. Die App verknüpft sie, sobald sie eintrifft.",
+      "noteOnly": "Nur eine Notiz wird gespeichert. Es wird kein Geld bewegt.",
+      "pairTitle": "Eingehende Transaktion behalten?",
+      "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll. Eingänge, die Sie behalten, zählen als Einnahmen.",
+      "keep": "Behalten",
+      "remove": "Löschen",
+      "previewError": "Das Ziel konnte nicht geprüft werden. Versuchen Sie es erneut.",
+      "continue": "Weiter",
       "noDestination": "Nicht angegeben",
       "destinationGroups": {
         "account": "Konten",
@@ -1500,6 +1512,9 @@
       "deleteNamed": "{{name}} löschen",
       "delete": "Schlagwort löschen",
       "deleteTitle": "„{{name}}“ löschen?",
+      "deleteCount_zero": "Keine Ihrer Transaktionen hat dieses Schlagwort.",
+      "deleteCount_one": "{{count}} Ihrer Transaktionen hat dieses Schlagwort.",
+      "deleteCount_other": "{{count}} Ihrer Transaktionen haben dieses Schlagwort.",
       "deleteDescription": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind.",
       "created": "Schlagwort erstellt",
       "updated": "Schlagwort geändert",
@@ -2592,6 +2607,7 @@
       "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie den Kredit, bevor Sie es noch einmal versuchen.",
       "invalid": "Geben Sie einen Namen ein und prüfen Sie Beträge, Daten und Zeichenbegrenzungen.",
       "invalid-response": "Die Antwort des Servers konnte nicht geprüft werden. Ihre Eingaben sind noch da.",
+      "below-zero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Erhöhen Sie die anfängliche Restschuld oder prüfen Sie das Datum des Beginns.",
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "states": {
@@ -5017,22 +5033,7 @@
         "skip": "Erst einmal überspringen"
       }
     },
-    "heading": "Willkommen bei WonderMoney",
-    "helper": "Ein kurzer Überblick darüber, was WonderMoney für Sie tut und wie mit Ihren Daten umgegangen wird. Sie können das auch ohne Bankanbindung abschließen.",
     "loading": "Einführung wird geladen",
-    "cardIndex": "Schritt {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Schritt der Einführung",
-        "body": "Dieser Schritt gehört zur Einführung."
-      }
-    },
-    "actions": {
-      "connectBank": "Bank verbinden, um fortzufahren",
-      "createAccount": "Erstes Konto erstellen",
-      "skip": "Ohne Bankanbindung fortfahren"
-    },
-    "footnote": "Die Bankanbindung ist optional. Sie können WonderMoney mit manuellen Konten nutzen und später darauf zurückkommen.",
     "error": {
       "title": "Einführung konnte nicht geladen werden",
       "message": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. Ihre Daten sind unverändert."
@@ -6296,6 +6297,8 @@
     "upcoming": {
       "title": "Demnächst",
       "empty": "Keine Dividenden angekündigt.",
+      "emptyPartial": "Einige Positionen konnten nicht geprüft werden. Für die übrigen sind keine Dividenden angekündigt.",
+      "partial": "Einige Positionen konnten nicht geprüft werden. Vielleicht fehlt eine Dividende.",
       "dividend": "Dividende",
       "unavailable": "Marktdaten nicht verfügbar"
     },

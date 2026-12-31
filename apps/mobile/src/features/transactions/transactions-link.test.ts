@@ -8,13 +8,19 @@ describe('the needs-review filter', () => {
     expect(initialFilters({}, true)).toEqual(REVIEW_FILTERS)
   })
 
-  it('leaves transfers out while on, and brings them back when off', () => {
+  it('keeps the transfers the list showed, as on web', () => {
     const on = withNeedsReview({ fromDate: 'a', limit: 100 }, true)
-    expect(on).toEqual({ excludeTransfers: true, fromDate: 'a', limit: 100, needsReview: true })
+    expect(on).toEqual({ fromDate: 'a', limit: 100, needsReview: true })
     expect(withNeedsReview(on, false)).toEqual({ fromDate: 'a', limit: 100 })
   })
 
+  it('brings transfers back when leaving the list the review count opened', () => {
+    expect(withNeedsReview(REVIEW_FILTERS, false)).toEqual({ limit: 100 })
+  })
+
   it('keeps transfers out for a home link that had left them out', () => {
+    const fromLink = { excludeNonSpending: true, excludeTransfers: true }
+    expect(withNeedsReview(fromLink, true)).toEqual({ ...fromLink, needsReview: true })
     expect(withNeedsReview({ excludeNonSpending: true, excludeTransfers: true, needsReview: true }, false)).toEqual({ excludeNonSpending: true, excludeTransfers: true })
   })
 })

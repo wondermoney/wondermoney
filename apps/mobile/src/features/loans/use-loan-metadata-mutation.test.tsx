@@ -7,7 +7,7 @@ import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 import { inTimeZone } from '@/test/time-zone'
 
 import { loanFixture } from './test-fixtures'
-import { classifyLoanWriteFailure, useLoanMetadataMutation } from './use-loan-metadata-mutation'
+import { classifyHistoryWriteFailure, classifyLoanWriteFailure, useLoanMetadataMutation } from './use-loan-metadata-mutation'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -135,6 +135,23 @@ describe('loan metadata write', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each([
+    ['rate', 409, 'loan_rate_date_taken', 'rate-exists'],
+    ['rate', 409, 'conflict', 'rate-exists'],
+    ['rate', 409, undefined, 'rate-exists'],
+    ['rate', 409, 'some_new_refusal', 'general'],
+    ['rate', 409, 'loan_closed', 'closed'],
+    ['rate', 400, 'bad_request', 'general'],
+    ['adjustment', 400, 'loan_balance_below_zero', 'below-zero'],
+    ['adjustment', 400, 'bad_request', 'below-zero'],
+    ['adjustment', 400, undefined, 'below-zero'],
+    ['adjustment', 400, 'some_new_refusal', 'general'],
+    ['adjustment', 409, 'loan_closed', 'closed'],
+    ['adjustment', 409, 'conflict', 'general'],
+  ] as const)('reads a refused %s (%s %s) as %s', (kind, status, serverCode, reason) => {
+    expect(classifyHistoryWriteFailure(kind, new ApiError('http', status, serverCode ? { serverCode } : undefined))).toBe(reason)
+  })
+
   it('classifies sensitive failures distinctly and transitions guarded access', async () => {
     expect(classifyLoanWriteFailure(new ApiError('demo-forbidden'))).toBe('demo')
     expect(classifyLoanWriteFailure(new ApiError('mfa-required'))).toBe('mfa')
@@ -144,6 +161,8 @@ describe('loan metadata write', () => {
     expect(classifyLoanWriteFailure(new ApiError('network'))).toBe('network-ambiguous')
     expect(classifyLoanWriteFailure(new ApiError('invalid-response'))).toBe('invalid-response')
     expect(classifyLoanWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyLoanWriteFailure(new ApiError('http', 400, { serverCode: 'loan_balance_below_zero' }))).toBe('below-zero')
+    expect(classifyLoanWriteFailure(new ApiError('http', 400, { serverCode: 'bad_request' }))).toBe('general')
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValueOnce(new ApiError('mfa-required', 403))
     const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })

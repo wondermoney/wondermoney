@@ -6,7 +6,7 @@ pnpm from the repository root. The scripts are in `package.json`; CI runs `type-
 
 Next.js has breaking changes since most training data. Before writing Next-specific code, read
 the guide for the installed version in `../../node_modules/next/dist/docs/` (the install is
-hoisted to the repository root). `agentRules: false` in the Next config stops `next dev` from
+hoisted to the repository root). `agentRules: false` and `experimental.agentUpgrade: false` in the Next config stop `next dev` from
 adding its own copy of this note to this file.
 
 ## Sources of truth

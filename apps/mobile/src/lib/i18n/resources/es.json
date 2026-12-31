@@ -1182,6 +1182,7 @@
       "message": "Vuelve a Cuentas y elige una cuenta"
     },
     "reviewResult": {
+      "ambiguous": "Un ingreso de esa cuenta puede ser el otro lado, pero está oculto, en una categoría de Ingresos, vinculado como reembolso, o hay más de uno. Cámbialo en esa cuenta o añade tú la transacción de entrada.",
       "demo": "Los perfiles de demostración son de solo lectura. Las transacciones seleccionadas no se han modificado",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "No es una transferencia",
       "chooseDestination": "A dónde fue",
       "destinationTitle": "¿A dónde fue este dinero?",
+      "addIncoming": "Añadir la transacción de entrada",
+      "received": "Importe recibido",
+      "noRate": "No hay tipo de cambio para esta fecha. Introduce el importe recibido.",
+      "bankNote": "El banco envía la otra parte. La aplicación la vincula cuando llega.",
+      "noteOnly": "Solo se guarda una nota. No se mueve dinero.",
+      "pairTitle": "¿Conservar la transacción de entrada?",
+      "pairDescription": "Elige qué hacer con las entradas añadidas para estas transferencias. Las que conserves cuentan como ingresos.",
+      "keep": "Conservar",
+      "remove": "Eliminar",
+      "previewError": "No se pudo comprobar el destino. Inténtalo de nuevo.",
+      "continue": "Continuar",
       "noDestination": "Sin indicar",
       "destinationGroups": {
         "account": "Cuentas",
@@ -1500,6 +1512,9 @@
       "deleteNamed": "Eliminar {{name}}",
       "delete": "Eliminar etiqueta",
       "deleteTitle": "¿Eliminar “{{name}}”?",
+      "deleteCount_zero": "Ninguna de tus transacciones tiene esta etiqueta.",
+      "deleteCount_one": "{{count}} de tus transacciones tiene esta etiqueta.",
+      "deleteCount_other": "{{count}} de tus transacciones tienen esta etiqueta.",
       "deleteDescription": "La etiqueta se quita de todas las transacciones del hogar. Las transacciones se quedan como están.",
       "created": "Etiqueta creada",
       "updated": "Etiqueta actualizada",
@@ -2592,6 +2607,7 @@
       "network-ambiguous": "Se perdió la conexión durante el guardado. El resultado es desconocido y la aplicación no reintentará automáticamente. Actualiza el préstamo antes de volver a intentarlo.",
       "invalid": "Introduce un nombre y revisa los importes, fechas y límites de caracteres.",
       "invalid-response": "No se pudo verificar la respuesta del servidor. El formulario no se ha borrado.",
+      "below-zero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Aumenta el saldo inicial del capital o revisa la fecha de inicio.",
       "general": "No se pudo guardar el cambio. El formulario no se ha borrado."
     },
     "states": {
@@ -5017,22 +5033,7 @@
         "skip": "Saltar por ahora"
       }
     },
-    "heading": "Bienvenido a WonderMoney",
-    "helper": "Un breve recorrido por lo que hace tu cuenta y cómo se tratan tus datos. Puedes terminarlo sin conectar un banco.",
     "loading": "Cargando el recorrido de inicio",
-    "cardIndex": "Paso {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Paso de inicio",
-        "body": "Este paso forma parte del recorrido de inicio."
-      }
-    },
-    "actions": {
-      "connectBank": "Conectar un banco para continuar",
-      "createAccount": "Crea tu primera cuenta",
-      "skip": "Continuar sin conectar un banco"
-    },
-    "footnote": "Conectar un banco es opcional. Puedes seguir usando WonderMoney con cuentas manuales y volver a este paso más tarde.",
     "error": {
       "title": "No se pudo cargar el recorrido de inicio",
       "message": "Comprueba tu conexión e inténtalo de nuevo. Tus datos están intactos."
@@ -6296,6 +6297,8 @@
     "upcoming": {
       "title": "Próximamente",
       "empty": "No hay dividendos programados.",
+      "emptyPartial": "No se pudieron comprobar algunas posiciones. Las demás no tienen dividendos programados.",
+      "partial": "No se pudieron comprobar algunas posiciones, así que puede faltar algún dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Datos de mercado no disponibles"
     },

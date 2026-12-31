@@ -242,6 +242,26 @@
         }
       }
     },
+    "/v1/account/transaction/{transactionId}/transfer-preview": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/account/transaction/{transactionId}/tags": {
       "put": {
         "description": "",
@@ -2334,8 +2354,14 @@
           "201": {
             "description": "Created"
           },
+          "400": {
+            "description": "Code `loan_balance_below_zero`: the adjustment would take the balance below zero on some date. Code `bad_request`: a value is not valid."
+          },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Code `loan_closed`: the loan is closed or paid off."
           }
         }
       }
@@ -2365,8 +2391,14 @@
           "200": {
             "description": "OK"
           },
+          "400": {
+            "description": "Code `loan_balance_below_zero`: the change would take the balance below zero on some date. Code `bad_request`: a value is not valid."
+          },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Code `loan_closed`: the loan is closed or paid off."
           }
         }
       },
@@ -2393,6 +2425,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `loan_balance_below_zero`: deleting the adjustment would take the balance below zero on some date. Code `bad_request`: a value is not valid."
           },
           "404": {
             "description": "Not Found"
@@ -2440,6 +2475,9 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Code `loan_rate_date_taken`: the loan already has a rate for this date. Code `loan_closed`: the loan is closed or paid off."
           }
         }
       }
@@ -2471,6 +2509,9 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Code `loan_rate_date_taken`: the loan already has a rate for this date. Code `loan_closed`: the loan is closed or paid off."
           }
         }
       },
@@ -2716,6 +2757,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `loan_balance_below_zero`: the new starting balance or date would take the balance below zero on some date. Code `bad_request`: a value is not valid."
           },
           "404": {
             "description": "Not Found"

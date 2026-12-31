@@ -1182,6 +1182,7 @@
       "message": "Return to Accounts and choose an account"
     },
     "reviewResult": {
+      "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Not a transfer",
       "chooseDestination": "Where it went",
       "destinationTitle": "Where did this money go?",
+      "addIncoming": "Add the incoming transaction",
+      "received": "Amount received",
+      "noRate": "No rate is available for this date. Enter the amount received.",
+      "bankNote": "The bank sends the other side. Matching links it when it arrives.",
+      "noteOnly": "This saves a note only. No money is moved.",
+      "pairTitle": "Keep the incoming transaction?",
+      "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
+      "keep": "Keep",
+      "remove": "Delete",
+      "previewError": "Could not check the destination. Try again.",
+      "continue": "Continue",
       "noDestination": "Not specified",
       "destinationGroups": {
         "account": "Accounts",
@@ -1500,6 +1512,9 @@
       "deleteNamed": "Delete {{name}}",
       "delete": "Delete tag",
       "deleteTitle": "Delete “{{name}}”?",
+      "deleteCount_zero": "None of your transactions has this tag.",
+      "deleteCount_one": "{{count}} of your transactions has this tag.",
+      "deleteCount_other": "{{count}} of your transactions have this tag.",
       "deleteDescription": "The tag is removed from every transaction in your household. The transactions themselves stay as they are.",
       "created": "Tag created",
       "updated": "Tag updated",
@@ -2592,6 +2607,7 @@
       "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh the loan before trying again.",
       "invalid": "Enter a name and check the amounts, dates, and character limits.",
       "invalid-response": "The server response could not be verified. Your form has not been cleared.",
+      "below-zero": "This change would take the balance below zero once repayments are counted. Raise the opening principal balance or check the start date.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
     "states": {
@@ -5017,22 +5033,7 @@
         "skip": "Skip for now"
       }
     },
-    "heading": "Welcome to WonderMoney",
-    "helper": "A short overview of what your account does and how your data is handled. You can finish this without connecting a bank.",
     "loading": "Loading the first-run journey",
-    "cardIndex": "Step {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Onboarding step",
-        "body": "This step is part of the first-run journey."
-      }
-    },
-    "actions": {
-      "connectBank": "Connect a bank to continue",
-      "createAccount": "Create your first account",
-      "skip": "Continue without connecting a bank"
-    },
-    "footnote": "Connecting a bank is optional. You can keep using WonderMoney with manual accounts and revisit this later.",
     "error": {
       "title": "Could not load the first-run journey",
       "message": "Check your connection and try again. Your data is intact."
@@ -6296,6 +6297,8 @@
     "upcoming": {
       "title": "Coming up",
       "empty": "No dividends scheduled.",
+      "emptyPartial": "Some holdings couldn’t be checked. No dividends are scheduled for the others.",
+      "partial": "Some holdings couldn’t be checked, so a dividend may be missing.",
       "dividend": "Dividend",
       "unavailable": "Market data unavailable"
     },

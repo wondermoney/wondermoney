@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
+import { withPairedEntryChoice } from './paired-entry-choice'
 import { refreshAfterTransactionChange } from './transaction-changes'
 import { createDeleteTransactionEndpoint, deleteTransactionsEndpoint, type DeleteTransactionsResult } from './transactions-contract'
 import { bulkSelectionBody, type TransactionBulkSelection } from './use-mark-reviewed'
@@ -19,6 +21,7 @@ export const skippedBankSyncedIds = (result: DeleteTransactionsResult): number[]
 export function useDeleteTransactions() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useDeleteTransactions requires an authenticated runtime')
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
   const commit = () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'money') }
@@ -33,11 +36,13 @@ export function useDeleteTransactions() {
   }
   const bulk = useMutation({
     retry: 0,
-    mutationFn: (selection: TransactionBulkSelection) => guarded(() => runtime.apiClient.write(deleteTransactionsEndpoint, { body: bulkSelectionBody(selection), commit })),
+    mutationFn: (selection: TransactionBulkSelection) => guarded(() => withPairedEntryChoice(t, (pairedEntry) => runtime.apiClient.write(deleteTransactionsEndpoint, {
+      body: { ...bulkSelectionBody(selection), ...(pairedEntry && { pairedEntry }) }, commit,
+    }))),
   })
   const single = useMutation({
     retry: 0,
-    mutationFn: (transactionId: number) => guarded(() => runtime.apiClient.write(createDeleteTransactionEndpoint(transactionId), { commit })),
+    mutationFn: (transactionId: number) => guarded(() => withPairedEntryChoice(t, (pairedEntry) => runtime.apiClient.write(createDeleteTransactionEndpoint(transactionId, pairedEntry), { commit }))),
   })
   return { bulk, single }
 }

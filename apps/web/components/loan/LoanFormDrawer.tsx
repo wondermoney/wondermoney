@@ -32,7 +32,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import useCurrencies from "@/lib/api/account/useCurrencies";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isLoanBalanceBelowZeroError,
+} from "@/lib/api/errors";
 import type {
   CreateLoanRequest,
   LoanAmortizationMethod,
@@ -338,7 +342,11 @@ export default function LoanFormDrawer({
         return;
       }
 
-      toast.error(getApiErrorMessage(error) ?? tCommon("server-error"));
+      toast.error(
+        isLoanBalanceBelowZeroError(error)
+          ? t("errors.belowZero")
+          : (getApiErrorMessage(error) ?? tCommon("server-error")),
+      );
     }
   };
   return (

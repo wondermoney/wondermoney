@@ -32,6 +32,7 @@ import {
 import {
   getApiErrorMessage,
   isDemoReadOnlyError,
+  isLoanBalanceBelowZeroError,
   isLoanClosedError,
 } from "@/lib/api/errors";
 import type {
@@ -148,7 +149,9 @@ export default function LoanAdjustmentDialog({
       toast.error(
         isLoanClosedError(error)
           ? tCommon("loans.detail.loanClosed")
-          : (getApiErrorMessage(error) ?? t("saveError")),
+          : isLoanBalanceBelowZeroError(error)
+            ? t("belowZero")
+            : (getApiErrorMessage(error) ?? t("saveError")),
       );
     }
   };

@@ -1182,6 +1182,7 @@
       "message": "Revenez aux comptes et choisissez-en un"
     },
     "reviewResult": {
+      "ambiguous": "Un versement sur ce compte est peut-être la contrepartie, mais il est masqué, classé dans Revenus, associé comme remboursement, ou il y en a plusieurs. Modifiez-le sur ce compte ou ajoutez vous-même la transaction entrante.",
       "demo": "La démo est en lecture seule. Les transactions sélectionnées n’ont pas changé",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Ce n’est pas un virement",
       "chooseDestination": "Destination",
       "destinationTitle": "Où est allé cet argent ?",
+      "addIncoming": "Ajouter la transaction entrante",
+      "received": "Montant reçu",
+      "noRate": "Aucun taux disponible à cette date. Saisissez le montant reçu.",
+      "bankNote": "La banque envoie la contrepartie. L’application la relie dès réception.",
+      "noteOnly": "Seule une note est enregistrée. Aucun argent ne change de compte.",
+      "pairTitle": "Conserver la transaction entrante ?",
+      "pairDescription": "Choisissez le sort des entrées ajoutées pour ces virements. Celles que vous conservez comptent comme des revenus.",
+      "keep": "Conserver",
+      "remove": "Supprimer",
+      "previewError": "Impossible de vérifier la destination. Réessayez.",
+      "continue": "Continuer",
       "noDestination": "Non précisée",
       "destinationGroups": {
         "account": "Comptes",
@@ -1500,6 +1512,9 @@
       "deleteNamed": "Supprimer {{name}}",
       "delete": "Supprimer l’étiquette",
       "deleteTitle": "Supprimer « {{name}} » ?",
+      "deleteCount_zero": "Aucune de vos transactions n’a cette étiquette.",
+      "deleteCount_one": "{{count}} de vos transactions a cette étiquette.",
+      "deleteCount_other": "{{count}} de vos transactions ont cette étiquette.",
       "deleteDescription": "L’étiquette est retirée de toutes les transactions de votre foyer. Les transactions elles-mêmes ne changent pas.",
       "created": "Étiquette créée",
       "updated": "Étiquette mise à jour",
@@ -2592,6 +2607,7 @@
       "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez le prêt avant de réessayer.",
       "invalid": "Saisissez un nom et vérifiez les montants, les dates et le nombre de caractères.",
       "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Votre formulaire n’a pas été effacé.",
+      "below-zero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Augmentez le capital à la date de début ou vérifiez cette date.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },
     "states": {
@@ -5017,22 +5033,7 @@
         "skip": "Passer pour l’instant"
       }
     },
-    "heading": "Bienvenue sur WonderMoney",
-    "helper": "Un court aperçu de ce que fait votre compte et de l’usage de vos données. Vous pouvez terminer sans connecter de banque.",
     "loading": "Chargement de la présentation",
-    "cardIndex": "Étape {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Étape de la présentation",
-        "body": "Cette étape fait partie de la présentation."
-      }
-    },
-    "actions": {
-      "connectBank": "Connecter une banque pour continuer",
-      "createAccount": "Créer votre premier compte",
-      "skip": "Continuer sans connecter de banque"
-    },
-    "footnote": "Connecter une banque est facultatif. Vous pouvez utiliser WonderMoney avec des comptes manuels et y revenir plus tard.",
     "error": {
       "title": "La présentation n’a pas pu être chargée",
       "message": "Vérifiez votre connexion internet et réessayez. Vos données sont intactes."
@@ -6296,6 +6297,8 @@
     "upcoming": {
       "title": "À venir",
       "empty": "Aucun dividende prévu.",
+      "emptyPartial": "Certaines positions n’ont pas pu être vérifiées. Aucun dividende n’est prévu pour les autres.",
+      "partial": "Certaines positions n’ont pas pu être vérifiées. Il manque peut-être un dividende.",
       "dividend": "Dividende",
       "unavailable": "Données de marché indisponibles"
     },

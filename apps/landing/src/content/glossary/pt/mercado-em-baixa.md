@@ -2,7 +2,7 @@
 term: Mercado em Baixa
 definition: Mercado em baixa descreve uma queda prolongada de preços, tipicamente superior a 20% face a máximos recentes.
 category: market-metrics
-example: Se um índice cair de 10.000 para 7.800 e mantiver tendência descendente, fala-se em mercado em baixa.
+example: Se um índice cair de 10 000 para 7800 e mantiver tendência descendente, fala-se em mercado em baixa.
 relatedGuide: diversificacao-da-carteira
 relatedTerms:
   - mercado-em-alta
