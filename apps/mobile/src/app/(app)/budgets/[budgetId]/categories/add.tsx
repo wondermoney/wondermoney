@@ -1,3 +1,6 @@
 import { BudgetAddCategoryRoute } from '@/features/budgets/budget-add-category-route'
+import { BudgetWriteGuard } from '@/features/budgets/budget-write-access'
 
-export default BudgetAddCategoryRoute
+export default function BudgetAddCategoryPage() {
+  return <BudgetWriteGuard><BudgetAddCategoryRoute /></BudgetWriteGuard>
+}

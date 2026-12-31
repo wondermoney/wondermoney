@@ -47,6 +47,9 @@ role-viewer:
     - apps/mobile/src/features/budgets/budgets-route.tsx
     - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx
     - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/layout.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx
+    - apps/web/lib/budget/budget-write-access.ts
     - apps/web/components/budget/BudgetTable.tsx
     - apps/web/components/budget/BudgetIncomeSection.tsx
     - apps/web/components/budget/BudgetAccountSelectModal.tsx
@@ -54,6 +57,12 @@ role-viewer:
     - apps/mobile/src/features/budgets/budget-month-screen.tsx
     - apps/mobile/src/features/budgets/budget-parts.tsx
     - apps/mobile/src/features/budgets/budget-year-route.tsx
+    - apps/mobile/src/features/budgets/budget-year-screen.tsx
+    - apps/mobile/src/features/budgets/budget-write-access.tsx
+    - apps/mobile/src/app/(app)/budgets/create.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/edit.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
     - apps/mobile/src/features/budgets/budget-accounts-route.tsx
     - apps/mobile/src/features/budgets/budget-accounts-screen.tsx
 role-member:

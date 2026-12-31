@@ -55,6 +55,7 @@ apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/inco
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/accounts	resolve at runtime or external, role-viewer / viewer-budget-accounts
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/[year]	resolve at runtime or external
 apps/mobile/src/features/budgets/budget-overrun-review.tsx	/accounts/transactions	budget-overrun, ledger
+apps/mobile/src/features/budgets/budget-write-access.tsx	/budgets	role-viewer / viewer-budgets
 apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
 apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets/[budgetId]/accounts	resolve at runtime or external, role-viewer / viewer-budget-accounts
 apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, role-viewer / viewer-budget-month

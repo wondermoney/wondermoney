@@ -30,7 +30,6 @@ export function BudgetMonthRoute() {
   const goals = useGoals()
   const { roleConfirmed, readOnly } = useHouseholdMembers()
   const canWrite = roleConfirmed && !readOnly
-  const canOpenAccounts = canWrite || !!query.data?.budget.accounts.length
   const suggestionsQuery = useBudgetSuggestions(budgetId, year, month)
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
@@ -121,7 +120,8 @@ export function BudgetMonthRoute() {
       if (budgetId === null || year === null || month === null) return
       router.push({ pathname: '/budgets/[budgetId]/income', params: { budgetId: String(budgetId), year: String(year), month: String(month), ...(incomeId === null ? {} : { incomeId: String(incomeId) }) } })
     }}
-    onManageAccounts={!canOpenAccounts ? undefined : () => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
+    accountsReadOnly={!canWrite}
+    onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     onViewYear={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]', params: { budgetId: String(budgetId), year: String(year) } }) }}
   />
 }

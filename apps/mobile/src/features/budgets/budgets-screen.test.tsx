@@ -282,6 +282,13 @@ describe('budget screens', () => {
     expect(add).toHaveBeenCalledTimes(1)
   })
 
+  it('offers a viewer the current linked accounts without a prompt to link on an empty month', async () => {
+    const value = mapBudget({ ...budgetFixture, accounts: [] }, fixtureT, { year: 2028, month: 4 })
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} accountsReadOnly onManageAccounts={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    expect(view.getByRole('button', { name: 'Linked accounts' })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Link account' })).toBeNull()
+  })
+
   it('says "Link account" when no account feeds the budget', async () => {
     const value = mapBudget({ ...budgetFixture, accounts: [] }, fixtureT, { year: 2028, month: 4 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onManageAccounts={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)

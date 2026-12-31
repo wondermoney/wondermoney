@@ -106,7 +106,7 @@ describe('budget routes', () => {
 
     mockUseBudgetMonth.mockReturnValue({ data: { budget: { ...budgetFixture, accounts: [] } } })
     await view.rerender(<BudgetMonthRoute />)
-    expect(view.queryByRole('button', { name: 'Accounts' })).toBeNull()
+    expect(view.getByRole('button', { name: 'Accounts' })).toBeOnTheScreen()
   })
 
   it('opens the income editor for the month, except for a household viewer', async () => {

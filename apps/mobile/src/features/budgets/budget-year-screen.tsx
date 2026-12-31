@@ -29,6 +29,7 @@ export type BudgetYearScreenProps = Readonly<{
   onRetry: () => void | Promise<void>
   onRetryToDate?: () => void | Promise<void>
   /** Web's "Accounts linked" button; omitted, the header has none. */
+  accountsReadOnly?: boolean
   onManageAccounts?: () => void
   /** The "Month" segment of web's "View by" control. */
   onViewMonth?: () => void
@@ -42,7 +43,7 @@ export type BudgetYearScreenProps = Readonly<{
  * rows in an open section (no row actions, as web's `noActions`), the ones with no plan and no
  * spending set aside at the end; then Year to Date against Full year.
  */
-export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, onManageAccounts, onViewMonth, startsWithTheYear = false }: BudgetYearScreenProps) {
+export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, accountsReadOnly, onManageAccounts, onViewMonth, startsWithTheYear = false }: BudgetYearScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [showUnplanned, setShowUnplanned] = useState(false)
@@ -64,7 +65,7 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRetry()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <BudgetDetailHeader
-            accountCount={full.accounts.length}
+            accountCount={accountsReadOnly ? null : full.accounts.length}
             description={full.description}
             figure={(
               <>

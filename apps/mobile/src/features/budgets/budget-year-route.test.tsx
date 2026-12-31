@@ -10,7 +10,7 @@ const mockUseBudgetDetail = jest.fn()
 let mockOnViewMonth: (() => void) | undefined
 
 let mockReadOnly = false
-let mockAccounts: (() => void) | undefined
+let mockAccountsReadOnly: boolean | undefined
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: mockReadOnly }),
 }))
@@ -23,8 +23,8 @@ jest.mock('./use-budget-detail', () => ({
   useBudgetDetail: (...args: unknown[]) => mockUseBudgetDetail(...args),
 }))
 jest.mock('./budget-year-screen', () => ({
-  BudgetYearScreen: ({ state, onViewMonth, onManageAccounts }: { onManageAccounts?: () => void; state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } }; toDateStatus?: string }; onViewMonth?: () => void }) => {
-    mockAccounts = onManageAccounts
+  BudgetYearScreen: ({ state, onViewMonth, accountsReadOnly }: { accountsReadOnly?: boolean; state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } }; toDateStatus?: string }; onViewMonth?: () => void }) => {
+    mockAccountsReadOnly = accountsReadOnly
     mockOnViewMonth = onViewMonth
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     if (state.toDateStatus) return <Native.Text>{`${state.status}:${state.year?.year}:${state.toDateStatus}`}</Native.Text>
@@ -59,15 +59,12 @@ describe('BudgetYearRoute', () => {
 
   const monthRoute = (year: number, month: number) => ({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: '7', year: String(year), month: String(month) } })
 
-  it('only offers a viewer the accounts action when the year has linked accounts to read', async () => {
+  it('keeps linked accounts readable even when the displayed year had no accounts', async () => {
     const view = await render(<BudgetYearRoute />)
-    expect(mockAccounts).toBeDefined()
+    expect(mockAccountsReadOnly).toBe(false)
     mockReadOnly = true
     await view.rerender(<BudgetYearRoute />)
-    expect(mockAccounts).toBeUndefined()
-    mockUseBudgetYear.mockReturnValue(loadedQuery({ budget: { ...yearBudget.budget, accounts: [{ accountKey: 9, accountName: 'Daily account' }] } }))
-    await view.rerender(<BudgetYearRoute />)
-    expect(mockAccounts).toBeDefined()
+    expect(mockAccountsReadOnly).toBe(true)
   })
 
   it("opens the current budget month from \"View month\", which the budget's start day decides", async () => {

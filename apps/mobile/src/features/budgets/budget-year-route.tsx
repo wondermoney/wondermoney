@@ -20,7 +20,6 @@ export function BudgetYearRoute() {
   const detail = useBudgetDetail(budgetId)
   const full = useBudgetYear(budgetId, year)
   const { roleConfirmed, readOnly } = useHouseholdMembers()
-  const canOpenAccounts = (roleConfirmed && !readOnly) || !!full.data?.budget.accounts.length
   const toDateMonth = year === null || !detail.data ? null : budgetYearToDateMonth(year, detail.data.budget.periodStartDay)
   const toDate = useBudgetYearToDate(budgetId, year, toDateMonth)
   const hasToDate = toDateMonth !== null
@@ -48,7 +47,8 @@ export function BudgetYearRoute() {
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
     onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
     onRetryToDate={async () => { if (hasToDate) await toDate.refetch() }}
-    onManageAccounts={!canOpenAccounts ? undefined : () => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
+    accountsReadOnly={!roleConfirmed || readOnly}
+    onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     // Web's layout keeps the selected month (the current one) when switching back to Month. The
     // current one is the budget month, which the start day decides; the switch shows only once
     // the budget's settings have loaded.

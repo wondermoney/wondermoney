@@ -101,9 +101,10 @@ apps/mobile/src/features/budgets/budget-overrun-review.tsx	states	BudgetOverrunR
 apps/mobile/src/features/budgets/budget-parts.tsx	dialogs	OptionSheet	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-parts.tsx	navigation	PageHeader	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-sections.tsx	states	nearLimitEmpty	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-write-access.tsx	states	BudgetLoading, isPending	role-viewer
 apps/mobile/src/features/budgets/budget-year-route.tsx	states	isLoading, isNotFound	native-budget, native-empty, native-income, plan, role-viewer
-apps/mobile/src/features/budgets/budget-year-screen.tsx	navigation	BudgetDetailHeader	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-year-screen.tsx	states	BudgetLoading, Notice, StaleBanner, toDateLoading	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-year-screen.tsx	navigation	BudgetDetailHeader	native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-year-screen.tsx	states	BudgetLoading, Notice, StaleBanner, toDateLoading	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budgets-route.tsx	states	isLoading	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budgets-screen.tsx	navigation	PageHeader	native-budget, native-empty, native-income, plan, recurring-review
 apps/mobile/src/features/budgets/budgets-screen.tsx	states	BudgetLoading, BudgetsEmpty, BudgetsEmptyState, StaleBanner	native-budget, native-empty, native-income, plan, recurring-review
@@ -415,7 +416,7 @@ apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	navigation	Lin
 apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	states	BankAccountSyncStatusBanner, BankConnectionResultNotice, isLoading, onSuccess	shared component, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/create-budget-empty-button.tsx	states	BudgetsEmptyState	budget-change, empty-household, plan, privacy-persistence, recurring-review
 apps/web/app/[locale]/(full-layout)/budgets/error.tsx	states	AppErrorState	budget-change, empty-household, plan, privacy-persistence, recurring-review
-apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	states	CalculatorHandoffEmptyState	guardrails
+apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	states	CalculatorHandoffEmptyState	guardrails, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/loading.tsx	states	Loading, PageLeadSkeleton, RowsSkeleton, Skeleton	budget-change, empty-household, plan, privacy-persistence, recurring-review
 apps/web/app/[locale]/(full-layout)/budgets/page.tsx	navigation	PageHeader	empty-household, plan, privacy-persistence
 apps/web/app/[locale]/(full-layout)/budgets/page.tsx	states	FirstBudgetNotice, MilestoneNotice	empty-household, plan, privacy-persistence
