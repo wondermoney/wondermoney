@@ -603,8 +603,8 @@ importers:
         specifier: 15.6.5
         version: 15.6.5(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.0)(fumadocs-core@16.20.2(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(algoliasearch@5.59.0)(lucide-react@1.96.0(@types/react@19.3.0)(react@19.3.0))(next@16.5.3(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.3(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(rolldown@1.6.0)(satteri@0.11.7)(supports-color@8.1.1)(vite@8.4.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       fumadocs-openapi:
-        specifier: 12.6.13
-        version: 12.6.13(ea4f24a0066d79a838cba17d2bd64f3b)
+        specifier: 13.0.2
+        version: 13.0.2(ea4f24a0066d79a838cba17d2bd64f3b)
       fumadocs-ui:
         specifier: 16.20.2
         version: 16.20.2(@types/mdx@2.0.14)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(fumadocs-core@16.20.2(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(algoliasearch@5.59.0)(lucide-react@1.96.0(@types/react@19.3.0)(react@19.3.0))(next@16.5.3(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.3(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(tailwindcss@4.3.5)
@@ -3430,8 +3430,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@fumadocs/json-schema@0.3.11':
-    resolution: {integrity: sha512-2svMpKVf3eoD8udwOJbG1KaLqRLjdqa6y+h2yihQlrUFnC2Z4b9fHcM1xxSZfEClMAb5q9YJHKjTSIaabrDDvw==}
+  '@fumadocs/json-schema@0.3.13':
+    resolution: {integrity: sha512-8uXqkssi0ls9MNSfo37IUh4oZybWyy7mWUgbc0uZcNevuGoE7/IDo1u7Ig3zd+jhgEBc3ZyXh4y6DBR3Y+qtPQ==}
     peerDependencies:
       json-schema-typed: '*'
       react: 19.3.0
@@ -10476,13 +10476,13 @@ packages:
       vite:
         optional: true
 
-  fumadocs-openapi@12.6.13:
-    resolution: {integrity: sha512-V6U75wguoZdM/n3ANBAAY5el6zmgkVT9yNfJtHWWeBO4nPddVNdG0uk7GXrGvE7c3XURt4iZlZI9oFgGyzukoQ==}
+  fumadocs-openapi@13.0.2:
+    resolution: {integrity: sha512-eetVQqiYK/ox/PWZDybUsNxcHGwYbpOCQfdFAwPCo85fqs3lk2R2s1gQrUxo3KjYBI0VAR1Iu6fjmwXm4TEiRQ==}
     peerDependencies:
       '@scalar/api-client-react': ^2.0.20
       '@types/react': 19.3.0
-      fumadocs-core: ^16.17.11
-      fumadocs-ui: ^16.17.8
+      fumadocs-core: ^17.0.0
+      fumadocs-ui: ^17.0.0
       json-schema-typed: '*'
       react: 19.3.0
       react-dom: 19.3.0
@@ -17872,7 +17872,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@fumadocs/json-schema@0.3.11(@types/react@19.3.0)(json-schema-typed@9.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@fumadocs/json-schema@0.3.13(@types/react@19.3.0)(json-schema-typed@9.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@fuma-translate/react': 1.0.2(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@scalar/json-magic': 0.24.7
@@ -25197,11 +25197,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  fumadocs-openapi@12.6.13(ea4f24a0066d79a838cba17d2bd64f3b):
+  fumadocs-openapi@13.0.2(ea4f24a0066d79a838cba17d2bd64f3b):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@fuma-translate/react': 1.0.2(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@fumadocs/json-schema': 0.3.11(@types/react@19.3.0)(json-schema-typed@9.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@fumadocs/json-schema': 0.3.13(@types/react@19.3.0)(json-schema-typed@9.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@fumari/json-schema-ts': 1.0.2(json-schema-typed@9.0.0)
       '@fumari/stf': 1.1.2(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@scalar/json-magic': 0.24.7
@@ -25216,7 +25216,6 @@ snapshots:
       react-dom: 19.3.0(react@19.3.0)
       remark-parse: 11.0.0(supports-color@8.1.1)
       remark-rehype: 11.1.2
-      shiki: 4.6.0
       undici: 8.14.1
       unified: 11.0.5
       yaml: 2.9.1
