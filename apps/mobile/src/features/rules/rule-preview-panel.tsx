@@ -65,6 +65,9 @@ export function RulePreviewPanel({ data, incomplete, checking, failed, notFound,
               </View>
             )
           })}
+          {ready.matchCount > ready.transactions.length
+            ? <Text tone="muted" variant="label">{t('rules.preview.more', { count: ready.matchCount - ready.transactions.length })}</Text>
+            : null}
         </View>
       ) : null}
       <Text tone="muted" variant="label">{t('rules.preview.scopeHint')}</Text>

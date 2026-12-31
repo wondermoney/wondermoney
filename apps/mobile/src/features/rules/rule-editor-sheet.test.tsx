@@ -249,7 +249,7 @@ describe('RuleEditorSheet', () => {
 
   it('lists the most recent matches with what the rule would change', async () => {
     mockWrite.mockResolvedValue({
-      matchCount: 2,
+      matchCount: 40,
       changeCount: 1,
       transactions: [
         { transactionKey: 1, transactionDate: '2026-08-01T00:00:00.000Z', description: 'CARD 1', merchantName: 'Corner shop', accountName: 'Daily account', amount: -4.5, currency: 'EUR', categoryKey: null, hidden: false, changes: { categoryKey: 9, addTagKeys: [7] } },
@@ -257,8 +257,9 @@ describe('RuleEditorSheet', () => {
       ],
     })
     const { view } = await renderSheet({ rule: savedRule })
-    expect(await view.findByText('2 transactions match · 1 would change')).toBeOnTheScreen()
+    expect(await view.findByText('40 transactions match · 1 would change')).toBeOnTheScreen()
     expect(view.getByText('The 2 most recent matches')).toBeOnTheScreen()
+    expect(view.getByText('and 38 more')).toBeOnTheScreen()
     expect(await view.findByText('Category: Groceries · Tags: Holiday')).toBeOnTheScreen()
     expect(view.getByText('No change')).toBeOnTheScreen()
     expect(view.getByText('A match stays as it is when it already has these values, or where you set the value by hand.')).toBeOnTheScreen()

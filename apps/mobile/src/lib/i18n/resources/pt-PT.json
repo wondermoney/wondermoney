@@ -6544,7 +6544,9 @@
       "matches_zero": "Nenhuma transação corresponde",
       "changes_zero": "nenhuma mudaria",
       "sample_one": "A correspondência mais recente",
-      "sample_other": "As {{count}} correspondências mais recentes"
+      "sample_other": "As {{count}} correspondências mais recentes",
+      "more_one": "e mais {{count}}",
+      "more_other": "e mais {{count}}"
     },
     "apply": {
       "title": "Aplicar \"{{name}}\" às transações existentes?",
