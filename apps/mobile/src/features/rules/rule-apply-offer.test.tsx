@@ -90,6 +90,8 @@ describe('RuleApplyOffer', () => {
     await fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
     expect(invalidate).toHaveBeenCalledWith({ predicate: expect.any(Function) })
     expect(onClose).toHaveBeenCalledTimes(1)
+    // Ends the run that is still being followed.
+    mockRead.mockResolvedValue({ status: 'succeeded', progress: { changed: 2, processed: 3000, total: 3000 } })
     await view.unmount()
   })
 
