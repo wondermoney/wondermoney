@@ -64,7 +64,7 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'network') return 'network'
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
   // The transaction is shared in an expense group, whose shares are its split.
-  if (error.code === 'http' && error.serverCode === 'transfer_multiple_matches') return 'ambiguous'
+  if (error.code === 'http' && error.serverCode === 'transfer_match_review') return 'ambiguous'
   if (error.code === 'http' && error.serverCode === 'transaction_in_expense_group') return 'in-group'
   // The bank changed its date since the row was loaded, or it is still yesterday for the server.
   if (error.code === 'http' && error.serverCode === 'transaction_date_too_far') return 'date-too-far'

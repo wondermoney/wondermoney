@@ -174,6 +174,22 @@ describe('marking a transaction as a transfer', () => {
       expect((await stored(payment.transactionKey)).transferDestinationGoalKey?.goalKey).toBe(goal.goalKey);
     });
 
+    it('previews a revealed payment but never duplicates or silently retypes a hidden deposit', async () => {
+      const { owner, savings, types } = await households();
+      const em = db.em();
+      const payment = await addTransaction(em, owner, { amount: -42, date: JULY_10, status: 'BOOKED', type: types.PAYMENT });
+      const deposit = await addTransaction(em, owner, { account: savings, amount: 42, date: JULY_10, status: 'BOOKED', type: types.DEPOSIT });
+      payment.hidden = true;
+      deposit.hidden = true;
+      await em.flush();
+      const response = await preview(owner.appuser, payment, savings).expect(200);
+      expect(response.body.kind).toBe('manual');
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409);
+      expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+      expect(await incoming(savings)).toHaveLength(1);
+      expect(await stored(deposit.transactionKey)).toMatchObject({ hidden: true, transactionTypeKey: { name: 'DEPOSIT' } });
+    });
+
     it('refuses ambiguous deposits without changing the source', async () => {
       const { owner, savings, types } = await households();
       const payment = await manual(owner, types.PAYMENT);

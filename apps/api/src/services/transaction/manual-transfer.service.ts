@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/core';
 import { currencyDecimals } from '@wondermoney/shared';
 
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
@@ -43,7 +44,7 @@ async function suggestedAmount(em: EntityManager, row: Transaction, account: Acc
 
 /** A read never reserves an account or a rate. Recheck both under lock when saving. */
 export async function transferPreview(em: EntityManager, actor: AccountActor, transactionKey: number, accountKey: number, draft?: PreviewChanges) {
-  const row = await em.findOne(Transaction, { deletedAt: null, tenantKey: actor.tenantKey, transactionKey }, { populate: ['settlementCurrencyKey'] });
+  const row = await em.findOne(Transaction, { deletedAt: null, tenantKey: actor.tenantKey, transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey'] });
   if (!row) throw new NotFoundError('Transaction not found');
   const account = await destinationAccount(em, actor, accountKey);
   if (row.transferCounterpartKey || accountKey === row.accountKey?.accountKey) return { kind: 'unavailable' };
@@ -104,8 +105,9 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
     accountKey: account, deletedAt: null, settlementAmount: amount, settlementCurrencyKey: account.currencyKey, tenantKey,
     transactionDate: { $gte: from, $lt: until }, transactionStatusKey: { name: 'BOOKED' },
     transactionTypeKey: { name: { $in: ['DEPOSIT', 'TRANSFER_IN'] } }, transferCounterpartKey: null,
-  }, { limit: 2, populate: ['transactionTypeKey'], refresh: true });
-  if (matches.length > 1) throw new ConflictError('More than one deposit matches', ERROR_CODE.TRANSFER_MULTIPLE_MATCHES);
+  }, { filters: { [HIDDEN_FILTER]: false }, limit: 2, populate: ['transactionTypeKey'], refresh: true });
+  // A hidden deposit can already account for the money. Never silently retype it or add a duplicate.
+  if (matches.length > 1 || matches[0]?.hidden) throw new ConflictError('Check the destination for matching deposits', ERROR_CODE.TRANSFER_MATCH_REVIEW);
   const match = matches[0];
   let incoming: Transaction;
   let role = ManualTransferRole.CREATED;

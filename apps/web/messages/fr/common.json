@@ -3315,7 +3315,7 @@
     "pairDescription": "Choisissez le sort des entrées ajoutées pour ces virements.",
     "keep": "Conserver",
     "remove": "Supprimer",
-    "ambiguous": "Plusieurs dépôts correspondent. Vérifiez le compte de destination avant d’enregistrer.",
+    "ambiguous": "Vérifiez les versements correspondants sur le compte de destination, y compris les versements masqués.",
     "previewError": "Impossible de vérifier la destination. Réessayez.",
     "continue": "Continuer",
     "destination-none": "Non précisée",

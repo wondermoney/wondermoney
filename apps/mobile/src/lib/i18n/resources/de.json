@@ -1182,7 +1182,7 @@
       "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "reviewResult": {
-      "ambiguous": "Mehrere Einzahlungen passen. Prüfen Sie vor dem Speichern das Zielkonto.",
+      "ambiguous": "Prüfen Sie das Zielkonto auf passende Gutschriften, auch auf ausgeblendete.",
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

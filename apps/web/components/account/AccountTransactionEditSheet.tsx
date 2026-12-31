@@ -295,7 +295,7 @@ export function AccountTransactionEditSheet({
 
     // The bank changed its date since the row was loaded, or it is still yesterday for the server.
     const code = getApiErrorCode(error);
-    if (code === "transfer_multiple_matches") {
+    if (code === "transfer_match_review") {
       toast.error(t("transferEdit.ambiguous"));
       return;
     }

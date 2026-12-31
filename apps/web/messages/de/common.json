@@ -3315,7 +3315,7 @@
     "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll.",
     "keep": "Behalten",
     "remove": "Löschen",
-    "ambiguous": "Mehrere Einzahlungen passen. Prüfen Sie vor dem Speichern das Zielkonto.",
+    "ambiguous": "Prüfen Sie das Zielkonto auf passende Gutschriften, auch auf ausgeblendete.",
     "previewError": "Das Ziel konnte nicht geprüft werden. Versuchen Sie es erneut.",
     "continue": "Weiter",
     "destination-none": "Nicht angegeben",

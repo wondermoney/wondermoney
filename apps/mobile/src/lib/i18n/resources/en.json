@@ -1182,7 +1182,7 @@
       "message": "Return to Accounts and choose an account"
     },
     "reviewResult": {
-      "ambiguous": "Several deposits match. Check the destination account before saving.",
+      "ambiguous": "Check the destination account for matching deposits, including hidden ones.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

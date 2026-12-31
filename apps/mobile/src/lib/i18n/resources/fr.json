@@ -1182,7 +1182,7 @@
       "message": "Revenez aux comptes et choisissez-en un"
     },
     "reviewResult": {
-      "ambiguous": "Plusieurs dépôts correspondent. Vérifiez le compte de destination avant d’enregistrer.",
+      "ambiguous": "Vérifiez les versements correspondants sur le compte de destination, y compris les versements masqués.",
       "demo": "La démo est en lecture seule. Les transactions sélectionnées n’ont pas changé",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

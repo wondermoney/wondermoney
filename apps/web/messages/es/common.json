@@ -3317,7 +3317,7 @@
     "pairDescription": "Elige qué hacer con las entradas añadidas para estas transferencias.",
     "keep": "Conservar",
     "remove": "Eliminar",
-    "ambiguous": "Hay varios depósitos que coinciden. Comprueba la cuenta de destino antes de guardar.",
+    "ambiguous": "Revisa los ingresos que coinciden en la cuenta de destino, incluidos los ocultos.",
     "previewError": "No se pudo comprobar el destino. Inténtalo de nuevo.",
     "continue": "Continuar",
     "destination-none": "Sin indicar",

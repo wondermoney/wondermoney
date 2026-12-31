@@ -1182,7 +1182,7 @@
       "message": "Vuelve a Cuentas y elige una cuenta"
     },
     "reviewResult": {
-      "ambiguous": "Hay varios depósitos que coinciden. Comprueba la cuenta de destino antes de guardar.",
+      "ambiguous": "Revisa los ingresos que coinciden en la cuenta de destino, incluidos los ocultos.",
       "demo": "Los perfiles de demostración son de solo lectura. Las transacciones seleccionadas no se han modificado",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

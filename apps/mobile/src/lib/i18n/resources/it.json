@@ -1182,7 +1182,7 @@
       "message": "Torna a Conti e scegli un conto"
     },
     "reviewResult": {
-      "ambiguous": "Corrispondono più depositi. Controlla il conto di destinazione prima di salvare.",
+      "ambiguous": "Controlla gli accrediti corrispondenti nel conto di destinazione, compresi quelli nascosti.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

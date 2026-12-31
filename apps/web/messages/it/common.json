@@ -3317,7 +3317,7 @@
     "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti.",
     "keep": "Mantieni",
     "remove": "Elimina",
-    "ambiguous": "Corrispondono più depositi. Controlla il conto di destinazione prima di salvare.",
+    "ambiguous": "Controlla gli accrediti corrispondenti nel conto di destinazione, compresi quelli nascosti.",
     "previewError": "Non è stato possibile verificare la destinazione. Riprova.",
     "continue": "Continua",
     "destination-none": "Non specificata",

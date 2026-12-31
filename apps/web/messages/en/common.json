@@ -3317,7 +3317,7 @@
     "pairDescription": "Choose what to do with the incoming entries added for these transfers.",
     "keep": "Keep",
     "remove": "Delete",
-    "ambiguous": "Several deposits match. Check the destination account before saving.",
+    "ambiguous": "Check the destination account for matching deposits, including hidden ones.",
     "previewError": "Could not check the destination. Try again.",
     "continue": "Continue",
     "destination-none": "Not specified",
