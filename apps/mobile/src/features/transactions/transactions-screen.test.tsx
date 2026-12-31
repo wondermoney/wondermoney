@@ -79,6 +79,14 @@ const renderLoaded = async (transactions = [transactionFixture], filters: React.
 }
 
 describe('TransactionsScreen', () => {
+  it('keeps its date range when the transactions arrive after the page', async () => {
+    const i18n = await initMobileI18n('en')
+    const page = (state: React.ComponentProps<typeof TransactionsScreen>['state']) => <I18nextProvider i18n={i18n}><TransactionsScreen state={state} filters={{}} categories={loadedCategories} pending={false} onBack={jest.fn()} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} onBulkReview={jest.fn()} /></I18nextProvider>
+    const view = await render(page({ status: 'loading' }))
+    await view.rerender(page({ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }))
+    expect(view.getByRole('button', { name: /^Date range,/ })).toBeOnTheScreen()
+  })
+
   it('shows localized scan information and progressively discloses read-only detail', async () => {
     const { view, mark } = await renderLoaded()
     expect(view.getByText('Corner shop')).toBeOnTheScreen()

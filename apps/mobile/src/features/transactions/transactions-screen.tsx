@@ -57,6 +57,7 @@ import { formatNumber } from '@/lib/formatters/number-format'
 import { FormNotice, TextField } from './form-field'
 import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
 import { bankDayOf, dateDraftRefusal, editableDayOf, OWN_DATE_LIMIT_DAYS } from './own-date'
+import { RangeAndFilters } from './range-and-filters'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
 import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
@@ -1042,28 +1043,15 @@ function TransactionsContent({
             <Text variant="meta" tone="muted">{rangeLabel}</Text>
             <UiButton variant="link" disabled={scopeLocked || selecting} label={t('transactions.insight.showAll')} onPress={exitReview} />
           </View>
-        ) : <View accessibilityLabel={t('transactions.filters')} style={styles.controlRow}>
-          <UiButton
-            accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
-            disabled={scopeLocked}
-            icon="calendar"
-            label={rangeLabel}
-            onPress={() => setRangeOpen(true)}
-            size="sm"
-            style={styles.flex}
-            variant="secondary"
-          />
-          <UiButton
-            accessibilityLabel={filtersLabel}
-            count={advancedFilterCount}
-            countTone="secondary"
-            icon="filter"
-            label={t('transactions.filtersTitle')}
-            onPress={onOpenFilters}
-            size="sm"
-            variant="secondary"
-          />
-        </View>}
+        ) : <RangeAndFilters
+          disabled={scopeLocked}
+          fill
+          filterCount={advancedFilterCount}
+          filtersLabel={filtersLabel}
+          onOpenFilters={onOpenFilters}
+          onOpenRange={() => setRangeOpen(true)}
+          rangeLabel={rangeLabel}
+        />}
         {state.status === 'refresh-error' ? (
           <View accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]}>
             <Text variant="meta">{t('transactions.stale')}</Text>
@@ -1932,7 +1920,6 @@ const styles = StyleSheet.create({
   titleBlock: { gap: themeTokens.spacing[3] },
   // The glyph's 44pt target overhangs the title row so the drawn glyph sits on the gutter.
   ledgerControls: { gap: themeTokens.spacing[3] },
-  controlRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
   footerGroup: { width: '100%', alignItems: 'flex-start', gap: themeTokens.spacing[3], paddingTop: themeTokens.spacing[3] },
   option: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
