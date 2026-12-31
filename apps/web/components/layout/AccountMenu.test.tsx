@@ -61,3 +61,17 @@ test("falls back to the session's name until the profile has loaded, then to the
   renderMenu();
   assert.ok(screen.getByText("ana"));
 });
+
+test("a name longer than the profile kept at sign-up shows in full until it is edited", () => {
+  // Sign-up stores the first two words of the name only.
+  state.sessionName = "João Pedro Silva";
+  state.profile = { firstName: "João", lastName: "Pedro" };
+  renderMenu();
+  assert.ok(screen.getByText("João Pedro Silva"));
+  cleanup();
+
+  state.profile = { firstName: "João", lastName: "Silva" };
+  renderMenu();
+  assert.ok(screen.getByText("João Silva"));
+  assert.equal(screen.queryByText("João Pedro Silva"), null);
+});

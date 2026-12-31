@@ -1907,6 +1907,7 @@
   "profile-name": {
     "helper": "Aggiorna il nome mostrato sul tuo profilo WonderMoney. Lo vedono anche le persone della tua famiglia.",
     "validation": "Inserisci un nome o un cognome per salvare.",
+    "kept": "Puoi cambiare un nome, ma non rimuoverlo. Un campo vuoto mantiene il nome salvato.",
     "invalid": "Non è stato possibile salvare questo nome. Controlla i campi e riprova.",
     "saved": "Nome salvato"
   },

@@ -1929,6 +1929,7 @@
   "profile-name": {
     "helper": "Modifiez le nom affiché sur votre profil WonderMoney. Les membres de votre foyer le voient aussi.",
     "validation": "Saisissez un prénom ou un nom à enregistrer.",
+    "kept": "Vous pouvez modifier un nom, mais pas le supprimer. Un champ vide conserve le nom enregistré.",
     "invalid": "Ce nom n’a pas pu être enregistré. Vérifiez les champs et réessayez.",
     "saved": "Nom enregistré"
   },

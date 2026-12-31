@@ -1907,6 +1907,7 @@
   "profile-name": {
     "helper": "Update the name shown on your WonderMoney profile. The people in your household see it too.",
     "validation": "Enter a first or last name to save.",
+    "kept": "You can change a name, but not remove it. An empty field keeps the saved name.",
     "invalid": "That name could not be saved. Check the fields and try again.",
     "saved": "Name saved"
   },

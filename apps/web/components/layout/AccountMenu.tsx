@@ -63,6 +63,23 @@ function ThemeSwitch() {
 }
 
 /**
+ * The name to call the person by. The profile's is the one Settings edits, but sign-up stores only the
+ * first two words of the name it was given there, so a profile that still holds just those has not been
+ * edited and the whole name stands.
+ */
+function personName(
+  profile: { firstName?: null | string; lastName?: null | string } | undefined,
+  sessionName: null | string | undefined,
+): string | undefined {
+  const whole = sessionName?.trim();
+  const [firstWord, secondWord = ""] = whole?.split(" ") ?? [];
+  const first = profile?.firstName?.trim() ?? "";
+  const last = profile?.lastName?.trim() ?? "";
+  if (first === firstWord && last === secondWord) return whole;
+  return [first, last].filter(Boolean).join(" ") || whole;
+}
+
+/**
  * The person's menu: what's new, feedback, the theme, log out and the version.
  * At the foot of the sidebar (`placement="sidebar"`) it opens upwards and
  * leaves out Settings and Help, which sit just above it there; in the mobile
@@ -80,12 +97,7 @@ export default function AccountMenu({
   const { data: profile } = useProfile({ fetch: false });
   const [open, setOpen] = useState(false);
   const handle = user?.email?.split("@")[0];
-  // The profile's name is the one Settings edits; the session's is from when the account was made.
-  const name =
-    [profile?.firstName, profile?.lastName]
-      .map((part) => part?.trim())
-      .filter(Boolean)
-      .join(" ") || user?.name?.trim();
+  const name = personName(profile, user?.name);
   const displayName = name || handle;
   const initials = (
     name

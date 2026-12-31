@@ -93,6 +93,9 @@ function NameForm({
   const lastName = (lastDraft ?? savedLast).trim();
   const blank =
     (firstDraft !== null || lastDraft !== null) && !firstName && !lastName;
+  // The API cannot clear a name, so an emptied field would otherwise be ignored without a word.
+  const firstKept = !blank && !firstName && savedFirst.trim() !== "";
+  const lastKept = !blank && !lastName && savedLast.trim() !== "";
   const changes: ProfileNameRequest = {
     ...(firstName && firstName !== savedFirst.trim() ? { firstName } : {}),
     ...(lastName && lastName !== savedLast.trim() ? { lastName } : {}),
@@ -139,7 +142,9 @@ function NameForm({
             id="first-name"
             name="firstName"
             maxLength={NAME_MAX_LENGTH}
-            aria-describedby={blank ? "name-blank" : undefined}
+            aria-describedby={
+              blank ? "name-blank" : firstKept ? "name-kept" : undefined
+            }
             aria-invalid={blank}
             value={firstDraft ?? savedFirst}
             onChange={(event) => setFirstDraft(event.target.value)}
@@ -152,7 +157,9 @@ function NameForm({
             id="last-name"
             name="lastName"
             maxLength={NAME_MAX_LENGTH}
-            aria-describedby={blank ? "name-blank" : undefined}
+            aria-describedby={
+              blank ? "name-blank" : lastKept ? "name-kept" : undefined
+            }
             aria-invalid={blank}
             value={lastDraft ?? savedLast}
             onChange={(event) => setLastDraft(event.target.value)}
@@ -166,6 +173,10 @@ function NameForm({
           className="text-destructive-text text-sm"
         >
           {t("profile-name.validation")}
+        </p>
+      ) : firstKept || lastKept ? (
+        <p id="name-kept" role="status" className="text-muted-foreground text-sm">
+          {t("profile-name.kept")}
         </p>
       ) : null}
       <Button type="submit" disabled={!changed} loading={updateName.isPending}>
