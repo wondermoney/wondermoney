@@ -71,7 +71,9 @@ describe('auth callback for an account from before better-auth', () => {
     mocked.provisionHomeTenant.mockResolvedValue({ tenantKey: 3 });
   });
 
-  it('signs a verified login into the old account instead of creating a new one', async () => {
+  // The mobile app asks first (`askBeforeCreating`): the old account is never called new to it.
+  it.each([undefined, true])('signs a verified login into the old account instead of creating a new one (asked first: %s)', async (askBeforeCreating) => {
+    mocked.zParse.mockResolvedValue({ body: { askBeforeCreating, locale: 'pt' } });
     // Before the reconnect no account has the new login; after it, the old account does.
     mocked.getUserByExternalId.mockResolvedValueOnce(null).mockResolvedValueOnce({ ...legacyAccount, externalUserId: loginId });
     mocked.reconnectLegacyAppuser.mockResolvedValue('reconnected');

@@ -31,6 +31,9 @@ sign-up:
     - apps/mobile/src/features/auth
     - apps/mobile/src/app/welcome.tsx
     - apps/mobile/src/app/sign-up.tsx
+    - apps/mobile/src/lib/telemetry/install-source.ts
+    - apps/mobile/src/lib/auth/provision-app-user.ts
+    - packages/shared/lib/analytics/store-pages.ts
     - packages/shared/lib/onboarding-goals
 auth-recovery:
   title: Recover access and inspect invalid links
