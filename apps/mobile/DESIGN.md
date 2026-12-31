@@ -188,6 +188,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
   them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
 
+- **Numbers.** Every number is formatted by `formatNumber` (`lib/formatters/number-format.ts`), or by
+  the money and percentage helpers built on it; lint refuses `Intl.NumberFormat` elsewhere. Hermes on
+  iOS rounds an exact half to the even digit and ignores `roundingMode`, `notation` and `signDisplay`
+  without an error, so the helper rounds the digits first, as web does, and takes none of the three.
 - **Opening.** The splash stays until the first real screen can be drawn: that screen calls
   `useFirstScreenReady` (`features/root/first-screen.ts`), and the launch cover, the same picture,
   fades into it. No loading page in between. A page whose layout depends on several answers shows

@@ -14,6 +14,7 @@ import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -218,7 +219,7 @@ export const shareOf = (value: number, base: number): number | null => (base > Z
 
 export const formatPercent = (value: number, locale: string) => {
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value)
+    return formatNumber(value, locale, { style: 'percent' })
   } catch {
     return `${Math.round(value * 100)}%`
   }

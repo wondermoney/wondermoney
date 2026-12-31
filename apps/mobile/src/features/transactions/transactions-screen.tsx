@@ -52,6 +52,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import { FormNotice, TextField } from './form-field'
 import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
@@ -1851,7 +1852,7 @@ function formatAvailableMoney(
   if (value === null && currency === null) return t('transactions.amountAndCurrencyUnavailable')
   if (value === null) return t('transactions.amountUnavailable')
   if (currency === null) {
-    const number = amountsHidden ? PRIVACY_MASK : new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+    const number = amountsHidden ? PRIVACY_MASK : formatNumber(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return `${number} · ${t('transactions.currencyUnavailable')}`
   }
   return formatMoneyForDisplay(value, { locale, currency }, amountsHidden)

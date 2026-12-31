@@ -36,6 +36,7 @@ import { useInspection, useInspectionViewport, type InspectionViewport } from '@
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import type { RecurringDetectionResult, RecurringMetadataInput } from './recurring-contract'
 import { dayKey } from './recurring-calendar'
@@ -267,7 +268,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                   scrollRef.current?.scrollTo({ y: reviewY.current, animated: false })
                 }
               }}>
-                <Section aside={new Intl.NumberFormat(locale).format(reviewRows.length)} title={t('recurring.needsReviewTitle')} variant="open">
+                <Section aside={formatNumber(reviewRows.length, locale)} title={t('recurring.needsReviewTitle')} variant="open">
                   <List>
                     {reviewRows.map((row, index) => {
                       const fallback = row.amount ?? row.averageAmount ?? row.lastAmount
@@ -492,7 +493,7 @@ function RecurringLead({ summary, currency, locale, onReview, children }: { summ
         hitSlop={{ top: 24, bottom: 8, left: 8, right: 24 }}
         onPress={onReview}
       >
-        <Text style={onReview ? styles.underline : undefined} tone="warning" variant="amountLarge">{new Intl.NumberFormat(locale).format(summary.needsReviewCount)}</Text>
+        <Text style={onReview ? styles.underline : undefined} tone="warning" variant="amountLarge">{formatNumber(summary.needsReviewCount, locale)}</Text>
       </Pressable>
     </LeadStat>
   ) : null
@@ -605,7 +606,7 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
               <ProgressBar height={6} track="border" value={share} />
               <View style={styles.inline}>
                 <Text tone="muted" variant="label">{t('recurring.paymentCount', { count: group.count })}</Text>
-                <Text tone="muted" variant="label">{t('recurring.shareOfTotal', { percentage: new Intl.NumberFormat(locale).format(rounded) })}</Text>
+                <Text tone="muted" variant="label">{t('recurring.shareOfTotal', { percentage: formatNumber(rounded, locale) })}</Text>
               </View>
             </View>
           </View>

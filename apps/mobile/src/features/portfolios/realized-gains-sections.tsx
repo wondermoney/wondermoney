@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatQuantity, useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -71,7 +72,7 @@ export function RealizedGainsSection({ gains, showPortfolio, locale }: { gains: 
                 <LeadStat label={t('portfolioSections.realized.gain')} testID="portfolio-realized-gain"><Amount currency={data.currencyCode} delta locale={locale} size="amountLarge" value={data.totals.realizedGain} /></LeadStat>
                 <LeadStat currency={data.currencyCode} label={t('portfolioSections.realized.proceeds')} locale={locale} testID="portfolio-realized-proceeds" value={data.totals.proceeds} />
                 <LeadStat currency={data.currencyCode} label={t('portfolioSections.realized.costBasis')} locale={locale} testID="portfolio-realized-cost" value={data.totals.costBasis} />
-                <LeadStat label={t('portfolioSections.realized.sales')} testID="portfolio-realized-sales" text={new Intl.NumberFormat(locale).format(data.totals.sales)} />
+                <LeadStat label={t('portfolioSections.realized.sales')} testID="portfolio-realized-sales" text={formatNumber(data.totals.sales, locale)} />
               </LeadStats>
               {data.disposals.length === 0 ? <Text tone="muted" variant="meta">{t('portfolioSections.realized.emptyYear')}</Text> : (
                 <List divided>

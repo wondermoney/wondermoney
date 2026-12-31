@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { plotScale } from '@/features/net-worth/chart-frame'
 import { chartScale } from '@/features/net-worth/home-model'
+import { formatAsIos } from '@/lib/formatters/ios-number-format.test-fixtures'
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
 
@@ -45,6 +46,21 @@ describe('PortfolioPerformanceChart', () => {
     } }} /></I18nextProvider>)
     expect(view.getByLabelText(/10\s*%.*QQQ.*12\s*%/)).toBeOnTheScreen()
   })
+  // An iPhone ignores `signDisplay`, so the sign can't come from the formatter.
+  it('signs both returns on an iPhone, and leaves one too small to show unsigned', async () => {
+    const restore = formatAsIos()
+    try {
+      const i18n = await initMobileI18n('en')
+      const view = await render(<I18nextProvider i18n={i18n}><PortfolioBenchmarkChart palette={palette} state={{ status: 'loaded', data: {
+        points: [], totalReturnPercent: 12.25, returnEndDate: '2026-08-01', startDate: '2026-07-01', endDate: '2026-08-01', historyStatus: 'ready', flows: [],
+        benchmark: { symbol: 'QQQ', status: 'ready', points: [{ x: 0, portfolio: 0, benchmark: 0 }, { x: 1, portfolio: 12.25, benchmark: 0.04 }] },
+      } }} /></I18nextProvider>)
+      expect(view.getByLabelText(/\+12\.3%.*QQQ.*[^+\d]0%/)).toBeOnTheScreen()
+    } finally {
+      restore()
+    }
+  })
+
   it('shows a loading indicator while the history loads', async () => {
     const { view } = await renderChart({ status: 'loading' })
     expect(view.getByRole('progressbar')).toBeOnTheScreen()

@@ -17,6 +17,7 @@ import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract
 import type { InsightDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -387,7 +388,7 @@ function SheetSide({ title, groups, total, currency, locale, liability = false, 
             // Already inside the account's balance: shown, never added to a total.
             const countedIn = row.countedInAccountId === undefined ? null : t('home.sheet.countedIn', { account: accountNames?.get(row.countedInAccountId) ?? '' })
             // One member's figure: their part of an account split between members (read-only here; set on the web).
-            const share = row.sharePercent === undefined ? null : t('home.sheet.shareOfAccount', { percent: new Intl.NumberFormat(locale, { maximumFractionDigits: 2, style: 'percent' }).format(row.sharePercent / 100) })
+            const share = row.sharePercent === undefined ? null : t('home.sheet.shareOfAccount', { percent: formatNumber(row.sharePercent / 100, locale, { style: 'percent', maximumFractionDigits: 2 }) })
             return (
               <View
                 key={row.key}
@@ -444,7 +445,7 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
   }
   const percent = (bps: number) => {
     try {
-      return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(bps / 10_000)
+      return formatNumber(bps / 10_000, locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 })
     } catch {
       return `${(bps / 100).toFixed(2)}%`
     }

@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -36,7 +37,7 @@ import type { PortfolioResourceState } from './use-portfolio-resource'
 /** Percentage points → "20.6%" (unsigned). */
 export function points(value: number, locale: string, digits = 1): string {
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value / 100)
+    return formatNumber(value / 100, locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
   } catch {
     return `${value.toFixed(digits)}%`
   }
@@ -47,7 +48,7 @@ export function signedPoints(value: number, locale: string, digits = 1): string 
   // The sign is added by hand: Hermes ignores `signDisplay` without throwing, so it would drop the "+".
   const sign = value > 0 ? '+' : value < 0 ? '-' : ''
   try {
-    return sign + new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Math.abs(value) / 100)
+    return sign + formatNumber(Math.abs(value) / 100, locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
   } catch {
     return `${sign}${Math.abs(value).toFixed(digits)}%`
   }
@@ -234,7 +235,7 @@ export function PortfolioReturnsSection({ figures, metrics, periodLabel, locale 
         ) : null}
         {risk && risk.sharpeRatio !== null ? (
           <ReturnRow hint={t('portfolioSections.sharpeBasis')} label={t('portfolioSections.sharpeRatio')}>
-            {figure(new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(risk.sharpeRatio))}
+            {figure(formatNumber(risk.sharpeRatio, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
           </ReturnRow>
         ) : null}
         {risk ? (
