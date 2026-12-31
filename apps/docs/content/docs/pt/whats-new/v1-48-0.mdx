@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.48.0
+description: Usa o WonderMoney em alemão, vê mensagens mais claras nas regras e recebe montantes que podes sempre atribuir aos objetivos.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.48.0)
+
+## Atualizar
+
+Faz primeiro uma cópia de segurança da base de dados. Ao arrancar, a API substitui duas validações de idioma por outras que também aceitam alemão; os dados não mudam. Atualiza a API antes da aplicação web ou ao mesmo tempo. Não precisas de novas definições.
+
+## Novo
+
+- O WonderMoney fala alemão, na web e em todos os emails. Escolhe-o ao criar a conta, no menu de idiomas ou nas [Definições](/pt/docs/settings-security-privacy/appearance). Nenhum falante nativo leu ainda a tradução, por isso [as correções são bem-vindas](https://github.com/wondermoney/wondermoney/issues).
+- Quando algo indicado numa regra não é encontrado, o editor diz o que tens de alterar, ao lado da ação ou da condição.
+- [Importar regras](/pt/docs/accounts-transactions/rules) diz o que está errado no ficheiro e que regra corrigir, e avisa antes de confirmares quando ultrapassaria o limite do agregado.
+
+## Aplicação móvel
+
+A versão 1.0.30 da app também traz o alemão. Os montantes grandes nos gráficos usam a forma abreviada de cada idioma, e os textos longos cabem nos cabeçalhos dos formulários e nos separadores.
+
+## Correções
+
+- Os montantes dos objetivos deixaram de mostrar quatro casas decimais quando uma conta está noutra moeda, e podes sempre atribuir o montante proposto.
+- Podes esvaziar um objetivo em que sobra uma fração de cêntimo.
+- As linhas com o mesmo intervalo nos gráficos do património líquido e do fluxo de caixa têm valores regulares, e os textos longos do relatório de património líquido aparecem por inteiro.
+- O campo do comerciante no editor de regras deixou de tapar o botão de eliminar.
+
+## Agradecimentos
+
+- @nip10

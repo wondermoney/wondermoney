@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.48.0
+description: Use WonderMoney in German, see clearer messages in rules and get goal amounts you can always assign.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.48.0)
+
+## Upgrading
+
+Back up your database first. When it starts, the API replaces two language checks with ones that also allow German; no data changes. Update the API before or together with the web app. No new setting is required.
+
+## New
+
+- WonderMoney speaks German, on the web and in every email. Choose it when you sign up, in the language menu or in [Settings](/en/docs/settings-security-privacy/appearance). No native speaker has read the translation yet, so [corrections are welcome](https://github.com/wondermoney/wondermoney/issues).
+- When something a rule names isn't found, the rule editor says what to change, beside the action or condition.
+- [Importing rules](/en/docs/accounts-transactions/rules) says what is wrong with a file and which rule to correct, and warns before you confirm when it would pass your household's limit.
+
+## Mobile
+
+Version 1.0.30 of the app brings German too. Large amounts on charts use each language's own short form, and long labels fit in form headers and tabs.
+
+## Fixes
+
+- Goal amounts no longer show four decimals when an account is in another currency, and you can always assign the amount offered.
+- You can empty a goal that has a fraction of a cent left.
+- Evenly spaced lines on the net worth and cash flow charts have even labels, and long labels in the net worth report show in full.
+- The merchant field in the rule editor no longer covers the delete button.
+
+## Thanks to
+
+- @nip10

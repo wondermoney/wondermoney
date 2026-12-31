@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.48.0
+description: Usa WonderMoney en alemán, consulta mensajes más claros en las reglas y recibe importes que siempre puedes asignar a tus objetivos.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.48.0)
+
+## Actualizar
+
+Haz antes una copia de seguridad de la base de datos. Al arrancar, la API sustituye dos comprobaciones de idioma por otras que también admiten el alemán; los datos no cambian. Actualiza la API antes que la aplicación web o a la vez. No se necesitan ajustes nuevos.
+
+## Nuevo
+
+- WonderMoney habla alemán, en la web y en todos los correos. Elígelo al crear la cuenta, en el menú de idiomas o en [Configuración](/es/docs/settings-security-privacy/appearance). Ningún hablante nativo ha leído todavía la traducción, así que [las correcciones son bienvenidas](https://github.com/wondermoney/wondermoney/issues).
+- Cuando no se encuentra algo que nombra una regla, el editor dice qué hay que cambiar, junto a la acción o la condición.
+- [Importar reglas](/es/docs/accounts-transactions/rules) dice qué falla en el archivo y qué regla corregir, y avisa antes de que confirmes si se superaría el límite del hogar.
+
+## Aplicación móvil
+
+La versión 1.0.30 de la app también incluye el alemán. Los importes grandes de los gráficos usan la forma abreviada de cada idioma, y los textos largos caben en los encabezados de los formularios y en las pestañas.
+
+## Correcciones
+
+- Los importes de los objetivos ya no muestran cuatro decimales cuando una cuenta está en otra moneda, y siempre puedes asignar el importe propuesto.
+- Puedes vaciar un objetivo en el que queda una fracción de céntimo.
+- Las líneas con el mismo intervalo en los gráficos de patrimonio neto y flujo de caja tienen valores regulares, y los textos largos del informe de patrimonio neto se ven enteros.
+- El campo del comercio en el editor de reglas ya no tapa el botón de eliminar.
+
+## Agradecimientos
+
+- @nip10
