@@ -6545,7 +6545,7 @@
       "changes_zero": "nessuna cambierebbe",
       "sample_one": "La corrispondenza più recente",
       "sample_other": "Le {{count}} corrispondenze più recenti",
-      "more_one": "e un'altra",
+      "more_one": "e {{count}} altra",
       "more_other": "e altre {{count}}"
     },
     "apply": {
