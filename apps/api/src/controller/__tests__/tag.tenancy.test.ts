@@ -348,6 +348,28 @@ describe('tags', () => {
       expect((response.body.transactions as Row[]).map((row) => row.transactionKey)).not.toContain(secret.transactionKey);
     });
 
+    it('counts, before a tag is deleted, only the transactions the person may see, hidden ones included', async () => {
+      const { neighbour, neighbours, owner, partner, untagged, work } = await tagged();
+      // An account with no transactions, which the list shows a row for, is not a tagged transaction.
+      await addAccount(db.em(), owner);
+      await setTags(owner.appuser, untagged.transactionKey, [work.tagKey]).expect(200);
+      await accounts.as(owner.appuser).patch('/v1/account/transaction').send({ hidden: true, transactionIds: [untagged.transactionKey] }).expect(200);
+      // The read both apps make when they ask to confirm the deletion.
+      const counted = async (user: Appuser, tagKey: number) => {
+        const response = await accounts.as(user).get(`/v1/account/transaction?tagKeys=${tagKey}&includeHidden=true&limit=1`).expect(200);
+        return response.body.total as number;
+      };
+
+      expect(await counted(owner.appuser, work.tagKey)).toBe(3);
+      // Without the row on the owner's private account, and with nothing that tells there is one.
+      expect(await counted(partner, work.tagKey)).toBe(2);
+      expect(await counted(neighbour.appuser, work.tagKey)).toBe(0);
+      await setTags(neighbour.appuser, neighbours.transactionKey, []).expect(200);
+      expect(await counted(owner.appuser, work.tagKey)).toBe(3);
+      await tags.as(partner).delete(`/v1/tag/${work.tagKey}`).expect(200);
+      expect(await counted(owner.appuser, work.tagKey)).toBe(0);
+    });
+
     it('matches nothing for another household\'s tag', async () => {
       const { owner, theirs } = await tagged();
 

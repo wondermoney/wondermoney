@@ -14,6 +14,7 @@ const mockCreate = jest.fn()
 const mockEdit = jest.fn()
 const mockDelete = jest.fn()
 const mockRefetch = jest.fn()
+const mockCount = jest.fn()
 let mockPending = false
 let mockAccess = 'allowed'
 let mockQuery: Record<string, unknown>
@@ -32,6 +33,7 @@ jest.mock('./use-tags', () => ({
   useCreateTag: () => ({ mutateAsync: mockCreate, isPending: mockPending }),
   useEditTag: () => ({ mutateAsync: mockEdit, isPending: false }),
   useDeleteTag: () => ({ mutateAsync: mockDelete, isPending: false }),
+  useTaggedTransactionCount: () => mockCount,
 }))
 
 async function renderRoute(locale = 'en') {
@@ -55,6 +57,7 @@ describe('TagsRoute', () => {
     mockCreate.mockResolvedValue({ ...trip, tagKey: 9 })
     mockEdit.mockResolvedValue(trip)
     mockDelete.mockResolvedValue(undefined)
+    mockCount.mockResolvedValue(12)
     alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
     jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
   })
@@ -143,12 +146,39 @@ describe('TagsRoute', () => {
   it("asks before deleting, in web's words, and sends nothing on cancel", async () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Delete Trip' }))
-    expect(alert).toHaveBeenCalledWith('Delete “Trip”?', 'The tag is removed from every transaction in your household. The transactions themselves stay as they are.', expect.any(Array))
+    expect(alert).toHaveBeenCalledWith('Delete “Trip”?', '12 of your transactions have this tag. The tag is removed from every transaction in your household. The transactions themselves stay as they are.', expect.any(Array))
     await answerAlert(alert, 'Cancel')
     expect(mockDelete).not.toHaveBeenCalled()
     await answerAlert(alert, 'Delete tag')
     expect(mockDelete).toHaveBeenCalledWith(1)
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Tag deleted')
+  })
+
+  it.each([
+    [12, '12 of your transactions have this tag. The tag is removed'],
+    [1, '1 of your transactions has this tag. The tag is removed'],
+    [0, 'None of your transactions has this tag. The tag is removed'],
+    // The count could not be read: only what is true of any tag.
+    [null, 'The tag is removed'],
+  ])('says before deleting how many of the person\'s transactions have the tag (%s)', async (count, message) => {
+    mockCount.mockResolvedValue(count)
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Delete Trip' }))
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1))
+    expect(mockCount).toHaveBeenCalledWith(1)
+    expect(alert.mock.calls[0]![1]).toMatch(new RegExp(`^${message}`))
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
+
+  it('does not ask on a screen the person has left', async () => {
+    let answer: (count: number) => void = () => undefined
+    mockCount.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Delete Trip' }))
+    expect(view.getByRole('button', { name: 'Delete Work' })).toBeDisabled()
+    await view.unmount()
+    await act(async () => answer(3))
+    expect(alert).not.toHaveBeenCalled()
   })
 
   it('counts a tag someone else already deleted as deleted, and reads the list again', async () => {

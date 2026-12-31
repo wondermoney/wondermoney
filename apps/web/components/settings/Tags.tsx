@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import useTransactions from "@/lib/api/account/useTransactions";
 import { getApiErrorCode, isDemoReadOnlyError } from "@/lib/api/errors";
 import useTags, {
   DEFAULT_TAG_COLOR,
@@ -164,6 +165,23 @@ export default function Tags() {
   const [editError, setEditError] = useState<string | null>(null);
 
   const [deleting, setDeleting] = useState<Tag | null>(null);
+  // How many of the person's transactions have the tag: the list's own total, which never counts a
+  // row they may not see. Read each time, and never shown for another tag while it loads.
+  const tagged = useTransactions(
+    {
+      includeHidden: true,
+      limit: 1,
+      tagKeys: deleting ? [String(deleting.tagKey)] : [],
+    },
+    {
+      enabled: deleting !== null,
+      placeholderData: undefined,
+      retry: false,
+      staleTime: 0,
+    },
+  );
+  const taggedCount =
+    tagged.isFetching || tagged.isError ? undefined : tagged.data?.total;
 
   const tags = data?.tags ?? [];
 
@@ -358,13 +376,21 @@ export default function Tags() {
             <AlertDialogTitle>
               {t("delete-title", { name: deleting?.name ?? "" })}
             </AlertDialogTitle>
+            <p role="status" className="text-sm">
+              {taggedCount == null
+                ? null
+                : t("delete-count", { count: taggedCount })}
+            </p>
             <AlertDialogDescription>
               {t("delete-description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tRoot("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void onConfirmDelete()}>
+            <AlertDialogAction
+              disabled={tagged.isFetching}
+              onClick={() => void onConfirmDelete()}
+            >
               {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>

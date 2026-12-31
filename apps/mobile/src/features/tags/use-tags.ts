@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
+import { createAggregateTransactionsEndpoint } from '@/features/transactions/transactions-contract'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
@@ -108,6 +109,23 @@ export function useEditTag() {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+}
+
+/**
+ * How many of the person's transactions have a tag: the list's own total, which never counts a row
+ * they may not see. Null when it could not be read, or an older server gives none.
+ */
+export function useTaggedTransactionCount() {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useTaggedTransactionCount requires an authenticated runtime')
+  return async (tagKey: number): Promise<number | null> => {
+    try {
+      const { total } = await runtime.apiClient.read(createAggregateTransactionsEndpoint({ includeHidden: true, limit: 1, tagIds: [tagKey] }))
+      return total ?? null
+    } catch {
+      return null
+    }
+  }
 }
 
 /** Delete a tag. The API takes it off every transaction of the household. */

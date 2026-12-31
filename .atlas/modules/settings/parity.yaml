@@ -111,7 +111,7 @@ tags:
       any:
         - Add tag
   notes:
-    - The native screen is settings-tags. Both clients can add, rename, recolour and delete a tag.
+    - The native screen is settings-tags. Both clients can add, rename, recolour and delete a tag. Before deleting one, both say how many of the person's transactions have it.
 settings-tags:
   checks:
     - label: Add tag

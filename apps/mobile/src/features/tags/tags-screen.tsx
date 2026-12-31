@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, RefreshControl, StyleSheet, View } from 'react-native'
 
@@ -19,7 +19,7 @@ import type { TagDto } from './tags-contract'
  * and delete buttons. Web adds one in a form under the list; mobile adds one from the title action
  * and edits in a sheet. `readOnly` is a household viewer: the list, with nothing to change.
  */
-export function TagsScreen({ state, stale = false, refreshing = false, readOnly = false, pending = false, onBack, onRefresh, onSave, onDelete }: Readonly<{
+export function TagsScreen({ state, stale = false, refreshing = false, readOnly = false, pending: writing = false, onBack, onRefresh, onSave, onCount, onDelete }: Readonly<{
   state: TagsState
   /** The list shown is an earlier one: refreshing it failed. */
   stale?: boolean
@@ -30,6 +30,8 @@ export function TagsScreen({ state, stale = false, refreshing = false, readOnly 
   onRefresh: () => void
   /** Create a tag (`tag` is null) or change one. Answers the notice to show, or `null` once saved. */
   onSave: (tag: TagDto | null, draft: TagDraft) => Promise<string | null>
+  /** How many of the person's transactions have the tag, or `null` when that could not be read. */
+  onCount: (tag: TagDto) => Promise<number | null>
   /** Delete a tag. Answers the notice to show, or `null` once it is gone. */
   onDelete: (tag: TagDto) => Promise<string | null>
 }>) {
@@ -37,11 +39,23 @@ export function TagsScreen({ state, stale = false, refreshing = false, readOnly 
   const palette = usePalette()
   const [form, setForm] = useState<{ tag: TagDto | null } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [counting, setCounting] = useState(false)
+  const shown = useRef(true)
+  useEffect(() => {
+    shown.current = true
+    return () => { shown.current = false }
+  }, [])
+  const pending = writing || counting
   const tags = state.status === 'loaded' ? state.tags : []
 
-  const confirmDelete = (tag: TagDto) => {
+  const confirmDelete = async (tag: TagDto) => {
     setNotice(null)
-    Alert.alert(t('tags.manage.deleteTitle', { name: tag.name }), t('tags.manage.deleteDescription'), [
+    setCounting(true)
+    const count = await onCount(tag)
+    if (!shown.current) return
+    setCounting(false)
+    const message = [count === null ? null : t('tags.manage.deleteCount', { count }), t('tags.manage.deleteDescription')].filter(Boolean).join(' ')
+    Alert.alert(t('tags.manage.deleteTitle', { name: tag.name }), message, [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('tags.manage.delete'), style: 'destructive', onPress: () => void onDelete(tag).then(setNotice) },
     ])
@@ -86,7 +100,7 @@ export function TagsScreen({ state, stale = false, refreshing = false, readOnly 
                   {readOnly ? null : (
                     <View style={styles.actions}>
                       <IconButton accessibilityLabel={t('tags.manage.editNamed', { name: tag.name })} disabled={pending} icon="pencil" onPress={() => open(tag)} />
-                      <IconButton accessibilityLabel={t('tags.manage.deleteNamed', { name: tag.name })} disabled={pending} icon="trash" onPress={() => confirmDelete(tag)} />
+                      <IconButton accessibilityLabel={t('tags.manage.deleteNamed', { name: tag.name })} disabled={pending} icon="trash" onPress={() => { void confirmDelete(tag) }} />
                     </View>
                   )}
                 </View>
