@@ -315,7 +315,26 @@ export const ERROR_CODE = {
    * are fewer than two, or carry more decimals than amounts are stored with (400).
    */
   SPLIT_INVALID: 'split_invalid',
-  /** Splitting a transaction linked as a loan repayment, which already splits principal from interest (409). */
+  /**
+   * Raising a transaction's amount above the one it had before any edit (400). `details.max` is the most
+   * it can be, without a sign, in `details.currency`. Nothing changed.
+   */
+  TRANSACTION_AMOUNT_ABOVE_ORIGINAL: 'transaction_amount_above_original',
+  /**
+   * Editing a transaction's amount in a currency that is neither its own nor its account's (400): the
+   * transaction was converted since the client read it. Read it again. Nothing changed.
+   */
+  TRANSACTION_CURRENCY_MISMATCH: 'transaction_currency_mismatch',
+  /**
+   * Saying what the account was charged for a transaction in another currency (409), while a refund, a loan
+   * repayment or an expense group counts on its amount in its own. Unlink it first. Nothing changed.
+   */
+  TRANSACTION_LINKED_IN_OWN_CURRENCY: 'transaction_linked_in_own_currency',
+  /**
+   * The transaction pays a loan. Splitting it (409), as the repayment already splits principal from
+   * interest; or giving it an amount or a date the repayment does not fit (409), or that would take the
+   * loan's balance below zero (400). Change the repayment in the loan first. Nothing changed.
+   */
   TRANSACTION_HAS_LOAN_REPAYMENT: 'transaction_has_loan_repayment',
   /**
    * The transaction is shared in an expense group: its split is the group's (change the shares

@@ -201,7 +201,13 @@ export const API_ERROR_CODE = {
   TRANSACTION_MATCH_NOT_POSSIBLE: "transaction_match_not_possible",
   /** A bulk change whose filter matches more than 5,000 transactions (400). */
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
-  /** A loan repayment already splits principal from interest, so it cannot be split (409). */
+  /** An amount above the one the transaction had before any edit (400); see {@link getApiAmountLimit}. */
+  TRANSACTION_AMOUNT_ABOVE_ORIGINAL: "transaction_amount_above_original",
+  /** An amount in neither the transaction's currency nor its account's (400): it was converted since it was loaded. */
+  TRANSACTION_CURRENCY_MISMATCH: "transaction_currency_mismatch",
+  /** What the account was charged, while a refund, loan or group counts on the amount in the row's currency (409). */
+  TRANSACTION_LINKED_IN_OWN_CURRENCY: "transaction_linked_in_own_currency",
+  /** The transaction pays a loan: it cannot be split (409), nor take an amount or date the repayment does not fit (409 or 400). */
   TRANSACTION_HAS_LOAN_REPAYMENT: "transaction_has_loan_repayment",
   /** Changing the repayments, adjustments or rates of a closed or paid-off loan (409); reopen it first. */
   LOAN_CLOSED: "loan_closed",
@@ -264,6 +270,19 @@ export function getApiErrorCode(error: unknown): string | undefined {
   const code = (error as ApiErrorResponse | undefined)?.response?.data?.code;
 
   return typeof code === "string" && code.length > 0 ? code : undefined;
+}
+
+/** The most an amount can be (`details.max` in `details.currency`), or `null` when the error names none. */
+export function getApiAmountLimit(
+  error: unknown,
+): { amount: number; currency: string } | null {
+  const details = (error as ApiErrorResponse | undefined)?.response?.data
+    ?.details as { currency?: unknown; max?: unknown } | undefined;
+  const amount = Number(details?.max);
+  const currency = details?.currency;
+  return Number.isFinite(amount) && typeof currency === "string"
+    ? { amount, currency }
+    : null;
 }
 
 function hasCode(error: unknown, code: ApiErrorCode): boolean {

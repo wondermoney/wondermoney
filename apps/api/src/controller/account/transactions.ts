@@ -9,6 +9,7 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
+import type { Loan } from '@entity/Loan';
 import { Rule } from '@entity/Rule';
 import { BankWait, FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -50,7 +51,7 @@ import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf
 import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
-import { BadRequestError, ConflictError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
+import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney, big, convertMoney, roundMoney } from '@utils/money';
 import {
@@ -552,7 +553,7 @@ async function applyTransactionUpdate(
   if (lockedEdit) {
     const { account, loans, transaction: lockedTransaction } = lockedEdit;
     // A repayment's date and amount are part of its loan's balance.
-    await keepLoanBalancesCovered(em, loans, async () => {
+    await keepLoansPayable(em, loans, async () => {
       if (updatedAmount !== undefined) {
         const auditBefore = {
           appuserCurrencyBalance: lockedTransaction.appuserCurrencyBalance,
@@ -707,6 +708,24 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
 }
 
 /**
+ * {@link keepLoanBalancesCovered} for a transaction's own edit: the refusal says that the transaction
+ * pays a loan, which the person editing it may not know. The text stays for older apps.
+ */
+async function keepLoansPayable(em: EntityManager, loans: readonly Loan[], change: () => Promise<void>): Promise<void> {
+  const edit = { written: false };
+  try {
+    await keepLoanBalancesCovered(em, loans, async () => {
+      await change();
+      edit.written = true;
+    });
+  } catch (error) {
+    // Refused by the change itself, a date too far for one: that has its own reason.
+    if (!edit.written || !(error instanceof BadRequestError)) throw error;
+    throw new BadRequestError(error.message, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
+  }
+}
+
+/**
  * What an amount edit writes, in the currency the row is in once it is settled.
  *
  * A row in another currency than its account's is put in the account's first. The amount is then
@@ -722,11 +741,14 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
   const fromBank = isBankSyncedTransaction(transaction);
   const foreign = isForeignToAccount(transaction);
   if (input.currency !== undefined && input.currency !== transaction.settlementCurrencyKey?.code && (input.currency !== accountCurrency || fromBank)) {
-    throw new BadRequestError('The amount must be in the transaction\'s currency or its account\'s');
+    throw new BadRequestError('The amount must be in the transaction\'s currency or its account\'s', ERROR_CODE.TRANSACTION_CURRENCY_MISMATCH);
   }
   const states = input.currency === accountCurrency && !fromBank;
   const exceeds = (amount: number) => exceedsUneditedAmount(transaction, amount);
-  const refuse = () => new BadRequestError('Amount cannot be greater than the original amount');
+  const refuse = () => new BadRequestError('Amount cannot be greater than the original amount', ERROR_CODE.TRANSACTION_AMOUNT_ABOVE_ORIGINAL, {
+    currency: transaction.settlementCurrencyKey?.code ?? accountCurrency,
+    max: String(Math.abs(uneditedAmount(transaction) ?? 0)),
+  });
   const restate = async (stated?: number) => {
     await restateForeignRows(em, account, { actorAppuserKey: input.editorKey, rows: { stated, transactionKey: transaction.transactionKey }, source: 'transaction-amount-edit' });
     return !isForeignToAccount(transaction);
@@ -736,7 +758,7 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
   // from the bank's balance: rebuilt with the edit, the difference would land in that balance.
   if (isBankLinkedAccount(account) && (fromBank || !foreign) && !account.legacyBankHistoryThrough) await restate();
   if (foreign && states) {
-    if (!(await restate(input.amount))) throw new ConflictError('This transaction is linked to a refund, a loan repayment or an expense group in its own currency. Unlink it first');
+    if (!(await restate(input.amount))) throw new ConflictError('This transaction is linked to a refund, a loan repayment or an expense group in its own currency. Unlink it first', ERROR_CODE.TRANSACTION_LINKED_IN_OWN_CURRENCY);
     return { amount: input.amount, raisesOriginal: true };
   }
   if (foreign && !fromBank) {
@@ -890,19 +912,21 @@ export async function deleteTransaction(req: Request, res: Response) {
   return res.sendStatus(204);
 }
 
+const uneditedAmount = (transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>) => transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
+
 /**
  * An edit never changes a transaction's direction: the amount takes the sign it had before any
  * edit. Released mobile versions send the size alone, "45" for an expense of 50. A row that had no
  * amount has no direction to keep.
  */
 function withUneditedSign(transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>, amount: number): number {
-  const unedited = transaction.uneditedSettlementAmount ?? transaction.settlementAmount ?? 0;
+  const unedited = uneditedAmount(transaction) ?? 0;
   return unedited * amount < 0 ? -amount : amount;
 }
 
 /** The amount before any user edit bounds an edit, which has its sign ({@link withUneditedSign}): no larger in magnitude. */
 function exceedsUneditedAmount(transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>, updatedAmount: number): boolean {
-  const unedited = transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
+  const unedited = uneditedAmount(transaction);
   if (unedited == null) return false;
   return (unedited > 0 && updatedAmount > unedited) || (unedited < 0 && updatedAmount < unedited);
 }

@@ -177,6 +177,14 @@
       "load": "The reimbursement links could not be loaded."
     }
   },
+  "transactionEditRefused": {
+    "above-original": "The amount can be {amount} at most, the original amount.",
+    "loan-repayment": "This transaction pays a loan, and the change doesn’t fit that repayment. Change the repayment in the loan first.",
+    "loan-repayment-other": "This transaction pays another member’s loan, and the change doesn’t fit that repayment. They have to change it in the loan first.",
+    "linked": "A refund, a loan repayment or a shared expense is linked to this transaction in its own currency. Unlink it first, then enter the amount charged.",
+    "changed": "This transaction was changed or deleted since you opened it. Close it and open it again.",
+    "open-loan": "{count, plural, one {Open loan} other {Open loans}}"
+  },
   "ownDate": {
     "bank-date": "Bank’s date: {date}",
     "use-bank-date": "Use the bank’s date",

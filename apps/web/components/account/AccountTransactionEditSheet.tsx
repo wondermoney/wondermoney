@@ -11,6 +11,7 @@ import * as z from "zod";
 import TransactionActivity from "@/components/account/TransactionActivity";
 import { TransactionAttachments } from "@/components/account/TransactionAttachments";
 import { TransactionDateField } from "@/components/account/TransactionDateField";
+import { TransactionEditRefused } from "@/components/account/TransactionEditRefused";
 import { TransactionReimbursementField } from "@/components/account/TransactionReimbursementField";
 import { TransactionSpentByField } from "@/components/account/TransactionSpentByField";
 import {
@@ -33,6 +34,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Colon } from "@/components/ui/Marks";
+import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import {
   bankDayOf,
   OWN_DATE_LIMIT_DAYS,
@@ -42,6 +44,10 @@ import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
+import {
+  type TransactionEditRefusal,
+  transactionEditRefusal,
+} from "@/lib/account/transaction-edit-refusal";
 import {
   editedAmount,
   effectiveAmount,
@@ -63,8 +69,8 @@ import type { Category } from "@/lib/api/category/useCategories";
 import {
   API_ERROR_CODE,
   getApiErrorCode,
-  getApiErrorMessage,
   isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
 } from "@/lib/api/errors";
 import type { Rule } from "@/lib/api/rule/useRules";
 import { useSetTransactionTags } from "@/lib/api/tag/useTags";
@@ -77,6 +83,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { invalidateTransactions } from "@/lib/utils/queryInvalidation";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
 
@@ -195,8 +202,11 @@ export function AccountTransactionEditSheet({
     reset,
     formState: { isSubmitting },
   } = form;
+  const [refusal, setRefusal] = useState<TransactionEditRefusal | null>(null);
   const changeOpen = (open: boolean) => {
-    if (!isSubmitting) onOpenChange(open);
+    if (isSubmitting) return;
+    if (!open) setRefusal(null);
+    onOpenChange(open);
   };
   const watchedAmount = useWatch({
     control: form.control,
@@ -286,15 +296,30 @@ export function AccountTransactionEditSheet({
       return;
     }
 
-    toast.error(
-      getApiErrorMessage(error) ?? t("toast-edit-transaction-error"),
-      {
+    // Said beside Save, not in a toast: the sheet covers a toast's button, and the way out is here.
+    const refused = transactionEditRefusal(error);
+    if (refused) {
+      // Opened again, the row is the current one.
+      if (refused.key === "changed") void invalidateTransactions(queryClient);
+      setRefusal(refused);
+      return;
+    }
+
+    // Shared since the row was loaded: its split is the group's.
+    if (code === API_ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP) {
+      toast.error(t("expenseGroups.errors.transaction-in-group"), {
         duration: 9000,
-      },
-    );
+      });
+      return;
+    }
+
+    // A viewer's or a view-only member's refusal has its own toast (HouseholdReadOnlyNotifier).
+    if (accountAccessErrorKey(error) || isHouseholdReadOnlyError(error)) return;
+    toast.error(t("toast-edit-transaction-error"), { duration: 9000 });
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
+    setRefusal(null);
     // Only what changed is sent: an unchanged amount or tag list is no request.
     const charged = data.chargedAmount
       ? editedAmount(transaction, data.chargedAmount)
@@ -673,6 +698,9 @@ export function AccountTransactionEditSheet({
             <TransactionActivity transactionId={transaction.transactionKey} />
           </div>
         </div>
+        {refusal ? (
+          <TransactionEditRefused refusal={refusal} transaction={transaction} />
+        ) : null}
         <EditFooter className="border-border shrink-0 flex-row gap-2 border-t pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-0 [&>button]:flex-1 md:[&>button]:flex-none">
           <Button
             type="button"

@@ -8,16 +8,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 
 import messages from "../../messages/en/common.json";
+import groups from "../../messages/en/expense-groups.json";
 import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn() }));
+const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), toast: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { error: state.toast } }));
 vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => true }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
   default: () => ({ mutateAsync: state.edit }),
 }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), Link: () => null }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("@/lib/api/account/useTransactionSplits", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/account/useTransactionSplits")>()),
   useSetTransactionSplits: () => ({ mutateAsync: state.split }),
@@ -57,7 +59,7 @@ const transaction: Transaction = {
 function renderEditor(row = transaction) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <NextIntlClientProvider locale="en" messages={{ ...messages, ...rules, ...transactions }}>
+      <NextIntlClientProvider locale="en" messages={{ ...messages, ...groups, ...rules, ...transactions }}>
         <AccountTransactionEditSheet categories={[]} transaction={row} isOpen onFundGoal={state.fund} onOpenChange={state.close} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -250,6 +252,65 @@ describe("the date of a transaction the bank sent", () => {
     cleanup();
     renderEditor({ ...transaction, dateEditable: false, ownDateEditable: false });
     expect(screen.queryByLabelText("Date")).toBeNull();
+  });
+});
+
+describe("a refused edit", () => {
+  const refused = transactions.transactionEditRefused;
+  const refuse = async (answer: object | undefined, row = transaction) => {
+    state.edit.mockRejectedValueOnce(answer ? { response: answer } : new Error("Network Error"));
+    renderEditor(row);
+    const user = userEvent.setup();
+    const amount = screen.getByRole("textbox", { name: "Amount" });
+    await user.clear(amount);
+    await user.type(amount, "120");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+  };
+  const reason = async () => (await screen.findByRole("alert")).textContent;
+  const loanCode = { status: 409, data: { code: "transaction_has_loan_repayment", message: "Adjust the loan repayment" } };
+  const repays = { loanKey: 7, loanKeys: [7], loanName: "Car", principalAmount: 90, interestAmount: 5, feeAmount: 5, spendingAmount: 10 };
+
+  test("names the most the amount can be, until the next try", async () => {
+    await refuse({ status: 400, data: { code: "transaction_amount_above_original", message: "Amount cannot be greater", details: { currency: "USD", max: "100" } } });
+    expect(await reason()).toBe("The amount can be $100.00 at most, the original amount.");
+    expect(state.toast).not.toHaveBeenCalled();
+
+    state.edit.mockResolvedValueOnce({ data: {} });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  test.each([
+    [[7], "Open loan", "/loans/7"],
+    [[7, 8], "Open loans", "/loans"],
+  ])("offers the loans %j the transaction pays", async (loanKeys, name, href) => {
+    await refuse(loanCode, { ...transaction, loanRepayment: { ...repays, loanKeys } });
+    expect(await reason()).toContain(refused["loan-repayment"]);
+    expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
+  });
+
+  test("offers no loan the reader cannot open", async () => {
+    await refuse(loanCode, { ...transaction, loanRepayment: { ...repays, loanNameHidden: true } });
+    expect(await reason()).toBe(refused["loan-repayment-other"]);
+  });
+
+  test.each([
+    [409, "transaction_linked_in_own_currency", refused.linked],
+    [400, "transaction_currency_mismatch", refused.changed],
+    [404, "not_found", refused.changed],
+  ])("says why for %s %s, never in the server's words", async (status, code, expected) => {
+    await refuse({ status, data: { code, message: "Server words" } });
+    expect(await reason()).toBe(expected);
+  });
+
+  test.each([
+    ["the network failed", undefined, messages["toast-edit-transaction-error"]],
+    ["the reason is unknown", { status: 409, data: { code: "conflict", message: "Server words" } }, messages["toast-edit-transaction-error"]],
+    ["the row was shared in a group", { status: 409, data: { code: "transaction_in_expense_group" } }, groups.expenseGroups.errors["transaction-in-group"]],
+  ])("says so in a toast when %s", async (_case, answer, expected) => {
+    await refuse(answer);
+    await waitFor(() => expect(state.toast.mock.calls.map(([message]) => message as string)).toEqual([expected]));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

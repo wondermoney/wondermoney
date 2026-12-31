@@ -282,7 +282,14 @@ describe('API client', () => {
     expect((error as Error).message).not.toContain('Merchant')
   })
 
-  it.each([['200', 200], ['many', undefined]])('reads the limit a 400 names from %s', async (sent, max) => {
+  it('keeps the most an amount can be, with its currency, out of a report of the error', async () => {
+    const { client } = setup(async () => ({ status: 400, body: { code: 'transaction_amount_above_original', details: { currency: 'EUR', max: '1234.56' } } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ max: 1234.56, currency: 'EUR' })
+    expect(Object.keys(error as object)).not.toEqual(expect.arrayContaining(['max', 'currency']))
+  })
+
+  it.each([['200', 200], ['many', undefined], ['-5', undefined]])('reads the limit a 400 names from %s', async (sent, max) => {
     const { client } = setup(async () => ({ status: 400, body: { code: 'rule_limit_reached', details: { max: sent } } }))
     const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
     expect((error as ApiError).serverCode).toBe('rule_limit_reached')

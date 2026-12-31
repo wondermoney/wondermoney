@@ -223,7 +223,9 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
   const path = envelope?.details?.path
   const requestPath = typeof path === 'string' && REQUEST_PATH.test(path) ? path : undefined
   const sentMax = envelope?.details?.max
-  const max = typeof sentMax === 'string' && /^\d{1,9}$/.test(sentMax) ? Number(sentMax) : undefined
+  const max = typeof sentMax === 'string' && /^\d{1,15}(\.\d{1,8})?$/.test(sentMax) ? Number(sentMax) : undefined
+  const sentCurrency = envelope?.details?.currency
+  const currency = typeof sentCurrency === 'string' && /^[A-Z]{3}$/.test(sentCurrency) ? sentCurrency : undefined
   if (serverCode === undefined && addressIndex === undefined) throw new ApiError('http', response.status)
   throw new ApiError('http', response.status, {
     ...(serverCode === undefined ? {} : { serverCode }),
@@ -231,6 +233,7 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
     ...(matchLinks.length === 0 ? {} : { matchLinks }),
     ...(requestPath === undefined ? {} : { requestPath }),
     ...(max === undefined ? {} : { max }),
+    ...(currency === undefined ? {} : { currency }),
   })
 }
 
