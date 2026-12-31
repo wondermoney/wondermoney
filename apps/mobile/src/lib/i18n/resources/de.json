@@ -6115,7 +6115,46 @@
     "riskLevelHelp": "Nach der Volatilität pro Jahr: niedrig (<15 %), mittel (15–25 %), hoch (>25 %).",
     "timeWeighted": "Zeitgewichtet",
     "moneyWeighted": "Geldgewichtet",
-    "perYear": "pro Jahr"
+    "perYear": "pro Jahr",
+    "realized": {
+      "title": "Realisierte Gewinne",
+      "description": "Was jeder Verkauf eingebracht oder gekostet hat: der Erlös abzüglich Verkaufsgebühr und Einstandswert, berechnet nach der Methode dieses Portfolios. Jeder Verkauf zählt in dem Jahr, das in Ihrer Orderliste steht.",
+      "year": "Jahr des Verkaufs",
+      "allYears": "Alle Jahre",
+      "gain": "Realisierter Gewinn",
+      "proceeds": "Verkaufserlös",
+      "costBasis": "Einstandswert",
+      "sales": "Verkäufe",
+      "heldSince": "Gehalten seit",
+      "emptyYear": "Keine Verkäufe in diesem Jahr."
+    },
+    "closed": {
+      "title": "Geschlossene Positionen",
+      "description": "Vollständig verkaufte Wertpapiere und was sie insgesamt eingebracht oder gekostet haben.",
+      "sold": "Verkauft",
+      "lastSale": "Letzter Verkauf"
+    },
+    "upcoming": {
+      "title": "Demnächst",
+      "empty": "Keine Dividenden angekündigt.",
+      "dividend": "Dividende",
+      "unavailable": "Marktdaten nicht verfügbar"
+    },
+    "target": {
+      "set": "Zielverteilung festlegen",
+      "setDescription": "Vergleichen Sie Ihr Portfolio mit einer Verteilung, die Sie selbst wählen.",
+      "edit": "Bearbeiten",
+      "editLabel": "Zielverteilung bearbeiten",
+      "currentAndTarget": "Aktuell {{current}} · Ziel {{target}}",
+      "drift": "Abweichung",
+      "onTarget": "Im Zielbereich",
+      "overweight": "Übergewichtet",
+      "underweight": "Untergewichtet",
+      "unclassified": "Ohne Anlageklasse",
+      "unclassifiedTitle": "Positionen ohne Anlageklasse",
+      "unclassifiedDescription": "Diese Positionen haben noch keine Anlageklasse und fehlen deshalb im Vergleich mit Ihrem Ziel.",
+      "disclaimer": "Nur zur Information, keine Anlageberatung."
+    }
   },
   "privacy": {
     "hiddenAmount": "Ausgeblendeter Betrag",

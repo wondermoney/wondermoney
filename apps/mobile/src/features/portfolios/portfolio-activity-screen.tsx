@@ -35,6 +35,9 @@ import { classifyEditPortfolioTransactionFailure, type EditPortfolioTransactionF
 import { useHeldCertificates } from './use-held-certificates'
 import { usePortfolioCurrencies } from './use-portfolio-currencies'
 
+/** A trade in its own portfolio. */
+export type PortfolioTradeRef = Readonly<{ portfolioId: number; transactionId: number }>
+
 /** Where the loaded rows stand in the whole list: the API's count (null from one that does not page) and whether more can load. */
 export type PortfolioActivityPaging = Readonly<{ total: number | null; hasMore: boolean; loadingMore: boolean; loadMoreError: boolean }>
 
@@ -65,10 +68,11 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   /** Every asset and portfolio the filters offer, beyond those on the loaded rows. */
   filterChoices?: PortfolioActivityFilterChoices
   onLogout: () => void | Promise<void>
-  onDeleteTransaction?: (transactionKey: number) => Promise<void>
-  /** Whose trades these are; null on the aggregate page, where they aren't edited. */
+  /** Both name the trade's own portfolio: the aggregate page mixes several. Absent for someone who can only read. */
+  onDeleteTransaction?: (trade: PortfolioTradeRef) => Promise<void>
+  onEditTransaction?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void>
+  /** Whose trades these are; null on the aggregate page, where each row says. */
   portfolioId?: number | null
-  onEditTransaction?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void>
   /** Opens the add flow; on the aggregate page it is given the portfolio picked from `portfolioOptions`. */
   onAddTransaction?: (portfolioId?: number) => void
   portfolioOptions?: readonly { value: number; label: string }[]
@@ -121,7 +125,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
               {groups.map((group, index) => (
                 <View key={group.key}>
                   <ListGroupHeading first={index === 0} title={group.title} variant="heading" />
-                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]!) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={!aggregate ? onDeleteTransaction : undefined} onEdit={!aggregate ? onEditTransaction : undefined} />)}
+                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId ?? row.portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]!) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={onDeleteTransaction} onEdit={onEditTransaction} />)}
                 </View>
               ))}
             </View>
@@ -159,7 +163,7 @@ function groupByMonth(rows: readonly PortfolioActivityRow[], locale: string) {
 /** The row's calendar day on this device: its date stands beside the first row of each. */
 const dayOf = (row: PortfolioActivityRow) => (row.timestamp ? tradeCalendarDay(row.timestamp) : null)
 
-function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; /** The first row of its day, which shows the date. */ dayStart: boolean; aggregate: boolean; separated: boolean; onDelete?: (transactionKey: number) => Promise<void>; onEdit?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
+function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; /** The first row of its day, which shows the date. */ dayStart: boolean; aggregate: boolean; separated: boolean; onDelete?: (trade: PortfolioTradeRef) => Promise<void>; onEdit?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
@@ -176,8 +180,9 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
   const ratioDetails = row.itemType === 'STOCK_SPLIT' ? ratio ?? t('portfolioActivity.splitRatioUnavailable') : null
   const identity = row.cashCurrency ? t('portfolioActivity.cash', { currency: row.cashCurrency }) : [row.ticker, row.name].filter(Boolean).join(' · ') || t('portfolioActivity.assetUnavailable')
   const label = [type, identity, timestamp, quantity ? t('portfolioActivity.quantityValue', { value: quantity }) : null, amount, row.currency && !amount ? row.currency : null, row.portfolioName, ratioDetails, row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.splitReadOnly') : null].filter(Boolean).join(', ')
-  const canDelete = onDelete !== undefined && row.itemType === 'TRANSACTION' && row.transactionKey !== null
-  const canEdit = onEdit !== undefined && row.itemType === 'TRANSACTION' && row.transactionKey !== null
+  const trade = row.itemType === 'TRANSACTION' && row.transactionKey !== null && portfolioId !== null ? { portfolioId, transactionId: row.transactionKey } : null
+  const canDelete = onDelete !== undefined && trade !== null
+  const canEdit = onEdit !== undefined && trade !== null
 
   const deleteTransaction = () => {
     if (!canDelete || deleting) return
@@ -189,7 +194,7 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
         { text: t('portfolioActivity.delete'), style: 'destructive', onPress: () => {
           setDeleting(true)
           setFailure(null)
-          void onDelete!(row.transactionKey!)
+          void onDelete!(trade!)
             .catch((error: unknown) => { setFailure(classifyDeletePortfolioTransactionFailure(error)) })
             .finally(() => setDeleting(false))
         } },
@@ -230,7 +235,7 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
         {row.itemType === 'STOCK_SPLIT' ? <UiText tone="muted" variant="metaStrong">{ratioDetails} · {t('portfolioActivity.splitReadOnly')}</UiText> : null}
       </ListRow>
       {failure ? <Notice message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
-      {editing ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(false)} onSave={(draft) => onEdit!(row.transactionKey!, draft)} row={row} /> : null}
+      {editing && canEdit ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(false)} onSave={(draft) => onEdit!(trade!, draft)} row={row} /> : null}
       {deleting ? <UiText tone="muted" variant="meta">{t('portfolioActivity.deleting')}</UiText> : null}
       <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={title} visible={menuOpen} />
     </View>

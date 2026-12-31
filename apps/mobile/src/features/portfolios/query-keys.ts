@@ -46,6 +46,14 @@ export const portfolioMetricsKey = (epochId: number, period: string, member?: st
 export const portfolioDividendIncomeKey = (epochId: number, portfolioId: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'dividend-income'] as const
 )
+/** Under `portfolio-analytics`: a trade can add or empty a holding. */
+export const portfolioCalendarKey = (epochId: number, member?: string) => (
+  ['portfolio-analytics', epochId, 'calendar', ...memberTail(member)] as const
+)
+/** Under `portfolio-analytics`, so a trade write refreshes it. The year a sale counts in follows the device's calendar. */
+export const realizedGainsKey = (epochId: number, portfolioId: number | 'aggregate', year: number | null, member?: string) => (
+  ['portfolio-analytics', epochId, portfolioId, 'realized-gains', year, deviceTimeZone(), ...memberTail(member)] as const
+)
 /** Under `portfolio-analytics`, so a trade write refreshes it with the portfolio's other figures. */
 export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const

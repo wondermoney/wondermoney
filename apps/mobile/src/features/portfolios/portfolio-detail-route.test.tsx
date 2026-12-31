@@ -8,6 +8,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
 }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
+jest.mock('@/features/household/use-can-write', () => ({ useCanWrite: () => true }))
 jest.mock('./use-portfolio-detail', () => ({
   usePortfolioDetail: () => ({ data: {
     metadata: { portfolio: { portfolioKey: 9, name: 'Brokerage', currencyKey: { code: 'USD' } } },

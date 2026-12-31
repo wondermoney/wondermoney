@@ -6115,7 +6115,46 @@
     "riskLevelHelp": "Based on annualized volatility: Low (<15%), Medium (15–25%), High (>25%).",
     "timeWeighted": "Time-weighted",
     "moneyWeighted": "Money-weighted",
-    "perYear": "per year"
+    "perYear": "per year",
+    "realized": {
+      "title": "Realized gains",
+      "description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Each sale counts in the year shown in your trade list.",
+      "year": "Year of sale",
+      "allYears": "All years",
+      "gain": "Realized gain",
+      "proceeds": "Proceeds",
+      "costBasis": "Cost basis",
+      "sales": "Sales",
+      "heldSince": "Held since",
+      "emptyYear": "No sales in this year."
+    },
+    "closed": {
+      "title": "Closed positions",
+      "description": "Assets you have sold in full, with what they made or lost over their lifetime.",
+      "sold": "Sold",
+      "lastSale": "Last sale"
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "empty": "No dividends scheduled.",
+      "dividend": "Dividend",
+      "unavailable": "Market data unavailable"
+    },
+    "target": {
+      "set": "Set a target allocation",
+      "setDescription": "See how your portfolio compares to a target mix you choose.",
+      "edit": "Edit",
+      "editLabel": "Edit target allocation",
+      "currentAndTarget": "Current {{current}} · Target {{target}}",
+      "drift": "Drift",
+      "onTarget": "On target",
+      "overweight": "Overweight",
+      "underweight": "Underweight",
+      "unclassified": "Unclassified",
+      "unclassifiedTitle": "Unclassified holdings",
+      "unclassifiedDescription": "These holdings aren't categorized into an asset class yet, so they're excluded from your target comparison.",
+      "disclaimer": "Educational only — not investment advice."
+    }
   },
   "privacy": {
     "hiddenAmount": "Hidden amount",

@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useCanWrite } from '@/features/household/use-can-write'
 
 import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
 import { PortfolioDetailScreen, type PortfolioDetailViewState, type PortfolioDividendIncomeSectionState } from './portfolio-detail-screen'
@@ -14,6 +15,7 @@ import { usePortfolioDividendIncome } from './use-portfolio-dividend-income'
 import { usePortfolioPerformance } from './use-portfolio-performance'
 import { portfolioAllocationKey } from './query-keys'
 import { usePortfolioResource } from './use-portfolio-resource'
+import { useRealizedGains } from './use-realized-gains'
 
 export function PortfolioDetailRoute() {
   const params = useLocalSearchParams<{ portfolioId?: string | string[] }>()
@@ -24,6 +26,8 @@ export function PortfolioDetailRoute() {
   const performanceQuery = usePortfolioPerformance(portfolioId, period)
   const dividendIncomeQuery = usePortfolioDividendIncome(portfolioId)
   const allocation = usePortfolioResource((epoch) => portfolioAllocationKey(epoch, portfolioId ?? 0), () => createPortfolioAllocationEndpoint(portfolioId!), portfolioId !== null)
+  const gains = useRealizedGains(portfolioId, { enabled: portfolioId !== null })
+  const canWrite = useCanWrite() && portfolioId !== null
   const router = useRouter()
   const { signOut } = useProductRuntime()
   let state: PortfolioDetailViewState
@@ -57,13 +61,14 @@ export function PortfolioDetailRoute() {
     performance={{ state: performanceState, period, onSelectPeriod: setPeriod }}
     dividendIncome={dividendIncomeState}
     allocation={allocation.state}
+    gains={gains.model}
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/portfolio') }}
-    onOpenSettings={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/settings`)}
+    onOpenSettings={canWrite ? () => router.push(`/portfolio/${portfolioId}/settings`) : undefined}
     onOpenActivity={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/activity`)}
-    onOpenImport={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/import`)}
-    onOpenAddTransaction={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/transaction-create`)}
+    onOpenImport={canWrite ? () => router.push(`/portfolio/${portfolioId}/import`) : undefined}
+    onOpenAddTransaction={canWrite ? () => router.push(`/portfolio/${portfolioId}/transaction-create`) : undefined}
     onOpenHolding={(assetId) => portfolioId !== null && router.push(`/portfolio/${portfolioId}/holding/${assetId}`)}
-    onRefresh={async () => { await Promise.all([query.refetch(), allocation.refetch(), dividendIncomeQuery.refetch(), performanceQuery.refetch()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), allocation.refetch(), dividendIncomeQuery.refetch(), performanceQuery.refetch(), gains.refetch()]) }}
     onLogout={signOut}
   />
 }

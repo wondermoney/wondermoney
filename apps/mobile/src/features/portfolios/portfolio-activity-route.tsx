@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useCanWrite } from '@/features/household/use-can-write'
 import { DEFAULT_RANGE_DAYS, presetRange } from '@/features/transactions/transactions-date-range'
 
 import { PortfolioActivityScreen, type PortfolioActivityViewState } from './portfolio-activity-screen'
@@ -26,8 +27,10 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
   // Every filter reaches the API before paging, including assets no longer held.
   const [rowFilters, setRowFilters] = useState<PortfolioActivityRowFilters>(NO_ROW_FILTERS)
   const query = usePortfolioActivity(portfolioId, filters, { assetId: rowFilters.ticker ? Number(rowFilters.ticker) : undefined, type: rowFilters.type, portfolio: rowFilters.portfolio ? Number(rowFilters.portfolio) : undefined })
-  const deleteMutation = useDeletePortfolioTransaction(typeof portfolioId === 'number' ? portfolioId : 0)
-  const editMutation = useEditPortfolioTransaction(typeof portfolioId === 'number' ? portfolioId : 0)
+  const deleteMutation = useDeletePortfolioTransaction()
+  const editMutation = useEditPortfolioTransaction()
+  // Someone who can only read is offered no add, edit or delete, as the API refuses them.
+  const canWrite = useCanWrite() && portfolioId !== null
   const router = useRouter()
   const { signOut } = useProductRuntime()
   // The aggregate page's "Add transaction" asks which portfolio, as web's add modal does.
@@ -80,9 +83,9 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
     onRowFiltersChange={setRowFilters}
     filterChoices={filterChoices}
     onLogout={signOut}
-    onDeleteTransaction={aggregate || typeof portfolioId !== 'number' ? undefined : async (transactionKey) => { await deleteMutation.mutateAsync(transactionKey) }}
-    onEditTransaction={aggregate || typeof portfolioId !== 'number' ? undefined : async (transactionKey, draft) => { await editMutation.mutateAsync({ transactionId: transactionKey, draft }) }}
-    onAddTransaction={aggregate
+    onDeleteTransaction={canWrite ? async (trade) => { await deleteMutation.mutateAsync(trade) } : undefined}
+    onEditTransaction={canWrite ? async (trade, draft) => { await editMutation.mutateAsync({ ...trade, draft }) } : undefined}
+    onAddTransaction={!canWrite ? undefined : aggregate
       ? (id) => { if (id !== undefined) router.push(`/portfolio/${id}/transaction-create` as Href) }
       : typeof portfolioId === 'number' ? () => router.push(`/portfolio/${portfolioId}/transaction-create`) : undefined}
     portfolioOptions={portfolioOptions}

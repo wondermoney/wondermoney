@@ -6115,7 +6115,46 @@
     "riskLevelHelp": "Basato sulla volatilità annualizzata: Basso (<15%), Medio (15–25%), Alto (>25%).",
     "timeWeighted": "Ponderato per il tempo",
     "moneyWeighted": "Ponderato per il capitale",
-    "perYear": "all'anno"
+    "perYear": "all'anno",
+    "realized": {
+      "title": "Plusvalenze realizzate",
+      "description": "Quanto ha guadagnato o perso ogni vendita: il ricavato al netto della commissione di vendita, meno il costo scaricato secondo il metodo del prezzo di carico del portafoglio. Ogni vendita conta per l’anno che vedi nell’elenco delle operazioni.",
+      "year": "Anno di vendita",
+      "allYears": "Tutti gli anni",
+      "gain": "Plusvalenza realizzata",
+      "proceeds": "Ricavato",
+      "costBasis": "Prezzo di carico",
+      "sales": "Vendite",
+      "heldSince": "Detenuto dal",
+      "emptyYear": "Nessuna vendita in quest'anno."
+    },
+    "closed": {
+      "title": "Posizioni chiuse",
+      "description": "Titoli che hai venduto per intero, con quanto hanno guadagnato o perso nel complesso.",
+      "sold": "Venduti",
+      "lastSale": "Ultima vendita"
+    },
+    "upcoming": {
+      "title": "In arrivo",
+      "empty": "Nessun dividendo in programma.",
+      "dividend": "Dividendo",
+      "unavailable": "Dati di mercato non disponibili"
+    },
+    "target": {
+      "set": "Imposta un'allocazione obiettivo",
+      "setDescription": "Confronta il tuo portafoglio con un mix obiettivo scelto da te.",
+      "edit": "Modifica",
+      "editLabel": "Modifica l'allocazione obiettivo",
+      "currentAndTarget": "Attuale {{current}} · Obiettivo {{target}}",
+      "drift": "Scostamento",
+      "onTarget": "In linea con l'obiettivo",
+      "overweight": "Sovrappeso",
+      "underweight": "Sottopeso",
+      "unclassified": "Non classificato",
+      "unclassifiedTitle": "Posizioni non classificate",
+      "unclassifiedDescription": "Queste posizioni non sono ancora assegnate a una classe di attivo, quindi sono escluse dal confronto con l'obiettivo.",
+      "disclaimer": "Solo a scopo informativo, non è una consulenza sugli investimenti."
+    }
   },
   "privacy": {
     "hiddenAmount": "Importo nascosto",

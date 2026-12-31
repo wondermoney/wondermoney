@@ -6115,7 +6115,46 @@
     "riskLevelHelp": "Selon la volatilité annualisée : faible (moins de 15 %), moyen (15 à 25 %), élevé (plus de 25 %).",
     "timeWeighted": "Pondéré par le temps",
     "moneyWeighted": "Pondéré par les capitaux",
-    "perYear": "par an"
+    "perYear": "par an",
+    "realized": {
+      "title": "Plus-values réalisées",
+      "description": "Ce que chaque vente a rapporté ou coûté : le produit de la vente après ses frais, moins le prix de revient selon la méthode du portefeuille. Chaque vente compte dans l’année affichée dans votre liste d’ordres.",
+      "year": "Année de vente",
+      "allYears": "Toutes les années",
+      "gain": "Plus ou moins-value réalisée",
+      "proceeds": "Produit de la vente",
+      "costBasis": "Prix de revient",
+      "sales": "Ventes",
+      "heldSince": "Détenu depuis",
+      "emptyYear": "Aucune vente cette année-là."
+    },
+    "closed": {
+      "title": "Positions clôturées",
+      "description": "Les actifs que vous avez entièrement vendus, avec ce qu’ils vous ont rapporté ou coûté au total.",
+      "sold": "Vendu",
+      "lastSale": "Dernière vente"
+    },
+    "upcoming": {
+      "title": "À venir",
+      "empty": "Aucun dividende prévu.",
+      "dividend": "Dividende",
+      "unavailable": "Données de marché indisponibles"
+    },
+    "target": {
+      "set": "Définir une répartition cible",
+      "setDescription": "Comparez votre portefeuille à la répartition de votre choix.",
+      "edit": "Modifier",
+      "editLabel": "Modifier la répartition cible",
+      "currentAndTarget": "Actuel {{current}} · Cible {{target}}",
+      "drift": "Écart",
+      "onTarget": "Conforme à la cible",
+      "overweight": "Surpondéré",
+      "underweight": "Sous-pondéré",
+      "unclassified": "Non classé",
+      "unclassifiedTitle": "Positions non classées",
+      "unclassifiedDescription": "Ces positions n’ont pas encore de classe d’actifs : elles ne sont pas comprises dans la comparaison avec votre cible.",
+      "disclaimer": "À titre éducatif uniquement, sans valeur de conseil en investissement."
+    }
   },
   "privacy": {
     "hiddenAmount": "Montant masqué",

@@ -81,6 +81,7 @@ native-portfolio:
     - android
   fixture: owner
   screens:
+    - portfolio-target
     - holding-detail
     - portfolio-settings
     - portfolio-new
@@ -88,6 +89,7 @@ native-portfolio:
     - trade-create
   sources:
     - apps/mobile/src/features/portfolios
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId].tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/holding/[assetId].tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/settings.tsx
     - apps/mobile/src/app/(app)/portfolio/create.tsx

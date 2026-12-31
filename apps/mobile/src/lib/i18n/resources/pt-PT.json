@@ -6115,7 +6115,46 @@
     "riskLevelHelp": "Baseado na volatilidade anualizada: Baixo (<15%), Médio (15–25%), Alto (>25%).",
     "timeWeighted": "Ponderado pelo tempo",
     "moneyWeighted": "Ponderado pelo dinheiro",
-    "perYear": "por ano"
+    "perYear": "por ano",
+    "realized": {
+      "title": "Ganhos realizados",
+      "description": "O que cada venda ganhou ou perdeu: o valor da venda depois da comissão, menos o custo que o método de custo de aquisição do portefólio abateu. Cada venda conta no ano que vês na tua lista de operações.",
+      "year": "Ano da venda",
+      "allYears": "Todos os anos",
+      "gain": "Ganho realizado",
+      "proceeds": "Valor da venda",
+      "costBasis": "Custo de aquisição",
+      "sales": "Vendas",
+      "heldSince": "Detido desde",
+      "emptyYear": "Sem vendas neste ano."
+    },
+    "closed": {
+      "title": "Posições fechadas",
+      "description": "Ativos que vendeste na totalidade, com o que ganharam ou perderam ao longo do tempo.",
+      "sold": "Vendido",
+      "lastSale": "Última venda"
+    },
+    "upcoming": {
+      "title": "A seguir",
+      "empty": "Sem dividendos marcados.",
+      "dividend": "Dividendo",
+      "unavailable": "Dados de mercado indisponíveis"
+    },
+    "target": {
+      "set": "Definir uma alocação-alvo",
+      "setDescription": "Vê como o teu portefólio se compara a uma combinação-alvo que escolheres.",
+      "edit": "Editar",
+      "editLabel": "Editar a alocação-alvo",
+      "currentAndTarget": "Atual {{current}} · Alvo {{target}}",
+      "drift": "Desvio",
+      "onTarget": "No alvo",
+      "overweight": "Acima do alvo",
+      "underweight": "Abaixo do alvo",
+      "unclassified": "Sem classe",
+      "unclassifiedTitle": "Ativos não classificados",
+      "unclassifiedDescription": "Estes ativos ainda não estão categorizados numa classe de ativos, pelo que são excluídos da comparação com o alvo.",
+      "disclaimer": "Apenas educativo — não é aconselhamento de investimento."
+    }
   },
   "privacy": {
     "hiddenAmount": "Montante oculto",
