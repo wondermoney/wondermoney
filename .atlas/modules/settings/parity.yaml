@@ -162,7 +162,7 @@ assistant-reply:
   checks:
     - label: The scripted reply
       any:
-        - You spent €30.00 this month
+        - "Assistant: You spent €30.00 this month, all of it at Corner shop. It is not reviewed yet, so I can propose marking it as reviewed."
 assistant-proposal:
   checks:
     - label: Apply

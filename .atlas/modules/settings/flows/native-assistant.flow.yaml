@@ -5,7 +5,7 @@ steps:
   open: /more/assistant
   screen: assistant-consent
   landmarks:
-  - What is sent
+  - Turn on the assistant
   - Turn on assistant
 - on: app
   do:
@@ -20,11 +20,11 @@ steps:
   do:
   - tap: Summarize this month's spending
   - wait:
-      for: propose marking it as reviewed
+      for: "Assistant: You spent €30.00 this month, all of it at Corner shop. It is not reviewed yet, so I can propose marking it as reviewed."
       timeout: 20000
   screen: assistant-reply
   landmarks:
-  - propose marking it as reviewed
+  - "Assistant: You spent €30.00 this month, all of it at Corner shop. It is not reviewed yet, so I can propose marking it as reviewed."
 - on: app
   do:
   - type:
