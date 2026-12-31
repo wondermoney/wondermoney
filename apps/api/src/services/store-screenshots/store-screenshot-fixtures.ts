@@ -140,6 +140,8 @@ export interface ExtraTransactionPattern {
   merchant: string;
   months?: readonly number[];
   owner: ExtraTransactionOwner;
+  /** Money moved to the person's own savings: a transfer out, with no category. */
+  ownTransfer?: boolean;
   /** Left uncategorized, for the pending changes an AI client proposes. */
   pendingProposal?: boolean;
   /** Marks the transaction as attributed to the whole household. */
@@ -152,6 +154,7 @@ export const EXTRA_MONTHS = 4;
 export const extraTransactionPatterns: readonly ExtraTransactionPattern[] = [
   // The partner's account.
   { amounts: [1850], category: 'SALARY', day: 25, description: 'Vencimento Norte Engenharia', descriptionDirty: 'TRF. VENCIMENTO NORTE ENGENHARIA LDA', key: 'PARTNER-SALARY', merchant: 'Norte Engenharia', owner: 'partner' },
+  { amounts: [1500], category: 'SAVINGS', day: 26, description: 'Transfer to Emergency Fund', descriptionDirty: 'TRF. POUPANCA', key: 'PARTNER-SAVINGS', merchant: 'Emergency Fund', owner: 'partner', ownTransfer: true },
   { amounts: [29.99], category: 'TV_PHONE_INTERNET', day: 3, description: 'Vodafone', descriptionDirty: 'DD PT51227733 VODAFONE PORTUGAL 99182', key: 'VODAFONE', merchant: 'Vodafone', owner: 'partner' },
   { amounts: [34.9], category: 'GYM_AND_SPORTS', day: 5, description: 'Fitness Hut', descriptionDirty: 'DD PT77120034 FITNESS HUT 220931', key: 'GYM', merchant: 'Fitness Hut', owner: 'partner' },
   { amounts: [7.99], category: 'STREAMING_SERVICES', day: 8, description: 'Spotify', descriptionDirty: 'COMPRA 4417 SPOTIFY P1A2B3C4', key: 'SPOTIFY', merchant: 'Spotify', owner: 'partner' },
@@ -178,6 +181,7 @@ export const extraTransactionPatterns: readonly ExtraTransactionPattern[] = [
 export const euExtraTransactionPatterns: readonly ExtraTransactionPattern[] = [
   // The partner's everyday account.
   { amounts: [3650], category: 'SALARY', day: 25, description: 'Salary Nordic Tech', descriptionDirty: 'SEPA CREDIT NORDIC TECH GMBH PAYROLL', key: 'EU-PARTNER-SALARY', merchant: 'Nordic Tech', owner: 'partner' },
+  { amounts: [3200], category: 'SAVINGS', day: 26, description: 'Transfer to Emergency Fund', descriptionDirty: 'SEPA TRANSFER SAVINGS', key: 'EU-PARTNER-SAVINGS', merchant: 'Emergency Fund', owner: 'partner', ownTransfer: true },
   { amounts: [39.99], category: 'TV_PHONE_INTERNET', day: 3, description: 'Vodafone', descriptionDirty: 'SEPA DD VODAFONE EUROPE 99182', key: 'EU-VODAFONE', merchant: 'Vodafone', owner: 'partner' },
   { amounts: [29.99], category: 'GYM_AND_SPORTS', day: 5, description: 'Basic-Fit', descriptionDirty: 'SEPA DD BASIC-FIT EUROPE 220931', key: 'EU-GYM', merchant: 'Basic-Fit', owner: 'partner' },
   { amounts: [10.99], category: 'STREAMING_SERVICES', day: 8, description: 'Spotify', descriptionDirty: 'CARD 4417 SPOTIFY AB STOCKHOLM', key: 'EU-SPOTIFY', merchant: 'Spotify', owner: 'partner' },
@@ -265,6 +269,37 @@ export const euHolidayGoal: HolidayGoalFixture = {
   targetAmount: 4200,
   targetMonthsAhead: 7,
 };
+
+/** How far back the household's accounts and investments go, so charts show a whole year. */
+export const HISTORY_MONTHS = 13;
+
+export interface InvestmentFixture {
+  /** Made-up average daily change of the price. */
+  readonly dailyDrift: number;
+  /** Made-up size of a day's ups and downs. */
+  readonly dailySwing: number;
+  readonly firstQuantity: number;
+  readonly key: string;
+  readonly monthlyQuantity: number;
+  /** Near its real price a year before the fixtures were written; every later price is made up. */
+  readonly startPrice: number;
+  readonly symbol: string;
+}
+
+/** Bought in the long-term portfolio: a world fund every month, and two European shares held all year. */
+export const investments: readonly InvestmentFixture[] = [
+  { dailyDrift: 0.00035, dailySwing: 0.012, firstQuantity: 90, key: 'WORLD-FUND', monthlyQuantity: 4, startPrice: 132, symbol: 'VWCE.DE' },
+  { dailyDrift: 0.0003, dailySwing: 0.022, firstQuantity: 5, key: 'ASML', monthlyQuantity: 0, startPrice: 690, symbol: 'ASML.AS' },
+  { dailyDrift: 0.0002, dailySwing: 0.02, firstQuantity: 12, key: 'SAP', monthlyQuantity: 0, startPrice: 230, symbol: 'SAP.DE' },
+];
+export const INVESTMENTS_PORTFOLIO = 'Long-term investments';
+
+/** What the home was valued at, by how many months ago; the demo's own valuation comes before. */
+export const homeValuations: readonly { readonly monthsAgo: number; readonly value: number }[] = [
+  { monthsAgo: 9, value: 227_000 },
+  { monthsAgo: 6, value: 229_500 },
+  { monthsAgo: 3, value: 232_000 },
+];
 
 export interface BankConnectionFixture {
   readonly accountIds: readonly string[];

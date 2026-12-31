@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 import type { EntityManager as CoreEntityManager, RequiredEntityData } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { addMonths } from 'date-fns';
+import { addMonths, subMonths } from 'date-fns';
 
 import { DI } from '@app/database/di';
 import { demoBudget } from '@app/database/seeders/demo/demo-budget';
 import { demoAccounts } from '@app/database/seeders/demo/demo-fixtures';
 import { upsertDemoRow as upsert } from '@app/database/seeders/demo/demo-upsert';
 import { hasReferenceData } from '@app/database/seeders/ReferenceDataSeeder';
+import { createSeedRandom } from '@app/database/utils/seed';
 import { CURRENT_ONBOARDING_VERSION } from '@app/onboarding-version';
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
@@ -23,10 +24,16 @@ import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { FinancialAsset } from '@entity/FinancialAsset';
+import { FinancialAssetPrice } from '@entity/FinancialAssetPrice';
+import { FinancialBroker } from '@entity/FinancialBroker';
+import { FinancialTransaction } from '@entity/FinancialTransaction';
+import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Goal, GoalType } from '@entity/Goal';
 import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
 import { Loan } from '@entity/Loan';
 import { ManualAsset } from '@entity/ManualAsset';
+import { ManualAssetValuation } from '@entity/ManualAssetValuation';
 import { Onboarding } from '@entity/Onboarding';
 import { Portfolio } from '@entity/Portfolio';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
@@ -45,6 +52,7 @@ import { DemoDataRefreshService } from '@service/demo-data/demo-data-refresh.ser
 import { upsertDemoHouseholdCore } from '@service/demo-data/demo-household-core';
 import { ensureDemoStockPrices } from '@service/demo-data/demo-household-seed.service';
 import { rebuildSampleBalances } from '@service/demo-data/sample-balances';
+import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.service';
 import { normalizeRecurringMerchant } from '@service/recurring/recurring-detection.utils';
 import { RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import type { ReviewAuthUserPort } from '@service/review-account/review-auth-user';
@@ -71,10 +79,15 @@ import {
   type ExtraTransactionPattern,
   extraTransactionPatterns,
   type ForeignAccountFixture,
+  HISTORY_MONTHS,
   holidayGoal,
   type HolidayGoalFixture,
+  homeValuations,
   type HouseholdNames,
   householdNames,
+  type InvestmentFixture,
+  investments,
+  INVESTMENTS_PORTFOLIO,
   partnerAccount,
   type PartnerAccountFixture,
   type ScreenshotPersona,
@@ -176,12 +189,16 @@ export async function seedStoreScreenshots(options: {
     const ownerUser = await tx.findOneOrFail(Appuser, { appuserKey: ids.ownerKey }, { filters: false });
     const partnerUser = await tx.findOneOrFail(Appuser, { appuserKey: ids.partnerKey }, { filters: false });
     const tenant = await tx.findOneOrFail(Tenant, { tenantKey: ids.tenantKey }, { filters: false });
-    await addLivedInExtras(tx, { asOfDate, config, ownerUser, partnerUser, tenant });
+    const context = { asOfDate, config, ownerUser, partnerUser, tenant };
+    await addLivedInExtras(tx, context);
+    await addInvestments(tx, context);
+    await addHomeValuations(tx, context);
     await applyNames(tx, tenant, config, options.locale);
     const language = SupportedLanguages[accountLanguageFor[options.locale]];
     for (const person of [ownerUser, partnerUser]) person.language = language;
     await tx.flush();
   });
+  await rebuildPortfolioHistory(em.fork(), ids.tenantKey, asOfDate);
   await tuneBudgetLimits(em, { ownerKey: ids.ownerKey, tenantKey: ids.tenantKey }, asOfDate);
 
   // Last, so a run that failed earlier leaves no way in.
@@ -454,10 +471,11 @@ async function addLivedInExtras(em: EntityManager, context: ExtrasContext): Prom
   const ownerCurrentBalance = demoAccounts.current.balance;
 
   const transactions = await upsertExtraTransactions(em, context, { owner: ownerCurrent, partner: partnerAcc });
+  const allAccounts = [...ownerAccounts, ...foreignAccs, partnerAcc];
+  await startHistory(em, context.asOfDate, allAccounts);
   await rebuildSampleBalances(em, ownerCurrent, { appuserCurrencyBalance: ownerCurrentBalance, balance: ownerCurrentBalance });
   await rebuildSampleBalances(em, partnerAcc, { appuserCurrencyBalance: config.partnerAccount.balance, balance: config.partnerAccount.balance });
 
-  const allAccounts = [...ownerAccounts, ...foreignAccs, partnerAcc];
   await upsertExtraRecurring(em, context, transactions);
   await upsertHolidayGoal(em, context);
   await upsertBankConnections(em, context, allAccounts);
@@ -476,6 +494,116 @@ async function addLivedInExtras(em: EntityManager, context: ExtrasContext): Prom
   // Nothing waits in the review queue, so home shows a finished setup rather than its checklist.
   const unreviewed = await em.find(Transaction, { reviewed: false, tenantKey: tenant }, { filters: false });
   for (const transaction of unreviewed) transaction.reviewed = true;
+}
+
+/** Every account opened over a year ago, holding what its first transaction starts from. */
+async function addHomeValuations(em: EntityManager, { asOfDate, tenant }: ExtrasContext): Promise<void> {
+  const names = ['Family home', ...Object.values(householdNames.store.manualAssets['Family home'] ?? {})];
+  const home = await em.findOneOrFail(ManualAsset, { name: { $in: names }, tenantKey: tenant }, { filters: false });
+  for (const { monthsAgo, value } of homeValuations) {
+    const valuationDate = new Date(Date.UTC(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth() - monthsAgo, 1));
+    await upsert(
+      em,
+      ManualAssetValuation,
+      { manualAssetKey: home, tenantKey: tenant, valuationDate },
+      { manualAssetKey: home, tenantKey: tenant, valuationDate, value },
+    );
+  }
+}
+
+async function startHistory(em: EntityManager, asOfDate: Date, accounts: Account[]): Promise<void> {
+  const openedAt = subMonths(asOfDate, HISTORY_MONTHS);
+  for (const account of accounts) {
+    account.createdAt = openedAt;
+    account.openingBalance ??= 0;
+    account.openingBalanceDate = openedAt;
+    await rebuildSampleBalances(em, account);
+  }
+}
+
+/** A made-up year of prices for one investment, ending on the seed day; stored prices win. */
+async function ensurePrices(em: EntityManager, asset: FinancialAsset, fixture: InvestmentFixture, asOfDate: Date): Promise<Map<string, number>> {
+  const stored = await em.find(FinancialAssetPrice, { financialAssetKey: asset }, { orderBy: { date: 'asc' } });
+  const prices = new Map(stored.map((row) => [new Date(row.date).toISOString().slice(0, 10), row.price]));
+  const random = createSeedRandom(`store-screenshots:${fixture.symbol}`);
+  let price = fixture.startPrice;
+  const day = subMonths(asOfDate, HISTORY_MONTHS + 1);
+  day.setUTCHours(0, 0, 0, 0);
+  for (; day <= asOfDate; day.setUTCDate(day.getUTCDate() + 1)) {
+    const key = day.toISOString().slice(0, 10);
+    price *= 1 + fixture.dailyDrift + (random() - 0.5) * fixture.dailySwing;
+    if (prices.has(key)) continue;
+    const rounded = Math.round(price * 100) / 100;
+    prices.set(key, rounded);
+    em.create(
+      FinancialAssetPrice,
+      { date: new Date(day), financialAssetKey: asset, price: rounded, volume: 100_000 + Math.floor(random() * 400_000) },
+      { partial: true },
+    );
+  }
+  return prices;
+}
+
+/** Purchases, each paid for by a deposit of the same day, in the long-term portfolio. */
+async function addInvestments(em: EntityManager, { asOfDate, config, ownerUser, tenant }: ExtrasContext): Promise<void> {
+  const portfolios = await em.find(Portfolio, { tenantKey: tenant }, { filters: false });
+  for (const portfolio of portfolios) {
+    portfolio.createdAt = subMonths(asOfDate, HISTORY_MONTHS);
+    // The demo describes them in English only.
+    portfolio.description = undefined;
+  }
+  const portfolio = portfolios.find(({ name }) => name === INVESTMENTS_PORTFOLIO);
+  if (!portfolio) throw new Error(`${INVESTMENTS_PORTFOLIO} is missing`);
+  const [broker, buy, deposit, cash, currency] = await Promise.all([
+    em.findOneOrFail(FinancialBroker, { name: 'degiro' }),
+    em.findOneOrFail(FinancialTransactionType, { name: 'BUY' }),
+    em.findOneOrFail(FinancialTransactionType, { name: 'DEPOSIT' }),
+    em.findOneOrFail(FinancialAsset, { symbol: 'CURRENCY_EUR' }),
+    em.findOneOrFail(Currency, { code: 'EUR' }),
+  ]);
+  const record = async (key: string, date: Date, type: FinancialTransactionType, asset: FinancialAsset, quantity: number, amount: number) => {
+    const externalTransactionId = `${config.idPrefix}-INVEST-${key}`;
+    const payload = {
+      appuserCurrencyExchangeRate: 1,
+      appuserKey: ownerUser,
+      appuserSettlementAmount: amount,
+      appuserUnitAmount: amount / quantity,
+      deletedAt: null,
+      externalTransactionId,
+      feeAmount: 0,
+      feeCurrencyKey: currency,
+      financialAssetKey: asset,
+      financialBrokerKey: broker,
+      financialTransactionTypeKey: type,
+      internalTransactionId: `${externalTransactionId}-${tenant.tenantKey}`,
+      portfolioKey: portfolio,
+      quantity,
+      settlementAmount: amount,
+      settlementCurrencyKey: currency,
+      settlementUnitAmount: amount / quantity,
+      tenantKey: tenant,
+      transactionDate: date,
+    };
+    await upsert(em, FinancialTransaction, { externalTransactionId, portfolioKey: portfolio, tenantKey: tenant }, payload);
+  };
+
+  for (const fixture of investments) {
+    const asset = await em.findOneOrFail(FinancialAsset, { symbol: fixture.symbol });
+    // The reference data lists European assets without their currency; these three trade in euros.
+    asset.currencyKey ??= currency;
+    const prices = await ensurePrices(em, asset, fixture, asOfDate);
+    for (let monthsAgo = HISTORY_MONTHS - 1; monthsAgo >= 0; monthsAgo -= 1) {
+      const quantity = monthsAgo === HISTORY_MONTHS - 1 ? fixture.firstQuantity : fixture.monthlyQuantity;
+      const date = patternDate(asOfDate, monthsAgo, 5);
+      if (quantity === 0 || !date) continue;
+      const price = prices.get(date.toISOString().slice(0, 10));
+      if (price === undefined) throw new Error(`No price for ${fixture.symbol} on ${date.toISOString()}`);
+      const amount = Math.round(price * quantity * 100) / 100;
+      await record(`${fixture.key}-DEPOSIT-M${monthsAgo}`, date, deposit, cash, 1, amount);
+      await record(`${fixture.key}-BUY-M${monthsAgo}`, date, buy, asset, quantity, amount);
+    }
+  }
+  await em.flush();
 }
 
 async function ensurePartnerAccount(em: EntityManager, { config, partnerUser, tenant }: ExtrasContext): Promise<Account> {
@@ -503,6 +631,11 @@ async function ensurePartnerAccount(em: EntityManager, { config, partnerUser, te
       tenantKey: tenant,
     },
   );
+}
+
+async function rebuildPortfolioHistory(em: EntityManager, tenantKey: number, asOfDate: Date): Promise<void> {
+  const portfolios = await em.find(Portfolio, { deletedAt: null, tenantKey: { tenantKey } }, { filters: false });
+  for (const { portfolioKey } of portfolios) await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioKey, undefined, asOfDate, em);
 }
 
 /** Creates pan-European multi-currency accounts (GBP, CHF) with exact FX rates and a clean transaction chain. */
@@ -702,10 +835,11 @@ async function upsertExtraTransactions(
   { asOfDate, config, tenant }: ExtrasContext,
   accounts: { owner: Account; partner: Account },
 ): Promise<ExtraTransaction[]> {
-  const [booked, deposit, payment] = await Promise.all([
+  const [booked, deposit, payment, transferOut] = await Promise.all([
     em.findOneOrFail(TransactionStatus, { name: 'BOOKED' }),
     em.findOneOrFail(TransactionType, { name: 'DEPOSIT' }),
     em.findOneOrFail(TransactionType, { name: 'PAYMENT' }),
+    em.findOneOrFail(TransactionType, { name: 'TRANSFER_OUT' }),
   ]);
   const results: ExtraTransaction[] = [];
   for (const pattern of config.extraTransactionPatterns) {
@@ -747,11 +881,11 @@ async function upsertExtraTransactions(
           transactionDate,
           transactionMerchantKey: merchant,
           transactionStatusKey: booked,
-          transactionTypeKey: signed > 0 ? deposit : payment,
+          transactionTypeKey: pattern.ownTransfer ? transferOut : signed > 0 ? deposit : payment,
         },
       );
       await em.flush();
-      if (!pattern.pendingProposal) {
+      if (!pattern.pendingProposal && !pattern.ownTransfer) {
         await upsert(
           em,
           AppuserTransactionCategory,
