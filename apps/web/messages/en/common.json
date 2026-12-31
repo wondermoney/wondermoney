@@ -1903,6 +1903,12 @@
   "log-out-other-sessions": "Log out other sessions",
   "skip": "Skip",
   "personal-information": "Personal information",
+  "profile-name": {
+    "helper": "Update the name shown on your WonderMoney profile. The people in your household see it too.",
+    "validation": "Enter a first or last name to save.",
+    "invalid": "That name could not be saved. Check the fields and try again.",
+    "saved": "Name saved"
+  },
   "change-password": "Change password",
   "admin-actions": "Admin actions",
   "open-menu": "Open menu",

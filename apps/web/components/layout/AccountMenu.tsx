@@ -23,7 +23,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import { useIsDemoProfile } from "@/lib/api/user/useProfile";
+import useProfile from "@/lib/api/user/useProfile";
 import { useUser } from "@/lib/auth/user-context";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { docsHomeUrl } from "@/lib/docs-links";
@@ -77,14 +77,19 @@ export default function AccountMenu({
   const locale = useLocale();
   const signOut = useSignOut();
   const user = useUser();
-  const isDemoProfile = useIsDemoProfile({ fetch: false });
+  const { data: profile } = useProfile({ fetch: false });
   const [open, setOpen] = useState(false);
   const handle = user?.email?.split("@")[0];
-  const displayName = user?.name?.trim() || handle;
+  // The profile's name is the one Settings edits; the session's is from when the account was made.
+  const name =
+    [profile?.firstName, profile?.lastName]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(" ") || user?.name?.trim();
+  const displayName = name || handle;
   const initials = (
-    user?.name?.trim()
-      ? user.name
-          .trim()
+    name
+      ? name
           .split(/\s+/)
           .map((part) => part[0])
           .slice(0, 2)
@@ -92,7 +97,7 @@ export default function AccountMenu({
       : handle?.slice(0, 2)
   )?.toUpperCase();
   const isDemo =
-    isDemoProfile ||
+    profile?.demo === true ||
     (instanceConfig.demoEmail !== null &&
       user?.email === instanceConfig.demoEmail);
   const inSidebar = placement === "sidebar";

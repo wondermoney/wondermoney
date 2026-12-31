@@ -1903,6 +1903,12 @@
   "log-out-other-sessions": "Esci dalle altre sessioni",
   "skip": "Salta",
   "personal-information": "Informazioni personali",
+  "profile-name": {
+    "helper": "Aggiorna il nome mostrato sul tuo profilo WonderMoney. Lo vedono anche le persone della tua famiglia.",
+    "validation": "Inserisci un nome o un cognome per salvare.",
+    "invalid": "Non è stato possibile salvare questo nome. Controlla i campi e riprova.",
+    "saved": "Nome salvato"
+  },
   "change-password": "Cambia password",
   "admin-actions": "Azioni di amministrazione",
   "open-menu": "Apri menu",

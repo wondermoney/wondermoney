@@ -1925,6 +1925,12 @@
   "log-out-other-sessions": "Déconnecter les autres sessions",
   "skip": "Passer",
   "personal-information": "Informations personnelles",
+  "profile-name": {
+    "helper": "Modifiez le nom affiché sur votre profil WonderMoney. Les membres de votre foyer le voient aussi.",
+    "validation": "Saisissez un prénom ou un nom à enregistrer.",
+    "invalid": "Ce nom n’a pas pu être enregistré. Vérifiez les champs et réessayez.",
+    "saved": "Nom enregistré"
+  },
   "change-password": "Changer le mot de passe",
   "admin-actions": "Actions d’administration",
   "open-menu": "Ouvrir le menu",

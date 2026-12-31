@@ -1903,6 +1903,12 @@
   "log-out-other-sessions": "Terminar outras sessões",
   "skip": "Ignorar",
   "personal-information": "Informação Pessoal",
+  "profile-name": {
+    "helper": "Atualiza o nome apresentado no teu perfil WonderMoney. As pessoas do teu agregado familiar também o veem.",
+    "validation": "Introduz um nome próprio ou apelido para guardar.",
+    "invalid": "Não foi possível guardar esse nome. Verifica os campos e tenta novamente.",
+    "saved": "Nome guardado"
+  },
   "change-password": "Alterar palavra-passe",
   "admin-actions": "Ações de administrador",
   "open-menu": "Abrir menu",
