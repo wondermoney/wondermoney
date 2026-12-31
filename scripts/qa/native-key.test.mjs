@@ -58,7 +58,10 @@ test('fresh JS, unrelated clients, docs and workflow schedules can share a nativ
   commit({
     'apps/mobile/src/app/sign-in.tsx': 'after',
     'apps/mobile/src/components/new.ts': 'runtime',
+    'apps/mobile/src/lib/i18n/resources/en.json': '{"save":"Save"}',
+    'apps/mobile/src/lib/i18n/resources/pt-PT.json': '{"save":"Guardar"}',
     'packages/shared/lib/bank-sync/index.ts': 'shared',
+    'packages/shared/tests/amount.test.ts': 'test',
     'apps/mobile/README.md': 'instructions',
     'apps/mobile/store-screenshots/captions.json': '{}',
     'apps/api/src/api.ts': 'server',
@@ -75,6 +78,7 @@ test('native configuration, dependencies, packaging and asset inventories invali
   for (const [file, contents] of [
     ['apps/mobile/app.config.ts', 'configuration'],
     ['apps/mobile/src/lib/i18n/native/en.json', 'permission'],
+    ['apps/mobile/src/lib/i18n/resources/config.json', 'unrelated config'],
     ['apps/mobile/src/lib/auth/google-oauth-clients.json', 'oauth'],
     ['apps/mobile/src/specs/NativeDevice.ts', 'native spec'],
     ['apps/mobile/ios/Example.swift', 'native'],

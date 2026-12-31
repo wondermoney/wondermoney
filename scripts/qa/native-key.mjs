@@ -21,12 +21,17 @@ const inputs = [
 function nativeInput(path) {
   if (path.startsWith('.github/scripts/'))
     return path === '.github/scripts/build-qa-mobile.sh' || path.startsWith('.github/scripts/qa-bundle')
-  if (path.endsWith('.md') || /^apps\/mobile\/(docs|store-screenshots|\.claude|\.vscode)\//.test(path))
+  if (
+    path.endsWith('.md') ||
+    path.startsWith('packages/shared/tests/') ||
+    /^apps\/mobile\/(docs|store-screenshots|\.claude|\.vscode)\//.test(path)
+  )
     return false
 
-  // Only runtime code is replaced by the fresh JS bundle. Keep assets (even
-  // unused ones), native codegen specs, Expo config, plugins and *all* JSON,
-  // including OAuth clients and the iOS permission prompts imported by config.
+  // Metro bundles translated UI text as JS. The sibling native/ permission
+  // prompts and OAuth clients are read by app.config.ts and must invalidate.
+  if (/^apps\/mobile\/src\/lib\/i18n\/resources\/[a-z]{2}(-[A-Z]{2})?\.json$/.test(path)) return false
+  // Keep assets (even unused ones), native codegen specs, Expo config and plugins.
   if (/^(apps\/mobile\/src|packages\/shared\/(lib|src))\//.test(path) && /\.[cm]?[jt]sx?$/.test(path))
     return /\/Native[A-Z]|NativeComponent\.[jt]sx?$/.test(path)
   return path !== 'packages/shared/index.ts'

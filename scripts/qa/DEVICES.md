@@ -39,6 +39,10 @@ verified screen counts and any failed stage. Screenshots, accessibility trees
 and raw capture logs stay on the runner. These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
+On iOS, a driver startup timeout or connection failure gets one more probe
+on the same simulator after checking ownership again. This happens before
+the first capture. A failed journey is never replayed automatically.
+
 ### Build reuse
 
 Only trusted `develop` runs can save and restore encrypted simulator builds.
@@ -46,6 +50,8 @@ The key in `scripts/qa/native-key.mjs` covers the toolchain, native inputs,
 assets and dependency manifests. Bump the workflow cache version when changing
 SDK or NDK pins. Each run exports the current revision's JS bundle, checks the
 Hermes bytecode version and compares resolved assets by path and content.
+Runtime translation files under `src/lib/i18n/resources` ship in the new
+bundle. Permission text under `src/lib/i18n/native` requires a fresh build.
 Compatible bases receive the new bundle and a fresh test signature. A missing,
 incompatible or unauthenticated entry triggers compilation. Only successful
 checks can populate the cache. PRs compile a private base, exercise rebundling

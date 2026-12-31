@@ -98,7 +98,10 @@ async function exercise({ profile = 'ios', requested = [], change = () => {} } =
     if (action === 'git') return { stdout: revision + '\n' }
     if (action === 'maestro') {
       assert.equal(env.MAESTRO_CLI_NO_ANALYTICS, '1')
-      assert.equal(env.MAESTRO_DRIVER_STARTUP_TIMEOUT, '600000')
+      assert.equal(
+        env.MAESTRO_DRIVER_STARTUP_TIMEOUT,
+        calls.filter((c) => c.action === 'maestro').length === 1 ? '600000' : '120000',
+      )
       assert(timeout > Number(env.MAESTRO_DRIVER_STARTUP_TIMEOUT))
     }
     if (action === 'capture') current = evidence(home, profile, args[4])
@@ -321,6 +324,48 @@ test('fails closed on a wrong API, capture, comparison or cleanup error and neve
     assert.equal(
       calls.filter((c) => c.action === 'capture').length,
       failed === 'up' || failed === 'maestro' ? 0 : failed === 'down' ? 3 : 1,
+    )
+  }
+})
+
+test('one transient iOS driver failure rechecks ownership and retries before any capture', async () => {
+  for (const stderr of ['iOS driver not ready in time', 'XCTest connection refused']) {
+    let attempts = 0
+    const { passed, calls, stages } = await exercise({
+      change({ action }) {
+        if (action === 'maestro' && ++attempts === 1) throw Object.assign(Error(privateText), { stderr })
+      },
+    })
+    assert.equal(passed, true)
+    assert.equal(attempts, 2)
+    assert.deepEqual(
+      calls.slice(4, 9).map((c) => c.action),
+      ['maestro', 'status', 'maestro', 'status', 'capture'],
+    )
+    assert.deepEqual(stages.slice(1, 3), ['iOS driver preflight', 'iOS driver retry'])
+    assert.equal(calls.filter((c) => c.action === 'capture').length, 3)
+  }
+})
+
+test('the driver retry is bounded and cannot follow an ownership change or an unknown failure', async () => {
+  for (const mode of ['persistent', 'changed lease', 'unknown']) {
+    const { passed, calls } = await exercise({
+      change({ action, lease }) {
+        if (action !== 'maestro') return
+        if (mode === 'changed lease') lease.pid++
+        const stderr = mode === 'unknown' ? privateText : 'DriverTimeout'
+        throw Object.assign(Error(privateText), { stderr })
+      },
+    })
+    assert.equal(passed, false)
+    assert.equal(calls.filter((c) => c.action === 'maestro').length, mode === 'persistent' ? 2 : 1)
+    assert.equal(
+      calls.some((c) => c.action === 'capture'),
+      false,
+    )
+    assert.equal(
+      calls.some((c) => c.action === 'down'),
+      mode !== 'changed lease',
     )
   }
 })

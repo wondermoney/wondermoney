@@ -85,7 +85,7 @@ function failureHint(error) {
   const missing = /Landed on the wrong screen: "([^"]+)" is missing/.exec(output)
   if (missing) {
     for (const [screen, landmark] of Object.values(signedOut).flat()) {
-      if (missing[1] === landmark) return ' (missing ' + screen + ' landmark)'
+      if (missing[1] === landmark) return 'missing ' + screen + ' landmark'
     }
   }
   for (const [pattern, hint] of [
@@ -116,7 +116,7 @@ function failureHint(error) {
     [/timed? out|timeout/i, 'timeout'],
     [/Trazo run failed/, 'Trazo flow'],
   ]) {
-    if (pattern.test(output)) return ' (' + hint + ')'
+    if (pattern.test(output)) return hint
   }
   return ''
 }
@@ -155,7 +155,6 @@ export async function nativeCI(
       // Only the standalone driver probe uses these values. The QA CLI
       // constructs its own environment for Atlas's shorter tool calls.
       env.MAESTRO_CLI_NO_ANALYTICS = '1'
-      env.MAESTRO_DRIVER_STARTUP_TIMEOUT = '600000'
       env.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
     }
     // Neither stream is safe to forward, including on failure or cancellation.
@@ -212,13 +211,25 @@ export async function nativeCI(
       if (profile === 'ios') {
         // Start XCTest on the fresh simulator before the first timed Trazo
         // call. Read only the home screen and discard the result in memory.
-        stage = 'iOS driver preflight'
-        progress(stage)
-        const status = await qa('status')
-        check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
         check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(info.device.id))
-        const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], 720000)
-        check(tree.trim().length > 0)
+        for (const [attempt, timeout] of [600000, 120000].entries()) {
+          stage = attempt === 0 ? 'iOS driver preflight' : 'iOS driver retry'
+          progress(stage)
+          const status = await qa('status')
+          check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
+          env.MAESTRO_DRIVER_STARTUP_TIMEOUT = String(timeout)
+          try {
+            const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], timeout + 120000)
+            check(tree.trim().length > 0)
+            break
+          } catch (error) {
+            // A slow XCTest startup can outlive the first client. Reconnect
+            // once to the same leased simulator. Never replay a journey.
+            cancel.signal.throwIfAborted()
+            const transient = ['driver startup timeout', 'driver connection'].includes(failureHint(error))
+            if (attempt > 0 || !transient) throw error
+          }
+        }
       }
       for (const journey of journeys) {
         stage = journey + ' lease'
@@ -256,7 +267,7 @@ export async function nativeCI(
     process.off('SIGINT', stop)
     process.off('SIGTERM', stop)
   }
-  const result = stage === 'passed' ? stage : 'failed during ' + stage + hint
+  const result = stage === 'passed' ? stage : 'failed during ' + stage + (hint ? ' (' + hint + ')' : '')
   const count = shots + (shots === 1 ? ' screen.' : ' screens.')
   const message = 'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + count
   return { passed: stage === 'passed', message }
