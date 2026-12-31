@@ -1970,6 +1970,7 @@
   "filters": "Filtros",
   "clear-all": "Limpar tudo",
   "select-transaction-type": "Selecionar tipo de transação",
+  "transaction-merchant-filter-placeholder": "Nome do comerciante",
   "select-account": "Selecionar conta",
   "select-category": "Selecionar categoria",
   "select-ticker": "Selecionar ticker",

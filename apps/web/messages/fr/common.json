@@ -1992,6 +1992,7 @@
   "filters": "Filtres",
   "clear-all": "Tout effacer",
   "select-transaction-type": "Choisissez un type de transaction",
+  "transaction-merchant-filter-placeholder": "Nom du commerçant",
   "select-account": "Choisissez un compte",
   "select-category": "Choisissez une catégorie",
   "select-ticker": "Choisissez un symbole",

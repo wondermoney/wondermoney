@@ -204,6 +204,13 @@ test("the list asks for the link's own instants on its own calendar, on every pa
   ]);
 });
 
+test("a bulk change of every matching row keeps to the merchant being filtered", () => {
+  assert.equal(
+    transactionSelectionFilter({ merchantSearch: "Lisboa" }).merchantSearch,
+    "Lisboa",
+  );
+});
+
 test("a link with no statuses asks for none, so rows with no status are listed", async () => {
   open(paramsOf(transactionReportScopeHref(INSIGHT)));
 

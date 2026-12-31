@@ -1988,6 +1988,7 @@
   "filters": "Filtros",
   "clear-all": "Borrar todo",
   "select-transaction-type": "Seleccionar tipo de transacción",
+  "transaction-merchant-filter-placeholder": "Nombre del comercio",
   "select-account": "Seleccionar cuenta",
   "select-category": "Seleccionar categoría",
   "select-ticker": "Seleccionar ticker",
