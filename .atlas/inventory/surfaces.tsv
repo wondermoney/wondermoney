@@ -8,7 +8,6 @@ apps/mobile/src/app/onboarding/_layout.tsx	navigation	Stack	manual-first-entry, 
 apps/mobile/src/app/sign-in.tsx	navigation	Link	sign-in
 apps/mobile/src/app/sign-in.tsx	states	pairingNotice, passwordUpdatedNotice, signInAgainNotice	sign-in
 apps/mobile/src/app/sign-up.tsx	navigation	Link	sign-up
-apps/mobile/src/app/welcome.tsx	navigation	Redirect	sign-up
 apps/mobile/src/components/shell/top-bar.tsx	dialogs	Modal, PersonMenu	native-navigation
 apps/mobile/src/components/shell/top-bar.tsx	navigation	PersonMenu, SectionTabs	native-navigation
 apps/mobile/src/components/ui/banner.tsx	states	Banner	shared component

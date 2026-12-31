@@ -2,7 +2,7 @@ import { isBankConnectionReturnUrl, parseBankConnectionReturnUrl } from '@/featu
 import { parsePairingUrl } from '@/lib/auth/pairing'
 import { parseInviteDeepLink } from '@/lib/auth/parse-invite-deep-link'
 import { parseRecoveryDeepLink } from '@/lib/auth/parse-recovery-deep-link'
-import { isNavigatorMounted, setEarlyLink, setHeardLink, setStartLink } from '@/lib/navigation/early-link'
+import { isNavigatorMounted, isSignedOut, setEarlyLink, setHeardLink, setStartLink, SIGNED_OUT_SCREENS } from '@/lib/navigation/early-link'
 
 /**
  * Rewrites links the OS hands the app before Expo Router routes them. Every link
@@ -23,9 +23,9 @@ import { isNavigatorMounted, setEarlyLink, setHeardLink, setStartLink } from '@/
  * A household invite (`wondermoney://join?token=…`) has no page of its own: `useInviteDeepLink`
  * reads the link and opens sign-up or the join screen. Routing it here as well showed "Unmatched
  * Route", which stands outside the app's layout, so on a cold start that hook never ran. The app
- * starts on sign-in instead, the signed-out screen that never redirects by itself. A password reset
- * has a page, but `useRecoveryDeepLink` opens it the same way, once it knows the link belongs to
- * the server in use; routed here its token would be in the navigation state.
+ * starts on sign-in instead, a signed-out screen that stays put until the hook moves on. A
+ * password reset has a page, but `useRecoveryDeepLink` opens it the same way, once it knows the
+ * link belongs to the server in use; routed here its token would be in the navigation state.
  *
  * A single sign-on ends on `wondermoney:///auth/complete?cookie=…`, which the browser session it
  * started reads. Android announces it here too: routed, it left "Page not found" under the sign-in
@@ -33,6 +33,9 @@ import { isNavigatorMounted, setEarlyLink, setHeardLink, setStartLink } from '@/
  *
  * A link tapped while the app is still loading has no navigator to open it. It is kept, routed as
  * one that starts the app, and followed once the app is ready (`lib/navigation/early-link.ts`).
+ *
+ * A page link tapped while someone is on the signed-out screens is dropped. The guards refuse the
+ * page anyway, and routing it replaced the screens, a half-filled sign-up form included.
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   if (isSsoEnd(path)) return initial ? '/sign-in' : null
@@ -42,15 +45,25 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
     return null
   }
   if (initial) setStartLink(path)
-  return route(path, initial)
+  const target = route(path, initial)
+  if (!initial && isSignedOut() && target !== null && !isSignedOutScreen(target)) return null
+  return target
+}
+
+function isSignedOutScreen(target: string): boolean {
+  return SIGNED_OUT_SCREENS.includes(appPath(target).split(/[/?#]/)[1])
 }
 
 /** The app path of a link that came before the navigator; null when it is no page or its own hook follows it. */
 export function earlyPath(path: string): string | null {
   if (isSsoEnd(path)) return null
   if (parseInviteDeepLink(path).type !== 'none' || parseRecoveryDeepLink(path).type !== 'none') return null
-  // One leading slash, so no link can turn into another site's address (`//example.com`).
-  return (route(path, true) ?? '').replace(/^[a-z][a-z0-9+.-]*:/i, '').replace(/^\/*/, '/')
+  return appPath(route(path, true) ?? '')
+}
+
+/** One leading slash, so no link can turn into another site's address (`//example.com`). */
+function appPath(target: string): string {
+  return target.replace(/^[a-z][a-z0-9+.-]*:/i, '').replace(/^\/*/, '/')
 }
 
 function route(path: string, initial: boolean): string | null {

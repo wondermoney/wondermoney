@@ -9,8 +9,7 @@ import * as SecureStore from 'expo-secure-store'
  *   that was closed before signing up dies with it. It stays set for the rest of the run, so the
  *   journey keeps its shorter shape when it comes back from the manual-account screen.
  * - A person (not the demo) has signed in on this phone. Kept in SecureStore and read
- *   synchronously, so the welcome route can send them straight to sign-in without a flash of
- *   the intro.
+ *   synchronously, so the root router can open sign-in for them without a flash of the intro.
  */
 
 let introCompleted = false
