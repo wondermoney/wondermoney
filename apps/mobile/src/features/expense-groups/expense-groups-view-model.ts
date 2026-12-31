@@ -353,7 +353,7 @@ export function isHouseholdViewer(household: HouseholdResponseDto | null | undef
 }
 
 /**
- * Who of the household can be added as themselves: everyone not in `group` yet, the reader too when
+ * Who of the household can be added as themselves, by the full name the group then shows: everyone not in `group` yet, the reader too when
  * they left it. A new group, without `group`, has the reader in it already.
  */
 export function householdCandidates(household: HouseholdResponseDto | null | undefined, group?: Pick<ExpenseGroupDto, 'members'>): Readonly<{ appuserKey: number; name: string }>[] {
@@ -361,7 +361,7 @@ export function householdCandidates(household: HouseholdResponseDto | null | und
   const taken = new Set<number | null>(group ? group.members.map((member) => member.appuserKey) : [household.viewerAppuserKey])
   return household.members
     .filter((member) => !taken.has(member.appuserKey))
-    .map((member) => ({ appuserKey: member.appuserKey, name: member.firstName?.trim() || member.emailAddress }))
+    .map((member) => ({ appuserKey: member.appuserKey, name: [member.firstName?.trim(), member.lastName?.trim()].filter(Boolean).join(' ') || member.emailAddress }))
 }
 
 /**

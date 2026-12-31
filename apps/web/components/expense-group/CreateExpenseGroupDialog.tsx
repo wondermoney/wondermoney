@@ -24,7 +24,7 @@ import { useCreateExpenseGroup } from "@/lib/api/expense-group/useExpenseGroups"
 import useHousehold from "@/lib/api/household/useHousehold";
 import useNetWorth from "@/lib/api/net-worth/useNetWorth";
 
-import { useGroupErrorMessage } from "./shared";
+import { MEMBER_NAME_MAX, useGroupErrorMessage } from "./shared";
 
 interface OutsiderRow {
   id: number;
@@ -36,10 +36,15 @@ let nextRowId = 0;
 const newRow = (): OutsiderRow => ({ id: ++nextRowId, name: "", email: "" });
 
 /** A household member's name as the household screen shows it. */
+/** Someone of the household by their full name, as the group then shows them. */
 export const householdMemberName = (member: {
   firstName?: string | null;
+  lastName?: string | null;
   emailAddress: string;
-}) => member.firstName?.trim() || member.emailAddress;
+}) =>
+  [member.firstName?.trim(), member.lastName?.trim()]
+    .filter(Boolean)
+    .join(" ") || member.emailAddress;
 
 /**
  * "New group": a name, the currency new settlements default to, and the people. The creator is
@@ -108,7 +113,7 @@ export function CreateExpenseGroupDialog({
       ...others
         .filter((member) => householdKeys.includes(member.appuserKey))
         .map((member) => ({
-          name: householdMemberName(member),
+          name: householdMemberName(member).slice(0, MEMBER_NAME_MAX),
           householdMemberId: member.appuserKey,
         })),
       ...outsiders
@@ -247,7 +252,7 @@ export function CreateExpenseGroupDialog({
                           id={`group-person-${row.id}-name`}
                           aria-label={t("person-name")}
                           placeholder={t("person-name")}
-                          maxLength={100}
+                          maxLength={MEMBER_NAME_MAX}
                           disabled={busy}
                           value={row.name}
                           aria-invalid={missing ? true : undefined}

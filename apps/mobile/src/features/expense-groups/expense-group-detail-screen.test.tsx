@@ -190,29 +190,36 @@ describe('Edit person', () => {
 describe('Leaving the group', () => {
   const leave = async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => {
     await fireEvent.press(view.getByRole('button', { name: 'Actions for Ana' }))
-    await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Leave group' }))
   }
   let alert: jest.SpyInstance
   beforeEach(() => { alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined) })
   afterEach(() => alert.mockRestore())
   const confirm = () => act(async () => { alert.mock.calls[0][2][1].onPress() })
 
-  it('asks like web, removes the reader and goes to the groups', async () => {
+  it('asks the reader as themselves, like web, removes the reader and goes to the groups', async () => {
     const { view, onLeave } = await renderScreen(true)
     await leave(view)
-    expect(alert.mock.calls[0].slice(0, 2)).toEqual(['Remove Ana?', 'They leave the group. Someone with shared expenses or settlements cannot be removed.'])
+    expect(alert.mock.calls[0].slice(0, 2)).toEqual(['Leave this group?', 'You cannot leave while you have shared expenses or settlements in it.'])
     expect(written()).toEqual([])
     await confirm()
     await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
     expect(written()).toEqual([{ method: 'DELETE', path: '/v1/expense-groups/4/members/1', body: undefined }])
   })
 
-  it('stays, and says why, when the API refuses someone with shares or settlements', async () => {
+  it.each([
+    ['the reader', leave, 'You have shared expenses or settlements in the group, so you cannot leave.'],
+    ['someone else', async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => {
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+    }, 'This person has shared expenses or settlements in the group, so they cannot be removed.'],
+  ])('says over the page why %s cannot leave, wherever it is scrolled to', async (_who, ask, reason) => {
     mockWrite.mockRejectedValue(new ApiError('http', 409, { serverCode: 'expense_group_member_in_use' }))
     const { view, onLeave } = await renderScreen(true)
-    await leave(view)
+    await ask(view)
     await confirm()
-    expect(await view.findByRole('alert')).toHaveTextContent("This person has shared expenses or settlements, so they can't be removed.")
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(2))
+    expect(alert.mock.calls[1]).toEqual(['Lisbon trip', reason])
     expect(onLeave).not.toHaveBeenCalled()
   })
 

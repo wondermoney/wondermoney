@@ -37,10 +37,13 @@ import {
   useUpdateExpenseGroupMember,
 } from "@/lib/api/expense-group/useExpenseGroups";
 import useHousehold from "@/lib/api/household/useHousehold";
+import { expenseGroupErrorKey } from "@/lib/expense-group/expense-group";
 
 import { householdMemberName } from "./CreateExpenseGroupDialog";
 import {
+  GROUP_ERROR_TOAST,
   keepEnterInside,
+  MEMBER_NAME_MAX,
   useGroupErrorMessage,
   useGroupErrorToast,
 } from "./shared";
@@ -97,7 +100,7 @@ function MemberEditor({
       <Input
         aria-label={t("create.person-name")}
         className="h-9 px-3"
-        maxLength={100}
+        maxLength={MEMBER_NAME_MAX}
         value={name}
         aria-invalid={error ? true : undefined}
         onChange={(event) => setName(event.target.value)}
@@ -175,7 +178,7 @@ function AddPersonForm({
       await add.mutateAsync(
         householdMember
           ? {
-              name: householdMemberName(householdMember),
+              name: householdMemberName(householdMember).slice(0, MEMBER_NAME_MAX),
               householdMemberId: householdMember.appuserKey,
             }
           : { name: name.trim(), email: email.trim() || null },
@@ -232,7 +235,7 @@ function AddPersonForm({
           <Input
             aria-label={t("create.person-name")}
             placeholder={t("create.person-name")}
-            maxLength={100}
+            maxLength={MEMBER_NAME_MAX}
             value={name}
             aria-invalid={error ? true : undefined}
             onChange={(event) => setName(event.target.value)}
@@ -290,12 +293,17 @@ export function GroupMembersSection({
     try {
       await remove.mutateAsync(member.expenseGroupMemberKey);
     } catch (error) {
-      notifyError(error);
+      if (
+        member.isYou &&
+        expenseGroupErrorKey(error) === "member-in-use"
+      ) {
+        toast.error(t("errors.member-in-use-you"), GROUP_ERROR_TOAST);
+      } else notifyError(error);
       return;
     } finally {
       setRemoving(null);
     }
-    toast.success(t("detail.member-removed"));
+    toast.success(t(member.isYou ? "detail.left" : "detail.member-removed"));
   };
 
   return (
@@ -371,13 +379,15 @@ export function GroupMembersSection({
                       type="button"
                       variant="ghost"
                       size="xs"
-                      aria-label={t("detail.remove-label", {
-                        name: member.name,
-                      })}
+                      aria-label={
+                        member.isYou
+                          ? undefined
+                          : t("detail.remove-label", { name: member.name })
+                      }
                       disabled={remove.isPending}
                       onClick={() => setRemoving(member)}
                     >
-                      {t("detail.remove")}
+                      {t(member.isYou ? "detail.leave" : "detail.remove")}
                     </Button>
                   </span>
                 )}
@@ -396,10 +406,16 @@ export function GroupMembersSection({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {t("detail.remove-title", { name: removing?.name ?? "" })}
+              {removing?.isYou
+                ? t("detail.leave-title")
+                : t("detail.remove-title", { name: removing?.name ?? "" })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("detail.remove-description")}
+              {t(
+                removing?.isYou
+                  ? "detail.leave-description"
+                  : "detail.remove-description",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -410,7 +426,7 @@ export function GroupMembersSection({
                 if (removing) void onRemove(removing);
               }}
             >
-              {t("detail.remove")}
+              {t(removing?.isYou ? "detail.leave" : "detail.remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

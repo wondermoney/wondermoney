@@ -120,7 +120,6 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const [person, setPerson] = useState<PersonDialog | null>(null)
   const [editing, setEditing] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const pending = update.isPending || remove.isPending || addMember.isPending || updateMember.isPending || removeMember.isPending || deleteSettlement.isPending
   const canShare = canWrite && !group.archived
   const someone = t('expenseGroups.someone')
@@ -133,11 +132,12 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const money = (value: number, currency: string | null) => (currency ? formatMoney(value, { locale, currency }) : String(value))
   const failure = (caught: unknown) => t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)
 
+  /** Over the page: its actions run from the top to the last settlement, and a line in it can be off screen. */
+  const refuse = (reason: string) => Alert.alert(group.name, reason)
   const run = (action: () => Promise<unknown>, onDone?: () => void) => {
-    setError(null)
-    action().then(() => onDone?.()).catch((caught: unknown) => setError(failure(caught)))
+    action().then(() => onDone?.()).catch((caught: unknown) => refuse(failure(caught)))
   }
-  const share = () => { setError(null); setSharing(true) }
+  const share = () => setSharing(true)
   const setArchived = (archived: boolean) => run(() => update.mutateAsync({ groupId: group.expenseGroupKey, archived }))
 
   const confirmDelete = () => {
@@ -147,7 +147,6 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
         text: t('expenseGroups.detail.delete'),
         style: 'destructive',
         onPress: () => {
-          setError(null)
           remove.mutateAsync(group.expenseGroupKey).then(onLeave).catch((caught: unknown) => {
             // A group with history cannot be deleted; archiving hides it from new expenses instead.
             if (classifyGroupFailure(caught) === 'not-empty') {
@@ -157,18 +156,33 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
               ])
               return
             }
-            setError(failure(caught))
+            refuse(failure(caught))
           })
         },
       },
     ])
   }
 
-  /** Also how the reader leaves, as on web; they then go back to the groups. */
+  /** The reader leaves, and goes back to the groups. */
+  const confirmLeave = (you: ExpenseGroupMemberDto) => {
+    Alert.alert(t('expenseGroups.detail.leaveTitle'), t('expenseGroups.detail.leaveMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('expenseGroups.detail.leave'),
+        style: 'destructive',
+        onPress: () => {
+          removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: you.expenseGroupMemberKey }).then(onLeave).catch((caught: unknown) => {
+            refuse(classifyGroupFailure(caught) === 'member-in-use' ? t('expenseGroups.errors.member-in-use-you') : failure(caught))
+          })
+        },
+      },
+    ])
+  }
+
   const confirmRemoveMember = (member: ExpenseGroupMemberDto) => {
     Alert.alert(t('expenseGroups.detail.removeTitle', { name: member.name }), t('expenseGroups.detail.removeMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('expenseGroups.detail.remove'), style: 'destructive', onPress: () => run(() => removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: member.expenseGroupMemberKey }), member.isYou ? onLeave : undefined) },
+      { text: t('expenseGroups.detail.remove'), style: 'destructive', onPress: () => run(() => removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: member.expenseGroupMemberKey })) },
     ])
   }
 
@@ -190,7 +204,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
             <PageHeader
               action={canWrite ? (
                 <View style={styles.actions}>
-                  <IconButton accessibilityLabel={t('expenseGroups.edit.action')} disabled={pending} icon="pencil" onPress={() => { setError(null); setEditing(true) }} />
+                  <IconButton accessibilityLabel={t('expenseGroups.edit.action')} disabled={pending} icon="pencil" onPress={() => setEditing(true)} />
                   <IconButton accessibilityLabel={t('expenseGroups.moreActions')} disabled={pending} icon="more-horizontal" onPress={() => setMenuOpen(true)} />
                 </View>
               ) : undefined}
@@ -206,7 +220,6 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
               </View>
             ) : null}
           </View>
-          {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
 
           <Section title={t('expenseGroups.detail.balances')} variant="open">
             {state.balancesFailed ? (
@@ -404,10 +417,10 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
         <OptionSheet
           mode="menu"
           onClose={() => setPerson((current) => (current?.kind === 'menu' ? null : current))}
-          onSelect={(action) => (action === 'edit' ? setPerson({ kind: 'edit', member: person.member }) : confirmRemoveMember(person.member))}
+          onSelect={(action) => (action === 'edit' ? setPerson({ kind: 'edit', member: person.member }) : person.member.isYou ? confirmLeave(person.member) : confirmRemoveMember(person.member))}
           options={[
             { value: 'edit' as const, label: t('expenseGroups.detail.editPerson') },
-            { value: 'remove' as const, label: t('expenseGroups.detail.remove'), destructive: true },
+            { value: 'remove' as const, label: t(person.member.isYou ? 'expenseGroups.detail.leave' : 'expenseGroups.detail.remove'), destructive: true },
           ]}
           title={person.member.name}
           visible
@@ -422,10 +435,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
       ) : null}
       <AddPersonSheet
         candidates={candidates}
-        onAdd={(member) => {
-          setError(null)
-          return addMember.mutateAsync({ groupId: group.expenseGroupKey, member }).then(() => undefined)
-        }}
+        onAdd={(member) => addMember.mutateAsync({ groupId: group.expenseGroupKey, member }).then(() => undefined)}
         onClose={() => setAdding(false)}
         visible={adding}
       />

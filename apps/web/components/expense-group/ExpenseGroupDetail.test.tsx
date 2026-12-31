@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
@@ -21,9 +21,12 @@ import { ExpenseGroupDetail } from "./ExpenseGroupDetail";
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
   patch: vi.fn(),
+  post: vi.fn(),
+  delete: vi.fn(),
 }));
 vi.mock("@/lib/api/api", () => ({ default: apiMock }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toastMock }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   Link: ({ href, children, ...props }: { href: string; children: never }) => (
@@ -40,6 +43,9 @@ vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
 afterEach(cleanup);
 
 beforeAll(() => {
+  // Radix Select asks for pointer capture and scrolls the options, which jsdom lacks.
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.scrollIntoView ??= () => {};
   // DrawerDialog picks a dialog on wide screens.
   window.matchMedia ??= (query: string) =>
     ({
@@ -116,7 +122,19 @@ beforeEach(() => {
           },
         };
       case "/v1/household":
-        return { data: { members: [], invites: [] } };
+        return {
+          data: {
+            members: [
+              {
+                appuserKey: 11,
+                emailAddress: "rui@example.com",
+                firstName: "Rui",
+                lastName: "Costa Lima",
+                role: "member",
+              },
+            ],
+          },
+        };
       default:
         throw new Error(`unexpected GET ${url}`);
     }
@@ -206,6 +224,70 @@ test("a writer renames the group, and the page shows the saved name", async () =
   // The group is fetched again, as after every group write.
   await screen.findByRole("heading", { name: "Porto trip" });
   await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+});
+
+const inUse = Object.assign(new Error("in use"), {
+  isAxiosError: true,
+  response: { status: 409, data: { code: "expense_group_member_in_use" } },
+});
+
+test("the reader is asked to leave as themselves, and stays on the group's page", async () => {
+  const user = userEvent.setup();
+  apiMock.delete.mockResolvedValue({ data: {} });
+  renderDetail();
+
+  await user.click(await screen.findByRole("button", { name: "Leave group" }));
+  const dialog = await screen.findByRole("alertdialog", {
+    name: "Leave this group?",
+  });
+  assert.match(
+    dialog.textContent ?? "",
+    /You cannot leave while you have shared expenses or settlements in it\./,
+  );
+  await user.click(within(dialog).getByRole("button", { name: "Leave group" }));
+
+  await waitFor(() =>
+    assert.deepEqual(toastMock.success.mock.calls, [["You left the group"]]),
+  );
+  assert.equal(
+    apiMock.delete.mock.calls[0]![0],
+    "/v1/expense-groups/4/members/1",
+  );
+  screen.getByRole("heading", { name: "Lisbon trip" });
+});
+
+test("a refusal to let the reader leave talks to them", async () => {
+  const user = userEvent.setup();
+  apiMock.delete.mockRejectedValue(inUse);
+  renderDetail();
+
+  await user.click(await screen.findByRole("button", { name: "Leave group" }));
+  const dialog = await screen.findByRole("alertdialog");
+  await user.click(within(dialog).getByRole("button", { name: "Leave group" }));
+
+  await waitFor(() => assert.equal(toastMock.error.mock.calls.length, 1));
+  assert.equal(
+    toastMock.error.mock.calls[0]![0],
+    "You have shared expenses or settlements in the group, so you cannot leave.",
+  );
+});
+
+test("a household member is offered and added by their full name", async () => {
+  const user = userEvent.setup();
+  apiMock.post.mockResolvedValue({ data: {} });
+  renderDetail();
+
+  await user.click(await screen.findByRole("button", { name: "Add person" }));
+  await user.click(await screen.findByRole("combobox", { name: "Add person" }));
+  await user.click(await screen.findByRole("option", { name: "Rui Costa Lima" }));
+  await user.click(screen.getByRole("button", { name: "Add person" }));
+
+  await waitFor(() =>
+    assert.deepEqual(apiMock.post.mock.calls[0], [
+      "/v1/expense-groups/4/members",
+      { name: "Rui Costa Lima", householdMemberId: 11 },
+    ]),
+  );
 });
 
 test("a household viewer gets no edit action", async () => {
