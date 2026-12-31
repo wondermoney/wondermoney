@@ -59,6 +59,7 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
   const { t } = useTranslation()
   const router = useRouter()
   const palette = usePalette()
+  const { fontScale, scale } = useWindowDimensions()
   const active = activeDestination(pathname)
   const mainNavigationLabel = t('navigation.mainNavigation')
   // The longest label sets the size of all five: each fitted on its own, they came out different.
@@ -68,7 +69,9 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
   const widest = Math.max(...labels.map((label) => labelWidths[label] ?? 0))
   const room = barWidth / labels.length - BOTTOM_LABEL_PADDING * 2
   const measured = barWidth > 0 && labels.every((label) => label in labelWidths)
-  const labelScale = measured && widest > room ? Math.floor((room / widest) * 100) / 100 : 1
+  // Android rounds the drawn size up to a whole pixel, so it is one pixel less than the ratio asks for.
+  const pixel = 1 / (textStyles.label.fontSize * fontScale * scale)
+  const labelScale = measured && widest > room ? room / widest - pixel : 1
   const labelSize = { fontSize: textStyles.label.fontSize * labelScale, lineHeight: textStyles.label.lineHeight * labelScale }
   const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }, index) => {
     const selected = id === active
