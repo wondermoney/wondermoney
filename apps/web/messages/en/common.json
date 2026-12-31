@@ -1033,6 +1033,7 @@
   "broker": "Broker",
   "create-portfolio": "Create portfolio",
   "quantity": "Quantity",
+  "quantity-value": "Quantity {value}",
   "original-price": "Original price",
   "settlement-price": "Settlement price",
   "upload-transaction-file": "Transactions file",

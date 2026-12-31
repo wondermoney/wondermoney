@@ -1032,6 +1032,7 @@
   "broker": "Courtier",
   "create-portfolio": "Créer un portefeuille",
   "quantity": "Quantité",
+  "quantity-value": "Quantité : {value}",
   "original-price": "Prix d’origine",
   "settlement-price": "Montant total",
   "upload-transaction-file": "Fichier des transactions",

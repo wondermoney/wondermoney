@@ -1151,6 +1151,7 @@
   "portfolio-import-row-failure": "Fila {row}: {details}",
   "create-portfolio": "Crear cartera",
   "quantity": "Cantidad",
+  "quantity-value": "Cantidad {value}",
   "original-price": "Precio original",
   "settlement-price": "Precio de liquidación",
   "upload-transaction-file": "Archivo de transacciones",

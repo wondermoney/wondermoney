@@ -76,7 +76,7 @@ function GroupRows({ groups }: { groups: ExpenseGroup[] }) {
             <IconTile icon={Users} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="text-foreground truncate font-medium">
+                <span className="text-foreground min-w-0 font-medium [overflow-wrap:anywhere]">
                   {group.name}
                 </span>
                 {group.archived ? (
@@ -89,7 +89,8 @@ function GroupRows({ groups }: { groups: ExpenseGroup[] }) {
                 {t("people-count", { count: group.members.length })}
               </span>
             </span>
-            <span className="shrink-0 text-right">
+            {/* On a phone the amount goes under its words, so the name keeps the room. */}
+            <span className="shrink-0 text-right max-sm:w-min max-sm:min-w-24">
               <YourBalances group={group} />
             </span>
           </Link>

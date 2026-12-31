@@ -1133,6 +1133,7 @@
   "broker": "Corretora",
   "create-portfolio": "Criar portefólio",
   "quantity": "Quantidade",
+  "quantity-value": "Quantidade {value}",
   "original-price": "Preço original",
   "settlement-price": "Preço de liquidação",
   "upload-transaction-file": "Ficheiro de transações",

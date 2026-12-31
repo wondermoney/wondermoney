@@ -201,6 +201,11 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
           ],
         [portfolioChoices, transactions],
       );
+      // Rows of several portfolios are mixed, so each names its own.
+      const namesPortfolio =
+        withPortfolioFilter &&
+        transactionPortfolios.length > 1 &&
+        transactionPortfolioFilter.length !== 1;
       const paginationResetKey = JSON.stringify({
         transactionTypeFilter,
         transactionTickerFilter,
@@ -266,20 +271,23 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
             id: "ticker",
             header: t("ticker"),
             cell: ({ row }) => (
-              <div className="flex items-center gap-3">
-                <FinancialAssetLogo
-                  symbol={row.original.financialAssetKey.symbol}
-                  logoUrl={row.original.financialAssetKey.logoUrl}
-                />
-                <span className="flex min-w-0 flex-col">
+              <div>
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <FinancialAssetLogo
+                    symbol={row.original.financialAssetKey.symbol}
+                    logoUrl={row.original.financialAssetKey.logoUrl}
+                  />
                   <span className="text-foreground text-sm font-medium">
                     {row.original.financialAssetKey.symbol.replace(
                       "CURRENCY_",
                       "",
                     )}
                   </span>
-                  {/* A phone has no column for the type: it goes under the name. */}
-                  <span className="text-muted-foreground text-xs sm:hidden">
+                </div>
+                {/* A phone has no column for the type, the quantity or the portfolio:
+                    they go under the name, across the logo's width too. */}
+                <div className="text-muted-foreground mt-1 text-xs sm:hidden">
+                  <p>
                     {isStockSplit(row.original)
                       ? `${t("stock-split")}, ${row.original.numerator}:${row.original.denominator}`
                       : [
@@ -290,13 +298,20 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                           !row.original.financialAssetKey.symbol.startsWith(
                             "CURRENCY_",
                           )
-                            ? formatQuantity(row.original.quantity)
+                            ? t("quantity-value", {
+                                value: formatQuantity(row.original.quantity),
+                              })
                             : null,
                         ]
                           .filter(Boolean)
                           .join(", ")}
-                  </span>
-                </span>
+                  </p>
+                  {namesPortfolio && row.original.portfolioKey ? (
+                    <p className="[overflow-wrap:anywhere]">
+                      {row.original.portfolioKey.name}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             ),
           }),
@@ -434,7 +449,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
               ),
           }),
         ],
-        [columnHelper, formatCurrency, formatQuantity, t],
+        [columnHelper, formatCurrency, formatQuantity, namesPortfolio, t],
       );
 
       const transactionPortfolioOptions = useMemo(
