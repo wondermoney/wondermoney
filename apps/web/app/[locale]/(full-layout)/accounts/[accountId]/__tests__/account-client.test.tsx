@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
   source: "manual" as "manual" | "open_banking",
   importOpen: false,
   addOpen: false,
+  editSheet: null as null | Record<string, unknown>,
+  recalculating: null as null | { accountKey: number; accountName: string },
   bankOpen: false,
   simplefinOpen: false,
   bankSyncProviders: ["enable_banking"] as string[],
@@ -138,6 +140,18 @@ vi.mock("@/components/account/AccountTransactionImportModal", () => ({
 vi.mock("@/components/account/AccountTransactionAddModal", () => ({
   default: ({ isOpen }: { isOpen: boolean }) => {
     h.addOpen = isOpen;
+    return null;
+  },
+}));
+vi.mock("@/components/account/AccountEditSheet", () => ({
+  default: (props: Record<string, unknown>) => {
+    h.editSheet = props;
+    return null;
+  },
+}));
+vi.mock("@/components/account/AccountRecalculateDialog", () => ({
+  AccountRecalculateDialog: (props: NonNullable<typeof h.recalculating>) => {
+    h.recalculating = props;
     return null;
   },
 }));
@@ -251,6 +265,8 @@ afterEach(() => {
   h.source = "manual";
   h.importOpen = false;
   h.addOpen = false;
+  h.editSheet = null;
+  h.recalculating = null;
   h.bankOpen = false;
   h.simplefinOpen = false;
   h.bankSyncProviders = ["enable_banking"];
@@ -614,4 +630,33 @@ test("hidden amounts and a failed refresh suppress the shortfall even with cache
   view.rerender(pageElement());
   assert.equal(option("Review payments"), null);
   assert.equal(h.track.mock.calls.some(([, event]) => event.nudge === "forecast_shortfall"), false);
+});
+
+test("the account's own menu edits it and recalculates its balances, like its row in the list", async () => {
+  h.importAvailable = false;
+  h.source = "open_banking";
+  renderPage();
+
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+  await waitFor(() => assert.equal(h.editSheet?.isOpen, true));
+  const { accountKey, accountName, isOwner, cardChangesDates } = h.editSheet!;
+  assert.deepEqual(
+    { accountKey, accountName, isOwner, cardChangesDates },
+    { accountKey: 7, accountName: "Cash", isOwner: true, cardChangesDates: true },
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Actions" }));
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: "Recalculate balances" }),
+  );
+  await waitFor(() => assert.equal(h.recalculating?.accountKey, 7));
+  assert.equal(h.recalculating?.accountName, "Cash");
+});
+
+test("an account shared to view only, or read by a household viewer, offers no menu to change it", () => {
+  h.myAccess = "read";
+  renderPage();
+
+  assert.equal(screen.queryByRole("button", { name: "Actions" }), null);
 });
