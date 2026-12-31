@@ -22,6 +22,7 @@ import { takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { DeadlineExceededError, withDeadline } from '@/lib/async/with-deadline'
 import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/auth/resolve-signup-locale'
+import { appLanguage } from '@/lib/i18n/app-language'
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 import { unregisterPushDevice } from '@/lib/push/push-sign-out'
@@ -243,6 +244,7 @@ const defaultBeforeSignOut = (runtime: ProductRuntime) => unregisterPushDevice({
 function forgetLocalProgress() {
   forgetRatingProgress()
   forgetReturnVisit()
+  appLanguage.signedIn(null)
 }
 
 function forgetReturnVisit() {

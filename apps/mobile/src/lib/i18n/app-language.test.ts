@@ -1,7 +1,7 @@
 import { resolveLocale } from '@/components/providers/session-preferences-provider'
 import { memoryAppLanguage } from '@/test/app-language'
 
-import { ACCOUNT_LANGUAGE_KEY, type AppLanguage, createAppLanguage, LANGUAGE_KEY, supportedLocale } from './app-language'
+import { ACCOUNT_LANGUAGE_KEY, type AppLanguage, LANGUAGE_KEY, supportedLocale } from './app-language'
 
 const inUse = (language: AppLanguage) => resolveLocale(language.preference(), language.deviceLanguage())
 
@@ -136,40 +136,102 @@ describe('Android 12 and older', () => {
   })
 })
 
-describe('what the account knows', () => {
-  it('has nothing to hear from an update or from a phone’s own language', () => {
-    expect(memoryAppLanguage({ stored: 'fr', signedInBefore: true }).launch().accountLanguage()).toBe('fr')
-    expect(memoryAppLanguage({ languages: ['de-DE'] }).launch().accountLanguage()).toBe('de')
+describe('a phone that fails to give or take the language', () => {
+  it.each(['de', 'fr'] as const)('keeps the stored %s, and hands it over once the phone takes it', (stored) => {
+    const { phone, launch } = memoryAppLanguage({ languages: ['en-US'], stored, signedInBefore: true })
+    phone.settingFails = true
+    expect(inUse(launch())).toBe(stored)
+    expect(inUse(launch())).toBe(stored)
+
+    phone.settingFails = false
+    expect(inUse(launch())).toBe(stored)
+    expect(phone.setting).toBe(stored)
   })
 
-  it('hears of a choice made in the phone’s settings before the first start', () => {
-    expect(memoryAppLanguage({ languages: ['fr-FR'], setting: 'de' }).launch().accountLanguage()).toBe('')
+  it('keeps a choice made in the app', () => {
+    const { phone, launch } = memoryAppLanguage({ languages: ['en-US'] })
+    phone.settingFails = true
+    launch().choose('it')
+
+    expect(inUse(launch())).toBe('it')
+  })
+})
+
+describe('what the account has to hear', () => {
+  const A = 'https://api.example user-1'
+  const B = 'https://api.example user-2'
+
+  it('is nothing after an update, on a new phone, or for a language kept so the update changes nothing', () => {
+    for (const phone of [
+      memoryAppLanguage({ stored: 'fr', signedInBefore: true }),
+      memoryAppLanguage({ languages: ['de-DE'] }),
+      memoryAppLanguage({ languages: ['nl-NL', 'de-DE'], signedInBefore: true }),
+    ]) {
+      const language = phone.launch()
+      language.signedIn(A)
+      expect(language.owedToAccount()).toBeNull()
+    }
   })
 
-  it('hears of every choice in the app, also of the language already in use', () => {
+  it('is the language the phone’s settings had for the app before the update', () => {
+    const { items, launch } = memoryAppLanguage({ languages: ['de', 'en-US'], setting: 'de', stored: 'device', signedInBefore: true })
+    const language = launch()
+    expect(language.owedToAccount()).toBeNull()
+
+    language.signedIn(A)
+    expect(language.owedToAccount()).toBe('de')
+    expect(items.get(ACCOUNT_LANGUAGE_KEY)).toContain('pending')
+  })
+
+  it('is not left for whoever signs in on a phone nobody was signed in on', () => {
+    const { launch } = memoryAppLanguage({ languages: ['de', 'en-US'], setting: 'de', signedInBefore: true })
+    const language = launch()
+    language.signedIn(null)
+    language.signedIn(B)
+    expect(language.owedToAccount()).toBeNull()
+  })
+
+  it('is every choice in the app, also of the language already in use, until the account has it', () => {
     const language = memoryAppLanguage({ languages: ['fr-FR'] }).launch()
+    language.signedIn(A)
     language.choose('fr')
-    expect(language.accountLanguage()).toBe('')
-    language.accountHeardOf('fr')
-    expect(language.accountLanguage()).toBe('fr')
+    expect(language.owedToAccount()).toBe('fr')
+    language.accountHeardOf(B, 'fr')
+    expect(language.owedToAccount()).toBe('fr')
+    language.accountHeardOf(A, 'fr')
+    expect(language.owedToAccount()).toBeNull()
+  })
+
+  it('is a change made in the phone’s settings while the same person was signed out', () => {
+    const { changeInSettings, launch } = memoryAppLanguage({ languages: ['fr-FR'] })
+    const language = launch()
+    language.signedIn(A)
+    language.signedIn(null)
+    changeInSettings({ setting: 'de' })
+    language.signedIn(A)
+    expect(language.owedToAccount()).toBe('de')
   })
 })
 
 describe('storage that cannot be read yet', () => {
-  it('changes nothing until it can', () => {
-    const set = jest.fn()
-    const language = createAppLanguage({
-      setting: { get: () => null, set },
-      phoneLanguages: () => ['fr-FR'],
-      store: { get: () => { throw new Error('locked') }, set },
-      signedInBefore: () => false,
-      onForeground: () => undefined,
-    })
-    language.start()
+  it('changes nothing until it can, then does what the start would have done', () => {
+    const { changeInSettings, items, phone, launch } = memoryAppLanguage({ languages: ['fr-FR'], stored: 'de', signedInBefore: true })
+    phone.locked = true
+    const language = launch()
+    language.signedIn('https://api.example user-1')
 
     expect(inUse(language)).toBe('fr')
-    expect(language.accountLanguage()).toBeNull()
-    expect(set).not.toHaveBeenCalled()
+    expect(language.owedToAccount()).toBeNull()
+    expect(phone.setting).toBeNull()
+    expect([...items]).toEqual([[LANGUAGE_KEY, 'de']])
+
+    changeInSettings({ locked: false })
+    expect(inUse(language)).toBe('de')
+    expect(phone.setting).toBe('de')
+    expect(language.owedToAccount()).toBeNull()
+
+    changeInSettings({ setting: 'it' })
+    expect(inUse(language)).toBe('it')
   })
 })
 

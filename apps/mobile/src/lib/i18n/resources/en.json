@@ -2108,7 +2108,7 @@
       "de": "Deutsch"
     },
     "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English.",
-    "languageRestart": "Texts from iOS, such as “Continue with Apple”, change after you restart the app."
+    "languageRestart": "“Continue with Apple” changes after you restart the app."
   },
   "categories": {
     "title": "Categories",

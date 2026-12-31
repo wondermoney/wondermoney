@@ -13,14 +13,33 @@ export function memoryAppLanguage({ languages = ['en-US'], hasSetting = true, se
   const items = new Map<string, string>()
   if (stored !== null) items.set(LANGUAGE_KEY, stored)
   if (account !== null) items.set(ACCOUNT_LANGUAGE_KEY, account)
-  const phone = { languages, setting }
+  const phone = {
+    languages,
+    setting,
+    /** The storage can't be read, as before the phone is first unlocked. */
+    locked: false,
+    /** The phone neither gives nor takes the app's language. */
+    settingFails: false,
+  }
   const foreground: (() => void)[] = []
   /** The app started again: only the phone and the storage remember anything. */
   const launch = () => {
     const language = createAppLanguage({
-      setting: hasSetting ? { get: () => phone.setting, set: (value) => { phone.setting = value } } : null,
+      setting: hasSetting ? {
+        get: () => (phone.settingFails ? null : phone.setting),
+        set: (value) => { if (!phone.settingFails) phone.setting = value },
+      } : null,
       phoneLanguages: () => phone.languages,
-      store: { get: (key) => items.get(key) ?? null, set: (key, value) => { items.set(key, value) } },
+      store: {
+        get: (key) => {
+          if (phone.locked) throw new Error('locked')
+          return items.get(key) ?? null
+        },
+        set: (key, value) => {
+          if (phone.locked) throw new Error('locked')
+          items.set(key, value)
+        },
+      },
       signedInBefore: () => signedInBefore,
       onForeground: (listener) => { foreground.push(listener) },
     })

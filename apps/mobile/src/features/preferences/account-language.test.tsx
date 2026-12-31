@@ -13,6 +13,10 @@ let mockRuntime: { apiClient: ApiClient; principalId: string } | null = null
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useOptionalProductRuntime: () => ({ runtime: mockRuntime }),
 }))
+let mockServer = 'https://api.example'
+jest.mock('@/components/providers/server-switch-provider', () => ({
+  useServerSwitch: () => ({ apiBaseUrl: mockServer }),
+}))
 
 describe('toAccountLanguage', () => {
   it('maps every app locale to the account language the API stores', () => {
@@ -81,10 +85,14 @@ describe('useAccountLanguageSync', () => {
 
   beforeEach(() => {
     write.mockReset().mockResolvedValue(undefined)
-    mockRuntime = { apiClient: { read: jest.fn(), readRaw: jest.fn(), stream: jest.fn(), write }, principalId: 'user-1' }
+    mockServer = 'https://api.example'
+    signIn('user-1')
   })
+  const signIn = (principalId: string) => {
+    mockRuntime = { apiClient: { read: jest.fn(), readRaw: jest.fn(), stream: jest.fn(), write }, principalId }
+  }
 
-  /** One start of the app, signed in unless `mockRuntime` is null. */
+  /** One start of the app, signed in as `mockRuntime`. */
   async function start(phone: ReturnType<typeof memoryAppLanguage>, { demo = false } = {}) {
     const language = phone.launch()
     const Sync = () => {
@@ -135,19 +143,91 @@ describe('useAccountLanguageSync', () => {
     expect(sent()).toEqual(['PT', 'DE'])
   })
 
-  it('waits for a person to sign in, and leaves the demo account alone', async () => {
+  it('sends nothing for the demo account', async () => {
     const phone = memoryAppLanguage({ languages: ['fr-FR'] })
-    const signedIn = mockRuntime
-    mockRuntime = null
-    const app = await start(phone)
+    const app = await start(phone, { demo: true })
     await act(async () => app.language.choose('it'))
     await app.close()
-    mockRuntime = signedIn
-    await (await start(phone, { demo: true })).close()
-    expect(write).not.toHaveBeenCalled()
 
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('sends the language someone had set for the app in the iPhone’s settings before the update, once', async () => {
+    const phone = memoryAppLanguage({ languages: ['de', 'en-US'], setting: 'de', signedInBefore: true })
     await (await start(phone)).close()
-    expect(sent()).toEqual(['IT'])
+    await (await start(phone)).close()
+
+    expect(sent()).toEqual(['DE'])
+  })
+
+  it('never gives a person the language somebody else chose, and sends their own changes', async () => {
+    const phone = memoryAppLanguage({ languages: ['en-US'] })
+    write.mockRejectedValue(new ApiError('network'))
+    const app = await start(phone)
+    await act(async () => app.language.choose('de'))
+    await app.close()
+    write.mockReset().mockResolvedValue(undefined)
+
+    signIn('user-2')
+    const other = await start(phone)
+    expect(write).not.toHaveBeenCalled()
+    await act(async () => phone.changeInSettings({ setting: 'fr' }))
+    expect(sent()).toEqual(['FR'])
+    await other.close()
+
+    signIn('user-1')
+    await (await start(phone)).close()
+    expect(sent()).toEqual(['FR'])
+  })
+
+  it('takes the same id on another server for somebody else', async () => {
+    const phone = memoryAppLanguage({ languages: ['en-US'] })
+    write.mockRejectedValue(new ApiError('network'))
+    const app = await start(phone)
+    await act(async () => app.language.choose('de'))
+    await app.close()
+    write.mockReset().mockResolvedValue(undefined)
+
+    mockServer = 'https://home.example'
+    await (await start(phone)).close()
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('still sends a person’s own choice when they sign in again', async () => {
+    const phone = memoryAppLanguage({ languages: ['en-US'] })
+    write.mockRejectedValueOnce(new ApiError('network'))
+    const app = await start(phone)
+    await act(async () => app.language.choose('de'))
+    await app.close()
+    await (await start(phone)).close()
+
+    expect(sent()).toEqual(['DE', 'DE'])
+  })
+
+  it('sends quick picks one at a time, the latest last', async () => {
+    const answers: (() => void)[] = []
+    write.mockImplementation(() => new Promise<void>((resolve) => { answers.push(resolve) }))
+    const app = await start(memoryAppLanguage({ languages: ['en-US'] }))
+    await act(async () => app.language.choose('de'))
+    await act(async () => app.language.choose('fr'))
+    await act(async () => app.language.choose('it'))
+    expect(sent()).toEqual(['DE'])
+
+    await act(async () => answers[0]())
+    expect(sent()).toEqual(['DE', 'IT'])
+    await act(async () => answers[1]())
+    expect(sent()).toEqual(['DE', 'IT'])
+    await app.close()
+  })
+
+  it('sends a new pick after one that got no answer', async () => {
+    write.mockRejectedValueOnce(new ApiError('network'))
+    const app = await start(memoryAppLanguage({ languages: ['en-US'] }))
+    await act(async () => app.language.choose('de'))
+    await act(async () => app.language.choose('de'))
+    await app.close()
+
+    expect(sent()).toEqual(['DE', 'DE'])
   })
 
   it('tries again on the next start after no answer, but not after a refusal', async () => {

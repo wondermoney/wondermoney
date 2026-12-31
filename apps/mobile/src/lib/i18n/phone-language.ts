@@ -14,9 +14,27 @@ type AppLanguageModule = {
 
 const native = requireOptionalNativeModule<AppLanguageModule>('AppLanguage')
 
-/** The language set for this app alone in the phone's settings, or `null` where phones have none. */
+/**
+ * The language set for this app alone in the phone's settings, or `null` where phones have none. A
+ * phone that fails to give or take it must not stop the app: `app-language.ts` checks what it took.
+ */
 export const phoneLanguageSetting = native?.hasSetting
-  ? { get: () => native.getSetting(), set: (language: string | null) => native.setSetting(language) }
+  ? {
+      get: () => {
+        try {
+          return native.getSetting()
+        } catch {
+          return null
+        }
+      },
+      set: (language: string | null) => {
+        try {
+          native.setSetting(language)
+        } catch {
+          // Read back by the caller.
+        }
+      },
+    }
   : null
 
 /**

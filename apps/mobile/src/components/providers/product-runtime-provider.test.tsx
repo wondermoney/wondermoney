@@ -14,6 +14,7 @@ import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
+import { appLanguage } from '@/lib/i18n/app-language'
 import { memoryAppLanguage } from '@/test/app-language'
 
 import { AppSessionProvider } from './app-session-context'
@@ -600,6 +601,18 @@ describe('ProductRuntimeProvider integration', () => {
 
     await waitFor(() => expect(harness.current().routeState.status).toBe(cleared ? 'signed-out' : 'mfa-required'))
     expect(forgetRatingProgress).toHaveBeenCalledTimes(cleared ? 1 : 0)
+    await harness.cleanup()
+  })
+
+  it('says that nobody is signed in only when there is no session, so an update keeps what the account is owed', async () => {
+    const signedIn = jest.spyOn(appLanguage, 'signedIn')
+    const harness = await createHarness(session('a'))
+    expect(signedIn).not.toHaveBeenCalled()
+
+    await harness.rerenderSession(null)
+    await waitFor(() => expect(harness.current().routeState.status).toBe('signed-out'))
+    expect(signedIn).toHaveBeenCalledWith(null)
+    signedIn.mockRestore()
     await harness.cleanup()
   })
 
