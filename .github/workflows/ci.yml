@@ -237,8 +237,6 @@ jobs:
       - uses: actions/checkout@v7
       - id: node
         uses: ./.github/actions/setup-workspace
-        with:
-          docs: ${{ needs.changes.outputs.docs == 'true' }}
       - id: turbo
         uses: actions/cache/restore@v6
         with:
@@ -439,8 +437,6 @@ jobs:
       - uses: actions/checkout@v7
       - id: node
         uses: ./.github/actions/setup-workspace
-        with:
-          docs: ${{ needs.changes.outputs.docs == 'true' }}
       - id: turbo
         uses: actions/cache/restore@v6
         with:

@@ -20,7 +20,7 @@ pnpm lint
 pnpm build
 ```
 
-`pnpm type-check` regenerates MDX and Next.js types before running TypeScript.
+`pnpm type-check` regenerates the Next.js types before running TypeScript.
 There is no test suite. Set `NEXT_PUBLIC_SITE_URL` when validating canonical,
 sitemap, Open Graph, and JSON-LD URLs.
 
