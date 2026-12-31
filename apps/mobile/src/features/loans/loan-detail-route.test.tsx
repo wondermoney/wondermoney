@@ -264,8 +264,9 @@ describe('loan tools', () => {
     await fireEvent.press(button('Save rate change'))
   }
 
-  it('says that a date already has a rate, and keeps the form', async () => {
-    mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'conflict' }))
+  // An older server sends only the code of the status.
+  it.each(['loan_rate_date_taken', 'conflict'])('says that a date already has a rate (%s), and keeps the form', async (serverCode) => {
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode }))
     await addRate()
     expect(await screen.findByText('There is already a rate for this date. Choose another date.')).toBeOnTheScreen()
     expect(screen.getByLabelText('Annual interest rate')).toHaveProp('value', '3')
@@ -282,12 +283,12 @@ describe('loan tools', () => {
     expect(screen.queryByRole('button', { name: 'Add rate change' })).toBeNull()
   })
 
-  it('starts an adjustment on today, and says when it would take the balance below zero', async () => {
+  it.each(['loan_balance_below_zero', 'bad_request'])('starts an adjustment on today, and says when it would take the balance below zero (%s)', async (serverCode) => {
     const today = formatIsoDate(new Date())
     await fireEvent.press(button('Balance adjustments'))
     await fireEvent.press(await screen.findByRole('button', { name: 'Add adjustment' }))
     await fireEvent.changeText(screen.getByLabelText('Balance on this date'), '10')
-    mockWrite.mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'bad_request' }))
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 400, { serverCode }))
     await fireEvent.press(button('Save adjustment'))
     expect(await screen.findByText(/would take the balance below zero/)).toBeOnTheScreen()
     expect(mockWrite).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body: { type: 'BALANCE_CORRECTION', amount: 10, effectiveDate: today } }))

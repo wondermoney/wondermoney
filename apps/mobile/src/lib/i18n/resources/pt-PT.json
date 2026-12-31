@@ -2604,6 +2604,7 @@
       "network-ambiguous": "A ligação perdeu-se durante a gravação. O resultado é desconhecido e a aplicação não repetirá automaticamente. Atualiza o empréstimo antes de tentares novamente.",
       "invalid": "Introduz um nome e verifica os montantes, datas e limites de caracteres.",
       "invalid-response": "Não foi possível verificar a resposta do servidor. O formulário não foi limpo.",
+      "below-zero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Aumenta o saldo inicial do capital ou verifica a data de início.",
       "general": "Não foi possível guardar a alteração. O formulário não foi limpo."
     },
     "states": {

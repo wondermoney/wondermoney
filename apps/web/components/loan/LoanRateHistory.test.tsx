@@ -11,8 +11,13 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { LoanDetail, LoanRatePeriod } from "@/lib/api/loan/types";
 
+import deLoans from "../../messages/de/loans.json";
 import common from "../../messages/en/common.json";
 import loans from "../../messages/en/loans.json";
+import esLoans from "../../messages/es/loans.json";
+import frLoans from "../../messages/fr/loans.json";
+import itLoans from "../../messages/it/loans.json";
+import ptLoans from "../../messages/pt/loans.json";
 import LoanRateHistory from "./LoanRateHistory";
 
 const mock = vi.hoisted(() => ({
@@ -36,12 +41,6 @@ vi.mock("@/lib/api/loan/useLoanHistory", () => ({
     update: { mutateAsync: mock.update, isPending: false },
     remove: { mutateAsync: mock.remove, isPending: false },
   }),
-}));
-vi.mock("@/lib/api/errors", () => ({
-  getApiErrorMessage: () =>
-    "A rate period already exists for this effective date",
-  isDemoReadOnlyError: () => false,
-  isLoanClosedError: (error: unknown) => error === "closed",
 }));
 vi.mock("sonner", () => ({ toast: { error: mock.toastError } }));
 vi.mock("@/components/ui/DatePicker", () => ({
@@ -81,12 +80,32 @@ const loan: LoanDetail = {
   type: "MORTGAGE",
 };
 
+const LOCALES: [string, typeof loans][] = [
+  ["en", loans],
+  ["pt", ptLoans],
+  ["es", esLoans],
+  ["fr", frLoans],
+  ["de", deLoans],
+  ["it", itLoans],
+];
+
+/** A refusal as the API sends it. */
+const refusal = (status: number, code: string, message: string) =>
+  Object.assign(new Error(`${status}`), {
+    response: { status, data: { code, message } },
+  });
+const API_TEXT = "A rate period already exists for this effective date";
+
 function renderHistory(
   locale = "en",
   status: LoanDetail["status"] = "ACTIVE",
+  localized: typeof loans = loans,
 ) {
   render(
-    <NextIntlClientProvider locale={locale} messages={{ ...common, ...loans }}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={{ ...common, ...localized }}
+    >
       <LoanRateHistory loan={{ ...loan, status }} />
     </NextIntlClientProvider>,
   );
@@ -151,7 +170,7 @@ it("refuses a rate change without a date or with a rate over 100%", async () => 
   expect(mock.create).not.toHaveBeenCalled();
 });
 
-it("edits a listed rate change and reports a clash with another date", async () => {
+it("edits a listed rate change and passes on what a server without the code says", async () => {
   mock.periods = [
     {
       loanRatePeriodKey: 9,
@@ -159,7 +178,7 @@ it("edits a listed rate change and reports a clash with another date", async () 
       annualInterestRateBps: 425,
     },
   ];
-  mock.update.mockRejectedValue(new Error("409"));
+  mock.update.mockRejectedValue(refusal(409, "conflict", API_TEXT));
   renderHistory();
   expect(screen.getByRole("listitem").textContent).toMatch(/4\.25%/);
 
@@ -179,9 +198,7 @@ it("edits a listed rate change and reports a clash with another date", async () 
     }),
   );
   await waitFor(() =>
-    expect(mock.toastError).toHaveBeenCalledWith(
-      "A rate period already exists for this effective date",
-    ),
+    expect(mock.toastError).toHaveBeenCalledWith(API_TEXT),
   );
 });
 
@@ -230,7 +247,7 @@ it.each(["CLOSED", "PAID_OFF"] as const)("offers no adding or editing on a %s lo
 
 it("says the loan is closed when it was closed after the page loaded", async () => {
   mock.periods = [period];
-  mock.update.mockRejectedValue("closed");
+  mock.update.mockRejectedValue(refusal(409, "loan_closed", "Cannot modify"));
   renderHistory();
   fireEvent.click(screen.getByRole("button", { name: "Edit rate change" }));
   fireEvent.click(screen.getByRole("button", { name: "Save rate change" }));
@@ -238,3 +255,33 @@ it("says the loan is closed when it was closed after the page loaded", async () 
     expect(mock.toastError).toHaveBeenCalledWith(loans.loans.detail.loanClosed),
   );
 });
+
+it.each(LOCALES)(
+  "says in %s that a date already has a rate, and keeps what was typed",
+  async (locale, localized) => {
+    const { rateHistory } = localized.loans.detail;
+    const error = refusal(409, "loan_rate_date_taken", API_TEXT);
+    mock.periods = [period];
+    mock.create.mockRejectedValue(error);
+    mock.update.mockRejectedValue(error);
+    renderHistory(locale, "ACTIVE", localized);
+    const rate = screen.getByLabelText<HTMLInputElement>(
+      new RegExp(rateHistory.apr.replace(/[()]/g, "\\$&")),
+    );
+    fireEvent.change(screen.getByLabelText("Pick a date"), {
+      target: { value: "2026-01-01" },
+    });
+    fireEvent.change(rate, { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: rateHistory.add }));
+    await waitFor(() => expect(mock.toastError).toHaveBeenCalledTimes(1));
+    expect(rate.value).toBe("3");
+
+    fireEvent.click(screen.getByRole("button", { name: rateHistory.edit }));
+    fireEvent.click(screen.getByRole("button", { name: rateHistory.save }));
+    await waitFor(() => expect(mock.toastError).toHaveBeenCalledTimes(2));
+    expect(mock.toastError.mock.calls).toEqual([
+      [rateHistory.dateTaken],
+      [rateHistory.dateTaken],
+    ]);
+  },
+);

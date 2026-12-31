@@ -4,6 +4,12 @@ import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import de from '@/lib/i18n/resources/de.json'
+import en from '@/lib/i18n/resources/en.json'
+import es from '@/lib/i18n/resources/es.json'
+import fr from '@/lib/i18n/resources/fr.json'
+import italian from '@/lib/i18n/resources/it.json'
+import ptPT from '@/lib/i18n/resources/pt-PT.json'
 
 import { createLoanMetadataChanges, LoanEditScreen, type LoanEditModel } from './loan-edit-screen'
 
@@ -226,6 +232,25 @@ describe('loan metadata editor', () => {
     expect(await view.findByRole('alert')).toHaveTextContent(/result is unknown.*not retry automatically/i)
     expect(view.getByLabelText('Provider').props.value).toBe('New provider')
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  // An older server sends only the code of the status, which is not enough to name the reason.
+  it.each([
+    ['loan_balance_below_zero', 'This change would take the balance below zero once repayments are counted. Raise the opening principal balance or check the start date.'],
+    ['bad_request', 'The change could not be saved. Your form has not been cleared.'],
+  ])('keeps the lower starting balance it could not save, and says why (%s)', async (serverCode, message) => {
+    const { view } = await renderEditor({ onSaveLoan: jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode })) })
+    await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '1000')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(await view.findByRole('alert')).toHaveTextContent(message)
+    expect(view.getByLabelText('Opening principal balance')).toHaveProp('value', '1000')
+  })
+
+  it.each([['en', en], ['pt-PT', ptPT], ['es', es], ['fr', fr], ['de', de], ['it', italian]] as const)('says in %s that a lower starting balance would take the balance below zero', async (language, { loanEdit }) => {
+    const { view } = await renderEditor({ onSaveLoan: jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode: 'loan_balance_below_zero' })) }, language)
+    await fireEvent.changeText(view.getByLabelText(loanEdit.principal), '1000')
+    await fireEvent.press(view.getByRole('button', { name: loanEdit.saveDetails }))
+    expect(await view.findByRole('alert')).toHaveTextContent(loanEdit.failures['below-zero'])
   })
 
   it('freezes the confirmed inclusion target and writes only its explicit boolean', async () => {

@@ -215,6 +215,10 @@ export const API_ERROR_CODE = {
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: "loan_repayment_exceeds_transaction",
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
   LOAN_REPAYMENT_NOT_OUTFLOW: "loan_repayment_not_outflow",
+  /** Adding or moving a loan's rate change to a date that already has one (409). */
+  LOAN_RATE_DATE_TAKEN: "loan_rate_date_taken",
+  /** Changing a loan's starting balance, its date or an adjustment, where the balance would fall below zero on some date (400). */
+  LOAN_BALANCE_BELOW_ZERO: "loan_balance_below_zero",
   /** The loan lacks the principal, rate or term a contract schedule needs (422). */
   LOAN_SCHEDULE_UNAVAILABLE: "loan_schedule_unavailable",
   /** The loan lacks the principal, rate or term a payoff projection needs (422). */
@@ -434,6 +438,16 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
 /** A change to a closed or paid-off loan, from a page that read it while it was active. */
 export function isLoanClosedError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.LOAN_CLOSED);
+}
+
+/** A rate change on a date that already has one. */
+export function isLoanRateDateTakenError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_RATE_DATE_TAKEN);
+}
+
+/** A change to an adjustment or to the starting balance that would leave the loan's balance below zero on some date. */
+export function isLoanBalanceBelowZeroError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_BALANCE_BELOW_ZERO);
 }
 
 /** The scanned receipt was already saved, by a request whose answer never arrived. */
