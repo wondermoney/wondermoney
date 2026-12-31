@@ -9704,6 +9704,25 @@ self.__WM_TRANSLATIONS__.de = {
     "hubDescription": "Vergleichen Sie Zertifikate, Einlagen, Sparkonten und Versicherungen bei Sicherung, Abhebung und Steuern."
   },
   "learn": {
+    "banks": {
+      "heading": "Banken nach Land",
+      "titles": {
+        "PT": "Banken in Portugal",
+        "ES": "Banken in Spanien",
+        "IT": "Banken in Italien",
+        "FR": "Banken in Frankreich",
+        "DE": "Banken in Deutschland"
+      },
+      "description": "Prüfen Sie, ob Ihre Bank über Enable Banking Lesezugriff auf Kontostände und Umsätze bietet. Die Verfügbarkeit hängt vom Kontotyp ab.",
+      "search": "{{count}} Banken durchsuchen",
+      "empty": "Keine Treffer. Versuchen Sie es mit einem kürzeren Namen.",
+      "setup": "Richten Sie Ihren kostenlosen Schlüssel für Enable Banking einmal ein. Melden Sie sich dann bei Ihrer Bank an und wählen Sie aus, welche Konten Sie freigeben möchten.",
+      "guide": "Bankkonto verbinden (auf Englisch)",
+      "missing": "Ihre Bank oder Ihr Konto fehlt? Prüfen Sie die aktuelle Liste oder legen Sie ein manuelles Konto an und importieren Sie einen Kontoauszug.",
+      "source": "Quelle",
+      "checked": "Geprüft am {{date}}",
+      "personal": "Privatkonten"
+    },
     "hub": {
       "pageTitle": "Lernen — Ratgeber zur persönlichen Finanzplanung — WonderMoney",
       "pageDescription": "Ausführliche Ratgeber und Artikel zu persönlichen Finanzen, Geldanlage und Finanzmanagement.",
