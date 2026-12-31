@@ -318,18 +318,19 @@ apps/mobile/src/features/reports/sankey-report-screen.tsx	states	ReportEmptyStat
 apps/mobile/src/features/reports/spending-by-category-report-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/spending-by-category-report-screen.tsx	states	ReportEmptyState, ReportSectionLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/root/root-router.tsx	navigation	Stack	native-errors
-apps/mobile/src/features/rules/rule-apply-offer.tsx	dialogs	Sheet	money-settings
-apps/mobile/src/features/rules/rule-apply-offer.tsx	states	isPending, isSuccess	money-settings
-apps/mobile/src/features/rules/rule-editor-sheet.tsx	dialogs	Sheet	money-settings
-apps/mobile/src/features/rules/rule-editor-sheet.tsx	states	Notice, isPending	money-settings
-apps/mobile/src/features/rules/rule-preset-offer.tsx	dialogs	RulePresetSheet, Sheet	money-settings
-apps/mobile/src/features/rules/rule-preset-offer.tsx	states	SettingsNotice, householdReadOnly, isPending, isSuccess, onSuccess	money-settings
-apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	dialogs	Sheet	money-settings
-apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	states	isPending	money-settings
-apps/mobile/src/features/rules/rules-route.tsx	dialogs	RuleEditorSheet	money-settings
-apps/mobile/src/features/rules/rules-route.tsx	states	householdReadOnly, isLoading, isPending	money-settings
-apps/mobile/src/features/rules/rules-screen.tsx	dialogs	OptionSheet	money-settings
-apps/mobile/src/features/rules/rules-screen.tsx	states	SettingsLoading, SettingsNotice	money-settings
+apps/mobile/src/features/rules/rule-apply-offer.tsx	dialogs	RuleApplySheet, Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-apply-offer.tsx	states	isError, isFetching, isSuccess	money-settings, native-rules
+apps/mobile/src/features/rules/rule-editor-sheet.tsx	dialogs	Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-editor-sheet.tsx	states	Notice, isFetching, isPending	money-settings, native-rules
+apps/mobile/src/features/rules/rule-preset-offer.tsx	dialogs	RulePresetSheet, Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-preset-offer.tsx	states	SettingsNotice, householdReadOnly, isPending, isSuccess, onSuccess	money-settings, native-rules
+apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	dialogs	Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	states	isPending	money-settings, native-rules
+apps/mobile/src/features/rules/rule-values-row.tsx	dialogs	Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rules-route.tsx	dialogs	RuleApplySheet, RuleEditorSheet	money-settings, native-rules
+apps/mobile/src/features/rules/rules-route.tsx	states	householdReadOnly, isLoading, isPending	money-settings, native-rules
+apps/mobile/src/features/rules/rules-screen.tsx	dialogs	OptionSheet	money-settings, native-rules
+apps/mobile/src/features/rules/rules-screen.tsx	states	SettingsLoading, SettingsNotice	money-settings, native-rules
 apps/mobile/src/features/security/app-lock-gate.tsx	states	setPending	personal-settings
 apps/mobile/src/features/security/data-export-section.tsx	states	SettingsNotice, setConfirmation	personal-settings
 apps/mobile/src/features/security/delete-account-section.tsx	states	SettingsNotice	personal-settings

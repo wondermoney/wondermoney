@@ -142,7 +142,7 @@ native	apps/mobile/src/app/(app)/settings/preferences.tsx	/settings/preferences	
 native	apps/mobile/src/app/(app)/settings/privacy.tsx	/settings/privacy	personal-settings / settings-privacy	—	—
 native	apps/mobile/src/app/(app)/settings/profile/edit.tsx	/settings/profile/edit	native-personal / profile-edit	—	—
 native	apps/mobile/src/app/(app)/settings/profile.tsx	/settings/profile	personal-settings / settings	37	—
-native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules	40	—
+native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules, native-rules / rule-apply, native-rules / rule-new, native-rules / rule-order, native-rules / rule-search	40	—
 native	apps/mobile/src/app/(app)/settings/security.tsx	/settings/security	personal-settings / settings-security	41	—
 native	apps/mobile/src/app/(app)/settings/tags.tsx	/settings/tags	native-tags / settings-tags	—	—
 native	apps/mobile/src/app/(app)/weekly-review/[ref].tsx	/weekly-review/[ref]	weekly-spending-summary / summary-breakdown, weekly-spending-summary / summary-complete, weekly-spending-summary / summary-skip	—	—
