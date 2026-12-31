@@ -6380,13 +6380,13 @@
     "errorMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut",
     "invalidTitle": "Regeln konnten nicht geprüft werden",
     "invalidMessage": "Die empfangenen Regeln konnten nicht geprüft werden",
-    "empty": "Noch keine Regeln. Öffnen Sie eine Transaktion und wählen Sie „Regel erstellen“, um Transaktionen automatisch eine Kategorie, einen Namen oder Schlagwörter zu geben.",
+    "empty": "Noch keine Regeln. Erstellen Sie eine, um Transaktionen automatisch eine Kategorie, einen Namen oder Schlagwörter zu geben.",
     "createFromTransaction": "Regel erstellen",
     "inactive": "Aus",
     "stops": "Endet hier",
     "readOnly": "In der Web-App bearbeiten",
     "readOnlyTitle": "Diese Regel lässt sich hier nicht bearbeiten",
-    "readOnlyMessage": "Sie nutzt Felder, die die App noch nicht bearbeiten kann. Öffnen Sie die Web-App, um sie zu ändern.",
+    "readOnlyMessage": "Sie nutzt etwas, das diese Version der App noch nicht kennt. Aktualisieren Sie die App oder bearbeiten Sie die Regel in der Web-App.",
     "toggleNamed": "{{name}}, aktiv",
     "rowActions": "Aktionen für {{name}}",
     "deleteTitle": "„{{name}}“ löschen?",
@@ -6396,7 +6396,6 @@
     "toggleFailedMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
     "deleteFailedTitle": "Regel konnte nicht gelöscht werden",
     "deleteFailedMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
-    "writeBlocked": "Regeln lassen sich erst wieder ändern, wenn das Ergebnis einer früheren Anfrage geprüft ist.",
     "demoWriteBlocked": "In der Demo können Sie Regeln nicht ändern.",
     "uncategorized": "Ohne Kategorie",
     "summary": {
@@ -6415,18 +6414,23 @@
       "setMerchantSaved": "Händler festlegen",
       "setDescription": "umbenennen in „{{value}}“",
       "setNotes": "Notizen „{{value}}“ hinzufügen",
-      "addTags": "Schlagwörter hinzufügen",
+      "addTags": "Schlagwörter hinzufügen: {{names}}",
       "markReviewed": "als geprüft markieren",
       "hide": "ausblenden",
       "unsupportedCondition": "eine Bedingung, die diese App nicht anzeigt",
-      "unsupportedAction": "eine Aktion, die diese App nicht anzeigt"
+      "unsupportedAction": "eine Aktion, die diese App nicht anzeigt",
+      "unavailable": "(nicht verfügbar)"
     },
     "fields": {
       "description": "Beschreibung",
       "rawDescription": "Originalbeschreibung",
       "merchant": "Händler",
       "amount": "Betrag",
-      "category": "Kategorie"
+      "category": "Kategorie",
+      "direction": "Richtung",
+      "account": "Konto",
+      "transactionType": "Transaktionsart",
+      "currency": "Währung"
     },
     "operators": {
       "contains": "enthält",
@@ -6439,12 +6443,18 @@
       "gte": "ist mindestens",
       "lt": "ist niedriger als",
       "lte": "ist höchstens",
-      "between": "liegt zwischen"
+      "between": "liegt zwischen",
+      "in": "ist eines von",
+      "not_in": "ist keines von"
     },
     "actions": {
       "set_category": "Kategorie zuweisen",
       "set_merchant": "Händler festlegen",
-      "mark_reviewed": "Als geprüft markieren"
+      "mark_reviewed": "Als geprüft markieren",
+      "set_description": "Beschreibung ersetzen",
+      "set_notes": "Notiz hinzufügen",
+      "add_tags": "Schlagwort zuweisen",
+      "hide": "Transaktion ausblenden"
     },
     "editor": {
       "createTitle": "Neue Regel",
@@ -6479,8 +6489,6 @@
       "saving": "Wird gespeichert…",
       "saveFailed": "Die Regel konnte nicht gespeichert werden.",
       "duplicateActions": "Jede Art von Aktion kann nur einmal vorkommen.",
-      "readOnlyTitle": "Diese Regel lässt sich hier nicht bearbeiten",
-      "readOnlyMessage": "Sie nutzt Felder, die die App noch nicht bearbeiten kann. Öffnen Sie die Web-App, um sie zu ändern.",
       "valueRequired": "Geben Sie einen Wert ein.",
       "valueTooLong": "Höchstens 255 Zeichen.",
       "amountInvalid": "Geben Sie einen Betrag ab 0 mit höchstens 4 Nachkommastellen ein.",
@@ -6491,7 +6499,26 @@
       "merchantNotFound": "Wählen Sie einen anderen Händler oder ändern Sie die Aktion.",
       "limitReached": "Ein Haushalt kann bis zu {{max}} Regeln haben. Löschen Sie eine, um eine neue hinzuzufügen.",
       "notFound": "Etwas in dieser Regel wurde nicht gefunden. Prüfen Sie die Bedingungen und Aktionen.",
-      "ruleDeleted": "Diese Regel gibt es nicht mehr. Um Ihre Änderungen zu behalten, erstellen Sie eine neue Regel."
+      "ruleDeleted": "Diese Regel gibt es nicht mehr. Um Ihre Änderungen zu behalten, erstellen Sie eine neue Regel.",
+      "conditionsLimit": "Eine Regel kann bis zu {{max}} Bedingungen haben.",
+      "savedMerchant": "Der mit dieser Regel gespeicherte Händler",
+      "notesHint": "Füllt nur leere Notizen aus.",
+      "stopProcessing": "Nach dieser Regel aufhören",
+      "stopProcessingHint": "Erfasst diese Regel eine Transaktion, werden die Regeln darunter nicht mehr darauf angewendet.",
+      "active": "Aktiv",
+      "valuesRequired": "Wählen Sie mindestens einen Eintrag aus.",
+      "tagsRequired": "Wählen Sie mindestens ein Schlagwort aus.",
+      "newDescription": "Neue Beschreibung",
+      "notes": "Notizen",
+      "tags": "Schlagwörter",
+      "noTags": "Noch keine Schlagwörter. Erstellen Sie welche unter Einstellungen › Schlagwörter.",
+      "searchValues": "Suchen",
+      "noValues": "Nichts gefunden",
+      "tooManyValues": "Wählen Sie höchstens {{max}} aus.",
+      "checkFields": "Etwas fehlt oder stimmt nicht. Prüfen Sie die oben markierten Felder.",
+      "accountNotFound": "Wählen Sie ein anderes Konto oder ändern Sie die Bedingung.",
+      "conditionCategoryNotFound": "Wählen Sie eine andere Kategorie oder ändern Sie die Bedingung.",
+      "tagsNotFound": "Wählen Sie ein anderes Schlagwort oder ändern Sie die Aktion."
     },
     "preview": {
       "title": "Vorschau",
@@ -6502,7 +6529,21 @@
       "matches_other": "{{count}} Transaktionen passen",
       "changes_one": "{{count}} würde sich ändern",
       "changes_other": "{{count}} würden sich ändern",
-      "scopeHint": "Nur diese Regel, nur für Transaktionen, die Sie sehen können. Beim Speichern ändern sich vorhandene Transaktionen nicht."
+      "scopeHint": "Für diese Regel allein geprüft, mit den Transaktionen, die Sie sehen können. Speichern ändert keine vorhandenen Transaktionen; danach können Sie die Regel auf sie anwenden.",
+      "noChange": "Keine Änderung",
+      "protectedHint": "Ein Treffer bleibt unverändert, wenn er diese Werte schon hat oder Sie den Wert selbst festgelegt haben.",
+      "hidden": "Ausgeblendet",
+      "changeCategory": "Kategorie: {{name}}",
+      "changeMerchant": "Händler: {{name}}",
+      "changeDescription": "Beschreibung: {{value}}",
+      "changeNotes": "Notizen: {{value}}",
+      "changeReviewed": "Geprüft",
+      "changeHidden": "Ausgeblendet",
+      "changeTags": "Schlagwörter: {{names}}",
+      "matches_zero": "Keine Transaktion passt",
+      "changes_zero": "keine würde geändert",
+      "sample_one": "Der neueste Treffer",
+      "sample_other": "Die {{count}} neuesten Treffer"
     },
     "apply": {
       "title": "„{{name}}“ auf vorhandene Transaktionen anwenden?",
@@ -6514,7 +6555,7 @@
       "notNow": "Nicht jetzt",
       "close": "Schließen",
       "running": "Wird angewendet…",
-      "continues": "Die Regel wird im Hintergrund weiter angewendet.",
+      "continues": "Die Regeln werden im Hintergrund weiter angewendet.",
       "backgroundHint": "Sie können dieses Fenster schließen; im Hintergrund geht es weiter.",
       "done_one": "Fertig: {{count}} Transaktion geändert",
       "done_other": "Fertig: {{count}} Transaktionen geändert",
@@ -6522,7 +6563,18 @@
       "demo": "In der Demo lassen sich vorhandene Transaktionen nicht ändern.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Melden Sie sich erneut an, um Regeln anzuwenden.",
-      "error": "Die Regel konnte gerade nicht angewendet werden."
+      "error": "Die Regeln konnten gerade nicht angewendet werden.",
+      "all": "Auf Transaktionen anwenden",
+      "allHint": "Alle aktiven Regeln auf Ihre vorhandenen Transaktionen anwenden.",
+      "allTitle": "Alle Regeln auf vorhandene Transaktionen anwenden?",
+      "counting": "Ihre Transaktionen werden geprüft…",
+      "countError": "Ihre Transaktionen konnten gerade nicht geprüft werden.",
+      "nothing": "Es würde keine vorhandene Transaktion geändert.",
+      "allScopeHint": "Aktive Regeln laufen von oben nach unten, wie bei neuen Transaktionen. Ausgeblendete Transaktionen sind dabei. Von Hand festgelegte Werte und private Konten anderer Mitglieder bleiben unverändert.",
+      "queued": "Wird gestartet…",
+      "progress": "{{processed}} von {{total}} Transaktionen geprüft",
+      "failed": "Die Regeln konnten nicht angewendet werden. Versuchen Sie es später erneut.",
+      "done_zero": "Fertig: keine Transaktion geändert"
     },
     "suggestion": {
       "title": "Transaktionen wie dieser immer die Kategorie {{category}} zuweisen?",
@@ -6530,7 +6582,20 @@
       "description_other": "Sie haben in den letzten {{days}} Tagen {{count}} solche Transaktionen geändert. Eine Regel kann das für Sie übernehmen.",
       "create": "Regel erstellen",
       "dismiss": "Nicht mehr vorschlagen"
-    }
+    },
+    "create": "Regel erstellen",
+    "searchLabel": "Regeln durchsuchen",
+    "searchPlaceholder": "Nach Name suchen",
+    "noResults": "Keine Regel passt zur Suche.",
+    "orderStale": "Die Regeln haben sich inzwischen geändert. Die Liste ist jetzt aktuell; versuchen Sie es erneut.",
+    "reorderFailed": "Die neue Reihenfolge konnte nicht gespeichert werden.",
+    "edit": "Bearbeiten",
+    "none": "Noch keine Regeln.",
+    "moveUp": "Nach oben verschieben",
+    "moveDown": "Nach unten verschieben",
+    "moved": "{{name}} ist jetzt Regel {{position}} von {{total}}.",
+    "orderHint": "Regeln laufen von oben nach unten. Über das Menü einer Regel ändern Sie die Reihenfolge.",
+    "orderFiltered": "Leeren Sie die Suche, um die Reihenfolge zu ändern."
   },
   "pendingChanges": {
     "back": "Zurück zu „Mehr“",
@@ -6673,7 +6738,8 @@
     "installed_zero": "Keine Regeln hinzugefügt",
     "installed_one": "{{count}} Regel hinzugefügt",
     "installed_other": "{{count}} Regeln hinzugefügt",
-    "installError": "Die Regeln konnten nicht hinzugefügt werden."
+    "installError": "Die Regeln konnten nicht hinzugefügt werden.",
+    "limitReached": "Ein Haushalt kann bis zu {{max}} Regeln haben. Löschen Sie einige und versuchen Sie es dann erneut."
   },
   "demo": {
     "banner": {

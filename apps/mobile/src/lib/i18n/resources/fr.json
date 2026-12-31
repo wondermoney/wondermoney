@@ -6380,13 +6380,13 @@
     "errorMessage": "Vérifiez votre connexion internet, puis réessayez",
     "invalidTitle": "Les règles n’ont pas pu être vérifiées",
     "invalidMessage": "Les règles reçues n’ont pas pu être vérifiées",
-    "empty": "Aucune règle pour l’instant. Ouvrez une transaction et choisissez « Créer une règle » pour catégoriser, renommer ou étiqueter automatiquement des transactions.",
+    "empty": "Aucune règle pour l’instant. Créez-en une pour catégoriser, renommer ou étiqueter automatiquement des transactions.",
     "createFromTransaction": "Créer une règle",
     "inactive": "Désactivée",
     "stops": "Arrêt ici",
     "readOnly": "Modifier sur le web",
     "readOnlyTitle": "Cette règle ne peut pas être modifiée ici",
-    "readOnlyMessage": "Elle utilise des champs que l’application ne sait pas encore modifier. Ouvrez l’application web pour la changer.",
+    "readOnlyMessage": "Elle utilise un élément que cette version de l’application ne connaît pas encore. Mettez l’application à jour ou modifiez la règle dans l’application web.",
     "toggleNamed": "{{name}}, active",
     "rowActions": "Actions pour {{name}}",
     "deleteTitle": "Supprimer « {{name}} » ?",
@@ -6396,7 +6396,6 @@
     "toggleFailedMessage": "Vérifiez votre connexion internet, puis réessayez.",
     "deleteFailedTitle": "La règle n’a pas pu être supprimée",
     "deleteFailedMessage": "Vérifiez votre connexion internet, puis réessayez.",
-    "writeBlocked": "Les modifications de règles sont suspendues pendant la vérification d’une demande précédente.",
     "demoWriteBlocked": "La démo est en lecture seule. Les règles ne peuvent pas être modifiées.",
     "uncategorized": "Sans catégorie",
     "summary": {
@@ -6415,18 +6414,23 @@
       "setMerchantSaved": "attribuer le commerçant",
       "setDescription": "renommer en « {{value}} »",
       "setNotes": "ajouter les notes « {{value}} »",
-      "addTags": "ajouter des étiquettes",
+      "addTags": "ajouter les étiquettes {{names}}",
       "markReviewed": "marquer comme vérifiée",
       "hide": "masquer",
       "unsupportedCondition": "une condition que cette application n’affiche pas",
-      "unsupportedAction": "une action que cette application n’affiche pas"
+      "unsupportedAction": "une action que cette application n’affiche pas",
+      "unavailable": "(non disponible)"
     },
     "fields": {
       "description": "Description",
       "rawDescription": "Description d’origine",
       "merchant": "Commerçant",
       "amount": "Montant",
-      "category": "Catégorie"
+      "category": "Catégorie",
+      "direction": "Sens",
+      "account": "Compte",
+      "transactionType": "Type de transaction",
+      "currency": "Devise"
     },
     "operators": {
       "contains": "contient",
@@ -6439,12 +6443,18 @@
       "gte": "est d’au moins",
       "lt": "est inférieur à",
       "lte": "est d’au plus",
-      "between": "est compris entre"
+      "between": "est compris entre",
+      "in": "est parmi",
+      "not_in": "n’est pas parmi"
     },
     "actions": {
       "set_category": "Attribuer une catégorie",
       "set_merchant": "Attribuer un commerçant",
-      "mark_reviewed": "Marquer comme vérifiée"
+      "mark_reviewed": "Marquer comme vérifiée",
+      "set_description": "Remplacer la description",
+      "set_notes": "Ajouter des notes",
+      "add_tags": "Ajouter des étiquettes",
+      "hide": "Masquer la transaction"
     },
     "editor": {
       "createTitle": "Nouvelle règle",
@@ -6479,8 +6489,6 @@
       "saving": "Enregistrement…",
       "saveFailed": "La règle n’a pas pu être enregistrée.",
       "duplicateActions": "Chaque type d’action ne peut apparaître qu’une fois.",
-      "readOnlyTitle": "Cette règle ne peut pas être modifiée ici",
-      "readOnlyMessage": "Elle utilise des champs que l’application ne sait pas encore modifier. Ouvrez l’application web pour la changer.",
       "valueRequired": "Saisissez une valeur.",
       "valueTooLong": "255 caractères au maximum.",
       "amountInvalid": "Saisissez un montant de 0 ou plus, avec 4 décimales au maximum.",
@@ -6491,7 +6499,26 @@
       "merchantNotFound": "Choisissez un autre commerçant ou modifiez l’action.",
       "limitReached": "Un foyer peut avoir jusqu’à {{max}} règles. Supprimez-en une pour en ajouter une autre.",
       "notFound": "Un élément de cette règle est introuvable. Vérifiez ses conditions et ses actions.",
-      "ruleDeleted": "Cette règle n’existe plus. Pour conserver vos modifications, créez une nouvelle règle."
+      "ruleDeleted": "Cette règle n’existe plus. Pour conserver vos modifications, créez une nouvelle règle.",
+      "conditionsLimit": "Une règle peut avoir jusqu’à {{max}} conditions.",
+      "savedMerchant": "Le commerçant enregistré avec cette règle",
+      "notesHint": "Ne remplit que les notes vides.",
+      "stopProcessing": "S’arrêter après cette règle",
+      "stopProcessingHint": "Quand cette règle correspond à une transaction, les règles suivantes ne s’y appliquent pas.",
+      "active": "Active",
+      "valuesRequired": "Choisissez au moins un élément.",
+      "tagsRequired": "Choisissez au moins une étiquette.",
+      "newDescription": "Nouvelle description",
+      "notes": "Notes",
+      "tags": "Étiquettes",
+      "noTags": "Aucune étiquette pour l’instant. Créez-en dans Réglages › Étiquettes.",
+      "searchValues": "Rechercher",
+      "noValues": "Aucun résultat",
+      "tooManyValues": "Choisissez-en {{max}} au maximum.",
+      "checkFields": "Il manque un élément ou une valeur est incorrecte. Vérifiez les champs signalés ci-dessus.",
+      "accountNotFound": "Choisissez un autre compte ou modifiez la condition.",
+      "conditionCategoryNotFound": "Choisissez une autre catégorie ou modifiez la condition.",
+      "tagsNotFound": "Choisissez une autre étiquette ou modifiez l’action."
     },
     "preview": {
       "title": "Aperçu",
@@ -6502,7 +6529,21 @@
       "matches_other": "{{count}} transactions correspondent",
       "changes_one": "{{count}} changerait",
       "changes_other": "{{count}} changeraient",
-      "scopeHint": "La règle est évaluée seule, sur les transactions que vous pouvez voir. L’enregistrer ne modifie pas les transactions existantes."
+      "scopeHint": "La règle est évaluée seule, sur les transactions que vous pouvez voir. L’enregistrer ne modifie pas les transactions existantes ; vous pourrez ensuite la leur appliquer.",
+      "noChange": "Aucun changement",
+      "protectedHint": "Une transaction reste telle quelle si elle a déjà ces valeurs, ou là où vous avez défini la valeur à la main.",
+      "hidden": "Masquée",
+      "changeCategory": "Catégorie : {{name}}",
+      "changeMerchant": "Commerçant : {{name}}",
+      "changeDescription": "Description : {{value}}",
+      "changeNotes": "Notes : {{value}}",
+      "changeReviewed": "Vérifiée",
+      "changeHidden": "Masquée",
+      "changeTags": "Étiquettes : {{names}}",
+      "matches_zero": "Aucune transaction ne correspond",
+      "changes_zero": "aucune ne changerait",
+      "sample_one": "La correspondance la plus récente",
+      "sample_other": "Les {{count}} correspondances les plus récentes"
     },
     "apply": {
       "title": "Appliquer « {{name}} » aux transactions existantes ?",
@@ -6514,7 +6555,7 @@
       "notNow": "Pas maintenant",
       "close": "Fermer",
       "running": "Application en cours…",
-      "continues": "La règle continue de s’appliquer en arrière-plan.",
+      "continues": "Les règles continuent de s’appliquer en arrière-plan.",
       "backgroundHint": "Vous pouvez fermer cette fenêtre ; l’opération continue en arrière-plan.",
       "done_one": "Terminé : {{count}} transaction modifiée",
       "done_other": "Terminé : {{count}} transactions modifiées",
@@ -6522,7 +6563,18 @@
       "demo": "La démo est en lecture seule. Les transactions existantes ne peuvent pas être modifiées.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Votre session doit être vérifiée avant l’application des règles.",
-      "error": "La règle n’a pas pu être appliquée pour le moment."
+      "error": "Les règles n’ont pas pu être appliquées pour le moment.",
+      "all": "Appliquer aux transactions existantes",
+      "allHint": "Exécuter toutes les règles actives sur les transactions que vous avez déjà.",
+      "allTitle": "Appliquer toutes les règles aux transactions existantes ?",
+      "counting": "Vérification de vos transactions…",
+      "countError": "Vos transactions n’ont pas pu être vérifiées pour le moment.",
+      "nothing": "Aucune transaction existante ne changerait.",
+      "allScopeHint": "Les règles actives s’exécutent de haut en bas, comme pour les nouvelles transactions. Les transactions masquées sont comprises ; les valeurs définies à la main et les comptes privés des autres membres ne changent pas.",
+      "queued": "Démarrage…",
+      "progress": "Transactions vérifiées : {{processed}} sur {{total}}",
+      "failed": "Les règles n’ont pas pu être appliquées. Réessayez plus tard.",
+      "done_zero": "Terminé : aucune transaction modifiée"
     },
     "suggestion": {
       "title": "Toujours classer ce type de transaction dans « {{category}} » ?",
@@ -6530,7 +6582,20 @@
       "description_other": "Vous avez déplacé {{count}} transactions de ce type ces {{days}} derniers jours. Une règle peut le faire pour vous.",
       "create": "Créer une règle",
       "dismiss": "Ne plus proposer"
-    }
+    },
+    "create": "Créer une règle",
+    "searchLabel": "Rechercher des règles",
+    "searchPlaceholder": "Rechercher par nom",
+    "noResults": "Aucune règle ne correspond à la recherche.",
+    "orderStale": "Les règles ont changé entre-temps. La liste est maintenant à jour ; réessayez.",
+    "reorderFailed": "Le nouvel ordre n’a pas pu être enregistré.",
+    "edit": "Modifier",
+    "none": "Aucune règle pour l’instant.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "moved": "{{name}} est maintenant la règle {{position}} sur {{total}}.",
+    "orderHint": "Les règles s’exécutent de haut en bas. Utilisez le menu d’une règle pour changer l’ordre.",
+    "orderFiltered": "Effacez la recherche pour changer l’ordre."
   },
   "pendingChanges": {
     "back": "Retour à « Plus »",
@@ -6673,7 +6738,8 @@
     "installed_zero": "Aucune règle ajoutée",
     "installed_one": "{{count}} règle ajoutée",
     "installed_other": "{{count}} règles ajoutées",
-    "installError": "Les règles n’ont pas pu être ajoutées."
+    "installError": "Les règles n’ont pas pu être ajoutées.",
+    "limitReached": "Un foyer peut avoir jusqu’à {{max}} règles. Supprimez-en, puis réessayez."
   },
   "demo": {
     "banner": {

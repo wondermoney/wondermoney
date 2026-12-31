@@ -57,6 +57,8 @@ jest.mock('./use-edit-transaction-transfer', () => ({ useEditTransactionTransfer
 const mockAnswerAsync = jest.fn()
 jest.mock('./use-answer-bank-wait', () => ({ useAnswerBankWait: () => ({ mutateAsync: mockAnswerAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-attribution', () => ({ useEditTransactionAttribution: () => ({ mutateAsync: jest.fn(), isPending: false }) }))
+let mockWriteAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockWriteAccess, refetch: jest.fn() }) }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-transaction-splits', () => ({ useSetTransactionSplits: () => ({ mutateAsync: mockSetSplitsAsync, isPending: false }), useRemoveTransactionSplits: () => ({ mutateAsync: mockRemoveSplitsAsync, isPending: false }) }))
 jest.mock('./use-transaction-reimbursements', () => ({ useUnlinkReimbursement: () => ({ mutateAsync: mockUnlinkAsync, isPending: false }) }))
@@ -84,6 +86,15 @@ describe('TransactionsRoute', () => {
     await render(<TransactionsRoute perAccount />)
     ;(mockCapturedProps.onImport as () => void)()
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/transactions/import', params: { accountId: '7' } })
+  })
+  it('offers a rule from a transaction only to someone whose rules the API takes', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    expect(mockCapturedProps.onCreateRule).toBeDefined()
+    mockWriteAccess = 'refused'
+    await render(<TransactionsRoute />)
+    expect(mockCapturedProps.onCreateRule).toBeUndefined()
+    mockWriteAccess = 'allowed'
   })
   it('offers no import on a server without file storage, where the upload would fail', async () => {
     mockFileStorage = false

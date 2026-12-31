@@ -6,6 +6,7 @@ import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { effectiveMemberFilter, type AccountAttributionDto, type SpentByValue } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { RuleApplyOffer } from '@/features/rules/rule-apply-offer'
 import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
@@ -114,6 +115,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
   const groupAccess = useGroupAccess()
+  const { access } = useHouseholdWriteAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
   const tagsMutation = useSetTransactionTags()
@@ -331,7 +333,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       if (!row.installment) return
       router.push({ pathname: '/accounts/[accountId]/installments/[planId]', params: { accountId: String(row.accountId), planId: String(row.installment.installmentPlanKey) } })
     }}
-    onCreateRule={(row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
+    onCreateRule={access !== 'allowed' ? undefined : (row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
     onSaveSplit={runSaveSplit}
     onRemoveSplit={runRemoveSplit}
     onMatchBank={setMatchRow}
@@ -370,9 +372,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     />
   ) : null}
   <RuleEditorSheet
-    categories={ruleCategories}
     onClose={() => setRuleSeed(null)}
-    onSaved={(rule) => { setRuleSeed(null); setSavedRule(rule) }}
+    onSaved={(rule) => { setRuleSeed(null); if (rule.active) setSavedRule(rule) }}
     rule={null}
     seed={ruleSeed}
     visible={ruleSeed !== null}

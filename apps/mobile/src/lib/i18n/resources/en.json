@@ -6380,13 +6380,13 @@
     "errorMessage": "Check your connection and try again",
     "invalidTitle": "Could not verify rule data",
     "invalidMessage": "The rule data received could not be verified",
-    "empty": "No rules yet. Open a transaction and choose Create rule to categorize, rename or tag transactions automatically.",
+    "empty": "No rules yet. Create one to categorize, rename or tag transactions automatically.",
     "createFromTransaction": "Create rule",
     "inactive": "Off",
     "stops": "Stops here",
     "readOnly": "Edit on web",
     "readOnlyTitle": "This rule can't be edited here",
-    "readOnlyMessage": "It uses fields the app doesn't edit yet. Open the web app to change it.",
+    "readOnlyMessage": "It uses something this version of the app doesn't know yet. Update the app, or edit the rule in the web app.",
     "toggleNamed": "{{name}}, active",
     "rowActions": "Actions for {{name}}",
     "deleteTitle": "Delete \"{{name}}\"?",
@@ -6396,7 +6396,6 @@
     "toggleFailedMessage": "Check your connection and try again.",
     "deleteFailedTitle": "Couldn't delete the rule",
     "deleteFailedMessage": "Check your connection and try again.",
-    "writeBlocked": "Rule changes are paused while the result of an earlier request is checked.",
     "demoWriteBlocked": "Demo profiles are read-only. Rule changes are unavailable for this sign-in.",
     "uncategorized": "Uncategorized",
     "summary": {
@@ -6415,18 +6414,23 @@
       "setMerchantSaved": "set merchant",
       "setDescription": "rename to \"{{value}}\"",
       "setNotes": "add notes \"{{value}}\"",
-      "addTags": "add tags",
+      "addTags": "add tags {{names}}",
       "markReviewed": "mark as reviewed",
       "hide": "hide",
       "unsupportedCondition": "a condition this app doesn't show",
-      "unsupportedAction": "an action this app doesn't show"
+      "unsupportedAction": "an action this app doesn't show",
+      "unavailable": "(not available)"
     },
     "fields": {
       "description": "Description",
       "rawDescription": "Original description",
       "merchant": "Merchant",
       "amount": "Amount",
-      "category": "Category"
+      "category": "Category",
+      "direction": "Direction",
+      "account": "Account",
+      "transactionType": "Transaction type",
+      "currency": "Currency"
     },
     "operators": {
       "contains": "contains",
@@ -6439,12 +6443,18 @@
       "gte": "is at least",
       "lt": "is less than",
       "lte": "is at most",
-      "between": "is between"
+      "between": "is between",
+      "in": "is any of",
+      "not_in": "is none of"
     },
     "actions": {
       "set_category": "Set category",
       "set_merchant": "Set merchant",
-      "mark_reviewed": "Mark as reviewed"
+      "mark_reviewed": "Mark as reviewed",
+      "set_description": "Rename description",
+      "set_notes": "Add notes",
+      "add_tags": "Add tags",
+      "hide": "Hide transaction"
     },
     "editor": {
       "createTitle": "New rule",
@@ -6479,8 +6489,6 @@
       "saving": "Saving…",
       "saveFailed": "The rule could not be saved.",
       "duplicateActions": "Each kind of action can appear only once.",
-      "readOnlyTitle": "This rule can't be edited here",
-      "readOnlyMessage": "It uses fields the app doesn't edit yet. Open the web app to change it.",
       "valueRequired": "Enter a value.",
       "valueTooLong": "Use at most 255 characters.",
       "amountInvalid": "Enter an amount of 0 or more, with at most 4 decimals.",
@@ -6491,7 +6499,26 @@
       "merchantNotFound": "Choose another merchant, or change the action.",
       "limitReached": "A household can have up to {{max}} rules. Delete one to add another.",
       "notFound": "Something in this rule wasn't found. Check its conditions and actions.",
-      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule."
+      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule.",
+      "conditionsLimit": "A rule can have up to {{max}} conditions.",
+      "savedMerchant": "The merchant saved with this rule",
+      "notesHint": "Only fills notes that are empty.",
+      "stopProcessing": "Stop after this rule",
+      "stopProcessingHint": "When this rule matches a transaction, the rules below it do not run on it.",
+      "active": "Active",
+      "valuesRequired": "Choose at least one.",
+      "tagsRequired": "Choose at least one tag.",
+      "newDescription": "New description",
+      "notes": "Notes",
+      "tags": "Tags",
+      "noTags": "No tags yet. Create them in Settings › Tags.",
+      "searchValues": "Search",
+      "noValues": "Nothing found",
+      "tooManyValues": "Choose at most {{max}}.",
+      "checkFields": "Something is missing or not right. Check the fields marked above.",
+      "accountNotFound": "Choose another account, or change the condition.",
+      "conditionCategoryNotFound": "Choose another category, or change the condition.",
+      "tagsNotFound": "Choose another tag, or change the action."
     },
     "preview": {
       "title": "Preview",
@@ -6502,7 +6529,21 @@
       "matches_other": "{{count}} transactions match",
       "changes_one": "{{count}} would change",
       "changes_other": "{{count}} would change",
-      "scopeHint": "Judged on its own, on the transactions you can see. Saving does not change existing transactions."
+      "scopeHint": "Judged on its own, on the transactions you can see. Saving does not change existing transactions; after saving, you can apply the rule to them.",
+      "noChange": "No change",
+      "protectedHint": "A match stays as it is when it already has these values, or where you set the value by hand.",
+      "hidden": "Hidden",
+      "changeCategory": "Category: {{name}}",
+      "changeMerchant": "Merchant: {{name}}",
+      "changeDescription": "Description: {{value}}",
+      "changeNotes": "Notes: {{value}}",
+      "changeReviewed": "Reviewed",
+      "changeHidden": "Hidden",
+      "changeTags": "Tags: {{names}}",
+      "matches_zero": "No transactions match",
+      "changes_zero": "none would change",
+      "sample_one": "The most recent match",
+      "sample_other": "The {{count}} most recent matches"
     },
     "apply": {
       "title": "Apply \"{{name}}\" to existing transactions?",
@@ -6514,7 +6555,7 @@
       "notNow": "Not now",
       "close": "Close",
       "running": "Applying…",
-      "continues": "The rule keeps being applied in the background.",
+      "continues": "The rules keep being applied in the background.",
       "backgroundHint": "You can close this; it keeps going in the background.",
       "done_one": "Done: {{count}} transaction changed",
       "done_other": "Done: {{count}} transactions changed",
@@ -6522,7 +6563,18 @@
       "demo": "Demo profiles are read-only. Existing transactions can't be changed.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your session needs attention before rules can be applied.",
-      "error": "The rule could not be applied right now."
+      "error": "The rules could not be applied right now.",
+      "all": "Apply to existing transactions",
+      "allHint": "Run every active rule over the transactions you already have.",
+      "allTitle": "Apply all rules to existing transactions?",
+      "counting": "Checking your transactions…",
+      "countError": "Your transactions could not be checked right now.",
+      "nothing": "No existing transactions would change.",
+      "allScopeHint": "Active rules run from top to bottom, as on new transactions. Hidden transactions are included; values set by hand and other members' private accounts stay as they are.",
+      "queued": "Starting…",
+      "progress": "{{processed}} of {{total}} transactions checked",
+      "failed": "The rules could not be applied. Try again later.",
+      "done_zero": "Done: no transactions changed"
     },
     "suggestion": {
       "title": "Always categorize transactions like this as {{category}}?",
@@ -6530,7 +6582,20 @@
       "description_other": "You moved {{count}} transactions like this in the last {{days}} days. A rule can do it for you.",
       "create": "Create rule",
       "dismiss": "Don't suggest again"
-    }
+    },
+    "create": "Create rule",
+    "searchLabel": "Search rules",
+    "searchPlaceholder": "Search by name",
+    "noResults": "No rules match the search.",
+    "orderStale": "The rules changed in the meantime. The list is up to date now; try again.",
+    "reorderFailed": "The new order could not be saved.",
+    "edit": "Edit",
+    "none": "No rules yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moved": "{{name}} is now number {{position}} of {{total}}.",
+    "orderHint": "Rules run from top to bottom. Use a rule's menu to change the order.",
+    "orderFiltered": "Clear the search to change the order."
   },
   "pendingChanges": {
     "back": "Back to More",
@@ -6673,7 +6738,8 @@
     "installed_zero": "No rules added",
     "installed_one": "{{count}} rule added",
     "installed_other": "{{count}} rules added",
-    "installError": "The rules could not be added."
+    "installError": "The rules could not be added.",
+    "limitReached": "A household can have up to {{max}} rules. Delete some, then try again."
   },
   "demo": {
     "banner": {
