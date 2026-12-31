@@ -110,6 +110,7 @@
         "UNKNOWN": "Tipo de taxa indisponível",
         "VARIABLE": "Taxa variável"
       },
+      "paymentBelowInterest": "Esta prestação não cobre os juros, por isso o empréstimo não está a ser amortizado.",
       "payoffBeyondContract": "Com a prestação e a taxa atuais, o capital leva {count, plural, one {# mês} other {# meses}} a liquidar, mais do que o prazo que resta a este empréstimo. Confirma a prestação e a taxa."
     },
     "detail": {

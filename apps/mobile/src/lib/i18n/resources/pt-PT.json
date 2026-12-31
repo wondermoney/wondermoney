@@ -2337,6 +2337,7 @@
     "term": "Prazo original",
     "remainingTerm": "Prazo restante estimado",
     "remainingTermContract": "Prazo restante",
+    "paymentBelowInterest": "Esta prestação não cobre os juros, por isso o empréstimo não está a ser amortizado.",
     "payoffBeyondContract_one": "Com a prestação e a taxa atuais, o capital leva {{count}} mês a liquidar, mais do que o prazo que resta a este empréstimo. Confirma a prestação e a taxa.",
     "payoffBeyondContract_other": "Com a prestação e a taxa atuais, o capital leva {{count}} meses a liquidar, mais do que o prazo que resta a este empréstimo. Confirma a prestação e a taxa.",
     "monthCount_one": "{{count}} mês",

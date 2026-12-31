@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import type { LoanProjectionState } from "@wondermoney/shared/loan-term";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -32,13 +33,20 @@ const loan: LoanDetail = {
   type: "MORTGAGE",
 };
 
-function show(overrides: Partial<LoanDetail> = {}) {
+function show(
+  overrides: Partial<LoanDetail> = {},
+  projection: LoanProjectionState = "unavailable",
+) {
   const shown = { ...loan, ...overrides };
   render(
     <NextIntlClientProvider locale="en" messages={{ ...common, ...messages }}>
       <LoanDetailHeader
         loan={shown}
-        summary={loanSummary(shown, new Date("2026-12-31T10:00:00Z"))}
+        summary={loanSummary(
+          shown,
+          projection,
+          new Date("2026-12-31T10:00:00Z"),
+        )}
         onEdit={vi.fn()}
         onLinkRepayments={vi.fn()}
         onReopen={vi.fn()}
@@ -57,10 +65,40 @@ it("explains a payoff later than the months remaining", () => {
   ).toBeTruthy();
 });
 
-it("says nothing about a payment that clears the loan in time", () => {
-  show({ remainingTermMonthsEstimated: 278 });
+const BELOW_INTEREST =
+  "This payment doesn't cover the interest, so the loan isn't being paid off.";
+const warning = () => screen.queryByText(/longer than the term left/);
+
+it("says nothing about a healthy loan, whose rounded payment can take two months longer", () => {
+  show({ remainingTermMonthsEstimated: 280 });
   expect(screen.getByText("278 months")).toBeTruthy();
-  expect(screen.queryByText(/longer than the term left/)).toBeNull();
+  expect(warning()).toBeNull();
+  expect(screen.queryByText(BELOW_INTEREST)).toBeNull();
+});
+
+it("counts a loan created on the phone, without a maturity date, from its opening", () => {
+  show({
+    maturityDate: null,
+    openingBalanceDate: "2021-12-10T00:00:00.000Z",
+    regularPaymentAmount: 650,
+    remainingTermMonthsEstimated: 326,
+    termMonths: 360,
+  });
+  expect(screen.getByText("Remaining term")).toBeTruthy();
+  expect(screen.getByText("300 months")).toBeTruthy();
+  expect(warning()?.textContent).toContain("326 months");
+});
+
+it("does not warn about a closed loan, whose payment can't be changed", () => {
+  show({ status: "CLOSED" });
+  expect(screen.getByText("278 months")).toBeTruthy();
+  expect(warning()).toBeNull();
+});
+
+it("says that a payment below the interest doesn't pay the loan off", () => {
+  show({ regularPaymentAmount: 463.96, remainingTermMonthsEstimated: null });
+  expect(screen.getByText(BELOW_INTEREST)).toBeTruthy();
+  expect(warning()).toBeNull();
 });
 
 it("gives the next payment's own day, how often it is paid and the rate type", () => {

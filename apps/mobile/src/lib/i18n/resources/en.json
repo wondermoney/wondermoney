@@ -2337,6 +2337,7 @@
     "term": "Original term",
     "remainingTerm": "Estimated remaining term",
     "remainingTermContract": "Remaining term",
+    "paymentBelowInterest": "This payment doesn't cover the interest, so the loan isn't being paid off.",
     "payoffBeyondContract_one": "At the current payment and rate, the balance takes {{count}} month to clear, longer than the term left on this loan. Check the payment and the rate.",
     "payoffBeyondContract_other": "At the current payment and rate, the balance takes {{count}} months to clear, longer than the term left on this loan. Check the payment and the rate.",
     "monthCount_one": "{{count}} month",

@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
 
-import { loanSummary } from "./loan-summary";
+import { loanSummary as summarise } from "./loan-summary";
 
 function loan(overrides: Partial<LoanDetail>): LoanDetail {
   return {
@@ -19,6 +19,9 @@ function loan(overrides: Partial<LoanDetail>): LoanDetail {
     ...overrides,
   } as LoanDetail;
 }
+
+const loanSummary = (detail: LoanDetail, now?: Date) =>
+  summarise(detail, "unavailable", now);
 
 test("progress is the API's own figure, on the basis it chose", () => {
   // The demo mortgage: 23% of the original EUR 185,000 is repaid, though only

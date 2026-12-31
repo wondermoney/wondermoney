@@ -110,6 +110,7 @@
         "UNKNOWN": "Art des Zinssatzes nicht verfügbar",
         "VARIABLE": "Variabler Zinssatz"
       },
+      "paymentBelowInterest": "Diese Rate deckt die Zinsen nicht, der Kredit wird also nicht abbezahlt.",
       "payoffBeyondContract": "Mit der aktuellen Rate und dem aktuellen Zinssatz ist der Kredit erst in {count, plural, one {# Monat} other {# Monaten}} abbezahlt, später als am Ende der Laufzeit. Prüfen Sie Rate und Zinssatz."
     },
     "detail": {

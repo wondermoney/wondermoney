@@ -1,4 +1,8 @@
-import { type LoanTerm,loanTerm } from "@wondermoney/shared/loan-term";
+import {
+  type LoanProjectionState,
+  type LoanTerm,
+  loanTerm,
+} from "@wondermoney/shared/loan-term";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
 
@@ -24,7 +28,11 @@ const clamp = (value: number) => Math.max(0, Math.min(100, value));
  * The opening-balance figure is kept only as the fallback for a response
  * without it.
  */
-export function loanSummary(loan: LoanDetail, now = new Date()): LoanSummary {
+export function loanSummary(
+  loan: LoanDetail,
+  projection: LoanProjectionState,
+  now = new Date(),
+): LoanSummary {
   const principal = loan.openingPrincipalBalance ?? 0;
   const outstanding = loan.outstandingPrincipal ?? 0;
   const fromOpening =
@@ -40,7 +48,7 @@ export function loanSummary(loan: LoanDetail, now = new Date()): LoanSummary {
     outstanding,
     payment: loan.regularPaymentAmount ?? null,
     rate: loan.annualInterestRateBps ?? null,
-    ...loanTerm(loan, now),
+    ...loanTerm(loan, projection, now),
     progress: clamp(progress),
   };
 }

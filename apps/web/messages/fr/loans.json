@@ -110,6 +110,7 @@
         "UNKNOWN": "Type de taux indisponible",
         "VARIABLE": "Taux variable"
       },
+      "paymentBelowInterest": "Cette mensualité ne couvre pas les intérêts, donc le prêt n’est pas remboursé.",
       "payoffBeyondContract": "Avec la mensualité et le taux actuels, il faut {count, plural, one {# mois} other {# mois}} pour rembourser le capital restant dû, plus que la durée restante de ce prêt. Vérifiez la mensualité et le taux."
     },
     "detail": {

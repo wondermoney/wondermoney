@@ -138,6 +138,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
                     <LeadStat label={t(remaining?.basis === 'estimate' ? 'loanDetail.remainingTerm' : 'loanDetail.remainingTermContract')} text={remaining ? t('loanDetail.monthCount', { count: remaining.months }) : '—'} />
                   </LeadStats>
                   {loan.payoffBeyondContractMonths !== null ? <Text accessibilityRole="alert" testID="loan-payoff-beyond-contract" tone="warning" variant="label">{t('loanDetail.payoffBeyondContract', { count: loan.payoffBeyondContractMonths })}</Text> : null}
+                  {loan.paymentBelowInterest ? <Text accessibilityRole="alert" testID="loan-payment-below-interest" tone="warning" variant="label">{t('loanDetail.paymentBelowInterest')}</Text> : null}
                   <LeadProgress start={t('loanDetail.progressValue', { value: percent(loan.progressPercentage, 2), basis: t(`loanDetail.progressBasis.${loan.progressBasis}`) })} testID="loan-progress" value={loan.meterPercentage} />
                 </View>
               )}

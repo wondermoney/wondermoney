@@ -1,4 +1,4 @@
-import { loanTerm, type LoanTerm } from '@wondermoney/shared/loan-term'
+import { type LoanProjectionState, loanTerm, type LoanTerm } from '@wondermoney/shared/loan-term'
 
 import type { LoanDto, LoanProjectionDto, LoanRepaymentDto } from './loans-contract'
 
@@ -17,9 +17,10 @@ export type LoanViewModel = Readonly<{
   annualRatePercent: number | null
   rateType: LoanDto['rateType']
   termMonths: number | null
-  /** What is left to run, and the payoff estimate when it runs past that (`loanTerm`). */
+  /** What is left to run, and what is wrong with a payment that doesn't clear the loan in that time (`loanTerm`). */
   remainingTerm: LoanTerm['remainingTerm']
   payoffBeyondContractMonths: LoanTerm['payoffBeyondContractMonths']
+  paymentBelowInterest: LoanTerm['paymentBelowInterest']
   progressPercentage: number
   meterPercentage: number
   progressBasis: LoanDto['progressBasis']
@@ -61,7 +62,8 @@ export type LoanRepaymentViewModel = Readonly<{
   }>
 }>
 
-export const mapLoan = (dto: LoanDto, now: Date = new Date()): LoanViewModel => ({
+/** Without its projection, as in the list, a loan says nothing about its payment. */
+export const mapLoan = (dto: LoanDto, projection: LoanProjectionState = 'loading', now: Date = new Date()): LoanViewModel => ({
   id: dto.loanKey,
   name: dto.name,
   type: dto.type,
@@ -76,7 +78,7 @@ export const mapLoan = (dto: LoanDto, now: Date = new Date()): LoanViewModel => 
   annualRatePercent: dto.annualInterestRateBps == null ? null : dto.annualInterestRateBps / 100,
   rateType: dto.rateType,
   termMonths: dto.termMonths ?? null,
-  ...loanTerm(dto, now),
+  ...loanTerm(dto, projection, now),
   progressPercentage: dto.progressPercentage,
   meterPercentage: Math.min(100, Math.max(0, dto.progressPercentage)),
   progressBasis: dto.progressBasis,

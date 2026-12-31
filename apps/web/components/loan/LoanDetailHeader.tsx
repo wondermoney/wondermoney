@@ -1,6 +1,7 @@
 "use client";
 import { Link2, Pencil, RotateCcw, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
@@ -51,7 +52,8 @@ export default function LoanDetailHeader({
   const formatPercentage = useFormatPercentage();
   const formatShortDate = useFormatShortDate();
   const nextPayment = parseDateInputValue(loan.nextPaymentDate ?? undefined);
-  const { payoffBeyondContractMonths, remainingTerm } = summary;
+  const { paymentBelowInterest, payoffBeyondContractMonths, remainingTerm } =
+    summary;
 
   return (
     <ObjectHeader
@@ -120,20 +122,17 @@ export default function LoanDetailHeader({
         </>
       }
       statsNote={
-        // Why the payoff date below is later than the term above.
+        // Why the payoff date below is later than the term above, or never comes.
         payoffBeyondContractMonths !== null ? (
-          <p
-            data-testid="loan-payoff-beyond-contract"
-            className="text-warning-text mt-2 flex max-w-prose items-start gap-2 text-sm"
-          >
-            <TriangleAlert
-              className="icon-meta mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
+          <PaymentWarning testId="loan-payoff-beyond-contract">
             {t("summary.payoffBeyondContract", {
               count: payoffBeyondContractMonths,
             })}
-          </p>
+          </PaymentWarning>
+        ) : paymentBelowInterest ? (
+          <PaymentWarning testId="loan-payment-below-interest">
+            {t("summary.paymentBelowInterest")}
+          </PaymentWarning>
         ) : null
       }
       aside={
@@ -167,5 +166,23 @@ export default function LoanDetailHeader({
         </>
       }
     />
+  );
+}
+
+function PaymentWarning({
+  children,
+  testId,
+}: {
+  children: ReactNode;
+  testId: string;
+}) {
+  return (
+    <p
+      data-testid={testId}
+      className="text-warning-text mt-2 flex max-w-prose items-start gap-2 text-sm"
+    >
+      <TriangleAlert className="icon-meta mt-0.5 shrink-0" aria-hidden="true" />
+      {children}
+    </p>
   );
 }

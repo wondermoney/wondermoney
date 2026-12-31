@@ -76,11 +76,15 @@ describe('loan view models', () => {
     const seeded = { ...loanFixture, annualInterestRateBps: 360, maturityDate: '2052-01-01T00:00:00.000Z', outstandingPrincipal: 168_382.33, regularPaymentAmount: 742.18, remainingTermMonthsEstimated: 382, termMonths: 360 }
 
     it('shows the contract term and flags a payoff estimate that runs past it', () => {
-      expect(mapLoan(seeded, now)).toMatchObject({ remainingTerm: { months: 302, basis: 'contract' }, payoffBeyondContractMonths: 382 })
+      expect(mapLoan(seeded, 'unavailable', now)).toMatchObject({ remainingTerm: { months: 302, basis: 'contract' }, payoffBeyondContractMonths: 382 })
+    })
+
+    it('says nothing about the payment without the projection, as in the list of loans', () => {
+      expect(mapLoans({ loans: [seeded] })[0]).toMatchObject({ payoffBeyondContractMonths: null, paymentBelowInterest: false })
     })
 
     it('shows zero months left after a loan is paid off early', () => {
-      expect(mapLoan({ ...seeded, outstandingPrincipal: 0, remainingTermMonthsEstimated: 0, status: 'PAID_OFF' }, now)).toMatchObject({
+      expect(mapLoan({ ...seeded, outstandingPrincipal: 0, remainingTermMonthsEstimated: 0, status: 'PAID_OFF' }, 'unavailable', now)).toMatchObject({
         remainingTerm: { months: 0, basis: 'estimate' },
         payoffBeyondContractMonths: null,
       })

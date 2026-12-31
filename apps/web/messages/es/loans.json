@@ -110,6 +110,7 @@
         "UNKNOWN": "Tipo no disponible",
         "VARIABLE": "Tipo variable"
       },
+      "paymentBelowInterest": "Esta cuota no cubre los intereses, así que el préstamo no se está amortizando.",
       "payoffBeyondContract": "Con la cuota y el tipo actuales, el saldo tarda {count, plural, one {# mes} other {# meses}} en liquidarse, más que el plazo que le queda a este préstamo. Revisa la cuota y el tipo."
     },
     "detail": {

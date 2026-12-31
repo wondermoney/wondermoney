@@ -1,26 +1,44 @@
 export type LoanTermInput = {
   status: string;
-  /** The contract's end, as an ISO date. */
+  /** The day the opening balance was owed, as an ISO date: the term counts from it. */
+  openingBalanceDate?: string | null;
+  /** The contract's end, as an ISO date. A loan created on the phone has none. */
   maturityDate?: string | null;
   /** The whole loan's length in months. */
   termMonths?: number | null;
-  /** The API's payoff estimate at the stored payment and rate; null when it can't be made or never ends. */
+  outstandingPrincipal?: number | null;
+  regularPaymentAmount?: number | null;
+  annualInterestRateBps?: number | null;
+  /**
+   * The API's payoff estimate at the stored payment and today's rate. With a balance, a rate and a
+   * payment, null means that the payment does not cover the interest.
+   */
   remainingTermMonthsEstimated?: number | null;
 };
 
+/**
+ * The API's payoff projection, which also knows the rate changes entered ahead of time.
+ * `unavailable`: the API has none for this loan, or it could not be read.
+ */
+export type LoanProjectionState = 'loading' | 'unavailable' | { aheadOrBehindMonths: number | null };
+
 export type LoanTerm = {
   /**
-   * What is left to run. `contract` counts the months to the maturity date; `estimate` is the
-   * API's payoff estimate, used only when the loan has no maturity date.
+   * What is left to run. `contract` counts the months to the end of the contract; `estimate` is
+   * the API's payoff estimate, used only when the loan has neither a maturity date nor a term.
    */
   remainingTerm: { months: number; basis: 'contract' | 'estimate' } | null;
-  /**
-   * The payoff estimate when it runs past the contract: the stored payment is below what clears
-   * the balance by maturity (or within the original term). Say so, rather than show a remaining
-   * term longer than the loan itself.
-   */
+  /** The payoff estimate when it runs well past the contract: the payment is too low to clear the balance in time. */
   payoffBeyondContractMonths: number | null;
+  /** The payment does not even cover the interest, so the loan never ends. */
+  paymentBelowInterest: boolean;
 };
+
+/**
+ * How far past the contract a healthy loan's figures can put its end: a month from the rounding of
+ * the instalment, and another while a payment that is due is not linked yet.
+ */
+const TOLERATED_MONTHS = 2;
 
 /** Whole monthly payments left between `now` and the maturity date; never negative, null for a date that can't be read. */
 export function monthsUntil(maturityDate: string, now: Date): number | null {
@@ -33,16 +51,39 @@ export function monthsUntil(maturityDate: string, now: Date): number | null {
   return Math.max(0, months);
 }
 
-/** How long a loan has left, and whether its payment clears it in that time. Web and mobile show the same. */
-export function loanTerm(loan: LoanTermInput, now: Date): LoanTerm {
-  if (loan.status === 'PAID_OFF') return { remainingTerm: { months: 0, basis: 'estimate' }, payoffBeyondContractMonths: null };
+/** The end of the contract: the stored maturity date, or the term counted from the opening date. */
+function contractEnd({ maturityDate, openingBalanceDate, termMonths }: LoanTermInput): string | null {
+  if (maturityDate) return maturityDate;
+  const opening = new Date(openingBalanceDate ?? Number.NaN);
+  if (!termMonths || Number.isNaN(opening.getTime())) return null;
+  const year = opening.getUTCFullYear();
+  const month = opening.getUTCMonth() + termMonths;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(opening.getUTCDate(), lastDay))).toISOString();
+}
+
+/**
+ * How long a loan has left, and whether its payment clears it in that time. Web and mobile show the
+ * same. Nothing is said about the payment until the projection has been read, because it can
+ * withdraw the warning: a rate about to fall may bring the loan back within its term.
+ */
+export function loanTerm(loan: LoanTermInput, projection: LoanProjectionState, now: Date): LoanTerm {
+  const quiet = { payoffBeyondContractMonths: null, paymentBelowInterest: false };
+  if (loan.status === 'PAID_OFF') return { remainingTerm: { months: 0, basis: 'estimate' }, ...quiet };
+
   const estimate = loan.remainingTermMonthsEstimated ?? null;
-  const contractMonths = loan.maturityDate ? monthsUntil(loan.maturityDate, now) : null;
-  // Without a maturity date the original term is the only contract there is: no balance
-  // can honestly have more left to run than the whole loan had.
-  const limit = contractMonths ?? loan.termMonths ?? null;
-  const beyond = estimate !== null && limit !== null && estimate > limit ? estimate : null;
-  if (contractMonths !== null) return { remainingTerm: { months: contractMonths, basis: 'contract' }, payoffBeyondContractMonths: beyond };
-  if (estimate !== null && beyond === null) return { remainingTerm: { months: estimate, basis: 'estimate' }, payoffBeyondContractMonths: null };
-  return { remainingTerm: null, payoffBeyondContractMonths: beyond };
+  const end = contractEnd(loan);
+  const contractMonths = end === null ? null : monthsUntil(end, now);
+  const remainingTerm: LoanTerm['remainingTerm'] =
+    contractMonths !== null ? { months: contractMonths, basis: 'contract' } : estimate !== null ? { months: estimate, basis: 'estimate' } : null;
+
+  const projectedInTime = typeof projection === 'object' && projection.aheadOrBehindMonths !== null && projection.aheadOrBehindMonths >= -TOLERATED_MONTHS;
+  if (loan.status !== 'ACTIVE' || projection === 'loading' || projectedInTime) return { remainingTerm, ...quiet };
+
+  return {
+    remainingTerm,
+    payoffBeyondContractMonths: estimate !== null && contractMonths !== null && estimate > contractMonths + TOLERATED_MONTHS ? estimate : null,
+    paymentBelowInterest:
+      estimate === null && (loan.outstandingPrincipal ?? 0) > 0 && (loan.regularPaymentAmount ?? 0) > 0 && loan.annualInterestRateBps != null,
+  };
 }

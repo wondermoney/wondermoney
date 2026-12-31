@@ -110,6 +110,7 @@
         "UNKNOWN": "Rate type unavailable",
         "VARIABLE": "Variable rate"
       },
+      "paymentBelowInterest": "This payment doesn't cover the interest, so the loan isn't being paid off.",
       "payoffBeyondContract": "At the current payment and rate, the balance takes {count, plural, one {# month} other {# months}} to clear, longer than the term left on this loan. Check the payment and the rate."
     },
     "detail": {

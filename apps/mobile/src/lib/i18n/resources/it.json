@@ -2337,6 +2337,7 @@
     "term": "Durata originaria",
     "remainingTerm": "Durata residua stimata",
     "remainingTermContract": "Durata residua",
+    "paymentBelowInterest": "Questa rata non copre gli interessi, quindi il prestito non si sta estinguendo.",
     "payoffBeyondContract_one": "Con la rata e il tasso attuali, il saldo si estingue in {{count}} mese, più della durata residua di questo prestito. Controlla la rata e il tasso.",
     "payoffBeyondContract_other": "Con la rata e il tasso attuali, il saldo si estingue in {{count}} mesi, più della durata residua di questo prestito. Controlla la rata e il tasso.",
     "monthCount_one": "{{count}} mese",
