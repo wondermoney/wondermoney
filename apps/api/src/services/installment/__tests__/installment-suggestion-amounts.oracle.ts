@@ -16,7 +16,8 @@
  *   cent up, and keeps a separately posted last installment in the estimated total.
  *   `installment-split.ts` and the installment-plan amount oracle state the same rule for a saved plan.
  *
- * Limits. One marked charge, with or without its final installment, within a cent of it.
+ * Limits. One marked charge, with or without its final installment, within a cent of it. No history names
+ * a currency, whose own decimals replace the two.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

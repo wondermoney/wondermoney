@@ -23,6 +23,9 @@
  * - The displayed amounts add up. For every measured period, the displayed amounts determine the gain and
  *   its percentage, also for a household with one portfolio. An unknown valuation or contribution makes
  *   the gain unknown. `PortfolioPerformanceRow` defines the gain, and amounts round half to even.
+ *
+ * Limits. Cents: no history names a currency, whose own decimals (none for yen, three for dinars) replace
+ * the two.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

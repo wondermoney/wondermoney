@@ -25,7 +25,7 @@
  * The spare cents go to the largest remainders, as in `Money.allocate`. Past eight accounts or twelve
  * categories, the rest is grouped under Other before anything is shared out.
  *
- * Limits. Posted expenses in the report's currency.
+ * Limits. Posted expenses in euros. In another currency its own smallest amount replaces the cent.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

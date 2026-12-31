@@ -17,7 +17,7 @@
  * Rounding the price of one unit first loses 4.90 on a thousand shares, and shows a coin worth less than
  * a cent as worth nothing.
  *
- * The law:
+ * The laws:
  *
  * - Round only the total. For every valued holding, the quoted price, conversion rate and quantity are
  *   multiplied before the market value rounds to cents, half to even. A unit of cash is worth one in its

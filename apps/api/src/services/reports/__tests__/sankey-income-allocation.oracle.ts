@@ -19,7 +19,8 @@
  *
  * The model shares out whole cents with integers and never divides a cent.
  *
- * Limits. One expense category and at most eight income sources, in the report's currency.
+ * Limits. One expense category and at most eight income sources, in euros. In another currency its own
+ * smallest amount replaces the cent.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

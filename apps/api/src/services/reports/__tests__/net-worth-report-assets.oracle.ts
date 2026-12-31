@@ -24,7 +24,8 @@
  *   balance, is unknown; one with nothing to count is zero. Issue #1851, the maintainer's decision there,
  *   2026-12-26.
  *
- * Limits. A kind of asset with no known balance adds nothing to the known ones. A month of which nothing is
+ * Limits. Cents: no history names a currency, whose own decimals (none for yen, three for dinars) replace
+ * the two. A kind of asset with no known balance adds nothing to the known ones. A month of which nothing is
  * known has no row (`net-worth-closing-point.oracle.ts`).
  */
 
