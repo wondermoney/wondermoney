@@ -652,8 +652,8 @@ importers:
         specifier: 16.5.3
         version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       jsdom:
-        specifier: 31.2.0
-        version: 31.2.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
+        specifier: 31.3.0
+        version: 31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
       postcss:
         specifier: 8.5.35
         version: 8.5.35
@@ -818,8 +818,8 @@ importers:
         specifier: ^10.1.4
         version: 10.1.4
       jsdom:
-        specifier: 31.2.0
-        version: 31.2.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
+        specifier: 31.3.0
+        version: 31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
       mdast-util-gfm:
         specifier: ^3.1.0
         version: 3.1.0(supports-color@8.1.1)
@@ -1348,8 +1348,8 @@ importers:
         specifier: ^14.0.0
         version: 14.0.0(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
       jsdom:
-        specifier: 31.2.0
-        version: 31.2.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
+        specifier: 31.3.0
+        version: 31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
       postcss:
         specifier: 8.5.35
         version: 8.5.35
@@ -11412,8 +11412,8 @@ packages:
       canvas:
         optional: true
 
-  jsdom@31.2.0:
-    resolution: {integrity: sha512-caXr7Roz//+6iDEMOs+qZr0Fs9CPMx2AErFoDQmmGA14mM4iefbbcikeY5odc8OtlqLaObaB/5P1nlgNzkh9RA==}
+  jsdom@31.3.0:
+    resolution: {integrity: sha512-hyf2HAV7ephSEDFJmJDEgNqPb303dTULcAgSJWnbNMzSd1Rcaj/CNZ6NUKnA3b59WvlMnq4jufTJ1x9TNY1fmQ==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@napi-rs/canvas': ^1.0.13
@@ -11684,6 +11684,10 @@ packages:
 
   lru-cache@11.5.3:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
+    engines: {node: 20 || >=22}
+
+  lru-cache@11.6.6:
+    resolution: {integrity: sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==}
     engines: {node: 20 || >=22}
 
   lru-cache@11.6.8:
@@ -26549,16 +26553,17 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  jsdom@31.2.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1):
+  jsdom@31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1):
     dependencies:
       '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       bcp-47: 3.0.1
       bcp-47-match: 3.0.0
+      character-entities: 2.0.2
       data-urls: 8.0.0(@noble/hashes@2.5.1)
       decimal.js: 10.6.0
       html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.1)
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.8
+      lru-cache: 11.6.6
       parse5: 8.1.1
       parse5-parser-stream: 8.1.1
       saxes: 6.0.0
@@ -26807,6 +26812,8 @@ snapshots:
   lru-cache@10.4.3: {}
 
   lru-cache@11.5.3: {}
+
+  lru-cache@11.6.6: {}
 
   lru-cache@11.6.8: {}
 
