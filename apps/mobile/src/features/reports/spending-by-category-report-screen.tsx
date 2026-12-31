@@ -114,7 +114,7 @@ export function SpendingByCategoryReportBody({ filters, state, currencyCode, cat
               {bar.key === '__other__' ? <EntityMark icon={{ name: 'folder' }} /> : <ReportCategoryMark categoryKey={bar.key} marks={categoryMarks} />}
               <View style={styles.barBody}>
                 <View style={styles.barHeading}>
-                  <Text numberOfLines={1} style={styles.barName} variant="metaStrong">{name}</Text>
+                  <Text numberOfLines={2} style={styles.barName} variant="metaStrong">{name}</Text>
                   <Amount currency={currencyCode} locale={locale} value={bar.amount} />
                 </View>
                 <ProgressBar color={palette.chart1} testID={`spending-bar-${bar.key}`} value={bar.widthPercent} />

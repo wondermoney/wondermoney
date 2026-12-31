@@ -188,7 +188,7 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
   )
 }
 
-export type ReportTableColumn = Readonly<{ key: string; label: string; align?: 'left' | 'right' }>
+export type ReportTableColumn = Readonly<{ key: string; label: string; align?: 'left' | 'right'; /** The column's share of the width, 1 unless set. */ weight?: number }>
 export type ReportTableRow = Readonly<{
   key: string
   accessibilityLabel: string
@@ -201,7 +201,7 @@ export type ReportTableRow = Readonly<{
  */
 export function ReportTable({ columns, rows, testID }: { columns: readonly ReportTableColumn[]; rows: readonly ReportTableRow[]; testID?: string }) {
   const palette = usePalette()
-  const cellStyle = (column: ReportTableColumn) => [styles.cell, styles.flexCell, column.align === 'right' && styles.right]
+  const cellStyle = (column: ReportTableColumn) => [styles.cell, styles.flexCell, column.weight ? { flexGrow: column.weight } : null, column.align === 'right' && styles.right]
   return (
     <View style={styles.fill} testID={testID}>
       <View style={[styles.row, { backgroundColor: palette.muted }]}>
@@ -342,7 +342,7 @@ export const styles = StyleSheet.create({
   trend: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   fill: { width: '100%' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  cell: { paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
+  cell: { paddingHorizontal: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[2] },
   flexCell: { flex: 1 },
   shrink: { flexShrink: 1 },
   card: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[4] },

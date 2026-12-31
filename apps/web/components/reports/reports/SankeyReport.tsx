@@ -96,14 +96,17 @@ export function SankeyReport() {
   // (`CAFE_RESTAURANTS_BARS` for system categories) — the same shape
   // `CategorySelect` translates for the category picker. Account nodes carry
   // real account names, not category keys, so they pass through untouched.
+  // The nodes the API folds the smallest flows into (`__other_expense`) carry
+  // an English label, so they get the translated one.
   const localizedData = useMemo(() => {
     if (!data?.data) return undefined;
     return {
       ...data.data,
       nodes: data.data.nodes.map((node): SankeyNode => ({
         ...node,
-        label:
-          node.kind === "account"
+        label: node.id.startsWith("__other_")
+          ? tCommon("other")
+          : node.kind === "account"
             ? node.label
             : getCategoryDisplayName(
                 tCategories,
@@ -113,7 +116,7 @@ export function SankeyReport() {
         icon: nodeIcon(node, categoriesByKey, accountsByKey),
       })),
     };
-  }, [data, tCategories, categoriesByKey, accountsByKey]);
+  }, [data, tCategories, tCommon, categoriesByKey, accountsByKey]);
 
   const filename = useMemo(
     () => `reports/sankey-${format(new Date(), "yyyy-MM-dd")}`,

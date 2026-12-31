@@ -3963,7 +3963,7 @@
     "deleteDescription": "Damit verschwinden das Portfolio und seine Transaktionen aus den Ansichten des Haushalts, auch aus dem früheren Nettovermögen. Ein verknüpftes Konto bleibt erhalten.",
     "deleteFailed": "Portfolio konnte nicht gelöscht werden. Versuchen Sie es erneut.",
     "back": "Zurück zum Portfolio",
-    "title": "Portfolioeinstellungen",
+    "title": "Portfolio bearbeiten",
     "helper": "Name, Beschreibung, Benchmark, Zielverteilung und Sichtbarkeit im Dashboard ändern",
     "name": "Portfolioname",
     "description": "Beschreibung",

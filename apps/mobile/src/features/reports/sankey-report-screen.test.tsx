@@ -9,8 +9,8 @@ import { useReportFilters } from './use-report-filters'
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
 
-const renderWithI18n = async (props: Omit<React.ComponentProps<typeof SankeyReportScreen>, 'filterState' | 'filterOptions' | 'exportState' | 'onExport'>) => {
-  const i18n = await initMobileI18n('en')
+const renderWithI18n = async (props: Omit<React.ComponentProps<typeof SankeyReportScreen>, 'filterState' | 'filterOptions' | 'exportState' | 'onExport'>, language = 'en') => {
+  const i18n = await initMobileI18n(language)
   const filterStateHook = await renderHook(() => useReportFilters())
   return render(
     <I18nextProvider i18n={i18n}>
@@ -36,6 +36,13 @@ describe('SankeyReportScreen', () => {
     expect(view.getByText('Source')).toBeOnTheScreen()
     expect(view.getByText('Target')).toBeOnTheScreen()
     expect(view.getByLabelText('€800.00 total spending')).toBeTruthy()
+  })
+
+  it('names the flows the API folds together in the language of the app, not in English', async () => {
+    const folded = mapSankeyReport({ data: { nodes: [{ id: 'salary', label: 'Salary', kind: 'income' }, { id: '__other_expense', label: 'Other', kind: 'expense' }], links: [{ source: 'salary', target: '__other_expense', value: 40 }] } })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: folded }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() }, 'fr')
+    expect(view.getByText('Autres')).toBeOnTheScreen()
+    expect(view.queryByText('Other')).toBeNull()
   })
 
   it('shows an honest empty state with no flows', async () => {

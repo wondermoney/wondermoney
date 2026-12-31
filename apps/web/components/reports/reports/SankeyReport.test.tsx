@@ -196,3 +196,32 @@ for (const [kind, isSystemCategory, shown] of [
     assert.deepEqual(state.chartLabels, [shown, shown]);
   });
 }
+
+test("names the flows the API folds together in the reader's language", () => {
+  state.response = respond(
+    {
+      nodes: [
+        { id: "income-1", label: "Salary", kind: "income" },
+        { id: "__other_expense", label: "Other", kind: "expense" },
+        { id: "__other_account", label: "Other", kind: "account" },
+      ],
+      links: [
+        { source: "income-1", target: "__other_expense", value: 120 },
+        { source: "__other_expense", target: "__other_account", value: 120 },
+      ],
+    },
+    0,
+  );
+  render(
+    <NextIntlClientProvider
+      locale="pt"
+      messages={{ ...ptCommon, ...ptCategories, ...ptReports } as never}
+    >
+      <SankeyReport />
+    </NextIntlClientProvider>,
+  );
+
+  const other = ptReports.reports.common.other;
+  assert.notEqual(other, "Other");
+  assert.deepEqual(state.chartLabels.slice(1), [other, other]);
+});

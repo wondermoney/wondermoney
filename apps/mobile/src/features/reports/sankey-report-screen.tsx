@@ -78,12 +78,13 @@ export function SankeyReportBody({ state, currencyCode, exportState, onExport, o
         <ReportTable
           columns={[
             { key: 'source', label: t('reports.sankey.source') },
-            { key: 'target', label: t('reports.sankey.target') },
-            { key: 'value', label: t('reports.sankey.value'), align: 'right' },
+            // The longest names ("Miete und Immobilienkredit") need the width on a small phone, or a word breaks in two.
+            { key: 'target', label: t('reports.sankey.target'), weight: 1.6 },
+            { key: 'value', label: t('reports.sankey.value'), align: 'right', weight: 1.2 },
           ]}
           rows={report.links.map((link) => {
-            const source = categoryName(link.sourceLabel, link.sourceIsSystem)
-            const target = categoryName(link.targetLabel, link.targetIsSystem)
+            const source = link.sourceIsOther ? t('reports.other') : categoryName(link.sourceLabel, link.sourceIsSystem)
+            const target = link.targetIsOther ? t('reports.other') : categoryName(link.targetLabel, link.targetIsSystem)
             return {
               key: link.key,
               accessibilityLabel: `${source} → ${target}, ${money(link.value)}`,
