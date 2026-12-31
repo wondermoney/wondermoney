@@ -263,6 +263,7 @@ export interface TransferRow {
   cents: number;
   counterpartKey: null | number;
   currencyKey: null | number;
+  explicitlyPaired?: boolean;
   /**
    * A person has just edited this row's date ({@link TransferReconciliationInput.dateEditedKeys}):
    * a pair it is in keeps only while the two rows are within the matching window.
@@ -382,7 +383,10 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   if (relinked.length > 0) {
     for (const change of relinked) {
       const entity = byKey.get(change.transactionKey);
-      if (entity) entity.transferCounterpartKey = undefined;
+      if (entity) {
+        entity.transferCounterpartKey = undefined;
+        entity.manualTransferRole = undefined;
+      }
     }
     await em.flush();
   }
@@ -718,6 +722,12 @@ function isTransferType(row: TransferRow): boolean {
 }
 
 function isValidPair(row: TransferRow, partner: TransferRow, options: TransferPlanOptions): boolean {
+  // A pair the person saved together is not an inference from its date, visibility or FX rate.
+  // Never apply that exception to inferred pairs or to a third transaction.
+  if (row.explicitlyPaired && partner.explicitlyPaired) {
+    return partner.counterpartKey === row.transactionKey && !row.deleted && !partner.deleted
+      && isTransferType(row) && isTransferType(partner) && row.cents * Math.sign(partner.cents) < 0;
+  }
   // Pairing types both rows as transfers; a row a user has since re-typed as something else
   // (PATCH /transaction/:id, "not a transfer") has left the pair.
   const linked = partner.counterpartKey === row.transactionKey
@@ -807,7 +817,7 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
   const options = {
     fields: [
       'accountKey.accountKey', 'accountKey.isPrivate', 'appuserKey', 'categorizationReason', 'deletedAt',
-      'enableBankingTransactionId', 'hidden', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
+      'enableBankingTransactionId', 'hidden', 'manualTransferRole', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
       'transactionDate', 'transactionKey', 'transactionStatusKey.name', 'transactionTypeKey.name', 'transferCounterpartKey',
       'transferDestinationGoalKey', 'transferDestinationPortfolioKey', 'transferExchangeRate',
     ] as const,
@@ -1030,6 +1040,7 @@ function toTransferRow(entity: MatchingEntity, { audiences, inIncome, linkedAcco
     day: entity.transactionDate ? Math.floor(new Date(entity.transactionDate).getTime() / MS_PER_DAY) : null,
     deleted: entity.deletedAt != null,
     destinationAccounts: portfolioKey != null ? (linkedAccounts.portfolios.get(portfolioKey) ?? []) : goalKey != null ? (linkedAccounts.goals.get(goalKey) ?? []) : null,
+    explicitlyPaired: entity.manualTransferRole != null,
     hidden: entity.hidden,
     incomeCategory: incomeCategoryOf(inIncome.has(entity.transactionKey), entity.categorizationReason),
     privateTo: account?.isPrivate ? (audiences.get(account.accountKey) ?? '') : null,

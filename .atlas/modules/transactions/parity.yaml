@@ -294,3 +294,9 @@ recurring-series:
         - Close
   notes:
     - Check the matching account, cadence, payment dates, expected amount and next date in the read-only dialog or sheet.
+manual-transfer-choice:
+  checks:
+    - label: Add the incoming transaction
+      any: [Add the incoming transaction]
+  notes:
+    - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.

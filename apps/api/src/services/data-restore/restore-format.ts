@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
-import { BankWait } from '@entity/Transaction';
+import { BankWait, ManualTransferRole } from '@entity/Transaction';
 import { BUDGET_PERIOD_START_DAY_MAX, BUDGET_PERIOD_START_DAY_MIN } from '@service/budget/budget-period';
 import { EXPORT_FORMAT } from '@service/data-export/export-format';
 import { MAX_LOAN_TERM_MONTHS } from '@service/loan/amortization-schedule';
@@ -224,6 +224,7 @@ const transaction = z.object({
   settlementCurrency: currency.nullable(),
   settlementExchangeRate: optionalDecimal,
   /** The card statement the row counts in, when not its own date's (1.8). */
+  manualTransferRole: z.enum(ManualTransferRole).nullable().optional(),
   statementDateOverride: day.nullable().optional(),
   status: text(64),
   transferCounterpartId: ref,

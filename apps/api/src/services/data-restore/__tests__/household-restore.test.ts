@@ -22,8 +22,9 @@ import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tenant } from '@entity/Tenant';
-import { BankWait, FxStatus, Transaction } from '@entity/Transaction';
+import { BankWait, FxStatus, ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
+import { TransactionType } from '@entity/TransactionType';
 import { Watchlist } from '@entity/Watchlist';
 import { WeeklySpendingReview } from '@entity/WeeklySpendingReview';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
@@ -1288,6 +1289,31 @@ describe('household restore', () => {
       expect(summary.warnings).toContainEqual({ code: 'rules_skipped', count: 1, values: ['Merchant rule'] });
       const [rule] = await db.em().getConnection().execute<{ actions: { type: string }[] }[]>("select actions from rule where tenant_key = ? and name = 'Groceries rule'", [target.tenant.tenantKey]);
       expect(rule!.actions.map((action) => action.type)).toEqual(kept.map((action) => action['type']));
+    });
+
+    it('keeps the added entry identifiable only for a complete manual transfer', async () => {
+      const em = db.em();
+      const { owner } = await richHousehold(em);
+      const source = await em.findOneOrFail(Transaction, { tenantKey: owner.tenant, transferDestinationAccountKey: { $ne: null } }, { filters: false, populate: ['transferCounterpartKey'] });
+      const incoming = source.transferCounterpartKey!;
+      incoming.transactionTypeKey = await em.findOne(TransactionType, { name: 'TRANSFER_IN' })
+        ?? em.create(TransactionType, { displayName: 'Transfer in', name: 'TRANSFER_IN' }, { partial: true });
+      source.manualTransferRole = ManualTransferRole.OUTGOING;
+      incoming.manualTransferRole = ManualTransferRole.CREATED;
+      await em.flush();
+      const archive = await parsedExportOf(scopeOf(owner));
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), archive);
+      const restored = await db.em().findOneOrFail(Transaction, {
+        manualTransferRole: ManualTransferRole.OUTGOING, tenantKey: target.tenant,
+      }, { filters: false, populate: ['transferCounterpartKey'] });
+      expect(restored.transferCounterpartKey?.manualTransferRole).toBe(ManualTransferRole.CREATED);
+
+      // An older archive or a row whose counterpart was omitted confers no deletion rights.
+      delete archive.rows.transactions.find((row) => row.manualTransferRole === ManualTransferRole.CREATED)!.manualTransferRole;
+      const older = await emptyHousehold(db.em());
+      await restore(scopeOf(older), archive);
+      expect(await db.em().count(Transaction, { manualTransferRole: { $ne: null }, tenantKey: older.tenant }, { filters: false })).toBe(0);
     });
 
     it('re-points rules, transfers and goal links at the restored rows', async () => {

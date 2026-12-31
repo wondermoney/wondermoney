@@ -1240,6 +1240,22 @@ describe('TransactionsScreen', () => {
     const outgoing = { ...transactionFixture, appuserSettlementAmount: -50, settlementAmount: -50, transactionTypeKey: { name: 'PAYMENT' } }
     const destinations = { accounts: [{ key: 7, name: 'Daily account' }, { key: 8, name: 'Savings pot' }], portfolios: [{ key: 3, name: 'ETFs' }], goals: [] }
 
+    it('offers to add an incoming transaction and waits for the received amount before saving', async () => {
+      const setTransfer = jest.fn().mockResolvedValue('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: null, differentCurrency: true })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Savings pot' }))
+      expect(preview).toHaveBeenCalledWith(41, 8)
+      expect(setTransfer).not.toHaveBeenCalled()
+      expect(view.getByRole('switch', { name: 'Add the incoming transaction' })).toBeChecked()
+      expect(view.getByRole('button', { name: 'Continue' })).toBeDisabled()
+      await fireEvent.changeText(view.getByLabelText('Amount received (USD)'), '65.25')
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 }, incoming: { amount: 65.25 } })
+    })
+
     it('marks money going out as a transfer to the portfolio it was sent to', async () => {
       const setTransfer = jest.fn().mockResolvedValue('success')
       const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, transferDestinations: destinations })

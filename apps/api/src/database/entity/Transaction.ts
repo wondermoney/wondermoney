@@ -28,6 +28,13 @@ export enum CategorizationConfidence {
   NONE = 'none',
 }
 
+export enum ManualTransferRole {
+  CREATED = 'created',
+  MATCHED = 'matched',
+  MATCHED_TRANSFER = 'matched_transfer',
+  OUTGOING = 'outgoing',
+}
+
 /**
  * How a stored amount in the user's currency was converted.
  *
@@ -218,6 +225,10 @@ export class Transaction extends Base {
   @ManyToOne({ cascade: [], deleteRule: 'set null', entity: () => Transaction, fieldName: 'transfer_counterpart_key', nullable: true })
   transferCounterpartKey?: Rel<Transaction>;
 
+  /** Only pairs explicitly saved together carry provenance. Never infer permission to delete from a match. */
+  @Enum({ hidden: true, items: () => ManualTransferRole, nullable: true })
+  manualTransferRole?: ManualTransferRole;
+
   /**
    * On both rows of a pair across two currencies: the rate the banks settled at, the incoming
    * amount over the outgoing one (units of the incoming currency per unit of the outgoing). Written
@@ -230,7 +241,7 @@ export class Transaction extends Base {
   /*
    * Where the money of an outgoing transfer went, when the user said so: another household account,
    * a portfolio or a goal. At most one is set, only on a TRANSFER_OUT row (`transaction-transfer.service.ts`).
-   * A description only: it moves no money and creates no row on the other side.
+   * The destination alone never creates an entry. A separate request can pair a manual account.
    */
   @ManyToOne({ cascade: [], deleteRule: 'set null', entity: () => Account, fieldName: 'transfer_destination_account_key', nullable: true })
   transferDestinationAccountKey?: Rel<Account>;

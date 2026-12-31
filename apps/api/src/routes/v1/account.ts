@@ -35,6 +35,7 @@ import {
   getTransactionReviewSummary,
   getTransactions,
   getTransactionTypes,
+  getTransferPreview,
   previewAccountCsvImport,
   putAccountOwnershipController,
   putAccountSharesController,
@@ -81,6 +82,7 @@ router.delete('/transaction', deleteTransactions);
 router.patch('/transaction/:transactionId', requireWritableTransaction, updateTransaction);
 router.delete('/transaction/:transactionId', requireWritableTransaction, deleteTransaction);
 router.get('/transaction/:transactionId/history', getTransactionHistory);
+router.get('/transaction/:transactionId/transfer-preview', requireWritableTransaction, getTransferPreview);
 router.put('/transaction/:transactionId/tags', requireWritableTransaction, setTransactionTags);
 router.put('/transaction/:transactionId/splits', requireWritableTransaction, setTransactionSplits);
 router.delete('/transaction/:transactionId/splits', requireWritableTransaction, removeTransactionSplits);

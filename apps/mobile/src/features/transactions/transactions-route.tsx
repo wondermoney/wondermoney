@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
-import { transactionFilterParams, type TransactionFilters, type TransactionSplitLineRequest, type TransferEditDraft } from './transactions-contract'
+import { transactionFilterParams, transferPreviewEndpoint, type TransactionFilters, type TransactionSplitLineRequest, type TransferEditDraft } from './transactions-contract'
 import { firstParam, focusParam, initialFilters, reportSource, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
 import type { TransactionsReportSource } from './transactions-report-panel'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
@@ -64,6 +64,7 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'network') return 'network'
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
   // The transaction is shared in an expense group, whose shares are its split.
+  if (error.code === 'http' && error.serverCode === 'transfer_multiple_matches') return 'ambiguous'
   if (error.code === 'http' && error.serverCode === 'transaction_in_expense_group') return 'in-group'
   // The bank changed its date since the row was loaded, or it is still yesterday for the server.
   if (error.code === 'http' && error.serverCode === 'transaction_date_too_far') return 'date-too-far'
@@ -128,7 +129,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
   const tagsMutation = useSetTransactionTags()
   const createTag = useCreateTagForPicker()
-  const { blockAccess } = useProductRuntime()
+  const { blockAccess, runtime } = useProductRuntime()
   const aiHidden = useAiHiddenPreference()
   // A statement upload needs the server's file storage; without it no import is offered.
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
@@ -359,6 +360,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onSetTags={runSetTags}
     onCreateTag={createTag}
     onSetTransfer={runSetTransfer}
+    onPreviewTransfer={runtime ? (id, key) => runtime.apiClient.read(transferPreviewEndpoint(id, key)) : undefined}
     transferDestinations={transferDestinations}
     onOpenInstallmentPlan={(row) => {
       if (!row.installment) return

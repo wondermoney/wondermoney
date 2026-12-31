@@ -17,6 +17,7 @@ export interface DeleteTransactionsResponse {
 /** Rows `transactionIds`, or every row `filter` matches (at most 5,000). */
 export interface DeleteTransactionsRequest {
   transactionIds?: number[];
+  pairedEntry?: "keep" | "delete";
   filter?: Record<string, string | boolean>;
 }
 
@@ -35,11 +36,12 @@ export function useDeleteTransactions() {
   return useMutation({
     mutationFn: async ({
       transactionIds,
+      pairedEntry,
       filter,
     }: DeleteTransactionsRequest) => {
       const { data } = await api.delete<DeleteTransactionsResponse>(
         "/v1/account/transaction",
-        { data: { transactionIds, filter } },
+        { data: { transactionIds, filter, ...(pairedEntry && { pairedEntry }) } },
       );
       return data;
     },
@@ -51,8 +53,9 @@ export function useDeleteTransactions() {
 export function useDeleteTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (transactionKey: number) => {
-      await api.delete(`/v1/account/transaction/${transactionKey}`);
+    mutationFn: async (request: number | { transactionKey: number; pairedEntry: "keep" | "delete" }) => {
+      if (typeof request === "number") await api.delete(`/v1/account/transaction/${request}`);
+      else await api.delete(`/v1/account/transaction/${request.transactionKey}`, { params: { pairedEntry: request.pairedEntry } });
     },
     onSuccess: () => invalidateMovedTransactions(queryClient),
   });

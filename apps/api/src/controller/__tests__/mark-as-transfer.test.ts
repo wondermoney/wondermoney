@@ -7,15 +7,17 @@ vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () =>
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 
-import { addAccount, addCategory, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
-import type { Account } from '@entity/Account';
+import { Account } from '@entity/Account';
 import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { Category } from '@entity/Category';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Goal } from '@entity/Goal';
+import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
 import { Portfolio } from '@entity/Portfolio';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
@@ -33,7 +35,7 @@ import { reportFiltersSchema } from '@validators/reports';
  * spending, and transfer matching never types it back.
  */
 describe('marking a transaction as a transfer', () => {
-  const db = useTestDatabase();
+  const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   useRequestContextEm(db);
   const http = tenantHttp('/v1/account', accountRoutes);
   const JULY_10 = new Date('2026-07-10T12:00:00Z');
@@ -68,6 +70,182 @@ describe('marking a transaction as a transfer', () => {
   const patch = (user: Appuser, transactionKey: number, body: Record<string, unknown>) => http.as(user).patch(`/v1/account/transaction/${transactionKey}`).send(body);
   const stored = (transactionKey: number) => db.em().findOneOrFail(Transaction, { transactionKey }, { filters: false, populate: ['transactionTypeKey', 'transferCounterpartKey'] });
   const reconcile = (tenantKey: number) => reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYNC, apply: true, source: 'transfer-matching', tenantKey });
+
+  describe('adding the other half to a manual account', () => {
+    const pair = (key: number, amount?: number) => ({
+      transactionType: 'TRANSFER_OUT',
+      transferDestination: { key, type: 'account' },
+      transferIncoming: amount === undefined ? {} : { amount },
+    });
+    const incoming = (account: Account) => db.em().find(Transaction, { accountKey: account, deletedAt: null }, { filters: false, populate: ['transactionTypeKey', 'settlementCurrencyKey'] });
+    const balance = async (account: Account) => Number((await db.em().findOneOrFail(Account, account.accountKey, { filters: false })).balance);
+    const manual = (owner: Household, type: TransactionType) => addTransaction(db.em(), owner, { amount: -42, date: JULY_10, status: 'BOOKED', type });
+
+    it('adds a booked incoming transfer once, even on a retry, and keeps both sides out of spending', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      const send = () => patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      await send();
+      await send();
+      await reconcile(owner.tenant.tenantKey);
+
+      const rows = await incoming(savings);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        settlementAmount: 42, transactionDate: JULY_10, transactionTypeKey: { name: 'TRANSFER_IN' }, transferCounterpartKey: { transactionKey: payment.transactionKey },
+      });
+      expect(await stored(payment.transactionKey)).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_OUT' }, transferCounterpartKey: { transactionKey: rows[0]?.transactionKey } });
+      expect(await balance(savings)).toBe(42);
+      const report = await getSpendingByCategoryReport({ filters: reportFiltersSchema.parse({ fromDate: '2026-07-01T00:00:00Z', toDate: '2026-07-31T23:59:59Z' }), tenant: owner.tenant, user: owner.appuser });
+      expect(report.data).toHaveLength(0);
+    });
+
+    it('reuses an existing deposit and never offers to delete it as a generated entry', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await synced(owner, { amount: -42 }, types);
+      const deposit = await addTransaction(db.em(), owner, { account: savings, amount: 42, date: JULY_10, status: 'BOOKED', type: types.DEPOSIT });
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      expect(await incoming(savings)).toHaveLength(1);
+      expect((await stored(deposit.transactionKey)).transferCounterpartKey?.transactionKey).toBe(payment.transactionKey);
+      expect((await stored(deposit.transactionKey)).transactionTypeKey?.name).toBe('TRANSFER_IN');
+      await patch(owner.appuser, payment.transactionKey, { transactionType: 'PAYMENT' }).expect(200);
+      expect((await stored(deposit.transactionKey)).transactionTypeKey?.name).toBe('DEPOSIT');
+    });
+
+    const preview = (user: Appuser, payment: Transaction, account: Account) =>
+      http.as(user).get(`/v1/account/transaction/${payment.transactionKey}/transfer-preview`).query({ accountKey: account.accountKey });
+
+    it.skipIf(!process.env['TEST_POSTGRES_URL'])('serializes simultaneous retries and suppresses further offers', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      const send = () => patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      await Promise.all([send(), send()]);
+      expect(await incoming(savings)).toHaveLength(1);
+      expect(await balance(savings)).toBe(42);
+      await preview(owner.appuser, payment, savings).expect(200, { kind: 'unavailable' });
+    });
+
+    it('preserves a previously marked incoming transfer when undoing the outgoing one', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      const entry = await addTransaction(db.em(), owner, { account: savings, amount: 42, date: JULY_10, status: 'BOOKED', type: types.TRANSFER_IN });
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      expect((await stored(entry.transactionKey)).transferCounterpartKey?.transactionKey).toBe(payment.transactionKey);
+      await patch(owner.appuser, payment.transactionKey, { transactionType: 'PAYMENT' }).expect(200);
+      expect((await stored(entry.transactionKey)).transactionTypeKey?.name).toBe('TRANSFER_IN');
+    });
+
+    it('previews the rate on the payment date, allowing the actual amount to override it', async () => {
+      const { owner, types } = await households();
+      const em = db.em();
+      const usd = await currencyFor(em, 'USD');
+      const destination = await addAccount(em, owner, { currency: usd });
+      const payment = await manual(owner, types.PAYMENT);
+      em.create(ExchangeRate, { date: new Date('2026-07-10'), fromCurrency: owner.currency, rate: 1.25, toCurrency: usd }, { partial: true });
+      await em.flush();
+      await preview(owner.appuser, payment, destination).expect(200, { amount: 52.5, currency: 'USD', differentCurrency: true, kind: 'manual' });
+      await patch(owner.appuser, payment.transactionKey, pair(destination.accountKey, 52)).expect(200);
+      expect(await balance(destination)).toBe(52);
+    });
+
+    it('never adds a row to a bank-connected account', async () => {
+      const { owner, types } = await households();
+      const em = db.em();
+      const bank = await addAccount(em, owner);
+      bank.nordigenRequisitionKey = em.create(NordigenRequisition, {
+        appuserKey: owner.appuser, expiresAt: JULY_10, internalReference: 'bank', requisitionId: 'bank', status: NordigenRequisitionStatus.LN, tenantKey: owner.tenant,
+      }, { partial: true });
+      await em.flush();
+      const payment = await manual(owner, types.PAYMENT);
+      await preview(owner.appuser, payment, bank).expect(200, { kind: 'bank' });
+      await patch(owner.appuser, payment.transactionKey, pair(bank.accountKey)).expect(400);
+      expect(await incoming(bank)).toHaveLength(0);
+      expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+    });
+
+    it('requires a decision before redirecting the payment to another destination', async () => {
+      const { goal, owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      const redirect = { transferDestination: { key: goal.goalKey, type: 'goal' } };
+      await patch(owner.appuser, payment.transactionKey, redirect).expect(409);
+      await patch(owner.appuser, payment.transactionKey, { ...redirect, pairedEntry: 'delete' }).expect(200);
+      expect(await balance(savings)).toBe(0);
+      expect((await stored(payment.transactionKey)).transferDestinationGoalKey?.goalKey).toBe(goal.goalKey);
+    });
+
+    it('refuses ambiguous deposits without changing the source', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      for (let i = 0; i < 2; i += 1) await addTransaction(db.em(), owner, { account: savings, amount: 42, date: JULY_10, status: 'BOOKED', type: types.DEPOSIT });
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409);
+      expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+      expect(await incoming(savings)).toHaveLength(2);
+    });
+
+    it('requires an amount without an exchange rate and keeps a person-entered cross-currency pair', async () => {
+      const { owner, types } = await households();
+      const usd = await currencyFor(db.em(), 'USD');
+      const destination = await addAccount(db.em(), owner, { currency: usd });
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, pair(destination.accountKey)).expect(400);
+      expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+      expect(await incoming(destination)).toHaveLength(0);
+      await patch(owner.appuser, payment.transactionKey, pair(destination.accountKey, 52.50)).expect(200);
+      await reconcile(owner.tenant.tenantKey);
+      expect(await balance(destination)).toBe(52.50);
+      expect((await stored(payment.transactionKey)).transferExchangeRate).toBe(1.25);
+      expect((await incoming(destination))[0]).toMatchObject({ settlementCurrencyKey: { code: 'USD' }, transferCounterpartKey: { transactionKey: payment.transactionKey } });
+    });
+
+    it('refuses a read-only, invisible or foreign account and rolls back the payment', async () => {
+      const { neighbour, owner, partnerPrivate, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      for (const account of [partnerPrivate, neighbour.account]) await patch(owner.appuser, payment.transactionKey, pair(account.accountKey)).expect(404);
+      await addShare(db.em(), owner, partnerPrivate, owner.appuser);
+      await patch(owner.appuser, payment.transactionKey, pair(partnerPrivate.accountKey)).expect(403);
+      expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+      expect(await incoming(partnerPrivate)).toHaveLength(0);
+    });
+
+    it('links private and shared sides without exposing the private account to another member', async () => {
+      const { owner, partner, types } = await households();
+      const privateAccount = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private destination' });
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, pair(privateAccount.accountKey)).expect(200);
+      await reconcile(owner.tenant.tenantKey);
+      expect((await stored(payment.transactionKey)).transferCounterpartKey).toBeDefined();
+      const listed = await http.as(partner).get('/v1/account/transaction').expect(200);
+      expect(listed.body.transactions).toContainEqual(expect.objectContaining({ transactionKey: payment.transactionKey, transferDestination: null }));
+      expect(JSON.stringify(listed.body)).not.toContain('Private destination');
+      await patch(partner, payment.transactionKey, { pairedEntry: 'delete', transactionType: 'PAYMENT' }).expect(200);
+      expect(await balance(privateAccount)).toBe(42);
+      expect(await incoming(privateAccount)).toHaveLength(1);
+    });
+
+    it.each(['keep', 'delete'])('asks on undo before acting on the incoming entry (%s)', async (pairedEntry) => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      await patch(owner.appuser, payment.transactionKey, { transactionType: 'PAYMENT' }).expect(409);
+      expect(await balance(savings)).toBe(42);
+      await patch(owner.appuser, payment.transactionKey, { pairedEntry, transactionType: 'PAYMENT' }).expect(200);
+      expect(await balance(savings)).toBe(pairedEntry === 'keep' ? 42 : 0);
+      expect(await incoming(savings)).toHaveLength(pairedEntry === 'keep' ? 1 : 0);
+    });
+
+    it('requires an explicit answer before deleting either side along with the other', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      const remove = () => http.as(owner.appuser).delete(`/v1/account/transaction/${payment.transactionKey}`);
+      await remove().expect(409);
+      expect(await incoming(savings)).toHaveLength(1);
+      await remove().query({ pairedEntry: 'delete' }).expect(204);
+      expect(await incoming(savings)).toHaveLength(0);
+      expect(await balance(savings)).toBe(0);
+    });
+  });
 
   it('takes a payment to a portfolio out of spending', async () => {
     const { groceries, owner, portfolio, types } = await households();

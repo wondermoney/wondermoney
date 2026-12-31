@@ -236,6 +236,8 @@ export const ERROR_CODE = {
    * when every selected row is one.
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
+  TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
+  TRANSFER_MULTIPLE_MATCHES: 'transfer_multiple_matches',
   /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
   TRANSACTION_DATE_TOO_FAR: 'transaction_date_too_far',
   /** Dating a transaction the bank sent on a day that has not come yet (400). */

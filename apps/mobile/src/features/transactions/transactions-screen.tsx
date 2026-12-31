@@ -62,7 +62,8 @@ import { TransactionAttachmentsSection } from './transaction-attachments-section
 import { TransactionDateField } from './transaction-date-field'
 import { countSheetFilters, TransactionFiltersSheet } from './transaction-filters-sheet'
 import { TransactionSplitScreen } from './transaction-split-screen'
-import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
+import { TransferEntrySheet } from './transfer-entry-sheet'
+import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { REVIEW_FILTERS } from './transactions-link'
 import { ReviewCategoryPicker } from './review-category-picker'
@@ -73,7 +74,7 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'error'
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -166,6 +167,7 @@ type Props = Readonly<{
   onSetTags?: (transactionId: number, tagIds: readonly number[]) => Promise<ReviewResult>
   onCreateTag?: (name: string) => Promise<CreateTagOutcome>
   /** Mark a row as a transfer (or not). Omitted, the actions are not offered. */
+  onPreviewTransfer?: (id: number, key: number) => Promise<TransferPreview>
   onSetTransfer?: (draft: TransferEditDraft) => Promise<ReviewResult>
   transferDestinations?: TransferDestinationOptions
   /** Pre-fill a new rule from a row ("always do this"). Omitted, the action is not offered. */
@@ -328,6 +330,7 @@ function TransactionsContent({
   onSetTags,
   onCreateTag,
   onSetTransfer,
+  onPreviewTransfer,
   transferDestinations = { accounts: [], portfolios: [], goals: [] },
   onCreateRule,
   onOpenInstallmentPlan,
@@ -398,6 +401,7 @@ function TransactionsContent({
   const [tagSaving, setTagSaving] = useState(false)
   const [tagNotice, setTagNotice] = useState<string | null>(null)
   const [destinationId, setDestinationId] = useState<number | null>(null)
+  const [entry, setEntry] = useState<{ draft: TransferEditDraft; preview: TransferPreview | { kind: 'note' } } | null>(null)
   const [transferPending, setTransferPending] = useState(false)
   const [spentById, setSpentById] = useState<number | null>(null)
   const [spentByPending, setSpentByPending] = useState(false)
@@ -709,7 +713,8 @@ function TransactionsContent({
     try {
       const result = await onSetTransfer(draft)
       setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
-      if (result === 'success') setDestinationId(null)
+      setEntry(null)
+      setDestinationId(null)
     } finally {
       setTransferPending(false)
     }
@@ -731,7 +736,23 @@ function TransactionsContent({
     if (!destinationRow) return
     const [type, key] = value.split(':')
     const destination = value === 'none' ? null : { type: type as TransferDestinationType, key: Number(key) }
-    void runTransferEdit({ transactionId: destinationRow.id, direction: 'debit', transfer: true, destination })
+    const draft: TransferEditDraft = { transactionId: destinationRow.id, direction: 'debit', transfer: true, destination }
+    if (!destination || !onPreviewTransfer) {
+      void runTransferEdit(draft)
+      return
+    }
+    setDestinationId(null)
+    if (destination.type !== 'account') {
+      setEntry({ draft, preview: { kind: 'note' } })
+      return
+    }
+    setTransferPending(true)
+    void onPreviewTransfer(destinationRow.id, destination.key).then((preview) => {
+      if (preview.kind === 'unavailable') return runTransferEdit(draft)
+      setEntry({ draft, preview })
+    }).catch(() => {
+      Alert.alert(t('transactions.transfer.previewError'))
+    }).finally(() => setTransferPending(false))
   }
 
   // "Spent by": a member, Shared, or back to the account's default. Read-only viewers aren't offered it.
@@ -1106,6 +1127,13 @@ function TransactionsContent({
         visible={menuRow !== null}
       />
 
+      {entry ? <TransferEntrySheet
+        draft={entry.draft}
+        preview={entry.preview}
+        pending={transferPending}
+        onClose={() => { if (!transferPending) setEntry(null) }}
+        onSubmit={(draft) => void runTransferEdit(draft)}
+      /> : null}
       <OptionSheet
         groups={destinationGroups}
         onClose={() => { if (!transferPending) setDestinationId(null) }}

@@ -12,11 +12,12 @@ import { ConflictError, ERROR_CODE } from '@utils/errors';
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { bankDateOf, bankDateSql } from './bank-transaction-date';
 import { hasRunningBalance } from './bank-wait';
+import { detachManualPair, type PairedEntryChoice } from './manual-transfer.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
 import { dropGroupShares } from './transaction-split.service';
-import { rematchTransfersAfterEdit } from './transfer-matching.service';
+import { lockTransferMatching, rematchTransfersAfterEdit } from './transfer-matching.service';
 
 /**
  * Deleting transactions.
@@ -111,7 +112,7 @@ const amount = (value: null | number | string | undefined) => (value == null ? n
  * Delete `transactions` (already loaded through the request's tenant filter, with `accountKey`
  * populated), skipping the bank-synced ones. See the module comment for the rules.
  */
-export async function deleteTransactions(em: EntityManager, actor: Actor, transactions: Transaction[]): Promise<TransactionDeletionResult> {
+export async function deleteTransactions(em: EntityManager, actor: Actor, transactions: Transaction[], pairedEntry?: PairedEntryChoice): Promise<TransactionDeletionResult> {
   const synced = transactions.filter(isBankSyncedTransaction).map((row) => row.transactionKey).sort(ascending);
   const deletable = transactions.filter((row) => !isBankSyncedTransaction(row));
   const skipped: TransactionDeletionResult['skipped'] = synced.length > 0 ? [{ reason: BANK_SYNCED_SKIP_REASON, transactionIds: synced }] : [];
@@ -120,17 +121,33 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   }
   if (deletable.length === 0) return { deletedTransactionIds: [], skipped };
 
-  const byAccount = new Map<null | number, number[]>();
-  for (const row of deletable) {
-    const accountKey = row.accountKey?.accountKey ?? null;
-    byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), row.transactionKey]);
-  }
-
   const deleted: number[] = [];
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
-    const payingGoals = await lockGoalsPayingFor(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
-    await lockTransactionRows(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
+    const keys = new Set(deletable.map((row) => row.transactionKey));
+    await lockTransferMatching(tx, actor.tenantKey);
+    const pairedRows = await tx.find(Transaction, {
+      manualTransferRole: { $ne: null }, tenantKey: actor.tenantKey, transferCounterpartKey: { $in: [...keys] },
+    }, { fields: ['transactionKey'], filters: false });
+    const lockedKeys = [...keys, ...pairedRows.map((row) => row.transactionKey)];
+    const payingGoals = await lockGoalsPayingFor(tx, actor.tenantKey, lockedKeys);
+    await lockTransactionRows(tx, actor.tenantKey, lockedKeys);
+    const selected = await tx.find(Transaction, {
+      deletedAt: null, tenantKey: actor.tenantKey, transactionKey: { $in: [...keys] },
+    }, { filters: { [HIDDEN_FILTER]: false }, refresh: true });
+    const byAccount = new Map<null | number, number[]>();
+    const include = (row: Transaction) => {
+      const accountKey = row.accountKey?.accountKey ?? null;
+      byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), row.transactionKey]);
+    };
+    for (const row of selected) {
+      include(row);
+      const remove = await detachManualPair(tx, actor, row, pairedEntry, keys);
+      if (remove) {
+        if (isBankSyncedTransaction(remove)) throw new ConflictError('Bank-synced transactions cannot be deleted', ERROR_CODE.TRANSACTION_BANK_SYNCED);
+        include(remove);
+      }
+    }
     // After the locks: a goal archived while this waited was archived before the deletion.
     const now = new Date();
     const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));

@@ -15,6 +15,13 @@ describe('freezeTransferEdit', () => {
       .toEqual({ transactionType: 'TRANSFER_OUT', transferDestination: { type: 'portfolio', key: 9 } })
   })
 
+  it('sends an explicit received amount only to an account', () => {
+    const draft = { transactionId: 4, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: { amount: 20.25 } } as const
+    expect(freezeTransferEdit(draft).payload).toMatchObject({ transferIncoming: { amount: 20.25 } })
+    expect(() => freezeTransferEdit({ ...draft, destination: { type: 'goal', key: 9 } })).toThrow()
+    expect(() => freezeTransferEdit({ ...draft, incoming: { amount: 0 } })).toThrow()
+  })
+
   it('types money in as an incoming transfer, which has no destination', () => {
     expect(freezeTransferEdit({ transactionId: 4, direction: 'credit', transfer: true }).payload).toEqual({ transactionType: 'TRANSFER_IN' })
     expect(() => freezeTransferEdit({ transactionId: 4, direction: 'credit', transfer: true, destination: { type: 'goal', key: 1 } })).toThrow()

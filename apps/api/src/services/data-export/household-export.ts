@@ -647,6 +647,7 @@ class HouseholdExport {
         statementDateOverride: str(row['statement_date_override']),
         status: str(row['status']),
         // Only references the member can see: a counterpart on a hidden account reads as none.
+        manualTransferRole: this.transactions.has(row['transfer_counterpart_key']) ? str(row['manual_transfer_role']) : null,
         transferCounterpartId: this.transactions.get(row['transfer_counterpart_key']),
         transferDestinationAccountId: this.accounts.get(row['transfer_destination_account_key']),
         transferDestinationGoalId: this.goals.get(row['transfer_destination_goal_key']),
@@ -670,7 +671,7 @@ class HouseholdExport {
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,
         t.appuser_settlement_amount::text as appuser_settlement_amount, ac.code as appuser_currency, t.appuser_currency_exchange_rate::text as appuser_currency_exchange_rate,
         t.fx_status, t.settlement_basis, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
-        t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
+        t.manual_transfer_role, t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
         ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,
         ${sql.raw(tsx('t.created_at'))} as created_at

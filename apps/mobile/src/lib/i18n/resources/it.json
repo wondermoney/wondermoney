@@ -1182,6 +1182,7 @@
       "message": "Torna a Conti e scegli un conto"
     },
     "reviewResult": {
+      "ambiguous": "Corrispondono più depositi. Controlla il conto di destinazione prima di salvare.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Non è un trasferimento",
       "chooseDestination": "Destinazione",
       "destinationTitle": "Dove sono andati questi soldi?",
+      "addIncoming": "Aggiungi il movimento in entrata",
+      "received": "Importo ricevuto",
+      "noRate": "Non è disponibile un tasso per questa data. Inserisci l’importo ricevuto.",
+      "bankNote": "La banca invia l’altro movimento. L’app lo collega quando arriva.",
+      "noteOnly": "Viene salvata solo una nota. Non viene spostato denaro.",
+      "pairTitle": "Mantenere il movimento in entrata?",
+      "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti.",
+      "keep": "Mantieni",
+      "remove": "Elimina",
+      "previewError": "Non è stato possibile verificare la destinazione. Riprova.",
+      "continue": "Continua",
       "noDestination": "Non specificata",
       "destinationGroups": {
         "account": "Conti",
