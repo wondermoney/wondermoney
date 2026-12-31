@@ -29,6 +29,30 @@ describe('CategoriesScreen', () => {
     expect(view.queryByRole('button', { name: 'Edit Housing' })).not.toBeOnTheScreen()
   })
 
+  it('names no switch when no row has one', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><CategoriesScreen state={{ status: 'loaded', categories: [
+      { id: 1, name: 'Income', system: true, color: null, glyph: '□', countsAsSpending: true, lockedByParent: false, alwaysCounts: true, children: [] },
+      { id: 2, name: 'Boat', system: false, color: null, glyph: '□', countsAsSpending: true, lockedByParent: false, children: [] },
+    ] }} onBack={jest.fn()} onRetry={jest.fn()} /></I18nextProvider>)
+    expect(view.queryByText('Counts as spending')).not.toBeOnTheScreen()
+    expect(view.queryByRole('switch')).not.toBeOnTheScreen()
+  })
+
+  it('offers a household viewer the list and nothing to change', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><CategoriesScreen readOnly state={{ status: 'loaded', categories: [
+      { id: 1, name: 'Groceries', system: true, color: null, glyph: '□', countsAsSpending: false, lockedByParent: false, children: [] },
+      { id: 2, name: 'Boat', system: false, color: null, glyph: '□', countsAsSpending: true, lockedByParent: false, children: [] },
+    ] }} onBack={jest.fn()} onRetry={jest.fn()} /></I18nextProvider>)
+    expect(view.getByText('Boat')).toBeOnTheScreen()
+    expect(view.getByText(/Doesn't count as spending/)).toBeOnTheScreen()
+    expect(view.queryByRole('switch')).not.toBeOnTheScreen()
+    expect(view.queryByText('Counts as spending')).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Create category' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Edit Boat' })).not.toBeOnTheScreen()
+  })
+
   it('switches "counts as spending" on a system category, locked off under a main category that does not count', async () => {
     const i18n = await initMobileI18n('en')
     const toggle = jest.fn()
@@ -39,6 +63,8 @@ describe('CategoriesScreen', () => {
       ] },
     ] }} onBack={jest.fn()} onRetry={jest.fn()} onToggleCountsAsSpending={toggle} /></I18nextProvider>)
 
+    // Named in view once, over the switches, as web's column header.
+    expect(view.getAllByText('Counts as spending')).toHaveLength(1)
     await fireEvent(view.getByRole('switch', { name: 'Counts as spending: Groceries' }), 'valueChange', false)
     await fireEvent(view.getByRole('switch', { name: 'Counts as spending: Investments and savings' }), 'valueChange', true)
 

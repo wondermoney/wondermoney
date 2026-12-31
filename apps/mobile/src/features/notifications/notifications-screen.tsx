@@ -100,20 +100,18 @@ export function NotificationsScreen({
             {saving ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('notifications.saving')}</Text> : null}
             {saveFailure ? <SettingsNotice alert message={t('notifications.saveError')} tone="destructive" /> : null}
 
+            {/* First, as on web: it pauses the emails below it. */}
             <View>
-              {state.rows.map((row, index) => (
+              <MarketingOptOutRow optedOut={state.marketingOptOut} disabled={saving} onToggle={onToggleMarketingOptOut} />
+              {state.rows.map((row) => (
                 <StreamToggleRow
                   key={row.stream}
                   row={row}
                   disabled={saving || !row.view.canChange}
-                  separated={index > 0}
+                  separated
                   onToggle={(next) => onToggleStream(row.stream, next)}
                 />
               ))}
-            </View>
-
-            <View>
-              <MarketingOptOutRow optedOut={state.marketingOptOut} disabled={saving} onToggle={onToggleMarketingOptOut} />
             </View>
 
             <Text tone="muted" variant="meta">{t('notifications.dataContext')}</Text>

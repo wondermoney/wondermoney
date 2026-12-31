@@ -22,6 +22,8 @@ export type DataExportSectionStatus = 'idle' | 'preparing' | 'ready' | 'failed'
 export type DataExportSectionProps = {
   /** The server stores exports for download. Without file storage, exports are made on the web. */
   available: boolean
+  /** The person may restore an export, which is done on the web: says where. */
+  canRestore?: boolean
   status: DataExportSectionStatus
   /** Shown while a stored export is ready, as already-formatted text. */
   readyUntil: string | null
@@ -38,12 +40,12 @@ export type DataExportSectionProps = {
 }
 
 /**
- * Settings > Security: export everything the member can see as a zip of JSON and CSV files,
+ * Settings > Privacy: export everything the member can see as a zip of JSON and CSV files,
  * optionally protected with a password (a WinZip AES-256 zip that 7-Zip, Keka or WinRAR open), with
  * web's rules: at least 16 characters, typed twice. The password is sent once, in the request that
  * starts the export, and cleared from the form when the server accepts it.
  */
-export function DataExportSection({ available, status, readyUntil, protectedExport = false, starting, failure, onStart, onDownload }: DataExportSectionProps) {
+export function DataExportSection({ available, canRestore = false, status, readyUntil, protectedExport = false, starting, failure, onStart, onDownload }: DataExportSectionProps) {
   const { t } = useTranslation()
   const [protect, setProtect] = useState(false)
   const [password, setPassword] = useState('')
@@ -149,6 +151,7 @@ export function DataExportSection({ available, status, readyUntil, protectedExpo
           )}
         </View>
       )}
+      {canRestore ? <Text tone="muted" variant="meta">{t('security.dataExport.restoreOnWeb')}</Text> : null}
     </SettingsSection>
   )
 }

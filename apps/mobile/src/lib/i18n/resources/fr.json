@@ -2171,6 +2171,7 @@
       "unknown": "Catégorie système"
     },
     "notSpending": "Ne compte pas comme une dépense",
+    "countsAsSpending": "Compte comme une dépense",
     "countsAsSpendingNamed": "Compte comme une dépense : {{name}}",
     "toggleFailedTitle": "La catégorie n’a pas pu être mise à jour",
     "toggleFailedMessage": "Vérifiez votre connexion internet, puis réessayez."
@@ -4415,7 +4416,6 @@
   },
   "security": {
     "title": "Sécurité",
-    "helper": "Gérez la suppression du compte et les autres actions sensibles",
     "password": {
       "heading": "Changer le mot de passe",
       "helper": "Saisissez votre mot de passe actuel pour en choisir un nouveau.",
@@ -4464,6 +4464,7 @@
       "readyUntil": "Téléchargeable jusqu’au {{date}}.",
       "failed": "L’export n’a pas pu être terminé. Réessayez.",
       "webOnly": "Ce serveur prépare l’export pendant le téléchargement. Exportez vos données depuis l’application web, dans Réglages > Confidentialité.",
+      "restoreOnWeb": "La restauration à partir d’un export se fait dans l’application web, dans Réglages > Confidentialité, tant que votre foyer ne contient encore aucune donnée.",
       "openFailedTitle": "Le téléchargement n’a pas pu s’ouvrir",
       "openFailedMessage": "Ouvrez cette adresse dans votre navigateur pour télécharger l’export tant que le lien est valide : {{address}}",
       "errors": {
@@ -4612,7 +4613,7 @@
     },
     "marketingOptOut": {
       "title": "Suspendre tous les e-mails facultatifs",
-      "description": "Suspend les e-mails facultatifs ci-dessus, y compris les alertes de budget, les résumés et les alertes de connexion bancaire. Les e-mails sur l’accès à votre compte WonderMoney et sa sécurité sont toujours envoyés. Vous pouvez réactiver les e-mails facultatifs à tout moment.",
+      "description": "Suspend les e-mails facultatifs ci-dessous, y compris les alertes de budget, les résumés et les alertes de connexion bancaire. Les e-mails sur l’accès à votre compte WonderMoney et sa sécurité sont toujours envoyés. Vous pouvez réactiver les e-mails facultatifs à tout moment.",
       "toggleOnLabel": "Suspendre tous les e-mails facultatifs",
       "toggleOffLabel": "Réactiver les e-mails facultatifs"
     },
@@ -6515,7 +6516,7 @@
     "invalidMessage": "Le serveur a envoyé des données que cette version de l’application ne sait pas lire. Mettez l’application à jour et réessayez.",
     "stale": "Ces modifications ne sont peut-être plus à jour. Tirez pour actualiser.",
     "empty": "Aucune modification en attente. Quand l’assistant ou un client MCP propose une modification, elle vous attend ici.",
-    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Apparence pour voir les modifications proposées.",
+    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Confidentialité pour voir les modifications proposées.",
     "apply": "Appliquer",
     "dismiss": "Refuser",
     "applyNamed": "Appliquer : {{title}}",
@@ -6557,7 +6558,7 @@
     "title": "Assistant",
     "loading": "Chargement de l’assistant",
     "loadError": "L’assistant n’a pas pu être chargé.",
-    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Apparence pour utiliser l’assistant.",
+    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Confidentialité pour utiliser l’assistant.",
     "consent": {
       "title": "Activer l’assistant",
       "description": "Posez des questions sur vos comptes, vos dépenses et vos budgets.",

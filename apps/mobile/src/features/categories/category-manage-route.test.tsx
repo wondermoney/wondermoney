@@ -21,7 +21,10 @@ let mockPending = false
 let mockDemoLocked = false
 let mockQuery = { data, isAccessTransition: false, isLoading: false, error: null as Error | null, refetch: jest.fn(async () => undefined) }
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ categoryId: mockParam }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented), useRouter: () => ({ replace: mockReplace }) }))
+const mockRedirect = jest.fn()
+let mockRole = 'member'
+jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({ data: { viewerAppuserKey: 1, members: [{ appuserKey: 1, role: mockRole }] } }) }))
+jest.mock('expo-router', () => ({ Redirect: ({ href }: { href: string }) => { mockRedirect(href); return null }, useLocalSearchParams: () => ({ categoryId: mockParam }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead } } }) }))
 jest.mock('./use-categories', () => {
   const actual = jest.requireActual<typeof import('./use-categories')>('./use-categories')
@@ -50,6 +53,7 @@ describe('category management routes', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockParam = undefined
+    mockRole = 'member'
     mockGate = null
     mockPending = false
     mockDemoLocked = false
@@ -63,6 +67,15 @@ describe('category management routes', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Submit category route' }))
     await waitFor(() => expect(mockMutate).toHaveBeenCalledWith({ type: 'create', payload: { name: 'Travel', color: '#123ABC', icon: 'folder' } }))
     expect(mockReplace).toHaveBeenCalledWith('/settings/categories')
+    client.clear()
+  })
+
+  it.each([CategoryCreateRoute, CategoryEditRoute])('leads a household viewer from a form link to the list: %p', async (Route) => {
+    mockRole = 'viewer'
+    mockParam = '2'
+    const { client, view } = await renderRoute(<Route />)
+    expect(mockRedirect).toHaveBeenCalledWith('/settings/categories')
+    expect(view.queryByRole('button', { name: 'Submit category route' })).not.toBeOnTheScreen()
     client.clear()
   })
 

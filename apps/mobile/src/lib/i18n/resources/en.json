@@ -2171,6 +2171,7 @@
       "unknown": "System category"
     },
     "notSpending": "Doesn't count as spending",
+    "countsAsSpending": "Counts as spending",
     "countsAsSpendingNamed": "Counts as spending: {{name}}",
     "toggleFailedTitle": "Couldn't update the category",
     "toggleFailedMessage": "Check your connection and try again."
@@ -4415,7 +4416,6 @@
   },
   "security": {
     "title": "Security",
-    "helper": "Manage account deletion and other sensitive account actions",
     "password": {
       "heading": "Change password",
       "helper": "Enter your current password to set a new one.",
@@ -4464,6 +4464,7 @@
       "readyUntil": "Available to download until {{date}}.",
       "failed": "The export could not be finished. Please try again.",
       "webOnly": "This server prepares exports as they download. Export your data from the web app, in Settings > Privacy.",
+      "restoreOnWeb": "Restoring from an export is done in the web app, in Settings > Privacy, while your household has no data yet.",
       "openFailedTitle": "Could not open the download",
       "openFailedMessage": "Open this address in your browser to download your export while the link lasts: {{address}}",
       "errors": {
@@ -4612,7 +4613,7 @@
     },
     "marketingOptOut": {
       "title": "Pause all optional emails",
-      "description": "Pause the optional emails listed above, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",
+      "description": "Pause the optional emails listed below, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",
       "toggleOnLabel": "Pause all optional emails",
       "toggleOffLabel": "Resume optional emails"
     },
@@ -6515,7 +6516,7 @@
     "invalidMessage": "The server sent something this version of the app can't read. Update the app and try again.",
     "stale": "These may be out of date. Pull to refresh.",
     "empty": "No pending changes. When the assistant or an MCP client proposes a change, it waits here for you.",
-    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to see proposed changes.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Privacy to see proposed changes.",
     "apply": "Apply",
     "dismiss": "Dismiss",
     "applyNamed": "Apply: {{title}}",
@@ -6557,7 +6558,7 @@
     "title": "Assistant",
     "loading": "Loading the assistant",
     "loadError": "The assistant couldn't be loaded.",
-    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to use the assistant.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Privacy to use the assistant.",
     "consent": {
       "title": "Turn on the assistant",
       "description": "Ask questions about your accounts, spending and budgets.",

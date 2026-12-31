@@ -328,7 +328,7 @@ flowchart TD
 | Changes the password, adds or removes a passkey, turns two-factor on or off | [Security email](#security-emails) |
 | Forgets the password | [Password reset](#password-reset), then a security email once it is changed |
 | Has an API token about to end | [API token expiring](#api-token-expiring) |
-| Asks for a copy of their data | [Export status](#export-status) in Privacy on web or Security on mobile. [Data export ready](#data-export-ready) only for a successful stored export |
+| Asks for a copy of their data | [Export status](#export-status) in Settings → Privacy. [Data export ready](#data-export-ready) only for a successful stored export |
 
 ### 9. Leaving
 
@@ -1444,7 +1444,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Field | |
 |---|---|
 | Purpose | Show whether the requested archive is preparing, ready or failed |
-| Audience and conditions | The requester in Privacy on web or Security on mobile. A protected archive is marked as such |
+| Audience and conditions | The requester, in Settings → Privacy. A protected archive is marked as such |
 | Timing and frequency | While viewing the latest request. One export in progress per person and up to three starts in any 24 hours. A stored archive is available for 24 hours |
 | Never when | No stored download after failure or expiry. Without storage the web app streams the archive once within 30 minutes and mobile directs the person to web |
 | Consent | Only on request. Password protection is optional |

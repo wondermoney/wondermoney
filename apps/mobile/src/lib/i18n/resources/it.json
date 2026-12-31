@@ -2171,6 +2171,7 @@
       "unknown": "Categoria di sistema"
     },
     "notSpending": "Non conta come spesa",
+    "countsAsSpending": "Conta come spesa",
     "countsAsSpendingNamed": "Conta come spesa: {{name}}",
     "toggleFailedTitle": "Impossibile aggiornare la categoria",
     "toggleFailedMessage": "Controlla la connessione e riprova."
@@ -4415,7 +4416,6 @@
   },
   "security": {
     "title": "Sicurezza",
-    "helper": "Gestisci l'eliminazione dell'account e altre azioni sensibili",
     "password": {
       "heading": "Cambia password",
       "helper": "Inserisci la password attuale per impostarne una nuova.",
@@ -4464,6 +4464,7 @@
       "readyUntil": "Disponibile per il download fino al {{date}}.",
       "failed": "Non è stato possibile completare l'esportazione. Riprova.",
       "webOnly": "Questo server prepara le esportazioni durante il download. Esporta i tuoi dati dalla web app, in Impostazioni > Privacy.",
+      "restoreOnWeb": "Il ripristino da un'esportazione si fa nella web app, in Impostazioni > Privacy, finché la tua famiglia non ha ancora dati.",
       "openFailedTitle": "Impossibile aprire il download",
       "openFailedMessage": "Apri questo indirizzo nel tuo browser per scaricare la tua esportazione finché il link è attivo: {{address}}",
       "errors": {
@@ -4612,7 +4613,7 @@
     },
     "marketingOptOut": {
       "title": "Metti in pausa tutte le email facoltative",
-      "description": "Metti in pausa le email facoltative elencate qui sopra, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",
+      "description": "Metti in pausa le email facoltative elencate qui sotto, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",
       "toggleOnLabel": "Metti in pausa tutte le email facoltative",
       "toggleOffLabel": "Riattiva le email facoltative"
     },
@@ -6515,7 +6516,7 @@
     "invalidMessage": "Il server ha inviato qualcosa che questa versione dell'app non sa leggere. Aggiorna l'app e riprova.",
     "stale": "Potrebbero non essere aggiornate. Trascina verso il basso per aggiornare.",
     "empty": "Nessuna modifica in sospeso. Quando l'assistente o un client MCP propone una modifica, la trovi qui.",
-    "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Aspetto per vedere le modifiche proposte.",
+    "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Privacy per vedere le modifiche proposte.",
     "apply": "Applica",
     "dismiss": "Scarta",
     "applyNamed": "Applica: {{title}}",
@@ -6557,7 +6558,7 @@
     "title": "Assistente",
     "loading": "Caricamento dell'assistente",
     "loadError": "Non è stato possibile caricare l'assistente.",
-    "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Aspetto per usare l'assistente.",
+    "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Privacy per usare l'assistente.",
     "consent": {
       "title": "Attiva l'assistente",
       "description": "Fai domande sui tuoi conti, sulle spese e sui budget.",

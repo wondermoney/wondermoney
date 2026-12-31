@@ -2171,6 +2171,7 @@
       "unknown": "Systemkategorie"
     },
     "notSpending": "Zählt nicht als Ausgabe",
+    "countsAsSpending": "Zählt als Ausgabe",
     "countsAsSpendingNamed": "Zählt als Ausgabe: {{name}}",
     "toggleFailedTitle": "Die Kategorie konnte nicht geändert werden",
     "toggleFailedMessage": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
@@ -4415,7 +4416,6 @@
   },
   "security": {
     "title": "Sicherheit",
-    "helper": "WonderMoney-Konto löschen und andere sensible Aktionen",
     "password": {
       "heading": "Passwort ändern",
       "helper": "Geben Sie Ihr aktuelles Passwort ein, um ein neues festzulegen.",
@@ -4464,6 +4464,7 @@
       "readyUntil": "Zum Herunterladen verfügbar bis {{date}}.",
       "failed": "Der Export konnte nicht abgeschlossen werden. Versuchen Sie es erneut.",
       "webOnly": "Dieser Server erstellt Exporte erst beim Herunterladen. Exportieren Sie Ihre Daten in der Web-App unter Einstellungen > Datenschutz.",
+      "restoreOnWeb": "Die Wiederherstellung aus einem Export geht in der Web-App unter Einstellungen > Datenschutz, solange Ihr Haushalt noch keine Daten hat.",
       "openFailedTitle": "Download konnte nicht geöffnet werden",
       "openFailedMessage": "Öffnen Sie diese Adresse in Ihrem Browser, um den Export herunterzuladen, solange der Link gilt: {{address}}",
       "errors": {
@@ -4612,7 +4613,7 @@
     },
     "marketingOptOut": {
       "title": "Alle optionalen E-Mails pausieren",
-      "description": "Pausiert die optionalen E-Mails oben, auch die zu Budgets, Rückblicken und Bankanbindungen. E-Mails zu Anmeldung und Sicherheit kommen weiterhin. Sie können die optionalen E-Mails jederzeit wieder einschalten.",
+      "description": "Pausiert die optionalen E-Mails unten, auch die zu Budgets, Rückblicken und Bankanbindungen. E-Mails zu Anmeldung und Sicherheit kommen weiterhin. Sie können die optionalen E-Mails jederzeit wieder einschalten.",
       "toggleOnLabel": "Alle optionalen E-Mails pausieren",
       "toggleOffLabel": "Optionale E-Mails wieder einschalten"
     },
@@ -6515,7 +6516,7 @@
     "invalidMessage": "Der Server hat etwas gesendet, das diese Version der App nicht lesen kann. Aktualisieren Sie die App und versuchen Sie es erneut.",
     "stale": "Das ist möglicherweise nicht aktuell. Ziehen Sie zum Aktualisieren nach unten.",
     "empty": "Keine ausstehenden Änderungen. Wenn der Assistent oder ein MCP-Client eine Änderung vorschlägt, wartet sie hier auf Sie.",
-    "aiHidden": "KI-Funktionen sind für Ihr WonderMoney-Konto ausgeblendet. Blenden Sie sie unter Einstellungen › Darstellung wieder ein, um vorgeschlagene Änderungen zu sehen.",
+    "aiHidden": "KI-Funktionen sind für Ihr WonderMoney-Konto ausgeblendet. Blenden Sie sie unter Einstellungen › Datenschutz wieder ein, um vorgeschlagene Änderungen zu sehen.",
     "apply": "Übernehmen",
     "dismiss": "Ablehnen",
     "applyNamed": "Anwenden: {{title}}",
@@ -6557,7 +6558,7 @@
     "title": "Assistent",
     "loading": "Assistent wird geladen",
     "loadError": "Der Assistent konnte nicht geladen werden.",
-    "aiHidden": "KI-Funktionen sind für Ihr WonderMoney-Konto ausgeblendet. Blenden Sie sie unter Einstellungen › Darstellung wieder ein, um den Assistenten zu verwenden.",
+    "aiHidden": "KI-Funktionen sind für Ihr WonderMoney-Konto ausgeblendet. Blenden Sie sie unter Einstellungen › Datenschutz wieder ein, um den Assistenten zu verwenden.",
     "consent": {
       "title": "Assistenten einschalten",
       "description": "Stellen Sie Fragen zu Ihren Konten, Ausgaben und Budgets.",

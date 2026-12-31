@@ -2171,6 +2171,7 @@
       "unknown": "Categoría del sistema"
     },
     "notSpending": "No cuenta como gasto",
+    "countsAsSpending": "Cuenta como gasto",
     "countsAsSpendingNamed": "Cuenta como gasto: {{name}}",
     "toggleFailedTitle": "No se pudo actualizar la categoría",
     "toggleFailedMessage": "Comprueba la conexión y vuelve a intentarlo."
@@ -4415,7 +4416,6 @@
   },
   "security": {
     "title": "Seguridad",
-    "helper": "Gestiona la eliminación de la cuenta y otras acciones sensibles de la cuenta",
     "password": {
       "heading": "Cambiar contraseña",
       "helper": "Introduce tu contraseña actual para establecer una nueva.",
@@ -4464,6 +4464,7 @@
       "readyUntil": "Disponible para descargar hasta el {{date}}.",
       "failed": "No se pudo completar la exportación. Inténtalo de nuevo.",
       "webOnly": "Este servidor crea las exportaciones mientras se descargan. Exporta tus datos desde la aplicación web, en Configuración > Privacidad.",
+      "restoreOnWeb": "Restaurar desde una exportación se hace en la aplicación web, en Configuración > Privacidad, mientras tu hogar aún no tiene datos.",
       "openFailedTitle": "No se pudo abrir la descarga",
       "openFailedMessage": "Abre esta dirección en tu navegador para descargar tu exportación mientras el enlace siga activo: {{address}}",
       "errors": {
@@ -4612,7 +4613,7 @@
     },
     "marketingOptOut": {
       "title": "Pausar todos los correos opcionales",
-      "description": "Pausa los correos opcionales de arriba, incluidas las notificaciones de presupuesto, resúmenes y conexiones bancarias. Los mensajes de inicio de sesión y seguridad se siguen enviando. Puedes reanudar los correos opcionales cuando quieras.",
+      "description": "Pausa los correos opcionales de abajo, incluidas las notificaciones de presupuesto, resúmenes y conexiones bancarias. Los mensajes de inicio de sesión y seguridad se siguen enviando. Puedes reanudar los correos opcionales cuando quieras.",
       "toggleOnLabel": "Pausar todos los correos opcionales",
       "toggleOffLabel": "Reanudar correos opcionales"
     },
@@ -6515,7 +6516,7 @@
     "invalidMessage": "El servidor envió algo que esta versión de la aplicación no puede leer. Actualiza la aplicación e inténtalo de nuevo.",
     "stale": "Puede que no estén actualizados. Desliza hacia abajo para actualizar.",
     "empty": "No hay cambios pendientes. Cuando el asistente o un cliente MCP proponga un cambio, te esperará aquí.",
-    "aiHidden": "Las funciones de IA están ocultas en tu cuenta. Vuelve a activarlas en Configuración › Apariencia para ver los cambios propuestos.",
+    "aiHidden": "Las funciones de IA están ocultas en tu cuenta. Vuelve a activarlas en Configuración › Privacidad para ver los cambios propuestos.",
     "apply": "Aplicar",
     "dismiss": "Descartar",
     "applyNamed": "Aplicar: {{title}}",
@@ -6557,7 +6558,7 @@
     "title": "Asistente",
     "loading": "Cargando el asistente",
     "loadError": "No se ha podido cargar el asistente.",
-    "aiHidden": "Las funciones de IA están ocultas en tu cuenta. Vuelve a activarlas en Configuración › Apariencia para usar el asistente.",
+    "aiHidden": "Las funciones de IA están ocultas en tu cuenta. Vuelve a activarlas en Configuración › Privacidad para usar el asistente.",
     "consent": {
       "title": "Activa el asistente",
       "description": "Haz preguntas sobre tus cuentas, gastos y presupuestos.",

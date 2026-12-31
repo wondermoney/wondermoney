@@ -2171,6 +2171,7 @@
       "unknown": "Categoria do sistema"
     },
     "notSpending": "Não conta como despesa",
+    "countsAsSpending": "Conta como despesa",
     "countsAsSpendingNamed": "Conta como despesa: {{name}}",
     "toggleFailedTitle": "Não foi possível atualizar a categoria",
     "toggleFailedMessage": "Verifica a ligação e tenta novamente."
@@ -4415,7 +4416,6 @@
   },
   "security": {
     "title": "Segurança",
-    "helper": "Gerir a eliminação da conta e outras ações sensíveis da conta",
     "password": {
       "heading": "Alterar palavra-passe",
       "helper": "Introduz a tua palavra-passe atual para definires uma nova.",
@@ -4464,6 +4464,7 @@
       "readyUntil": "Disponível para descarregar até {{date}}.",
       "failed": "Não foi possível concluir a exportação. Tenta novamente.",
       "webOnly": "Este servidor cria as exportações enquanto são descarregadas. Exporta os teus dados na aplicação web, em Definições > Privacidade.",
+      "restoreOnWeb": "Restaurar a partir de uma exportação faz-se na aplicação web, em Definições > Privacidade, enquanto o teu agregado ainda não tem dados.",
       "openFailedTitle": "Não foi possível abrir a transferência",
       "openFailedMessage": "Abre este endereço no teu navegador para transferir a tua exportação enquanto a ligação estiver ativa: {{address}}",
       "errors": {
@@ -4612,7 +4613,7 @@
     },
     "marketingOptOut": {
       "title": "Pausar todos os emails opcionais",
-      "description": "Pausa os emails opcionais acima, incluindo notificações de orçamento, resumos e ligações bancárias. As mensagens de início de sessão e segurança continuam a ser enviadas. Podes retomar os emails opcionais a qualquer momento.",
+      "description": "Pausa os emails opcionais abaixo, incluindo notificações de orçamento, resumos e ligações bancárias. As mensagens de início de sessão e segurança continuam a ser enviadas. Podes retomar os emails opcionais a qualquer momento.",
       "toggleOnLabel": "Pausar todos os emails opcionais",
       "toggleOffLabel": "Retomar emails opcionais"
     },
@@ -6515,7 +6516,7 @@
     "invalidMessage": "O servidor enviou algo que esta versão da aplicação não consegue ler. Atualiza a aplicação e tenta novamente.",
     "stale": "Podem estar desatualizadas. Puxa para atualizar.",
     "empty": "Sem alterações pendentes. Quando o assistente ou um cliente MCP propuser uma alteração, ela fica aqui à tua espera.",
-    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Aparência para veres as alterações propostas.",
+    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Privacidade para veres as alterações propostas.",
     "apply": "Aplicar",
     "dismiss": "Descartar",
     "applyNamed": "Aplicar: {{title}}",
@@ -6557,7 +6558,7 @@
     "title": "Assistente",
     "loading": "A carregar o assistente",
     "loadError": "Não foi possível carregar o assistente.",
-    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Aparência para usares o assistente.",
+    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Privacidade para usares o assistente.",
     "consent": {
       "title": "Ativa o assistente",
       "description": "Faz perguntas sobre as tuas contas, gastos e orçamentos.",

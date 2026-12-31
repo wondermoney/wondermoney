@@ -49,7 +49,7 @@ En el servicio alojado, la API también envía una lista corta y fija de **event
 
 ## Funciones de IA
 
-Todas las funciones de IA son opcionales y puedes desactivarlas todas en tu cuenta, independientemente de lo que este servidor tenga configurado. Activa **Configuración > Privacidad > Ocultar funciones de IA** (en la aplicación móvil, **Más > Configuración > Apariencia**, en la sección **Funciones de IA**) para:
+Todas las funciones de IA son opcionales y puedes desactivarlas todas en tu cuenta, independientemente de lo que este servidor tenga configurado. Activa **Configuración > Privacidad > Ocultar funciones de IA** (en la aplicación móvil, **Más > Configuración > Privacidad**) para:
 
 - ocultar el lanzador del asistente y su panel, y **Asistente** en la aplicación móvil;
 - ocultar la lectura de recibos y la importación de extractos en PDF;
@@ -69,7 +69,7 @@ Mientras el ajuste esté activo, el servidor rechaza el asistente, la lectura de
 
 ## Exportar tus datos
 
-**Configuración > Privacidad > Exportar todos los datos** (o **Configuración > Seguridad** en la aplicación móvil) descarga todo lo que ves en tu hogar, en un archivo zip llamado `wondermoney-export-AAAA-MM-DD.zip`:
+**Configuración > Privacidad > Exportar todos los datos**, en la web y en la aplicación móvil, descarga todo lo que ves en tu hogar, en un archivo zip llamado `wondermoney-export-AAAA-MM-DD.zip`:
 
 - `data/`: un archivo JSON por tipo de datos: los miembros del hogar (los demás miembros solo por su nombre de pila y su rol), cuentas (con cómo se comparten: con el hogar, o privadas y quién puede verlas o editarlas), transacciones, categorías y su configuración, comercios, etiquetas, divisiones de transacciones, reembolsos vinculados a los gastos que compensan, grupos de gastos compartidos con sus miembros, gastos y liquidaciones, reglas, pagos recurrentes, presupuestos, objetivos, préstamos, activos valorados manualmente y sus valoraciones, las direcciones públicas y los saldos de las monederos de criptomonedas, carteras y sus transacciones, la configuración de extracto de las tarjetas de crédito, las compras a plazos y sus calendarios, los tipos de cambio y precios manuales del hogar, tu lista de seguimiento y tus preferencias (moneda, idioma, notificaciones por correo, cómo organizaste el panel, los objetivos que elegiste en la configuración, tu progreso en las revisiones semanales y si las funciones de IA y en vista previa están activadas). Las filas se refieren entre sí mediante identificadores que solo tienen sentido dentro de la exportación.
 - `csv/`: transacciones, cuentas, transacciones de cartera y posiciones actuales, para hojas de cálculo. Los importes usan el punto como separador decimal y las fechas tienen el formato `AAAA-MM-DD`. El precio actual de una posición conserva los decimales de la cotización del mercado, así que puede tener más de dos.
@@ -99,7 +99,7 @@ El formato deriva la clave de la contraseña con una función rápida, así que 
 
 Una exportación se puede volver a cargar en WonderMoney, en el mismo servidor o en otro, por ejemplo cuando pasas del servicio alojado a tu propio servidor. La restauración solo llena un hogar vacío: funciona mientras tu hogar no tiene cuentas, carteras, presupuestos, objetivos, préstamos ni activos valorados manualmente, y nunca combina una exportación con datos existentes. Solo el titular del hogar puede restaurar, y el servidor necesita almacenamiento de archivos.
 
-1. Abre **Configuración > Privacidad > Restaurar desde una exportación**, o elige **Restaurar desde una exportación** en la primera pantalla después de registrarte.
+1. En la aplicación web, abre **Configuración > Privacidad > Restaurar desde una exportación**, o elige **Restaurar desde una exportación** en la primera pantalla después de registrarte.
 2. Elige el archivo `wondermoney-export-AAAA-MM-DD.zip` (hasta 64 MB) y selecciona **Comprobar archivo**. En una exportación protegida con contraseña, introduce la contraseña cuando se pida.
 3. WonderMoney comprueba el archivo entero antes de escribir nada: que es una exportación de WonderMoney, que ningún archivo se modificó, añadió ni eliminó desde la exportación (con las sumas de comprobación de `manifest.json`) y que todas las filas se pueden leer. Después muestra lo que contiene la exportación y lo que conviene saber antes de restaurar. Una operación o un precio manual con fecha anterior al 1 de enero de 1900 no se puede restaurar: corrige la fecha donde hiciste la exportación, o elimínalo, y exporta de nuevo.
 4. Selecciona **Restaurar ahora**. Todo se escribe de una vez: si algo falla, no se guarda nada y el hogar sigue vacío.

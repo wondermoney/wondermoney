@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Alert } from 'react-native'
 
+import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
+import { useHousehold } from '@/features/household/use-household'
 import { ApiError } from '@/lib/api/errors'
 
 import { CategoriesScreen, type CategoriesViewState } from './categories-screen'
@@ -14,6 +16,8 @@ export function CategoriesRoute() {
   const writeGate = useCategoryWriteGate()
   const demoLocked = useCategoryWriteDemoLocked()
   const write = useCategoryWrite()
+  // The API lets a viewer read the household's categories and change none of them.
+  const readOnly = isHouseholdViewer(useHousehold().data)
   const router = useRouter()
   const { t, i18n } = useTranslation()
   let state: CategoriesViewState
@@ -28,5 +32,5 @@ export function CategoriesRoute() {
       onError: () => Alert.alert(t('categories.toggleFailedTitle'), t('categories.toggleFailedMessage')),
     })
   }
-  return <CategoriesScreen state={state} createBlocked={writeGate !== null || demoLocked} demoLocked={demoLocked} togglePending={write.isPending} onToggleCountsAsSpending={onToggleCountsAsSpending} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }} onRetry={async () => { await query.refetch() }} onCreate={() => router.push('/settings/categories/create')} onEdit={(categoryId) => router.push({ pathname: '/settings/categories/[categoryId]/edit', params: { categoryId: String(categoryId) } })} />
+  return <CategoriesScreen state={state} createBlocked={writeGate !== null || demoLocked} demoLocked={demoLocked} readOnly={readOnly} togglePending={write.isPending} onToggleCountsAsSpending={onToggleCountsAsSpending} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }} onRetry={async () => { await query.refetch() }} onCreate={() => router.push('/settings/categories/create')} onEdit={(categoryId) => router.push({ pathname: '/settings/categories/[categoryId]/edit', params: { categoryId: String(categoryId) } })} />
 }

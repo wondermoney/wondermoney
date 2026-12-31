@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
+import { useHousehold } from '@/features/household/use-household'
 import { ApiError } from '@/lib/api/errors'
 
 import { categoriesEndpoint, categoryIconSchema, isIncomeCategory, parseCategoryId, type CategoryCreateWrite, type CategoryEditWrite } from './categories-contract'
@@ -195,13 +197,21 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   }
 }
 
+/** The API refuses a viewer's category changes, so a link to a form leads to the list instead. */
+function CategoryWriteGuard({ children }: { children: ReactNode }) {
+  return isHouseholdViewer(useHousehold().data) ? <Redirect href="/settings/categories" /> : children
+}
+
 export function CategoryCreateRoute() {
-  return <CategoryManageScreen {...useManagementRoute('create', null)} />
+  return <CategoryWriteGuard><CategoryForm mode="create" categoryId={null} /></CategoryWriteGuard>
 }
 
 export function CategoryEditRoute() {
   const params = useLocalSearchParams<{ categoryId?: string | string[] }>()
   const raw = Array.isArray(params.categoryId) ? null : params.categoryId
-  const categoryId = parseCategoryId(raw)
-  return <CategoryManageScreen {...useManagementRoute('edit', categoryId)} />
+  return <CategoryWriteGuard><CategoryForm mode="edit" categoryId={parseCategoryId(raw)} /></CategoryWriteGuard>
+}
+
+function CategoryForm({ mode, categoryId }: { mode: 'create' | 'edit'; categoryId: number | null }) {
+  return <CategoryManageScreen {...useManagementRoute(mode, categoryId)} />
 }
