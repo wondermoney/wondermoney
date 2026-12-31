@@ -147,6 +147,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | Journey | Screen states in order | Trazo flows |
 | --- | --- | --- |
 | `debt`<br>Review outstanding debt and start a loan | `loans` → `loan-detail` → `loan-entry` → `loan-create` | [Desktop + Phone web](modules/loans/flows/debt-web.flow.yaml) · [iOS + Android](modules/loans/flows/debt.flow.yaml) |
+| `loan-tools`<br>Review loan terms and record a lender balance on mobile | `loan-terms` → `loan-preview` → `loan-adjustment` → `loan-schedule` → `loan-rates` | [iOS + Android](modules/loans/flows/loan-tools.flow.yaml) |
 
 ## Assets
 
