@@ -11,6 +11,7 @@ import * as z from "zod";
 import TransactionActivity from "@/components/account/TransactionActivity";
 import { TransactionAttachments } from "@/components/account/TransactionAttachments";
 import { TransactionDateField } from "@/components/account/TransactionDateField";
+import { TransactionEditRefused } from "@/components/account/TransactionEditRefused";
 import { TransactionReimbursementField } from "@/components/account/TransactionReimbursementField";
 import { TransactionSpentByField } from "@/components/account/TransactionSpentByField";
 import {
@@ -35,6 +36,7 @@ import {
 } from "@/components/ui/drawer";
 import { Colon } from "@/components/ui/Marks";
 import { Switch } from "@/components/ui/switch";
+import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import {
   bankDayOf,
   OWN_DATE_LIMIT_DAYS,
@@ -44,6 +46,10 @@ import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
+import {
+  type TransactionEditRefusal,
+  transactionEditRefusal,
+} from "@/lib/account/transaction-edit-refusal";
 import {
   editedAmount,
   effectiveAmount,
@@ -67,8 +73,8 @@ import type { Category } from "@/lib/api/category/useCategories";
 import {
   API_ERROR_CODE,
   getApiErrorCode,
-  getApiErrorMessage,
   isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
 } from "@/lib/api/errors";
 import type { Rule } from "@/lib/api/rule/useRules";
 import { useSetTransactionTags } from "@/lib/api/tag/useTags";
@@ -82,6 +88,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { invalidateTransactions } from "@/lib/utils/queryInvalidation";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
 
@@ -200,8 +207,11 @@ export function AccountTransactionEditSheet({
     reset,
     formState: { isSubmitting },
   } = form;
+  const [refusal, setRefusal] = useState<TransactionEditRefusal | null>(null);
   const changeOpen = (open: boolean) => {
-    if (!isSubmitting) onOpenChange(open);
+    if (isSubmitting) return;
+    if (!open) setRefusal(null);
+    onOpenChange(open);
   };
   const watchedAmount = useWatch({
     control: form.control,
@@ -283,7 +293,7 @@ export function AccountTransactionEditSheet({
     tagKeys.length !== initialTagKeys.length ||
     tagKeys.some((key) => !initialTagKeys.includes(key));
 
-  const notifyError = (error: unknown) => {
+  const notifyError = (error: unknown, ofTransaction: boolean) => {
     if (notifyIfRateLimited(error)) return;
     if (isDemoReadOnlyError(error)) {
       toast.error(t("demo-read-only-title"), {
@@ -318,16 +328,31 @@ export function AccountTransactionEditSheet({
       return;
     }
 
-    toast.error(
-      getApiErrorMessage(error) ?? t("toast-edit-transaction-error"),
-      {
+    // Said beside Save, not in a toast: the sheet covers a toast's button, and the way out is here.
+    const refused = transactionEditRefusal(error, { ofTransaction });
+    if (refused) {
+      // Opened again, the row is the current one.
+      if (refused.key === "changed") void invalidateTransactions(queryClient);
+      setRefusal(refused);
+      return;
+    }
+
+    // Shared since the row was loaded: its split is the group's.
+    if (code === API_ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP) {
+      toast.error(t("expenseGroups.errors.transaction-in-group"), {
         duration: 9000,
-      },
-    );
+      });
+      return;
+    }
+
+    // A viewer's or a view-only member's refusal has its own toast (HouseholdReadOnlyNotifier).
+    if (accountAccessErrorKey(error) || isHouseholdReadOnlyError(error)) return;
+    toast.error(t("toast-edit-transaction-error"), { duration: 9000 });
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     if (incomingBlocked) return;
+    setRefusal(null);
     // Only what changed is sent: an unchanged amount or tag list is no request.
     const charged = data.chargedAmount
       ? editedAmount(transaction, data.chargedAmount)
@@ -349,8 +374,12 @@ export function AccountTransactionEditSheet({
       date: false,
     };
     let done = false;
+    // Whether a 404 of the request under way means the row is gone: one that changes it, and names no
+    // destination that could be what is missing.
+    let ofTransaction = false;
     try {
       if (amountChanged || transferChanged) {
+        ofTransaction = !transferEdit.transferDestination;
         let deletedEntry = false;
         const response = await paired.run((pairedEntry) => {
           deletedEntry = pairedEntry === "delete";
@@ -381,6 +410,7 @@ export function AccountTransactionEditSheet({
         saved.amount = amountChanged || Boolean(manual && addIncoming) || deletedEntry;
         saved.date = transferChanged && dateChanged;
         saved.transfer = transferChanged;
+        ofTransaction = false;
       }
       if (split.changed) {
         try {
@@ -411,6 +441,7 @@ export function AccountTransactionEditSheet({
         saved.tags = true;
       }
       if (dateChanged && !saved.date) {
+        ofTransaction = true;
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
           // The bank's own day is no date of the person's: the row follows the bank again.
@@ -418,6 +449,7 @@ export function AccountTransactionEditSheet({
             data.transactionDate === bankDay ? null : data.transactionDate,
         });
         saved.date = true;
+        ofTransaction = false;
       }
       if (notesChanged) {
         await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
@@ -425,7 +457,7 @@ export function AccountTransactionEditSheet({
       }
       done = true;
     } catch (error) {
-      notifyError(error);
+      notifyError(error, ofTransaction);
     } finally {
       await refreshAfterTransactionEdit(
         queryClient,
@@ -745,6 +777,9 @@ export function AccountTransactionEditSheet({
             <TransactionActivity transactionId={transaction.transactionKey} />
           </div>
         </div>
+        {refusal ? (
+          <TransactionEditRefused refusal={refusal} transaction={transaction} />
+        ) : null}
         <EditFooter className="border-border shrink-0 flex-row gap-2 border-t pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-0 [&>button]:flex-1 md:[&>button]:flex-none">
           <Button
             type="button"

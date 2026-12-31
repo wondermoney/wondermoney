@@ -1117,6 +1117,8 @@
     "repaymentUnnamed": "Loan repayment",
     "repaymentValue": "{{name}} · {{amount}} interest and fees",
     "repaymentPausedValue": "{{name}} · needs review, all {{amount}} counts as spending",
+    "openLoan_one": "Open loan",
+    "openLoan_other": "Open loans",
     "unavailable": "Not available",
     "markReviewed": "Mark as reviewed",
     "markingReviewed": "Marking as reviewed",
@@ -1193,6 +1195,14 @@
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
       "not-waiting": "This entry has changed, so your answer wasn’t saved.",
+      "above-original": "The amount can be {{amount}} at most, the original amount.",
+      "loan-repayment": "This transaction pays a loan, and the change doesn’t fit that repayment. Change the repayment in the loan first.",
+      "loan-repayment-other": "This transaction pays another member’s loan, and the change doesn’t fit that repayment. They have to change it in the loan first.",
+      "loan-repayment-several": "This transaction pays several loans, and the change doesn’t fit their repayments. Change them in the loans first. If one is another member’s, only they can change it.",
+      "linked": "A refund, a loan repayment or a shared expense is linked to this transaction in its own currency. Unlink it first, then enter the amount charged.",
+      "changed": "This transaction was changed or deleted. Refresh the list, then try again.",
+      "split-invalid": "The split could not be saved: the lines must add up to the transaction's amount.",
+      "split-loan-repayment": "A loan repayment can't be split.",
       "error": "The selected transactions could not be changed. Try again"
     },
     "moreFilters_zero": "Filters",
@@ -6286,7 +6296,16 @@
       "costBasis": "Cost basis",
       "sales": "Sales",
       "heldSince": "Held since",
-      "emptyYear": "No sales in this year."
+      "emptyYear": "No sales in this year.",
+      "exportError": "Could not export these sales. Try again.",
+      "columns": {
+        "date": "Date",
+        "portfolio": "Portfolio",
+        "asset": "Asset",
+        "name": "Name",
+        "quantity": "Quantity",
+        "currency": "Currency"
+      }
     },
     "closed": {
       "title": "Closed positions",

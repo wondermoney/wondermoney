@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import type { ComponentProps } from 'react'
-import { Alert, Text } from 'react-native'
+import { AccessibilityInfo, Alert, Text } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -112,6 +112,7 @@ describe('RulesScreen', () => {
   })
 
   it('searches by name, keeps each rule\'s place and offers no reordering meanwhile', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
     const view = await renderScreen({ state: three })
     expect(view.getByText("Rules run from top to bottom. Use a rule's menu to change the order.")).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Search rules'), 'net')
@@ -121,6 +122,8 @@ describe('RulesScreen', () => {
     expect(await menuOf(view, 'Net salary')).toEqual(['Edit', 'Delete'])
     await fireEvent.changeText(view.getByLabelText('Search rules'), 'rent')
     expect(view.getByText('No rules match the search.')).toBeOnTheScreen()
+    // iOS has no live regions.
+    expect(announce.mock.calls).toEqual([['No rules match the search.']])
   })
 
   it('shows a long name in full: the names are what tells the rules apart', async () => {

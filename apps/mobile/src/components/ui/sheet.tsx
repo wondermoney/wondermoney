@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
-  AccessibilityInfo,
   Keyboard,
   LayoutAnimation,
   Modal,
@@ -30,6 +29,7 @@ import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
 import { matchesSearch } from '@/lib/formatters/search-text'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -406,11 +406,7 @@ function OptionPanel<T extends string | number>({
     : all
   const choice = mode === 'choice'
   const noMatches = search && runs.length === 0
-  // iOS has no live regions, so the line below is read out for it.
-  const announcement = noMatches ? t('reports.filters.noResults') : null
-  useEffect(() => {
-    if (announcement && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(announcement)
-  }, [announcement])
+  useIosAnnouncement(noMatches ? t('reports.filters.noResults') : null)
   const searchLabel = t('reports.filters.searchPlaceholder', { label: title })
   return (
     <FullScreenSafeAreaView

@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -40,6 +41,19 @@ describe('PortfolioTickerSearchField', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Apple Inc, AAPL, NASDAQ' }))
     expect(onSelect).toHaveBeenCalledWith(appleResult)
     expect(view.getByLabelText('Search for a ticker')).toHaveProp('value', '')
+  })
+
+  it('leaves a drag on a long text to the page on Android', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      mockUseTickerSearch.mockReturnValue({ data: undefined, isFetching: false })
+      const view = await renderField(jest.fn())
+      const input = view.getByLabelText('Search for a ticker')
+      await fireEvent(input, 'scroll', { nativeEvent: { contentOffset: { x: 134, y: 0 } } })
+      expect(input.parent?.props.pointerEvents).toBe('box-only')
+    } finally {
+      os.restore()
+    }
   })
 
   it('shows a loading indicator while a search is in flight', async () => {

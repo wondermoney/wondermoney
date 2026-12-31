@@ -636,6 +636,45 @@ describe('TransactionsScreen', () => {
       expect(view.queryByText('The selected transactions could not be changed. Try again')).toBeNull()
     })
 
+    const refuse = async (result: unknown, transaction: object = {}, props: object = {}) => {
+      const { view } = await renderLoaded([{ ...transactionFixture, ...transaction } as typeof transactionFixture], {}, { onEditAmount: jest.fn().mockResolvedValue(result), ...props })
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '45')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      return view
+    }
+    const repays = { loanKey: 7, loanKeys: [7], loanName: 'Car', principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
+
+    it('names the most an amount can be', async () => {
+      const view = await refuse({ max: 42.5, currency: 'EUR' })
+      expect(view.getByText('The amount can be €42.50 at most, the original amount.')).toBeOnTheScreen()
+    })
+
+    it('never rounds the most an amount can be up to one that is refused again', async () => {
+      const view = await refuse({ max: 12.345, currency: 'EUR' })
+      expect(view.getByText('The amount can be €12.34 at most, the original amount.')).toBeOnTheScreen()
+    })
+
+    it.each([
+      [[7], 'Open loan', /^This transaction pays a loan, .* Change the repayment in the loan first\.$/],
+      [[7, 7], 'Open loan', /^This transaction pays a loan, /],
+      // The other one may be another member's, and the one that refused.
+      [[7, 8], 'Open loans', /^This transaction pays several loans, .* If one is another member’s, only they can change it\.$/],
+    ])('sends a refused edit of a repayment to the loans %p', async (loanKeys, name, reason) => {
+      const onOpenLoan = jest.fn()
+      const view = await refuse('loan-repayment', { loanRepayment: { ...repays, loanKeys } }, { onOpenLoan })
+      expect(view.getByText(reason)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name }))
+      expect(onOpenLoan).toHaveBeenCalledWith([...new Set(loanKeys)])
+    })
+
+    it('offers no loan the reader cannot open', async () => {
+      const view = await refuse('loan-repayment', { loanRepayment: { ...repays, loanNameHidden: true } }, { onOpenLoan: jest.fn() })
+      expect(view.getByText(/^This transaction pays another member’s loan, /)).toBeOnTheScreen()
+      expect(view.queryByRole('button', { name: 'Open loan' })).toBeNull()
+    })
+
     it('says a refused review on the row it was asked for, open or not', async () => {
       const { view } = await renderLoaded([transactionFixture], {}, { onMarkReviewed: jest.fn().mockResolvedValue('network') })
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))

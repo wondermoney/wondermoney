@@ -54,6 +54,10 @@ An expired link in a recovery flow is intentionally inert. Never submit it.
 For `investments` and `native-portfolio`, use the dedicated `sales` fixture: the `owner` household
 with three sales in portfolio 7, which close two positions.
 
+For `upcoming-dividends`, use the dedicated `dividends` fixture. Its
+[stand-in for the market data provider](../../scripts/qa/FIXTURES.md#upcoming-dividends) fails,
+answers in part and then in full, one step per lookup. Start from a fresh stack or a reset.
+
 For `imports`, use the dedicated `imports` fixture. It enables the file controls on a
 local server without a real storage backend. Do not select or upload a file.
 

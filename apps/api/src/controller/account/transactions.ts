@@ -52,7 +52,7 @@ import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf
 import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
-import { BadRequestError, ConflictError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
+import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney, big, convertMoney, roundMoney } from '@utils/money';
 import {
@@ -418,7 +418,7 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     return;
   }
   if (body.transactionDate !== undefined && !canEditTransactionDate(transaction) && !canChooseOwnDate(transaction)) {
-    throw new BadRequestError('Only transactions you entered or your bank sent can change date');
+    throw new BadRequestError('Only transactions you entered or your bank sent can change date', ERROR_CODE.TRANSACTION_DATE_NOT_EDITABLE);
   }
   if (body.description !== undefined) await assertTransactionWritable(DI.em, transactionId, accountActor(req));
   try {
@@ -578,7 +578,8 @@ async function applyTransactionUpdate(
   }
   if (lockedEdit) {
     const { account, loans, transaction: lockedTransaction } = lockedEdit;
-    // A repayment's date and amount are part of its loan's balance.
+    // A repayment's date and amount are part of its loan's balance. The refusal says that the transaction pays
+    // a loan, which the person editing it may not know.
     await keepLoanBalancesCovered(em, loans, async () => {
       if (updatedAmount !== undefined) {
         const auditBefore = {
@@ -677,7 +678,7 @@ async function applyTransactionUpdate(
         });
       }
       await em.flush();
-    });
+    }, undefined, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
   }
   // A statement override moves the row between credit-card statements without touching its date,
   // its amount or any balance. `null` clears it, so the transaction date decides again.
@@ -753,11 +754,14 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
   const fromBank = isBankSyncedTransaction(transaction);
   const foreign = isForeignToAccount(transaction);
   if (input.currency !== undefined && input.currency !== transaction.settlementCurrencyKey?.code && (input.currency !== accountCurrency || fromBank)) {
-    throw new BadRequestError('The amount must be in the transaction\'s currency or its account\'s');
+    throw new BadRequestError('The amount must be in the transaction\'s currency or its account\'s', ERROR_CODE.TRANSACTION_CURRENCY_MISMATCH);
   }
   const states = input.currency === accountCurrency && !fromBank;
   const exceeds = (amount: number) => exceedsUneditedAmount(transaction, amount);
-  const refuse = () => new BadRequestError('Amount cannot be greater than the original amount');
+  const refuse = () => new BadRequestError('Amount cannot be greater than the original amount', ERROR_CODE.TRANSACTION_AMOUNT_ABOVE_ORIGINAL, {
+    currency: transaction.settlementCurrencyKey?.code ?? accountCurrency,
+    max: String(Math.abs(uneditedAmount(transaction) ?? 0)),
+  });
   const restate = async (stated?: number) => {
     await restateForeignRows(em, account, { actorAppuserKey: input.editorKey, rows: { stated, transactionKey: transaction.transactionKey }, source: 'transaction-amount-edit' });
     return !isForeignToAccount(transaction);
@@ -767,7 +771,7 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
   // from the bank's balance: rebuilt with the edit, the difference would land in that balance.
   if (isBankLinkedAccount(account) && (fromBank || !foreign) && !account.legacyBankHistoryThrough) await restate();
   if (foreign && states) {
-    if (!(await restate(input.amount))) throw new ConflictError('This transaction is linked to a refund, a loan repayment or an expense group in its own currency. Unlink it first');
+    if (!(await restate(input.amount))) throw new ConflictError('This transaction is linked to a refund, a loan repayment or an expense group in its own currency. Unlink it first', ERROR_CODE.TRANSACTION_LINKED_IN_OWN_CURRENCY);
     return { amount: input.amount, raisesOriginal: true };
   }
   if (foreign && !fromBank) {
@@ -922,19 +926,21 @@ export async function deleteTransaction(req: Request, res: Response) {
   return res.sendStatus(204);
 }
 
+const uneditedAmount = (transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>) => transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
+
 /**
  * An edit never changes a transaction's direction: the amount takes the sign it had before any
  * edit. Released mobile versions send the size alone, "45" for an expense of 50. A row that had no
  * amount has no direction to keep.
  */
 function withUneditedSign(transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>, amount: number): number {
-  const unedited = transaction.uneditedSettlementAmount ?? transaction.settlementAmount ?? 0;
+  const unedited = uneditedAmount(transaction) ?? 0;
   return unedited * amount < 0 ? -amount : amount;
 }
 
 /** The amount before any user edit bounds an edit, which has its sign ({@link withUneditedSign}): no larger in magnitude. */
 function exceedsUneditedAmount(transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>, updatedAmount: number): boolean {
-  const unedited = transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
+  const unedited = uneditedAmount(transaction);
   if (unedited == null) return false;
   return (unedited > 0 && updatedAmount > unedited) || (unedited < 0 && updatedAmount < unedited);
 }
