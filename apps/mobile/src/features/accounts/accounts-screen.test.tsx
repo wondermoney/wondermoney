@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { NO_HOUSEHOLD_MEMBERS } from '@/features/household/member-attribution'
@@ -136,6 +136,12 @@ describe('AccountsScreen', () => {
     expect(touchHeight(rows[0])).toBeGreaterThanOrEqual(44)
     await fireEvent.press(rows[0])
     expect(selectAccount).toHaveBeenCalledWith(1)
+  })
+
+  it('shows a long account name whole', async () => {
+    const name = 'Shared household current account for the house in Vila Nova de Gaia'
+    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2]!, accountName: name }] } })
+    expect(within(view.getByTestId('account-row')).getByText(name).props.numberOfLines).toBeUndefined()
   })
 
   it('leads an account with no exchange rate with its own balance, marked not converted', async () => {

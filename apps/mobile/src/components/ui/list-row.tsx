@@ -9,6 +9,8 @@ import { usePalette } from '@/theme/use-palette'
 export type ListRowProps = {
   /** What the row is scanned by, wrapping to a second line beside a long figure. Foreground 14/500 (web `text-sm font-medium`). */
   title: string
+  /** Shows a long title whole, on as many lines as it takes: the name is how the person tells rows apart. */
+  fullTitle?: boolean
   /** Muted 12px lines beneath the title ("Caixa Conta Extracto · Nov 3, 2026"). `null`/`undefined` entries are dropped. */
   meta?: (string | null | undefined)[]
   /** Right-aligned figure on the title line — usually `<Amount size="amount">`. */
@@ -53,6 +55,7 @@ export type ListRowProps = {
  */
 export function ListRow({
   title,
+  fullTitle = false,
   meta,
   figure,
   figureMeta,
@@ -79,7 +82,7 @@ export function ListRow({
     <>
       <View style={styles.titleRow}>
         <View style={styles.titleGroup}>
-          <Text numberOfLines={2} style={styles.title} variant="metaStrong">
+          <Text numberOfLines={fullTitle ? undefined : 2} style={styles.title} variant="metaStrong">
             {title}
           </Text>
           {badge}

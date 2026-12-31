@@ -31,4 +31,9 @@ describe('category filter', () => {
     expect(chosenCategoryLabels(options, [2, 4])).toEqual(['Food › Groceries', 'Transport'])
     expect(chosenCategoryLabels(options, [99])).toEqual([])
   })
+
+  it('names each one chosen when a main category comes without all its subcategories', () => {
+    expect(chosenCategoryLabels(options, [1, 2])).toEqual(['Food', 'Food › Groceries'])
+    expect(chosenCategoryLabels(options, [1])).toEqual(['Food'])
+  })
 })

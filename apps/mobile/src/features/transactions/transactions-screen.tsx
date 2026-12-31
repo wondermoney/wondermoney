@@ -1855,7 +1855,6 @@ function Detail({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
-/** A server filter that is on or off, as one row in the filters sheet. */
 function Loading({ palette, label, onBack, perAccount, accountName }: { palette: Palette; label: string; onBack: () => void; perAccount: boolean; accountName?: string | null }) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>

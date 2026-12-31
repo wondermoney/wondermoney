@@ -33,10 +33,10 @@ export function changeCategoryFilter(options: readonly CategoryFilterOption[], c
   return [...result]
 }
 
-/** The names of what is chosen: a main category once, without the subcategories it brought. */
+/** The names of what is chosen: a main category stands for its subcategories once they all are. */
 export function chosenCategoryLabels(options: readonly CategoryFilterOption[], chosen: readonly number[]): readonly string[] {
   const picked = options.filter((option) => chosen.includes(option.id))
   return picked
-    .filter((option) => !picked.some((other) => other.id !== option.id && other.ids.includes(option.id)))
+    .filter((option) => !picked.some((other) => other.id !== option.id && other.ids.includes(option.id) && other.ids.every((id) => chosen.includes(id))))
     .map((option) => option.label)
 }

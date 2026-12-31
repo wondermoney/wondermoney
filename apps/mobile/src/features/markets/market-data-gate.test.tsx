@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Text } from 'react-native'
+import { Stack, Tabs, router } from 'expo-router'
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 
 import MarketsPage from '@/app/(app)/markets/index'
@@ -21,13 +22,13 @@ jest.mock('@/lib/server/server-connection', () => ({
 
 const MockPage = ({ name }: { name: string }) => <Text>{name}</Text>
 
-async function open(initialUrl: string) {
+async function open(initialUrl: string, layouts: Record<string, () => ReactNode> = { more: () => <Text>more</Text> }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const withClient = (Page: () => ReactNode) => function Screen() {
     return <QueryClientProvider client={client}><Page /></QueryClientProvider>
   }
   return renderRouter({
-    more: () => <Text>more</Text>,
+    ...layouts,
     'markets/index': withClient(MarketsPage),
     'markets/screener': withClient(ScreenerPage),
     'markets/watchlist': withClient(WatchlistPage),
@@ -44,6 +45,23 @@ describe('MarketDataGate', () => {
     const router = await open(url)
     await waitFor(() => expect(router.getPathname()).toBe('/more'))
     expect(screen.queryByText(page)).toBeNull()
+  })
+
+  it('goes back to where the person was, over the tabs that were already there', async () => {
+    jest.mocked(fetchInstance).mockResolvedValue(instance(false))
+    const app = await open('/', {
+      _layout: () => <Stack />,
+      '(tabs)/_layout': () => <Tabs backBehavior="history"><Tabs.Screen name="index" /><Tabs.Screen name="more" /></Tabs>,
+      '(tabs)/index': () => <Text>home</Text>,
+      '(tabs)/more': () => <Text>more page</Text>,
+    })
+    await act(async () => { router.push('/markets/AAPL.US') })
+    await waitFor(() => expect(app.getPathname()).toBe('/more'))
+    const stack = app.getRouterState()!.routes[0]!.state!
+    expect(stack.routes.map(({ name }) => name)).toEqual(['(tabs)'])
+    await act(async () => { router.back() })
+    expect(app.getPathname()).toBe('/')
+    expect(router.canGoBack()).toBe(false)
   })
 
   it.each(PAGES)('opens %s on a server with it', async (url, page) => {

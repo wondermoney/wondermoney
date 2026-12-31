@@ -38,6 +38,14 @@ describe('ReportMultiSelectPicker', () => {
     expect(view.getByText('Savings')).toBeOnTheScreen()
   })
 
+  it('turns its arrow over while it is open', async () => {
+    const view = await renderWithI18n(<ReportMultiSelectPicker label="Accounts" options={options} selected={[]} onChange={jest.fn()} palette={palette} />)
+    const flipped = { transform: [{ rotate: '180deg' }] }
+    expect(view.getByTestId('select-chevron')).not.toHaveStyle(flipped)
+    await fireEvent.press(view.getByRole('button', { name: 'Accounts, Any' }))
+    expect(view.getByTestId('select-chevron')).toHaveStyle(flipped)
+  })
+
   it('clears the whole selection via the clear-all action', async () => {
     const onChange = jest.fn()
     const view = await renderWithI18n(<ReportMultiSelectPicker label="Accounts" options={options} selected={['1', '2']} onChange={onChange} palette={palette} />)

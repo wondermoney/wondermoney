@@ -561,6 +561,7 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
         ? <Amount currency={account.originalCurrencyCode} locale={locale} size="amountBase" value={account.originalBalance} />
         : <Amount currency={account.primaryCurrencyCode} locale={locale} size="amountBase" value={account.convertedBalance} />}
       leading={<EntityMark {...accountMark({ logoUrl: account.institutionLogoUrl, institutionName: account.institutionDisplayName, type: account.accountType })} testID="account-mark" />}
+      fullTitle
       figureMeta={original || available ? (
         <View style={styles.figureMeta}>
           {original ? <Text align="right" tone="muted" variant="amountSmall">{original}</Text> : null}
