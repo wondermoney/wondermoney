@@ -91,7 +91,9 @@
   "error": "No se pudo cargar la aplicación",
   "retry": "Reintentar",
   "startup": {
-    "unreachable": "No se puede conectar con el servidor {{host}}. Comprueba tu conexión e inténtalo de nuevo."
+    "unreachable": "No se puede conectar con el servidor {{host}}. Comprueba tu conexión e inténtalo de nuevo.",
+    "failedTitle": "No se pudo iniciar WonderMoney",
+    "failedBody": "La configuración de la aplicación no está disponible. Comprueba tu conexión o la configuración de la aplicación e inténtalo de nuevo."
   },
   "notFound": {
     "title": "Página no encontrada",

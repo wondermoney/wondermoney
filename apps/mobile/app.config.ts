@@ -7,6 +7,28 @@ import { type ConfigPlugin, withGradleProperties, withMainActivity, withProjectB
 // JSON, not the sibling .ts module: Expo's config loader transpiles app.config.ts alone
 // and cannot resolve a TypeScript import. See src/lib/auth/google-oauth-clients.ts.
 import googleOAuthClients from './src/lib/auth/google-oauth-clients.json'
+import nativeTextDe from './src/lib/i18n/native/de.json'
+import nativeTextEn from './src/lib/i18n/native/en.json'
+import nativeTextEs from './src/lib/i18n/native/es.json'
+import nativeTextFr from './src/lib/i18n/native/fr.json'
+import nativeTextIt from './src/lib/i18n/native/it.json'
+import nativeTextPtPT from './src/lib/i18n/native/pt-PT.json'
+
+// The app's languages (src/lib/i18n), with the reasons iOS shows in its permission prompts.
+// Declaring them to iOS puts those reasons in the phone's language and gives the app a language
+// choice in the iPhone's settings. A language chosen inside the app still wins there, but iOS never
+// learns of it: prompts and "Continue with Apple" follow the phone's settings.
+// Objects, not file paths: Expo's fingerprint covers the config but not the files it names, and
+// a changed text needs a new build. Portuguese is only `pt-PT`, which phones in Brazilian
+// Portuguese get too.
+const NATIVE_TEXT = {
+  en: nativeTextEn,
+  'pt-PT': nativeTextPtPT,
+  es: nativeTextEs,
+  it: nativeTextIt,
+  fr: nativeTextFr,
+  de: nativeTextDe,
+}
 
 // EAS's free Android builder (4 vCPUs, 16 GB) runs out of memory on a release build, the
 // kernel kills the Gradle daemon, and the build ends "Gradle build daemon disappeared
@@ -132,6 +154,7 @@ const config: ExpoConfig = {
   icon: './assets/images/icon.png',
   scheme: 'wondermoney',
   userInterfaceStyle: 'automatic',
+  locales: NATIVE_TEXT,
   ios: {
     bundleIdentifier: 'money.wonder.app',
     supportsTablet: true,
@@ -200,13 +223,14 @@ const config: ExpoConfig = {
     // Info.plist edits in array order for a shared key). SecureStore itself never
     // triggers a biometric prompt in this app (see secure-session-storage.ts's
     // `requireAuthentication: false`), so the same real copy is accurate for both.
-    ['expo-secure-store', { faceIDPermission: 'Allow WonderMoney to use Face ID to unlock the app.' }],
-    ['expo-local-authentication', { faceIDPermission: 'Allow WonderMoney to use Face ID to unlock the app.' }],
+    ['expo-secure-store', { faceIDPermission: nativeTextEn.ios.NSFaceIDUsageDescription }],
+    ['expo-local-authentication', { faceIDPermission: nativeTextEn.ios.NSFaceIDUsageDescription }],
     // Transaction attachments: a photo of a receipt or document. The picker is also used to
-    // choose an existing image, so both usage strings are set.
+    // choose an existing image, so both usage strings are set. iOS has one camera text for the
+    // whole app, so the same one covers the pairing scanner (expo-camera, below).
     ['expo-image-picker', {
-      cameraPermission: 'Allow WonderMoney to take a photo of a receipt or document.',
-      photosPermission: 'Allow WonderMoney to choose a photo of a receipt or document.',
+      cameraPermission: nativeTextEn.ios.NSCameraUsageDescription,
+      photosPermission: nativeTextEn.ios.NSPhotoLibraryUsageDescription,
     }],
     'expo-apple-authentication',
     // Registers the reversed iOS client ID as a URL scheme so Google's SDK can hand the
@@ -230,7 +254,11 @@ const config: ExpoConfig = {
         project: 'mobile',
       },
     ],
-    'expo-localization',
+    // iOS only. On Android this would add a language choice for the app in the phone's settings,
+    // and a language chosen there comes first in the locale list with its own region:
+    // "Português (Portugal)" on a phone in France would make the bank screen ask for Portuguese
+    // banks (features/banking/bank-country.ts). iOS keeps the phone's region.
+    ['expo-localization', { supportedLocales: { ios: Object.keys(NATIVE_TEXT) } }],
     'expo-image',
     'expo-web-browser',
     'expo-sharing',
@@ -240,7 +268,7 @@ const config: ExpoConfig = {
     // The QR pairing scanner. The plugin writes iOS's NSCameraUsageDescription and Android's
     // CAMERA permission; without it the camera module has no usage string and iOS rejects the
     // request at runtime.
-    ['expo-camera', { cameraPermission: 'Allow WonderMoney to scan the QR code that connects this phone to your server.' }],
+    ['expo-camera', { cameraPermission: nativeTextEn.ios.NSCameraUsageDescription }],
   ],
   experiments: {
     typedRoutes: true,

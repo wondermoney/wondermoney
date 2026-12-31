@@ -190,8 +190,21 @@ describe('RootLayout splash and provider integration', () => {
     )
 
     expect(view.getByText('WonderMoney could not start')).toBeOnTheScreen()
-    expect(view.getByRole('button', { name: 'Retry startup' })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Retry' })).toBeOnTheScreen()
     await waitFor(() => expect(mockHideAsync).toHaveBeenCalledTimes(1))
+    await view.unmount()
+  })
+
+  it('shows startup recovery in the app language', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { RootRuntime } = require('../app/_layout') as typeof import('../app/_layout')
+
+    const view = await render(
+      <RootRuntime dependencies={{ status: 'unavailable' }} locale="de" />,
+    )
+
+    expect(view.getByText('WonderMoney konnte nicht gestartet werden')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Erneut versuchen' })).toBeOnTheScreen()
     await view.unmount()
   })
 })

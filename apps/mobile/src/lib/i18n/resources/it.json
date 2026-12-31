@@ -91,7 +91,9 @@
   "error": "Impossibile caricare l'app",
   "retry": "Riprova",
   "startup": {
-    "unreachable": "Impossibile raggiungere il server {{host}}. Controlla la connessione e riprova."
+    "unreachable": "Impossibile raggiungere il server {{host}}. Controlla la connessione e riprova.",
+    "failedTitle": "Impossibile avviare WonderMoney",
+    "failedBody": "La configurazione dell'app non è disponibile. Controlla la connessione o la configurazione dell'app e riprova."
   },
   "notFound": {
     "title": "Pagina non trovata",

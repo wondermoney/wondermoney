@@ -91,7 +91,9 @@
   "error": "L’application n’a pas pu être chargée",
   "retry": "Réessayer",
   "startup": {
-    "unreachable": "Le serveur {{host}} est injoignable. Vérifiez votre connexion internet, puis réessayez."
+    "unreachable": "Le serveur {{host}} est injoignable. Vérifiez votre connexion internet, puis réessayez.",
+    "failedTitle": "WonderMoney n’a pas pu démarrer",
+    "failedBody": "La configuration de l’application est indisponible. Vérifiez votre connexion internet ou la configuration de l’application, puis réessayez."
   },
   "notFound": {
     "title": "Page introuvable",

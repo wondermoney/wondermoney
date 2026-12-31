@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Allow WonderMoney to use Face ID to unlock the app.",
+    "NSCameraUsageDescription": "Allow WonderMoney to scan a pairing code and to take photos of receipts or documents.",
+    "NSPhotoLibraryUsageDescription": "Allow WonderMoney to choose a photo of a receipt or document."
+  }
+}

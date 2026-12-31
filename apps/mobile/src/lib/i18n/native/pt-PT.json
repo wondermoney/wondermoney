@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Permite que o WonderMoney utilize o Face ID para desbloquear a aplicação.",
+    "NSCameraUsageDescription": "Permite que o WonderMoney leia um código de emparelhamento e tire fotos a recibos ou documentos.",
+    "NSPhotoLibraryUsageDescription": "Permite que o WonderMoney aceda às fotos para escolheres um recibo ou documento."
+  }
+}

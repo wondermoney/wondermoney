@@ -26,8 +26,9 @@ export type SocialSignInButtonsProps = Readonly<{
  * (never into `SignInScreen`, which stays provider-agnostic).
  *
  * Both buttons share one size so neither reads as the lesser option: Apple's is the
- * system `ASAuthorizationAppleIDButton`, which is Apple-approved and localized on its
- * own, and Google's matches its box exactly.
+ * system `ASAuthorizationAppleIDButton`, which is Apple-approved and written by iOS in
+ * the phone's language, or the one chosen for this app in the phone's settings (never the
+ * one chosen inside the app), and Google's matches its box exactly.
  */
 export function SocialSignInButtons({
   providers,
