@@ -29,7 +29,8 @@ import { hasRunningBalance } from '@service/transaction/bank-wait';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { canBeRaised, isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
-import { detachManualPair, lockPairAccounts, pairIncoming, transferPreview } from '@service/transaction/manual-transfer.service';
+import { detachManualPair } from '@service/transaction/manual-transfer-unlink.service';
+import { assertCanPairIncoming, lockPairAccounts, pairIncoming, transferPreview } from '@service/transaction/manual-transfer.service';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
@@ -48,7 +49,7 @@ import { dashboardScope } from '@service/transaction/transaction-scope';
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { lockTransferMatching, lockTransferMatchingForEdit, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -423,8 +424,9 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   try {
     const previousDate = transaction.transactionDate;
     // An amount or date the loan it repays cannot take must also roll back any other fields in the request.
-    const editPair = body.transferIncoming !== undefined || body.pairedEntry !== undefined
-      || body.transactionType !== undefined || body.transferDestination !== undefined;
+    // So must a transfer whose other side can't be added. A row on no account has none to lock.
+    const editPair = body.transferIncoming !== undefined
+      || (transaction.accountKey != null && (body.transactionType !== undefined || body.transferDestination !== undefined));
     const applied = editPair || body.updatedAmount !== undefined || body.transactionDate !== undefined
       ? await applyLockedTransactionUpdate(transaction, body, context)
       : await applyTransactionUpdate(transaction, body, context);
@@ -485,13 +487,18 @@ async function applyTransactionUpdate(
   const em = amountEditEm ?? DI.em;
   // A new type, destination or category runs transfer matching inside the amount edit's transaction: wait for a
   // run in progress before locking and writing the row it may be about to write.
-  const pairing = transferIncoming !== undefined || pairedEntry !== undefined || transactionType !== undefined || transferDestination !== undefined;
+  // Matching can't be put off when the edit itself writes a pair's links.
+  const actor = { appuserKey: user.appuserKey, tenantKey };
+  const retypes = transactionType !== undefined || transferDestination !== undefined;
+  const pairs = transferIncoming !== undefined || (retypes && initialTransaction.manualTransferRole != null);
   if (transferIncoming && transferDestination?.type !== 'account') throw new BadRequestError('Choose a manual account');
-  if (amountEditEm && pairing) await lockTransferMatching(em, tenantKey);
-  else if (amountEditEm && categoryKey) await lockTransferMatchingForEdit(em, tenantKey);
+  if (amountEditEm && pairs) await lockTransferMatchingForPairing(em, tenantKey);
+  else if (amountEditEm && (retypes || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
   const target = transferDestination?.type === 'account' ? transferDestination.key : undefined;
-  const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant, pairing ? { target } : undefined) : null;
+  const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant, retypes ? { target } : undefined) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
+  if (retypes && !pairs && transaction.manualTransferRole) throw transferMatchingBusy();
+  if (transferIncoming && target !== undefined) await assertCanPairIncoming(em, actor, transaction.transactionKey, target);
   let updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
   let estimated: boolean | undefined;
   let raisesOriginal = false;
@@ -506,9 +513,9 @@ async function applyTransactionUpdate(
     const retype = async (tx: EntityManager) => {
       const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
       if (transaction.manualTransferRole && (outcome.typeChanged || outcome.destinationChanged)) {
-        const actor = { appuserKey: user.appuserKey, tenantKey };
         const remove = await detachManualPair(tx, actor, transaction, pairedEntry);
-        if (remove) await deleteTransactionRows(tx, actor, [remove]);
+        // Matching waits for the rest of the edit: the payment, unlinked for now, could pair elsewhere.
+        if (remove) await deleteTransactionRows(tx, actor, [remove], undefined, { rematch: false });
       }
       await tx.flush();
       return outcome;
@@ -554,8 +561,9 @@ async function applyTransactionUpdate(
     }
     // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
     // match again now, so the pair ends or forms with this edit rather than at the next sync.
-    // Best-effort: a failure is logged, and the saved category still stands.
-    const matched = await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
+    // Best-effort: a failure is logged, and the saved category still stands. Not before the other side
+    // of a transfer is added below: a pair a person makes is theirs, whatever the category.
+    const matched = transferIncoming ? null : await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
     // Matching ran on its own unit of work: read the row again so the response shows its new type.
     if (matched && matched.rowsChanged > 0) await em.refresh(transaction, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE });
   }
@@ -696,7 +704,7 @@ async function applyTransactionUpdate(
   }
 
   if (transferIncoming && target !== undefined) {
-    await pairIncoming(em, { appuserKey: user.appuserKey, tenantKey }, transaction, target, transferIncoming.amount);
+    await pairIncoming(em, actor, transaction, target, transferIncoming.amount);
   }
   return { ruleSuggestion, transaction };
 }

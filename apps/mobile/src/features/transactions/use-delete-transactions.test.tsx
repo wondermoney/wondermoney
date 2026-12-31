@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { Alert } from 'react-native'
 
+import { ApiError } from '@/lib/api/errors'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { useDeleteTransactions } from './use-delete-transactions'
@@ -55,6 +57,20 @@ describe('useDeleteTransactions', () => {
     const { client, hook } = await setup()
     await act(async () => { await hook.result.current.bulk.mutateAsync({ transactionIds: [1, 2] }) })
     expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
+    await hook.unmount()
+    client.clear()
+  })
+
+  it.each(['single', 'bulk'] as const)('asks what to do with entries added with a transfer before a %s delete, then sends the answer', async (kind) => {
+    const { client, hook } = await setup()
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_decision_required' }))
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find((button) => button.style === undefined)?.onPress?.() })
+    await act(async () => { await (kind === 'single' ? hook.result.current.single.mutateAsync(42) : hook.result.current.bulk.mutateAsync({ transactionIds: [42] })) })
+    expect(mockWrite).toHaveBeenCalledTimes(2)
+    const [endpoint, options] = mockWrite.mock.calls[1]
+    if (kind === 'single') expect(endpoint.path).toBe('/v1/account/transaction/42?pairedEntry=keep')
+    else expect(options.body).toEqual({ transactionIds: [42], pairedEntry: 'keep' })
+    alert.mockRestore()
     await hook.unmount()
     client.clear()
   })

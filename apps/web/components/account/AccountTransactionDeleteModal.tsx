@@ -75,7 +75,8 @@ const AccountTransactionDeleteModal: React.FC<
         toast.error(tb("delete-only-synced", { count: 1 }));
         return;
       }
-      showError(error, tb("delete-error"));
+      const busy = getApiErrorCode(error) === API_ERROR_CODE.TRANSFER_MATCHING_BUSY;
+      showError(error, busy ? t("toast-edit-transaction-error") : tb("delete-error"));
     }
   };
 

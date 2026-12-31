@@ -12,12 +12,12 @@ import { ConflictError, ERROR_CODE } from '@utils/errors';
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { bankDateOf, bankDateSql } from './bank-transaction-date';
 import { hasRunningBalance } from './bank-wait';
-import { detachManualPair, type PairedEntryChoice } from './manual-transfer.service';
+import { detachManualPair, type PairedEntryChoice } from './manual-transfer-unlink.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
 import { dropGroupShares } from './transaction-split.service';
-import { lockTransferMatching, rematchTransfersAfterEdit } from './transfer-matching.service';
+import { lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from './transfer-matching.service';
 
 /**
  * Deleting transactions.
@@ -56,7 +56,9 @@ import { lockTransferMatching, rematchTransfersAfterEdit } from './transfer-matc
  *   deleted transaction out anyway (`expense-group.service.ts`); this keeps the stored rows true too.
  *
  * Afterwards transfer matching runs over the deleted rows and their partners' dates: a pair one of whose rows was
- * deleted is dissolved and the other row gets its own type back.
+ * deleted is dissolved and the other row gets its own type back. A pair a person made
+ * (`manual-transfer-unlink.service.ts`) is taken apart here instead, and an entry added with the transfer is
+ * kept or deleted as they answered.
  */
 
 export const BANK_SYNCED_SKIP_REASON = 'bank_synced' as const;
@@ -110,9 +112,10 @@ const amount = (value: null | number | string | undefined) => (value == null ? n
 
 /**
  * Delete `transactions` (already loaded through the request's tenant filter, with `accountKey`
- * populated), skipping the bank-synced ones. See the module comment for the rules.
+ * populated), skipping the bank-synced ones. See the module comment for the rules. `rematch: false`
+ * leaves transfer matching to a caller still writing the deleted rows' pairs in its own transaction.
  */
-export async function deleteTransactions(em: EntityManager, actor: Actor, transactions: Transaction[], pairedEntry?: PairedEntryChoice): Promise<TransactionDeletionResult> {
+export async function deleteTransactions(em: EntityManager, actor: Actor, transactions: Transaction[], pairedEntry?: PairedEntryChoice, options: { rematch: boolean } = { rematch: true }): Promise<TransactionDeletionResult> {
   const synced = transactions.filter(isBankSyncedTransaction).map((row) => row.transactionKey).sort(ascending);
   const deletable = transactions.filter((row) => !isBankSyncedTransaction(row));
   const skipped: TransactionDeletionResult['skipped'] = synced.length > 0 ? [{ reason: BANK_SYNCED_SKIP_REASON, transactionIds: synced }] : [];
@@ -125,16 +128,19 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
     const keys = new Set(deletable.map((row) => row.transactionKey));
-    await lockTransferMatching(tx, actor.tenantKey);
+    // Only a pair a person made has links written here; for any other row matching runs afterwards.
+    const paired = await tx.count(Transaction, { manualTransferRole: { $ne: null }, tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: [...keys] } }, { filters: false }) > 0;
+    if (paired) await lockTransferMatchingForPairing(tx, actor.tenantKey);
     const pairedRows = await tx.find(Transaction, {
-      manualTransferRole: { $ne: null }, tenantKey: actor.tenantKey, transferCounterpartKey: { $in: [...keys] },
+      manualTransferRole: { $ne: null }, tenantKey: { tenantKey: actor.tenantKey }, transferCounterpartKey: { transactionKey: { $in: [...keys] } },
     }, { fields: ['transactionKey'], filters: false });
     const lockedKeys = [...keys, ...pairedRows.map((row) => row.transactionKey)];
     const payingGoals = await lockGoalsPayingFor(tx, actor.tenantKey, lockedKeys);
     await lockTransactionRows(tx, actor.tenantKey, lockedKeys);
     const selected = await tx.find(Transaction, {
-      deletedAt: null, tenantKey: actor.tenantKey, transactionKey: { $in: [...keys] },
+      deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: [...keys] },
     }, { filters: { [HIDDEN_FILTER]: false }, refresh: true });
+    if (!paired && selected.some((row) => row.manualTransferRole)) throw transferMatchingBusy();
     const byAccount = new Map<null | number, number[]>();
     const include = (row: Transaction) => {
       const accountKey = row.accountKey?.accountKey ?? null;
@@ -218,7 +224,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
     }
   });
 
-  if (matchingDates.length > 0) {
+  if (options.rematch && matchingDates.length > 0) {
     await rematchTransfersAfterEdit(em, { dates: matchingDates, tenantKey: actor.tenantKey });
   }
 

@@ -274,6 +274,43 @@ test("offers to remove only the tags a selected row carries", async () => {
   });
 });
 
+test("asks once about the entries added with the selected transfers, and sends the answer", async () => {
+  const user = userEvent.setup();
+  state.remove
+    .mockRejectedValueOnce(
+      Object.assign(new Error("409"), {
+        isAxiosError: true,
+        response: { status: 409, data: { code: "transfer_decision_required" } },
+      }),
+    )
+    .mockResolvedValueOnce({ deletedTransactionIds: [11, 12, 21, 22], skipped: [] });
+  renderControl([row(11), row(12)]);
+
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Delete 2 transactions",
+    }),
+  );
+  const question = await screen.findByRole("alertdialog", {
+    name: "Keep the incoming transaction?",
+  });
+  await user.click(within(question).getByRole("button", { name: "Delete" }));
+
+  await waitFor(() =>
+    assert.deepEqual(
+      state.remove.mock.calls.map(([request]) => request),
+      [
+        { transactionIds: [11, 12] },
+        { pairedEntry: "delete", transactionIds: [11, 12] },
+      ],
+    ),
+  );
+  await waitFor(() =>
+    assert.equal(state.toast.success.mock.calls[0]?.[0], "4 transactions deleted"),
+  );
+});
+
 test("asks before deleting, with the count, and says the bank rows are skipped", async () => {
   const user = userEvent.setup();
   state.remove.mockResolvedValue({

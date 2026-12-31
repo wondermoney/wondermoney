@@ -3314,7 +3314,7 @@
     "bankNote": "El banco envía la otra parte. La aplicación la vincula cuando llega.",
     "noteOnly": "Solo se guarda una nota. No se mueve dinero.",
     "pairTitle": "¿Conservar la transacción de entrada?",
-    "pairDescription": "Elige qué hacer con las entradas añadidas para estas transferencias.",
+    "pairDescription": "Elige qué hacer con las entradas añadidas para estas transferencias. Las que conserves cuentan como ingresos.",
     "keep": "Conservar",
     "remove": "Eliminar",
     "ambiguous": "Revisa los ingresos que coinciden en la cuenta de destino, incluidos los ocultos.",

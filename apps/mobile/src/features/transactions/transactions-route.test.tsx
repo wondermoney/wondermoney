@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react-native'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { PairedEntryUndecided } from './paired-entry-choice'
 import { transactionFixture } from './test-fixtures'
 import { TransactionsRoute } from './transactions-route'
 
@@ -407,6 +408,10 @@ describe('TransactionsRoute', () => {
     const deleteOne = mockCapturedProps.onDeleteOne as (id: number) => Promise<string>
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 409))
     expect(await deleteOne(41)).toBe('bank-synced')
+    mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_matching_busy' }))
+    expect(await deleteOne(41)).toBe('error')
+    mockDeleteOneAsync.mockRejectedValueOnce(new PairedEntryUndecided())
+    expect(await deleteOne(41)).toBe('dismissed')
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 500))
     expect(await deleteOne(41)).toBe('error')
     mockDeleteOneAsync.mockResolvedValueOnce(undefined)

@@ -236,7 +236,8 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
         toast.error(tb("delete-only-synced", { count: selectedCount }));
         return;
       }
-      showError(error, tb("delete-error"));
+      const isBusy = getApiErrorCode(error) === API_ERROR_CODE.TRANSFER_MATCHING_BUSY;
+      showError(error, isBusy ? t("toast-edit-transaction-error") : tb("delete-error"));
     }
   };
 

@@ -1256,6 +1256,21 @@ describe('TransactionsScreen', () => {
       expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 }, incoming: { amount: 65.25 } })
     })
 
+    it('offers the incoming side again for a new destination, and says nothing when the question about the old one is closed', async () => {
+      const setTransfer = jest.fn().mockResolvedValue('dismissed')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: 50, differentCurrency: false })
+      const sent = { ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: { key: 8, name: 'Savings pot', type: 'account' as const } }
+      const { view } = await renderLoaded([sent], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: { ...destinations, accounts: [...destinations.accounts, { key: 9, name: 'Holidays' }] } })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Where it went' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Holidays' }))
+      expect(preview).toHaveBeenCalledWith(41, 9)
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: {} })
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      expect(view.queryByText(/reviewResult|cancelled/)).not.toBeOnTheScreen()
+    })
+
     it('marks money going out as a transfer to the portfolio it was sent to', async () => {
       const setTransfer = jest.fn().mockResolvedValue('success')
       const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, transferDestinations: destinations })

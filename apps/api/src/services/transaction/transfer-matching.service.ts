@@ -1,7 +1,7 @@
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
@@ -11,6 +11,7 @@ import { loadAccountAudiences } from '@service/account/account-access';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { getRef } from '@utils/em-helpers';
+import { ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 import { big, roundMoney, toNumber } from '@utils/money';
 
@@ -170,7 +171,7 @@ import { recordTransferMatchOutbox } from './transfer-match-outbox';
  * weekend. A wider window mostly adds false pairs between unrelated round amounts (a 50 out and a 50
  * in a week later), which this rule would then hide from income and spending.
  */
-const TRANSFER_MATCH_WINDOW_DAYS = 3;
+export const TRANSFER_MATCH_WINDOW_DAYS = 3;
 
 /**
  * How many times a run bounded to edited dates reads one window further because a changeable row's
@@ -336,6 +337,26 @@ export async function lockTransferMatchingForEdit(em: EntityManager, tenantKey: 
   }
 }
 
+/**
+ * How long a request that links, unlinks or deletes a pair a person made waits for a matching run.
+ * It can't put matching off as an ordinary edit does: the run may be about to write the same links.
+ */
+const PAIRING_LOCK_TIMEOUT = '2s';
+
+/** A matching run holds the household, or a row was paired while the request waited: nothing changed, and trying again works. */
+export function transferMatchingBusy(): ConflictError {
+  return new ConflictError('Transfers are being matched. Try again in a moment', ERROR_CODE.TRANSFER_MATCHING_BUSY);
+}
+
+/** {@link lockTransferMatching} for a change to a pair a person made: a bounded wait, then 409 `transfer_matching_busy`. */
+export async function lockTransferMatchingForPairing(em: EntityManager, tenantKey: number): Promise<void> {
+  try {
+    await withLockTimeout(em, PAIRING_LOCK_TIMEOUT, () => lockTransferMatching(em, tenantKey));
+  } catch (error) {
+    throw isLockTimeout(error) ? transferMatchingBusy() : error;
+  }
+}
+
 export async function reconcileTransfers(em: EntityManager, input: TransferReconciliationInput): Promise<TransferReconciliationResult> {
   if (input.apply) {
     // The lock is held until the transaction ends: one around the planning and the writes.
@@ -426,11 +447,15 @@ function isLockTimeout(error: unknown): boolean {
   return value?.code === '55P03' || (value?.cause != null && isLockTimeout(value.cause));
 }
 
-async function withEditLockTimeout<T>(em: EntityManager, run: () => Promise<T>): Promise<T> {
+function withEditLockTimeout<T>(em: EntityManager, run: () => Promise<T>): Promise<T> {
+  return withLockTimeout(em, '250ms', run);
+}
+
+async function withLockTimeout<T>(em: EntityManager, timeout: string, run: () => Promise<T>): Promise<T> {
   const connection = em.getConnection();
   const context = em.getTransactionContext();
   const [previous] = await connection.execute<{ timeout: string }[]>("select current_setting('lock_timeout') as timeout", [], 'all', context);
-  await connection.execute("select set_config('lock_timeout', '250ms', true)", [], 'all', context);
+  await connection.execute("select set_config('lock_timeout', ?, true)", [timeout], 'all', context);
   const result = await run();
   await connection.execute("select set_config('lock_timeout', ?, true)", [previous?.timeout ?? '0'], 'all', context);
   return result;
@@ -601,7 +626,7 @@ interface DayRange {
 }
 
 /** A date's calendar day, as a UTC day number. */
-function dayOf(date: Date): number {
+export function dayOf(date: Date): number {
   return Math.floor(new Date(date).getTime() / MS_PER_DAY);
 }
 
@@ -772,8 +797,12 @@ function acceptsAcrossCurrencies(out: TransferRow, into: TransferRow, options: T
   if (out.cents >= 0 || into.cents <= 0 || !sameVisibility(out, into)) return false;
   const rate = options.rateOn(out.currencyKey, into.currencyKey, out.day);
   if (rate === null || !(rate > 0)) return false;
-  const received = big(into.cents);
-  return big(-out.cents).times(rate).minus(received).abs().lte(received.times(options.fxTolerance));
+  return withinFxTolerance(big(-out.cents).times(rate), into.cents, options.fxTolerance);
+}
+
+/** Whether what an outgoing amount converts to is close enough to `received` to be the same money, as a fraction of `received`. */
+export function withinFxTolerance(converted: Parameters<typeof big>[0], received: number, tolerance = transferMatchFxTolerance()): boolean {
+  return big(converted).minus(received).abs().lte(big(received).times(tolerance));
 }
 
 /** The rate a pair implies (I's amount over O's), or null for a same-currency pair. */
@@ -810,6 +839,8 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
     deletedAt: undefined,
     tenantKey: getRef(em, Tenant, input.tenantKey),
   };
+  // The household is stated above, and its rows are read whole, whoever's request this runs in: under a
+  // member's view a pair with a side on an account they cannot see would look unlinked, and be broken.
   // Hidden rows are read too: a hidden row in a pair stays in it (hiding changes where a row shows,
   // not what it is); it just never forms a new one.
   // A plan compares the whole candidate set. Load just the facts it needs (and the
@@ -821,7 +852,7 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
       'transactionDate', 'transactionKey', 'transactionStatusKey.name', 'transactionTypeKey.name', 'transferCounterpartKey',
       'transferDestinationGoalKey', 'transferDestinationPortfolioKey', 'transferExchangeRate',
     ] as const,
-    filters: { [HIDDEN_FILTER]: false },
+    filters: { [HIDDEN_FILTER]: false, [TENANT_FILTER]: false },
     populate: ['accountKey', 'transactionStatusKey', 'transactionTypeKey'] as const,
   };
   const rows = await em.find(Transaction, where, options);

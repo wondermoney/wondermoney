@@ -191,6 +191,12 @@ export const API_ERROR_CODE = {
   TRANSACTION_DATE_TOO_FAR: "transaction_date_too_far",
   /** A date still to come, on a transaction the bank sent (400). */
   TRANSACTION_DATE_IN_FUTURE: "transaction_date_in_future",
+  /** Undoing, redirecting or deleting a transfer whose other side was added with it (409): ask to keep or delete that entry. */
+  TRANSFER_DECISION_REQUIRED: "transfer_decision_required",
+  /** Adding the other side of a transfer: several transactions, or a hidden one, could be it (409). */
+  TRANSFER_MATCH_REVIEW: "transfer_match_review",
+  /** The household's transfers are being matched (409): trying again in a moment works. */
+  TRANSFER_MATCHING_BUSY: "transfer_matching_busy",
   /** Matching an entry with a bank transaction linked elsewhere (409); `details.links` says to what. */
   TRANSACTION_MATCH_LINKED: "transaction_match_linked",
   /** The transaction is still pending at the bank, and an installment is only paid by a posted one (409). */

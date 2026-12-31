@@ -1395,7 +1395,7 @@
       "bankNote": "La banca invia l’altro movimento. L’app lo collega quando arriva.",
       "noteOnly": "Viene salvata solo una nota. Non viene spostato denaro.",
       "pairTitle": "Mantenere il movimento in entrata?",
-      "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti.",
+      "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
       "keep": "Mantieni",
       "remove": "Elimina",
       "previewError": "Non è stato possibile verificare la destinazione. Riprova.",

@@ -223,8 +223,9 @@ const transaction = z.object({
   settlementBasis: z.enum(['estimated', 'exact', 'stated']).nullable().optional(),
   settlementCurrency: currency.nullable(),
   settlementExchangeRate: optionalDecimal,
-  /** The card statement the row counts in, when not its own date's (1.8). */
+  /** How the row was paired, when a person saved both sides of the transfer together (1.33). */
   manualTransferRole: z.enum(ManualTransferRole).nullable().optional(),
+  /** The card statement the row counts in, when not its own date's (1.8). */
   statementDateOverride: day.nullable().optional(),
   status: text(64),
   transferCounterpartId: ref,

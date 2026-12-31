@@ -3312,7 +3312,7 @@
     "bankNote": "Die Bank sendet die Gegenbuchung. Die App verknüpft sie, sobald sie eintrifft.",
     "noteOnly": "Nur eine Notiz wird gespeichert. Es wird kein Geld bewegt.",
     "pairTitle": "Eingehende Buchung behalten?",
-    "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll.",
+    "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll. Eingänge, die Sie behalten, zählen als Einnahmen.",
     "keep": "Behalten",
     "remove": "Löschen",
     "ambiguous": "Prüfen Sie das Zielkonto auf passende Gutschriften, auch auf ausgeblendete.",

@@ -84,9 +84,11 @@ export type TransactionCategoryState =
  */
 export type BulkScope = readonly number[] | 'matching'
 /** What a bulk delete came to: how many rows went, and the bank rows it skipped (to offer hiding them). */
-export type BulkDeleteOutcome = Readonly<{ result: ReviewResult; deletedCount?: number; skippedIds?: readonly number[] }>
+export type BulkDeleteOutcome = Readonly<{ result: ReviewResult | 'dismissed'; deletedCount?: number; skippedIds?: readonly number[] }>
 /** A single delete; `bank-synced` when the bank sent the row, which is never deleted. */
-export type DeleteOneResult = ReviewResult | 'bank-synced'
+export type DeleteOneResult = ReviewResult | 'bank-synced' | 'dismissed'
+/** `dismissed`: asked whether to keep the entry added with a transfer, the person chose neither. */
+export type TransferEditResult = ReviewResult | 'dismissed'
 /** Removing one reimbursement link: done, or why not (`transactions.reimbursement.errors.*`). */
 export type UnlinkReimbursementResult = 'success' | ReimbursementFailure
 type FrozenBulkAction =
@@ -168,7 +170,7 @@ type Props = Readonly<{
   onCreateTag?: (name: string) => Promise<CreateTagOutcome>
   /** Mark a row as a transfer (or not). Omitted, the actions are not offered. */
   onPreviewTransfer?: (id: number, key: number) => Promise<TransferPreview>
-  onSetTransfer?: (draft: TransferEditDraft) => Promise<ReviewResult>
+  onSetTransfer?: (draft: TransferEditDraft) => Promise<TransferEditResult>
   transferDestinations?: TransferDestinationOptions
   /** Pre-fill a new rule from a row ("always do this"). Omitted, the action is not offered. */
   onCreateRule?: (transaction: TransactionViewModel) => void
@@ -578,11 +580,12 @@ function TransactionsContent({
   const allSelectedVisible = matchingSelected || (selectedRows.length > 0 && selectedRows.every((row) => !row.hidden))
   const allSelectedHidden = matchingSelected ? filters.includeHidden === true : selectedRows.length > 0 && selectedRows.every((row) => row.hidden)
   const selectedSynced = selectedRows.filter((row) => row.bankSynced).map((row) => row.id)
-  const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult>) => {
+  const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult | 'dismissed'>) => {
     setReviewResult(null)
     setSubmittedAction(submitted)
     try {
       const result = await action()
+      if (result === 'dismissed') return
       setReviewResult(result)
       if (result === 'success') {
         setSelectedIds(new Set())
@@ -712,7 +715,7 @@ function TransactionsContent({
     setRowRefusal(null)
     try {
       const result = await onSetTransfer(draft)
-      setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
+      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: draft.transactionId, result })
       setEntry(null)
       setDestinationId(null)
     } finally {
@@ -917,6 +920,7 @@ function TransactionsContent({
     try {
       const result = await onDeleteOne(deleteRow.id)
       if (result === 'success') setDeleteRowId(null)
+      else if (result === 'dismissed') return
       else setDeleteRowError(result === 'bank-synced' ? t('transactions.bulk.deleteOnlySynced', { count: 1 }) : t(`transactions.reviewResult.${result}`))
     } finally {
       setDeleteRowPending(false)

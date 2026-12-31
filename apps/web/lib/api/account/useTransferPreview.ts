@@ -15,5 +15,8 @@ export function useTransferPreview(transactionKey: number, accountKey?: number, 
       return data;
     },
     retry: false,
+    // Any edit can link or unlink the payment, so an earlier answer is never shown again.
+    gcTime: 0,
+    staleTime: 0,
   });
 }

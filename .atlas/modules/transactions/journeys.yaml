@@ -232,7 +232,7 @@ manual-transfer-undo:
   flows:
     web: manual-transfer-undo-web
   sources:
-    - apps/api/src/services/transaction/manual-transfer.service.ts
+    - apps/api/src/services/transaction/manual-transfer-unlink.service.ts
     - apps/api/src/services/transaction/transaction-deletion.service.ts
     - apps/web/components/account/usePairedEntryChoice.tsx
     - apps/web/components/account/AccountTransactionEditSheet.tsx

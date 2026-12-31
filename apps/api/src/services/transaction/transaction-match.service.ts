@@ -221,11 +221,11 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
   await fillFromBankCopy(em, { bank, entered });
   const identity = Object.fromEntries(IDENTITY_FIELDS.map((field) => [field, bank[field] ?? entered[field]]));
   const pairsWithEntered = !entered.transferCounterpartKey;
-  const { transferExchangeRate } = bank;
+  const { manualTransferRole, transferExchangeRate } = bank;
   // The unique ids and the transfer's link are let go before the row that stays takes them.
   const none = (fields: readonly string[]) => Object.fromEntries(fields.map((field) => [field, null]));
-  Object.assign(bank, none(IDENTITY_FIELDS), { appuserCurrencyBalance: null, balance: null, deletedAt: new Date(), transferCounterpartKey: null, transferExchangeRate: null });
-  if (bankPartner) Object.assign(bankPartner, { transferCounterpartKey: null });
+  Object.assign(bank, none(IDENTITY_FIELDS), { appuserCurrencyBalance: null, balance: null, deletedAt: new Date(), manualTransferRole: null, transferCounterpartKey: null, transferExchangeRate: null });
+  if (bankPartner) Object.assign(bankPartner, { transferCounterpartKey: null }, pairsWithEntered ? {} : { manualTransferRole: null, transferExchangeRate: null });
   await em.flush();
 
   Object.assign(entered, identity, Object.fromEntries(BANK_FIELDS.map((field) => [field, bank[field] ?? null])), dates, {
@@ -238,7 +238,7 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
     descriptionDirty: bank.descriptionDirty ?? entered.descriptionDirty,
   });
   if (bankPartner && pairsWithEntered) {
-    Object.assign(entered, { transferCounterpartKey: bankPartner, transferExchangeRate });
+    Object.assign(entered, { manualTransferRole, transferCounterpartKey: bankPartner, transferExchangeRate });
     bankPartner.transferCounterpartKey = entered;
   }
   // The bank's amount was converted for the day its row had.

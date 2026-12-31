@@ -12,5 +12,6 @@ steps:
       - tap: Not specified
       - tap: Emergency Fund
       - wait: { for: Add the incoming transaction }
+      - scroll: { to: Add the incoming transaction }
     screen: manual-transfer-choice
     landmarks: [Add the incoming transaction, Where it went]

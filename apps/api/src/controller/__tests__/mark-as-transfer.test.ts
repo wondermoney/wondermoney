@@ -25,7 +25,7 @@ import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
-import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatching, reconcileTransfers } from '@service/transaction/transfer-matching.service';
 import { reportFiltersSchema } from '@validators/reports';
 
 /*
@@ -78,7 +78,7 @@ describe('marking a transaction as a transfer', () => {
       transferIncoming: amount === undefined ? {} : { amount },
     });
     const incoming = (account: Account) => db.em().find(Transaction, { accountKey: account, deletedAt: null }, { filters: false, populate: ['transactionTypeKey', 'settlementCurrencyKey'] });
-    const balance = async (account: Account) => Number((await db.em().findOneOrFail(Account, account.accountKey, { filters: false })).balance);
+    const balance = async (account: Account) => Number((await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false })).balance);
     const manual = (owner: Household, type: TransactionType) => addTransaction(db.em(), owner, { amount: -42, date: JULY_10, status: 'BOOKED', type });
 
     it('adds a booked incoming transfer once, even on a retry, and keeps both sides out of spending', async () => {
@@ -261,6 +261,290 @@ describe('marking a transaction as a transfer', () => {
       expect(await incoming(savings)).toHaveLength(0);
       expect(await balance(savings)).toBe(0);
     });
+
+    /** The link as stored: an entity read under a member's view shows none to an account they cannot see. */
+    const link = async (row: Transaction | undefined) => {
+      const [found] = await db.em().getConnection().execute<{ rate: null | string; role: null | string; to: null | number }[]>(
+        'select transfer_counterpart_key as "to", manual_transfer_role as role, transfer_exchange_rate as rate from "transaction" where transaction_key = ?', [row?.transactionKey ?? 0],
+      );
+      return { ...found, rate: found?.rate == null ? null : Number(found.rate) };
+    };
+    const UNLINKED = { rate: null, role: null, to: null };
+    const remove = (user: Appuser, transactionKey: number, pairedEntry?: string) =>
+      http.as(user).delete(`/v1/account/transaction/${transactionKey}`).query(pairedEntry ? { pairedEntry } : {});
+    const removeMany = (user: Appuser, transactionIds: number[], pairedEntry?: string) =>
+      http.as(user).delete('/v1/account/transaction').send({ transactionIds, ...(pairedEntry && { pairedEntry }) });
+    const deposit = (owner: Household, account: Account, type: TransactionType, day: string, amount = 42) =>
+      addTransaction(db.em(), owner, { account, amount, currency: account.currencyKey, date: new Date(`${day}T09:00:00Z`), status: 'BOOKED', type });
+
+    describe('with one side on an account the other member cannot see', () => {
+      it('lets the owner add the incoming side again after another member deleted it', async () => {
+        const { owner, partner, savings, types } = await households();
+        const hidden = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private source' });
+        const payment = await addTransaction(db.em(), owner, { account: hidden, amount: -42, date: JULY_10, status: 'BOOKED', type: types.PAYMENT });
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        const [added] = await incoming(savings);
+
+        await remove(partner, added?.transactionKey ?? 0).expect(204);
+
+        expect(await link(added)).toEqual(UNLINKED);
+        expect(await link(payment)).toEqual(UNLINKED);
+        // Turned off and on again, as the form sends it.
+        await patch(owner.appuser, payment.transactionKey, { transactionType: 'PAYMENT' }).expect(200);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        const rows = await incoming(savings);
+        expect(rows).toHaveLength(1);
+        expect(await link(payment)).toMatchObject({ role: 'outgoing', to: rows[0]?.transactionKey });
+        expect(await balance(savings)).toBe(42);
+      });
+
+      async function pairedWithPrivate() {
+        const world = await households();
+        const { owner, types } = world;
+        const em = db.em();
+        const usd = await currencyFor(em, 'USD');
+        const hidden = await addAccount(em, owner, { currency: usd, isPrivate: true, name: 'Private destination' });
+        const payment = await manual(owner, types.PAYMENT);
+        await patch(owner.appuser, payment.transactionKey, pair(hidden.accountKey, 52.5)).expect(200);
+        const [added] = await incoming(hidden);
+        return { ...world, added, hidden, payment };
+      }
+
+      it('clears both sides when that member undoes the transfer, and leaves the private entry alone', async () => {
+        const { added, hidden, partner, payment } = await pairedWithPrivate();
+        await patch(partner, payment.transactionKey, { transactionType: 'PAYMENT' }).expect(200);
+        expect(await link(payment)).toEqual(UNLINKED);
+        expect(await link(added)).toEqual(UNLINKED);
+        expect(await balance(hidden)).toBe(52.5);
+      });
+
+      it('offers and adds no second side, and says nothing about the first', async () => {
+        const { added, partner, payment, savings } = await pairedWithPrivate();
+        const before = await link(payment);
+        await preview(partner, payment, savings).expect(200, { kind: 'unavailable' });
+        const refused = await patch(partner, payment.transactionKey, { ...pair(savings.accountKey), pairedEntry: 'keep' }).expect(409);
+        expect(JSON.stringify(refused.body)).not.toMatch(/private|USD|52/i);
+        expect(await incoming(savings)).toHaveLength(0);
+        expect(await link(payment)).toEqual(before);
+        expect(await link(added)).toMatchObject({ rate: 1.25, role: 'created', to: payment.transactionKey });
+        expect((await stored(payment.transactionKey)).transferDestinationAccountKey?.accountKey).not.toBe(savings.accountKey);
+      });
+
+      it('never takes a deposit that is already the other side of a transfer they cannot see', async () => {
+        const { owner, partner, savings, types } = await households();
+        const hidden = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private source' });
+        const theirs = await addTransaction(db.em(), owner, { account: hidden, amount: -42, date: JULY_10, status: 'BOOKED', type: types.PAYMENT });
+        await patch(owner.appuser, theirs.transactionKey, pair(savings.accountKey)).expect(200);
+        const [first] = await incoming(savings);
+        const payment = await manual(owner, types.PAYMENT);
+
+        await patch(partner, payment.transactionKey, pair(savings.accountKey)).expect(200);
+
+        expect((await link(first)).to).toBe(theirs.transactionKey);
+        expect(await incoming(savings)).toHaveLength(2);
+      });
+
+      it.each([false, true])('survives that member\'s edits, which match again (another match around: %s)', async (another) => {
+        const { added, groceries, owner, partner, payment, savings, types } = await pairedWithPrivate();
+        const before = [await link(payment), await link(added)];
+        // Would pair with the payment if it looked unlinked.
+        const others = another ? [await deposit(owner, savings, types.TRANSFER_IN, '2026-07-10')] : [];
+        const [sent, received] = [await synced(owner, { amount: -7 }, types), await synced(owner, { account: savings, amount: 7 }, types)];
+
+        await patch(partner, payment.transactionKey, { categoryKey: String(groceries.categoryKey) }).expect(200);
+
+        expect([await link(payment), await link(added)]).toEqual(before);
+        expect(before[0]).toEqual({ rate: 1.25, role: 'outgoing', to: added?.transactionKey });
+        expect(await Promise.all(others.map((other) => link(other)))).toEqual(others.map(() => UNLINKED));
+        // The rest of the household's rows still match.
+        expect((await link(sent)).to).toBe(received.transactionKey);
+      });
+    });
+
+    describe('finding the other side already there', () => {
+      it.each([
+        { day: '2026-07-11', linked: true },
+        { day: '2026-07-07', linked: true },
+        { day: '2026-07-13', linked: true },
+        { day: '2026-07-14', linked: false },
+        { day: '2026-07-06', linked: false },
+      ])('an incoming transfer on $day is the other side: $linked', async ({ day, linked }) => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        const there = await deposit(owner, savings, types.TRANSFER_IN, day);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        expect(await incoming(savings)).toHaveLength(linked ? 1 : 2);
+        expect((await link(there)).to).toBe(linked ? payment.transactionKey : null);
+        await reconcile(owner.tenant.tenantKey);
+        expect((await link(there)).to).toBe(linked ? payment.transactionKey : null);
+      });
+
+      it('links the closest of several, and asks when two are as close', async () => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        await deposit(owner, savings, types.DEPOSIT, '2026-07-08');
+        const closest = await deposit(owner, savings, types.DEPOSIT, '2026-07-11');
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        expect((await link(payment)).to).toBe(closest.transactionKey);
+
+        const second = await manual(owner, types.PAYMENT);
+        await deposit(owner, savings, types.DEPOSIT, '2026-07-12');
+        const refused = await patch(owner.appuser, second.transactionKey, pair(savings.accountKey)).expect(409);
+        expect(refused.body).toMatchObject({ code: 'transfer_match_review' });
+        expect(await link(second)).toEqual(UNLINKED);
+        expect(await incoming(savings)).toHaveLength(3);
+      });
+
+      it.each([
+        { amount: 52, linked: true, received: undefined },
+        { amount: 51.4, linked: false, received: undefined },
+        { amount: 60, linked: true, received: 60.5 },
+        { amount: 52, linked: false, received: 60.5 },
+      ])('across currencies, $amount against 52.50 estimated or $received typed: $linked', async ({ amount, linked, received }) => {
+        const { owner, types } = await households();
+        const em = db.em();
+        const usd = await currencyFor(em, 'USD');
+        const destination = await addAccount(em, owner, { currency: usd });
+        em.create(ExchangeRate, { date: new Date('2026-07-10'), fromCurrency: owner.currency, rate: 1.25, toCurrency: usd }, { partial: true });
+        await em.flush();
+        const payment = await manual(owner, types.PAYMENT);
+        const there = await deposit(owner, destination, types.DEPOSIT, '2026-07-12', amount);
+        await patch(owner.appuser, payment.transactionKey, pair(destination.accountKey, received)).expect(200);
+        expect(await incoming(destination)).toHaveLength(linked ? 1 : 2);
+        const rate = Math.round((amount / 42) * 1e8) / 1e8;
+        expect(await link(there)).toEqual(linked ? { rate, role: 'matched', to: payment.transactionKey } : UNLINKED);
+        expect((await link(payment)).rate).toBe(linked ? rate : Math.round(((received ?? 52.5) / 42) * 1e8) / 1e8);
+      });
+    });
+
+    describe('changing the destination from one manual account to another', () => {
+      it.each([
+        { first: { income: 42, rows: 1 }, pairedEntry: 'keep' },
+        { first: { income: 0, rows: 0 }, pairedEntry: 'delete' },
+      ])('offers the new account its side, once the added entry is answered for ($pairedEntry)', async ({ first, pairedEntry }) => {
+        const { owner, savings, types } = await households();
+        const [next, elsewhere] = [await addAccount(db.em(), owner, { name: 'Holidays' }), await addAccount(db.em(), owner, { name: 'Elsewhere' })];
+        const payment = await manual(owner, types.PAYMENT);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        // Unlinked and matching: a matching run between the two steps would take the payment.
+        const other = await deposit(owner, elsewhere, types.TRANSFER_IN, '2026-07-10');
+
+        await preview(owner.appuser, payment, savings).expect(200, { kind: 'unavailable' });
+        await preview(owner.appuser, payment, next).expect(200, { amount: 42, currency: 'EUR', differentCurrency: false, kind: 'manual' });
+        const asked = await patch(owner.appuser, payment.transactionKey, pair(next.accountKey)).expect(409);
+        expect(asked.body).toMatchObject({ code: 'transfer_decision_required' });
+        expect(await incoming(next)).toHaveLength(0);
+
+        await patch(owner.appuser, payment.transactionKey, { ...pair(next.accountKey), pairedEntry }).expect(200);
+
+        const [added] = await incoming(next);
+        expect(await link(payment)).toEqual({ rate: null, role: 'outgoing', to: added?.transactionKey });
+        expect(await link(added)).toEqual({ rate: null, role: 'created', to: payment.transactionKey });
+        expect(await link(other)).toEqual(UNLINKED);
+        expect(await incoming(savings)).toHaveLength(first.rows);
+        expect(await balance(savings)).toBe(first.income);
+        expect(await balance(next)).toBe(42);
+        const report = await getCashflowReport({ filters: reportFiltersSchema.parse({ fromDate: '2026-07-01T00:00:00Z', toDate: '2026-07-31T23:59:59Z' }), tenant: owner.tenant, user: owner.appuser });
+        expect(report.data[0]?.income ?? 0).toBe(first.income);
+      });
+    });
+
+    it('saves a category in the same request without matching the payment to another account first', async () => {
+      const { groceries, owner, savings, types } = await households();
+      const elsewhere = await addAccount(db.em(), owner, { name: 'Elsewhere' });
+      await deposit(owner, elsewhere, types.TRANSFER_IN, '2026-07-10');
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, { ...pair(savings.accountKey), categoryKey: String(groceries.categoryKey) }).expect(200);
+      expect((await link(payment)).to).toBe((await incoming(savings))[0]?.transactionKey);
+    });
+
+    it('offers nothing for a payment with no date, and still saves where it went', async () => {
+      const { owner, savings, types } = await households();
+      const payment = await manual(owner, types.PAYMENT);
+      await db.em().nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { transactionDate: null }, { filters: false });
+      await preview(owner.appuser, payment, savings).expect(200, { kind: 'unavailable' });
+      await preview(owner.appuser, payment, savings).query({ transactionDate: '2026-07-10' }).expect(200, { amount: 42, currency: 'EUR', differentCurrency: false, kind: 'manual' });
+      await patch(owner.appuser, payment.transactionKey, { transactionType: 'TRANSFER_OUT', transferDestination: { key: savings.accountKey, type: 'account' } }).expect(200);
+      expect((await stored(payment.transactionKey)).transferDestinationAccountKey?.accountKey).toBe(savings.accountKey);
+    });
+
+    describe('deleting', () => {
+      it('the added side asks nothing, and the payment stays a transfer', async () => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        const [added] = await incoming(savings);
+        await remove(owner.appuser, added?.transactionKey ?? 0).expect(204);
+        expect(await balance(savings)).toBe(0);
+        expect(await link(added)).toEqual(UNLINKED);
+        expect(await link(payment)).toEqual(UNLINKED);
+        expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('TRANSFER_OUT');
+      });
+
+      it('the payment can keep the added side, which is then a deposit', async () => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        await remove(owner.appuser, payment.transactionKey, 'keep').expect(204);
+        const [kept] = await incoming(savings);
+        expect(kept?.transactionTypeKey?.name).toBe('DEPOSIT');
+        expect(await link(kept)).toEqual(UNLINKED);
+        expect(await link(payment)).toEqual(UNLINKED);
+        expect(await balance(savings)).toBe(42);
+      });
+
+      it('several payments asks once for all, and changes nothing until answered', async () => {
+        const { owner, savings, types } = await households();
+        const payments = [await manual(owner, types.PAYMENT), await manual(owner, types.PAYMENT)];
+        const keys = payments.map((row) => row.transactionKey);
+        for (const key of keys) await patch(owner.appuser, key, pair(savings.accountKey)).expect(200);
+        const added = await incoming(savings);
+        expect(added).toHaveLength(2);
+
+        expect((await removeMany(owner.appuser, keys).expect(409)).body).toMatchObject({ code: 'transfer_decision_required' });
+        expect(await balance(savings)).toBe(84);
+        expect(await db.em().count(Transaction, { deletedAt: null, transactionKey: { $in: keys } }, { filters: false })).toBe(2);
+
+        const result = await removeMany(owner.appuser, keys, 'delete').expect(200);
+        expect(result.body.deletedTransactionIds).toEqual([...keys, ...added.map((row) => row.transactionKey)].sort((a, b) => a - b));
+        expect(await balance(savings)).toBe(0);
+      });
+
+      it('both sides together asks nothing', async () => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        const [added] = await incoming(savings);
+        await removeMany(owner.appuser, [payment.transactionKey, added?.transactionKey ?? 0]).expect(200);
+        expect(await incoming(savings)).toHaveLength(0);
+        expect(await balance(savings)).toBe(0);
+      });
+    });
+
+    it.skipIf(!process.env['TEST_POSTGRES_URL'])('never waits long for a matching run, and says when to try again', async () => {
+      const { owner, savings, types } = await households();
+      const [payment, ordinary, unpaired] = [await manual(owner, types.PAYMENT), await manual(owner, types.PAYMENT), await manual(owner, types.PAYMENT)];
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      const blocker = db.em();
+      await blocker.begin();
+      try {
+        await lockTransferMatching(blocker, owner.tenant.tenantKey);
+        const settled = <T,>(request: Promise<T>) => Promise.race([request, new Promise<null>((resolve) => { setTimeout(() => { resolve(null); }, 3500); })]);
+        // Matching is put off for a row in no explicit pair, as for any other edit.
+        expect((await settled(remove(owner.appuser, ordinary.transactionKey).then((response) => response)))?.status).toBe(204);
+        for (const request of [remove(owner.appuser, payment.transactionKey, 'delete'), patch(owner.appuser, unpaired.transactionKey, pair(savings.accountKey))]) {
+          const refused = await settled(request.then((response) => response));
+          expect(refused?.status).toBe(409);
+          expect(refused?.body).toMatchObject({ code: 'transfer_matching_busy' });
+        }
+      } finally {
+        await blocker.rollback();
+      }
+      expect(await incoming(savings)).toHaveLength(1);
+      expect(await stored(unpaired.transactionKey)).toMatchObject({ transactionTypeKey: { name: 'PAYMENT' } });
+      await remove(owner.appuser, payment.transactionKey, 'delete').expect(204);
+      expect(await incoming(savings)).toHaveLength(0);
+    }, 20_000);
   });
 
   it('takes a payment to a portfolio out of spending', async () => {
@@ -277,6 +561,14 @@ describe('marking a transaction as a transfer', () => {
     expect(await spending()).toEqual([['Groceries', 40]]);
     const listed = await http.as(owner.appuser).get('/v1/account/transaction');
     expect((listed.body.transactions as { transactionKey: number; transferDestination: unknown }[]).find((row) => row.transactionKey === payment.transactionKey)?.transferDestination).toEqual({ key: portfolio.portfolioKey, name: 'Broker', type: 'portfolio' });
+  });
+
+  it('marks a payment that is on no account', async () => {
+    const { owner, types } = await households();
+    const payment = await synced(owner, { amount: -300 }, types);
+    await db.em().nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { accountKey: null }, { filters: false });
+    await patch(owner.appuser, payment.transactionKey, { transactionType: 'TRANSFER_OUT' }).expect(200);
+    expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('TRANSFER_OUT');
   });
 
   it('is never typed back by transfer matching', async () => {

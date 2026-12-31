@@ -295,8 +295,12 @@ export function AccountTransactionEditSheet({
 
     // The bank changed its date since the row was loaded, or it is still yesterday for the server.
     const code = getApiErrorCode(error);
-    if (code === "transfer_match_review") {
+    if (code === API_ERROR_CODE.TRANSFER_MATCH_REVIEW) {
       toast.error(t("transferEdit.ambiguous"));
+      return;
+    }
+    if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
+      toast.error(t("toast-edit-transaction-error"));
       return;
     }
     const refusal =

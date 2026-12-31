@@ -1,0 +1,62 @@
+import type { EntityManager } from '@mikro-orm/core';
+
+import { ManualTransferRole, Transaction } from '@entity/Transaction';
+import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { TransactionType } from '@entity/TransactionType';
+import { type AccountActor, writableAccountKeys } from '@service/account/account-access';
+import { ConflictError, ERROR_CODE } from '@utils/errors';
+
+import { TransactionAuditService } from './transaction-audit.service';
+
+// Apart from `manual-transfer.service.ts`, which creates transactions: deleting one needs only this half.
+
+export type PairedEntryChoice = 'delete' | 'keep';
+
+/** Clear these rows' links as stored, whoever can see them, and on the loaded entities. */
+export async function changeIncomingType(em: EntityManager, actor: AccountActor, row: Transaction, name: 'DEPOSIT' | 'TRANSFER_IN') {
+  const previous = row.transactionTypeKey?.name;
+  if (previous === name) return;
+  row.transactionTypeKey = await em.findOneOrFail(TransactionType, { name });
+  await TransactionAuditService.log(em, {
+    accountKey: row.accountKey?.accountKey ?? null,
+    actorAppuserKey: actor.appuserKey,
+    actorType: TransactionAuditActorType.USER,
+    appuserKey: row.appuserKey?.appuserKey ?? actor.appuserKey,
+    changes: { transactionTypeKey: { from: previous ?? null, to: name } },
+    eventType: TransactionAuditEventType.USER_EDIT,
+    source: 'user-edit',
+    tenantKey: actor.tenantKey,
+    transactionKey: row.transactionKey,
+  }, { flush: false });
+}
+
+async function clearLinks(em: EntityManager, tenantKey: number, rows: Transaction[]): Promise<void> {
+  const none = { manualTransferRole: null, transferCounterpartKey: null, transferExchangeRate: null };
+  await em.nativeUpdate(Transaction, { tenantKey: { tenantKey }, transactionKey: { $in: rows.map((row) => row.transactionKey) } }, none, { filters: false });
+  for (const row of rows) Object.assign(row, { manualTransferRole: undefined, transferCounterpartKey: undefined, transferExchangeRate: null });
+}
+
+/** Return only an added entry the caller explicitly asked to delete and has permission to remove. */
+export async function detachManualPair(em: EntityManager, actor: AccountActor, source: Transaction, choice: PairedEntryChoice | undefined, deleting = new Set<number>()) {
+  if (!source.manualTransferRole) return null;
+  const partner = await em.findOne(Transaction, {
+    tenantKey: { tenantKey: actor.tenantKey }, transferCounterpartKey: { transactionKey: source.transactionKey },
+  }, { filters: false, populate: ['accountKey', 'transactionTypeKey'], refresh: true });
+  let remove: null | Transaction = null;
+  if (partner && !partner.deletedAt) {
+    const account = partner.accountKey;
+    const writable = account && (await writableAccountKeys(em, [account.accountKey], actor)).has(account.accountKey);
+    if (writable && !deleting.has(partner.transactionKey)) {
+      if (partner.manualTransferRole === ManualTransferRole.CREATED) {
+        if (!choice) throw new ConflictError('Keep or delete the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED);
+        if (choice === 'delete') remove = partner;
+      }
+      if (!remove && (partner.manualTransferRole === ManualTransferRole.CREATED || partner.manualTransferRole === ManualTransferRole.MATCHED)) await changeIncomingType(em, actor, partner, 'DEPOSIT');
+    }
+  }
+  await em.flush();
+  // Both sides, even when the actor cannot see the other account: the link's column is unique, deleted
+  // rows included. As in matching, such a row is never named, returned, retyped or deleted.
+  await clearLinks(em, actor.tenantKey, partner ? [source, partner] : [source]);
+  return remove;
+}

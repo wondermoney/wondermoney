@@ -3314,7 +3314,7 @@
     "bankNote": "The bank sends the other side. Matching links it when it arrives.",
     "noteOnly": "This saves a note only. No money is moved.",
     "pairTitle": "Keep the incoming transaction?",
-    "pairDescription": "Choose what to do with the incoming entries added for these transfers.",
+    "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
     "keep": "Keep",
     "remove": "Delete",
     "ambiguous": "Check the destination account for matching deposits, including hidden ones.",

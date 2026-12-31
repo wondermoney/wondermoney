@@ -24,13 +24,14 @@ import { SplitWithGroupScreen } from '@/features/expense-groups/split-with-group
 import { useGroupAccess } from '@/features/expense-groups/use-group-access'
 import { useTranslation } from 'react-i18next'
 
+import { PairedEntryUndecided } from './paired-entry-choice'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
 import { transactionFilterParams, transferPreviewEndpoint, type TransactionFilters, type TransactionSplitLineRequest, type TransferEditDraft } from './transactions-contract'
 import { firstParam, focusParam, initialFilters, reportSource, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
 import type { TransactionsReportSource } from './transactions-report-panel'
-import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
+import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type TransferEditResult, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
 import { useAnswerBankWait } from './use-answer-bank-wait'
@@ -203,6 +204,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       const outcome = await deletion.bulk.mutateAsync(selectionOf(scope))
       return { result: 'success', deletedCount: outcome.deletedTransactionIds.length, skippedIds: skippedBankSyncedIds(outcome) }
     } catch (error) {
+      if (error instanceof PairedEntryUndecided) return { result: 'dismissed' }
       return { result: classifyResult(error, blockAccess) }
     }
   }
@@ -212,8 +214,9 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       await deletion.single.mutateAsync(transactionId)
       return 'success'
     } catch (error) {
-      // 409: the bank sent the row, so it can be hidden but not deleted.
-      if (error instanceof ApiError && error.code === 'http' && error.status === 409) return 'bank-synced'
+      if (error instanceof PairedEntryUndecided) return 'dismissed'
+      // 409: the bank sent the row, so it can be hidden but not deleted. Any other reason names itself.
+      if (error instanceof ApiError && error.code === 'http' && error.status === 409 && error.serverCode !== 'transfer_matching_busy') return 'bank-synced'
       return classifyResult(error, blockAccess)
     }
   }
@@ -227,11 +230,12 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     }
   }
 
-  const runSetTransfer = async (draft: TransferEditDraft): Promise<ReviewResult> => {
+  const runSetTransfer = async (draft: TransferEditDraft): Promise<TransferEditResult> => {
     try {
       await transferMutation.mutateAsync(draft)
       return 'success'
     } catch (error) {
+      if (error instanceof PairedEntryUndecided) return 'dismissed'
       return classifyResult(error, blockAccess)
     }
   }
