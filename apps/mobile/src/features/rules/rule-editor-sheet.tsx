@@ -1,10 +1,10 @@
 import type { TFunction } from 'i18next'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
-import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Sheet } from '@/components/ui/sheet'
@@ -12,31 +12,36 @@ import { Text } from '@/components/ui/text'
 import { useDebouncedValue } from '@/features/markets/use-debounced-value'
 import { ApiError } from '@/lib/api/errors'
 import { themeTokens } from '@/theme/tokens'
-import { usePalette } from '@/theme/use-palette'
 
+import { RulePreviewPanel } from './rule-preview-panel'
+import { RuleListFailure } from './rule-list-failure'
+import { RuleValuesRow } from './rule-values-row'
 import {
   MAX_RULE_CONDITIONS,
-  NUMBER_OPERATORS,
+  MAX_RULE_LIST_VALUES,
+  MAX_RULE_TAGS,
   RULE_NAME_MAX_LENGTH,
   RULE_TEXT_MAX_LENGTH,
-  TEXT_OPERATORS,
+  ruleChanges,
+  UNCATEGORIZED,
   type RuleDraft,
   type RuleDto,
 } from './rules-contract'
 import {
+  ACTION_TYPES,
+  changeConditionField,
+  CONDITION_FIELDS,
   createActionDraft,
   createConditionDraft,
-  defaultOperator,
-  EDITABLE_ACTION_TYPES,
-  EDITABLE_CONDITION_FIELDS,
   emptyRuleForm,
   formToRuleInput,
+  isListField,
   isRuleEditable,
+  operatorsFor,
   ruleEditorDraft,
   ruleNotFound,
   ruleToEditorForm,
-  type EditableActionType,
-  type EditableConditionField,
+  type ActionType,
   type RuleActionDraft,
   type RuleConditionDraft,
   type RuleEditorForm,
@@ -44,36 +49,33 @@ import {
   type RuleNotFound,
   type RuleRowProblem,
 } from './rules-view-model'
-import { useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
+import { PENDING_NAME, useRuleLookups, useRuleOptions } from './use-rule-lookups'
+import { mayHaveBeenSaved, useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
 
 /** How long the editor waits after the last edit before asking for a new preview. */
 const PREVIEW_DEBOUNCE_MS = 400
 
-export type RuleCategoryOption = Readonly<{ id: number; name: string }>
-
 const EMPTY_PROBLEMS: RuleFormProblems = { conditions: {}, actions: {}, duplicateActions: false }
 
 /**
- * Create or edit one rule, as web's `RuleEditorDialog`: the common subset of conditions and
- * actions, and a live count of the transactions the unsaved rule would match and change.
+ * Create or edit one rule, as web's `RuleEditorDialog`: every condition and action, how the rules
+ * after it are handled, and a live preview of what the unsaved rule would match and change.
  *
- * A rule outside that subset is never opened here (`RulesScreen` shows "edit on web" instead);
- * the read-only branch is the guard for a caller that tries anyway.
+ * A rule with a part this build does not know is never opened here (`RulesScreen` says where to
+ * edit it instead); the read-only branch is the guard for a caller that tries anyway.
  */
 export function RuleEditorSheet({
   visible,
   rule,
   seed,
-  categories,
   onClose,
   onSaved,
 }: {
   visible: boolean
   /** The rule being edited, or null when creating. */
   rule: RuleDto | null
-  /** The pre-filled form for a rule created from a transaction. */
+  /** The pre-filled form for a rule created from a transaction or a suggestion; null for an empty one. */
   seed: RuleEditorForm | null
-  categories: readonly RuleCategoryOption[]
   onClose: () => void
   onSaved: (rule: RuleDto) => void
 }) {
@@ -88,7 +90,6 @@ export function RuleEditorSheet({
       {visible ? (
         <RuleEditorBody
           key={rule ? `rule-${rule.ruleKey}` : seed ? 'seed' : 'new'}
-          categories={categories}
           onClose={onClose}
           onSaved={onSaved}
           rule={rule}
@@ -102,23 +103,20 @@ export function RuleEditorSheet({
 function RuleEditorBody({
   rule,
   seed,
-  categories,
   onClose,
   onSaved,
 }: {
   rule: RuleDto | null
   seed: RuleEditorForm | null
-  categories: readonly RuleCategoryOption[]
   onClose: () => void
   onSaved: (rule: RuleDto) => void
 }) {
   const { t, i18n } = useTranslation()
-  const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
   /** The last save that failed: what to do about it, and whether something it names was not found. */
-  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean }> | null>(null)
+  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean; uncertain: boolean }> | null>(null)
   /**
    * What the last preview or save did not find, and in which draft. It stays until its own row
    * changes or a preview answers for another draft.
@@ -126,6 +124,8 @@ function RuleEditorBody({
   const [notFound, setNotFound] = useState<(RuleNotFound & Readonly<{ draftKey: string | null }>) | null>(null)
   const create = useCreateRule()
   const update = useUpdateRule()
+  const lookups = useRuleLookups()
+  const options = useRuleOptions()
   const pending = create.isPending || update.isPending
   const readOnly = rule !== null && !isRuleEditable(rule)
 
@@ -158,12 +158,19 @@ function RuleEditorBody({
     delete rows[id]
     return { ...current, [kind]: rows }
   })
-  const changeCondition = (id: string, next: RuleConditionDraft) => { clearProblem('conditions', id); patch({ conditions: form.conditions.map((row) => (row.id === id ? next : row)) }) }
-  const removeCondition = (id: string) => patch({ conditions: form.conditions.filter((row) => row.id !== id) })
-  const changeAction = (id: string, next: RuleActionDraft) => { clearProblem('actions', id); if (notFound?.actionId === id) forgetNotFound(); patch({ actions: form.actions.map((row) => (row.id === id ? next : row)) }) }
-  const removeAction = (id: string) => { if (notFound?.actionId === id) forgetNotFound(); patch({ actions: form.actions.filter((row) => row.id !== id) }) }
+  const usedTypes = form.actions.map((action) => action.type)
+  const nextActionType = ACTION_TYPES.find((type) => !usedTypes.includes(type))
+  const notFoundIn = (id: string) => (notFound?.rowId === id ? notFound.problem : undefined)
+  const changeCondition = (id: string, next: RuleConditionDraft) => { clearProblem('conditions', id); if (notFound?.rowId === id) forgetNotFound(); patch({ conditions: form.conditions.map((row) => (row.id === id ? next : row)) }) }
+  const removeCondition = (id: string) => { if (notFound?.rowId === id) forgetNotFound(); patch({ conditions: form.conditions.filter((row) => row.id !== id) }) }
+  const changeAction = (id: string, next: RuleActionDraft) => { clearProblem('actions', id); if (notFound?.rowId === id) forgetNotFound(); patch({ actions: form.actions.map((row) => (row.id === id ? next : row)) }) }
+  const removeAction = (id: string) => { if (notFound?.rowId === id) forgetNotFound(); patch({ actions: form.actions.filter((row) => row.id !== id) }) }
 
+  const hasProblems = problems.name !== undefined || Object.keys(problems.conditions).length > 0 || Object.keys(problems.actions).length > 0
+
+  const saving = useRef(false)
   const submit = async () => {
+    if (saving.current) return
     const conversion = formToRuleInput(form, locale)
     if (!conversion.ok) {
       setProblems(conversion.problems)
@@ -171,11 +178,14 @@ function RuleEditorBody({
     }
     setProblems(EMPTY_PROBLEMS)
     setSaveFailure(null)
+    saving.current = true
     try {
-      const saved = rule
-        ? await update.mutateAsync({ ruleId: rule.ruleKey, input: conversion.input })
-        : await create.mutateAsync(conversion.input)
-      onSaved(saved)
+      if (!rule) {
+        onSaved(await create.mutateAsync(conversion.input))
+        return
+      }
+      const changes = ruleChanges(rule, conversion.input)
+      onSaved(Object.keys(changes).length > 0 ? await update.mutateAsync({ ruleId: rule.ruleKey, changes }) : rule)
     } catch (error) {
       const missing = ruleNotFound(error, form)
       if (missing) setNotFound({ ...missing, draftKey })
@@ -183,38 +193,31 @@ function RuleEditorBody({
       setSaveFailure({
         advice: missing
           ? problemMessage(t, missing.problem)
+          : refusal?.code === 'household-read-only'
+          ? t('common.householdReadOnly')
+          : refusal?.code === 'demo-forbidden'
+          ? t('rules.demoWriteBlocked')
           : refusal?.serverCode === 'rule_limit_reached' && refusal.max
             ? t('rules.editor.limitReached', { max: refusal.max })
             : rule && refusal?.serverCode === 'not_found'
               ? t('rules.editor.ruleDeleted')
               : null,
         notFound: missing !== null,
+        uncertain: !rule && mayHaveBeenSaved(error),
       })
+    } finally {
+      saving.current = false
     }
   }
 
   if (readOnly) {
     return (
       <View style={styles.form}>
-        <Notice message={t('rules.editor.readOnlyMessage')} title={t('rules.editor.readOnlyTitle')} />
+        <Notice message={t('rules.readOnlyMessage')} title={t('rules.readOnlyTitle')} />
         <Button label={t('common.close')} onPress={onClose} variant="secondary" />
       </View>
     )
   }
-
-  const previewText = !draftKey
-    ? t('rules.preview.incomplete')
-    : checkingDraft
-      ? t('rules.preview.loading')
-      : previewNotFound
-        ? problemMessage(t, previewNotFound.problem)
-        : preview.isError && !preview.data
-          ? t('rules.preview.error')
-          : !preview.data
-            ? t('rules.preview.loading')
-            : preview.data.matchCount === 0
-              ? t('rules.preview.matches', { count: 0 })
-              : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
 
   return (
     <View style={styles.form}>
@@ -228,8 +231,9 @@ function RuleEditorBody({
           error={problems.name ? t('rules.editor.nameRequired') : null}
           label={t('rules.editor.name')}
           maxLength={RULE_NAME_MAX_LENGTH}
-          onChangeText={(name) => patch({ name })}
+          onChangeText={(name) => { setProblems(({ name: _named, ...rest }) => rest); patch({ name }) }}
           placeholder={t('rules.editor.namePlaceholder')}
+          testID="rule-editor-name"
           value={form.name}
         />
       </FormGroup>
@@ -261,17 +265,20 @@ function RuleEditorBody({
             key={condition.id}
             onChange={(next) => changeCondition(condition.id, next)}
             onRemove={() => removeCondition(condition.id)}
-            problem={problems.conditions[condition.id]}
+            options={options}
+            problem={problems.conditions[condition.id] ?? notFoundIn(condition.id)}
           />
         ))}
-        <Button
-          disabled={pending || form.conditions.length >= MAX_RULE_CONDITIONS}
-          icon="plus"
-          label={t('rules.editor.addCondition')}
-          onPress={() => patch({ conditions: [...form.conditions, createConditionDraft()] })}
-          size="sm"
-          variant="ghost"
-        />
+        {form.conditions.length < MAX_RULE_CONDITIONS ? (
+          <Button
+            disabled={pending}
+            icon="plus"
+            label={t('rules.editor.addCondition')}
+            onPress={() => patch({ conditions: [...form.conditions, createConditionDraft()] })}
+            size="sm"
+            variant="ghost"
+          />
+        ) : <Text tone="muted" variant="meta">{t('rules.editor.conditionsLimit', { max: MAX_RULE_CONDITIONS })}</Text>}
       </View>
 
       <View style={styles.block}>
@@ -280,34 +287,64 @@ function RuleEditorBody({
           <ActionEditor
             action={action}
             canRemove={form.actions.length > 1}
-            categories={categories}
             disabled={pending}
             index={index}
             key={action.id}
             onChange={(next) => changeAction(action.id, next)}
             onRemove={() => removeAction(action.id)}
-            problem={problems.actions[action.id] ?? (notFound?.actionId === action.id ? notFound.problem : undefined)}
+            options={options}
+            problem={problems.actions[action.id] ?? notFoundIn(action.id)}
+            types={ACTION_TYPES.filter((type) => type === action.type || !usedTypes.includes(type))}
           />
         ))}
-        <Button
-          disabled={pending || form.actions.length >= EDITABLE_ACTION_TYPES.length}
-          icon="plus"
-          label={t('rules.editor.addAction')}
-          onPress={() => patch({ actions: [...form.actions, createActionDraft()] })}
-          size="sm"
-          variant="ghost"
-        />
+        {nextActionType ? (
+          <Button
+            disabled={pending}
+            icon="plus"
+            label={t('rules.editor.addAction')}
+            onPress={() => patch({ actions: [...form.actions, createActionDraft(nextActionType)] })}
+            size="sm"
+            variant="ghost"
+          />
+        ) : null}
       </View>
 
-      <View style={[styles.preview, { borderColor: palette.border }]}>
-        <Text variant="metaStrong">{t('rules.preview.title')}</Text>
-        <Text accessibilityLiveRegion="polite" variant="meta">{previewText}</Text>
-        <Text tone="muted" variant="label">{t('rules.preview.scopeHint')}</Text>
-      </View>
+      <FormGroup>
+        <FormSwitchRow
+          accessibilityHint={t('rules.editor.stopProcessingHint')}
+          disabled={pending}
+          hint={t('rules.editor.stopProcessingHint')}
+          label={t('rules.editor.stopProcessing')}
+          onValueChange={(stopProcessing) => patch({ stopProcessing })}
+          testID="rule-editor-stop"
+          value={form.stopProcessing}
+        />
+        <FormSwitchRow
+          disabled={pending}
+          label={t('rules.editor.active')}
+          onValueChange={(active) => patch({ active })}
+          testID="rule-editor-active"
+          value={form.active}
+        />
+      </FormGroup>
+
+      <RulePreviewPanel
+        checking={checkingDraft || (preview.isFetching && !preview.data)}
+        data={preview.data}
+        failed={preview.isError}
+        incomplete={draftKey === null}
+        locale={locale}
+        lookups={lookups}
+        notFound={previewNotFound ? problemMessage(t, previewNotFound.problem) : null}
+      />
 
       {problems.duplicateActions ? <Notice message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
+      {hasProblems ? <Notice message={t('rules.editor.checkFields')} tone="destructive" /> : null}
       {saveFailure ? (
-        <Notice message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')} tone="destructive" />
+        <Notice
+          message={saveFailure.uncertain ? t('rules.editor.mayBeSaved') : [t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')}
+          tone="destructive"
+        />
       ) : null}
 
       <Button
@@ -324,50 +361,50 @@ function RuleEditorBody({
 type EditorProblem = RuleRowProblem | RuleNotFound['problem']
 
 function problemMessage(t: TFunction, problem: EditorProblem | undefined): string | null {
+  if (problem === 'tooManyValues') return t('rules.editor.tooManyValues', { max: MAX_RULE_LIST_VALUES })
+  if (problem === 'tooManyTags') return t('rules.editor.tooManyValues', { max: MAX_RULE_TAGS })
   return problem ? t(`rules.editor.${problem}`) : null
 }
 
-function ConditionEditor({
-  condition,
-  index,
-  problem,
-  canRemove,
-  disabled,
-  onChange,
-  onRemove,
-}: {
-  condition: RuleConditionDraft
+type RowEditorProps<Draft> = Readonly<{
   index: number
-  problem?: RuleRowProblem
+  problem?: EditorProblem
+  options: ReturnType<typeof useRuleOptions>
   canRemove: boolean
   disabled: boolean
-  onChange: (next: RuleConditionDraft) => void
+  onChange: (next: Draft) => void
   onRemove: () => void
-}) {
+}>
+
+function ConditionEditor({ condition, index, problem, options, canRemove, disabled, onChange, onRemove }: RowEditorProps<RuleConditionDraft> & Readonly<{ condition: RuleConditionDraft }>) {
   const { t } = useTranslation()
   const position = index + 1
-  const operators = condition.field === 'amount' ? [...NUMBER_OPERATORS, 'between'] : TEXT_OPERATORS
-  const changeField = (field: EditableConditionField) => onChange({ ...condition, field, operator: defaultOperator(field), value: '', min: '', max: '' })
+  const { field } = condition
+  const operators = operatorsFor(field)
+  const error = problemMessage(t, problem)
+  const valueLabel = t('rules.editor.valueFor', { index: position })
   return (
     <View style={styles.condition}>
       <FormGroup>
         <FormSelectRow
           disabled={disabled}
           label={t('rules.editor.fieldFor', { index: position })}
-          onChange={changeField}
-          options={EDITABLE_CONDITION_FIELDS.map((field) => ({ label: t(`rules.fields.${field}`), value: field }))}
+          onChange={(next) => onChange(changeConditionField(condition, next))}
+          options={CONDITION_FIELDS.map((value) => ({ label: t(`rules.fields.${value}`), value }))}
           placeholder={t('rules.editor.choose')}
-          value={condition.field}
+          value={field}
         />
-        <FormSelectRow
-          disabled={disabled}
-          label={t('rules.editor.operatorFor', { index: position })}
-          onChange={(operator) => onChange({ ...condition, operator })}
-          options={operators.map((operator) => ({ label: t(`rules.operators.${operator}`), value: operator }))}
-          placeholder={t('rules.editor.choose')}
-          value={condition.operator}
-        />
-        {condition.field === 'description' ? (
+        {operators.length > 1 ? (
+          <FormSelectRow
+            disabled={disabled}
+            label={t('rules.editor.operatorFor', { index: position })}
+            onChange={(operator) => onChange({ ...condition, operator })}
+            options={operators.map((operator) => ({ label: t(`rules.operators.${operator}`), value: operator }))}
+            placeholder={t('rules.editor.choose')}
+            value={condition.operator}
+          />
+        ) : null}
+        {field === 'description' ? (
           <FormSelectRow
             disabled={disabled}
             label={t('rules.editor.sourceFor', { index: position })}
@@ -380,95 +417,105 @@ function ConditionEditor({
             value={condition.source}
           />
         ) : null}
-        {condition.field === 'amount' && condition.operator === 'between' ? (
-          <>
-            <FormTextRow
-              accessibilityLabel={t('rules.editor.min')}
-              editable={!disabled}
-              error={problemMessage(t, problem)}
-              keyboardType="decimal-pad"
-              label={t('rules.editor.min')}
-              onChangeText={(min) => onChange({ ...condition, min })}
-              value={condition.min}
-            />
-            <FormTextRow
-              accessibilityLabel={t('rules.editor.max')}
-              editable={!disabled}
-              keyboardType="decimal-pad"
-              label={t('rules.editor.max')}
-              onChangeText={(max) => onChange({ ...condition, max })}
-              value={condition.max}
-            />
-          </>
+        {field === 'direction' ? (
+          <FormSelectRow
+            disabled={disabled}
+            label={valueLabel}
+            onChange={(value) => onChange({ ...condition, value })}
+            options={[
+              { label: t('rules.summary.directionOut'), value: 'out' },
+              { label: t('rules.summary.directionIn'), value: 'in' },
+            ]}
+            placeholder={t('rules.editor.choose')}
+            value={condition.value}
+          />
+        ) : isListField(field) ? (
+          <RuleValuesRow
+            disabled={disabled}
+            error={error}
+            field={field}
+            label={valueLabel}
+            list={options[field]}
+            onChange={(values) => onChange({ ...condition, values })}
+            selected={condition.values}
+            title={t(`rules.fields.${field}`)}
+            withheld={field === 'account' ? options.readOnlyAccounts : undefined}
+          />
+        ) : field === 'amount' && condition.operator === 'between' ? (
+          <FormTextRow
+            accessibilityLabel={`${valueLabel}, ${t('rules.editor.min')}`}
+            editable={!disabled}
+            error={error}
+            keyboardType="decimal-pad"
+            label={t('rules.editor.min')}
+            onChangeText={(min) => onChange({ ...condition, min })}
+            value={condition.min}
+          />
         ) : (
           <FormTextRow
-            accessibilityLabel={t('rules.editor.valueFor', { index: position })}
+            accessibilityLabel={valueLabel}
             autoCapitalize="none"
             editable={!disabled}
-            error={problemMessage(t, problem)}
-            keyboardType={condition.field === 'amount' ? 'decimal-pad' : 'default'}
-            label={t('rules.editor.valueFor', { index: position })}
-            maxLength={condition.field === 'amount' ? undefined : RULE_TEXT_MAX_LENGTH}
+            error={error}
+            keyboardType={field === 'amount' ? 'decimal-pad' : 'default'}
+            label={valueLabel}
+            maxLength={field === 'amount' ? undefined : RULE_TEXT_MAX_LENGTH}
             onChangeText={(value) => onChange({ ...condition, value })}
+            testID={`rule-editor-value-${position}`}
             value={condition.value}
           />
         )}
+        {field === 'amount' && condition.operator === 'between' ? (
+          <FormTextRow
+            accessibilityLabel={`${valueLabel}, ${t('rules.editor.max')}`}
+            editable={!disabled}
+            keyboardType="decimal-pad"
+            label={t('rules.editor.max')}
+            onChangeText={(max) => onChange({ ...condition, max })}
+            value={condition.max}
+          />
+        ) : null}
       </FormGroup>
-      {canRemove ? (
-        <Button
-          disabled={disabled}
-          icon="trash"
-          label={t('rules.editor.removeCondition', { index: position })}
-          onPress={onRemove}
-          size="sm"
-          variant="ghost"
-        />
-      ) : null}
+      {canRemove ? <RemoveRow disabled={disabled} label={t('rules.editor.removeCondition', { index: position })} onPress={onRemove} /> : null}
     </View>
   )
 }
 
-function ActionEditor({
-  action,
-  index,
-  problem,
-  canRemove,
-  disabled,
-  categories,
-  onChange,
-  onRemove,
-}: {
+function RemoveRow({ disabled, label, onPress }: { disabled: boolean; label: string; onPress: () => void }) {
+  return <Button disabled={disabled} icon="trash" label={label} onPress={onPress} size="sm" variant="ghost" />
+}
+
+function ActionEditor({ action, index, problem, options, types, canRemove, disabled, onChange, onRemove }: RowEditorProps<RuleActionDraft> & Readonly<{
   action: RuleActionDraft
-  index: number
-  problem?: EditorProblem
-  canRemove: boolean
-  disabled: boolean
-  categories: readonly RuleCategoryOption[]
-  onChange: (next: RuleActionDraft) => void
-  onRemove: () => void
-}) {
+  /** Its own type and those no other action has: each kind can appear once. */
+  types: readonly ActionType[]
+}>) {
   const { t } = useTranslation()
   const position = index + 1
+  const error = problemMessage(t, problem)
+  const { category } = options
+  // The category was deleted: say so where its name would be, instead of asking as if none was chosen.
+  const categoryGone = category.loaded && action.categoryId !== '' && !category.options.some((option) => option.value === action.categoryId)
   return (
     <View style={styles.condition}>
       <FormGroup>
         <FormSelectRow
           disabled={disabled}
           label={t('rules.editor.actionFor', { index: position })}
-          onChange={(type: EditableActionType) => onChange({ ...action, type })}
-          options={EDITABLE_ACTION_TYPES.map((type) => ({ label: t(`rules.actions.${type}`), value: type }))}
+          onChange={(type) => onChange({ ...action, type })}
+          options={types.map((type) => ({ label: t(`rules.actions.${type}`), value: type }))}
           placeholder={t('rules.editor.choose')}
           value={action.type}
         />
         {action.type === 'set_category' ? (
           <FormSelectRow
             disabled={disabled}
-            error={problemMessage(t, problem)}
+            error={error}
             label={t('rules.editor.category')}
-            onChange={(categoryId) => onChange({ ...action, categoryId: String(categoryId) })}
-            options={categories.map((category) => ({ label: category.name, value: category.id }))}
-            placeholder={t('rules.editor.choose')}
-            value={action.categoryId === '' ? null : Number(action.categoryId)}
+            onChange={(categoryId) => onChange({ ...action, categoryId })}
+            options={category.options.filter((option) => option.value !== UNCATEGORIZED)}
+            placeholder={categoryGone ? t('rules.summary.unknown') : action.categoryId !== '' && !category.loaded ? PENDING_NAME : t('rules.editor.choose')}
+            value={action.categoryId || null}
           />
         ) : null}
         {action.type === 'set_merchant' ? (
@@ -476,7 +523,8 @@ function ActionEditor({
             accessibilityLabel={t('rules.editor.merchant')}
             autoCapitalize="words"
             editable={!disabled}
-            error={problemMessage(t, problem)}
+            error={error}
+            hint={action.merchantId !== null && !action.merchant.trim() ? t('rules.editor.savedMerchant') : null}
             label={t('rules.editor.merchant')}
             maxLength={RULE_TEXT_MAX_LENGTH}
             onChangeText={(merchant) => onChange({ ...action, merchant })}
@@ -484,17 +532,34 @@ function ActionEditor({
             value={action.merchant}
           />
         ) : null}
+        {action.type === 'set_description' || action.type === 'set_notes' ? (
+          <FormTextRow
+            editable={!disabled}
+            error={error}
+            hint={action.type === 'set_notes' ? t('rules.editor.notesHint') : null}
+            label={t(action.type === 'set_notes' ? 'rules.editor.notes' : 'rules.editor.newDescription')}
+            maxLength={RULE_TEXT_MAX_LENGTH}
+            multiline
+            onChangeText={(value) => onChange({ ...action, value })}
+            value={action.value}
+          />
+        ) : null}
+        {action.type === 'add_tags' ? (
+          <RuleValuesRow
+            disabled={disabled}
+            emptyHint={t('rules.editor.noTags')}
+            error={error}
+            field="tags"
+            label={t('rules.editor.tags')}
+            list={options.tags}
+            onChange={(tagIds) => onChange({ ...action, tagIds: tagIds.map(Number) })}
+            selected={action.tagIds.map(String)}
+            title={t('rules.editor.tags')}
+          />
+        ) : null}
       </FormGroup>
-      {canRemove ? (
-        <Button
-          disabled={disabled}
-          icon="trash"
-          label={t('rules.editor.removeAction', { index: position })}
-          onPress={onRemove}
-          size="sm"
-          variant="ghost"
-        />
-      ) : null}
+      {action.type === 'set_category' && category.onRetry ? <RuleListFailure onRetry={category.onRetry} /> : null}
+      {canRemove ? <RemoveRow disabled={disabled} label={t('rules.editor.removeAction', { index: position })} onPress={onRemove} /> : null}
     </View>
   )
 }
@@ -503,5 +568,4 @@ const styles = StyleSheet.create({
   form: { gap: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[4] },
   block: { gap: themeTokens.spacing[2] },
   condition: { gap: themeTokens.spacing[1] },
-  preview: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[1] },
 })

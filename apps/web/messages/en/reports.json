@@ -185,7 +185,7 @@
         "aboveNormal": "above normal",
         "belowNormal": "below normal",
         "nearNormal": "near normal",
-        "hoverHint": "Point at a tile, or use the table, to see its spend, normal and change.",
+        "hoverHint": "Select a tile to see the transactions behind it. The table below has its spend, normal and change.",
         "tableCaption": "Spending by category in {month}, compared with the same days of the previous three months.",
         "subcategoryOf": "Subcategory of {parent}",
         "viewTransactions": "See the transactions behind this amount",

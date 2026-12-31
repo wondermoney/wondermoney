@@ -185,7 +185,7 @@
         "aboveNormal": "sopra la norma",
         "belowNormal": "sotto la norma",
         "nearNormal": "nella norma",
-        "hoverHint": "Passa sopra un riquadro, o usa la tabella, per vederne la spesa, la norma e la variazione.",
+        "hoverHint": "Seleziona un riquadro per vedere le transazioni che lo compongono. La tabella sotto ne mostra la spesa, la norma e la variazione.",
         "tableCaption": "Spese per categoria in {month}, confrontate con gli stessi giorni dei tre mesi precedenti.",
         "subcategoryOf": "Sottocategoria di {parent}",
         "viewTransactions": "Vedi le transazioni che compongono questo importo",

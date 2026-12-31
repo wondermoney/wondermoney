@@ -79,6 +79,21 @@ native-tags:
   sources:
     - apps/mobile/src/features/tags
     - apps/mobile/src/app/(app)/settings/tags.tsx
+native-rules:
+  title: Create, find, order and apply rules
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  precondition: No rules yet. The flow leaves two rules and applies none of them. Reset the fixture before running it again
+  screens:
+    - rule-new
+    - rule-apply
+    - rule-order
+    - rule-search
+  sources:
+    - apps/mobile/src/features/rules
+    - apps/mobile/src/app/(app)/settings/rules.tsx
 rule-library:
   title: Preview automation rules without applying them
   profiles:

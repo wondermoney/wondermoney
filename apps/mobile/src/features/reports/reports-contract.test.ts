@@ -53,6 +53,7 @@ describe('reports contract', () => {
       accountKeys: ['acc-1', 'acc-2'],
       categoryKeys: [],
       merchantKeys: ['Amazon'],
+      tagKeys: ['5', '6'],
       currencyKey: 'EUR',
       includePending: true,
       includeTransfers: false,
@@ -61,6 +62,7 @@ describe('reports contract', () => {
     expect(query.get('accountKeys')).toBe('acc-1,acc-2')
     expect(query.has('categoryKeys')).toBe(false)
     expect(query.get('merchantKeys')).toBe('Amazon')
+    expect(query.get('tagKeys')).toBe('5,6')
     expect(query.get('currencyKey')).toBe('EUR')
     expect(query.get('includePending')).toBe('true')
     expect(query.has('includeTransfers')).toBe(false)

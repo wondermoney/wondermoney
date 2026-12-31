@@ -9,7 +9,7 @@ import type { PortfolioOverviewViewModel } from './portfolios-view-model'
 /*
  * The Portfolios tab has one member filter, on its title row beside the period, and the whole
  * tab follows it: the summary and the portfolios (the dashboard), the value chart, Holdings,
- * Dividends, the benchmark and Return and risk each keep the portfolios the
+ * Dividends, Coming up, the benchmark, Return and risk and the sales each keep the portfolios the
  * chosen member owns, and a former member's under Shared.
  */
 
@@ -42,6 +42,9 @@ jest.mock('./use-portfolios', () => ({
     }
   },
 }))
+
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed' }) }))
+jest.mock('./use-dividends-available', () => ({ useDividendsAvailable: () => true }))
 
 /** Every section read the route asks for: its query key (at epoch 1) and the path it reads. */
 const mockResources: { key: readonly unknown[]; path: string }[] = []
@@ -84,6 +87,8 @@ function lastReads() {
     metrics: latest((key) => key[0] === 'portfolio-analytics' && key[2] === 'metrics'),
     dividends: latest((key) => key[0] === 'portfolio-analytics' && key[2] === 'dividends'),
     holdings: latest((key) => key[0] === 'portfolio-holdings'),
+    calendar: latest((key) => key[2] === 'calendar'),
+    realizedGains: latest((key) => key[3] === 'realized-gains'),
   }
 }
 

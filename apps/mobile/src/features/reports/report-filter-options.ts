@@ -4,6 +4,7 @@ import type { EntityMarkCategory } from '@/components/ui/entity-mark'
 import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
 import type { CategoriesResponse, CategoryDto } from '@/features/categories/categories-contract'
+import type { TagDto } from '@/features/tags/tags-contract'
 
 import type { TransactionMerchant } from './report-merchants-contract'
 
@@ -34,6 +35,10 @@ export const mapCategoryMarks = (response: CategoriesResponse): ReportCategoryMa
   ] as const
   return new Map(response.categories.flatMap((parent) => [mark(parent), ...parent.childCategory.map((child) => mark(child, parent))]))
 }
+
+export const mapTagFilterOptions = (tags: readonly TagDto[]): readonly ReportFilterOption[] => (
+  tags.map((tag) => ({ id: String(tag.tagKey), label: tag.name }))
+)
 
 export const mapMerchantFilterOptions = (merchants: readonly TransactionMerchant[]): readonly ReportFilterOption[] => (
   merchants.map((merchant) => ({ id: String(merchant.transactionMerchantKey), label: merchant.name }))

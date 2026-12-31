@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  spendingVsNormalScope,
+  subcategoryKeys,
+} from "@wondermoney/shared/report-transactions";
 import { AlertCircle, LayoutGrid } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -7,7 +11,6 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 
 import {
   formatMonthLabel,
-  monthKeyDateRange,
   monthKeyOf,
   MonthPicker,
 } from "@/components/reports/filters/MonthPicker";
@@ -40,10 +43,7 @@ import {
 } from "@/components/ui/Table";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { useRouter } from "@/i18n/navigation";
-import {
-  reportTransactionScope,
-  transactionReportScopeHref,
-} from "@/lib/account/transaction-report-scope";
+import { transactionReportScopeHref } from "@/lib/account/transaction-report-scope";
 import useCategories from "@/lib/api/category/useCategories";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSpendingVsNormal from "@/lib/api/reports/spendingVsNormal";
@@ -53,7 +53,6 @@ import {
   spendingVsNormalFill,
   spendingVsNormalTone,
 } from "@/lib/reports/spending-vs-normal";
-import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -105,23 +104,11 @@ export function SpendingVsNormalReport() {
     () => rows.find((row) => row.categoryKey === activeKey) ?? null,
     [activeKey, rows],
   );
-  // A top-level row's total adds up its subcategories, so its link asks for their keys too: every
-  // one, since a subcategory whose refunds outweigh its spending lowers the total but has no row.
-  const childKeysByParent = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    const add = (parentKey: string, key: string) => {
-      map.set(parentKey, (map.get(parentKey) ?? new Set()).add(key));
-    };
-    for (const row of rows) {
-      if (row.parentKey !== null) add(row.parentKey, row.categoryKey);
-    }
-    for (const category of categoriesData?.categories ?? []) {
-      for (const child of category.childCategory ?? []) {
-        add(category.categoryKey.toString(), child.categoryKey.toString());
-      }
-    }
-    return map;
-  }, [categoriesData, rows]);
+  // A top-level row's total adds up its subcategories, so its link asks for their keys too.
+  const childKeysByParent = useMemo(
+    () => subcategoryKeys(rows, categoriesData?.categories ?? []),
+    [categoriesData, rows],
+  );
 
   const changeText = useCallback(
     (row: SpendingVsNormalRow) => {
@@ -154,34 +141,13 @@ export function SpendingVsNormalReport() {
 
   const transactionsHref = useCallback(
     (categoryKey: string) => {
-      const { fromDate, toDate } = monthKeyDateRange(
-        month,
-        filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
-      );
-      const counted = [
+      const scope = spendingVsNormalScope(filters, {
         categoryKey,
-        ...(childKeysByParent.get(categoryKey) ?? []),
-      ].filter(
-        (key) =>
-          !filters.categoryKeys.length || filters.categoryKeys.includes(key),
-      );
-      // Only the filters the API applies to the figure (`spendingVsNormal.service.ts`), named one
-      // by one: it ignores the merchant, tag, currency, pending and transfer ones, counting a
-      // row of any status but expired and never a transfer. The figure is net of refunds, so the list is
-      // not limited to money out, and it stops at the moment the current month was read.
-      const scope = reportTransactionScope({
-        accountKeys: filters.accountKeys,
-        categoryKeys: counted,
-        fromDate,
-        includeTransfers: false,
-        memberKeys: filters.memberKeys,
-        timezone: filters.timezone,
-        toDate:
-          readAt && Date.parse(readAt) < Date.parse(toDate) ? readAt : toDate,
+        children: childKeysByParent,
+        month,
+        readAt,
       });
-      return scope
-        ? transactionReportScopeHref({ ...scope, statuses: [] })
-        : null;
+      return scope ? transactionReportScopeHref(scope) : null;
     },
     [childKeysByParent, filters, month, readAt],
   );

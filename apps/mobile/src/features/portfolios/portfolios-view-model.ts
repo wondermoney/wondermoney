@@ -199,6 +199,8 @@ export type PortfolioDetailViewModel = Readonly<SummaryFigures & {
   name: string
   nativeCurrency: string
   periodReturn: number | null
+  /** Target percentages by asset class; null without any. */
+  targetAllocation?: Readonly<Record<string, number>> | null
   totalGainLoss: number
   totalGainLossPercent: number
   totalValue: number
@@ -223,6 +225,7 @@ export function mapPortfolioDetail(
     periodReturn: dashboard.summary.periodReturn,
     periodReturns: mapPeriodReturns(dashboard.summary),
     realizedGains: dashboard.summary.realizedGains,
+    targetAllocation: metadata.portfolio.targetAllocation ?? null,
     totalGainLoss: dashboard.summary.totalGainLoss,
     totalGainLossPercent: dashboard.summary.totalGainLossPercent,
     totalValue: dashboard.summary.totalValue,

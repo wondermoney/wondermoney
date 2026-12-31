@@ -1,0 +1,17 @@
+name: report-transactions
+title: Open the transactions behind a report figure
+steps:
+- on: app
+  open: /reports/spending-by-category
+  screen: report-figure
+  landmarks:
+  - Spending by category
+- on: app
+  do:
+  - tap: { id: spending-by-category-total }
+  - wait: { for: From the Spending by category report }
+  - wait: { ms: 800 }
+  screen: report-figure-transactions
+  landmarks:
+  - From the Spending by category report
+  - Show all transactions

@@ -19,6 +19,8 @@ describe('transaction query keys', () => {
       { categoryIds: [7] },
       { categoryIds: [8] },
       { accountIds: [3] },
+      { merchantIds: [3] },
+      { memberCurrency: 'USD' },
       { transactionTypes: ['credit'] },
       { merchantSearch: 'bakery' },
       { direction: 'out' as const },

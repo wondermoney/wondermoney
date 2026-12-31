@@ -127,6 +127,25 @@ report-normal-detail:
     - apps/mobile/src/app/(app)/reports/index.tsx
     - apps/web/components/reports
     - apps/web/app/[locale]/(full-layout)/reports/page.tsx
+report-transactions:
+  title: Open the transactions behind a report figure
+  fixture: owner
+  precondition: Spending in the last three months, some of it in a category with subcategories
+  screens:
+    - report-figure
+    - report-figure-transactions
+  flows:
+    web: report-transactions-web
+  sources:
+    - apps/web/components/reports/reports
+    - apps/web/components/account/TransactionsReportScope.tsx
+    - apps/web/lib/account/transaction-report-scope.ts
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions
+    - apps/mobile/src/features/reports
+    - apps/mobile/src/features/transactions/transactions-link.ts
+    - apps/mobile/src/features/transactions/transactions-report-panel.tsx
+    - apps/mobile/src/features/transactions/transactions-route.tsx
+    - packages/shared/lib/report-transactions
 native-report-options:
   title: Open the cash flow filters
   profiles:

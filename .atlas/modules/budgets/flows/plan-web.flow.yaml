@@ -24,6 +24,13 @@ steps:
   landmarks:
   - Yearly result planned
 - on: app
+  do:
+  - scroll: { to: { id: budget-forecast } }
+  - wait: { ms: 1400 }
+  screen: budget-forecast
+  landmarks:
+  - Planned income
+- on: app
   open: /en/budgets/2/2026/12
   do:
   - wait:

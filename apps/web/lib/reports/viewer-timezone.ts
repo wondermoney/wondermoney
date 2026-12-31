@@ -1,3 +1,11 @@
+import { toReportTimeZone } from "@wondermoney/shared/report-transactions";
+
+export {
+  isSupportedTimeZone,
+  REPORT_DEFAULT_TIME_ZONE,
+  toReportTimeZone,
+} from "@wondermoney/shared/report-transactions";
+
 /**
  * The calendar the reports API should bucket the viewer's months in.
  *
@@ -30,47 +38,6 @@
  * empty string, a `+01:00` offset instead of a name) resolves to `undefined`,
  * which means "say nothing and take the API's default".
  */
-
-/**
- * IANA zone identifiers: `UTC`, `Europe/Lisbon`,
- * `America/Argentina/Buenos_Aires`, `Etc/GMT+1`.
- *
- * Deliberately excludes the offset form (`+01:00`) that ECMA-402 also permits
- * from `resolvedOptions()` on some runtimes. An offset is not a calendar — it
- * cannot express a DST transition inside the reporting period — and the API's
- * Lisbon default is a better answer than a fixed offset or a 400.
- */
-const IANA_ZONE_NAME = /^[A-Za-z][A-Za-z0-9_-]*(?:\/[A-Za-z0-9_+-]+)*$/;
-
-/**
- * The calendar the API reads a report in when no `timezone` is sent, and every home insight in.
- * A link to a figure's transactions names it, so the list counts the days the figure did.
- */
-export const REPORT_DEFAULT_TIME_ZONE = "Europe/Lisbon";
-
-/** True when `value` is an IANA name this runtime's `Intl` can resolve. */
-export function isSupportedTimeZone(value: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Narrows an ambient time-zone reading to something the reports API will accept.
- *
- * @param value - Whatever the runtime offered; no assumption is made about it
- * @returns The IANA name to send, or `undefined` to send no `timezone` at all
- */
-export function toReportTimeZone(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  if (!IANA_ZONE_NAME.test(trimmed)) return undefined;
-  return isSupportedTimeZone(trimmed) ? trimmed : undefined;
-}
 
 /**
  * The calendar the person reading the report lives in.

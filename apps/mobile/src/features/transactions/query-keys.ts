@@ -15,6 +15,7 @@ const normalized = (filters: TransactionFilters) => ({
     tagIds: sorted(filters.tagIds),
     accountIds: sorted(filters.accountIds),
     categoryIds: sorted(filters.categoryIds),
+    merchantIds: sorted(filters.merchantIds),
     transactionTypes: sorted(filters.transactionTypes),
     statuses: sorted(filters.statuses),
   }, filters.timeZone ?? ''),

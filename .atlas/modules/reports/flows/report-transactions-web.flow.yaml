@@ -1,0 +1,20 @@
+name: report-transactions-web
+title: Open the transactions behind a report figure
+steps:
+- on: app
+  open: /en/reports
+  do:
+  - wait: { for: { id: atlas-spending-row }, timeout: 25000 }
+  - scroll: { to: { id: atlas-spending-row } }
+  - wait: { ms: 1400 }
+  screen: report-figure
+  landmarks:
+  - Spending by category
+- on: app
+  do:
+  - tap: See the transactions behind this total
+  - wait: { for: Show all transactions, timeout: 25000 }
+  - wait: { ms: 1400 }
+  screen: report-figure-transactions
+  landmarks:
+  - Show all transactions

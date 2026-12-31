@@ -57,10 +57,6 @@ vi.mock("@/components/reports/filters/MonthPicker", () => ({
     <span data-testid="month">{value}</span>
   ),
   formatMonthLabel: () => "November 2026",
-  monthKeyDateRange: () => ({
-    fromDate: "2026-11-01T00:00:00.000Z",
-    toDate: "2026-11-30T23:59:59.999Z",
-  }),
   monthKeyOf: () => "2026-11",
   shiftMonthKey: (key: string) => key,
 }));

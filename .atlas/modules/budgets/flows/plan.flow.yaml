@@ -12,6 +12,12 @@ steps:
   landmarks:
   - Household budget
 - on: app
+  do:
+  - scroll: { to: { id: budget-forecast-chart } }
+  screen: budget-forecast
+  landmarks:
+  - Planned income
+- on: app
   open: /budgets/2/2026/12
   screen: budget-month
   landmarks:

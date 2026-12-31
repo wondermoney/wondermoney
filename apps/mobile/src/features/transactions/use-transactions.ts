@@ -49,9 +49,9 @@ export function useTransactions(filters: TransactionFilters, accountId: number |
   const isAccessTransition = error?.code === 'mfa-required'
   const suppressData = error?.code === 'invalid-response' || isNotFound || isAccessTransition
   const pages = query.data?.pages
-  // The pages as one list. `total` is the first page's: the API counts only there.
+  // The pages as one list. `total` and the sum are the first page's: the API counts only there.
   const data = pages && pages.length > 0
-    ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null, hasMore: query.hasNextPage }
+    ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null, totalAmount: pages[0]?.totalAmount ?? null, completeness: pages[0]?.completeness ?? null, hasMore: query.hasNextPage }
     : undefined
   return {
     ...query,

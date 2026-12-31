@@ -22,7 +22,10 @@ import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
 import { DividendIncomeSection, hasDividendIncome, PortfolioLead, PortfolioPositionsSection, PortfolioReturnsSection } from './portfolio-sections'
 import { PORTFOLIO_PERFORMANCE_PERIODS, type PortfolioAllocationDto, type PortfolioPerformancePeriod } from './portfolios-contract'
 import type { PortfolioDetailViewModel } from './portfolios-view-model'
+import { ClosedPositionsSection, RealizedGainsSection } from './realized-gains-sections'
+import { TargetAllocationSection } from './target-allocation-section'
 import type { PortfolioResourceState } from './use-portfolio-resource'
+import type { RealizedGainsModel } from './use-realized-gains'
 
 export type PortfolioDividendIncomeSectionState =
   | { status: 'idle' | 'loading' | 'error' }
@@ -44,8 +47,11 @@ export type PortfolioDetailScreenProps = {
   performance: Readonly<{ state: PortfolioPerformanceState; period: PortfolioPerformancePeriod; onSelectPeriod: (period: PortfolioPerformancePeriod) => void }>
   dividendIncome?: PortfolioDividendIncomeSectionState
   allocation?: PortfolioResourceState<PortfolioAllocationDto>
+  /** What its sales made or lost, shown after everything is sold too. */
+  gains?: RealizedGainsModel
   onBack: () => void
   onOpenActivity: () => void
+  /** Settings, import and add change the portfolio: each absent for someone who can only read. */
   onOpenSettings?: () => void
   onOpenImport?: () => void
   onOpenAddTransaction?: () => void
@@ -57,10 +63,11 @@ export type PortfolioDetailScreenProps = {
 /**
  * Web's portfolio page (`[portfolioId]/portfolio-client.tsx`), laid out for a phone: the
  * portfolio's mark and name with the period and a ⋮ (Portfolio settings, Import transactions),
- * then the same lead, Holdings, benchmark, Return and Dividends as the overview, for this
- * portfolio alone, and its activity as a row at the end. Adding a transaction is a title action.
+ * then the same lead, Holdings, benchmark, Return, Dividends, sales and closed positions as the
+ * overview, for this portfolio alone, with its target allocation (edited in its settings), and its
+ * activity as a row at the end. Adding a transaction is a title action.
  */
-export function PortfolioDetailScreen({ state, performance, dividendIncome = { status: 'idle' }, allocation, onBack, onOpenActivity, onOpenSettings = () => undefined, onOpenImport = () => undefined, onOpenAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout }: PortfolioDetailScreenProps) {
+export function PortfolioDetailScreen({ state, performance, dividendIncome = { status: 'idle' }, allocation, gains, onBack, onOpenActivity, onOpenSettings, onOpenImport, onOpenAddTransaction, onOpenHolding = () => undefined, onRefresh, onLogout }: PortfolioDetailScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -76,7 +83,11 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
 
   const { data } = state
   const noHoldings = data.holdings.length === 0
-  const runMenu = (value: 'settings' | 'import') => (value === 'settings' ? onOpenSettings() : onOpenImport())
+  const runMenu = (value: 'settings' | 'import') => (value === 'settings' ? onOpenSettings?.() : onOpenImport?.())
+  const menu = [
+    ...(onOpenSettings ? [{ value: 'settings' as const, label: t('portfolioDetail.settings') }] : []),
+    ...(onOpenImport ? [{ value: 'import' as const, label: t('portfolioDetail.import') }] : []),
+  ]
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <BackBar fallback="/portfolio" onPress={onBack} label={t('portfolioDetail.back')} />
@@ -84,14 +95,14 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
         <View style={styles.page}>
           <View style={styles.header}>
             <ObjectHeader
-              primaryAction={<Button icon="plus" label={t('portfolioDetail.addTransaction')} onPress={onOpenAddTransaction} testID="portfolio-detail-add" />}
+              primaryAction={onOpenAddTransaction ? <Button icon="plus" label={t('portfolioDetail.addTransaction')} onPress={onOpenAddTransaction} testID="portfolio-detail-add" /> : null}
               title={data.name}
               descriptor={data.description ?? undefined}
               leading={<EntityMark {...portfolioMark()} />}
               action={(
                 <View style={styles.headerActions}>
                   {noHoldings ? null : <IconButton accessibilityLabel={`${t('portfolios.period')}, ${periodLabel}`} icon="calendar" onPress={() => setPeriodOpen(true)} testID="portfolio-period" />}
-                  <IconButton accessibilityLabel={t('portfolioSections.more')} icon="more-horizontal" onPress={() => setMenuOpen(true)} testID="portfolio-detail-more" />
+                  {menu.length > 0 ? <IconButton accessibilityLabel={t('portfolioSections.more')} icon="more-horizontal" onPress={() => setMenuOpen(true)} testID="portfolio-detail-more" /> : null}
                 </View>
               )}
             />
@@ -108,17 +119,25 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
             // Web's dashed empty block: what to do next, and the one action that does it.
             <View style={[styles.empty, { borderColor: palette.border, backgroundColor: palette.card }]}>
               <Text variant="bodyStrong">{t('portfolioSections.emptyTitle')}</Text>
-              <Text style={styles.centeredText} tone="muted" variant="meta">{t('portfolioSections.emptyDescription')}</Text>
-              <Button icon="plus" label={t('portfolioDetail.addTransaction')} onPress={onOpenAddTransaction} variant="primary" />
+              {onOpenAddTransaction ? (
+                <>
+                  <Text style={styles.centeredText} tone="muted" variant="meta">{t('portfolioSections.emptyDescription')}</Text>
+                  <Button icon="plus" label={t('portfolioDetail.addTransaction')} onPress={onOpenAddTransaction} variant="primary" />
+                </>
+              ) : null}
             </View>
           ) : (
             <>
               <PortfolioPositionsSection allocation={allocation} holdings={{ status: 'loaded', data: data.holdings }} locale={locale} onOpen={(holding) => onOpenHolding(holding.id)} />
               <PortfolioBenchmarkChart state={performance.state} palette={palette} />
               <PortfolioReturnsSection figures={data} locale={locale} periodLabel={periodLabel} />
+              {allocation ? <TargetAllocationSection allocation={allocation} hasTarget={Boolean(data.targetAllocation)} locale={locale} onEdit={onOpenSettings} /> : null}
               {dividendIncome.status === 'loaded' && hasDividendIncome(dividendIncome.data) ? <DividendIncomeSection data={dividendIncome.data} holdings={data.holdings} locale={locale} /> : null}
             </>
           )}
+
+          {gains ? <RealizedGainsSection gains={gains} locale={locale} showPortfolio={false} /> : null}
+          {gains ? <ClosedPositionsSection gains={gains.lifetime} locale={locale} /> : null}
 
           {/* The portfolio's own ledger, one row at the end; web reaches it from its transactions route. */}
           <List divided testID="portfolio-secondary-actions">
@@ -139,10 +158,7 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
         mode="menu"
         onClose={() => setMenuOpen(false)}
         onSelect={runMenu}
-        options={[
-          { value: 'settings' as const, label: t('portfolioDetail.settings') },
-          { value: 'import' as const, label: t('portfolioDetail.import') },
-        ]}
+        options={menu}
         title={t('portfolioSections.more')}
         visible={menuOpen}
       />
