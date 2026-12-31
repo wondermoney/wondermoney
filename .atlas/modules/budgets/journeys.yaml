@@ -107,3 +107,15 @@ native-income:
   sources:
     - apps/mobile/src/features/budgets
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+calculator-budget-review:
+  title: Review calculator amounts before saving a budget
+  profiles: [desktop, phone]
+  fixture: calculator
+  precondition: A writable household with a pending calculator proposal for monthly spending and annual income
+  screens:
+    - budget-proposal
+  sources:
+    - apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx
+    - apps/web/components/budget/CalculatorBudgetHandoffReview.tsx
+    - apps/web/lib/calculator-handoff/schema.ts
+    - apps/web/lib/calculator-handoff/budget-incomes.ts

@@ -514,12 +514,14 @@ test("resolves suggested categories to subcategories only, never a household's o
 });
 
 test("calculates monthly equivalents for monthly and annual recurrencies", () => {
-  assert.equal(calculatorHandoffMonthlyEquivalent(600, "MONTHLY"), 600);
-  assert.equal(calculatorHandoffMonthlyEquivalent(1200, "ANNUALLY"), 100);
+  assert.equal(calculatorHandoffMonthlyEquivalent(600, "MONTHLY", "EUR"), 600);
+  assert.equal(calculatorHandoffMonthlyEquivalent(1200, "ANNUALLY", "EUR"), 100);
+  assert.equal(calculatorHandoffMonthlyEquivalent(12.018, "ANNUALLY", "KWD"), 1.002);
+  assert.equal(calculatorHandoffMonthlyEquivalent(90, "ANNUALLY", "JPY"), 8);
 });
 
 test("calculator amounts and monthly equivalents round exact half cents up", () => {
-  assert.equal(calculatorHandoffMonthlyEquivalent(0.42, "ANNUALLY"), 0.04);
-  assert.equal(calculatorHandoffMonthlyEquivalent(10.075, "MONTHLY"), 10.08);
+  assert.equal(calculatorHandoffMonthlyEquivalent(0.42, "ANNUALLY", "EUR"), 0.04);
+  assert.equal(calculatorHandoffMonthlyEquivalent(10.075, "MONTHLY", "EUR"), 10.08);
   assert.equal(positiveHandoffAmount(10.075), 10.08);
 });

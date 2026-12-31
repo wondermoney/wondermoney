@@ -235,7 +235,7 @@ function renderReview(
 ) {
   return render(
     <QueryClientProvider client={queryClient}>
-      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <NextIntlClientProvider locale={handoff.locale} messages={MESSAGES}>
         <CalculatorBudgetHandoffReview handoff={handoff} budgets={budgets} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -496,6 +496,117 @@ test("retries a category failure without adding the same budget income twice", a
   assert.equal(mocks.addIncomes.mock.calls.length, 1);
   assert.equal(mocks.addCategory.mock.calls.length, 2);
   assert.deepEqual(mocks.replace.mock.calls, [["/budgets/8/2026/5"]]);
+});
+
+test("switching to a new KWD budget keeps comma-decimal edits in the preview and the save", async () => {
+  const user = userEvent.setup();
+  mocks.viewerCurrency = "KWD";
+  renderReview([PERSONAL_BUDGET], {
+    ...NET_SALARY_HANDOFF,
+    locale: "pt",
+    items: HANDOFF.items,
+  });
+
+  for (const [initial, edited] of [
+    ["850", "1,234"],
+    ["1234,56", "11,111"],
+    ["2200,02", "12,018"],
+  ] as const) {
+    const field = screen.getByDisplayValue(initial);
+    await user.clear(field);
+    await user.type(field, edited);
+  }
+  await user.click(screen.getByLabelText("Budget to update"));
+  await user.click(screen.getByRole("option", { name: "Create a new budget" }));
+
+  // The untouched fees are 45. The annual 12.018 becomes 1.002 per month.
+  screen.getByText(/^Monthly impact: .*46,234/);
+  screen.getByText(/^Monthly income: .*12,113/);
+  await user.click(screen.getByRole("button", { name: "Create budget" }));
+
+  assert.partialDeepStrictEqual(mocks.createBudget.mock.calls[0]?.[0], {
+    incomes: [
+      { amount: 11.111, recurrency: "MONTHLY" },
+      { amount: 1.002, recurrency: "ANNUALLY" },
+    ],
+  });
+  assert.partialDeepStrictEqual(mocks.editCategory.mock.calls[0]?.[0], {
+    amount: 1.234,
+    recurrency: "MONTHLY",
+  });
+});
+
+test("the monthly impact rounds annual spending once across the selected categories", async () => {
+  const user = userEvent.setup();
+  renderReview([{ ...EXISTING_BUDGET, currencyCode: "JPY" }], {
+    ...HANDOFF,
+    items: HANDOFF.items.map((item) => ({
+      ...item,
+      amount: 90,
+      recurrency: "ANNUALLY",
+    })),
+  });
+
+  // ¥90 each a year shows ¥8 per item, but ¥180 a year is ¥15 per month.
+  assert.equal(screen.getAllByText("¥8 / month").length, 2);
+  screen.getByText("Monthly impact: ¥15");
+  await user.click(screen.getByRole("checkbox", { name: "Monthly mortgage payment" }));
+  screen.getByText("Monthly impact: ¥8");
+});
+
+test("a yen budget shows whole payments and keeps the monthly share of annual income", async () => {
+  const user = userEvent.setup();
+  renderReview([{ ...EXISTING_BUDGET, currencyCode: "JPY" }], {
+    ...NET_SALARY_HANDOFF,
+    items: [{ ...HANDOFF.items[0], amount: 875.92, recurrency: "ANNUALLY" }],
+  });
+  await user.click(screen.getByLabelText("Budget to update"));
+  await user.click(screen.getByRole("option", { name: /Household budget/ }));
+  screen.getByDisplayValue("876");
+  screen.getByText("¥73 / month");
+
+  const salary = screen.getByDisplayValue("1235");
+  await user.clear(salary);
+  await user.type(salary, "1500");
+  const annual = screen.getByDisplayValue("2200");
+  await user.clear(annual);
+  await user.type(annual, "1000");
+  screen.getByText("Monthly income: ¥1,583");
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+  assert.partialDeepStrictEqual(mocks.addIncomes.mock.calls[0]?.[0], {
+    incomes: [
+      { amount: 1500, recurrency: "MONTHLY" },
+      { amount: 83.33, recurrency: "ANNUALLY" },
+    ],
+  });
+  assert.partialDeepStrictEqual(mocks.editCategory.mock.calls[0]?.[0], {
+    amount: 876,
+    recurrency: "ANNUALLY",
+  });
+});
+
+test("switching away from KWD keeps typed amounts and blocks saving fractions of a yen", async () => {
+  const user = userEvent.setup();
+  mocks.viewerCurrency = "KWD";
+  renderReview([{ ...EXISTING_BUDGET, currencyCode: "JPY" }], {
+    ...NET_SALARY_HANDOFF,
+    items: HANDOFF.items,
+  });
+
+  for (const [initial, edited] of [["850", "1.234"], ["1234.56", "2.345"]]) {
+    const field = screen.getByDisplayValue(initial);
+    await user.clear(field);
+    await user.type(field, edited);
+  }
+  await user.click(screen.getByLabelText("Budget to update"));
+  await user.click(screen.getByRole("option", { name: /Household budget/ }));
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+  for (const value of ["1.234", "2.345"]) {
+    assert.equal(screen.getByDisplayValue(value).getAttribute("aria-invalid"), "true");
+  }
+  assert.equal(mocks.addIncomes.mock.calls.length, 0);
+  assert.equal(mocks.editCategory.mock.calls.length, 0);
+  assert.equal(mocks.clearCookie.mock.calls.length, 0);
 });
 
 test("rejects yearly income that would be stored as zero monthly income", async () => {

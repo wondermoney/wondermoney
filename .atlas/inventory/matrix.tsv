@@ -185,6 +185,8 @@ budgets	native-budget	ios	owner		.atlas/modules/budgets/flows/native-budget.flow
 budgets	native-budget	android	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
 budgets	native-income	ios	owner		.atlas/modules/budgets/flows/native-income.flow.yaml	income-create, income-edit
 budgets	native-income	android	owner		.atlas/modules/budgets/flows/native-income.flow.yaml	income-create, income-edit
+budgets	calculator-budget-review	desktop	calculator	A writable household with a pending calculator proposal for monthly spending and annual income	.atlas/modules/budgets/flows/calculator-budget-review.flow.yaml	budget-proposal
+budgets	calculator-budget-review	phone	calculator	A writable household with a pending calculator proposal for monthly spending and annual income	.atlas/modules/budgets/flows/calculator-budget-review.flow.yaml	budget-proposal
 goals	savings	desktop	owner		.atlas/modules/goals/flows/savings-web.flow.yaml	goals, goal-detail, goal-create, goal-form
 goals	savings	phone	owner		.atlas/modules/goals/flows/savings-web.flow.yaml	goals, goal-detail, goal-create, goal-form
 goals	savings	ios	owner		.atlas/modules/goals/flows/savings.flow.yaml	goals, goal-detail, goal-create, goal-form
