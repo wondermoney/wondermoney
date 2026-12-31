@@ -92,13 +92,14 @@ export function buildManualAssetCreatePayload(draft: ManualAssetCreateDraft): Fo
 export type ValuationDraft = Readonly<{ value: string; date: string; note: string }>
 export type ValuationField = 'value' | 'date'
 
-/** "Update value": a value on a day, with an optional note. */
+/**
+ * "Update value" and "Edit valuation": a value on a day, with an optional note. A blank note is sent
+ * as none, as on the web: the API keeps the note of a valuation it replaces unless told otherwise.
+ */
 export function buildValuationPayload(draft: ValuationDraft): FormResult<ManualAssetValuationWrite, ValuationField> {
   const invalidFields = new Set<ValuationField>()
   if (draft.value === '') invalidFields.add('value')
-  const payload: ManualAssetValuationWrite = { value: number(draft.value) ?? Number.NaN, date: draft.date }
-  const note = draft.note.trim()
-  if (note) payload.note = note
+  const payload: ManualAssetValuationWrite = { value: number(draft.value) ?? Number.NaN, date: draft.date, note: draft.note.trim() || null }
   const parsed = manualAssetValuationWriteSchema.safeParse(payload)
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {

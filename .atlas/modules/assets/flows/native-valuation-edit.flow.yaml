@@ -1,0 +1,8 @@
+name: native-valuation-edit
+title: Correct a past valuation
+steps:
+- on: app
+  open: /assets/3/value?valuationId=6
+  screen: valuation-edit
+  landmarks:
+  - Edit valuation

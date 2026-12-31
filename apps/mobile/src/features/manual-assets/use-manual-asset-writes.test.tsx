@@ -7,7 +7,7 @@ import { recentTransactionsKey } from '@/features/transactions/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import { assetFixture } from './test-fixtures'
-import { classifyManualAssetWriteFailure, useCreateManualAsset, useDeleteManualAsset, useRecordValuation, useUpdateManualAsset } from './use-manual-asset-writes'
+import { classifyManualAssetWriteFailure, classifyValuationWriteFailure, useCorrectValuation, useCreateManualAsset, useDeleteManualAsset, useRecordValuation, useRemoveValuation, useUpdateManualAsset } from './use-manual-asset-writes'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -71,6 +71,49 @@ describe('manual asset writes', () => {
     expect(client.getQueryState(otherReport)?.isInvalidated).toBe(false)
     expect(client.getQueryState(transactions)?.isInvalidated).toBe(false)
     await hook.unmount(); client.clear()
+  })
+
+  it('corrects and removes a valuation, refreshing the asset, net worth and the loans secured against it', async () => {
+    const { client, wrapper } = setup()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const securedLoan = loanKey(8, 3)
+    client.setQueryData(securedLoan, { securedAssetValue: 250_000 })
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return {} })
+    const correct = await renderHook(() => useCorrectValuation(), { wrapper })
+    await act(async () => { await correct.result.current.mutateAsync({ assetId: 7, valuationId: 100, value: { value: 205_000, date: '2025-01-11', note: null } }) })
+    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/manual-assets/7/valuations/100' })
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ value: 205_000, date: '2025-01-11', note: null })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 7] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
+    expect(client.getQueryState(securedLoan)?.isInvalidated).toBe(true)
+    invalidate.mockClear()
+    const remove = await renderHook(() => useRemoveValuation(), { wrapper })
+    await act(async () => { await remove.result.current.mutateAsync({ assetId: 7, valuationId: 100 }) })
+    expect(mockWrite.mock.calls[1][0]).toMatchObject({ method: 'DELETE', path: '/v1/manual-assets/7/valuations/100' })
+    expect(mockWrite.mock.calls[1][1].body).toBeUndefined()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 7] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
+    await correct.unmount(); await remove.unmount(); client.clear()
+  })
+
+  it("says why a valuation was refused, and reads the asset again when the phone's list was out of date", async () => {
+    const lastOne = new ApiError('http', 409, { serverCode: 'manual_asset_last_valuation' })
+    expect(classifyValuationWriteFailure(lastOne)).toBe('last-valuation')
+    expect(classifyValuationWriteFailure(new ApiError('http', 409, { serverCode: 'conflict' }))).toBe('date-taken')
+    expect(classifyValuationWriteFailure(new ApiError('http', 409, { serverCode: 'crypto_wallet_value_synced' }))).toBe('general')
+    expect(classifyValuationWriteFailure(new ApiError('http', 404))).toBe('valuation-gone')
+    expect(classifyValuationWriteFailure(new ApiError('demo-forbidden'))).toBe('demo')
+    const { client, wrapper } = setup()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const remove = await renderHook(() => useRemoveValuation(), { wrapper })
+    mockWrite.mockRejectedValueOnce(lastOne)
+    await act(async () => { await expect(remove.result.current.mutateAsync({ assetId: 7, valuationId: 100 })).rejects.toBe(lastOne) })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 7] })
+    invalidate.mockClear()
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    await act(async () => { await expect(remove.result.current.mutateAsync({ assetId: 7, valuationId: 100 })).rejects.toThrow() })
+    expect(invalidate).not.toHaveBeenCalled()
+    await remove.unmount(); client.clear()
   })
 
   it('rejects a negative value before ever calling write', async () => {

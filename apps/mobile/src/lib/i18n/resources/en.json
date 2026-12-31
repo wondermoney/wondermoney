@@ -2861,9 +2861,13 @@
       "invalid": "Something entered is not valid. Check the fields and try again.",
       "invalid-response": "It may have been saved, but the server's answer could not be read. Refresh before trying again.",
       "network-ambiguous": "The connection dropped, so it is not known whether it was saved. Refresh before trying again.",
-      "general": "It could not be saved. Try again."
+      "general": "It could not be saved. Try again.",
+      "last-valuation": "An asset keeps at least one valuation. Delete the asset instead.",
+      "date-taken": "There is already a valuation on that date. Choose another date, or correct that one.",
+      "valuation-gone": "This valuation no longer exists. Someone may have removed it."
     },
-    "count": "Assets counted"
+    "count": "Assets counted",
+    "importOnWeb": "To add many assets from a file, use WonderMoney on the web."
   },
   "manualAssetDetail": {
     "back": "Assets",
@@ -2884,7 +2888,12 @@
     "updateValue": "Update value",
     "chartLabel": "Value over time, from {{from}} to {{to}}",
     "valuationsTitle": "Valuations",
-    "valuationsOnWeb": "Correct or remove a valuation in WonderMoney on the web.",
+    "valuationActions": {
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove this valuation?",
+      "removeMessage": "The value and its history are worked out again from the valuations left."
+    },
     "manage": {
       "edit": "Edit asset",
       "archive": "Archive",
@@ -2980,7 +2989,10 @@
     "note": "Note",
     "noteOptional": "Note, optional",
     "notePlaceholder": "e.g. Agent estimate",
-    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced."
+    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced.",
+    "editTitle": "Edit valuation",
+    "startsFrom": "Starts from {{amount}}, the value of {{date}}.",
+    "startsFromEstimate": "Starts from today's estimate of {{amount}}, based on the valuation of {{date}}."
   },
   "cryptoWallet": {
     "add": "Add crypto wallet",
@@ -5694,7 +5706,6 @@
     "invalidHolding": "Holding units are inconsistent. Valuations remain unavailable until the data is corrected",
     "activity": "Activity",
     "emptyActivity": "No transactions for this holding yet",
-    "stockSplit": "Stock split",
     "totalBought": "Total bought",
     "totalsStale": "Could not refresh the holding totals. Showing the last loaded totals.",
     "totalsError": "Could not load the holding totals.",
@@ -6129,7 +6140,46 @@
     "riskLevelHelp": "Based on annualized volatility: Low (<15%), Medium (15–25%), High (>25%).",
     "timeWeighted": "Time-weighted",
     "moneyWeighted": "Money-weighted",
-    "perYear": "per year"
+    "perYear": "per year",
+    "realized": {
+      "title": "Realized gains",
+      "description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Each sale counts in the year shown in your trade list.",
+      "year": "Year of sale",
+      "allYears": "All years",
+      "gain": "Realized gain",
+      "proceeds": "Proceeds",
+      "costBasis": "Cost basis",
+      "sales": "Sales",
+      "heldSince": "Held since",
+      "emptyYear": "No sales in this year."
+    },
+    "closed": {
+      "title": "Closed positions",
+      "description": "Assets you have sold in full, with what they made or lost over their lifetime.",
+      "sold": "Sold",
+      "lastSale": "Last sale"
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "empty": "No dividends scheduled.",
+      "dividend": "Dividend",
+      "unavailable": "Market data unavailable"
+    },
+    "target": {
+      "set": "Set a target allocation",
+      "setDescription": "See how your portfolio compares to a target mix you choose.",
+      "edit": "Edit",
+      "editLabel": "Edit target allocation",
+      "currentAndTarget": "Current {{current}} · Target {{target}}",
+      "drift": "Drift",
+      "onTarget": "On target",
+      "overweight": "Overweight",
+      "underweight": "Underweight",
+      "unclassified": "Unclassified",
+      "unclassifiedTitle": "Unclassified holdings",
+      "unclassifiedDescription": "These holdings aren't categorized into an asset class yet, so they're excluded from your target comparison.",
+      "disclaimer": "Educational only — not investment advice."
+    }
   },
   "privacy": {
     "hiddenAmount": "Hidden amount",

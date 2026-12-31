@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { effectiveMemberFilter, type MemberFilter, memberKeysParam } from '@/features/household/member-attribution'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 
 import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
@@ -13,15 +14,18 @@ import {
   createAggregateDividendIncomeEndpoint,
   createAggregatePortfolioHoldingsEndpoint,
   createPortfolioAllocationAggregateEndpoint,
+  createPortfolioCalendarEndpoint,
   createPortfolioMetricsEndpoint,
   portfolioFromDate,
   createPortfolioPerformanceEndpoint,
   type PortfolioPerformancePeriod,
 } from './portfolios-contract'
 import { mapHoldings, mapPortfolioOverview } from './portfolios-view-model'
-import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
+import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioCalendarKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
 import { type PortfolioResourceState, usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
+import { useDividendsAvailable } from './use-dividends-available'
+import { useRealizedGains } from './use-realized-gains'
 
 function mapState<T, U>(state: PortfolioResourceState<T>, map: (data: T) => U): PortfolioResourceState<U> {
   return state.status === 'loaded' ? { status: 'loaded', data: map(state.data) } : state
@@ -39,6 +43,8 @@ export function PortfoliosRoute() {
   const query = usePortfolios(period, member)
   const { signOut } = useProductRuntime()
   const router = useRouter()
+  const canWrite = useHouseholdWriteAccess().access === 'allowed'
+  const dividendsAvailable = useDividendsAvailable()
   const hasPortfolios = (query.data?.portfolios.portfolios.length ?? 0) > 0
 
   // The sections web loads alongside the summary. Each loads, fails and retries on its own.
@@ -47,6 +53,8 @@ export function PortfoliosRoute() {
   const allocation = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'allocation', member), () => createPortfolioAllocationAggregateEndpoint(member), hasPortfolios)
   const dividends = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'dividends', member), () => createAggregateDividendIncomeEndpoint(member), hasPortfolios)
   const holdings = usePortfolioResource((epoch) => aggregatePortfolioHoldingsKey(epoch, member), () => createAggregatePortfolioHoldingsEndpoint(member), hasPortfolios)
+  const calendar = usePortfolioResource((epoch) => portfolioCalendarKey(epoch, member), () => createPortfolioCalendarEndpoint(member), hasPortfolios && dividendsAvailable)
+  const gains = useRealizedGains(null, { enabled: hasPortfolios, member })
 
   let state: PortfoliosViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
@@ -67,10 +75,14 @@ export function PortfoliosRoute() {
     allocation: allocation.state,
     dividends: mapState(dividends.state, (data) => mapPortfolioDividendIncome(data, currency)),
     holdings: mapState(holdings.state, mapHoldings),
+    calendar: calendar.state,
+    dividendsAvailable,
+    onRetryCalendar: () => { void calendar.refetch() },
+    gains: gains.model,
   }
 
   const refresh = async () => {
-    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch()])
+    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
   }
 
   return (
@@ -79,8 +91,8 @@ export function PortfoliosRoute() {
       sections={sections}
       period={period}
       onSelectPeriod={setPeriod}
-      onCreatePortfolio={() => router.push('/portfolio/create')}
-      onAddTransaction={(portfolioId) => router.push(`/portfolio/${portfolioId}/transaction-create` as Href)}
+      onCreatePortfolio={canWrite ? () => router.push('/portfolio/create') : undefined}
+      onAddTransaction={canWrite ? (portfolioId) => router.push(`/portfolio/${portfolioId}/transaction-create` as Href) : undefined}
       onOpenHolding={(holding) => { if (holding.portfolioId) router.push(`/portfolio/${holding.portfolioId}/holding/${holding.id}` as Href) }}
       onRefresh={refresh}
       onLogout={signOut}

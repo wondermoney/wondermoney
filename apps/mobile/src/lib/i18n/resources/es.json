@@ -2861,9 +2861,13 @@
       "invalid": "Algo de lo introducido no es válido. Revisa los campos y vuelve a intentarlo.",
       "invalid-response": "Puede que se haya guardado, pero no se pudo leer la respuesta del servidor. Actualiza antes de volver a intentarlo.",
       "network-ambiguous": "Se cortó la conexión, así que no se sabe si se guardó. Actualiza antes de volver a intentarlo.",
-      "general": "No se pudo guardar. Vuelve a intentarlo."
+      "general": "No se pudo guardar. Vuelve a intentarlo.",
+      "last-valuation": "Un bien conserva al menos una valoración. Elimina el bien en su lugar.",
+      "date-taken": "Ya hay una valoración en esa fecha. Elige otra fecha o corrige esa valoración.",
+      "valuation-gone": "Esta valoración ya no existe. Puede que alguien la haya quitado."
     },
-    "count": "Bienes contados"
+    "count": "Bienes contados",
+    "importOnWeb": "Para añadir varios bienes desde un archivo, usa WonderMoney en la web."
   },
   "manualAssetDetail": {
     "back": "Bienes",
@@ -2884,7 +2888,12 @@
     "updateValue": "Actualizar valor",
     "chartLabel": "Valor a lo largo del tiempo, del {{from}} al {{to}}",
     "valuationsTitle": "Valoraciones",
-    "valuationsOnWeb": "Corrige o elimina una valoración en WonderMoney en la web.",
+    "valuationActions": {
+      "edit": "Editar",
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar esta valoración?",
+      "removeMessage": "El valor y su historial se vuelven a calcular con las valoraciones que quedan."
+    },
     "manage": {
       "edit": "Editar bien",
       "archive": "Archivar",
@@ -2980,7 +2989,10 @@
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "p. ej. Estimación de la agencia",
-    "description": "Registrar un valor nunca crea una transacción. Un valor ya registrado para la misma fecha se sustituye."
+    "description": "Registrar un valor nunca crea una transacción. Un valor ya registrado para la misma fecha se sustituye.",
+    "editTitle": "Editar valoración",
+    "startsFrom": "Parte de {{amount}}, el valor del {{date}}.",
+    "startsFromEstimate": "Parte de la estimación de hoy, {{amount}}, basada en la valoración del {{date}}."
   },
   "cryptoWallet": {
     "add": "Añadir monedero de criptomonedas",
@@ -5694,7 +5706,6 @@
     "invalidHolding": "Las unidades de esta posición son incoherentes. Las valoraciones no estarán disponibles hasta que se corrijan los datos",
     "activity": "Actividad",
     "emptyActivity": "Todavía no hay transacciones para este activo",
-    "stockSplit": "Desdoblamiento de acciones",
     "totalBought": "Total comprado",
     "totalsStale": "No se pudieron actualizar los totales de la posición. Se muestran los últimos totales cargados.",
     "totalsError": "No se pudieron cargar los totales de la posición.",
@@ -6129,7 +6140,46 @@
     "riskLevelHelp": "Basado en la volatilidad anualizada: bajo (<15 %), medio (15-25 %), alto (>25 %).",
     "timeWeighted": "Ponderada por tiempo",
     "moneyWeighted": "Ponderada por dinero",
-    "perYear": "al año"
+    "perYear": "al año",
+    "realized": {
+      "title": "Ganancias realizadas",
+      "description": "Lo que ganó o perdió cada venta: el importe de la venta después de su comisión, menos el coste que liberó el método de coste de adquisición de la cartera. Cada venta cuenta en el año que ves en tu lista de operaciones.",
+      "year": "Año de la venta",
+      "allYears": "Todos los años",
+      "gain": "Ganancia realizada",
+      "proceeds": "Importe de la venta",
+      "costBasis": "Coste de adquisición",
+      "sales": "Ventas",
+      "heldSince": "En cartera desde",
+      "emptyYear": "No hay ventas en este año."
+    },
+    "closed": {
+      "title": "Posiciones cerradas",
+      "description": "Activos que has vendido por completo, con lo que ganaron o perdieron a lo largo del tiempo.",
+      "sold": "Vendido",
+      "lastSale": "Última venta"
+    },
+    "upcoming": {
+      "title": "Próximamente",
+      "empty": "No hay dividendos programados.",
+      "dividend": "Dividendo",
+      "unavailable": "Datos de mercado no disponibles"
+    },
+    "target": {
+      "set": "Definir una asignación objetivo",
+      "setDescription": "Consulta cómo se compara tu cartera con una combinación objetivo que elijas.",
+      "edit": "Editar",
+      "editLabel": "Editar la asignación objetivo",
+      "currentAndTarget": "Actual {{current}} · Objetivo {{target}}",
+      "drift": "Desviación",
+      "onTarget": "En objetivo",
+      "overweight": "Sobreponderado",
+      "underweight": "Infraponderado",
+      "unclassified": "Sin clasificar",
+      "unclassifiedTitle": "Activos sin clasificar",
+      "unclassifiedDescription": "Estos activos aún no están categorizados en una clase de activos, por lo que se excluyen de la comparación con el objetivo.",
+      "disclaimer": "Solo con fines educativos — no es asesoramiento de inversión."
+    }
   },
   "privacy": {
     "hiddenAmount": "Importe oculto",

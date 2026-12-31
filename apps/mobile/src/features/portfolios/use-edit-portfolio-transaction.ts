@@ -22,7 +22,8 @@ export function classifyEditPortfolioTransactionFailure(error: unknown): EditPor
   return 'general'
 }
 
-export function useEditPortfolioTransaction(portfolioId: number) {
+/** Edits a trade of the portfolio it is in, which each call names: the household's list mixes several. */
+export function useEditPortfolioTransaction() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useEditPortfolioTransaction requires an authenticated runtime')
   const queryClient = useQueryClient()
@@ -30,7 +31,7 @@ export function useEditPortfolioTransaction(portfolioId: number) {
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: ({ transactionId, draft }: { transactionId: number; draft: PortfolioTransactionEditDraft }) => {
+    mutationFn: ({ portfolioId, transactionId, draft }: { portfolioId: number; transactionId: number; draft: PortfolioTransactionEditDraft }) => {
       if (!isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
       const body = freezePortfolioTransactionEdit(draft)
       return runtime.apiClient.write(createEditPortfolioTransactionEndpoint(portfolioId, transactionId), {
