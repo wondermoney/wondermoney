@@ -129,7 +129,7 @@ export default function Connections() {
           ) : (
             <>
               {requisitions.length > 0 ? (
-                <ConnectionsTable data={requisitions} />
+                <ConnectionsTable data={requisitions} readOnly={isViewer} />
               ) : null}
               {simplefin.length > 0 ? (
                 <section
@@ -143,7 +143,10 @@ export default function Connections() {
                   >
                     {t("simplefin.connections-title")}
                   </Heading>
-                  <SimplefinConnectionsTable connections={simplefin} />
+                  <SimplefinConnectionsTable
+                    connections={simplefin}
+                    readOnly={isViewer}
+                  />
                 </section>
               ) : null}
               {simplefinAvailable && !isViewer ? (

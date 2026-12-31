@@ -317,6 +317,7 @@ test.each([
     screen.queryByRole("button", { name: enCommon["add-account"] }),
     null,
   );
+  assert.equal(screen.queryByRole("button", { name: m.disconnect }), null);
 });
 
 test("an account added by hand from an empty Settings page opens on its own page", async () => {

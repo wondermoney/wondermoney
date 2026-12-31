@@ -87,8 +87,11 @@ function LinkedAccounts({
  */
 export default function SimplefinConnectionsTable({
   connections,
+  readOnly = false,
 }: {
   connections: SimplefinBankConnection[];
+  /** A household viewer: sync history only, no disconnecting. */
+  readOnly?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -180,17 +183,19 @@ export default function SimplefinConnectionsTable({
                         <History className="size-4" aria-hidden="true" />
                         {t("bank-sync.history.action")}
                       </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="gap-2"
-                        disabled={disconnect.isPending}
-                        onClick={() => setDisconnecting(connection)}
-                      >
-                        <Unplug className="size-4" aria-hidden="true" />
-                        {t("simplefin.disconnect")}
-                      </Button>
+                      {readOnly ? null : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="gap-2"
+                          disabled={disconnect.isPending}
+                          onClick={() => setDisconnecting(connection)}
+                        >
+                          <Unplug className="size-4" aria-hidden="true" />
+                          {t("simplefin.disconnect")}
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
