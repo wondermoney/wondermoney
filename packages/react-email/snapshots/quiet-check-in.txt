@@ -94,14 +94,14 @@ WonderMoney · Radix Catch, Lda. · Portugal
 
 ## fr
 Subject: Deux minutes pour faire le point sur le mois
-Preheader: Retrouvez le résumé du mois sur la page d’accueil.
+Preheader: Votre mois en cours, sur la page d’accueil.
 
 Bonjour,
 
 
 COMMENT SE PASSE VOTRE MOIS ?
 
-Consultez le résumé du mois sur la page d’accueil. S’il manque une transaction, vous pouvez sélectionner le compte et l’ajouter.
+Consultez votre mois en cours sur la page d’accueil. S’il manque une transaction, vous pouvez sélectionner le compte et l’ajouter.
 
 Nous envoyons cet e-mail au plus une fois tous les six mois. Pour ne plus le recevoir, utilisez le lien de désabonnement ci-dessous ou les réglages des notifications.
 

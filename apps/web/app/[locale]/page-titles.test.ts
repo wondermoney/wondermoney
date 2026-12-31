@@ -12,6 +12,7 @@ type Messages = Record<string, unknown>;
 type RouteModule = {
   generateMetadata?: (props: {
     params: Promise<{ locale: string }>;
+    searchParams: Promise<Record<string, string>>;
   }) => Promise<Metadata>;
 };
 
@@ -61,22 +62,19 @@ vi.mock("@/lib/api/admin/bank-sync-health", () => ({
   getAdminBankSync: () => Promise.resolve(admin.report),
 }));
 
-// Every page inside the app's shell, so a new one is covered by existing. The
-// globs name no route group: parentheses are pattern syntax there.
-const SHELL = ["./(full-layout)/", "./(admin)/", "./(example)/"];
-const inShell = (modules: Record<string, () => Promise<RouteModule>>) =>
-  Object.fromEntries(
-    Object.entries(modules).filter(([path]) =>
-      SHELL.some((group) => path.startsWith(group)),
-    ),
-  );
-const pages = inShell(import.meta.glob<RouteModule>("./**/page.tsx"));
-const layouts = inShell(import.meta.glob<RouteModule>("./**/layout.tsx"));
+// Every page, so a new one is covered by existing.
+const pages = import.meta.glob<RouteModule>("./**/page.tsx");
+// The locale's own layout sets no title, and its fonts load only in Next's build.
+const layouts = import.meta.glob<RouteModule>([
+  "./**/layout.tsx",
+  "!./layout.tsx",
+]);
 
-/** Home itself, and its old address, which redirects there. */
-const HOME_PAGES = [
+/** Home itself, its old address, which redirects there, and the not-found page. */
+const HOME_TITLED = [
   "./(full-layout)/page.tsx",
   "./(full-layout)/home/page.tsx",
+  "./[...rest]/page.tsx",
 ];
 
 /** `./(full-layout)/goals/[goalKey]/page.tsx` as the address a browser shows: `/goals/[goalKey]`. */
@@ -85,8 +83,13 @@ const routeOf = (page: string) =>
   "/";
 
 /** The title Next gives a page: its own, or that of the nearest layout that sets one. */
-async function titleOf(page: string, locale: string): Promise<unknown> {
+async function titleOf(
+  page: string,
+  locale: string,
+  query: Record<string, string> = {},
+): Promise<unknown> {
   const params = Promise.resolve({ locale });
+  const searchParams = Promise.resolve(query);
   const folders = page.split("/").slice(0, -1);
   const chain = [
     pages[page],
@@ -98,7 +101,10 @@ async function titleOf(page: string, locale: string): Promise<unknown> {
     () => import("../layout") as Promise<RouteModule>,
   ];
   for (const load of chain) {
-    const metadata = await (await load?.())?.generateMetadata?.({ params });
+    const metadata = await (await load?.())?.generateMetadata?.({
+      params,
+      searchParams,
+    });
     if (metadata?.title) return metadata.title;
   }
 }
@@ -109,11 +115,11 @@ beforeAll(async () => {
 }, 60_000);
 
 describe.each(routing.locales)("page titles in %s", (locale) => {
-  test("no page in the app's shell shows Home's title", async () => {
+  test("no other page shows Home's title", async () => {
     const home = await titleOf("./(full-layout)/page.tsx", locale);
     const wrong: string[] = [];
     for (const page of Object.keys(pages)) {
-      if (HOME_PAGES.includes(page)) continue;
+      if (HOME_TITLED.includes(page)) continue;
       const title = await titleOf(page, locale);
       if (!title || title === home) wrong.push(routeOf(page));
     }
@@ -137,6 +143,18 @@ describe.each(routing.locales)("page titles in %s", (locale) => {
     }
     assert.deepEqual(titles, names);
   });
+});
+
+test("an invitation's title names neither the household nor who sent it", async () => {
+  const page = "./(no-layout)/join/page.tsx";
+  assert.equal(
+    await titleOf(page, "en", { token: "invite-token" }),
+    `Join this household? | ${INSTANCE}`,
+  );
+  assert.equal(
+    await titleOf(page, "en", { joined: "1" }),
+    `You joined the household | ${INSTANCE}`,
+  );
 });
 
 test("the bank sync page keeps its name from someone who is not an instance admin", async () => {

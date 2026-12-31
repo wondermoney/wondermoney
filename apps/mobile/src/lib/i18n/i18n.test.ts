@@ -35,9 +35,15 @@ describe('mobile product i18n', () => {
     expect(validateFoundationResources(resources)).toBe(true)
   })
 
+  // "Bilan mensuel" and "bilan du mois" are one name to a reader, so the words for the month
+  // don't count as a difference: the email needs a noun of its own.
   it('gives the monthly review in Reports and the monthly email different names', () => {
+    const monthly = /\b(?:monthly|mensal|do mês|mensual|del mes|mensile|del mese|mensuel|du mois)(?![\p{L}])|\bmonats/u
     for (const [locale, { reports, notifications, settings }] of Object.entries(resources)) {
-      const review = reports.monthReview.title.split(' · ')[0].toLowerCase()
+      const title = reports.monthReview.title.split(' · ')[0].toLowerCase()
+      const review = title.replace(monthly, '').trim()
+      expect(review).not.toBe('')
+      expect(review).not.toBe(title)
       const email = [notifications.monthlyStory.title, settings.ai.hint].filter((text) => text.toLowerCase().includes(review))
 
       expect({ locale, email }).toEqual({ locale, email: [] })

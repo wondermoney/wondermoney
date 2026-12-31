@@ -964,7 +964,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   assert.ok((await renderQuietEmail({ ...quiet, accounts: 2 })).text.includes("dans 2 de vos comptes."));
 
   const story = await renderMonthlyStory({ ...monthlyStorySufficientProps, ...urls, ctaUrl: "https://app.wonder.money/en/reports", appLocale: "en", language: "fr", monthLabel: "juillet 2026", formattedIncomeBaseline: "1\u202f200,00\u00a0€", formattedIncomeSubject: "800,00\u00a0€" });
-  assert.equal(story.subject, "Votre bilan du mois\u202f: juillet 2026");
+  assert.equal(story.subject, "Votre résumé du mois\u202f: juillet 2026");
   assert.equal(comparisonBarWidths(story.html, "#efecf8")[0], 100, "fr income baseline bar width should be 100%");
   assert.equal(comparisonBarWidths(story.html, "#6044b5")[0], 67, "fr income subject bar width should be ~67% (800/1200)");
   // The links follow `appLocale`, not the email's language.
