@@ -7,6 +7,7 @@ export const fixtures = {
   owner: { accountKey: 7 },
   imports: { accountKey: 7 },
   calculator: { accountKey: 7 },
+  sales: { accountKey: 7, sales: true },
   anon: {},
   mfa: {},
   viewer: { role: 'viewer', accountKey: 7 },

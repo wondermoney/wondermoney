@@ -112,6 +112,7 @@ const householdResponseSchema = z.object({
     appuserKey: positiveId,
     emailAddress: z.email(),
     firstName: z.string().nullable().optional(),
+    lastName: z.string().nullable().optional(),
     role: z.enum(['owner', 'admin', 'member', 'viewer']),
   })),
   pendingInvite: z.object({

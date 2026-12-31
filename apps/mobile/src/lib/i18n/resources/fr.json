@@ -1962,8 +1962,6 @@
     "nextExpectedValue": "Prochain paiement : {{date}}",
     "lastSeenValue": "Dernière activité : {{date}}",
     "needsReview": "À vérifier · certitude inférieure à 90 %",
-    "included": "Inclus dans le résumé mensuel",
-    "notIncluded": "Non inclus dans le résumé mensuel",
     "type": {
       "bill": "Facture",
       "subscription": "Abonnement",
@@ -2077,7 +2075,6 @@
     "bankConnections": "Connexions bancaires",
     "markets": "Marchés",
     "reports": "Rapports",
-    "settings": "Réglages",
     "appearanceLanguage": "Apparence et langue",
     "categories": "Catégories",
     "household": "Foyer",
@@ -2124,10 +2121,8 @@
     "pendingChangesCount_other": "{{count}} en attente"
   },
   "preferences": {
-    "title": "Apparence et langue",
     "helper": "Choisissez l’aspect de l’application et la langue de son interface",
     "back": "Retour à « Plus »",
-    "appearance": "Apparence",
     "language": "Langue",
     "theme": {
       "system": "Système",
@@ -2698,6 +2693,9 @@
       "remove": "Retirer",
       "removeTitle": "Retirer {{name}} ?",
       "removeMessage": "Cette personne quitte le groupe. Une personne qui a des dépenses partagées ou des règlements ne peut pas être retirée.",
+      "leave": "Quitter le groupe",
+      "leaveTitle": "Quitter ce groupe ?",
+      "leaveMessage": "Vous ne pouvez pas quitter le groupe tant que vous y avez des dépenses partagées ou des règlements.",
       "sharedExpenses": "Dépenses partagées",
       "noExpenses": "Aucune dépense partagée pour l’instant.",
       "paidBy": "Payé par {{name}}",
@@ -2820,7 +2818,8 @@
       "currency-mismatch": "La transaction associée est dans une autre devise.",
       "amount-exceeded": "C’est plus que ce qui reste sur la transaction associée.",
       "member-invalid": "Cette personne ne peut pas être ajoutée. Un membre du foyer ne peut être qu’une fois dans un groupe.",
-      "member-in-use": "Cette personne a des dépenses partagées ou des règlements : elle ne peut pas être retirée.",
+      "member-in-use": "Cette personne a des dépenses partagées ou des règlements dans le groupe : elle ne peut pas être retirée.",
+      "member-in-use-you": "Vous avez des dépenses partagées ou des règlements dans le groupe : vous ne pouvez pas le quitter.",
       "not-empty": "Un groupe qui a des dépenses partagées ou des règlements ne peut pas être supprimé. Archivez-le plutôt.",
       "not-found": "Ce groupe, cette personne ou cette transaction n’est plus disponible. Actualisez et réessayez.",
       "demo": "La démo est en lecture seule. Rien n’a été modifié.",
@@ -2939,7 +2938,8 @@
       "archived": "Un actif archivé n’a pas de valeur aujourd’hui, donc pas de valeur nette.",
       "underwater": "Valeur nette négative : ses prêts dépassent sa valeur."
     },
-    "valuation": "Valorisation"
+    "valuation": "Valorisation",
+    "valuationChange": "{{amount}} depuis la valorisation précédente"
   },
   "manualAssetCreate": {
     "title": "Ajouter un actif",
@@ -4946,16 +4946,6 @@
     "helper": "Un court aperçu de ce que fait votre compte et de l’usage de vos données. Vous pouvez terminer sans connecter de banque.",
     "loading": "Chargement de la présentation",
     "cardIndex": "Étape {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Suivez votre patrimoine net estimé",
-        "body": "WonderMoney réunit vos comptes et vos portefeuilles dans une estimation, mise à jour chaque jour, de ce que vous possédez et de ce que vous devez."
-      },
-      "readOnlyBankAccess": {
-        "title": "Accès bancaire en lecture seule",
-        "body": "Si vous connectez une banque, nous lisons seulement vos soldes et vos transactions. Nous ne déplaçons jamais d’argent et vous pouvez la déconnecter à tout moment."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Étape de la présentation",
@@ -6247,6 +6237,11 @@
       "unclassified": "Non classé",
       "unclassifiedTitle": "Positions non classées",
       "unclassifiedDescription": "Ces positions n’ont pas encore de classe d’actifs : elles ne sont pas comprises dans la comparaison avec votre cible.",
+      "guidance": {
+        "one": "De futurs versements en {{first}} pourraient réduire cet écart au fil du temps.",
+        "two": "De futurs versements en {{first}} et en {{second}} pourraient réduire cet écart au fil du temps.",
+        "several": "De futurs versements dans vos classes d’actifs sous-pondérées pourraient réduire cet écart au fil du temps."
+      },
       "disclaimer": "À titre éducatif uniquement, sans valeur de conseil en investissement."
     }
   },

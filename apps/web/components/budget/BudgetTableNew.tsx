@@ -821,7 +821,6 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
       }),
       columnHelper.display({
         id: "actions",
-        enableHiding: false,
         size: 65,
         cell: ({ row }) => {
           return (

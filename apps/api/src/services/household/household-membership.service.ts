@@ -30,6 +30,7 @@ export interface HouseholdMemberView {
   appuserKey: number;
   emailAddress: string;
   firstName?: string;
+  lastName?: string;
   role: HouseholdRole;
 }
 
@@ -59,6 +60,7 @@ export function toMemberView(membership: AppuserTenant): HouseholdMemberView {
     appuserKey: membership.appuserKey.appuserKey,
     emailAddress: membership.appuserKey.emailAddress,
     firstName: membership.appuserKey.firstName,
+    lastName: membership.appuserKey.lastName,
     role: membership.role,
   };
 }

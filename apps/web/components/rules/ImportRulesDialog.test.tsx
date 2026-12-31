@@ -358,7 +358,7 @@ test.each<
     refusal("rule_file_too_many_rules", { max: "1000" }),
     {
       en: "The file has more than 1,000 rules. Choose one with fewer.",
-      pt: "O ficheiro tem mais de 1.000 regras. Escolhe um com menos.",
+      pt: "O ficheiro tem mais de 1000 regras. Escolhe um com menos.",
     },
   ],
   [

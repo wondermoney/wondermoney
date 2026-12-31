@@ -46,6 +46,7 @@ import {
   buildCurrencyOptions,
   CURRENCY_TRIGGER_CLASS,
 } from "@/lib/utils/currency-field";
+import { currencyKeywords } from "@/lib/utils/currency-names";
 import { getCurrencySymbol } from "@/lib/utils/currencySymbol";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
@@ -278,7 +279,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     shortLabel: getCurrencySymbol(currency.code),
     label: `${currency.code} (${currency.description})`,
     value: currency.currencyKey.toString(),
-    keywords: [currency.code, currency.description],
+    keywords: currencyKeywords(currency),
   }));
 
   const formAccount = selectableAccounts.find(

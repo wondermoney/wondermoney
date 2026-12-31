@@ -1,10 +1,11 @@
-import { setNavigatorMounted, takeEarlyLink } from '@/lib/navigation/early-link'
+import { setNavigatorMounted, setSignedOut, takeEarlyLink } from '@/lib/navigation/early-link'
 
 import { redirectSystemPath } from './+native-intent'
 
 describe('redirectSystemPath', () => {
   beforeEach(() => {
     setNavigatorMounted(true)
+    setSignedOut(false)
     takeEarlyLink()
   })
 
@@ -23,6 +24,17 @@ describe('redirectSystemPath', () => {
     for (const initial of [true, false]) {
       expect(redirectSystemPath({ path: 'wondermoney://goals', initial })).toBe('wondermoney://goals')
       expect(redirectSystemPath({ path: 'wondermoney://more/banking', initial })).toBe('wondermoney://more/banking')
+    }
+  })
+
+  it('drops a page link tapped while signed out, and keeps one to a signed-out screen or that starts the app', () => {
+    setSignedOut(true)
+    for (const path of ['wondermoney://goals', 'wondermoney:///goals?tab=1', 'wondermoney://', 'wondermoney://signing-in']) {
+      expect(redirectSystemPath({ path, initial: false })).toBeNull()
+      expect(redirectSystemPath({ path, initial: true })).toBe(path)
+    }
+    for (const path of ['wondermoney://sign-in?notice=passwordUpdated', 'wondermoney:///sign-up', 'wondermoney://welcome']) {
+      expect(redirectSystemPath({ path, initial: false })).toBe(path)
     }
   })
 

@@ -5,7 +5,7 @@ portfolio:
         - Add transaction
         - portfolio-add
   notes:
-    - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, and Coming up a server with a dividend source or it says market data is unavailable.
+    - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, as the `sales` fixture has. On every client Coming up says market data is unavailable on a server with no dividend source.
     - Downloading the sales as CSV or for a tax return is offered on web only.
 portfolio-detail:
   checks:
@@ -15,7 +15,23 @@ portfolio-detail:
         - Long-term investments
   notes:
     - Target Allocation compares each asset class with its target on every client. Web picks a preset in the section. Native opens Portfolio settings, where the targets are chosen.
+    - With targets set, one sentence about the classes furthest below theirs is in the reader's language on every client.
     - Downloading the sales as CSV or for a tax return is offered on web only.
+realized-gains:
+  checks:
+    - label: Example Foods
+      any:
+        - Example Foods
+  notes:
+    - Two sales of Example Energy in different years and one of Example Foods, €70.50 in all.
+    - Downloading the sales as CSV or for a tax return is offered on web only.
+closed-positions:
+  checks:
+    - label: Example Energy
+      any:
+        - Example Energy
+  notes:
+    - Example Energy made €95.00 and Example Foods lost €24.50. Neither is among the holdings.
 portfolio-transactions:
   checks:
     - label: AAPL

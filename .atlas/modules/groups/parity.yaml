@@ -14,8 +14,8 @@ group-detail:
     - Add shared expense is the main action. Record settlement comes second, in the actions menu on web and beside it on native.
     - An archived group offers no Add shared expense. A viewer has no actions at all, on the group or on its people.
     - A group with no shared expenses offers Add shared expense in the empty section on native. Web says how to share from a transaction there.
-    - Each person can be renamed. Someone outside the household can also have their email changed. Web has Rename and Remove in the row, native has them behind "…", as Edit person and Remove.
-    - People can remove themselves on both clients, with the same question. The API refuses anyone with shared expenses or settlements, even when the balances are settled. Afterwards native goes back to the groups, and web stays on the group's page.
+    - Each person can be renamed. Someone outside the household can also have their email changed. Web has Rename and Remove in the row, native has them behind "…", as Edit person and Remove. On the reader's own row Remove reads Leave group. A household member is offered by their full name.
+    - People can leave a group on both clients, with the same question (Leave this group?), which talks to the reader. The API refuses anyone with shared expenses or settlements, even when the balances are settled. The reason shows over the page, as a toast on web and an alert on native. Afterwards native goes back to the groups, and web stays on the group's page.
     - Every share under an expense can be read in full, over as many lines as it takes.
 group-expense-choose:
   checks:

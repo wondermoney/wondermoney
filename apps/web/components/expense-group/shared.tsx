@@ -46,11 +46,17 @@ export function useGroupErrorMessage() {
   };
 }
 
+/** The API's limit for a person's name in a group. */
+export const MEMBER_NAME_MAX = 100;
+
+/** Long enough to read a reason in. */
+export const GROUP_ERROR_TOAST = { duration: 9000 };
+
 /** A refused write as a toast, unless it is explained elsewhere. */
 export function useGroupErrorToast() {
   const message = useGroupErrorMessage();
   return (error: unknown) => {
     const text = message(error);
-    if (text) toast.error(text, { duration: 9000 });
+    if (text) toast.error(text, GROUP_ERROR_TOAST);
   };
 }

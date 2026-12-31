@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { toast } from "sonner";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { Portfolio } from "@/lib/api/portfolio/usePortfolio";
@@ -129,6 +130,9 @@ test("saves a changed cost basis method", async () => {
     costBasisMethod: "AVERAGE",
     portfolioId: 7,
   });
+  await waitFor(() =>
+    assert.equal(vi.mocked(toast.success).mock.lastCall?.[0], "Changes saved"),
+  );
 });
 
 test("saves a trimmed benchmark and allows clearing it to the default", async () => {

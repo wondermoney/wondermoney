@@ -513,7 +513,6 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           ? [
               columnHelper.display({
                 id: "actions",
-                enableHiding: false,
                 size: 65,
                 cell: ({ row }) =>
                   row.depth > 0 && (

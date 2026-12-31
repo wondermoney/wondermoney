@@ -32,6 +32,14 @@ class IosHermesNumberFormat {
   }
 }
 
+it('writes Portuguese numbers as in Portugal: four digits without a separator', () => {
+  const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
+  expect(plain(formatSignedNumber(1234.5, 'pt-PT'))).toBe('+1234,5')
+  expect(plain(formatCurrency(1234.5, { currency: 'EUR', locale: 'pt-PT' }))).toBe('1234,50 €')
+  expect(plain(formatCurrency(12345.67, { currency: 'EUR', locale: 'pt-PT' }))).toBe('12 345,67 €')
+  expect(plain(formatPercent(12.345, 'pt-PT', { maximumFractionDigits: 1 }))).toBe('+1234,5%')
+})
+
 describe('financial formatters', () => {
   const originalNumberFormat = Intl.NumberFormat
 

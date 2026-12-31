@@ -59,6 +59,18 @@ describe('household roles', () => {
     viewer = await addPartner(db.em(), household, { role: VIEWER });
   });
 
+  it('names each person in full, and nobody of another household', async () => {
+    const stranger = (await seedHousehold(db.em())).appuser;
+    await db.em().nativeUpdate(Appuser, { appuserKey: member.appuserKey }, { firstName: 'Rui', lastName: 'Costa Lima' });
+    await db.em().nativeUpdate(Appuser, { appuserKey: stranger.appuserKey }, { firstName: 'Sam', lastName: 'Elsewhere' });
+
+    const { body } = await http.as(viewer).get('/v1/household');
+
+    expect(body.members).toHaveLength(4);
+    expect(body.members).toContainEqual({ appuserKey: member.appuserKey, emailAddress: member.emailAddress, firstName: 'Rui', lastName: 'Costa Lima', role: MEMBER });
+    expect(JSON.stringify(body)).not.toContain('Elsewhere');
+  });
+
   const activeMemberships = (tenantKey = household.tenant.tenantKey) =>
     db.em().find(AppuserTenant, { recordActive: true, tenantKey: { tenantKey } }, { orderBy: { appuserTenantKey: 'ASC' }, populate: ['appuserKey'] });
   const roleOf = async (person: Appuser) => (await activeMemberships()).find((m) => m.appuserKey.appuserKey === person.appuserKey)?.role;

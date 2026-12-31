@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { useCurrencyNames } from "@/lib/utils/useCurrencyNames";
+
 import type { Currency } from "../account/useCurrencies";
 import type { FinancialInstitution } from "../account/useFinancialInstitutions";
 import type { TransactionType } from "../account/useTransactionTypes";
@@ -35,15 +37,18 @@ export async function getConfigs(
   return data;
 }
 
-export default function useConfigs<R = GetConfigsResponse>(
+/** The configuration, with the currencies named in the reader's language. */
+export default function useConfigs(
   options?: Omit<
-    UseQueryOptions<GetConfigsResponse, Error, R>,
-    "queryKey" | "queryFn"
+    UseQueryOptions<GetConfigsResponse>,
+    "queryKey" | "queryFn" | "select"
   >,
 ) {
+  const select = useCurrencyNames<GetConfigsResponse>();
   return useQuery({
     queryKey: ["configs"],
     queryFn: () => getConfigs(),
+    select,
     refetchInterval: ONE_DAY_IN_MS,
     staleTime: ONE_DAY_IN_MS,
     gcTime: ONE_DAY_IN_MS,

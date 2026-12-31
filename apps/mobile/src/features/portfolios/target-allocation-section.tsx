@@ -1,4 +1,4 @@
-import { allocationDriftStatus, type AllocationDriftStatus } from '@wondermoney/shared/portfolio-figures'
+import { allocationDriftStatus, allocationGuidance, type AllocationDriftStatus } from '@wondermoney/shared/portfolio-figures'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -18,12 +18,14 @@ const DRIFT_WORD = { near: 'drift', 'on-target': 'onTarget', overweight: 'overwe
 
 /**
  * Web's target allocation: each asset class with its share now, its target and the drift between
- * them, all worked out by the API. The targets need not add up to 100%. A portfolio without any
+ * them, all worked out by the API, and which classes money added later would bring nearer theirs.
+ * That is a fact in the reader's language, never advice. The targets need not add up to 100%. A portfolio without any
  * offers to set them, to whoever can (`onEdit`), once there is something held to compare.
  */
 export function TargetAllocationSection({ hasTarget, allocation, locale, onEdit }: { hasTarget: boolean; allocation: PortfolioResourceState<PortfolioAllocationDto>; locale: string; onEdit?: () => void }) {
   const { t } = useTranslation()
   const data = allocation.status === 'loaded' ? allocation.data : null
+  const guidance = allocationGuidance(data?.driftRows ?? [])
   const unclassified = data?.unclassifiedHoldings ?? []
   const offer = !hasTarget && onEdit !== undefined && (data?.byAssetClass.length ?? 0) > 0
   if (!hasTarget && !offer && unclassified.length === 0) return null
@@ -75,10 +77,15 @@ export function TargetAllocationSection({ hasTarget, allocation, locale, onEdit 
                     )
                   })}
                 </List>
-                {/* The API writes this sentence in English only, so only an English app shows it. */}
-                {data?.guidanceText && locale.startsWith('en') ? (
+                {guidance ? (
                   <View style={styles.guidance}>
-                    <Text variant="meta">{data.guidanceText}</Text>
+                    <Text variant="meta">
+                      {guidance.kind === 'one'
+                        ? t('portfolioSections.target.guidance.one', { first: className(guidance.assetClass) })
+                        : guidance.kind === 'two'
+                          ? t('portfolioSections.target.guidance.two', { first: className(guidance.first), second: className(guidance.second) })
+                          : t('portfolioSections.target.guidance.several')}
+                    </Text>
                     <Text tone="muted" variant="label">{t('portfolioSections.target.disclaimer')}</Text>
                   </View>
                 ) : null}

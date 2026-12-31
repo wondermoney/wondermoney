@@ -39,7 +39,20 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
   }),
 }));
 vi.mock("@/lib/api/tag/useTags", () => ({ default: () => ({}) }));
-vi.mock("@/lib/api/configs/useConfigs", () => ({ default: () => ({}) }));
+vi.mock("@/lib/api/configs/useConfigs", () => ({
+  default: () => ({
+    data: {
+      currencies: [
+        {
+          currencyKey: 1,
+          code: "CHF",
+          description: "Franco suíço",
+          englishName: "Swiss Franc",
+        },
+      ],
+    },
+  }),
+}));
 
 test("the rule editor offers and names built-in main categories", () => {
   const { result } = renderHook(() => useRuleLookups(), {
@@ -91,5 +104,26 @@ test("an account the member can only view is named, and marked for the editor", 
   assert.deepEqual(result.current.options.accounts, [
     { value: "1", label: "Checking", readOnly: false },
     { value: "2", label: "Shared to view", readOnly: true },
+  ]);
+});
+
+test("a currency is found by the names the other pickers search", () => {
+  const { result } = renderHook(() => useRuleLookups(), {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider
+        locale="pt"
+        messages={{ ...ptCommon, ...ptCategories }}
+      >
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+
+  assert.deepEqual(result.current.options.currencies, [
+    {
+      value: "CHF",
+      label: "CHF (Franco suíço)",
+      keywords: ["CHF", "Franco suíço", "Swiss Franc", "Franco suico"],
+    },
   ]);
 });

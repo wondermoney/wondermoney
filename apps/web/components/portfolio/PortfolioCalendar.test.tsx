@@ -1,29 +1,61 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
+
+import { instanceFeatures, queryClientWithInstance } from "@/lib/api/instance/instance-fixture";
 
 import messages from "../../messages/en/common.json";
 import PortfolioCalendar from "./PortfolioCalendar";
 
-const refetch = vi.hoisted(() => vi.fn());
+const calendar = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/lib/api/portfolio/usePortfolioCalendar", () => ({
-  default: () => ({ isError: true, isLoading: false, refetch }),
+  default: () => calendar.current,
 }));
 
+const nothingScheduled = { data: { dividends: [] }, isError: false, isLoading: false };
+
+beforeEach(() => {
+  calendar.current = nothingScheduled;
+});
 afterEach(cleanup);
 
-test("reports a calendar load failure and offers a retry", async () => {
+function renderCalendar(marketDataCapabilities: string[] = ["quote", "dividends"]) {
   render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <PortfolioCalendar />
-    </NextIntlClientProvider>,
+    <QueryClientProvider
+      client={queryClientWithInstance(instanceFeatures({ marketDataCapabilities }))}
+    >
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PortfolioCalendar />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
-  assert.equal(Boolean(screen.queryByText(messages["no-upcoming-events"])), false);
+}
+
+const upcoming = messages["portfolio-overview"];
+
+test("reports a calendar load failure and offers a retry", async () => {
+  const refetch = vi.fn();
+  calendar.current = { isError: true, isLoading: false, refetch };
+  renderCalendar();
+  assert.equal(screen.queryByText(upcoming["nothing-upcoming"]), null);
   assert.ok(screen.getByRole("alert").textContent?.includes(messages["error-loading-data"]));
   await userEvent.click(screen.getByRole("button", { name: messages.retry }));
   assert.equal(refetch.mock.calls.length, 1);
+});
+
+test("says none are scheduled when the server could have found some", () => {
+  renderCalendar();
+  assert.ok(screen.getByText(upcoming["nothing-upcoming"]));
+  assert.equal(screen.queryByText(upcoming["dividends-unavailable"]), null);
+});
+
+test("says market data is unavailable on a server with no source of dividends", () => {
+  renderCalendar(["quote", "dailyHistory"]);
+  assert.ok(screen.getByText(upcoming["dividends-unavailable"]));
+  assert.equal(screen.queryByText(upcoming["nothing-upcoming"]), null);
 });

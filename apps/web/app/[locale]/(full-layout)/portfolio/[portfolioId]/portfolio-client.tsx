@@ -279,7 +279,7 @@ export default function PortfolioClient({
                 driftRows={allocationData?.driftRows}
               />
               <PortfolioAllocationGuidance
-                guidanceText={allocationData?.guidanceText}
+                driftRows={allocationData?.driftRows}
               />
             </section>
           ) : (

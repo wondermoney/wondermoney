@@ -110,7 +110,7 @@ export default function SignUpRoute() {
     <SignUpScreen
       onBack={fromIntro ? () => {
         if (router.canGoBack()) router.back()
-        else router.replace('/welcome?via=signup' as Href)
+        else router.replace('/welcome' as Href)
       } : undefined}
       emailLocked={invite.status === 'valid'}
       greeting={greeting}

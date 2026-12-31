@@ -212,7 +212,7 @@ describe('the household', () => {
     members: [
       { appuserKey: 10, emailAddress: 'ana@example.com', firstName: 'Ana', role: 'owner' as const },
       { appuserKey: 11, emailAddress: 'rui@example.com', firstName: null, role: 'viewer' as const },
-      { appuserKey: 12, emailAddress: 'eva@example.com', firstName: 'Eva', role: 'member' as const },
+      { appuserKey: 12, emailAddress: 'eva@example.com', firstName: ' Eva ', lastName: 'Costa Lima', role: 'member' as const },
     ],
     maxMembers: 5,
     pendingInvites: [],
@@ -226,14 +226,14 @@ describe('the household', () => {
     expect(isHouseholdViewer(undefined)).toBe(false)
   })
 
-  it('offers the other household members not yet in the group', () => {
+  it('offers the other household members not yet in the group, by their full name', () => {
     expect(householdCandidates({ ...household, viewerAppuserKey: 10 })).toEqual([
       { appuserKey: 11, name: 'rui@example.com' },
-      { appuserKey: 12, name: 'Eva' },
+      { appuserKey: 12, name: 'Eva Costa Lima' },
     ])
-    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, groupFixture)).toEqual([{ appuserKey: 12, name: 'Eva' }])
+    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, groupFixture)).toEqual([{ appuserKey: 12, name: 'Eva Costa Lima' }])
     // Someone who left can add themselves back; a new group has its creator already.
-    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, { members: groupMembers.slice(1) })).toEqual([{ appuserKey: 10, name: 'Ana' }, { appuserKey: 12, name: 'Eva' }])
+    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, { members: groupMembers.slice(1) })).toEqual([{ appuserKey: 10, name: 'Ana' }, { appuserKey: 12, name: 'Eva Costa Lima' }])
   })
 })
 

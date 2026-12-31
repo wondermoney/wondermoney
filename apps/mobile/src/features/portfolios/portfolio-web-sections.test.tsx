@@ -118,6 +118,7 @@ describe('target allocation', () => {
     { assetClass: 'Crypto', currentPct: 8, targetPct: 5, driftPts: 3 },
     { assetClass: 'Unclassified', currentPct: 1, targetPct: 0, driftPts: 1 },
   ]
+  /** For clients that have no words of their own for it. */
   const guidanceText = 'Directing future contributions toward Fixed Income could reduce this drift over time.'
 
   it('sets each class against its target, by the words web uses', async () => {
@@ -129,20 +130,29 @@ describe('target allocation', () => {
       'Crypto, Current 8.0% · Target 5.0%, Drift +3.0%',
       'Unclassified, Current 1.0% · Target 0.0%, Drift +1.0%, On target',
     ])
-    expect(view.getByText(guidanceText)).toBeOnTheScreen()
+    expect(view.getByText('Future contributions to Fixed income could reduce this drift over time.')).toBeOnTheScreen()
+    expect(view.getByText('Educational only — not investment advice.')).toBeOnTheScreen()
     // The target is at the end of the line, so a long one wraps rather than losing it.
     expect(view.getByText('Current 70.0% · Target 50.0%').props.numberOfLines).toBeUndefined()
     await fireEvent.press(view.getByRole('button', { name: 'Edit target allocation' }))
     expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
-  it('translates the classes and leaves out the API\'s English sentence', async () => {
+  it('translates the classes and the guidance, not the API\'s English sentence', async () => {
     const view = await show(<TargetAllocationSection allocation={{ status: 'loaded', data: allocation({ driftRows: drift, guidanceText }) }} hasTarget locale="de" />, 'de')
     expect(view.getByText('Aktien')).toBeOnTheScreen()
     expect(view.getByText('Ohne Anlageklasse')).toBeOnTheScreen()
+    expect(view.getByText('Künftige Einzahlungen in Anleihen könnten diese Abweichung mit der Zeit verringern.')).toBeOnTheScreen()
     expect(view.queryByText(guidanceText)).toBeNull()
     // Someone who can only read is offered no edit.
     expect(view.queryByRole('button')).toBeNull()
+  })
+
+  it('names two classes below target, none of three, and says nothing of none', async () => {
+    const guidance = (drifts: [string, number][]) => show(<TargetAllocationSection allocation={{ status: 'loaded', data: allocation({ driftRows: drifts.map(([assetClass, driftPts]) => ({ assetClass, currentPct: 20 + driftPts, targetPct: 20, driftPts })) }) }} hasTarget locale="en" />)
+    expect((await guidance([['Cash & Equivalents', -7], ['Fixed Income', -9]])).getByText('Future contributions to Fixed income and to Cash & equivalents could reduce this drift over time.')).toBeOnTheScreen()
+    expect((await guidance([['Crypto', -7], ['Fixed Income', -9], ['Equities', -6]])).getByText('Future contributions to your underweight asset classes could reduce this drift over time.')).toBeOnTheScreen()
+    expect((await guidance([['Equities', 5], ['Fixed Income', -5]])).queryByText('Educational only — not investment advice.')).toBeNull()
   })
 
   it('offers to set a target only to who can, once something is held', async () => {

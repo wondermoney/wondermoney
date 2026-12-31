@@ -1061,7 +1061,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Action | Sign up with Apple, Google or email; sign in; or open the demo |
 | Languages | All six |
 | How we know it works | `onboarding_step_viewed`, `onboarding_step_skipped` and `onboarding_goals_selected` (once the goals reach the account) |
-| Code | `apps/mobile/src/app/welcome.tsx`, `apps/mobile/src/features/intro/intro-screen.tsx`, `apps/mobile/src/lib/auth/first-run-intro.ts` |
+| Code | `apps/mobile/src/app/welcome.tsx`, `apps/mobile/src/features/intro/intro-screen.tsx`, `apps/mobile/src/lib/auth/first-run-intro.ts`, `apps/mobile/src/features/root/root-router.tsx` (who gets it) |
 
 #### Mobile pairing confirmation
 
