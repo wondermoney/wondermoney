@@ -1,5 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -31,6 +32,15 @@ let mockActivity: { data?: unknown; hasMore?: boolean; isLoadMoreError?: boolean
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: mockSignOut }) }))
+const mockDelete = jest.fn()
+const mockEdit = jest.fn()
+let mockAccess: 'allowed' | 'refused' = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('./use-delete-portfolio-transaction', () => ({ ...jest.requireActual('./use-delete-portfolio-transaction'), useDeletePortfolioTransaction: () => ({ mutateAsync: mockDelete }) }))
+jest.mock('./use-edit-portfolio-transaction', () => ({ ...jest.requireActual('./use-edit-portfolio-transaction'), useEditPortfolioTransaction: () => ({ mutateAsync: mockEdit }) }))
+jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({}) }))
+jest.mock('./use-held-certificates', () => ({ useHeldCertificates: () => ({ certificates: [] }) }))
+jest.mock('./redemption-amount', () => ({ RedemptionAmountRow: () => null, useOverRedeemedMessage: () => null, useRedemptionAmount: () => ({}) }))
 jest.mock('./use-portfolio-detail', () => ({ usePortfolioDetail: () => mockDetail }))
 jest.mock('./use-holding-totals', () => ({ useHoldingTotals: (...args: unknown[]) => { mockUseTotals(...args); return mockTotals } }))
 jest.mock('./use-portfolio-activity', () => ({ usePortfolioActivity: (...args: unknown[]) => { mockUseActivity(...args); return mockActivity } }))
@@ -42,7 +52,7 @@ async function renderRoute() {
 
 describe('HoldingDetailRoute', () => {
   beforeEach(() => {
-    mockReplace.mockReset(); mockSignOut.mockReset(); mockUseActivity.mockReset(); mockUseTotals.mockReset()
+    mockReplace.mockReset(); mockSignOut.mockReset(); mockUseActivity.mockReset(); mockUseTotals.mockReset(); mockDelete.mockReset().mockResolvedValue(undefined); mockEdit.mockReset().mockResolvedValue(undefined); mockAccess = 'allowed'
     mockTotals = { data: totalsResponse, refetch: jest.fn() }
     mockParams = { portfolioId: '3', assetId: '8' }
     mockDetail = { data: { dashboard, holdings, metadata }, isAccessTransition: false, isInitialLoading: false, isInvalidId: false, isNotFound: false, isRefreshing: false, refetch: jest.fn() }
@@ -106,6 +116,41 @@ describe('HoldingDetailRoute', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
     expect(mockActivity.refetch).toHaveBeenCalledTimes(1)
     expect(mockDetail.refetch).not.toHaveBeenCalled()
+  })
+
+  const tradeMenu = { name: 'Actions for Buy, Jul 20, 2026' }
+  const confirmDelete = () => jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.())
+
+  it("edits a trade in the holding's portfolio", async () => {
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', tradeMenu))
+    await fireEvent.press(view.getByText('Edit'))
+    await fireEvent.changeText(view.getByLabelText('Quantity'), '12')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { quantity: '12' } }))
+  })
+
+  it.each([
+    ['the only trade, then leaves the holding that is gone', 1, true],
+    ['one trade of several, and stays', 2, false],
+  ])('deletes %s', async (_what, trades, leaves) => {
+    const [first] = activityResponse.transactions
+    mockActivity = { ...mockActivity, data: { total: trades, transactions: Array.from({ length: trades }, (_, index) => ({ ...first, transactionKey: index + 1 })) } }
+    const alert = confirmDelete()
+    const view = await renderRoute()
+    await fireEvent.press(view.getAllByRole('button', tradeMenu)[0]!)
+    await fireEvent.press(view.getByText('Delete'))
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1 }))
+    expect(alert).toHaveBeenCalledWith('Delete this transaction?', expect.stringContaining('AAPL'), expect.anything(), expect.anything())
+    expect(mockReplace).toHaveBeenCalledTimes(leaves ? 1 : 0)
+    alert.mockRestore()
+  })
+
+  it('offers someone who can only read no edit or delete', async () => {
+    mockAccess = 'refused'
+    const view = await renderRoute()
+    expect(view.getByText('Buy')).toBeOnTheScreen()
+    expect(view.queryByRole('button', tradeMenu)).toBeNull()
   })
 
   it('retries the portfolio without reading activity or totals before the holding is known', async () => {

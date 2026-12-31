@@ -215,6 +215,8 @@ assets	property	desktop	owner		.atlas/modules/assets/flows/property-web.flow.yam
 assets	property	phone	owner		.atlas/modules/assets/flows/property-web.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
 assets	property	ios	owner		.atlas/modules/assets/flows/property.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
 assets	property	android	owner		.atlas/modules/assets/flows/property.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
+assets	native-valuation-edit	ios	owner		.atlas/modules/assets/flows/native-valuation-edit.flow.yaml	valuation-edit
+assets	native-valuation-edit	android	owner		.atlas/modules/assets/flows/native-valuation-edit.flow.yaml	valuation-edit
 groups	split-expenses	desktop	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
 groups	split-expenses	phone	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
 groups	split-expenses	ios	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
@@ -229,8 +231,8 @@ investments	create-portfolio	desktop	wizarddesk	Disposable household with no por
 investments	create-portfolio	phone	wizardphone	Disposable household with no portfolios. Saves a portfolio.	.atlas/modules/investments/flows/create-portfolio-phone.flow.yaml	portfolio-entry, portfolio-name, portfolio-saved
 investments	first-investment	desktop	wizarddesk	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved
 investments	first-investment	phone	wizardphone	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment-phone.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved
-investments	native-portfolio	ios	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
-investments	native-portfolio	android	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
+investments	native-portfolio	ios	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	portfolio-target, holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
+investments	native-portfolio	android	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	portfolio-target, holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
 markets	markets	desktop	owner	No market data provider. Web leaves the destination out of its navigation and still opens the address.	.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
 markets	markets	phone	owner	No market data provider. Web leaves the destination out of its navigation and still opens the address.	.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
 markets	native-markets-off	ios	owner	No market data provider	.atlas/modules/markets/flows/native-markets-off.flow.yaml	markets-off
@@ -291,6 +293,8 @@ settings	integrations	desktop	owner		.atlas/modules/settings/flows/integrations.
 settings	integrations	phone	owner		.atlas/modules/settings/flows/integrations.flow.yaml	bank-provider, api-tokens, calendar, assistant, tags
 settings	native-tags	ios	owner	No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
 settings	native-tags	android	owner	No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
+settings	native-rules	ios	owner	No rules yet. The flow leaves two rules and applies none of them. Reset the fixture before running it again	.atlas/modules/settings/flows/native-rules.flow.yaml	rule-new, rule-apply, rule-order, rule-search
+settings	native-rules	android	owner	No rules yet. The flow leaves two rules and applies none of them. Reset the fixture before running it again	.atlas/modules/settings/flows/native-rules.flow.yaml	rule-new, rule-apply, rule-order, rule-search
 settings	rule-library	desktop	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
 settings	rule-library	phone	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
 settings	classify	desktop	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create

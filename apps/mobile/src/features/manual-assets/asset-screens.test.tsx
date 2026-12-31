@@ -7,7 +7,7 @@ import { chartScale } from '@/features/net-worth/home-model'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { AssetCreateScreen } from './asset-create-screen'
-import { AssetDetailScreen, type ManualAssetManageActions } from './asset-detail-screen'
+import { AssetDetailScreen, type ManualAssetManageActions, type ValuationActions } from './asset-detail-screen'
 import { AssetEditScreen } from './asset-edit-screen'
 import { AssetsScreen } from './assets-screen'
 import { localToday } from './manual-assets-view-model'
@@ -70,6 +70,19 @@ describe('Assets list', () => {
     expect(view.queryByTestId('assets-add')).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Add asset' }))
     expect(onCreateAsset).toHaveBeenCalled()
+  })
+
+  it('says a file is imported on the web, to someone who can add an asset', async () => {
+    const line = 'To add many assets from a file, use WonderMoney on the web.'
+    const filled = await renderScreen(list())
+    expect(filled.getByText(line)).toBeOnTheScreen()
+    await filled.unmount()
+    const empty = await renderScreen(list(assetsFixture([], { totalValue: 0 })))
+    expect(empty.getByText(line)).toBeOnTheScreen()
+    await empty.unmount()
+    const reader = await renderScreen(<AssetsScreen state={{ status: 'loaded', data: assetsFixture([], { totalValue: 0 }) }} onOpenAsset={jest.fn()} onRefresh={jest.fn()} />)
+    expect(reader.queryByText(line)).not.toBeOnTheScreen()
+    expect(reader.queryByRole('button', { name: 'Add asset' })).not.toBeOnTheScreen()
   })
 
   it('reads in Portuguese, addressing the reader as tu', async () => {
@@ -293,7 +306,7 @@ describe('Add asset', () => {
 describe('Update value', () => {
   it('rejects a future valuation date typed into the date field', async () => {
     const onSave = jest.fn()
-    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
+    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" start={null} pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
     await fireEvent.changeText(view.getByLabelText('Value'), '365000')
     await fireEvent.changeText(view.getByLabelText('Date'), '2999-01-01')
     expect(view.getByRole('button', { name: 'Save value' })).toBeDisabled()
@@ -303,7 +316,7 @@ describe('Update value', () => {
   })
   it('explains why an amount above the server limit cannot be saved', async () => {
     const onSave = jest.fn()
-    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
+    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" start={null} pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
     await fireEvent.changeText(view.getByLabelText('Value'), '100000000000')
     expect(view.getByText('Enter an amount up to 99,999,999,999.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Save value' })).toBeDisabled()
@@ -312,13 +325,130 @@ describe('Update value', () => {
 
   it('records the value for today with an optional note, and says it is no transaction', async () => {
     const onSave = jest.fn().mockResolvedValue(undefined)
-    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
+    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" start={null} pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
     expect(view.getByText(/Recording a value never creates a transaction/)).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Save value' })).toBeDisabled()
     await fireEvent.changeText(view.getByLabelText('Value'), '265000')
     await fireEvent.changeText(view.getByLabelText('Note, optional'), ' Agent ')
     await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 265_000, date: localToday(), note: 'Agent' }))
+  })
+})
+
+describe('Update value and Edit valuation', () => {
+  const starting = { kind: 'new', value: 250_000, valuedOn: '2026-06-01', estimated: false } as const
+  const form = (over: Partial<React.ComponentProps<typeof ValuationScreen>>) => <ValuationScreen assetName="Family home" currency="EUR" start={starting} pending={false} outcome={null} onBack={jest.fn()} onSave={jest.fn().mockResolvedValue(undefined)} {...over} />
+
+  it('starts a new valuation from the current value, names its date, and dates the new one today', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined)
+    const view = await renderScreen(form({ onSave }))
+    expect(view.getByLabelText('Value').props.value).toBe('250000')
+    expect(view.getByText('Starts from €250,000.00, the value of Jun 1, 2026.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 250_000, date: localToday(), note: null }))
+  })
+
+  it("says when the current value is the yearly change's estimate, in the reader's own number format", async () => {
+    const view = await renderScreen(form({ start: { ...starting, value: 262_500.5, estimated: true } }), 'de')
+    expect(view.getByLabelText('Wert').props.value).toBe('262500,5')
+    expect(view.getByText(/^Ausgangswert: heutige Schätzung von 262\.500,50\s€ auf Basis der Bewertung vom 01\.06\.2026\.$/)).toBeOnTheScreen()
+  })
+
+  it('fills in what it starts from once the asset arrives, without replacing what was typed', async () => {
+    const i18n = await initMobileI18n('en')
+    const wrap = (node: React.ReactElement) => <I18nextProvider i18n={i18n}>{node}</I18nextProvider>
+    const view = await render(wrap(form({ assetName: null, currency: null, start: null })))
+    expect(view.getByLabelText('Value').props.value).toBe('')
+    await fireEvent.changeText(view.getByLabelText('Note, optional'), 'Agent')
+    await view.rerender(wrap(form({})))
+    expect(view.getByLabelText('Value').props.value).toBe('250000')
+    await fireEvent.changeText(view.getByLabelText('Value'), '')
+    await view.rerender(wrap(form({ start: { ...starting, value: 251_000 } })))
+    expect(view.getByLabelText('Value').props.value).toBe('')
+    expect(view.getByLabelText('Note, optional').props.value).toBe('Agent')
+  })
+
+  it("corrects a valuation from its own value, date and note, and clears a note that is emptied", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined)
+    const view = await renderScreen(form({ correcting: true, start: { kind: 'correction', value: 200_000, date: '2025-01-10', note: 'Deed' }, onSave }))
+    expect(view.getByRole('header', { name: 'Edit valuation' })).toBeOnTheScreen()
+    expect(view.getByLabelText('Value').props.value).toBe('200000')
+    // Recording replaces a value on the same date; a correction does not.
+    expect(view.queryByText(/is replaced/)).not.toBeOnTheScreen()
+    expect(view.queryByTestId('valuation-start')).not.toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Value'), '205000')
+    await fireEvent.changeText(view.getByLabelText('Note, optional'), '')
+    await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 205_000, date: '2025-01-10', note: null }))
+  })
+
+  it('corrects a valuation dated tomorrow here, which it already is further east', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined)
+    const now = new Date()
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toLocaleDateString('sv-SE')
+    const view = await renderScreen(form({ correcting: true, start: { kind: 'correction', value: 200_000, date: tomorrow, note: null }, onSave }))
+    expect(view.queryByText(/future/i)).not.toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Value'), '205000')
+    await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ value: 205_000, date: tomorrow, note: null }))
+  })
+
+  it('cannot save a correction to a valuation that is gone, and says so', async () => {
+    const view = await renderScreen(form({ correcting: true, start: null, outcome: 'valuation-gone' }))
+    await fireEvent.changeText(view.getByLabelText('Value'), '1')
+    expect(view.getByRole('button', { name: 'Save value' })).toBeDisabled()
+    expect(view.getByText('This valuation no longer exists. Someone may have removed it.')).toBeOnTheScreen()
+  })
+})
+
+describe('Asset detail: past valuations', () => {
+  afterEach(() => jest.restoreAllMocks())
+  const answer = (proceed: boolean) => jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[proceed ? 1 : 0]?.onPress?.())
+  const actions = (over: Partial<ValuationActions> = {}): ValuationActions => ({ pending: false, onEdit: jest.fn(), onRemove: jest.fn().mockResolvedValue(null), ...over })
+  const detail = (valuationActions?: ValuationActions, data = assetDetailFixture()) => <AssetDetailScreen state={{ status: 'loaded', data }} onBack={jest.fn()} onUpdateValue={jest.fn()} onRefresh={jest.fn()} valuationActions={valuationActions} />
+  const openMenu = (view: Awaited<ReturnType<typeof renderScreen>>, day: string) => fireEvent.press(view.getByRole('button', { name: `Actions for ${day}` }))
+
+  it("opens a past valuation from its row's menu", async () => {
+    const given = actions()
+    const view = await renderScreen(detail(given))
+    await openMenu(view, 'Jan 10, 2025')
+    await fireEvent.press(view.getByText('Edit'))
+    expect(given.onEdit).toHaveBeenCalledWith(100)
+  })
+
+  it('removes a valuation once confirmed, and not when cancelled', async () => {
+    const given = actions()
+    const view = await renderScreen(detail(given))
+    const alert = answer(false)
+    await openMenu(view, 'Jan 10, 2025')
+    await fireEvent.press(view.getByText('Remove'))
+    expect(alert).toHaveBeenCalledWith('Remove this valuation?', 'The value and its history are worked out again from the valuations left.', expect.anything(), expect.anything())
+    expect(given.onRemove).not.toHaveBeenCalled()
+    answer(true)
+    await openMenu(view, 'Jan 10, 2025')
+    await fireEvent.press(view.getByText('Remove'))
+    await waitFor(() => expect(given.onRemove).toHaveBeenCalledWith(100))
+  })
+
+  it("does not offer to remove an asset's only valuation, and says why when the server refuses it", async () => {
+    const single = assetDetailFixture()
+    const only = await renderScreen(detail(actions(), { ...single, valuations: single.valuations.slice(0, 1) }))
+    await openMenu(only, 'Jun 1, 2026')
+    expect(only.getByText('Edit')).toBeOnTheScreen()
+    expect(only.queryByText('Remove')).not.toBeOnTheScreen()
+    await only.unmount()
+    answer(true)
+    const refused = await renderScreen(detail(actions({ onRemove: jest.fn().mockResolvedValue('last-valuation') })))
+    await openMenu(refused, 'Jan 10, 2025')
+    await fireEvent.press(refused.getByText('Remove'))
+    await waitFor(() => expect(refused.getByText('An asset keeps at least one valuation. Delete the asset instead.')).toBeOnTheScreen())
+  })
+
+  it('only lists the valuations for someone who cannot change them', async () => {
+    const view = await renderScreen(<AssetDetailScreen state={{ status: 'loaded', data: assetDetailFixture() }} onBack={jest.fn()} onRefresh={jest.fn()} />)
+    expect(view.getAllByTestId('asset-valuation-row')).toHaveLength(2)
+    expect(view.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Update value' })).not.toBeOnTheScreen()
   })
 })
 
@@ -342,8 +472,6 @@ describe('Asset detail: edit, archive and delete', () => {
     expect(manage.onEdit).toHaveBeenCalled()
     expect(within(view.getByTestId('asset-manage')).getByRole('button', { name: 'Archive' })).toBeOnTheScreen()
     expect(within(view.getByTestId('asset-manage')).getByRole('button', { name: 'Delete asset' })).toBeOnTheScreen()
-    // Correcting a valuation is still on the web; editing, archiving and deleting no longer are.
-    expect(view.getByText('Correct or remove a valuation in WonderMoney on the web.')).toBeOnTheScreen()
   })
 
   it('offers none of them without the actions', async () => {

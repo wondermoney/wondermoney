@@ -1,5 +1,6 @@
 "use client";
 
+import { upcomingDividends as stillToCome } from "@wondermoney/shared/portfolio-figures";
 import { useTranslations } from "next-intl";
 import React, { useMemo } from "react";
 
@@ -41,14 +42,10 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
     );
   }, [holdings]);
 
-  const upcomingDividends = useMemo(() => {
-    if (!dividends) return [];
-    const now = new Date().toISOString().split("T")[0];
-    return dividends
-      .filter((e) => e.date >= now)
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(0, 10);
-  }, [dividends]);
+  const upcomingDividends = useMemo(
+    () => stillToCome(dividends ?? []),
+    [dividends],
+  );
 
   if (isLoading) return <RowsSkeleton rows={2} />;
 

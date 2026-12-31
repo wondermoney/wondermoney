@@ -57,6 +57,8 @@ jest.mock('./use-edit-transaction-transfer', () => ({ useEditTransactionTransfer
 const mockAnswerAsync = jest.fn()
 jest.mock('./use-answer-bank-wait', () => ({ useAnswerBankWait: () => ({ mutateAsync: mockAnswerAsync, isPending: false }) }))
 jest.mock('./use-edit-transaction-attribution', () => ({ useEditTransactionAttribution: () => ({ mutateAsync: jest.fn(), isPending: false }) }))
+let mockWriteAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockWriteAccess, refetch: jest.fn() }) }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-transaction-splits', () => ({ useSetTransactionSplits: () => ({ mutateAsync: mockSetSplitsAsync, isPending: false }), useRemoveTransactionSplits: () => ({ mutateAsync: mockRemoveSplitsAsync, isPending: false }) }))
 jest.mock('./use-transaction-reimbursements', () => ({ useUnlinkReimbursement: () => ({ mutateAsync: mockUnlinkAsync, isPending: false }) }))
@@ -65,10 +67,10 @@ jest.mock('@/features/expense-groups/use-group-access', () => ({ useGroupAccess:
 jest.mock('@/features/expense-groups/split-with-group-screen', () => ({ SplitWithGroupScreen: (props: { transaction: { id: number }; canWrite: boolean }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{`share ${props.transaction.id} ${props.canWrite ? 'write' : 'read'}`}</Native.Text> } }))
 jest.mock('./use-transfer-destinations', () => ({ useTransferDestinations: () => ({ accounts: [], portfolios: [{ key: 3, name: 'ETFs' }], goals: [] }) }))
 type MockPromptProps = { suggestion: { fingerprint: string }; onCreate: (suggestion: unknown) => void }
-const mockRuleSheets: { prompt: MockPromptProps | null; seed: unknown } = { prompt: null, seed: null }
+const mockRuleSheets: { editor: { onClose: () => void; onSaved: (rule: unknown) => void } | null; prompt: MockPromptProps | null; seed: unknown } = { editor: null, prompt: null, seed: null }
 const resetRuleSheets = () => { mockRuleSheets.prompt = null; mockRuleSheets.seed = null }
 jest.mock('@/features/rules/rule-suggestion-prompt', () => ({ RuleSuggestionPrompt: (props: MockPromptProps) => { mockRuleSheets.prompt = props; return null } }))
-jest.mock('@/features/rules/rule-editor-sheet', () => ({ RuleEditorSheet: (props: { seed: unknown; visible: boolean }) => { mockRuleSheets.seed = props.visible ? props.seed : null; return null } }))
+jest.mock('@/features/rules/rule-editor-sheet', () => ({ RuleEditorSheet: (props: { seed: unknown; visible: boolean; onClose: () => void; onSaved: (rule: unknown) => void }) => { mockRuleSheets.seed = props.visible ? props.seed : null; mockRuleSheets.editor = props; return null } }))
 jest.mock('./transactions-screen', () => ({ TransactionsScreen: (props: { state: { status: string } }) => { mockCapturedProps = props; const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{props.state.status}</Native.Text> } }))
 
 describe('TransactionsRoute', () => {
@@ -84,6 +86,15 @@ describe('TransactionsRoute', () => {
     await render(<TransactionsRoute perAccount />)
     ;(mockCapturedProps.onImport as () => void)()
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/transactions/import', params: { accountId: '7' } })
+  })
+  it('offers a rule from a transaction only to someone whose rules the API takes', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    expect(mockCapturedProps.onCreateRule).toBeDefined()
+    mockWriteAccess = 'refused'
+    await render(<TransactionsRoute />)
+    expect(mockCapturedProps.onCreateRule).toBeUndefined()
+    mockWriteAccess = 'allowed'
   })
   it('offers no import on a server without file storage, where the upload would fail', async () => {
     mockFileStorage = false
@@ -399,6 +410,19 @@ describe('TransactionsRoute', () => {
     await expect(setTransfer(draft)).resolves.toBe('success')
     expect(mockMutateTransferAsync).toHaveBeenCalledWith(draft)
     await expect(setTransfer(draft)).resolves.toBe('demo')
+  })
+
+  it("keeps another transaction's rule open when an earlier save finishes late", async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    resetRuleSheets()
+    await render(<TransactionsRoute />)
+    const create = (merchant: string) => act(async () => { (mockCapturedProps.onCreateRule as (row: unknown) => void)({ merchant, description: merchant, categoryId: 9 }) })
+    await create('Corner shop')
+    const late = mockRuleSheets.editor?.onSaved
+    await act(async () => mockRuleSheets.editor?.onClose())
+    await create('Bakery')
+    await act(async () => late?.({ ruleKey: 1, name: 'Corner shop', active: true }))
+    expect(mockRuleSheets.seed).toMatchObject({ name: 'Bakery' })
   })
 
   it('offers the rule a recategorization suggests, and opens the editor pre-filled with it', async () => {

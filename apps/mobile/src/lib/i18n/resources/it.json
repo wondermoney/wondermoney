@@ -2866,9 +2866,13 @@
       "invalid": "Uno dei dati inseriti non è valido. Controlla i campi e riprova.",
       "invalid-response": "Potrebbe essere stato salvato, ma non è stato possibile leggere la risposta del server. Aggiorna prima di riprovare.",
       "network-ambiguous": "La connessione si è interrotta, quindi non si sa se è stato salvato. Aggiorna prima di riprovare.",
-      "general": "Impossibile salvare. Riprova."
+      "general": "Impossibile salvare. Riprova.",
+      "last-valuation": "Un bene deve avere almeno una valutazione. Elimina invece il bene.",
+      "date-taken": "C'è già una valutazione in quella data. Scegli un'altra data o correggi quella valutazione.",
+      "valuation-gone": "Questa valutazione non esiste più. Potrebbe essere stata rimossa."
     },
-    "count": "Beni conteggiati"
+    "count": "Beni conteggiati",
+    "importOnWeb": "Per aggiungere più beni da un file, usa WonderMoney sul web."
   },
   "manualAssetDetail": {
     "back": "Beni",
@@ -2889,7 +2893,12 @@
     "updateValue": "Aggiorna valore",
     "chartLabel": "Valore nel tempo, dal {{from}} al {{to}}",
     "valuationsTitle": "Valutazioni",
-    "valuationsOnWeb": "Correggi o rimuovi una valutazione in WonderMoney sul web.",
+    "valuationActions": {
+      "edit": "Modifica",
+      "remove": "Rimuovi",
+      "removeTitle": "Rimuovere questa valutazione?",
+      "removeMessage": "Il valore e il suo storico vengono ricalcolati dalle valutazioni rimaste."
+    },
     "manage": {
       "edit": "Modifica bene",
       "archive": "Archivia",
@@ -2985,7 +2994,10 @@
     "note": "Nota",
     "noteOptional": "Nota, facoltativa",
     "notePlaceholder": "es. Stima dell'agenzia",
-    "description": "Registrare un valore non crea mai una transazione. Un valore già registrato per la stessa data viene sostituito."
+    "description": "Registrare un valore non crea mai una transazione. Un valore già registrato per la stessa data viene sostituito.",
+    "editTitle": "Modifica valutazione",
+    "startsFrom": "Parte da {{amount}}, il valore del {{date}}.",
+    "startsFromEstimate": "Parte dalla stima di oggi, {{amount}}, basata sulla valutazione del {{date}}."
   },
   "cryptoWallet": {
     "add": "Aggiungi wallet crypto",
@@ -5733,7 +5745,6 @@
     "invalidHolding": "Le quantità della posizione non sono coerenti. Le valutazioni restano non disponibili finché i dati non vengono corretti",
     "activity": "Attività",
     "emptyActivity": "Ancora nessuna transazione per questa posizione",
-    "stockSplit": "Frazionamento azionario",
     "totalBought": "Totale acquistato",
     "totalsStale": "Impossibile aggiornare i totali della posizione. Sono mostrati gli ultimi totali caricati.",
     "totalsError": "Impossibile caricare i totali della posizione.",
@@ -6168,7 +6179,46 @@
     "riskLevelHelp": "Basato sulla volatilità annualizzata: Basso (<15%), Medio (15–25%), Alto (>25%).",
     "timeWeighted": "Ponderato per il tempo",
     "moneyWeighted": "Ponderato per il capitale",
-    "perYear": "all'anno"
+    "perYear": "all'anno",
+    "realized": {
+      "title": "Plusvalenze realizzate",
+      "description": "Quanto ha guadagnato o perso ogni vendita: il ricavato al netto della commissione di vendita, meno il costo scaricato secondo il metodo del prezzo di carico del portafoglio. Ogni vendita conta per l’anno che vedi nell’elenco delle operazioni.",
+      "year": "Anno di vendita",
+      "allYears": "Tutti gli anni",
+      "gain": "Plusvalenza realizzata",
+      "proceeds": "Ricavato",
+      "costBasis": "Prezzo di carico",
+      "sales": "Vendite",
+      "heldSince": "Detenuto dal",
+      "emptyYear": "Nessuna vendita in quest'anno."
+    },
+    "closed": {
+      "title": "Posizioni chiuse",
+      "description": "Titoli che hai venduto per intero, con quanto hanno guadagnato o perso nel complesso.",
+      "sold": "Venduti",
+      "lastSale": "Ultima vendita"
+    },
+    "upcoming": {
+      "title": "In arrivo",
+      "empty": "Nessun dividendo in programma.",
+      "dividend": "Dividendo",
+      "unavailable": "Dati di mercato non disponibili"
+    },
+    "target": {
+      "set": "Imposta un'allocazione obiettivo",
+      "setDescription": "Confronta il tuo portafoglio con un mix obiettivo scelto da te.",
+      "edit": "Modifica",
+      "editLabel": "Modifica l'allocazione obiettivo",
+      "currentAndTarget": "Attuale {{current}} · Obiettivo {{target}}",
+      "drift": "Scostamento",
+      "onTarget": "In linea con l'obiettivo",
+      "overweight": "Sovrappeso",
+      "underweight": "Sottopeso",
+      "unclassified": "Non classificato",
+      "unclassifiedTitle": "Posizioni non classificate",
+      "unclassifiedDescription": "Queste posizioni non sono ancora assegnate a una classe di attivo, quindi sono escluse dal confronto con l'obiettivo.",
+      "disclaimer": "Solo a scopo informativo, non è una consulenza sugli investimenti."
+    }
   },
   "privacy": {
     "hiddenAmount": "Importo nascosto",
@@ -6433,13 +6483,13 @@
     "errorMessage": "Controlla la connessione e riprova",
     "invalidTitle": "Impossibile verificare i dati delle regole",
     "invalidMessage": "Non è stato possibile verificare i dati delle regole ricevuti",
-    "empty": "Ancora nessuna regola. Apri una transazione e scegli Crea regola per categorizzare, rinominare o aggiungere tag alle transazioni in automatico.",
+    "empty": "Ancora nessuna regola. Creane una per categorizzare, rinominare o aggiungere tag alle transazioni in automatico.",
     "createFromTransaction": "Crea regola",
     "inactive": "Disattivata",
     "stops": "Si ferma qui",
     "readOnly": "Modifica sul web",
     "readOnlyTitle": "Questa regola non si può modificare qui",
-    "readOnlyMessage": "Usa campi che l'app non modifica ancora. Apri l'app web per cambiarla.",
+    "readOnlyMessage": "Usa qualcosa che questa versione dell'app non conosce ancora. Aggiorna l'app o modifica la regola nell'app web.",
     "toggleNamed": "{{name}}, attiva",
     "rowActions": "Azioni per {{name}}",
     "deleteTitle": "Eliminare \"{{name}}\"?",
@@ -6449,7 +6499,6 @@
     "toggleFailedMessage": "Controlla la connessione e riprova.",
     "deleteFailedTitle": "Impossibile eliminare la regola",
     "deleteFailedMessage": "Controlla la connessione e riprova.",
-    "writeBlocked": "Le modifiche alle regole sono in pausa mentre si verifica l'esito di una richiesta precedente.",
     "demoWriteBlocked": "I profili demo sono in sola lettura. Le modifiche alle regole non sono disponibili con questo accesso.",
     "uncategorized": "Senza categoria",
     "summary": {
@@ -6468,18 +6517,23 @@
       "setMerchantSaved": "imposta il commerciante",
       "setDescription": "rinomina in \"{{value}}\"",
       "setNotes": "aggiungi le note \"{{value}}\"",
-      "addTags": "aggiungi tag",
+      "addTags": "aggiungi i tag {{names}}",
       "markReviewed": "segna come controllata",
       "hide": "nascondi",
       "unsupportedCondition": "una condizione che questa app non mostra",
-      "unsupportedAction": "un'azione che questa app non mostra"
+      "unsupportedAction": "un'azione che questa app non mostra",
+      "unavailable": "(non disponibile)"
     },
     "fields": {
       "description": "Descrizione",
       "rawDescription": "Descrizione originale",
       "merchant": "Commerciante",
       "amount": "Importo",
-      "category": "Categoria"
+      "category": "Categoria",
+      "direction": "Direzione",
+      "account": "Conto",
+      "transactionType": "Tipo di transazione",
+      "currency": "Valuta"
     },
     "operators": {
       "contains": "contiene",
@@ -6492,12 +6546,18 @@
       "gte": "è almeno",
       "lt": "è minore di",
       "lte": "è al massimo",
-      "between": "è tra"
+      "between": "è tra",
+      "in": "è uno tra",
+      "not_in": "non è nessuno tra"
     },
     "actions": {
       "set_category": "Imposta categoria",
       "set_merchant": "Imposta commerciante",
-      "mark_reviewed": "Segna come controllata"
+      "mark_reviewed": "Segna come controllata",
+      "set_description": "Rinomina descrizione",
+      "set_notes": "Aggiungi note",
+      "add_tags": "Aggiungi tag",
+      "hide": "Nascondi transazione"
     },
     "editor": {
       "createTitle": "Nuova regola",
@@ -6531,9 +6591,8 @@
       "save": "Salva regola",
       "saving": "Salvataggio…",
       "saveFailed": "Impossibile salvare la regola.",
+      "mayBeSaved": "La risposta del server è andata persa, quindi la regola potrebbe essere stata salvata. Controlla le tue regole prima di salvarla di nuovo.",
       "duplicateActions": "Ogni tipo di azione può comparire una sola volta.",
-      "readOnlyTitle": "Questa regola non si può modificare qui",
-      "readOnlyMessage": "Usa campi che l'app non modifica ancora. Apri l'app web per cambiarla.",
       "valueRequired": "Inserisci un valore.",
       "valueTooLong": "Usa al massimo 255 caratteri.",
       "amountInvalid": "Inserisci un importo pari o superiore a 0, con al massimo 4 decimali.",
@@ -6544,7 +6603,26 @@
       "merchantNotFound": "Scegli un altro commerciante o cambia l'azione.",
       "limitReached": "Una famiglia può avere al massimo {{max}} regole. Eliminane una per aggiungerne un'altra.",
       "notFound": "Qualcosa in questa regola non è stato trovato. Controlla le condizioni e le azioni.",
-      "ruleDeleted": "Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola."
+      "ruleDeleted": "Questa regola non esiste più. Per conservare le modifiche, crea una nuova regola.",
+      "conditionsLimit": "Una regola può avere al massimo {{max}} condizioni.",
+      "savedMerchant": "Il commerciante salvato con questa regola",
+      "notesHint": "Compila solo le note vuote.",
+      "stopProcessing": "Interrompi dopo questa regola",
+      "stopProcessingHint": "Quando questa regola si applica a una transazione, le regole sotto di essa non vengono eseguite su quella transazione.",
+      "active": "Attiva",
+      "valuesRequired": "Scegline almeno uno.",
+      "tagsRequired": "Scegli almeno un tag.",
+      "newDescription": "Nuova descrizione",
+      "notes": "Note",
+      "tags": "Tag",
+      "noTags": "Ancora nessun tag. Creali in Impostazioni › Tag.",
+      "searchValues": "Cerca",
+      "noValues": "Nessun risultato",
+      "tooManyValues": "Scegline al massimo {{max}}.",
+      "checkFields": "Manca qualcosa o qualcosa non va. Controlla i campi segnalati sopra.",
+      "accountNotFound": "Scegli un altro conto o cambia la condizione.",
+      "conditionCategoryNotFound": "Scegli un'altra categoria o cambia la condizione.",
+      "tagsNotFound": "Scegli un altro tag o cambia l'azione."
     },
     "preview": {
       "title": "Anteprima",
@@ -6555,7 +6633,23 @@
       "matches_other": "{{count}} transazioni corrispondono",
       "changes_one": "{{count}} cambierebbe",
       "changes_other": "{{count}} cambierebbero",
-      "scopeHint": "Valutata da sola, sulle transazioni che puoi vedere. Il salvataggio non modifica le transazioni esistenti."
+      "scopeHint": "Valutata da sola, sulle transazioni che puoi vedere. Il salvataggio non modifica le transazioni esistenti; dopo aver salvato, puoi applicare loro la regola.",
+      "noChange": "Nessuna modifica",
+      "protectedHint": "Una transazione corrispondente resta com'è se ha già questi valori o se il valore l'hai impostato a mano.",
+      "hidden": "Nascosta",
+      "changeCategory": "Categoria: {{name}}",
+      "changeMerchant": "Commerciante: {{name}}",
+      "changeDescription": "Descrizione: {{value}}",
+      "changeNotes": "Note: {{value}}",
+      "changeReviewed": "Controllata",
+      "changeHidden": "Nascosta",
+      "changeTags": "Tag: {{names}}",
+      "matches_zero": "Nessuna transazione corrisponde",
+      "changes_zero": "nessuna cambierebbe",
+      "sample_one": "La corrispondenza più recente",
+      "sample_other": "Le {{count}} corrispondenze più recenti",
+      "more_one": "e {{count}} altra",
+      "more_other": "e altre {{count}}"
     },
     "apply": {
       "title": "Applicare \"{{name}}\" alle transazioni esistenti?",
@@ -6567,7 +6661,7 @@
       "notNow": "Non ora",
       "close": "Chiudi",
       "running": "Applicazione in corso…",
-      "continues": "La regola continua a essere applicata in background.",
+      "continues": "Le regole continuano a essere applicate in background.",
       "backgroundHint": "Puoi chiudere: l'operazione continua in background.",
       "done_one": "Fatto: {{count}} transazione modificata",
       "done_other": "Fatto: {{count}} transazioni modificate",
@@ -6575,7 +6669,18 @@
       "demo": "I profili demo sono in sola lettura. Le transazioni esistenti non possono essere modificate.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "La tua sessione richiede attenzione prima di poter applicare le regole.",
-      "error": "Al momento non è possibile applicare la regola."
+      "error": "Al momento non è possibile applicare le regole.",
+      "all": "Applica alle transazioni esistenti",
+      "allHint": "Esegui tutte le regole attive sulle transazioni che hai già.",
+      "allTitle": "Applicare tutte le regole alle transazioni esistenti?",
+      "counting": "Controllo delle tue transazioni…",
+      "countError": "Al momento non è possibile controllare le tue transazioni.",
+      "nothing": "Nessuna transazione esistente cambierebbe.",
+      "allScopeHint": "Le regole attive vengono eseguite dall'alto verso il basso, come sulle nuove transazioni. Sono incluse le transazioni nascoste; i valori impostati a mano e i conti privati degli altri membri restano come sono.",
+      "queued": "Avvio…",
+      "progress": "{{processed}} di {{total}} transazioni controllate",
+      "failed": "Impossibile applicare le regole. Riprova più tardi.",
+      "done_zero": "Fatto: nessuna transazione modificata"
     },
     "suggestion": {
       "title": "Categorizzare sempre le transazioni come questa in {{category}}?",
@@ -6583,7 +6688,22 @@
       "description_other": "Negli ultimi {{days}} giorni hai spostato {{count}} transazioni come questa. Una regola può farlo per te.",
       "create": "Crea regola",
       "dismiss": "Non suggerire più"
-    }
+    },
+    "create": "Crea regola",
+    "searchLabel": "Cerca regole",
+    "searchPlaceholder": "Cerca per nome",
+    "noResults": "Nessuna regola corrisponde alla ricerca.",
+    "gone": "Questa regola non esiste più. L'elenco ora è aggiornato.",
+    "missingReference": "Qualcosa che questa regola usa non è stato trovato.",
+    "orderStale": "Nel frattempo le regole sono cambiate. Ora l'elenco è aggiornato; riprova.",
+    "reorderFailed": "Impossibile salvare il nuovo ordine.",
+    "edit": "Modifica",
+    "none": "Ancora nessuna regola.",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù",
+    "moved": "{{name}} è ora la regola {{position}} di {{total}}.",
+    "orderHint": "Le regole vengono eseguite dall'alto verso il basso. Usa il menu di una regola per cambiare l'ordine.",
+    "orderFiltered": "Cancella la ricerca per cambiare l'ordine."
   },
   "pendingChanges": {
     "back": "Torna ad Altro",
@@ -6726,7 +6846,8 @@
     "installed_zero": "Nessuna regola aggiunta",
     "installed_one": "{{count}} regola aggiunta",
     "installed_other": "{{count}} regole aggiunte",
-    "installError": "Impossibile aggiungere le regole."
+    "installError": "Impossibile aggiungere le regole.",
+    "limitReached": "Una famiglia può avere al massimo {{max}} regole. Eliminane alcune, poi riprova."
   },
   "demo": {
     "banner": {

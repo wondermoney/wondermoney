@@ -7,7 +7,7 @@ import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 
 import { createPortfolioSettingsEndpoint, portfolioSettingsWriteSchema, type PortfolioSettingsWrite } from './portfolios-contract'
-import { aggregatePortfolioDashboardPrefix, isPortfolioContentQueryForEpoch, portfolioKey, portfolioPerformancePrefix, portfolioSettingsUnknownKey, portfoliosKey } from './query-keys'
+import { aggregatePortfolioDashboardPrefix, isPortfolioContentQueryForEpoch, isRealizedGainsQuery, portfolioAllocationKey, portfolioKey, portfolioPerformancePrefix, portfolioSettingsUnknownKey, portfoliosKey } from './query-keys'
 
 export type PortfolioSettingsFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unknown' | 'request' | 'general' | 'link-held' | 'link-managed'
 export type PortfolioSettingsUnknown = Readonly<{ payload: Readonly<PortfolioSettingsWrite> }>
@@ -43,6 +43,16 @@ export function usePortfolioSettings(portfolioId: number) {
   useEffect(() => {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'portfolio-settings' && query.queryKey[1] !== runtime.epochId })
   }, [queryClient, runtime.epochId])
+  /** Reads again what these settings show elsewhere, once they are known to have been saved. */
+  const refreshAffected = (payload: Readonly<PortfolioSettingsWrite>) => Promise.all([
+    ...(payload.name !== undefined ? [queryClient.invalidateQueries({ predicate: (query) => isRealizedGainsQuery(query.queryKey, runtime.epochId) })] : []),
+    ...(payload.targetAllocation !== undefined ? [queryClient.invalidateQueries({ queryKey: portfolioAllocationKey(runtime.epochId, portfolioId) })] : []),
+    ...(payload.benchmarkSymbol !== undefined ? [queryClient.invalidateQueries({ queryKey: portfolioPerformancePrefix(runtime.epochId, portfolioId) })] : []),
+    // A link changes what net worth counts, today and in its history.
+    ...(payload.accountLink !== undefined ? [queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) })] : []),
+    // "Exclude from aggregate dashboard" changes every combined figure.
+    ...(payload.excluded !== undefined ? [queryClient.invalidateQueries({ predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId) })] : []),
+  ])
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
@@ -61,11 +71,7 @@ export function usePortfolioSettings(portfolioId: number) {
               queryClient.invalidateQueries({ queryKey: portfoliosKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: portfolioKey(runtime.epochId, portfolioId), exact: true }),
               queryClient.invalidateQueries({ queryKey: aggregatePortfolioDashboardPrefix(runtime.epochId) }),
-              ...(payload.benchmarkSymbol !== undefined ? [queryClient.invalidateQueries({ queryKey: portfolioPerformancePrefix(runtime.epochId, portfolioId) })] : []),
-              // A link changes what net worth counts, today and in its history.
-              ...(payload.accountLink !== undefined ? [queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) })] : []),
-              // "Exclude from aggregate dashboard" changes every combined figure.
-              ...(payload.excluded !== undefined ? [queryClient.invalidateQueries({ predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId) })] : []),
+              refreshAffected(payload),
             ]) },
           })
           if (response.portfolio.portfolioKey !== portfolioId) throw new ApiError('invalid-response')
@@ -86,10 +92,8 @@ export function usePortfolioSettings(portfolioId: number) {
     unknownOutcome: unknown.data ?? null,
     acknowledgeReconciliation: (outcome: 'applied' | 'not-applied') => {
       if (outcome !== 'applied' && outcome !== 'not-applied') throw new Error('Only a definitive reconciliation can be acknowledged.')
-      // A link that did apply changed net worth without the write's commit having run.
-      if (outcome === 'applied' && unknown.data?.payload.accountLink !== undefined) void queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) })
-      if (outcome === 'applied' && unknown.data?.payload.benchmarkSymbol !== undefined) void queryClient.invalidateQueries({ queryKey: portfolioPerformancePrefix(runtime.epochId, portfolioId) })
-      if (outcome === 'applied' && unknown.data?.payload.excluded !== undefined) void queryClient.invalidateQueries({ predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId) })
+      // Settings that did apply changed these without the write's commit having run.
+      if (outcome === 'applied' && unknown.data) void refreshAffected(unknown.data.payload)
       queryClient.setQueryData(unknownKey, null)
     },
   }
