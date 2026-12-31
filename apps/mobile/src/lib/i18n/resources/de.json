@@ -6286,7 +6286,16 @@
       "costBasis": "Einstandswert",
       "sales": "Verkäufe",
       "heldSince": "Gehalten seit",
-      "emptyYear": "Keine Verkäufe in diesem Jahr."
+      "emptyYear": "Keine Verkäufe in diesem Jahr.",
+      "exportError": "Diese Verkäufe konnten nicht exportiert werden. Versuchen Sie es erneut.",
+      "columns": {
+        "date": "Datum",
+        "portfolio": "Portfolio",
+        "asset": "Wertpapier",
+        "name": "Name",
+        "quantity": "Anzahl",
+        "currency": "Währung"
+      }
     },
     "closed": {
       "title": "Geschlossene Positionen",

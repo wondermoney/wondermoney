@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { csvFileText } from '@wondermoney/shared/csv-escape'
+import { realizedGainsCsvColumns, type RealizedGainsCsvLabels, realizedGainsCsvName, realizedGainsCsvRows } from '@wondermoney/shared/realized-gains-csv'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -13,6 +15,8 @@ import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import { ReportExportButton, ReportSectionTitle } from '@/features/reports/report-screen-parts'
+import { useCsvExport } from '@/features/reports/use-csv-export'
 import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatQuantity, useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
@@ -35,6 +39,28 @@ function RowFigure({ label, children }: { label: string; children: React.ReactNo
   return <View style={styles.rowFigure}><Text tone="muted" variant="label">{label}</Text>{children}</View>
 }
 
+/** The chosen year's sales as a file, the same one web downloads. */
+function ExportSales({ sales, year }: { sales: readonly RealizedDisposalDto[]; year: number | null }) {
+  const { t } = useTranslation()
+  const createFile = useCallback(() => {
+    const labels: RealizedGainsCsvLabels = {
+      asset: t('portfolioSections.realized.columns.asset'),
+      costBasis: t('portfolioSections.realized.costBasis'),
+      currency: t('portfolioSections.realized.columns.currency'),
+      date: t('portfolioSections.realized.columns.date'),
+      heldSince: t('portfolioSections.realized.heldSince'),
+      name: t('portfolioSections.realized.columns.name'),
+      portfolio: t('portfolioSections.realized.columns.portfolio'),
+      proceeds: t('portfolioSections.realized.proceeds'),
+      quantity: t('portfolioSections.realized.columns.quantity'),
+      realizedGain: t('portfolioSections.realized.gain'),
+    }
+    return { csv: csvFileText(realizedGainsCsvRows(sales, labels), realizedGainsCsvColumns(labels)), filename: `${realizedGainsCsvName(year)}.csv` }
+  }, [sales, t, year])
+  const { state, exportCsv } = useCsvExport(createFile)
+  return <ReportExportButton errorMessage={t('portfolioSections.realized.exportError')} onExport={exportCsv} status={state.status} />
+}
+
 /**
  * Web's `PortfolioRealizedGains`: what each sale made or lost, by year. The API gives every figure:
  * proceeds after the sale's fee, and the cost the portfolio's method counts, so the sales add up to
@@ -45,12 +71,18 @@ export function RealizedGainsSection({ gains, showPortfolio, locale }: { gains: 
   const palette = usePalette()
   // What is open belongs to the year it was opened for.
   const [open, setOpen] = useState<{ year: number | null; count: number }>({ year: null, count: SALES_PAGE })
-  const { lifetime, selected, year, years } = gains
+  const { lifetime, selected, outdated, year, years } = gains
   if (lifetime.status === 'loading') return null
   if (lifetime.status === 'loaded' && years.length + lifetime.data.disposals.length === 0) return null
   const shown = open.year === year ? open.count : SALES_PAGE
+  // Not a file of sales that may have changed: web takes its button away too when a read fails.
+  const sales = lifetime.status === 'loaded' && selected.status === 'loaded' && !outdated ? selected.data.disposals : []
   return (
-    <Section title={t('portfolioSections.realized.title')} variant="open" testID="portfolio-realized">
+    <Section variant="open" testID="portfolio-realized">
+      <ReportSectionTitle
+        action={sales.length > 0 ? <ExportSales key={year ?? ALL_YEARS} sales={sales} year={year} /> : undefined}
+        title={t('portfolioSections.realized.title')}
+      />
       <Text tone="muted" variant="meta">{t('portfolioSections.realized.description')}</Text>
       {years.length > 0 ? (
         <SegmentedControl

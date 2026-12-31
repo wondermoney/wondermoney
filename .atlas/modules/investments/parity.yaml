@@ -6,7 +6,7 @@ portfolio:
         - portfolio-add
   notes:
     - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, as the `sales` fixture has. On every client Coming up says market data is unavailable on a server with no dividend source, that the data could not be loaded when every lookup failed, and that some holdings couldn't be checked when only some did.
-    - Downloading the sales as CSV or for a tax return is offered on web only.
+    - Export CSV beside the Realized gains heading gives the same file on every client. Native hands it to the share sheet. The file for the website's tax review is on web only.
 portfolio-detail:
   checks:
     - label: Not sold yet
@@ -16,7 +16,7 @@ portfolio-detail:
   notes:
     - Target Allocation compares each asset class with its target on every client. Web picks a preset in the section. Native opens Portfolio settings, where the targets are chosen.
     - With targets set, one sentence about the classes furthest below theirs is in the reader's language on every client.
-    - Downloading the sales as CSV or for a tax return is offered on web only.
+    - Export CSV beside the Realized gains heading gives the same file on every client. Native hands it to the share sheet. The file for the website's tax review is on web only.
 realized-gains:
   checks:
     - label: Example Foods
@@ -24,7 +24,7 @@ realized-gains:
         - Example Foods
   notes:
     - Two sales of Example Energy in different years and one of Example Foods, €70.50 in all.
-    - Downloading the sales as CSV or for a tax return is offered on web only.
+    - Export CSV beside the Realized gains heading gives the same file on every client. Native hands it to the share sheet. The file for the website's tax review is on web only.
 closed-positions:
   checks:
     - label: Example Energy

@@ -6286,7 +6286,16 @@
       "costBasis": "Custo de aquisição",
       "sales": "Vendas",
       "heldSince": "Detido desde",
-      "emptyYear": "Sem vendas neste ano."
+      "emptyYear": "Sem vendas neste ano.",
+      "exportError": "Não foi possível exportar estas vendas. Tenta novamente.",
+      "columns": {
+        "date": "Data",
+        "portfolio": "Portefólio",
+        "asset": "Ativo",
+        "name": "Nome",
+        "quantity": "Quantidade",
+        "currency": "Moeda"
+      }
     },
     "closed": {
       "title": "Posições fechadas",

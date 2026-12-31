@@ -24,7 +24,7 @@ const report = (overrides: Partial<RealizedGainsDto> = {}): RealizedGainsDto => 
   totals: { costBasis: 400, proceeds: 500, realizedGain: 100, sales: 1 }, ...overrides,
 })
 const gainsOf = (data: RealizedGainsDto, overrides: Partial<RealizedGainsModel> = {}): RealizedGainsModel => ({
-  lifetime: { status: 'loaded', data }, selected: { status: 'loaded', data }, years: data.byYear.map(({ year }) => year).reverse(), year: null, onSelectYear: jest.fn(), onRetry: jest.fn(), ...overrides,
+  lifetime: { status: 'loaded', data }, selected: { status: 'loaded', data }, years: data.byYear.map(({ year }) => year).reverse(), year: null, outdated: false, onSelectYear: jest.fn(), onRetry: jest.fn(), ...overrides,
 })
 
 describe('realized gains', () => {
