@@ -24,6 +24,7 @@ import { TransactionStatus } from '../../../apps/api/src/database/entity/Transac
 import { TransactionType } from '../../../apps/api/src/database/entity/TransactionType.ts'
 import { provisionHomeTenant } from '../../../apps/api/src/services/auth/auth-callback.service.ts'
 import { betterAuthReviewUserPort } from '../../../apps/api/src/services/auth/better-auth.ts'
+import { addDividendHoldings } from './dividends.mjs'
 import { moneyPlan } from './plan.mjs'
 
 export async function prepareAccount(em, { account, fixture, ownerEmail, inviteToken }, plan) {
@@ -71,6 +72,7 @@ export async function prepareAccount(em, { account, fixture, ownerEmail, inviteT
       // request, external activation or upload is part of this fixture.
       await new EnableBankingCredentialService(tx).createPendingCredential({ appuser: user, tenant })
     }
+    if (plan.dividends) await addDividendHoldings(tx, user, tenant)
     if (plan.balance !== undefined) {
       process.send('creating the financial example')
       const money = moneyPlan(fixture, now)
