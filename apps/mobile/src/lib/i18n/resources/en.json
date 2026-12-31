@@ -2797,6 +2797,7 @@
       "sharedIn": "Shared in a group",
       "editShares": "Edit shares",
       "stopSharing": "Stop sharing",
+      "replacesSplit": "Its current split is replaced by the shares.",
       "stopSharingHelper": "The transaction becomes whole again, in one category.",
       "stopTitle": "Stop sharing?",
       "stopMessage": "The shares are removed from the group and the transaction is whole again, in one category."

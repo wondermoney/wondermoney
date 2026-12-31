@@ -227,6 +227,24 @@ describe('Split with group', () => {
     client.clear()
   })
 
+  it('says that the shares replace a split by category, which stopping does not bring back', async () => {
+    const byCategory = (key: number, amount: number) => ({ transactionSplitKey: key, amount, appuserAmount: amount, category: null, notes: null, position: key })
+    const splitDinner = mapTransactions({ transactions: [{ ...transactionFixture, transactionKey: 41, settlementAmount: 60, appuserSettlementAmount: 60, splits: [byCategory(1, 20), byCategory(2, 40)] }] })[0]!
+    const warning = 'Its current split is replaced by the shares.'
+    serve()
+    const split = await renderScreen(splitDinner)
+    expect(await split.view.findByText(warning)).toBeOnTheScreen()
+    await split.view.unmount(); split.client.clear()
+
+    // Nothing to lose: a whole transaction, one whose split is already the group's, and a reader who can't save.
+    for (const [transaction, canWrite] of [[dinner, true], [sharedDinner, true], [splitDinner, false]] as const) {
+      const { view, client } = await renderScreen(transaction, canWrite)
+      expect(view.getByRole('header', { name: 'Split with group' })).toBeOnTheScreen()
+      expect(view.queryByText(warning)).toBeNull()
+      await view.unmount(); client.clear()
+    }
+  })
+
   it('shows a viewer the shares and nothing to change', async () => {
     serve()
     const { view, client } = await renderScreen(sharedDinner, false)

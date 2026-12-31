@@ -80,6 +80,16 @@ describe('Add shared expense', () => {
     expect(path).toContain('limit=25')
   })
 
+  it('marks one already split by category, and warns in the form that the shares replace that split', async () => {
+    const byCategory = (key: number, name: string) => ({ transactionSplitKey: key, amount: -30, appuserAmount: -30, category: { categoryKey: key, name, isSystem: false }, notes: null, position: key })
+    serve({ transactions: [expense(41, 'Tasca'), expense(45, 'Market', { splits: [byCategory(1, 'Food'), byCategory(2, 'Home')] as unknown as TransactionDto['splits'] })] })
+    const { view } = await renderScreen()
+
+    expect(await view.findAllByText(/Split · 2 categories/)).toHaveLength(1)
+    await fireEvent.press(view.getByRole('button', { name: /^Market, .* · Daily account, Split · 2 categories$/ }))
+    expect(view.getByText('Its current split is replaced by the shares.')).toBeOnTheScreen()
+  })
+
   it('splits the chosen one in this group with the same form, and closes when it is saved', async () => {
     serve({ transactions: [expense(41, 'Tasca')] })
     const { view, onClose } = await renderScreen()

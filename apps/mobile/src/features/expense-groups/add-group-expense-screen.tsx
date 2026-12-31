@@ -15,6 +15,7 @@ import { readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import type { TransactionFilters } from '@/features/transactions/transactions-contract'
 import { formatShortDate } from '@/features/transactions/transactions-date-range'
+import { splitCategoryCount } from '@/features/transactions/transactions-split-view-model'
 import { mapTransactions, type TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { useTransactions } from '@/features/transactions/use-transactions'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
@@ -71,11 +72,14 @@ function ExpensePicker({ locale, onClose, onSelect }: Readonly<{ locale: string;
     if (accounts.isInitialFailure) void accounts.refetch()
   }
   const nameOf = (row: TransactionViewModel) => row.title?.trim() || t('transactions.unnamed')
+  /** As the ledger marks one, since sharing it replaces the split. */
+  const splitOf = (row: TransactionViewModel) => (row.isSplit ? t('transactions.split.summary', { count: splitCategoryCount(row.splits) }) : null)
   /** The row is one button: a screen reader hears all of it, "Tasca, -€60.00, Jul 18 · Daily account". */
   const labelOf = (row: TransactionViewModel) => [
     nameOf(row),
     row.storedAmount === null ? null : formatTransactionMoney(row.storedAmount, locale, row.settlementCurrency, amountsHidden),
     [formatShortDate(row.date, locale), row.accountName].filter(Boolean).join(' · '),
+    splitOf(row),
   ].filter(Boolean).join(', ')
   const choices = groupExpenseChoices(mapTransactions({ transactions: transactions.data?.transactions ?? [] }), readOnlyAccountKeys(accounts.data?.accounts))
   return (
@@ -105,7 +109,7 @@ function ExpensePicker({ locale, onClose, onSelect }: Readonly<{ locale: string;
                         <EntityMark {...(row.mark ?? { glyph: 'tag' })} />
                       </View>
                     )}
-                    meta={[row.accountName]}
+                    meta={[row.accountName, splitOf(row)]}
                     onPress={() => onSelect(row)}
                     separated={index > 0}
                     testID={`add-group-expense-${row.id}`}

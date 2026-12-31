@@ -22,6 +22,7 @@ group-expense-choose:
         - Choose a transaction
   notes:
     - Only expenses that can be shared are listed, without transfers, shared ones and view-only accounts. Selecting one opens the share editor for this group. Closing the editor returns to the list.
+    - For a transaction already split by category, the editor says on both clients that the shares replace that split. Native also marks it in the list.
     - Web can set a category for the shares in the editor. Native keeps the transaction's own category.
 group-entry:
   checks:

@@ -2797,6 +2797,7 @@
       "sharedIn": "Condivisa in un gruppo",
       "editShares": "Modifica quote",
       "stopSharing": "Interrompi condivisione",
+      "replacesSplit": "La suddivisione attuale viene sostituita dalle quote.",
       "stopSharingHelper": "La transazione torna intera, in un'unica categoria.",
       "stopTitle": "Interrompere la condivisione?",
       "stopMessage": "Le quote vengono rimosse dal gruppo e la transazione torna intera, in un'unica categoria."

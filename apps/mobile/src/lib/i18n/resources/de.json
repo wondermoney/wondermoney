@@ -2797,6 +2797,7 @@
       "sharedIn": "In einer Gruppe geteilt",
       "editShares": "Anteile bearbeiten",
       "stopSharing": "Nicht mehr aufteilen",
+      "replacesSplit": "Die Anteile ersetzen die bisherige Aufteilung.",
       "stopSharingHelper": "Die Transaktion ist danach wieder ungeteilt, in einer einzigen Kategorie.",
       "stopTitle": "Nicht mehr aufteilen?",
       "stopMessage": "Die Anteile werden aus der Gruppe entfernt, und die Transaktion ist wieder ungeteilt, in einer einzigen Kategorie."

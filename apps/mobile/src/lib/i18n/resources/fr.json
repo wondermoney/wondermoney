@@ -2797,6 +2797,7 @@
       "sharedIn": "Partagée dans un groupe",
       "editShares": "Modifier les parts",
       "stopSharing": "Arrêter le partage",
+      "replacesSplit": "Les parts remplacent sa division actuelle.",
       "stopSharingHelper": "La transaction redevient entière, dans une seule catégorie.",
       "stopTitle": "Arrêter le partage ?",
       "stopMessage": "Les parts sont retirées du groupe et la transaction redevient entière, dans une seule catégorie."

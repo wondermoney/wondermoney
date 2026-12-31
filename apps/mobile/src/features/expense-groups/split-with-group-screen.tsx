@@ -78,6 +78,8 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
   const [chosenGroupId, setChosenGroupId] = useState<number | null>(null)
   const existing = useGroupExpense(shared?.expenseGroupKey ?? null, transaction.id)
   const editing = canWrite
+  // The shares take the place of a split by category, and "Stop sharing" doesn't bring it back.
+  const replacesSplit = editing && !shared && transaction.isSplit
   // What the person changed; until then the draft is the existing share's, or the group's default.
   const [editedDraft, setEditedDraft] = useState<ShareDraft | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -199,6 +201,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
         <View style={styles.summary}>
           <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
           <Amount currency={currency} locale={locale} size="amountLarge" value={total === null ? null : unitsToNumber(total)} />
+          {replacesSplit ? <Text tone="muted" variant="meta">{t('expenseGroups.split.replacesSplit')}</Text> : null}
         </View>
 
         {shared ? (
