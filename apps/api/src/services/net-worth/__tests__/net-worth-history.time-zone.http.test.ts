@@ -53,7 +53,7 @@ describe('net worth history over HTTP', () => {
     ]));
   });
 
-  it('starts with the first account, so its opening balance is not a gain on months before it', async () => {
+  it('starts with the first account the person can see, so its opening balance is not a gain on months before it', async () => {
     vi.useFakeTimers({ now: new Date('2026-09-15T10:30:00Z'), toFake: ['Date'] });
     const em = db.em();
     const seeded = await seedHousehold(em);
@@ -61,6 +61,8 @@ describe('net worth history over HTTP', () => {
       'update "account" set "created_at" = ?, "appuser_currency_balance" = 1280, "opening_balance" = 1280, "opening_balance_date" = ? where "account_key" = ?',
       ['2026-09-10T00:00:00Z', '2026-09-10T00:00:00Z', seeded.account.accountKey],
     );
+    const hidden = await addAccount(em, seeded, { isPrivate: true, owner: await addPartner(em, seeded) });
+    await em.getConnection().execute('update "account" set "created_at" = ? where "account_key" = ?', ['2026-01-01', hidden.accountKey]);
     const { body } = await http.as(seeded.appuser).get('/v1/net-worth/history').query({ months: '12', timezone: 'UTC' }).expect(200);
     expect(body.points).not.toHaveLength(0);
     expect((body.points as { date: string; totalNetWorth: number }[]).every((point) => point.date >= '2026-09-10' && point.totalNetWorth === 1280)).toBe(true);
