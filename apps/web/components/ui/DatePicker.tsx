@@ -18,7 +18,6 @@ interface DatePickerProps {
   disabled?: Matcher | Matcher[];
   form?: boolean;
   placeholder?: string;
-  inModal?: boolean;
 }
 
 const DatePicker: React.FC<DatePickerProps> = ({
@@ -27,7 +26,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
   disabled,
   form,
   placeholder,
-  inModal = false,
 }) => {
   const t = useTranslations();
   // The reader's calendar, not the runtime's.
@@ -53,7 +51,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
   );
 
   return (
-    <Popover modal={inModal} open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {form ? <FormControl>{buttonElement}</FormControl> : buttonElement}
       </PopoverTrigger>

@@ -535,7 +535,6 @@ export default function CreateGoalForm({
               </FormLabel>
               <DatePicker
                 form
-                inModal
                 value={parseGoalDateInput(field.value)}
                 onSelect={(date) => field.onChange(formatGoalDateInput(date))}
                 disabled={{ before: parseGoalDateInput(tomorrowIso) as Date }}

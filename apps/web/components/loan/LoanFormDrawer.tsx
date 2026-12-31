@@ -638,7 +638,6 @@ export default function LoanFormDrawer({
                 <FormLabel required>{t("fields.startDate")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   value={parseDateInputValue(field.value)}
                   onSelect={(date) =>
                     field.onChange(formatDateInputValue(date))
