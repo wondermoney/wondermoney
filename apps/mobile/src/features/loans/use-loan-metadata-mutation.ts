@@ -10,7 +10,7 @@ import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite, type LoanRateWrite } from './loan-history-contract'
 import { createLoanWriteEndpoint, loanWriteSchema, type LoanWrite } from './loans-contract'
-import { loanKey, loanProjectionKey, loanOverviewKey, loansKey } from './query-keys'
+import { loanKey, loanProjectionKey, loanOverviewKey, loanRepaymentCandidatesKey, loansKey } from './query-keys'
 
 export type LoanWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid' | 'invalid-response' | 'general'
 
@@ -61,6 +61,7 @@ export function useLoanMetadataMutation() {
             queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId) }),
             queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId) }),
             queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId) }),
+            queryClient.invalidateQueries({ queryKey: loanRepaymentCandidatesKey(runtime.epochId, loanId) }),
             queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, loanId) }),
             queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
             queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(runtime.epochId) }),

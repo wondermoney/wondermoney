@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { addMonths } from "date-fns";
+import { loanMaturityDate } from "@wondermoney/shared/loan-term";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -86,23 +86,6 @@ function securedAssetOptions(
   if (current && !options.some((option) => option.key === current.key))
     options.push({ key: current.key, name: current.name });
   return options;
-}
-
-/**
- * Derive a `yyyy-mm-dd` maturity date by adding `termMonths` whole months to
- * `openingBalanceDate`. The backend has no server-side derivation of its own
- * (maturityDate is purely optional there) and rejects an empty string, so
- * when we can compute a sensible value from the term we send it; otherwise
- * we omit the field entirely rather than send `""`.
- */
-function computeMaturityDate(
-  openingBalanceDate: string,
-  termMonths: number | undefined,
-): string | undefined {
-  if (!termMonths) return undefined;
-  const start = parseDateInputValue(openingBalanceDate);
-  if (!start) return undefined;
-  return formatDateInputValue(addMonths(start, termMonths));
 }
 
 /**
@@ -278,9 +261,7 @@ export default function LoanFormDrawer({
   const term = Number(useWatch({ control: form.control, name: "termMonths" }));
   const maturity = loan?.maturityDate && !dirtyFields.openingBalanceDate && !dirtyFields.termMonths
     ? loan.maturityDate.slice(0, 10)
-    : Number.isSafeInteger(term) && term > 0 && term <= 1200
-      ? computeMaturityDate(openingDate, term)
-      : undefined;
+    : loanMaturityDate(openingDate, term);
   const currencyCode = currencies.find(
     (currency) => currency.currencyKey === Number(currencyKey),
   )?.code;
@@ -316,17 +297,9 @@ export default function LoanFormDrawer({
           : undefined,
       rateType: values.rateType,
       termMonths: values.termMonths ?? undefined,
-      // The maturity preview is derived from the
-      // term when possible instead of ever sending "" (see
-      // `computeMaturityDate`'s comment for why the empty string breaks
-      // the backend's date parser).
+      // Preserve a previously recorded maturity until its inputs change.
       ...(scheduleChanged
-        ? {
-            maturityDate: computeMaturityDate(
-              values.openingBalanceDate,
-              values.termMonths,
-            ),
-          }
+        ? { maturityDate: loanMaturityDate(values.openingBalanceDate, values.termMonths) }
         : {}),
       includeInNetWorth: values.includeInNetWorth,
       notes: loan ? values.notes : values.notes || undefined,

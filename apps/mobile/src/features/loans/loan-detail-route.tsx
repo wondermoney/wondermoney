@@ -1,6 +1,8 @@
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useState } from 'react'
 
+import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
 
 import { LoanDetailScreen, type LoanDetailViewState, type ProjectionState } from './loan-detail-screen'
@@ -17,11 +19,20 @@ import { classifyRepaymentWriteFailure, useLoanRepaymentMutation } from './use-l
 export function LoanDetailRoute() {
   const params = useLocalSearchParams<{ loanId?: string | string[] }>()
   const loanId = parseLoanId(params.loanId)
+  const { runtime } = useProductRuntime()
+  const scope = `${runtime?.epochId}:${loanId}`
+  return <ScopedLoanDetail key={scope} loanId={loanId} />
+}
+
+function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
+  const { access } = useHouseholdWriteAccess()
   const loanQuery = useLoan(loanId)
   const repaymentsQuery = useLoanRepayments(loanId)
-  const [preview, setPreview] = useState<{ loanId: number; extra: number }>()
-  const extra = preview?.loanId === loanId ? preview.extra : 0
-  const projectionQuery = useLoanProjection(loanId, extra)
+  const [extra, setExtra] = useState(0)
+  // The contract warning describes the regular payment, even during a what-if preview.
+  const baseline = useLoanProjection(loanId)
+  const withExtra = useLoanProjection(extra > 0 ? loanId : null, extra)
+  const projectionQuery = extra > 0 ? withExtra : baseline
   const candidatesQuery = useLoanRepaymentCandidates(loanId)
   const repaymentMutation = useLoanRepaymentMutation()
   const loanMutation = useLoanMetadataMutation()
@@ -33,7 +44,7 @@ export function LoanDetailRoute() {
   const repaymentsOutOfDate = [repaymentsQuery, candidatesQuery].some((query) => query.data !== undefined && query.fetchStatus !== 'idle')
   let state: LoanDetailViewState
   if (loanQuery.isInvalidId) state = { status: 'invalid-id' }
-  else if (loanQuery.isAccessTransition || repaymentsQuery.isAccessTransition || projectionQuery.isAccessTransition || candidatesQuery.isAccessTransition) state = { status: 'access-transition' }
+  else if (loanQuery.isAccessTransition || repaymentsQuery.isAccessTransition || baseline.isAccessTransition || withExtra.isAccessTransition || candidatesQuery.isAccessTransition) state = { status: 'access-transition' }
   else if (loanQuery.isLoading) state = { status: 'loading' }
   else if (loanQuery.data) {
     let history: Extract<LoanDetailViewState, { status: 'loaded' }>['history']
@@ -47,7 +58,7 @@ export function LoanDetailRoute() {
     else projection = { status: 'error' }
     state = {
       status: loanQuery.isRefreshFailure ? 'refresh-error' : 'loaded',
-      loan: mapLoan(loanQuery.data.loan, projectionQuery.data?.projection ?? (projectionQuery.isFetched ? 'unavailable' : 'loading')),
+      loan: mapLoan(loanQuery.data.loan, baseline.data?.projection ?? (baseline.isFetched ? 'unavailable' : 'loading')),
       history,
       projection,
       refreshing: loanQuery.isRefreshing || repaymentsQuery.isRefreshing || projectionQuery.isRefreshing,
@@ -72,13 +83,13 @@ export function LoanDetailRoute() {
   }
   return (
     <LoanDetailScreen
-      key={loanId}
       state={state}
-      preview={loanId === null ? undefined : { extra, onPreview: (amount) => setPreview({ loanId, extra: amount }) }}
-      tools={loanId !== null && loanQuery.data ? <LoanHistory
+      preview={loanId === null ? undefined : { extra, onPreview: setExtra }}
+      tools={loanId !== null && loanQuery.data?.loan.loanKey === loanId ? <LoanHistory
+        key={`${access}:${loanQuery.data.loan.currency.code}`}
         loanId={loanId}
         currency={loanQuery.data.loan.currency.code}
-        editable={loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
+        editable={access === 'allowed' && loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
         pending={loanPending || repaymentPending}
         refreshRequired={loanMutation.requiresAuthoritativeRefresh(loanId)}
         onRefresh={refreshLoan}
@@ -86,7 +97,7 @@ export function LoanDetailRoute() {
       /> : null}
       onBack={() => router.replace('/loans')}
       onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
-      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), projectionQuery.refetch(), candidatesQuery.refetch()]) }}
+      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
       onReopen={async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) }}
       onRetryProjection={async () => { await projectionQuery.refetch() }}

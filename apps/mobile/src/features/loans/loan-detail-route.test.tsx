@@ -38,6 +38,8 @@ const mockWrite = jest.fn(async (_endpoint: unknown, options: { body: { principa
   mockHold = true
   options.commit(undefined)
 })
+let mockAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
 const mockRuntime = { epochId: 7, apiClient: { read: mockRead, write: mockWrite } }
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime, blockAccess: jest.fn() }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({ loanId: '7' }), usePreventRemove: () => undefined }))
@@ -129,15 +131,36 @@ describe('the warning about a payment that is too low', () => {
 
 describe('loan tools', () => {
   let client: QueryClient
+  let route: () => React.ReactElement
 
   beforeEach(async () => {
     mockHold = false
+    mockAccess = 'allowed'
+    mockRuntime.epochId = 7
+    mockLoan = loanFixture
+    mockProjection = null
     client = createQueryClient()
     const i18n = await initMobileI18n('en')
-    await render(<I18nextProvider i18n={i18n}><QueryClientProvider client={client}><LoanDetailRoute /></QueryClientProvider></I18nextProvider>)
+    route = () => <I18nextProvider i18n={i18n}><QueryClientProvider client={client}><LoanDetailRoute /></QueryClientProvider></I18nextProvider>
+    await render(route())
     await waitFor(() => expect(button('Balance adjustments')).toBeEnabled())
   })
   afterEach(async () => { await screen.unmount(); client.clear() })
+
+  it('drops the open draft after a session change, and shows history alone for viewers', async () => {
+    await fireEvent.press(button('Balance adjustments'))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add adjustment' }))
+    await fireEvent.changeText(screen.getByLabelText('Balance on this date'), '850')
+    mockRuntime.epochId = 8
+    await screen.rerender(route())
+    await screen.findByRole('button', { name: 'Balance adjustments' })
+    expect(screen.queryByLabelText('Balance on this date')).toBeNull()
+    mockAccess = 'refused'
+    await screen.rerender(route())
+    await fireEvent.press(button('Rate history'))
+    expect(await screen.findByText(/Mar 1, 2026.*4.25%/)).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Add rate change' })).toBeNull()
+  })
 
   it('records an exact lender balance and refreshes the current loan', async () => {
     await fireEvent.press(button('Balance adjustments'))

@@ -37,6 +37,20 @@ describe('loan metadata write', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each([
+    { kind: 'adjustment', value: { type: 'BALANCE_CORRECTION', amount: 0, effectiveDate: '2026-03-01' } },
+    { kind: 'rate', value: { annualInterestRateBps: 325, effectiveDate: '2026-03-01' } },
+  ] as const)('refreshes candidate allocations after a $kind', async (change) => {
+    const { client, wrapper } = setup()
+    const keys = [['loans', 'repayment-candidates', 8, 7], ['loans', 'repayment-candidates', 8, 2], ['loans', 'repayment-candidates', 9, 7]]
+    seedQueries(client, keys)
+    mockWrite.mockImplementation(async (_endpoint, options) => options.commit(undefined))
+    const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ loanId: 7, ...change }) })
+    expect(invalidatedKeys(client, keys)).toEqual([keys[0]])
+    await hook.unmount(); client.clear()
+  })
+
   it('writes the sparse body once and refreshes the current session after commit', async () => {
     const { client, wrapper } = setup()
     seedQueries(client, netWorthViews)
@@ -48,7 +62,7 @@ describe('loan metadata write', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/loan/7?timezone=Pacific%2FTongatapu' })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ providerName: '', notes: 'Retained' })
-    expect(invalidate).toHaveBeenCalledTimes(7)
+    expect(invalidate).toHaveBeenCalledTimes(8)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7] })
