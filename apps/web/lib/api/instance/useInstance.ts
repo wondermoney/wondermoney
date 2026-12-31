@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { hasDividendSource } from "@wondermoney/shared/portfolio-figures";
 import { useSyncExternalStore } from "react";
 
 import type { CryptoChain } from "../manual-asset/types";
@@ -183,6 +184,11 @@ export function useFeature(select: (features: InstanceDescription["features"]) =
   const { data } = useInstance();
   const hydrated = useHydrated();
   return hydrated && data ? select(data.features) : true;
+}
+
+/** Whether the server has a source of dividends (mobile's hook of the same name). True until it says otherwise. */
+export function useDividendsAvailable(): boolean {
+  return useFeature(hasDividendSource);
 }
 
 /**

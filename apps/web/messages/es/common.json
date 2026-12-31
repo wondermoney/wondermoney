@@ -2227,6 +2227,7 @@
     "dividend": "Dividendo",
     "upcoming": "Próximamente",
     "nothing-upcoming": "No hay dividendos programados.",
+    "dividends-unavailable": "Datos de mercado no disponibles",
     "returns": "Rentabilidad",
     "returns-and-risk": "Rentabilidad y riesgo",
     "your-money-returned": "Tu dinero ha rendido",
@@ -2388,6 +2389,19 @@
   "allocation-preset-growth": "Crecimiento",
   "portfolio-allocation-set-target-title": "Define una asignación objetivo",
   "portfolio-allocation-set-target-description": "Consulta cómo se compara tu cartera con una combinación objetivo que elijas.",
+  "portfolio-allocation-guidance": {
+    "one": "Las aportaciones futuras a {first} podrían reducir esta desviación con el tiempo.",
+    "two": "Las aportaciones futuras a {first} y a {second} podrían reducir esta desviación con el tiempo.",
+    "several": "Las aportaciones futuras a tus clases de activos infraponderadas podrían reducir esta desviación con el tiempo."
+  },
+  "asset-classes": {
+    "equities": "Renta variable",
+    "fixed-income": "Renta fija",
+    "cash-equivalents": "Efectivo y equivalentes",
+    "alternatives": "Alternativos",
+    "crypto": "Cripto",
+    "unclassified": "Sin clasificar"
+  },
   "portfolio-allocation-guidance-disclaimer": "Solo con fines educativos — no es asesoramiento de inversión.",
   "portfolio-ca-asset-kind-label": "Tipo de activo",
   "portfolio-ca-asset-kind-ticker": "Acción, ETF o fondo",

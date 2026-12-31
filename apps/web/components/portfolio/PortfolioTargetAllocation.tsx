@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import React from "react";
 
 import type { AssetClassDrift } from "@/lib/api/portfolio/usePortfolioAllocation";
+import { useAssetClassName } from "@/lib/portfolio/useAssetClassName";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -34,6 +35,7 @@ const PortfolioTargetAllocation: React.FC<PortfolioTargetAllocationProps> = ({
   driftRows,
 }) => {
   const t = useTranslations();
+  const assetClassName = useAssetClassName();
   const formatPercentage = useFormatPercentage();
 
   if (!driftRows?.length) {
@@ -59,7 +61,9 @@ const PortfolioTargetAllocation: React.FC<PortfolioTargetAllocationProps> = ({
               key={row.assetClass}
               className="grid grid-cols-4 gap-2 text-sm"
             >
-              <span className="font-medium">{row.assetClass}</span>
+              <span className="font-medium">
+                {assetClassName(row.assetClass)}
+              </span>
               <span className="text-right">
                 {formatPercentage(row.currentPct / 100, {
                   minimumFractionDigits: 1,

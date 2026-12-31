@@ -2227,6 +2227,7 @@
     "dividend": "Dividend",
     "upcoming": "Coming up",
     "nothing-upcoming": "No dividends scheduled.",
+    "dividends-unavailable": "Market data unavailable",
     "returns": "Return",
     "returns-and-risk": "Return and risk",
     "your-money-returned": "Your money returned",
@@ -2388,6 +2389,19 @@
   "allocation-preset-growth": "Growth",
   "portfolio-allocation-set-target-title": "Set a target allocation",
   "portfolio-allocation-set-target-description": "See how your portfolio compares to a target mix you choose.",
+  "portfolio-allocation-guidance": {
+    "one": "Future contributions to {first} could reduce this drift over time.",
+    "two": "Future contributions to {first} and to {second} could reduce this drift over time.",
+    "several": "Future contributions to your underweight asset classes could reduce this drift over time."
+  },
+  "asset-classes": {
+    "equities": "Equities",
+    "fixed-income": "Fixed income",
+    "cash-equivalents": "Cash & equivalents",
+    "alternatives": "Alternatives",
+    "crypto": "Crypto",
+    "unclassified": "Unclassified"
+  },
   "portfolio-allocation-guidance-disclaimer": "Educational only — not investment advice.",
   "portfolio-ca-asset-kind-label": "Asset type",
   "portfolio-ca-asset-kind-ticker": "Stock, ETF, or fund",

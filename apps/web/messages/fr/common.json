@@ -1448,6 +1448,7 @@
     "dividend": "Dividende",
     "upcoming": "À venir",
     "nothing-upcoming": "Aucun dividende prévu.",
+    "dividends-unavailable": "Données de marché indisponibles",
     "returns": "Rendement",
     "returns-and-risk": "Rendement et risque",
     "your-money-returned": "Rendement de votre argent",
@@ -2386,6 +2387,19 @@
   "allocation-preset-growth": "Dynamique",
   "portfolio-allocation-set-target-title": "Définissez une répartition cible",
   "portfolio-allocation-set-target-description": "Comparez votre portefeuille à la répartition de votre choix.",
+  "portfolio-allocation-guidance": {
+    "one": "De futurs versements en {first} pourraient réduire cet écart au fil du temps.",
+    "two": "De futurs versements en {first} et en {second} pourraient réduire cet écart au fil du temps.",
+    "several": "De futurs versements dans vos classes d’actifs sous-pondérées pourraient réduire cet écart au fil du temps."
+  },
+  "asset-classes": {
+    "equities": "Actions",
+    "fixed-income": "Obligations",
+    "cash-equivalents": "Liquidités et équivalents",
+    "alternatives": "Alternatifs",
+    "crypto": "Crypto",
+    "unclassified": "Non classé"
+  },
   "portfolio-allocation-guidance-disclaimer": "À titre éducatif uniquement, sans valeur de conseil en investissement.",
   "portfolio-ca-asset-kind-label": "Type d’actif",
   "portfolio-ca-asset-kind-ticker": "Action, ETF ou fonds",

@@ -2937,7 +2937,8 @@
       "archived": "Ein archivierter Vermögenswert hat heute keinen Wert und damit auch keinen Nettowert.",
       "underwater": "Negativer Nettowert: Die Restschuld der Kredite ist höher als der Wert."
     },
-    "valuation": "Bewertung"
+    "valuation": "Bewertung",
+    "valuationChange": "{{amount}} seit der vorigen Bewertung"
   },
   "manualAssetCreate": {
     "title": "Vermögenswert hinzufügen",
@@ -6232,6 +6233,11 @@
       "unclassified": "Ohne Anlageklasse",
       "unclassifiedTitle": "Positionen ohne Anlageklasse",
       "unclassifiedDescription": "Diese Positionen haben noch keine Anlageklasse und fehlen deshalb im Vergleich mit Ihrem Ziel.",
+      "guidance": {
+        "one": "Künftige Einzahlungen in {{first}} könnten diese Abweichung mit der Zeit verringern.",
+        "two": "Künftige Einzahlungen in {{first}} sowie in {{second}} könnten diese Abweichung mit der Zeit verringern.",
+        "several": "Künftige Einzahlungen in Ihre untergewichteten Anlageklassen könnten diese Abweichung mit der Zeit verringern."
+      },
       "disclaimer": "Nur zur Information, keine Anlageberatung."
     }
   },

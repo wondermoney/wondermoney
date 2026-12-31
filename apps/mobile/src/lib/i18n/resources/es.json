@@ -2937,7 +2937,8 @@
       "archived": "Un bien archivado no tiene valor hoy, así que no tiene capital propio.",
       "underwater": "En negativo: se debe más en sus préstamos de lo que vale el bien."
     },
-    "valuation": "Valoración"
+    "valuation": "Valoración",
+    "valuationChange": "{{amount}} desde la valoración anterior"
   },
   "manualAssetCreate": {
     "title": "Añadir bien",
@@ -6232,6 +6233,11 @@
       "unclassified": "Sin clasificar",
       "unclassifiedTitle": "Activos sin clasificar",
       "unclassifiedDescription": "Estos activos aún no están categorizados en una clase de activos, por lo que se excluyen de la comparación con el objetivo.",
+      "guidance": {
+        "one": "Las aportaciones futuras a {{first}} podrían reducir esta desviación con el tiempo.",
+        "two": "Las aportaciones futuras a {{first}} y a {{second}} podrían reducir esta desviación con el tiempo.",
+        "several": "Las aportaciones futuras a tus clases de activos infraponderadas podrían reducir esta desviación con el tiempo."
+      },
       "disclaimer": "Solo con fines educativos — no es asesoramiento de inversión."
     }
   },

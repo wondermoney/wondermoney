@@ -2937,7 +2937,8 @@
       "archived": "Un bene archiviato non ha un valore attuale, quindi non ha valore netto.",
       "underwater": "Valore netto negativo: sui suoi prestiti devi più di quanto vale."
     },
-    "valuation": "Valutazione"
+    "valuation": "Valutazione",
+    "valuationChange": "{{amount}} rispetto alla valutazione precedente"
   },
   "manualAssetCreate": {
     "title": "Aggiungi bene",
@@ -6232,6 +6233,11 @@
       "unclassified": "Non classificato",
       "unclassifiedTitle": "Posizioni non classificate",
       "unclassifiedDescription": "Queste posizioni non sono ancora assegnate a una classe di attivo, quindi sono escluse dal confronto con l'obiettivo.",
+      "guidance": {
+        "one": "I versamenti futuri in {{first}} potrebbero ridurre questo scostamento nel tempo.",
+        "two": "I versamenti futuri in {{first}} e in {{second}} potrebbero ridurre questo scostamento nel tempo.",
+        "several": "I versamenti futuri nelle tue classi di attivo in sottopeso potrebbero ridurre questo scostamento nel tempo."
+      },
       "disclaimer": "Solo a scopo informativo, non è una consulenza sugli investimenti."
     }
   },

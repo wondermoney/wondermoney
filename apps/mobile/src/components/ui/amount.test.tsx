@@ -73,6 +73,14 @@ describe('Amount', () => {
     expect(label(down)).toContain('-')
   })
 
+  it('can write a change\'s sign in muted ink, as web does under a figure', async () => {
+    const up = await render(<Amount currency="EUR" locale="en" signed tone="muted" value={42} />)
+    const down = await render(<Amount currency="EUR" locale="en" signed tone="muted" value={-42} />)
+    for (const [view, label] of [[up, '+€42.00'], [down, '-€42.00']] as const) {
+      expect(StyleSheet.flatten(view.getByLabelText(label).props.style).color).toBe(palette.mutedForeground)
+    }
+  })
+
   it('can take a delta’s direction from another value, as spending does', async () => {
     // Spending fell by €42: the figure is negative, but that is good news.
     const downButGood = await render(<Amount currency="EUR" delta locale="en" toneValue={42} value={-42} />)

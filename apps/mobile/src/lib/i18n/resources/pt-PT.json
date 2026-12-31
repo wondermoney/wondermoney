@@ -2937,7 +2937,8 @@
       "archived": "Um bem arquivado não tem valor hoje, por isso não tem capital próprio.",
       "underwater": "Em negativo: deve-se mais nos empréstimos do que o bem vale."
     },
-    "valuation": "Avaliação"
+    "valuation": "Avaliação",
+    "valuationChange": "{{amount}} desde a avaliação anterior"
   },
   "manualAssetCreate": {
     "title": "Adicionar bem",
@@ -6232,6 +6233,11 @@
       "unclassified": "Sem classe",
       "unclassifiedTitle": "Ativos não classificados",
       "unclassifiedDescription": "Estes ativos ainda não estão categorizados numa classe de ativos, pelo que são excluídos da comparação com o alvo.",
+      "guidance": {
+        "one": "Reforços futuros em {{first}} poderiam reduzir este desvio ao longo do tempo.",
+        "two": "Reforços futuros em {{first}} e em {{second}} poderiam reduzir este desvio ao longo do tempo.",
+        "several": "Reforços futuros nas classes de ativos abaixo do alvo poderiam reduzir este desvio ao longo do tempo."
+      },
       "disclaimer": "Apenas educativo — não é aconselhamento de investimento."
     }
   },
