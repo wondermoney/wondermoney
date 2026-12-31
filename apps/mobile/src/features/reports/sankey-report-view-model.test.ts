@@ -26,6 +26,13 @@ describe('sankey report view model', () => {
     expect(result.links[0]).toMatchObject({ sourceLabel: 'ghost-a', targetLabel: 'ghost-b' })
   })
 
+  it('marks the nodes the API folds the smallest flows into, whose label it sends in English', () => {
+    const nodes = [data.nodes[0]!, { id: '__other_expense', label: 'Other', kind: 'expense' as const }]
+    const result = mapSankeyReport({ data: { nodes, links: [{ source: nodes[0]!.id, target: '__other_expense', value: 10 }] } })
+    expect(result.links[0]).toMatchObject({ targetIsOther: true })
+    expect(result.links[0]).not.toHaveProperty('sourceIsOther')
+  })
+
   it('sums link values sourced from income nodes as the total, excluding expense/account-sourced links', () => {
     const result = mapSankeyReport({ data })
     expect(result.total).toBe(3000)

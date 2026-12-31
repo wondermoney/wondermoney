@@ -95,12 +95,12 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
         {value && valueLeading ? (
           <View style={styles.valueGroup}>
             {valueLeading}
-            <Text numberOfLines={1} style={styles.valueBeside} tone="default" variant="input">
+            <Text numberOfLines={2} style={styles.valueBeside} tone="default" variant="input">
               {shown}
             </Text>
           </View>
         ) : (
-          <Text numberOfLines={1} style={styles.value} tone={value ? 'default' : 'muted'} variant="input">
+          <Text numberOfLines={2} style={styles.value} tone={value ? 'default' : 'muted'} variant="input">
             {shown}
           </Text>
         )}
@@ -279,7 +279,8 @@ const styles = StyleSheet.create({
   },
   stacked: { minHeight: FORM_ROW_HEIGHT, gap: themeTokens.spacing[1], paddingHorizontal: themeTokens.layout.fieldInset, paddingVertical: themeTokens.spacing[3] },
   // The label never truncates: it keeps its natural width (wrapping only past
-  // two thirds of the row) and the value or input beside it shrinks instead.
+  // two thirds of the row). The value beside it wraps to a second line; an
+  // input shrinks.
   label: { flexShrink: 0, maxWidth: '66%' },
   value: { flex: 1, minWidth: 0, textAlign: 'right' },
   valueGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: themeTokens.spacing[2] },

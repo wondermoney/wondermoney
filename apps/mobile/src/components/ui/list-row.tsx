@@ -7,7 +7,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 export type ListRowProps = {
-  /** The line the row is scanned by. Foreground 14/500 (web `text-sm font-medium`). */
+  /** What the row is scanned by, wrapping to a second line beside a long figure. Foreground 14/500 (web `text-sm font-medium`). */
   title: string
   /** Muted 12px lines beneath the title ("Caixa Conta Extracto · Nov 3, 2026"). `null`/`undefined` entries are dropped. */
   meta?: (string | null | undefined)[]
@@ -79,7 +79,7 @@ export function ListRow({
     <>
       <View style={styles.titleRow}>
         <View style={styles.titleGroup}>
-          <Text numberOfLines={1} style={styles.title} variant="metaStrong">
+          <Text numberOfLines={2} style={styles.title} variant="metaStrong">
             {title}
           </Text>
           {badge}
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[3],
   },
   leading: { justifyContent: 'center', alignSelf: 'center', paddingVertical: themeTokens.spacing[3] },
-  // `minWidth: 0` lets the title truncate instead of pushing the figure off
+  // `minWidth: 0` lets the title wrap instead of pushing the figure off
   // the right edge — the flex default of `auto` would size to the content.
   // The row's padding lives here so the pressable itself is the 44pt target.
   // A row with one line sits level with its mark.
