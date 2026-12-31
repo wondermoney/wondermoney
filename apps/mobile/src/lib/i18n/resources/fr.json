@@ -2366,6 +2366,7 @@
     "term": "Durée d’origine",
     "remainingTerm": "Durée restante estimée",
     "remainingTermContract": "Durée restante",
+    "paymentBelowInterest": "Cette mensualité ne couvre pas les intérêts, donc le prêt n’est pas remboursé.",
     "payoffBeyondContract_one": "Avec la mensualité et le taux actuels, il faut {{count}} mois pour rembourser le capital restant dû, plus que la durée restante de ce prêt. Vérifiez la mensualité et le taux.",
     "payoffBeyondContract_other": "Avec la mensualité et le taux actuels, il faut {{count}} mois pour rembourser le capital restant dû, plus que la durée restante de ce prêt. Vérifiez la mensualité et le taux.",
     "monthCount_one": "{{count}} mois",

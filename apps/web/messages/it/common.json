@@ -1033,6 +1033,7 @@
   "broker": "Broker",
   "create-portfolio": "Crea portafoglio",
   "quantity": "Quantità",
+  "quantity-value": "Quantità {value}",
   "original-price": "Prezzo originale",
   "settlement-price": "Prezzo di regolamento",
   "upload-transaction-file": "File delle transazioni",

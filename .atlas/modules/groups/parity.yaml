@@ -3,6 +3,8 @@ groups:
     - label: New group
       any:
         - New group
+  notes:
+    - A long group name wraps and stays readable in full at phone width.
 group-detail:
   checks:
     - label: Add shared expense

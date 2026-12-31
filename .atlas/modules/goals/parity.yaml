@@ -10,6 +10,12 @@ goal-detail:
         - Assign money
     - label: Move money out
       any: [Move money out]
+    - label: Progress status
+      any: [Behind]
+      profiles: [desktop, phone]
+    - label: Activity note
+      any: [Unexpected appliance replacement]
+      profiles: [desktop, phone]
 goal-create:
   checks:
     - label: Create goal

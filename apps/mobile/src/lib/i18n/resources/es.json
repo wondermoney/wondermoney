@@ -2366,6 +2366,7 @@
     "term": "Plazo original",
     "remainingTerm": "Plazo restante estimado",
     "remainingTermContract": "Plazo restante",
+    "paymentBelowInterest": "Esta cuota no cubre los intereses, así que el préstamo no se está amortizando.",
     "payoffBeyondContract_one": "Con la cuota y el tipo actuales, el saldo tarda {{count}} mes en liquidarse, más que el plazo que le queda a este préstamo. Revisa la cuota y el tipo.",
     "payoffBeyondContract_other": "Con la cuota y el tipo actuales, el saldo tarda {{count}} meses en liquidarse, más que el plazo que le queda a este préstamo. Revisa la cuota y el tipo.",
     "monthCount_one": "{{count}} mes",

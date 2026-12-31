@@ -163,20 +163,21 @@ recurring-review:
     - packages/shared/lib/recurring-review
 recurring-correct:
   title: Correct a recurring payment's details
-  profiles:
-    - desktop
-    - phone
   fixture: owner
   precondition: Recurring payments detected on an account the owner can change, leave without saving
   screens:
     - recurring-list
     - recurring-edit
+  flows:
+    web: recurring-correct-web
   sources:
     - apps/web/components/recurring/RecurringEditSheet.tsx
     - apps/web/components/recurring/RecurringItemActions.tsx
     - apps/web/components/recurring/RecurringItemsTable.tsx
     - apps/web/components/recurring/RecurringReviewQueue.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/recurring
+    - apps/mobile/src/features/recurring
+    - apps/mobile/src/app/(app)/accounts/recurring.tsx
 merchant-filter:
   title: Filter transactions by merchant and share the address
   profiles:

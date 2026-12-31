@@ -2366,6 +2366,7 @@
     "term": "Ursprüngliche Laufzeit",
     "remainingTerm": "Geschätzte Restlaufzeit",
     "remainingTermContract": "Restlaufzeit",
+    "paymentBelowInterest": "Diese Rate deckt die Zinsen nicht, der Kredit wird also nicht abbezahlt.",
     "payoffBeyondContract_one": "Mit der aktuellen Rate und dem aktuellen Zinssatz ist der Kredit erst in {{count}} Monat abbezahlt, später als am Ende der Laufzeit. Prüfen Sie Rate und Zinssatz.",
     "payoffBeyondContract_other": "Mit der aktuellen Rate und dem aktuellen Zinssatz ist der Kredit erst in {{count}} Monaten abbezahlt, später als am Ende der Laufzeit. Prüfen Sie Rate und Zinssatz.",
     "monthCount_one": "{{count}} Monat",

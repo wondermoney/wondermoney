@@ -21,6 +21,13 @@ function getCurrency(goal: Goal) {
   );
 }
 
+/** How an active goal is doing, as on the phone; any other status is the badge. */
+const PROGRESS_STATUS = {
+  behind: { label: "goals.status-behind", tone: "warning" },
+  funded: { label: "goals.status-funded", tone: "success" },
+  on_track: { label: "goals.status-on-track", tone: "success" },
+} as const;
+
 type GoalDetailHeaderProps = {
   readonly editable: boolean;
   readonly goal: Goal;
@@ -44,6 +51,12 @@ export default function GoalDetailHeader({
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
   const currency = getCurrency(goal);
+  const status =
+    goal.status === "active" &&
+    goal.targetAmount > 0 &&
+    summary.status !== "paused"
+      ? PROGRESS_STATUS[summary.status]
+      : undefined;
   const progress = Math.min(100, Math.max(0, summary.progressPercentage ?? 0));
 
   return (
@@ -67,6 +80,7 @@ export default function GoalDetailHeader({
       value={roundDownToCurrency(summary.availableAmount, currency ?? "")}
       currency={currency}
       valueLabel={t("goals.available")}
+      status={status && { label: t(status.label), tone: status.tone }}
       actions={
         editable ? (
           <>

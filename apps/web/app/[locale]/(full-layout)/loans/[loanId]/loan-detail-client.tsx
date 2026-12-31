@@ -23,6 +23,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { LoanAdjustment, LoanRepayment } from "@/lib/api/loan/types";
 import useDeleteLoanRepayment from "@/lib/api/loan/useDeleteLoanRepayment";
 import useLoan from "@/lib/api/loan/useLoan";
+import useLoanProjection from "@/lib/api/loan/useLoanProjection";
 import useLoanRepayments from "@/lib/api/loan/useLoanRepayments";
 import { loanSummary } from "@/lib/loans/loan-summary";
 
@@ -49,7 +50,15 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
   const loan = loanData?.loan;
   const repayments = repaymentsQuery.data?.repayments ?? [];
 
-  const summary = useMemo(() => (loan ? loanSummary(loan) : null), [loan]);
+  // The contract payment alone, whatever extra the payoff section tries out.
+  const { data: projectionData, isFetched: projectionRead } =
+    useLoanProjection(loanKey, { extra: 0 });
+  const projection =
+    projectionData?.projection ?? (projectionRead ? "unavailable" : "loading");
+  const summary = useMemo(
+    () => (loan ? loanSummary(loan, projection) : null),
+    [loan, projection],
+  );
 
   if (loanLoading)
     return (

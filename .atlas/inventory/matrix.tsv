@@ -165,8 +165,10 @@ transactions	recurring-review	desktop	candidate	A reviewable recurring candidate
 transactions	recurring-review	phone	candidate	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review-web.flow.yaml	budget-review-link, recurring-queue
 transactions	recurring-review	ios	candidate	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review.flow.yaml	budget-review-link, recurring-queue
 transactions	recurring-review	android	candidate	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review.flow.yaml	budget-review-link, recurring-queue
-transactions	recurring-correct	desktop	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct.flow.yaml	recurring-list, recurring-edit
-transactions	recurring-correct	phone	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct.flow.yaml	recurring-list, recurring-edit
+transactions	recurring-correct	desktop	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct-web.flow.yaml	recurring-list, recurring-edit
+transactions	recurring-correct	phone	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct-web.flow.yaml	recurring-list, recurring-edit
+transactions	recurring-correct	ios	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct.flow.yaml	recurring-list, recurring-edit
+transactions	recurring-correct	android	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct.flow.yaml	recurring-list, recurring-edit
 transactions	merchant-filter	desktop	owner		.atlas/modules/transactions/flows/merchant-filter.flow.yaml	merchant-results
 transactions	merchant-filter	phone	owner		.atlas/modules/transactions/flows/merchant-filter.flow.yaml	merchant-results
 transactions	recurring-change	desktop	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series

@@ -130,3 +130,12 @@ test("shows what was moved out as it was confirmed, never a cent more", () => {
   assert.ok(screen.getByText("Less than €0.01"));
   assert.ok(screen.getByText("+¥666"));
 });
+
+test("shows the note that says what the money was for", () => {
+  renderActivities([{ ...spent(1), note: "Flights to Porto" }]);
+  const item = screen.getByText("Flights to Porto").closest("li");
+  assert.match(
+    item?.textContent ?? "",
+    new RegExp(enMessages.goals["goal-activity-spent_from_goal"]),
+  );
+});

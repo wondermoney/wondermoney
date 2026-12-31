@@ -10,7 +10,9 @@ debt:
     web: debt-web
   sources:
     - apps/web/components/loan
+    - apps/web/lib/loans
     - apps/mobile/src/features/loans
+    - packages/shared/lib/loan-term
     - apps/web/app/[locale]/(full-layout)/loans/page.tsx
     - apps/mobile/src/app/(app)/loans/index.tsx
     - apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx

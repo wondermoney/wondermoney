@@ -28,6 +28,7 @@
     "./csv-escape": "./lib/csv-escape/index.ts",
     "./decimal": "./lib/decimal/index.ts",
     "./loan-repayment": "./lib/loan-repayment/index.ts",
+    "./loan-term": "./lib/loan-term/index.ts",
     "./goal-contribution": "./lib/goal-contribution/index.ts",
     "./recurring-review": "./lib/recurring-review/index.ts",
     "./budget-period": "./lib/budget-period/index.ts",
