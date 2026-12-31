@@ -1,13 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import pino from 'pino';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   BadRequestError,
+  ConflictError,
   ERROR_CODE,
   ForbiddenError,
   NotFoundError,
+  PortfolioLinkHeldByMemberError,
   statusToErrorCode,
   TooManyRequestsError,
+  UnprocessableEntityError,
 } from '@utils/errors';
+import logger from '@utils/logger';
 
 /**
  * `code` is part of the public API contract, so these assertions are deliberately about the
@@ -62,6 +67,45 @@ describe('error codes', () => {
   it('exposes every specific code as a distinct value', () => {
     const values = Object.values(ERROR_CODE);
     expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+/**
+ * Errors log themselves as they are made, and pino writes every enumerable property of one. The
+ * details are for the person who asked (their amount, a member's name), never for the log or Sentry.
+ */
+describe('details', () => {
+  const target = logger as unknown as Record<symbol, unknown> & { level: string };
+  const { level } = logger;
+  const stream = target[pino.symbols.streamSym];
+  let lines: string[];
+  beforeEach(() => {
+    lines = [];
+    logger.level = 'info';
+    target[pino.symbols.streamSym] = { write: (line: string) => lines.push(line) };
+  });
+  afterEach(() => {
+    logger.level = level;
+    target[pino.symbols.streamSym] = stream;
+  });
+
+  it.each<[string, () => Error & { code: string; details?: Record<string, string> }]>([
+    ['a bad request', () => new BadRequestError('Too much', ERROR_CODE.TRANSACTION_AMOUNT_ABOVE_ORIGINAL, { max: '1234.56' })],
+    ['a conflict', () => new ConflictError('Too much', ERROR_CODE.CONFLICT, { max: '1234.56' })],
+    ['an unprocessable request', () => new UnprocessableEntityError('Too much', ERROR_CODE.VALIDATION_FAILED, { max: '1234.56' })],
+    ['a held link', () => new PortfolioLinkHeldByMemberError('1234.56')],
+    ['details set afterwards', () => Object.assign(new BadRequestError('Too much'), { details: { max: '1234.56' } })],
+  ])('stay out of the log for %s', (_name, make) => {
+    const error = make();
+    logger.warn({ error }, 'Again');
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of lines) {
+      const logged = (JSON.parse(line) as { error: object }).error;
+      expect(logged).toMatchObject({ code: error.code, message: error.message });
+      expect(logged).not.toHaveProperty('details');
+    }
+    expect(lines.join('')).not.toContain('1234.56');
+    expect(Object.values(error.details ?? {})).toEqual(['1234.56']);
   });
 });
 

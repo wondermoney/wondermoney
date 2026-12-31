@@ -455,8 +455,12 @@ export type ErrorCode = typeof ERROR_CODE[keyof typeof ERROR_CODE];
 
 class ApplicationError extends Error {
   code: ErrorCode;
-  /** Values a client needs to word the error itself, sent beside `code`. Never anything the caller may not see. */
-  details?: Record<string, string>;
+  /**
+   * Values a client needs to word the error itself, sent beside `code`. Never anything the caller may not
+   * see. Not enumerable: they can hold a person's amount or name, and the logger and Sentry copy every
+   * enumerable property of an error.
+   */
+  declare details?: Record<string, string>;
   status: StatusCodes;
   constructor(message?: string, status?: StatusCodes, code?: ErrorCode) {
     const errorMessage = message || (status ? getReasonPhrase(status) : 'Unknown error');
@@ -465,6 +469,7 @@ class ApplicationError extends Error {
     this.name = this.constructor.name;
     this.status = status || StatusCodes.INTERNAL_SERVER_ERROR;
     this.code = code ?? ERROR_CODE.INTERNAL;
+    Object.defineProperty(this, 'details', { configurable: true, enumerable: false, value: undefined, writable: true });
   }
 }
 
