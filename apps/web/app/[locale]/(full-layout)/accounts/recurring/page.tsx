@@ -1,10 +1,27 @@
+import { getTranslations } from "next-intl/server";
+
 import { getAccounts } from "@/lib/api/account/useAccounts";
 import { getServerApi } from "@/lib/api/api-server";
 import { getRecurringItems } from "@/lib/api/recurring/useRecurringItems";
 import { getRecurringSummary } from "@/lib/api/recurring/useRecurringSummary";
 import { serverDataTimestamp } from "@/lib/query/server-seed";
+import { createMetadata } from "@/lib/utils/metadata";
 
 import RecurringClient from "./recurring-client";
+
+export const generateMetadata = async ({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) => {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "navigation" });
+
+  return createMetadata({
+    title: t("bills-subscriptions"),
+    description: t("bills-subscriptions"),
+  });
+};
 
 export default async function AccountsRecurringPage({
   params,
