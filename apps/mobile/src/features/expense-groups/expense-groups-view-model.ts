@@ -1,5 +1,6 @@
 import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared/budget-recurrence'
 
+import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import type { HouseholdResponseDto } from '@/features/household/household-contract'
 import { amountToUnits, decimalToUnits, formatUnitsForInput, smallestAmount, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
@@ -361,6 +362,18 @@ export function householdCandidates(household: HouseholdResponseDto | null | und
 // ---------------------------------------------------------------------------------------------
 // Failures
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * The categories the shares can go in, as web offers them: a built-in main category only groups
+ * its own, while one the household made can be chosen too. The transaction's current category is
+ * always among them: a rule, an import or the app's own picker can put it on a built-in main one.
+ */
+export function categoryChoices(categories: readonly CategoryViewModel[], currentId: number | null): CategoryViewModel[] {
+  return categories.flatMap((category) => [
+    ...(category.system && category.id !== currentId ? [] : [category]),
+    ...category.children,
+  ])
+}
 
 export type ExpenseGroupFailure =
   | 'in-group'

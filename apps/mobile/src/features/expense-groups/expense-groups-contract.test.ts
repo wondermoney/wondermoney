@@ -151,6 +151,11 @@ describe('expense group request bodies', () => {
       .toEqual([{ memberId: 1, amount: 12.5 }, { memberId: 3, amount: 7.5 }])
     expect(freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'percentages', shares: [{ memberId: 1, percentage: 60 }, { memberId: 3, percentage: 40 }] }).shares)
       .toEqual([{ memberId: 1, percentage: 60 }, { memberId: 3, percentage: 40 }])
+    const equal = { transactionId: 41, paidByMemberId: 1, method: 'equal' as const, shares: [{ memberId: 1 }] }
+    expect(freezeShareExpense({ ...equal, categoryId: 12 })).toMatchObject({ categoryId: 12 })
+    // Left out, the API keeps the transaction's category.
+    expect(freezeShareExpense(equal)).not.toHaveProperty('categoryId')
+    expect(() => freezeShareExpense({ ...equal, categoryId: 0 })).toThrow()
     expect(() => freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'amounts', shares: [{ memberId: 1, amount: -5 }] })).toThrow()
     expect(() => freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'percentages', shares: [{ memberId: 1 }] })).toThrow()
     expect(() => freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'equal', shares: [{ memberId: 1 }, { memberId: 1 }] })).toThrow()
