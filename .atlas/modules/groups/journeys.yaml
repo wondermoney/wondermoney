@@ -1,9 +1,10 @@
 split-expenses:
-  title: Check group balances and start a new group
+  title: Check group balances, add a shared expense and start a new group
   fixture: owner
   screens:
     - groups
     - group-detail
+    - group-expense-choose
     - group-entry
     - group-create
   flows:

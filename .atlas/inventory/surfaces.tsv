@@ -126,13 +126,18 @@ apps/mobile/src/features/example-data/example-portfolio.tsx	states	RowsSkeleton	
 apps/mobile/src/features/example-data/example-screen.tsx	navigation	Tabs	native-examples
 apps/mobile/src/features/example-data/example-transactions.tsx	navigation	PageHeader	native-examples
 apps/mobile/src/features/example-data/example-transactions.tsx	states	RowsSkeleton	native-examples
+apps/mobile/src/features/expense-groups/add-group-expense-screen.tsx	dialogs	Modal	split-expenses
+apps/mobile/src/features/expense-groups/add-group-expense-screen.tsx	navigation	FormBar	split-expenses
+apps/mobile/src/features/expense-groups/add-group-expense-screen.tsx	states	LoadError, isInitialFailure, isFetchingNextPage	split-expenses
 apps/mobile/src/features/expense-groups/expense-group-create-screen.tsx	navigation	FormBar	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-create-screen.tsx	states	emailInvalid	native-empty-planning, split-expenses
-apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	dialogs	AddPersonSheet, ExpenseGroupEditSheet, Sheet	native-empty-planning, split-expenses
+apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	dialogs	AddPersonSheet, ExpenseGroupEditSheet, ExpenseGroupPersonSheet, OptionSheet, Sheet	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	navigation	PageHeader	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	states	Loading, Notice, archivedNotice, emailInvalid, isPending, setPending	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-edit-sheet.tsx	dialogs	Sheet	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-edit-sheet.tsx	states	setPending	native-empty-planning, split-expenses
+apps/mobile/src/features/expense-groups/expense-group-person-sheet.tsx	dialogs	Sheet	split-expenses
+apps/mobile/src/features/expense-groups/expense-group-person-sheet.tsx	states	setPending	split-expenses
 apps/mobile/src/features/expense-groups/expense-groups-routes.tsx	states	isLoading, isPending	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-groups-screen.tsx	navigation	PageHeader	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-groups-screen.tsx	states	Loading	native-empty-planning, split-expenses

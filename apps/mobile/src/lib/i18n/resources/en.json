@@ -2685,12 +2685,14 @@
       "record": "Record",
       "recordPayment": "Record settlement: {{sentence}}",
       "people": "People",
+      "editPerson": "Edit person",
+      "personNameRequired": "Give this person a name.",
+      "personEmailHint": "Only for your own reference: WonderMoney never writes to it.",
       "remove": "Remove",
-      "removeNamed": "Remove {{name}}",
       "removeTitle": "Remove {{name}}?",
       "removeMessage": "They leave the group. Someone with shared expenses or settlements cannot be removed.",
       "sharedExpenses": "Shared expenses",
-      "noExpenses": "No shared expenses yet. Share one from a transaction with Split with group.",
+      "noExpenses": "No shared expenses yet.",
       "paidBy": "Paid by {{name}}",
       "settlements": "Settlements",
       "noSettlements": "No settlements yet.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses.",
       "isOwedLabel": "Is owed",
       "owesLabel": "Owes"
+    },
+    "addExpense": {
+      "action": "Add shared expense",
+      "title": "Choose a transaction",
+      "description": "Choose a posted expense, then decide who paid and how to split it.",
+      "empty": "No eligible expenses on this page. Try loading older transactions.",
+      "none": "No expenses to share.",
+      "more": "Load older transactions"
     },
     "settlement": {
       "title": "Record settlement",
@@ -2787,6 +2797,7 @@
       "sharedIn": "Shared in a group",
       "editShares": "Edit shares",
       "stopSharing": "Stop sharing",
+      "replacesSplit": "Its current split is replaced by the shares.",
       "stopSharingHelper": "The transaction becomes whole again, in one category.",
       "stopTitle": "Stop sharing?",
       "stopMessage": "The shares are removed from the group and the transaction is whole again, in one category."
@@ -3383,6 +3394,7 @@
       "label": "Who can see this budget",
       "household": "Household",
       "personal": "Personal",
+      "onceHint": "You choose this once: a budget can't switch between household and personal later.",
       "householdDescription": "Everyone in your household can see this budget.",
       "personalDescription": "Only you can see this budget. Other household members, including the household’s owner and admins, can’t."
     }
@@ -4323,6 +4335,7 @@
     "stale": "Showing the last known household. Pull to refresh for the latest.",
     "members": {
       "heading": "Members",
+      "seats": "{{used}} of {{max}} places taken, pending invites included",
       "you": "You",
       "roleOwner": "Owner",
       "roleMember": "Member",
@@ -4360,7 +4373,7 @@
     },
     "invite": {
       "heading": "Invite someone",
-      "description": "They'll get an email with a link to join. Someone who already has an account joins from the app.",
+      "description": "They get their own sign-in and see your shared finances. Accounts you mark as private stay private. Someone who already has an account accepts from the invite link.",
       "emailLabel": "Email",
       "emailPlaceholder": "name@example.com",
       "invalidEmail": "Enter a valid email address",

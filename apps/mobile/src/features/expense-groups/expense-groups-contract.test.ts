@@ -13,11 +13,13 @@ import {
   createShareExpenseEndpoint,
   createUnshareExpenseEndpoint,
   createUpdateExpenseGroupEndpoint,
+  createUpdateGroupMemberEndpoint,
   expenseGroupsEndpoint,
   freezeCreateGroup,
   freezeRecordSettlement,
   freezeShareExpense,
   freezeUpdateGroup,
+  freezeUpdatePerson,
   groupBalancesSchema,
   groupExpenseSchema,
   groupSettlementSchema,
@@ -32,6 +34,7 @@ describe('expense group endpoints', () => {
     expect(createDeleteExpenseGroupEndpoint(4)).toMatchObject({ method: 'DELETE', path: '/v1/expense-groups/4' })
     expect(createGroupBalancesEndpoint(4)).toMatchObject({ method: 'GET', path: '/v1/expense-groups/4/balances' })
     expect(createAddGroupMemberEndpoint(4)).toMatchObject({ method: 'POST', path: '/v1/expense-groups/4/members' })
+    expect(createUpdateGroupMemberEndpoint(4, 9)).toMatchObject({ method: 'PATCH', path: '/v1/expense-groups/4/members/9' })
     expect(createRemoveGroupMemberEndpoint(4, 9)).toMatchObject({ method: 'DELETE', path: '/v1/expense-groups/4/members/9' })
     expect(createGroupExpensesEndpoint(4)).toMatchObject({ method: 'GET', path: '/v1/expense-groups/4/shares' })
     expect(createGroupExpenseEndpoint(4, 41)).toMatchObject({ method: 'GET', path: '/v1/expense-groups/4/shares/41' })
@@ -112,6 +115,22 @@ describe('expense group request bodies', () => {
     expect(() => freezeCreateGroup({ name: 'Trip', currencyCode: 'EURO', people: [], householdMemberIds: [] })).toThrow()
     expect(() => freezeCreateGroup({ name: 'Trip', currencyCode: 'EUR', people: [{ name: '' }], householdMemberIds: [] })).toThrow()
     expect(() => freezeCreateGroup({ name: 'Trip', currencyCode: 'EUR', people: [{ name: 'Sam', email: 'not-an-email' }], householdMemberIds: [] })).toThrow()
+  })
+
+  it('freezes a person edit: only what changed, an emptied email removed', () => {
+    const sam = { name: 'Sam', email: 'sam@example.com', isHouseholdMember: false }
+    expect(freezeUpdatePerson(sam, { name: ' Samuel ', email: 'sam@example.com' })).toEqual({ name: 'Samuel' })
+    expect(freezeUpdatePerson(sam, { name: 'Sam', email: ' samuel@example.com ' })).toEqual({ email: 'samuel@example.com' })
+    expect(freezeUpdatePerson(sam, { name: 'Sam', email: ' ' })).toEqual({ email: null })
+    expect(freezeUpdatePerson({ ...sam, email: null }, { name: 'Sam', email: '' })).toBeNull()
+    expect(freezeUpdatePerson(sam, { name: ' Sam ', email: ' sam@example.com ' })).toBeNull()
+    expect(() => freezeUpdatePerson(sam, { name: ' ', email: '' })).toThrow()
+    expect(() => freezeUpdatePerson(sam, { name: 'x'.repeat(101), email: '' })).toThrow()
+    expect(() => freezeUpdatePerson(sam, { name: 'Sam', email: 'not-an-email' })).toThrow()
+  })
+
+  it('never sends an email for someone of the household', () => {
+    expect(freezeUpdatePerson({ name: 'Rui', email: null, isHouseholdMember: true }, { name: 'Rui M.', email: 'rui@example.com' })).toEqual({ name: 'Rui M.' })
   })
 
   it('freezes a group edit: only what changed, the name trimmed and the currency upper-cased', () => {
