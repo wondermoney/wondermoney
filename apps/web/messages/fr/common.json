@@ -2851,7 +2851,7 @@
   "of-assets": "des actifs",
   "of-debts": "des dettes",
   "delete-budget-description": "Les catégories et les montants prévus de ce budget sont supprimés. Vos transactions ne changent pas.",
-  "edit-budget-description": "Renommez ce budget ou changez ses réglages. Ses catégories et ses montants ne changent pas.",
+  "edit-budget-description": "Modifiez le nom, la description ou les réglages de ce budget. Ses catégories et ses montants ne changent pas.",
   "budget-name": "ex. Budget du foyer",
   "provenance-balances-updated": "Soldes mis à jour {time}",
   "provenance-balances-stale": "Certaines connexions sont à vérifier",

@@ -158,6 +158,8 @@ export function BudgetAddCategorySheet({
 
   const onSubmit = async (values: z.output<typeof schema>) => {
     setAlreadyPlanned(false);
+    const refreshBudget = () =>
+      invalidateBudgets(queryClient, { refresh: () => router.refresh() });
     try {
       await addCategory.mutateAsync({
         budgetKey,
@@ -174,12 +176,13 @@ export function BudgetAddCategorySheet({
         });
       } else if (isAxiosError(error) && error.response?.status === 400) {
         setAlreadyPlanned(true);
+        await refreshBudget();
       } else {
         toast.error(t("server-error"));
       }
       return;
     }
-    await invalidateBudgets(queryClient, { refresh: () => router.refresh() });
+    await refreshBudget();
     toast.success(t("toast-add-budget-category-success"));
     onClose();
   };

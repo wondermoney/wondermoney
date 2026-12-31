@@ -2853,7 +2853,7 @@
   "of-assets": "of assets",
   "of-debts": "of debts",
   "delete-budget-description": "The categories and planned amounts in this budget are removed. Your transactions are not affected.",
-  "edit-budget-description": "Rename this budget or change its settings. Its categories and amounts stay as they are.",
+  "edit-budget-description": "Change this budget's name, description or settings. Its categories and amounts stay as they are.",
   "budget-name": "e.g. Household budget",
   "provenance-balances-updated": "Balances updated {time}",
   "provenance-balances-stale": "Some connections need attention",

@@ -274,7 +274,9 @@ test("a category the server already plans is explained beside the field", async 
   await screen.findByText(
     "This category is already in the budget, this month or in a later one.",
   );
-  assert.equal(h.refresh.mock.calls.length, 0);
+  // The page did not know of it: it is read again, behind the sheet.
+  await waitFor(() => assert.equal(h.refresh.mock.calls.length, 1));
+  assert.ok(screen.getByRole("dialog"));
 });
 
 test("nothing is sent without a category and a positive amount", async () => {

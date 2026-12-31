@@ -2853,7 +2853,7 @@
   "of-assets": "delle attività",
   "of-debts": "dei debiti",
   "delete-budget-description": "Le categorie e gli importi previsti in questo budget vengono rimossi. Le tue transazioni non vengono toccate.",
-  "edit-budget-description": "Rinomina questo budget o cambiane le impostazioni. Le categorie e gli importi restano invariati.",
+  "edit-budget-description": "Cambia il nome, la descrizione o le impostazioni di questo budget. Le categorie e gli importi restano invariati.",
   "budget-name": "es. Budget familiare",
   "provenance-balances-updated": "Saldi aggiornati {time}",
   "provenance-balances-stale": "Alcune connessioni richiedono attenzione",

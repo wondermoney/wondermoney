@@ -2851,7 +2851,7 @@
   "of-assets": "des Vermögens",
   "of-debts": "der Schulden",
   "delete-budget-description": "Die Kategorien und geplanten Beträge dieses Budgets werden entfernt. Ihre Transaktionen bleiben, wie sie sind.",
-  "edit-budget-description": "Benennen Sie dieses Budget um oder ändern Sie seine Einstellungen. Kategorien und Beträge bleiben, wie sie sind.",
+  "edit-budget-description": "Ändern Sie den Namen, die Beschreibung oder die Einstellungen dieses Budgets. Kategorien und Beträge bleiben, wie sie sind.",
   "budget-name": "z. B. Haushaltsbudget",
   "provenance-balances-updated": "Salden {time} aktualisiert",
   "provenance-balances-stale": "Bei einigen Verbindungen ist etwas zu tun",

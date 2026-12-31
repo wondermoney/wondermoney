@@ -2853,7 +2853,7 @@
   "of-assets": "do ativo",
   "of-debts": "da dívida",
   "delete-budget-description": "As categorias e os valores planeados deste orçamento são eliminados. As tuas transações não são afetadas.",
-  "edit-budget-description": "Muda o nome ou as definições deste orçamento. As categorias e os valores mantêm-se.",
+  "edit-budget-description": "Muda o nome, a descrição ou as definições deste orçamento. As categorias e os valores mantêm-se.",
   "budget-name": "ex.: Orçamento da casa",
   "provenance-balances-updated": "Saldos atualizados {time}",
   "provenance-balances-stale": "Algumas ligações precisam de atenção",

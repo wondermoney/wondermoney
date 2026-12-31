@@ -2853,7 +2853,7 @@
   "of-assets": "del activo",
   "of-debts": "de la deuda",
   "delete-budget-description": "Se eliminan las categorías y los importes planificados de este presupuesto. Tus transacciones no se ven afectadas.",
-  "edit-budget-description": "Cambia el nombre o los ajustes de este presupuesto. Sus categorías e importes se mantienen.",
+  "edit-budget-description": "Cambia el nombre, la descripción o los ajustes de este presupuesto. Sus categorías e importes se mantienen.",
   "budget-name": "p. ej., Presupuesto del hogar",
   "provenance-balances-updated": "Saldos actualizados {time}",
   "provenance-balances-stale": "Algunas conexiones necesitan atención",
