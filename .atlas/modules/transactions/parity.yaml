@@ -254,6 +254,7 @@ recurring-list:
     - label: Edit
       any:
         - Edit
+        - Edit details
   notes:
     - Native edits a payment from its own details sheet. A viewer and a view-only account are offered no change.
 recurring-edit:
@@ -261,11 +262,13 @@ recurring-edit:
     - label: Name
       any:
         - Name
+        - Display name
     - label: Save
       any:
         - Save
+        - Save changes
   notes:
-    - Name, type, frequency, amount and category, as on native. Leave without saving.
+    - Only changed details are sent. The amount type and amounts change together. Leave without saving.
     - On web and native, saving a payment still to be reviewed also confirms it, and the form says so. Restoring a dismissed payment confirms it too.
 merchant-results:
   checks:

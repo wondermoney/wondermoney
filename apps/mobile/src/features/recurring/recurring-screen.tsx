@@ -682,22 +682,24 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     if ([expectedAmount, expectedAmountMin, expectedAmountMax].some((value) => value !== null && (!Number.isFinite(value) || value < 0))) { setValidation({ field: 'amount', message: t('recurring.validation.amount') }); return }
     if (amountType === 'variable' && expectedAmountMin !== null && expectedAmountMax !== null && expectedAmountMin > expectedAmountMax) { setValidation({ field: 'range', message: t('recurring.validation.range') }); return }
     setValidation(null)
-    // A type, cadence or amount type this build doesn't know ('unknown') is left out of the body
-    // rather than sent back, so saving a name or category change never overwrites it. An unknown
-    // amount type also leaves the amounts alone, since we can't tell which of them it uses.
-    await onSave({
-      displayName: name,
-      ...(type === 'unknown' ? {} : { type }),
-      ...(cadence === 'unknown' ? {} : { cadence }),
-      categoryKey,
-      ...(amountType === 'unknown' ? {} : {
-        amountType,
-        expectedAmount,
-        expectedAmountMin,
-        expectedAmountMax,
-      }),
-      ...(confirms ? { status: 'confirmed' as const } : {}),
-    })
+    // The row is the snapshot from when the editor opened. Leave other people's
+    // changes alone, and keep the amount type and its active amounts together.
+    const amountChanged = amountType !== row.amountType || (amountType === 'fixed'
+      ? expectedAmount !== row.amount
+      : expectedAmountMin !== row.amountMin || expectedAmountMax !== row.amountMax)
+    const changes: RecurringMetadataInput = {
+      ...(name !== row.name ? { displayName: name } : {}),
+      ...(type !== 'unknown' && type !== row.type ? { type } : {}),
+      ...(cadence !== 'unknown' && cadence !== row.cadence ? { cadence } : {}),
+      ...(categoryKey !== row.categoryId ? { categoryKey } : {}),
+      ...(amountType !== 'unknown' && amountChanged ? { amountType, expectedAmount, expectedAmountMin, expectedAmountMax } : {}),
+      ...(confirms ? { status: 'confirmed' } : {}),
+    }
+    if (Object.keys(changes).length === 0) {
+      onCancel()
+      return
+    }
+    await onSave(changes)
   }
   const categoryOptions = [{ value: 0, label: t('recurring.editor.noCategory') }, ...categories.map((category) => ({ value: category.id, label: translateCategoryName(category.name, t, category.isSystemCategory) }))]
   const currentCategory = categoryOptions.find((option) => option.value === (categoryKey ?? 0))?.label ?? row.categoryName ?? t('recurring.editor.noCategory')

@@ -2,16 +2,14 @@ name: recurring-correct
 title: Correct a recurring payment's details
 steps:
   - on: app
-    open: /en/accounts/recurring
+    open: /accounts/recurring
     do:
-      - wait: { for: Estimated monthly total, timeout: 30000 }
-      - wait: { ms: 1400 }
-      - scroll: { to: { id: recurring-edit-4 } }
+      - scroll: { to: { id: recurring-edit } }
     screen: recurring-list
-    landmarks: [{ id: recurring-edit-4 }]
+    landmarks: [{ id: recurring-edit }]
   - on: app
     do:
-      - tap: { id: recurring-edit-4 }
-      - wait: { for: Edit recurring details }
+      - tap: { id: recurring-edit }
+      - wait: { for: Edit recurring details, timeout: 30000 }
     screen: recurring-edit
-    landmarks: [Edit recurring details, Save]
+    landmarks: [Edit recurring details, Save changes]
