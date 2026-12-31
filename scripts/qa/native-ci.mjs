@@ -88,6 +88,10 @@ function failureHint(error) {
     [/simctl|QA simulator/, 'simulator control'],
     [/EADDRINUSE/, 'port in use'],
     [/disposable database|initdb|pg_ctl|native Postgres/i, 'database setup'],
+    [/"maestro"\s*:\s*false/, 'Maestro version probe'],
+    [/Device discovery failed/, 'device discovery'],
+    [/Could not verify money\.wonder\.app/, 'app discovery'],
+    [/Could not find the selected/, 'device unavailable'],
     [/atlas doctor/, 'live doctor'],
     [/wrong screen|landmark|visible element|assertion.*failed/i, 'screen assertion'],
     [/maestro.*(driver|connect|start|did not)|XCTest/i, 'device driver'],
@@ -122,6 +126,7 @@ export async function nativeCI(
       ANDROID_SDK_ROOT,
       JAVA_HOME,
       WM_QA_ANDROID_IMAGE,
+      WM_QA_WAIT_FOR_IOS: profile === 'ios' ? '1' : undefined,
       ATLAS_HOME: home,
     }
     // Neither stream is safe to forward, including on failure or cancellation.
@@ -139,7 +144,7 @@ export async function nativeCI(
         await command(
           process.execPath,
           ['scripts/qa/cli.mjs', 'env', action, ...args],
-          action === 'up' ? 720000 : 420000,
+          action === 'up' || (action === 'capture' && profile === 'ios') ? 720000 : 420000,
           action === 'down',
         ),
       )

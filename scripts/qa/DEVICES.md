@@ -21,6 +21,11 @@ stage. Screenshots, accessibility trees, raw capture logs and test builds stay
 on the runner. These checks do not publish or refresh the shared
 native baseline, or exercise authenticated journeys.
 
+The hosted Mac starts Maestro before booting the simulator. If the installed app,
+device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
+seconds between live doctor checks. Each wait rechecks the lease. A missing
+device or changed lease stops the run. No capture is replayed.
+
 ## Local prerequisites
 
 - On macOS, select Xcode with an installed iOS simulator runtime. The launcher

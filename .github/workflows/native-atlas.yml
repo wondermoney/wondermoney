@@ -102,8 +102,14 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/setup-atlas
-      - name: Install the pinned Maestro CLI
-        run: '"$RUNNER_TEMP/app-atlas/bin/install-maestro"'
+      - name: Install and start the pinned Maestro CLI before booting the device
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/app-atlas/bin/install-maestro"
+          "$RUNNER_TEMP/app-atlas/.tools/maestro/bin/maestro" --version
+          df -h "$RUNNER_TEMP"
       - name: Check sign-in and registration against a disposable API
         env:
           APP: ${{ steps.app.outputs.app }}

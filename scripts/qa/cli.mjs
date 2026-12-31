@@ -7,7 +7,7 @@ import { runtimeEnv } from './database.mjs'
 import { androidToolPath } from './devices.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
-import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
+import { appPath, captureAndroid, targetFlags, waitForIOS } from './mobile.mjs'
 
 const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--postgres docker|native] [--api-port PORT] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
 pnpm wm env warm [--postgres docker|native] [--install] [--cold]
@@ -115,11 +115,15 @@ async function capture(info, journey, profile = 'desktop,phone') {
   // Keep doctor and capture in the same store as the caller's runs and baseline.
   const tooling = { ...runtimeEnv(), ...sdkEnv(), ATLAS_HOME: process.env.ATLAS_HOME }
   if (flags.includes('--android')) tooling.PATH = androidToolPath()
-  try {
+  const doctor = () =>
     execFileSync('atlas', ['doctor', '--live', ...flags], {
       stdio: ['ignore', 'pipe', 'inherit'],
       env: tooling,
     })
+  try {
+    if (profile === 'ios' && process.env.WM_QA_WAIT_FOR_IOS === '1')
+      await waitForIOS(info, () => request('keep'), doctor)
+    else doctor()
   } catch (error) {
     if (error.stdout) console.error(error.stdout.toString())
     throw error

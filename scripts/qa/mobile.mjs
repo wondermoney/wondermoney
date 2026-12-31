@@ -65,6 +65,52 @@ export async function ensureApiRoutes(device, port) {
   return absent.size > 0
 }
 
+function sameDevice(info, current) {
+  if (current.error) throw Error(current.error)
+  if (
+    current.phase !== 'ready' ||
+    current.device?.id !== info.device.id ||
+    current.api !== info.api ||
+    current.generation !== info.generation
+  )
+    throw Error('QA environment changed during device capture')
+  return current.repaired
+}
+
+// On cold hosted Macs, bootstatus can finish while the simulator is still
+// too slow for Atlas's five-second simctl probes. Only poll live doctor,
+// never a capture. Require the exact installed device throughout the wait.
+export async function waitForIOS(info, keep, doctor) {
+  const waits = [15000, 30000, 45000]
+  for (;;) {
+    try {
+      return await doctor()
+    } catch (error) {
+      if (!waits.length || !info.device?.appInstalled) throw error
+      let report
+      try {
+        report = JSON.parse(error.stdout)
+      } catch {
+        throw error
+      }
+      const probe = report?.checks?.ios
+      const slowDevice =
+        probe?.state === 'unchecked' ||
+        (probe?.state === 'missing' && probe.detail?.startsWith('Could not verify ' + appId))
+      const slowMaestro = report?.required?.maestro === false && !report.maestro
+      if (
+        report?.ok !== false ||
+        report.required?.xcrun !== true ||
+        (report.required.maestro !== true && !slowMaestro) ||
+        !(slowDevice || (slowMaestro && probe?.state === 'detected'))
+      )
+        throw error
+      await timers.setTimeout(waits.shift())
+      sameDevice(info, await keep())
+    }
+  }
+}
+
 // ADB can disconnect while Maestro starts, after a successful doctor. Retry
 // only the identity and routing check. The flow may already have written data.
 export async function captureAndroid(info, keep, capture, warn = console.error) {
@@ -82,15 +128,7 @@ export async function captureAndroid(info, keep, capture, warn = console.error) 
       await timers.setTimeout(wait)
       current = await keep()
     }
-    if (current.error) throw Error(current.error)
-    if (
-      current.phase !== 'ready' ||
-      current.device?.id !== info.device.id ||
-      current.api !== info.api ||
-      current.generation !== info.generation
-    )
-      throw Error('QA environment changed during device capture')
-    return current.repaired
+    return sameDevice(info, current)
   }
   if (await check()) warn('Restored the QA emulator API mapping after doctor')
   let failure

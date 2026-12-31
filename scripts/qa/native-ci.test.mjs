@@ -90,6 +90,7 @@ async function exercise({ profile = 'ios', change = () => {} } = {}) {
   let home, current
   const execute = async (bin, args, { env }) => {
     home = env.ATLAS_HOME
+    assert.equal(env.WM_QA_WAIT_FOR_IOS, profile === 'ios' ? '1' : undefined)
     const action = bin === process.execPath ? args[2] : bin
     calls.push({ action, args })
     if (action === 'git') return { stdout: revision + '\n' }
@@ -274,6 +275,8 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
       'sign-in capture (missing sign-in landmark)',
     ],
     ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
+    ['capture', 'Device discovery failed. Check xcrun', 'sign-in capture (device discovery)'],
+    ['capture', '{"required":{"maestro":false}}', 'sign-in capture (Maestro version probe)'],
     ['capture', 'unknown', 'sign-in capture'],
   ]) {
     const { message, stages } = await exercise({
