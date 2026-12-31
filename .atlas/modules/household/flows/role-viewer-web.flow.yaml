@@ -43,6 +43,8 @@ steps:
     landmarks: [Household budget]
   - on: app
     do:
+      # The server-rendered row only responds once the goals section has loaded.
+      - wait: { for: Goals & Reserves, timeout: 30000 }
       - tap: Household budget
       - wait: { for: { id: budget-accounts-linked }, timeout: 30000 }
       - wait: { ms: 900 }
