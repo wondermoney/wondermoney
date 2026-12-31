@@ -2,6 +2,13 @@ name: native-portfolio
 title: Inspect holdings and trading tools
 steps:
 - on: app
+  open: /portfolio/7
+  do:
+  - scroll: { to: { id: portfolio-target-offer } }
+  screen: portfolio-target
+  landmarks:
+  - id: portfolio-target-offer
+- on: app
   open: /portfolio/7/holding/11
   screen: holding-detail
   landmarks:

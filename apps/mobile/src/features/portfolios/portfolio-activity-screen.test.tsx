@@ -179,10 +179,21 @@ describe('portfolio activity and analytics presentation', () => {
   describe('transaction deletion', () => {
     afterEach(() => jest.restoreAllMocks())
 
-    it('never offers deletion in the aggregate view, even when a handler is provided', async () => {
-      const onDeleteTransaction = jest.fn()
-      const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} onDeleteTransaction={onDeleteTransaction} />)
-      expect(view.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
+    it('deletes a trade listed with several portfolios from the one it is in', async () => {
+      const onDeleteTransaction = jest.fn().mockResolvedValue(undefined)
+      jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
+      const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [{ ...transaction, portfolioId: 9 }] }} aggregate filters={{}} {...callbacks} onDeleteTransaction={onDeleteTransaction} />)
+      await openRowMenu(view, 'Delete')
+      expect(Alert.alert).toHaveBeenCalledWith('Delete this transaction?', expect.stringContaining('AAPL · Apple'), expect.anything(), expect.anything())
+      await waitFor(() => expect(onDeleteTransaction).toHaveBeenCalledWith({ portfolioId: 9, transactionId: 41 }))
+    })
+
+    it('offers nothing on a trade whose portfolio is unknown, or to someone who can only read', async () => {
+      const unknown = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [{ ...transaction, portfolioId: null }] }} aggregate filters={{}} {...callbacks} onDeleteTransaction={jest.fn()} onEditTransaction={jest.fn()} />)
+      expect(unknown.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
+      await unknown.unmount()
+      const readOnly = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} />)
+      expect(readOnly.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
     })
 
     it('never offers deletion on a read-only stock split', async () => {
@@ -196,7 +207,7 @@ describe('portfolio activity and analytics presentation', () => {
       jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
       const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate={false} filters={{}} {...callbacks} onDeleteTransaction={onDeleteTransaction} />)
       await openRowMenu(view, 'Delete')
-      await waitFor(() => expect(onDeleteTransaction).toHaveBeenCalledWith(41))
+      await waitFor(() => expect(onDeleteTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }))
     })
 
     it('does not delete when the confirmation is cancelled', async () => {
@@ -218,9 +229,23 @@ describe('portfolio activity and analytics presentation', () => {
   })
 
   describe('transaction editing', () => {
-    it('never offers editing in the aggregate view, even when a handler is provided', async () => {
-      const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} onEditTransaction={jest.fn()} />)
-      expect(view.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
+    it('edits a trade listed with several portfolios in the one it is in, with the same form', async () => {
+      const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+      const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [{ ...transaction, portfolioId: 9 }] }} aggregate filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
+      await openRowMenu(view, 'Edit')
+      await fireEvent.changeText(view.getByLabelText('Unit price'), '9')
+      await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 9, transactionId: 41 }, { quantity: undefined, unitPrice: '9', transactionDate: undefined, notes: undefined }))
+    })
+
+    it('closes an open form when the person can no longer edit', async () => {
+      const screenFor = (onEdit?: jest.Mock) => <PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} onEditTransaction={onEdit} />
+      const i18n = await initMobileI18n('en')
+      const view = await render(<I18nextProvider i18n={i18n}>{screenFor(jest.fn())}</I18nextProvider>)
+      await openRowMenu(view, 'Edit')
+      expect(view.getByLabelText('Quantity')).toBeOnTheScreen()
+      await view.rerender(<I18nextProvider i18n={i18n}>{screenFor()}</I18nextProvider>)
+      expect(view.queryByLabelText('Quantity')).not.toBeOnTheScreen()
     })
 
     it('never offers editing on a read-only stock split', async () => {
@@ -238,7 +263,7 @@ describe('portfolio activity and analytics presentation', () => {
       expect(view.getByLabelText('Notes').props.value).toBe('')
       await fireEvent.changeText(view.getByLabelText('Quantity'), '5')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: '5', unitPrice: undefined, transactionDate: undefined, notes: undefined }))
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { quantity: '5', unitPrice: undefined, transactionDate: undefined, notes: undefined }))
     })
 
     describe.each([
@@ -258,7 +283,7 @@ describe('portfolio activity and analytics presentation', () => {
         expect(view.getByLabelText('Transaction date').props.value).toBe('2026-07-19')
         await fireEvent.changeText(view.getByLabelText('Quantity'), '5')
         await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-        await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, expect.objectContaining({ quantity: '5', transactionDate: undefined })))
+        await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, expect.objectContaining({ quantity: '5', transactionDate: undefined })))
       })
     })
 
@@ -269,7 +294,7 @@ describe('portfolio activity and analytics presentation', () => {
       await fireEvent.changeText(view.getByLabelText('Quantity'), '1,000')
       await fireEvent.changeText(view.getByLabelText('Unit price'), '1,234.5')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: '1000', unitPrice: '1234.5', transactionDate: undefined, notes: undefined }))
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { quantity: '1000', unitPrice: '1234.5', transactionDate: undefined, notes: undefined }))
     })
 
     it('can edit notes on a transaction with a small price without resending the price', async () => {
@@ -280,7 +305,7 @@ describe('portfolio activity and analytics presentation', () => {
       expect(view.getByLabelText('Unit price').props.value).toBe('0.00000001')
       await fireEvent.changeText(view.getByLabelText('Notes'), 'Small trade')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: undefined, unitPrice: undefined, transactionDate: undefined, notes: 'Small trade' }))
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { quantity: undefined, unitPrice: undefined, transactionDate: undefined, notes: 'Small trade' }))
     })
 
     it('shows an error and does not save a number it cannot read', async () => {
@@ -322,7 +347,7 @@ describe('portfolio activity and analytics presentation', () => {
       await openRowMenu(view, 'Edit')
       await fireEvent.changeText(view.getByLabelText('Notes'), '')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: undefined, unitPrice: undefined, transactionDate: undefined, notes: '' }))
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { quantity: undefined, unitPrice: undefined, transactionDate: undefined, notes: '' }))
     })
   })
 })

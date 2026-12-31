@@ -7,7 +7,9 @@ import { ApiError } from '@/lib/api/errors'
 import {
   createManualAssetDeleteEndpoint,
   createManualAssetUpdateEndpoint,
+  createManualAssetValuationDeleteEndpoint,
   createManualAssetValuationEndpoint,
+  createManualAssetValuationUpdateEndpoint,
   manualAssetCreateEndpoint,
   manualAssetCreateWriteSchema,
   manualAssetUpdateWriteSchema,
@@ -31,6 +33,19 @@ export function classifyManualAssetWriteFailure(error: unknown): ManualAssetWrit
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && error.status === 400) return 'invalid'
   return 'general'
+}
+
+/** Why correcting or removing a valuation failed: the asset's reasons, and three of its own. */
+export type ValuationWriteFailure = ManualAssetWriteFailure | 'last-valuation' | 'date-taken' | 'valuation-gone'
+
+export function classifyValuationWriteFailure(error: unknown): ValuationWriteFailure {
+  if (error instanceof ApiError && error.code === 'http') {
+    if (error.serverCode === 'manual_asset_last_valuation') return 'last-valuation'
+    // The only plain conflict of these writes: the asset has another valuation on that date.
+    if (error.status === 409 && error.serverCode === 'conflict') return 'date-taken'
+    if (error.status === 404) return 'valuation-gone'
+  }
+  return classifyManualAssetWriteFailure(error)
 }
 
 /**
@@ -82,6 +97,51 @@ export function useRecordValuation() {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+}
+
+/** Corrects a past valuation: its value, its date and its note. */
+export function useCorrectValuation() {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useCorrectValuation requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ assetId, valuationId, value }: { assetId: number; valuationId: number; value: ManualAssetValuationWrite }) => {
+      const body = manualAssetValuationWriteSchema.parse(value)
+      return runtime.apiClient.write(createManualAssetValuationUpdateEndpoint(assetId, valuationId), {
+        body,
+        commit: () => refreshAssetAndLoans(queryClient, runtime.epochId, assetId),
+      })
+    },
+    onError: (error, { assetId }) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      refreshAfterConflict(queryClient, runtime.epochId, assetId, error)
+    },
+  })
+}
+
+/** Removes a past valuation. The API keeps an asset's last one. */
+export function useRemoveValuation() {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useRemoveValuation requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ assetId, valuationId }: { assetId: number; valuationId: number }) => runtime.apiClient.write(createManualAssetValuationDeleteEndpoint(assetId, valuationId), {
+      commit: () => refreshAssetAndLoans(queryClient, runtime.epochId, assetId),
+    }),
+    onError: (error, { assetId }) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      refreshAfterConflict(queryClient, runtime.epochId, assetId, error)
+    },
+  })
+}
+
+/** A 404 or 409 means someone else changed the asset's valuations: the page reads them again. */
+function refreshAfterConflict(queryClient: QueryClient, epochId: number, assetId: number, error: unknown) {
+  if (error instanceof ApiError && error.code === 'http' && (error.status === 404 || error.status === 409)) refreshAssetAndLoans(queryClient, epochId, assetId)
 }
 
 /**

@@ -22,8 +22,8 @@ describe('useEditPortfolioTransaction', () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
-    const hook = await renderHook(() => useEditPortfolioTransaction(7), { wrapper })
-    await act(async () => { await hook.result.current.mutateAsync({ transactionId: 41, draft: { quantity: ' 3.5 ' } }) })
+    const hook = await renderHook(() => useEditPortfolioTransaction(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ portfolioId: 7, transactionId: 41, draft: { quantity: ' 3.5 ' } }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PUT', path: '/v1/portfolio/7/transaction/41', successStatuses: [200] })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ quantity: '3.5' })
@@ -43,16 +43,16 @@ describe('useEditPortfolioTransaction', () => {
 
   it('rejects an invalid portfolio id before ever calling write', async () => {
     const { client, wrapper } = setup()
-    const hook = await renderHook(() => useEditPortfolioTransaction(0), { wrapper })
-    await act(async () => { await expect(hook.result.current.mutateAsync({ transactionId: 41, draft: { quantity: '1' } })).rejects.toThrow() })
+    const hook = await renderHook(() => useEditPortfolioTransaction(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ portfolioId: 0, transactionId: 41, draft: { quantity: '1' } })).rejects.toThrow() })
     expect(mockWrite).not.toHaveBeenCalled()
     await hook.unmount(); client.clear()
   })
 
   it('rejects an untouched draft before ever calling write', async () => {
     const { client, wrapper } = setup()
-    const hook = await renderHook(() => useEditPortfolioTransaction(7), { wrapper })
-    await act(async () => { await expect(hook.result.current.mutateAsync({ transactionId: 41, draft: {} })).rejects.toThrow() })
+    const hook = await renderHook(() => useEditPortfolioTransaction(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ portfolioId: 7, transactionId: 41, draft: {} })).rejects.toThrow() })
     expect(mockWrite).not.toHaveBeenCalled()
     await hook.unmount(); client.clear()
   })
@@ -60,8 +60,8 @@ describe('useEditPortfolioTransaction', () => {
   it('blocks access on an MFA rejection', async () => {
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValue(new ApiError('mfa-required'))
-    const hook = await renderHook(() => useEditPortfolioTransaction(7), { wrapper })
-    await act(async () => { await expect(hook.result.current.mutateAsync({ transactionId: 41, draft: { quantity: '1' } })).rejects.toMatchObject({ code: 'mfa-required' }) })
+    const hook = await renderHook(() => useEditPortfolioTransaction(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ portfolioId: 7, transactionId: 41, draft: { quantity: '1' } })).rejects.toMatchObject({ code: 'mfa-required' }) })
     expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
     await hook.unmount(); client.clear()
   })

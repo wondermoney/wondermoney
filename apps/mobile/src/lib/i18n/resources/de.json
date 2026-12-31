@@ -2861,9 +2861,13 @@
       "invalid": "Eine Angabe ist ungültig. Prüfen Sie die Felder und versuchen Sie es erneut.",
       "invalid-response": "Möglicherweise wurde gespeichert, aber die Antwort des Servers konnte nicht gelesen werden. Aktualisieren Sie, bevor Sie es erneut versuchen.",
       "network-ambiguous": "Die Verbindung ist abgebrochen, deshalb ist nicht bekannt, ob gespeichert wurde. Aktualisieren Sie, bevor Sie es erneut versuchen.",
-      "general": "Das Speichern hat nicht geklappt. Versuchen Sie es erneut."
+      "general": "Das Speichern hat nicht geklappt. Versuchen Sie es erneut.",
+      "last-valuation": "Ein Vermögenswert behält mindestens eine Bewertung. Löschen Sie stattdessen den Vermögenswert.",
+      "date-taken": "Für dieses Datum gibt es schon eine Bewertung. Wählen Sie ein anderes Datum oder korrigieren Sie diese Bewertung.",
+      "valuation-gone": "Diese Bewertung gibt es nicht mehr. Möglicherweise wurde sie gelöscht."
     },
-    "count": "Gezählte Vermögenswerte"
+    "count": "Gezählte Vermögenswerte",
+    "importOnWeb": "Um mehrere Vermögenswerte aus einer Datei hinzuzufügen, nutzen Sie die Web-App von WonderMoney."
   },
   "manualAssetDetail": {
     "back": "Vermögenswerte",
@@ -2884,7 +2888,12 @@
     "updateValue": "Wert aktualisieren",
     "chartLabel": "Wertentwicklung vom {{from}} bis zum {{to}}",
     "valuationsTitle": "Bewertungen",
-    "valuationsOnWeb": "Bewertungen korrigieren oder entfernen Sie in der Web-App von WonderMoney.",
+    "valuationActions": {
+      "edit": "Bearbeiten",
+      "remove": "Löschen",
+      "removeTitle": "Diese Bewertung löschen?",
+      "removeMessage": "Der Wert und sein Verlauf werden aus den übrigen Bewertungen neu berechnet."
+    },
     "manage": {
       "edit": "Bearbeiten",
       "archive": "Archivieren",
@@ -2980,7 +2989,10 @@
     "note": "Notiz",
     "noteOptional": "Notiz (optional)",
     "notePlaceholder": "z. B. Schätzung vom Makler",
-    "description": "Beim Erfassen eines Werts entsteht nie eine Transaktion. Ein schon erfasster Wert für dasselbe Datum wird ersetzt."
+    "description": "Beim Erfassen eines Werts entsteht nie eine Transaktion. Ein schon erfasster Wert für dasselbe Datum wird ersetzt.",
+    "editTitle": "Bewertung bearbeiten",
+    "startsFrom": "Ausgangswert: {{amount}} vom {{date}}.",
+    "startsFromEstimate": "Ausgangswert: heutige Schätzung von {{amount}} auf Basis der Bewertung vom {{date}}."
   },
   "cryptoWallet": {
     "add": "Krypto-Wallet hinzufügen",
@@ -5694,7 +5706,6 @@
     "invalidHolding": "Die Stückzahlen der Position passen nicht zusammen. Bis die Daten korrigiert sind, gibt es keine Bewertung",
     "activity": "Aktivität",
     "emptyActivity": "Noch keine Transaktionen für diese Position",
-    "stockSplit": "Aktiensplit",
     "totalBought": "Insgesamt gekauft",
     "totalsStale": "Die Summen der Position konnten nicht aktualisiert werden. Sie sehen die zuletzt geladenen.",
     "totalsError": "Die Summen der Position konnten nicht geladen werden.",
@@ -6129,7 +6140,46 @@
     "riskLevelHelp": "Nach der Volatilität pro Jahr: niedrig (<15 %), mittel (15–25 %), hoch (>25 %).",
     "timeWeighted": "Zeitgewichtet",
     "moneyWeighted": "Geldgewichtet",
-    "perYear": "pro Jahr"
+    "perYear": "pro Jahr",
+    "realized": {
+      "title": "Realisierte Gewinne",
+      "description": "Was jeder Verkauf eingebracht oder gekostet hat: der Erlös abzüglich Verkaufsgebühr und Einstandswert, berechnet nach der Methode dieses Portfolios. Jeder Verkauf zählt in dem Jahr, das in Ihrer Orderliste steht.",
+      "year": "Jahr des Verkaufs",
+      "allYears": "Alle Jahre",
+      "gain": "Realisierter Gewinn",
+      "proceeds": "Verkaufserlös",
+      "costBasis": "Einstandswert",
+      "sales": "Verkäufe",
+      "heldSince": "Gehalten seit",
+      "emptyYear": "Keine Verkäufe in diesem Jahr."
+    },
+    "closed": {
+      "title": "Geschlossene Positionen",
+      "description": "Vollständig verkaufte Wertpapiere und was sie insgesamt eingebracht oder gekostet haben.",
+      "sold": "Verkauft",
+      "lastSale": "Letzter Verkauf"
+    },
+    "upcoming": {
+      "title": "Demnächst",
+      "empty": "Keine Dividenden angekündigt.",
+      "dividend": "Dividende",
+      "unavailable": "Marktdaten nicht verfügbar"
+    },
+    "target": {
+      "set": "Zielverteilung festlegen",
+      "setDescription": "Vergleichen Sie Ihr Portfolio mit einer Verteilung, die Sie selbst wählen.",
+      "edit": "Bearbeiten",
+      "editLabel": "Zielverteilung bearbeiten",
+      "currentAndTarget": "Aktuell {{current}} · Ziel {{target}}",
+      "drift": "Abweichung",
+      "onTarget": "Im Zielbereich",
+      "overweight": "Übergewichtet",
+      "underweight": "Untergewichtet",
+      "unclassified": "Ohne Anlageklasse",
+      "unclassifiedTitle": "Positionen ohne Anlageklasse",
+      "unclassifiedDescription": "Diese Positionen haben noch keine Anlageklasse und fehlen deshalb im Vergleich mit Ihrem Ziel.",
+      "disclaimer": "Nur zur Information, keine Anlageberatung."
+    }
   },
   "privacy": {
     "hiddenAmount": "Ausgeblendeter Betrag",

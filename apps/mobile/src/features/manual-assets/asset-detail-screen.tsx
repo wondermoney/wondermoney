@@ -12,6 +12,7 @@ import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
+import { OptionSheet } from '@/components/ui/sheet'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
@@ -25,11 +26,21 @@ import { usePalette } from '@/theme/use-palette'
 import { archiveOrBringBack, confirmAction } from './asset-archive'
 import { currencyList, kindGlyph } from './assets-screen'
 import { CryptoWalletManage, CryptoWalletSection, type CryptoWalletActions } from './crypto-wallet-section'
-import type { ManualAssetDto, ManualAssetResponse } from './manual-assets-contract'
+import type { ManualAssetDto, ManualAssetResponse, ManualAssetValuationDto } from './manual-assets-contract'
 import { changeSincePurchase, formatDay, isEstimated, shownValue } from './manual-assets-view-model'
-import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
+import type { ManualAssetWriteFailure, ValuationWriteFailure } from './use-manual-asset-writes'
 
 type Outcome = Promise<ManualAssetWriteFailure | null>
+
+/** What the page can change about a hand-valued asset's past valuations. */
+export type ValuationActions = Readonly<{
+  /** A write is in flight: the rows' menus wait. */
+  pending: boolean
+  /** Opens Edit valuation. */
+  onEdit: (valuationId: number) => void
+  /** Remove, once confirmed; resolves with why it failed, or null. */
+  onRemove: (valuationId: number) => Promise<ValuationWriteFailure | null>
+}>
 
 /** What a hand-valued asset's page can change on it; each write resolves with why it failed, or null. */
 export type ManualAssetManageActions = Readonly<{
@@ -58,21 +69,25 @@ export type AssetDetailViewState =
  * asset's mark, name and kind; today's value as the headline figure (and in the viewer's currency
  * when it is in another one); Update value as the one control; the value over time; the
  * valuations, newest first; then the details, with Archive (or Bring back) and Delete under them.
- * Edit sits beside Update value, as on the web; correcting or removing a valuation stays on the web.
+ * Edit sits beside Update value, as on the web, and a valuation is corrected or removed from its
+ * row's "…". Someone who can only read, and the demo, are given none of these.
  *
  * A crypto wallet is valued by its daily sync, not by hand: it has no Update value and no list of
  * valuations, and shows its addresses and tokens (`CryptoWalletSection`) instead. Its own Edit
  * wallet, Archive (or Bring back) and Remove wallet sit under the details (`CryptoWalletManage`).
  */
-export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wallet: walletActions, manage }: {
+export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wallet: walletActions, manage, valuationActions }: {
   state: AssetDetailViewState
   onBack: () => void
-  onUpdateValue: () => void
+  /** Absent for someone who cannot change the asset. */
+  onUpdateValue?: () => void
   onRefresh: () => void | Promise<void>
   /** A crypto wallet's writes; without them its section is read-only. */
   wallet?: CryptoWalletActions
   /** Edit, archive and delete for a hand-valued asset; without them the page offers none. */
   manage?: ManualAssetManageActions
+  /** Correcting and removing past valuations; without them the list only reads. */
+  valuationActions?: ValuationActions
 }) {
   const { t, i18n } = useTranslation()
   const formatMoney = useFormatMoney()
@@ -149,9 +164,9 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
             {noRate ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t('manualAssets.unconverted', { count: 1, currencies: currencyList([asset.currency], locale) })}</Text> : null}
             {state.status === 'refresh-error' ? <Alert label={t('manualAssetDetail.stale')} /> : null}
             {isWallet && asset.value === null && !asset.archived ? <Text tone="muted" variant="meta">{t('cryptoWallet.detail.notValuedYet')}</Text> : null}
-            {!isWallet && (!asset.archived || manage) ? (
+            {!isWallet && ((!asset.archived && onUpdateValue) || manage) ? (
               <View style={styles.actions}>
-                {!asset.archived ? <Button icon="refresh-cw" label={t('manualAssetDetail.updateValue')} onPress={onUpdateValue} /> : null}
+                {!asset.archived && onUpdateValue ? <Button icon="refresh-cw" label={t('manualAssetDetail.updateValue')} onPress={onUpdateValue} /> : null}
                 {manage ? <Button disabled={manage.pending} icon="pencil" label={t('manualAssetDetail.manage.edit')} onPress={manage.onEdit} variant="outline" /> : null}
               </View>
             ) : null}
@@ -167,20 +182,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
 
           {asset.linkedLoans.length > 0 ? <AssetEquity asset={asset} locale={locale} /> : null}
 
-          {!isWallet ? <Section title={t('manualAssetDetail.valuationsTitle')} variant="open" testID="asset-valuations">
-            <View>
-              {valuations.map((valuation, index) => (
-                <ListRow
-                  key={valuation.manualAssetValuationKey}
-                  accessibilityLabel={[formatDay(valuation.date, locale), money(valuation.value), valuation.note].filter(Boolean).join(', ')}
-                  figure={<Amount currency={asset.currency} locale={locale} size="amountBase" value={valuation.value} />}
-                  leading={<DateBlock date={transactionDisplayDate(`${valuation.date.slice(0, 10)}T00:00:00.000Z`)} withYear />}
-                  separated={index > 0}
-                  title={valuation.note ?? t('manualAssetDetail.valuation')}
-                />
-              ))}
-            </View>
-          </Section> : null}
+          {!isWallet ? <Valuations actions={valuationActions} currency={asset.currency} locale={locale} valuations={valuations} /> : null}
 
           <Section title={t('manualAssetDetail.facts.title')} variant="open" testID="asset-facts">
             <View>
@@ -207,11 +209,65 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
             </View>
             {isWallet && walletActions ? <CryptoWalletManage actions={walletActions} asset={asset} /> : null}
             {!isWallet && manage ? <AssetManage actions={manage} archived={asset.archived} /> : null}
-            {!isWallet ? <Text style={styles.webNote} tone="muted" variant="meta">{t('manualAssetDetail.valuationsOnWeb')}</Text> : null}
           </Section>
         </View>
       </ScrollView>
     </SafeAreaView>
+  )
+}
+
+/**
+ * The valuations, newest first. With `actions`, each row's "…" corrects it or removes it, by web's
+ * rules: an asset's only valuation has no Remove, and removing asks first.
+ */
+function Valuations({ actions, currency, locale, valuations }: { actions?: ValuationActions; currency: string; locale: string; valuations: readonly ManualAssetValuationDto[] }) {
+  const { t } = useTranslation()
+  const formatMoney = useFormatMoney()
+  const [menuFor, setMenuFor] = useState<ManualAssetValuationDto | null>(null)
+  const [failure, setFailure] = useState<ValuationWriteFailure | null>(null)
+  const canRemove = valuations.length > 1
+  const remove = async (valuationId: number) => {
+    if (!actions) return
+    const confirmed = await confirmAction(t('manualAssetDetail.valuationActions.removeTitle'), t('manualAssetDetail.valuationActions.removeMessage'), t('common.cancel'), t('manualAssetDetail.valuationActions.remove'), true)
+    if (!confirmed) return
+    setFailure(null)
+    setFailure(await actions.onRemove(valuationId))
+  }
+  const choose = (action: 'edit' | 'remove') => {
+    if (!actions || !menuFor) return
+    if (action === 'edit') actions.onEdit(menuFor.manualAssetValuationKey)
+    else void remove(menuFor.manualAssetValuationKey)
+  }
+  return (
+    <Section title={t('manualAssetDetail.valuationsTitle')} variant="open" testID="asset-valuations">
+      <View>
+        {valuations.map((valuation, index) => (
+          <ListRow
+            key={valuation.manualAssetValuationKey}
+            accessibilityLabel={[formatDay(valuation.date, locale), formatMoney(valuation.value, { locale, currency }), valuation.note].filter(Boolean).join(', ')}
+            figure={<Amount currency={currency} locale={locale} size="amountBase" value={valuation.value} />}
+            leading={<DateBlock date={transactionDisplayDate(`${valuation.date.slice(0, 10)}T00:00:00.000Z`)} withYear />}
+            moreAccessibilityLabel={t('transactions.rowActions', { name: formatDay(valuation.date, locale) })}
+            onMorePress={actions && !actions.pending ? () => setMenuFor(valuation) : undefined}
+            separated={index > 0}
+            testID="asset-valuation-row"
+            title={valuation.note ?? t('manualAssetDetail.valuation')}
+          />
+        ))}
+      </View>
+      {failure ? <View style={styles.valuationFailure}><Notice message={t(`manualAssets.failures.${failure}`)} tone="destructive" testID="asset-valuation-failure" /></View> : null}
+      <OptionSheet
+        mode="menu"
+        onClose={() => setMenuFor(null)}
+        onSelect={choose}
+        options={[
+          { value: 'edit' as const, label: t('manualAssetDetail.valuationActions.edit') },
+          ...(canRemove ? [{ value: 'remove' as const, label: t('manualAssetDetail.valuationActions.remove'), destructive: true }] : []),
+        ]}
+        title={menuFor ? formatDay(menuFor.date, locale) : ''}
+        visible={menuFor !== null}
+      />
+    </Section>
   )
 }
 
@@ -341,6 +397,6 @@ const styles = StyleSheet.create({
   factValueText: { textAlign: 'right' },
   equityNote: { marginTop: themeTokens.spacing[3] },
   loansHead: { marginTop: themeTokens.spacing[6], marginBottom: themeTokens.spacing[1] },
-  webNote: { marginTop: themeTokens.spacing[4] },
+  valuationFailure: { marginTop: themeTokens.spacing[3] },
   manage: { gap: themeTokens.spacing[3], marginTop: themeTokens.spacing[4] },
 })
