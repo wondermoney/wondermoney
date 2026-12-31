@@ -37,6 +37,28 @@ describe('budget child-category write', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('posts the two plans once and refreshes stale figures on a conflict', async () => {
+    const { client, wrapper } = setup()
+    const key = ['budgets', 'month', 8, 7, 2026, 4]
+    client.setQueryData(key, {})
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 409))
+    const hook = await renderHook(() => useBudgetCategoryMutation(), { wrapper })
+    const move = {
+      amount: 10, currencyCode: 'EUR', periodStartDay: 1,
+      source: { categoryKey: 11, planned: 100, rolledOver: 0, spent: 80 },
+      target: { categoryKey: 12, planned: 100, rolledOver: 0, spent: 110 },
+    }
+    await act(async () => {
+      await expect(hook.result.current.mutateAsync({ budgetId: 7, year: 2026, month: 4, move })).rejects.toMatchObject({ status: 409 })
+    })
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/budget/7/2026/4/move' })
+    expect(mockWrite.mock.calls[0][1].body).toEqual(move)
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('refreshes Budget vs Actual for the current session after editing a budget amount', async () => {
     const { client, wrapper } = setup()
     const filters = { fromDate: '2026-04-01', toDate: '2026-04-30' }

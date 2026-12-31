@@ -1,5 +1,6 @@
 import { LockMode, PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { currencyDecimals } from '@wondermoney/shared';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
@@ -25,8 +26,9 @@ import { budgetVisibilityOf } from '@service/budget/budget-visibility';
 import { ensureBudgetYear } from '@service/budget/budget-year.service';
 import { type BudgetSpendingCategory, getBudgetSpending } from '@service/budget/spending';
 import { accountNameOrNull } from '@utils/account-name';
-import { calculateAmountBudgeted } from '@utils/budget';
-import { BadRequestError, NotFoundError } from '@utils/errors';
+import { calculateAmountBudgeted, Recurrency } from '@utils/budget';
+import { BadRequestError, ConflictError, NotFoundError } from '@utils/errors';
+import { addMoney, big, subtractMoney } from '@utils/money';
 import {
   addBudgetCategoryRequestSchema,
   addBudgetIncomesRequestSchema,
@@ -41,6 +43,8 @@ import {
   getBudgetTemplateByYearAndMonthRequestSchema,
   getBudgetTemplateByYearRequestSchema,
   getBudgetTemplateByYearUntilMonthRequestSchema,
+  MAX_BUDGET_CATEGORY_AMOUNT,
+  moveBudgetAmountRequestSchema,
   removeCategoryFromBudgetRequestSchema,
   updateBudgetAccountsRequestSchema,
   updateBudgetCategoryAmountRequestSchema,
@@ -679,19 +683,9 @@ export async function getBudgetTemplateByYearAndMonth(req: Request, res: Respons
   if (currentMonthBudgetTemplates.length === 0) {
     next(new NotFoundError('Budget templates not found')); return;
   }
-  const accounts = currentMonthBudgetTemplates.flatMap((template) => template.accounts.getItems());
-
-  const spendingInput = {
-    accountKeys: accounts.map((account) => account.accountKey),
-    currency: budget.currencyKey,
-    period: 'monthly' as const,
-    periodStartDay: budget.periodStartDay,
-    templateKeys: currentMonthBudgetTemplates.map((template) => template.budgetTemplateCategoryKey),
-    tenantKey: tenant.tenantKey,
-    viewerAppuserKey: user.appuserKey,
-  };
-  const { categories, completeness } = await getBudgetSpending(spendingInput);
-  const { categories: budgetAmount, rolloverComplete } = await monthWithRollover(budget, categories, { month, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey, year });
+  const { budgetAmount, completeness, rolloverComplete } = await readBudgetMonth(budget, currentMonthBudgetTemplates, {
+    month, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey, year,
+  });
 
   // Create a date object for the 15th of the month to avoid timezone edge cases
   const currentDate = new Date(year, month - 1, 15); // month - 1 because Date constructor expects 0-based month
@@ -919,6 +913,56 @@ export async function updateBudgetAccounts(req: Request, res: Response, next: Ne
   return;
 }
 
+/** A move and the month page must measure the same visible accounts, rates, days and carry. */
+export async function moveBudgetAmount(req: Request, res: Response) {
+  const { tenant, user } = authedContext(req);
+  const { body, params: { budgetKey, month, year } } = await zParse(moveBudgetAmountRequestSchema, req);
+  const { amount, source, target } = body;
+  if (source.categoryKey === target.categoryKey) throw new BadRequestError('Choose two different categories');
+
+  await DI.em.transactional(async em => {
+    // Serialize moves before loading either snapshot. Lock the two plans in a consistent
+    // order as well so a concurrent single-category edit cannot slip between read and write.
+    const budget = await em.findOne(Budget, { budgetKey, deletedAt: undefined }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!budget) throw new NotFoundError('Budget not found');
+    const rows = await em.find(BudgetTemplateCategory, {
+      budgetKey: budget, categoryKey: { $in: [source, target].map(row => em.getReference(Category, row.categoryKey)) }, month, year,
+    }, { lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { categoryKey: 'asc' } });
+    const from = rows.find(row => row.categoryKey.categoryKey === source.categoryKey);
+    const to = rows.find(row => row.categoryKey.categoryKey === target.categoryKey);
+    if (!from || !to) throw new NotFoundError('Budget category not found');
+    if (from.recurrency !== Recurrency.MONTHLY || to.recurrency !== Recurrency.MONTHLY) {
+      throw new BadRequestError('Both plans must be monthly');
+    }
+    await em.populate(budget, ['currencyKey', 'budgetTemplatesCategory.accounts']);
+    const currency = budget.currencyKey.code;
+    const templates = budget.budgetTemplatesCategory.getItems().filter(row => row.month === month && row.year === year);
+    const { budgetAmount, completeness, rolloverComplete } = await readBudgetMonth(budget, templates, {
+      month, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey, year,
+    });
+    if (currency !== body.currencyCode || budget.periodStartDay !== body.periodStartDay || !completeness.isComplete || !rolloverComplete) {
+      throw new ConflictError('Budget figures changed or are incomplete');
+    }
+    const balance = (snapshot: typeof source) => {
+      const row = budgetAmount.find(line => line.child_category_name != null && line.category_key === snapshot.categoryKey);
+      if (!row || !big(row.category_budgeted_amount).eq(snapshot.planned) || !big(row.category_amount).eq(snapshot.spent)
+        || !big(row.category_rolled_over).eq(snapshot.rolledOver)) throw new ConflictError('Budget figures changed');
+      return subtractMoney(row.category_available, row.category_amount);
+    };
+    const left = balance(source);
+    const over = balance(target);
+    const decimals = currencyDecimals(currency);
+    if (!big(amount).round(decimals).eq(amount) || amount > left || amount > source.planned ||
+      target.spent <= 0 || !big(over).round(decimals).lt(0) || addMoney(target.planned, amount) > MAX_BUDGET_CATEGORY_AMOUNT) {
+      throw new BadRequestError('Amount cannot be moved between these plans');
+    }
+    from.amountBudgeted = subtractMoney(source.planned, amount);
+    to.amountBudgeted = addMoney(target.planned, amount);
+    await em.flush();
+  });
+  return res.sendStatus(StatusCodes.OK);
+}
+
 export async function updateBudgetCategory(req: Request, res: Response, next: NextFunction) {
   const {
     body: { amount, applyToFollowingMonths, recurrency, rolloverEnabled },
@@ -1028,6 +1072,27 @@ export async function updateBudgetTemplateAccounts(req: Request, res: Response, 
   });
   if (updated) return res.sendStatus(StatusCodes.OK);
   return;
+}
+
+async function readBudgetMonth(
+  budget: Budget,
+  currentMonthBudgetTemplates: BudgetTemplateCategory[],
+  scope: { month: number; tenantKey: number; viewerAppuserKey: number; year: number },
+) {
+  const accounts = currentMonthBudgetTemplates.flatMap((template) => template.accounts.getItems());
+  const spendingInput = {
+    accountKeys: accounts.map((account) => account.accountKey),
+    currency: budget.currencyKey,
+    period: 'monthly' as const,
+    periodStartDay: budget.periodStartDay,
+    templateKeys: currentMonthBudgetTemplates.map((template) => template.budgetTemplateCategoryKey),
+    tenantKey: scope.tenantKey,
+    viewerAppuserKey: scope.viewerAppuserKey,
+  };
+  const { categories, completeness } = await getBudgetSpending(spendingInput);
+  const { categories: budgetAmount, rolloverComplete } = await monthWithRollover(budget, categories, scope);
+
+  return { budgetAmount, completeness, rolloverComplete };
 }
 
 const PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET = 'A private account can only be linked to a personal budget';

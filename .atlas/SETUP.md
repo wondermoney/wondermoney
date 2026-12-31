@@ -237,6 +237,14 @@ Capture through the preview only. In a separate test, type 345, check that
 the remaining amount changes from −5 to 10 and cancel. Check a month-only save and
 the refreshed category separately with the budget review tests.
 
+## Cover an overspent category
+
+Start `pnpm wm env up --fixture budget-move` for the `budget-move` journey.
+The monthly grocery plan is €5 over after a €20 carry. Open **Move from another category**.
+The €40 source should show €35 left and groceries €0 left after a €5 move.
+Stop before saving. To check a save separately, use the action in the category menu.
+The review clears and the total stays at €140.
+
 ## First budget from spending
 
 Use a fresh writable English fixture per client, with the spending goal, no previous

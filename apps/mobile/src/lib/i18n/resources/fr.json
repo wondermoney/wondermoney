@@ -6897,6 +6897,20 @@
     "jointTitle": "Compte joint",
     "jointHelper": "Ses dépenses sont comptées dans « Partagé ». Cela ne change pas qui peut le voir."
   },
+  "budgetMove": {
+    "title": "Déplacer depuis une autre catégorie",
+    "from": "Depuis",
+    "to": "Vers",
+    "amount": "Montant à déplacer",
+    "limit": "Disponible à déplacer",
+    "plan": "Prévu après modification",
+    "left": "Reste après modification",
+    "submit": "Déplacer le montant",
+    "help": "Seul le budget de ce mois change. Le total reste le même.",
+    "invalid": "Saisissez un montant positif dans la limite indiquée, avec les décimales de la devise.",
+    "stale": "Les chiffres ont changé. Vérifiez les nouveaux montants avant de réessayer.",
+    "failed": "Impossible de confirmer la modification. Vérifiez le budget du mois avant de réessayer."
+  },
   "budgetReview": {
     "helper": "Indiquez le montant par occurrence. Les dépenses enregistrées restent inchangées.",
     "review": "Revoir le budget",

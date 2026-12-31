@@ -4,8 +4,10 @@ import { Alert } from 'react-native'
 
 import { transactionFilterParams } from '@/features/transactions/transactions-contract'
 import { initialFilters } from '@/features/transactions/transactions-link'
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
+import { BudgetMoveProvider } from './budget-move'
 import { BudgetOverrunReview } from './budget-overrun-review'
 import { mapBudget } from './budgets-view-model'
 import { budgetFixture, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
@@ -182,4 +184,43 @@ it('does not count an unchanged write, a rejection or a stale draft when the pla
   await submit()
   await waitFor(() => expect(save).toHaveBeenCalledTimes(3))
   expect(actions()).toEqual(['shown', 'clicked', 'clicked'])
+})
+
+it('shows both monthly results, checks the limit and refreshes the draft after a conflict', async () => {
+  const i18n = await initMobileI18n('en')
+  const move = jest.fn().mockRejectedValueOnce(new ApiError('http', 409)).mockResolvedValue(undefined)
+  const renderMonth = (spent: number) => {
+    const budget = mapBudget({
+      ...budgetFixture, periodStartDay: 25, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' },
+      categories: [parentRow, rolloverChildRow(0), rolloverChildRow(0, { category_key: 12, child_category_name: 'Lunch', category_amount: spent })],
+    }, fixtureT)
+    return (
+      <I18nextProvider i18n={i18n}>
+        <BudgetMoveProvider budget={budget} pending={false} onMove={move}>
+          <BudgetOverrunReview budget={budget} pending={false} onSave={jest.fn()} />
+        </BudgetMoveProvider>
+      </I18nextProvider>
+    )
+  }
+  const view = await render(renderMonth(65))
+  await fireEvent.press(await view.findByRole('button', { name: 'Move from another category' }))
+  const amount = () => view.getByLabelText('Amount to move')
+  expect(amount().props.value).toBe('20')
+  expect(view.getByText('€80.00')).toBeOnTheScreen()
+  expect(view.getByText('€15.00')).toBeOnTheScreen()
+  await fireEvent.changeText(amount(), '36')
+  const submit = () => view.getByRole('button', { name: 'Move money' })
+  expect(submit()).toBeDisabled()
+  await fireEvent.changeText(amount(), '15')
+  await fireEvent.press(submit())
+  expect(move).toHaveBeenCalledWith({
+    amount: 15, currencyCode: 'EUR', periodStartDay: 25,
+    source: { categoryKey: 12, planned: 100, rolledOver: 0, spent: 65 },
+    target: { categoryKey: 11, planned: 100, rolledOver: 0, spent: 120 },
+  })
+  await view.rerender(renderMonth(90))
+  expect(amount().props.value).toBe('10')
+  await fireEvent.press(submit())
+  expect(move).toHaveBeenCalledTimes(2)
+  expect(view.queryByLabelText('Amount to move')).toBeNull()
 })

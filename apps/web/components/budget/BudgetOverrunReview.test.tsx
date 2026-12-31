@@ -16,6 +16,7 @@ import {
 
 import messages from "../../messages/en/budget.json";
 import common from "../../messages/en/common.json";
+import { BudgetMoveProvider } from "./BudgetMove";
 import { BudgetOverrunReview } from "./BudgetOverrunReview";
 
 const state = vi.hoisted(() => ({
@@ -25,8 +26,10 @@ const state = vi.hoisted(() => ({
   owner: 1,
   refresh: vi.fn(),
   save: vi.fn(),
+  move: vi.fn(),
   track: vi.fn(),
 }));
+vi.mock("@/lib/api/api", () => ({ default: { post: state.move } }));
 vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/lib/privacy/usePrivacyMode", () => ({
   usePrivacyMode: () => ({ hidden: state.hidden }),
@@ -129,13 +132,22 @@ function setup() {
           locale="en"
           messages={{ ...common, ...messages }}
         >
-          <BudgetOverrunReview
+          <BudgetMoveProvider
+            enabled
             data={data}
             rows={rows}
             totalPlanned={
               calculatePlannedAndSpentValue(rows, "EUR").totalPlanned
             }
-          />
+          >
+            <BudgetOverrunReview
+              data={data}
+              rows={rows}
+              totalPlanned={
+                calculatePlannedAndSpentValue(rows, "EUR").totalPlanned
+              }
+            />
+          </BudgetMoveProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );
@@ -368,4 +380,66 @@ test("unchanged, rejected and late saves after a household switch cannot complet
     state.track.mock.calls.map(([, p]) => p.action),
     ["shown", "clicked", "clicked"],
   );
+});
+
+test("moves a monthly plan in one request, with a stale snapshot requiring another confirmation", async () => {
+  const { data, user, refresh } = setup();
+  const target = data.budget.categories[1]!;
+  const source = data.budget.categories[2]!;
+  assert.equal(screen.queryByText(messages.budgetMove.title), null);
+  Object.assign(target, {
+    category_recurrency: "MONTHLY",
+    category_budgeted_amount: 100,
+  });
+  Object.assign(source, {
+    category_recurrency: "MONTHLY",
+    category_budgeted_amount: 35,
+    category_amount: 20,
+  });
+  refresh();
+  await user.click(
+    screen.getByRole("button", { name: messages.budgetMove.title }),
+  );
+  const amount = () =>
+    screen.getByLabelText(messages.budgetMove.amount) as HTMLInputElement;
+  assert.equal(amount().value, "5");
+  assert.ok(screen.getByText("€30.00"));
+  assert.ok(screen.getByText("€10.00"));
+  const submit = () =>
+    screen.getByRole("button", {
+      name: messages.budgetMove.submit,
+    }) as HTMLButtonElement;
+  await user.clear(amount());
+  await user.type(amount(), "16");
+  assert.equal(submit().disabled, true);
+  await user.clear(amount());
+  await user.type(amount(), "4");
+  state.move.mockRejectedValueOnce({
+    response: { status: 409, data: { code: "conflict" } },
+  });
+  await user.click(submit());
+  await screen.findByText(messages.budgetMove.stale);
+  assert.deepEqual(state.move.mock.calls, [
+    [
+      `/v1/budget/${data.budget.budgetKey}/2027/1/move`,
+      {
+        amount: 4,
+        currencyCode: "EUR",
+        periodStartDay: 25,
+        source: { categoryKey: 12, planned: 35, rolledOver: 0, spent: 20 },
+        target: { categoryKey: 11, planned: 100, rolledOver: 20, spent: 125 },
+      },
+    ],
+  ]);
+  source.category_amount = 33;
+  refresh();
+  assert.equal(amount().value, "2");
+  await user.click(submit());
+  await waitFor(() =>
+    assert.equal(screen.queryByLabelText(messages.budgetMove.amount), null),
+  );
+  assert.equal(state.move.mock.calls.length, 2);
+  target.category_budgeted_amount = 105;
+  refresh();
+  assert.equal(screen.queryByText(messages.budgetReview.review), null);
 });

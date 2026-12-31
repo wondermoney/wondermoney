@@ -2,7 +2,6 @@
 
 import {
   type BudgetEditPlan,
-  budgetReview,
   onBudgetReviewExpiry,
 } from "@wondermoney/shared/budget-recurrence";
 import { X } from "lucide-react";
@@ -19,17 +18,14 @@ import type {
   GetBudgetTemplateByYearAndMonthResponse,
   TemplateBudget,
 } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
-import useHousehold from "@/lib/api/household/useHousehold";
-import useProfile from "@/lib/api/user/useProfile";
 import type { BudgetRow, BudgetSubRow } from "@/lib/budget/rows";
-import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
-import { getMonthlyBudgetedValue } from "@/lib/utils/budget";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import { Recurrency } from "@/lib/utils/recurrency";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 
 import { BudgetCategoryEditSheet } from "./BudgetCategoryEditSheet";
+import { useBudgetMove } from "./BudgetMove";
 import { RolloverCarryLine } from "./RolloverCarryLine";
+import { useBudgetMonthReview } from "./useBudgetMonthReview";
 
 export function BudgetOverrunReview({
   data,
@@ -40,54 +36,9 @@ export function BudgetOverrunReview({
   rows: BudgetRow[];
   totalPlanned: number;
 }) {
-  const { hidden } = usePrivacyMode();
-  const profile = useProfile({ fetch: false });
-  const household = useHousehold();
-  const { budget, completeness } = data;
-  if (
-    hidden ||
-    profile.data?.demo !== false ||
-    profile.isError ||
-    household.isError ||
-    household.isFetching
-  )
-    return null;
-  // The legacy row mapper supplies a fallback recurrence. Never offer an edit based on a guess.
-  if (
-    budget.categories.some(
-      (c) =>
-        c.child_category_name !== null &&
-        !Object.values(Recurrency).some((r) => r === c.category_recurrency),
-    )
-  )
-    return null;
-
+  const review = useBudgetMonthReview({ data, rows, totalPlanned });
+  const { budget } = data;
   const accountKeys = budget.accounts.map((a) => a.accountKey);
-  const review = budgetReview({
-    household: household.data,
-    accountKeys,
-    budgetId: budget.budgetKey,
-    year: budget.year,
-    month: budget.month,
-    period: budget.period,
-    currency: budget.currencyCode,
-    complete:
-      completeness?.isComplete === true &&
-      completeness.currencyCode === budget.currencyCode &&
-      data.rolloverComplete !== false &&
-      Number.isFinite(totalPlanned),
-    lines: rows.flatMap((group) =>
-      group.subRows.map((row) => ({
-        row,
-        id: row.key,
-        spent: row.spent,
-        budgeted: getMonthlyBudgetedValue(row),
-        rolledOver: row.rolledOver ?? 0,
-        rolloverEnabled: row.rolloverEnabled ?? false,
-        rolloverIncomplete: row.rolloverIncomplete,
-      })),
-    ),
-  });
   if (!review) return null;
   const { line, over, key, range, expiresAt, canEdit } = review;
   const href = transactionReportScopeHref({
@@ -138,6 +89,7 @@ function Review({
   plan: BudgetEditPlan;
 }) {
   const t = useTranslations();
+  const move = useBudgetMove(row.key);
   const trigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<{ saved: () => void } | null>(null);
   const [expired, setExpired] = useState(false);
@@ -207,6 +159,11 @@ function Review({
           <RolloverCarryLine row={row} currency={currency} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canEdit && move && (
+            <Button type="button" variant="outline" onClick={move}>
+              {t("budgetMove.title")}
+            </Button>
+          )}
           {canEdit && (
             <Button
               ref={trigger}

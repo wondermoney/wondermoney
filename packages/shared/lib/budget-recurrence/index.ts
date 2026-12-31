@@ -303,3 +303,58 @@ export function onBudgetReviewExpiry(expiresAt: number, close: () => void) {
   check();
   return () => clearTimeout(timer);
 }
+
+/** What the person saw when opening the move. Both monthly rows are checked again on save. */
+export interface BudgetMoveSnapshot {
+  categoryKey: number;
+  planned: number;
+  rolledOver: number;
+  spent: number;
+}
+
+export interface BudgetMoveLine extends BudgetMoveSnapshot {
+  name: string;
+}
+
+export interface BudgetMoveRequest {
+  amount: number;
+  currencyCode: string;
+  periodStartDay: number;
+  source: BudgetMoveSnapshot;
+  target: BudgetMoveSnapshot;
+}
+
+const moveBalance = ({ planned, rolledOver, spent }: BudgetMoveSnapshot) => Number((planned + rolledOver - spent).toFixed(UNIT_DECIMALS));
+
+/** Only pass monthly categories from a complete, editable month. Carry affects what is left,
+ * but cannot increase the monthly plan that can be moved. */
+export function budgetMoveOptions(lines: readonly BudgetMoveLine[], targetKey: number, currency: string) {
+  const target = lines.find(line => line.categoryKey === targetKey);
+  if (!target || target.spent <= 0 || zeroIfUnshown(moveBalance(target), currency) >= 0) return [];
+  const shortfall = roundUpToCurrency(-moveBalance(target), currency);
+  return lines.flatMap(source => {
+    if (source.categoryKey === targetKey) return [];
+    const available = Math.min(source.planned, moveBalance(source), 999999999 - target.planned);
+    if (!Number.isFinite(available) || available <= 0) return [];
+    const limit = roundDownToCurrency(available, currency);
+    return limit > 0 ? [{ source, target, currency, limit, amount: Math.min(shortfall, limit) }] : [];
+  });
+}
+
+export type BudgetMoveOption = ReturnType<typeof budgetMoveOptions>[number];
+
+export function previewBudgetMove({ source, target, currency, limit }: BudgetMoveOption, amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > limit || roundDownToCurrency(amount, currency) !== amount) return null;
+  const adjust = (value: number, change: number) => Number((value + change).toFixed(UNIT_DECIMALS));
+  return {
+    sourceLeft: adjust(moveBalance(source), -amount),
+    sourcePlan: adjust(source.planned, -amount),
+    targetLeft: adjust(moveBalance(target), amount),
+    targetPlan: adjust(target.planned, amount),
+  };
+}
+
+export function budgetMoveRequest(option: BudgetMoveOption, amount: number, periodStartDay: number): BudgetMoveRequest {
+  const snapshot = ({ categoryKey, planned, rolledOver, spent }: BudgetMoveLine) => ({ categoryKey, planned, rolledOver, spent });
+  return { amount, currencyCode: option.currency, periodStartDay, source: snapshot(option.source), target: snapshot(option.target) };
+}
