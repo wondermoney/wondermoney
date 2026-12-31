@@ -183,8 +183,10 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
     : `${flat ? '' : rising ? '+' : '−'}${formatNumber(Math.abs(percentage) / 100, locale, { style: 'percent', maximumFractionDigits: 2 })}`
   return (
     <View accessible accessibilityLabel={`${text} ${signed ?? ''}`.trim()} style={styles.trend}>
-      <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />
-      <Text variant="metaStrong" style={{ color }}>{text}</Text>
+      <View style={styles.trendWords}>
+        <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />
+        <Text variant="metaStrong" style={[styles.shrink, { color }]}>{text}</Text>
+      </View>
       {signed !== undefined ? <Text variant="amount" style={{ color }}>{signed}</Text> : null}
     </View>
   )
@@ -360,7 +362,9 @@ export const styles = StyleSheet.create({
   iconButton: { width: 32, height: 32, borderRadius: themeTokens.radius.md, alignItems: 'center', justifyContent: 'center' },
   inert: { opacity: 0.5 },
   exportError: { flexBasis: '100%' },
-  trend: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  // With large text the percentage goes under its words instead of off the screen.
+  trend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1], maxWidth: '100%' },
+  trendWords: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], flexShrink: 1 },
   fill: { width: '100%' },
   row: { flexDirection: 'row', alignItems: 'center' },
   // 8 between two columns and at the edges.

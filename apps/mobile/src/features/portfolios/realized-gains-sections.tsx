@@ -187,6 +187,7 @@ const { spacing } = themeTokens
 
 const styles = StyleSheet.create({
   rowFigures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[4], rowGap: spacing[1], paddingTop: spacing[2] },
-  rowFigure: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing[1], maxWidth: '100%' },
+  // With large text the figure goes under its label instead of off the screen.
+  rowFigure: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing[1], maxWidth: '100%' },
   hug: { alignSelf: 'flex-start' },
 })

@@ -1,6 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { Dimensions, StyleSheet, View } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -143,11 +143,17 @@ describe('ListRow', () => {
     expect(view.getByText('Bank One')).toBeTruthy()
   })
 
-  it('lets a long name take a second line beside its figure, and keeps the meta lines to one', async () => {
-    const meta = 'A very long institution name that would otherwise wrap'
-    const view = await render(<ListRow meta={[meta]} title="Mensualité du prêt" />)
-    expect(view.getByText('Mensualité du prêt').props.numberOfLines).toBe(2)
-    expect(view.getByText(meta).props.numberOfLines).toBe(1)
+  it.each([[1, 1], [1.3, 1], [2, undefined]])('lets a long name take a second line beside its figure, and at text size %d no more than %s meta line', async (fontScale, metaLines) => {
+    const window = Dimensions.get('window')
+    await act(async () => { Dimensions.set({ window: { ...window, fontScale } } as never) })
+    try {
+      const meta = 'A very long institution name that would otherwise wrap'
+      const view = await render(<ListRow meta={[meta]} title="Mensualité du prêt" />)
+      expect(view.getByText('Mensualité du prêt').props.numberOfLines).toBe(2)
+      expect(view.getByText(meta).props.numberOfLines).toBe(metaLines)
+    } finally {
+      await act(async () => { Dimensions.set({ window } as never) })
+    }
   })
 
   it('puts a badge that does not fit beside the name under it, so the name keeps its width', async () => {
