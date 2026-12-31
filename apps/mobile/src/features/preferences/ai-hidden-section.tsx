@@ -9,9 +9,9 @@ import { SettingsGroup, SettingsNotice, SettingsSection } from '@/features/more/
 import { useAiHidden } from './use-ai-hidden'
 
 /**
- * Settings › Appearance › AI features: the per-user switch that turns every AI
- * feature off, the same choice as web's Settings › Privacy. Stored on the
- * account, so it follows the person to the other client.
+ * Settings › Privacy › AI features: the per-user switch that turns every AI
+ * feature off, the same choice as on web. Stored on the account, so it follows
+ * the person to the other client.
  */
 export function AiHiddenSection() {
   const { t } = useTranslation()

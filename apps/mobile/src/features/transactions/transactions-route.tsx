@@ -12,7 +12,7 @@ import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
 import { RuleSuggestionPrompt } from '@/features/rules/rule-suggestion-prompt'
 import type { RuleDto, RuleSuggestionDto } from '@/features/rules/rules-contract'
 import { seedRuleFromSuggestion, seedRuleFromTransaction, type RuleEditorForm } from '@/features/rules/rules-view-model'
-import { toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
+import { effectiveTagFilter, toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
@@ -77,7 +77,14 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const members = useHouseholdMembers()
   // The member filter applies to the all-accounts ledger only, and never names someone who left.
   const memberFilter = perAccount ? null : effectiveMemberFilter(filters.memberKeys?.[0] ?? null, members)
-  const requestFilters = useMemo<TransactionFilters>(() => ({ ...filters, memberKeys: memberFilter === null ? undefined : [memberFilter] }), [filters, memberFilter])
+  const tagsQuery = useTags()
+  // Nor a tag that was deleted: it would match nothing, with no row to untick.
+  const knownTags = tagsQuery.isSuccess ? tagsQuery.data?.tags : undefined
+  const requestFilters = useMemo<TransactionFilters>(() => ({
+    ...filters,
+    memberKeys: memberFilter === null ? undefined : [memberFilter],
+    tagIds: effectiveTagFilter(filters.tagIds, knownTags),
+  }), [filters, knownTags, memberFilter])
   const query = useTransactions(requestFilters, perAccount ? accountId : null)
   // Whether the ledger holds any transaction at all, whatever its filters and dates: an empty list
   // is then a filter matching nothing, not a ledger with nothing recorded (web's first-run check).
@@ -109,7 +116,6 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const groupAccess = useGroupAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
-  const tagsQuery = useTags()
   const tagsMutation = useSetTransactionTags()
   const createTag = useCreateTagForPicker()
   const { blockAccess } = useProductRuntime()

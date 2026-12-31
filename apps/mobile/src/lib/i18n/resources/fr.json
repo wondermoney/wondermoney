@@ -1478,6 +1478,34 @@
       "mfa": "L’authentification à deux facteurs est nécessaire. L’étiquette n’a pas été créée.",
       "network": "La connexion a été interrompue et le résultat est incertain. Regardez vos étiquettes avant de réessayer.",
       "error": "L’étiquette n’a pas pu être créée. Réessayez."
+    },
+    "manage": {
+      "description": "Les étiquettes regroupent des transactions de plusieurs catégories, comme un voyage ou un projet. Tout le foyer les partage.",
+      "empty": "Aucune étiquette pour l’instant. Ajoutez-en une ici ou créez-en une en modifiant une transaction.",
+      "none": "Aucune étiquette pour l’instant.",
+      "stale": "L’actualisation a échoué. Vous voyez les étiquettes déjà chargées",
+      "add": "Ajouter une étiquette",
+      "name": "Nom",
+      "color": "Couleur",
+      "nameRequired": "Saisissez un nom.",
+      "colorInvalid": "Utilisez une couleur comme #94a3b8.",
+      "editNamed": "Modifier {{name}}",
+      "deleteNamed": "Supprimer {{name}}",
+      "delete": "Supprimer l’étiquette",
+      "deleteTitle": "Supprimer « {{name}} » ?",
+      "deleteDescription": "L’étiquette est retirée de toutes les transactions de votre foyer. Les transactions elles-mêmes ne changent pas.",
+      "created": "Étiquette créée",
+      "updated": "Étiquette mise à jour",
+      "deleted": "Étiquette supprimée",
+      "saveFailed": "L’étiquette n’a pas pu être enregistrée. Réessayez.",
+      "deleteFailed": "L’étiquette n’a pas pu être supprimée. Réessayez.",
+      "failures": {
+        "demo": "La démo est en lecture seule. Rien n’a été modifié.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "L’authentification à deux facteurs est nécessaire. Rien n’a été modifié.",
+        "network": "La connexion a été interrompue et la modification a peut-être été enregistrée. Regardez vos étiquettes avant de réessayer.",
+        "missing": "Cette étiquette n’existe plus. Quelqu’un de votre foyer l’a peut-être supprimée."
+      }
     }
   },
   "recentTransactions": {
@@ -2171,6 +2199,7 @@
       "unknown": "Catégorie système"
     },
     "notSpending": "Ne compte pas comme une dépense",
+    "countsAsSpending": "Compte comme une dépense",
     "countsAsSpendingNamed": "Compte comme une dépense : {{name}}",
     "toggleFailedTitle": "La catégorie n’a pas pu être mise à jour",
     "toggleFailedMessage": "Vérifiez votre connexion internet, puis réessayez."
@@ -4415,7 +4444,6 @@
   },
   "security": {
     "title": "Sécurité",
-    "helper": "Gérez la suppression du compte et les autres actions sensibles",
     "password": {
       "heading": "Changer le mot de passe",
       "helper": "Saisissez votre mot de passe actuel pour en choisir un nouveau.",
@@ -4464,6 +4492,7 @@
       "readyUntil": "Téléchargeable jusqu’au {{date}}.",
       "failed": "L’export n’a pas pu être terminé. Réessayez.",
       "webOnly": "Ce serveur prépare l’export pendant le téléchargement. Exportez vos données depuis l’application web, dans Réglages > Confidentialité.",
+      "restoreOnWeb": "La restauration à partir d’un export se fait dans l’application web, dans Réglages > Confidentialité, tant que votre foyer ne contient encore aucune donnée.",
       "openFailedTitle": "Le téléchargement n’a pas pu s’ouvrir",
       "openFailedMessage": "Ouvrez cette adresse dans votre navigateur pour télécharger l’export tant que le lien est valide : {{address}}",
       "errors": {
@@ -4612,7 +4641,7 @@
     },
     "marketingOptOut": {
       "title": "Suspendre tous les e-mails facultatifs",
-      "description": "Suspend les e-mails facultatifs ci-dessus, y compris les alertes de budget, les résumés et les alertes de connexion bancaire. Les e-mails sur l’accès à votre compte WonderMoney et sa sécurité sont toujours envoyés. Vous pouvez réactiver les e-mails facultatifs à tout moment.",
+      "description": "Suspend les e-mails facultatifs ci-dessous, y compris les alertes de budget, les résumés et les alertes de connexion bancaire. Les e-mails sur l’accès à votre compte WonderMoney et sa sécurité sont toujours envoyés. Vous pouvez réactiver les e-mails facultatifs à tout moment.",
       "toggleOnLabel": "Suspendre tous les e-mails facultatifs",
       "toggleOffLabel": "Réactiver les e-mails facultatifs"
     },
@@ -4842,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Accès bancaire en lecture seule",
         "body": "Si vous connectez une banque, nous lisons seulement vos soldes et vos transactions. Nous ne déplaçons jamais d’argent et vous pouvez la déconnecter à tout moment."
-      },
-      "privacy": {
-        "title": "Vos données restent les vôtres",
-        "body": "Les données sont liées à votre compte, pas à l’appareil. Vous pouvez tout exporter ou supprimer définitivement depuis « Sécurité », dans « Plus »."
       }
     },
     "cards": {
@@ -5961,6 +5986,7 @@
       "household": "Foyer",
       "connections": "Connexions",
       "categories": "Catégories",
+      "tags": "Étiquettes",
       "rules": "Règles",
       "appearance": "Apparence",
       "notifications": "Notifications"
@@ -6515,7 +6541,7 @@
     "invalidMessage": "Le serveur a envoyé des données que cette version de l’application ne sait pas lire. Mettez l’application à jour et réessayez.",
     "stale": "Ces modifications ne sont peut-être plus à jour. Tirez pour actualiser.",
     "empty": "Aucune modification en attente. Quand l’assistant ou un client MCP propose une modification, elle vous attend ici.",
-    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Apparence pour voir les modifications proposées.",
+    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Confidentialité pour voir les modifications proposées.",
     "apply": "Appliquer",
     "dismiss": "Refuser",
     "applyNamed": "Appliquer : {{title}}",
@@ -6557,7 +6583,7 @@
     "title": "Assistant",
     "loading": "Chargement de l’assistant",
     "loadError": "L’assistant n’a pas pu être chargé.",
-    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Apparence pour utiliser l’assistant.",
+    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Confidentialité pour utiliser l’assistant.",
     "consent": {
       "title": "Activer l’assistant",
       "description": "Posez des questions sur vos comptes, vos dépenses et vos budgets.",

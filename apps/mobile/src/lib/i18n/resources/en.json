@@ -1478,6 +1478,34 @@
       "mfa": "Multi-factor authentication is required. The tag was not created.",
       "network": "The request had an uncertain network result. Check your tags before trying again.",
       "error": "The tag could not be created. Try again."
+    },
+    "manage": {
+      "description": "Tags label transactions across categories, such as a trip or a project. Everyone in a household shares them.",
+      "empty": "No tags yet. Add one here, or create one while editing a transaction.",
+      "none": "No tags yet.",
+      "stale": "Could not refresh. Showing previously loaded tags",
+      "add": "Add tag",
+      "name": "Name",
+      "color": "Colour",
+      "nameRequired": "Enter a name.",
+      "colorInvalid": "Use a colour like #94a3b8.",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}",
+      "delete": "Delete tag",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteDescription": "The tag is removed from every transaction in your household. The transactions themselves stay as they are.",
+      "created": "Tag created",
+      "updated": "Tag updated",
+      "deleted": "Tag deleted",
+      "saveFailed": "The tag could not be saved. Try again.",
+      "deleteFailed": "The tag could not be deleted. Try again.",
+      "failures": {
+        "demo": "Demo profiles are read-only. Nothing was changed.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "Multi-factor authentication is required. Nothing was changed.",
+        "network": "The connection was lost, so the change may have been saved. Check your tags before trying again.",
+        "missing": "This tag no longer exists. Someone in your household may have deleted it."
+      }
     }
   },
   "recentTransactions": {
@@ -2171,6 +2199,7 @@
       "unknown": "System category"
     },
     "notSpending": "Doesn't count as spending",
+    "countsAsSpending": "Counts as spending",
     "countsAsSpendingNamed": "Counts as spending: {{name}}",
     "toggleFailedTitle": "Couldn't update the category",
     "toggleFailedMessage": "Check your connection and try again."
@@ -4415,7 +4444,6 @@
   },
   "security": {
     "title": "Security",
-    "helper": "Manage account deletion and other sensitive account actions",
     "password": {
       "heading": "Change password",
       "helper": "Enter your current password to set a new one.",
@@ -4464,6 +4492,7 @@
       "readyUntil": "Available to download until {{date}}.",
       "failed": "The export could not be finished. Please try again.",
       "webOnly": "This server prepares exports as they download. Export your data from the web app, in Settings > Privacy.",
+      "restoreOnWeb": "Restoring from an export is done in the web app, in Settings > Privacy, while your household has no data yet.",
       "openFailedTitle": "Could not open the download",
       "openFailedMessage": "Open this address in your browser to download your export while the link lasts: {{address}}",
       "errors": {
@@ -4612,7 +4641,7 @@
     },
     "marketingOptOut": {
       "title": "Pause all optional emails",
-      "description": "Pause the optional emails listed above, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",
+      "description": "Pause the optional emails listed below, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",
       "toggleOnLabel": "Pause all optional emails",
       "toggleOffLabel": "Resume optional emails"
     },
@@ -4842,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Read-only bank access",
         "body": "If you connect a bank, we only read your balances and transactions. We never move money and you can disconnect at any time."
-      },
-      "privacy": {
-        "title": "Your data stays yours",
-        "body": "Account data is tied to your login, not the device. You can export or permanently delete everything from the Security destination under More."
       }
     },
     "cards": {
@@ -5961,6 +5986,7 @@
       "household": "Household",
       "connections": "Connections",
       "categories": "Categories",
+      "tags": "Tags",
       "rules": "Rules",
       "appearance": "Appearance",
       "notifications": "Notifications"
@@ -6515,7 +6541,7 @@
     "invalidMessage": "The server sent something this version of the app can't read. Update the app and try again.",
     "stale": "These may be out of date. Pull to refresh.",
     "empty": "No pending changes. When the assistant or an MCP client proposes a change, it waits here for you.",
-    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to see proposed changes.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Privacy to see proposed changes.",
     "apply": "Apply",
     "dismiss": "Dismiss",
     "applyNamed": "Apply: {{title}}",
@@ -6557,7 +6583,7 @@
     "title": "Assistant",
     "loading": "Loading the assistant",
     "loadError": "The assistant couldn't be loaded.",
-    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to use the assistant.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Privacy to use the assistant.",
     "consent": {
       "title": "Turn on the assistant",
       "description": "Ask questions about your accounts, spending and budgets.",

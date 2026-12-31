@@ -1,30 +1,17 @@
-import { type Href, usePreventRemove, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { type Href, useRouter } from 'expo-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from 'react-native'
 
 import { useAppLock } from '@/components/providers/app-lock-provider'
-import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { useServerSwitch } from '@/components/providers/server-switch-provider'
-import { openExportDownloadOrAlert } from '@/features/more/open-external'
 import { useProfile } from '@/features/self/use-self-resource'
-import { requestReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
 import { useConfirmedFeature, usePasskeyAvailable, usePasswordSignIn } from '@/lib/server/use-instance'
 
 import type { AppLockFailure } from './app-lock-section'
-import type { DataExportFailure } from './data-export-section'
 import type { PasskeysNotice } from './passkeys-section'
 import type { MfaBlocked, MfaSecuritySectionStatus } from './mfa-security-section'
 import type { PasswordChangeFailure } from './password-change-section'
 import { SecurityScreen } from './security-screen'
 import { useChangePassword } from './use-change-password'
-import { classifyDataExportFailure, isDataExportPreparing, useLatestDataExport, useStartDataExport } from './use-data-export'
-import {
-  classifyDeleteAccountFailure,
-  sessionTooOldForAccountDeletion,
-  useDeleteAccount,
-  type DeleteAccountFailure,
-} from './use-delete-account'
 import { useHasPassword } from './use-has-password'
 import { useMfaEnrollment } from './use-mfa-enrollment'
 import { useMfaFactorStatus } from './use-mfa-factor-status'
@@ -32,26 +19,8 @@ import { useMfaUnenroll } from './use-mfa-unenroll'
 import { useAddPasskey, useDeletePasskey, usePasskeys } from './use-passkeys'
 
 export function SecurityRoute() {
-  const mutation = useDeleteAccount()
-  const { runtime, signOut, sessionStartedAt } = useProductRuntime()
-  const server = useServerSwitch()?.apiBaseUrl ?? null
   const router = useRouter()
   const { t, i18n } = useTranslation()
-  const [outcome, setOutcome] = useState<DeleteAccountFailure | null>(null)
-  const [sessionStale, setSessionStale] = useState(false)
-  const [askForDeleteTotp, setAskForDeleteTotp] = useState(false)
-
-  useEffect(() => {
-    if (!sessionStartedAt) return
-    let active = true
-    void sessionStartedAt()
-      .then((startedAt) => {
-        if (active) setSessionStale(sessionTooOldForAccountDeletion(startedAt))
-      })
-      .catch(() => undefined)
-    return () => { active = false }
-  }, [runtime?.epochId, sessionStartedAt])
-
   const factorStatus = useMfaFactorStatus()
   const enrollment = useMfaEnrollment()
   const { turnOff, unenroll } = useMfaUnenroll()
@@ -73,14 +42,6 @@ export function SecurityRoute() {
   const [appLockPending, setAppLockPending] = useState(false)
   const [appLockFailure, setAppLockFailure] = useState<AppLockFailure | null>(null)
 
-  // Exports are offered where the server stores them; without storage they are made on the web.
-  const exportsStored = useConfirmedFeature((features) => features.fileStorage)
-  const latestExport = useLatestDataExport(exportsStored)
-  const startExport = useStartDataExport()
-  const [exportFailure, setExportFailure] = useState<DataExportFailure | null>(null)
-  const latest = latestExport.data ?? null
-  const exportReady = latest?.status === 'ready' && latest.downloadUrl !== null
-
   // Passkeys are listed wherever the server has them; one can be added only where the phone will
   // hand this app the server's passkeys (its hostname is in the build's associated domains).
   const serverPasskeys = useConfirmedFeature((features) => features.passkey)
@@ -91,9 +52,6 @@ export function SecurityRoute() {
   const [passkeyNotice, setPasskeyNotice] = useState<PasskeysNotice | null>(null)
   // The server asked for a code this screen did not know was needed (two-factor turned on elsewhere).
   const [askForPasskeyTotp, setAskForPasskeyTotp] = useState(false)
-
-  // A deletion in flight must not be interrupted by a back gesture.
-  usePreventRemove(mutation.isPending)
 
   const goBack = () => {
     if (router.canGoBack()) router.back()
@@ -113,33 +71,7 @@ export function SecurityRoute() {
 
   return (
     <SecurityScreen
-      pending={mutation.isPending}
-      outcome={outcome}
-      deleteNeedsSignIn={sessionStale || outcome === 'session-not-fresh'}
-      deleteAskForCode={mfaStatus === 'on' || askForDeleteTotp}
       onBack={goBack}
-      onDeleteSignInAgain={() => {
-        if (runtime && server) {
-          requestReturnAfterSignIn({ href: '/settings/security', principalId: runtime.principalId, server })
-        }
-        void signOut()
-      }}
-      onDelete={async (totpCode) => {
-        setOutcome(null)
-        try {
-          await mutation.mutateAsync(totpCode ? { totpCode } : undefined)
-          // Success is 204. Only now do we retire the local session: this advances the
-          // session generation, deactivates the authenticated UI, cancels in-flight
-          // requests, and clears queries and sensitive local state before signing out.
-          await signOut()
-        } catch (error) {
-          // The account remains intact; surface a specific, honest failure and keep the
-          // user signed in. No partial local purge is performed.
-          const failure = classifyDeleteAccountFailure(error)
-          if (failure === 'totp-required' || failure === 'invalid-totp') setAskForDeleteTotp(true)
-          setOutcome(failure)
-        }
-      }}
       passkeys={serverPasskeys ? {
         status: passkeys.isLoading ? 'loading' : passkeys.isError ? 'error' : 'ready',
         passkeys: passkeys.data ?? [],
@@ -218,38 +150,6 @@ export function SecurityRoute() {
           if (result.status === 'updated') setPasswordSucceeded(true)
         },
       } : null}
-      dataExport={{
-        available: exportsStored,
-        status: isDataExportPreparing(latest) ? 'preparing' : exportReady ? 'ready' : latest?.status === 'failed' ? 'failed' : 'idle',
-        readyUntil: exportReady && latest.expiresAt ? new Date(latest.expiresAt).toLocaleString(i18n.language) : null,
-        protectedExport: latest?.encrypted === true,
-        starting: startExport.isPending,
-        failure: exportFailure,
-        onStart: async (password) => {
-          setExportFailure(null)
-          try {
-            await startExport.mutateAsync(password === undefined ? {} : { password })
-            return true
-          } catch (error) {
-            setExportFailure(classifyDataExportFailure(error))
-            return false
-          }
-        },
-        onDownload: async () => {
-          if (!exportReady || latestExport.isFetching) return
-          try {
-            // The archive can outlive its signed URL. Get a fresh one for the export shown.
-            const { data: current } = await latestExport.refetch({ throwOnError: true })
-            if (current?.id !== latest.id || current.status !== 'ready' || !current.downloadUrl) {
-              Alert.alert(t('security.dataExport.openFailedTitle'))
-              return
-            }
-            await openExportDownloadOrAlert(current.downloadUrl, server, t)
-          } catch {
-            Alert.alert(t('security.dataExport.openFailedTitle'))
-          }
-        },
-      }}
       appLock={{
         isLoaded: appLock.isLoaded,
         enabled: appLock.enabled,

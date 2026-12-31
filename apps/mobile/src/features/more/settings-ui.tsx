@@ -38,7 +38,7 @@ export { SETTINGS_HREF, type SettingsSectionId } from './settings-destinations'
  */
 const SETTINGS_GROUPS: readonly { key: 'account' | 'money' | 'preferences'; sections: readonly SettingsSectionId[] }[] = [
   { key: 'account', sections: ['profile', 'security', 'privacy', 'household'] },
-  { key: 'money', sections: ['connections', 'categories', 'rules'] },
+  { key: 'money', sections: ['connections', 'categories', 'tags', 'rules'] },
   { key: 'preferences', sections: ['appearance', 'notifications'] },
 ]
 

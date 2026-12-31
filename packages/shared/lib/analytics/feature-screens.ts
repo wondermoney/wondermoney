@@ -112,6 +112,7 @@ export const mobileFeatureScreens = [
   'settings_profile_edit',
   'settings_rules',
   'settings_security',
+  'settings_tags',
 ] as const;
 
 /**

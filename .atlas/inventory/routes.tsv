@@ -144,6 +144,7 @@ native	apps/mobile/src/app/(app)/settings/profile/edit.tsx	/settings/profile/edi
 native	apps/mobile/src/app/(app)/settings/profile.tsx	/settings/profile	personal-settings / settings	37	—
 native	apps/mobile/src/app/(app)/settings/rules.tsx	/settings/rules	money-settings / settings-rules	40	—
 native	apps/mobile/src/app/(app)/settings/security.tsx	/settings/security	personal-settings / settings-security	41	—
+native	apps/mobile/src/app/(app)/settings/tags.tsx	/settings/tags	native-tags / settings-tags	—	—
 native	apps/mobile/src/app/(app)/weekly-review/[ref].tsx	/weekly-review/[ref]	weekly-spending-summary / summary-breakdown, weekly-spending-summary / summary-complete, weekly-spending-summary / summary-skip	—	—
 native	apps/mobile/src/app/+native-intent.tsx	/+native-intent	native-recovery, native-errors (link dispatcher)	—	—
 native	apps/mobile/src/app/+not-found.tsx	/+not-found	native-errors	—	—

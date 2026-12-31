@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -9,10 +9,13 @@ import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
 import type { CreateTagOutcome, TagsState } from './tag-picker-sheet'
 import {
+  createDeleteTagEndpoint,
+  createEditTagEndpoint,
   createSetTransactionTagsEndpoint,
   createTagEndpoint,
   freezeTagIds,
   sameTagName,
+  tagColorSchema,
   tagNameSchema,
   tagsEndpoint,
   type TagDto,
@@ -55,8 +58,8 @@ export function useCreateTag() {
   const queryClient = useQueryClient()
   return useMutation({
     retry: false,
-    mutationFn: async (name: string): Promise<TagDto> => {
-      const body = Object.freeze({ name: tagNameSchema.parse(name) })
+    mutationFn: async ({ name, color }: { name: string; color?: string }): Promise<TagDto> => {
+      const body = Object.freeze({ name: tagNameSchema.parse(name), ...(color === undefined ? {} : { color: tagColorSchema.parse(color) }) })
       const { tag } = await runtime.apiClient.write(createTagEndpoint, {
         body,
         commit: () => { void queryClient.invalidateQueries({ queryKey: tagsKey(runtime.epochId), exact: true }) },
@@ -67,6 +70,69 @@ export function useCreateTag() {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+}
+
+/** A tag that is no longer there (deleted meanwhile, on another device or by another member) is its own case. */
+export type TagManageFailure = Exclude<TagWriteResult, 'success'> | 'missing'
+
+export function classifyTagManageFailure(error: unknown): TagManageFailure {
+  if (error instanceof ApiError && error.code === 'http' && error.status === 404) return 'missing'
+  return classifyTagWriteFailure(error)
+}
+
+/** What a rename, a recolour or a deletion makes out of date: the list, and every row that shows its tags. */
+function refreshAfterTagChange(queryClient: QueryClient, epochId: number) {
+  void queryClient.invalidateQueries({ queryKey: tagsKey(epochId), exact: true })
+  refreshAfterTransactionChange(queryClient, epochId, 'labels')
+}
+
+/** Rename or recolour a tag. Send only what changed. */
+export function useEditTag() {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useEditTag requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: false,
+    mutationFn: async ({ tagKey, name, color }: { tagKey: number; name?: string; color?: string }): Promise<TagDto> => {
+      const body = Object.freeze({
+        ...(name === undefined ? {} : { name: tagNameSchema.parse(name) }),
+        ...(color === undefined ? {} : { color: tagColorSchema.parse(color) }),
+      })
+      const { tag } = await runtime.apiClient.write(createEditTagEndpoint(tagKey), {
+        body,
+        commit: () => refreshAfterTagChange(queryClient, runtime.epochId),
+      })
+      return tag
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+    },
+  })
+}
+
+/** Delete a tag. The API takes it off every transaction of the household. */
+export function useDeleteTag() {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useDeleteTag requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: false,
+    mutationFn: async (tagKey: number): Promise<void> => {
+      await runtime.apiClient.write(createDeleteTagEndpoint(tagKey), {
+        commit: () => refreshAfterTagChange(queryClient, runtime.epochId),
+      })
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+    },
+  })
+}
+
+/** The tag filter without the tags the household no longer has. `tags` is undefined until the list has loaded, and the filter then stays as it is. */
+export function effectiveTagFilter(tagIds: readonly number[] | undefined, tags: readonly TagDto[] | undefined): readonly number[] | undefined {
+  if (!tagIds || !tags) return tagIds
+  const known = tagIds.filter((id) => tags.some((tag) => tag.tagKey === id))
+  return known.length === tagIds.length ? tagIds : known
 }
 
 /** The tag list as the picker and filters read it. */
@@ -89,7 +155,7 @@ export function useCreateTagForPicker() {
   const mutation = useCreateTag()
   return async (name: string): Promise<CreateTagOutcome> => {
     try {
-      return { tag: await mutation.mutateAsync(name) }
+      return { tag: await mutation.mutateAsync({ name }) }
     } catch (error) {
       const failure = classifyTagWriteFailure(error)
       if (failure === 'taken') {

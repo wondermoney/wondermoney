@@ -24,8 +24,16 @@ settings-privacy:
     - label: Analytics and crash reports
       any: [Analytics and crash reports]
       profiles: [ios, android]
+    - label: Hide AI features
+      any: [Hide AI features]
+    - label: Export your data
+      any: [Export your data]
+    - label: Delete account
+      any: [Delete account, Delete WonderMoney account]
   notes:
     - Web shows analytics controls only when telemetry is available. Native keeps the section even when no switch is available.
+    - Intended gap. Bank data sharing and Account visibility are links to other settings, on web only. Native reaches both from Bank connections and each account.
+    - Intended gap. Restoring from an export is on web only. Native says so beside the export, to the household's owner.
 settings-appearance:
   checks:
     - label: Language
@@ -37,6 +45,8 @@ settings-notifications:
     - label: Email notifications
       any:
         - Email notifications
+    - label: Pause all optional emails, before the emails it pauses
+      any: [Pause all optional emails]
 settings-household:
   checks:
     - label: Invite someone
@@ -49,6 +59,11 @@ settings-categories:
       any:
         - Add Category
         - Categories
+    - label: Counts as spending
+      any: [Counts as spending]
+  notes:
+    - Web switches every category on its row. On native the row of a category of your own opens its form, which has the switch.
+    - A household viewer sees the list on native without the switches, Create category or the forms.
 settings-rules:
   checks:
     - label: Create rule
@@ -87,6 +102,26 @@ tags:
     - label: Add tag
       any:
         - Add tag
+  notes:
+    - The native screen is settings-tags. Both clients can add, rename, recolour and delete a tag.
+settings-tags:
+  checks:
+    - label: Add tag
+      any: [Add tag]
+    - label: Edit and delete a tag
+      any: ["Edit Holiday"]
+    - label: Delete a tag
+      any: ["Delete Holiday"]
+  notes:
+    - Web adds a tag in a form under the list and edits in the row, with a colour picker. Native opens a sheet for both and takes the colour as text, as its category form does.
+    - Neither client says how many transactions a deletion changes. The API doesn't answer it.
+    - A household viewer sees the list on native without the buttons.
+tag-edit:
+  checks:
+    - label: Name
+      any: [Name]
+    - label: Colour
+      any: [Colour]
 rule-starters:
   checks:
     - label: See the rules

@@ -49,7 +49,7 @@ Nel servizio ospitato, anche l'API invia un breve elenco fisso di **eventi del s
 
 ## Funzionalità IA [#ai-features]
 
-Tutte le funzionalità IA sono facoltative, e puoi disattivarle tutte per il tuo account, qualunque sia la configurazione del server. Attiva **Impostazioni > Privacy > Nascondi le funzionalità IA** (nell'app mobile, **Altro > Impostazioni > Aspetto**, sotto **Funzionalità IA**) per:
+Tutte le funzionalità IA sono facoltative, e puoi disattivarle tutte per il tuo account, qualunque sia la configurazione del server. Attiva **Impostazioni > Privacy > Nascondi le funzionalità IA** (nell'app mobile, **Altro > Impostazioni > Privacy**) per:
 
 - nascondere il pulsante di avvio dell'assistente e il suo pannello, e **Assistente** nell'app mobile;
 - nascondere la scansione degli scontrini e l'importazione degli estratti conto PDF;
@@ -69,7 +69,7 @@ Finché l'interruttore è attivo, il server rifiuta l'assistente, la scansione d
 
 ## Esporta i tuoi dati [#export-your-data]
 
-**Impostazioni > Privacy > Esporta tutti i dati** (oppure **Impostazioni > Sicurezza** nell'app mobile) scarica tutto ciò che puoi vedere nella tua famiglia, in un file zip chiamato `wondermoney-export-YYYY-MM-DD.zip`:
+**Impostazioni > Privacy > Esporta tutti i dati**, sul web e nell'app mobile, scarica tutto ciò che puoi vedere nella tua famiglia, in un file zip chiamato `wondermoney-export-YYYY-MM-DD.zip`:
 
 - `data/`: un file JSON per ogni tipo di dato: i membri della famiglia (degli altri membri solo il nome di battesimo e il ruolo), i conti (con la loro condivisione: condivisi con la famiglia, oppure privati e chi può vederli o modificarli), le transazioni, le categorie e le loro impostazioni, i commercianti, le etichette, le suddivisioni delle transazioni, i rimborsi collegati alle spese che compensano, i gruppi di spese condivise con membri, spese e pareggi, le regole, i pagamenti ricorrenti, i budget, gli obiettivi, i prestiti, i beni con valore inserito a mano e le loro valutazioni, gli indirizzi pubblici e le posizioni dei wallet crypto, i portafogli e le loro transazioni, le impostazioni degli estratti conto delle carte di credito, i piani rateali e le loro scadenze, i tassi di cambio e i prezzi manuali della famiglia, la tua watchlist e le tue preferenze (valuta, lingua, notifiche email, come hai disposto la dashboard, gli obiettivi scelti nella configurazione iniziale, i tuoi progressi nelle revisioni settimanali, e se le funzionalità IA e quelle in anteprima sono attive). Le righe si richiamano tra loro con identificativi che hanno senso solo dentro l'esportazione.
 - `csv/`: transazioni, conti, transazioni di portafoglio e posizioni attuali, per i fogli di calcolo. Gli importi usano il punto come separatore decimale e le date sono scritte come `YYYY-MM-DD`. Il prezzo attuale di una posizione mantiene i decimali quotati dal mercato, quindi può averne più di due.
@@ -99,7 +99,7 @@ Il formato ricava la chiave dalla password con una funzione veloce, quindi a pro
 
 Un'esportazione può essere ricaricata in WonderMoney, sullo stesso server o su un altro, per esempio quando passi dal servizio ospitato a un server tuo o viceversa. Il ripristino riempie solo una famiglia vuota: funziona finché la tua famiglia non ha conti, portafogli, budget, obiettivi, prestiti o beni con valore inserito a mano, e non unisce mai un'esportazione a dati esistenti. Può farlo solo il proprietario della famiglia, e il server deve avere l'archiviazione dei file.
 
-1. Apri **Impostazioni > Privacy > Ripristina da un'esportazione**, oppure scegli **Ripristina da un'esportazione** nella prima schermata dopo la registrazione.
+1. Nella web app, apri **Impostazioni > Privacy > Ripristina da un'esportazione**, oppure scegli **Ripristina da un'esportazione** nella prima schermata dopo la registrazione.
 2. Scegli il file `wondermoney-export-YYYY-MM-DD.zip` (fino a 64 MB) e seleziona **Controlla il file**. Per un'esportazione protetta, inserisci la password quando viene richiesta.
 3. WonderMoney controlla tutto il file prima di scrivere qualsiasi cosa: che sia un'esportazione di WonderMoney, che nessun file sia stato modificato, aggiunto o rimosso dopo l'esportazione (rispetto ai checksum in `manifest.json`) e che ogni riga sia leggibile. Poi mostra che cosa contiene l'esportazione e che cosa sapere prima di ripristinarla. Un'operazione o un prezzo manuale con una data precedente al 1 gennaio 1900 non può essere ripristinato: correggi la data nel punto da cui hai esportato, oppure rimuovilo, ed esporta di nuovo.
 4. Seleziona **Ripristina ora**. Tutto viene scritto in una volta sola: se qualcosa non riesce, non resta nulla e la famiglia rimane vuota.

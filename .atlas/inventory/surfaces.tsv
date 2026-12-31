@@ -332,10 +332,12 @@ apps/mobile/src/features/rules/rules-screen.tsx	dialogs	OptionSheet	money-settin
 apps/mobile/src/features/rules/rules-screen.tsx	states	SettingsLoading, SettingsNotice	money-settings
 apps/mobile/src/features/security/app-lock-gate.tsx	states	setPending	personal-settings
 apps/mobile/src/features/security/data-export-section.tsx	states	SettingsNotice, setConfirmation	personal-settings
+apps/mobile/src/features/security/delete-account-section.tsx	states	SettingsNotice	personal-settings
 apps/mobile/src/features/security/mfa-security-section.tsx	states	demoReadOnly, statusUnavailable	personal-settings
 apps/mobile/src/features/security/passkeys-section.tsx	states	PasskeysNotice, SettingsNotice, shownNotice	personal-settings
-apps/mobile/src/features/security/security-route.tsx	states	PasskeysNotice, Success, appLockPending, isLoading, isPending, passkeyNotice, setAppLockPending, setPasskeyNotice	personal-settings
-apps/mobile/src/features/security/security-screen.tsx	states	SettingsNotice	personal-settings
+apps/mobile/src/features/security/security-route.tsx	states	PasskeysNotice, appLockPending, isLoading, isPending, passkeyNotice, setAppLockPending, setPasskeyNotice	personal-settings
+apps/mobile/src/features/security/use-account-deletion.ts	states	isLoading, isPending	personal-settings
+apps/mobile/src/features/security/use-data-export-section.ts	states	isPending	personal-settings
 apps/mobile/src/features/self/profile-edit-route.tsx	states	SelfLoading, isLoading, isNotFound, isPending	native-personal, personal-settings
 apps/mobile/src/features/self/profile-edit-screen.tsx	navigation	FormBar	native-personal, personal-settings
 apps/mobile/src/features/self/profile-edit-screen.tsx	states	FormNotice	native-personal, personal-settings
@@ -344,6 +346,10 @@ apps/mobile/src/features/self/profile-screen.tsx	states	SelfLoading, SelfStaleBa
 apps/mobile/src/features/self/self-screen-parts.tsx	states	SelfLoading, SelfStaleBanner, SettingsLoading, SettingsNotice, staleBanner	native-personal, personal-settings
 apps/mobile/src/features/tags/tag-picker-sheet.tsx	dialogs	Sheet	shared component
 apps/mobile/src/features/tags/tag-picker-sheet.tsx	states	FormNotice	shared component
+apps/mobile/src/features/tags/tag-form-sheet.tsx	dialogs	Sheet	native-tags
+apps/mobile/src/features/tags/tags-route.tsx	states	isPending, isRefreshFailure	native-tags
+apps/mobile/src/features/tags/tags-screen.tsx	dialogs	TagFormSheet	native-tags
+apps/mobile/src/features/tags/tags-screen.tsx	states	SettingsLoading, SettingsNotice	native-tags
 apps/mobile/src/features/transactions/form-field.tsx	states	FormNotice	ledger, native-edit, native-finances, native-ledger
 apps/mobile/src/features/transactions/manual-transaction-route.tsx	states	isLoading, isPending	ledger, native-edit, native-finances, native-ledger
 apps/mobile/src/features/transactions/manual-transaction-screen.tsx	dialogs	TagPickerSheet	ledger, native-edit, native-finances, native-ledger, record-payment

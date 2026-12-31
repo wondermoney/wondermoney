@@ -156,6 +156,7 @@ apps/mobile/src/features/portfolios/portfolios-route.tsx	/portfolio/${portfolioI
 apps/mobile/src/features/portfolios/portfolios-route.tsx	/portfolio/${holding.portfolioId}/holding/${holding.id}	native-portfolio / holding-detail
 apps/mobile/src/features/portfolios/portfolios-route.tsx	/portfolio/[portfolioId]	resolve at runtime or external
 apps/mobile/src/features/preferences/customize-home-route.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
+apps/mobile/src/features/preferences/privacy-route.tsx	/more	overview / more
 apps/mobile/src/features/recurring/recurring-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts
 apps/mobile/src/features/recurring/recurring-route.tsx	/accounts/create	native-finances / account-manual
 apps/mobile/src/features/reports/budget-vs-actual-route.tsx	/reports	native-empty-planning / start-reports, report-filters / reports, monthly-review / monthly-review, monthly-review / monthly-cashflow
@@ -168,10 +169,11 @@ apps/mobile/src/features/reports/spending-by-category-report-route.tsx	/reports	
 apps/mobile/src/features/root/not-found-screen.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
 apps/mobile/src/features/rules/rules-route.tsx	/more	overview / more
 apps/mobile/src/features/security/security-route.tsx	/more	overview / more
-apps/mobile/src/features/security/security-route.tsx	/settings/security	personal-settings / settings-security
+apps/mobile/src/features/security/use-account-deletion.ts	/settings/privacy	personal-settings / settings-privacy
 apps/mobile/src/features/self/profile-edit-route.tsx	/settings/profile	personal-settings / settings
 apps/mobile/src/features/self/profile-route.tsx	/more	overview / more
 apps/mobile/src/features/self/profile-route.tsx	/settings/profile/edit	native-personal / profile-edit
+apps/mobile/src/features/tags/tags-route.tsx	/more	overview / more
 apps/mobile/src/features/transactions/manual-transaction-route.tsx	/accounts/[accountId]/transactions	resolve at runtime or external
 apps/mobile/src/features/transactions/transaction-import-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts
 apps/mobile/src/features/transactions/transaction-ocr-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts

@@ -55,6 +55,14 @@ describe('NotificationsScreen', () => {
     expect(view.getByText(/7 days and 1 day before/)).toBeOnTheScreen()
   })
 
+  it('puts the pause switch before the emails it pauses', async () => {
+    const { view } = await renderScreen()
+    const switches = view.getAllByRole('switch').map((toggle) => toggle.props.accessibilityLabel as string)
+    expect(switches[0]).toBe('Pause all optional emails')
+    expect(switches.length).toBeGreaterThan(1)
+    expect(view.getByText(/^Pause the optional emails listed below/)).toBeOnTheScreen()
+  })
+
   it('hides the bank connection alerts toggle when the server does not return it', async () => {
     const { bankSyncAlerts: _omitted, ...older } = preferences
     const mapped = mapNotificationPreferences(older)

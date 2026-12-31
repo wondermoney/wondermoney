@@ -1478,6 +1478,34 @@
       "mfa": "É necessária autenticação multifator. A etiqueta não foi criada.",
       "network": "O pedido teve um resultado de rede incerto. Verifica as etiquetas antes de tentares novamente.",
       "error": "Não foi possível criar a etiqueta. Tenta novamente."
+    },
+    "manage": {
+      "description": "As etiquetas marcam transações de várias categorias, como uma viagem ou um projeto. São partilhadas por todos os membros do agregado.",
+      "empty": "Ainda não há etiquetas. Adiciona uma aqui ou cria uma ao editar uma transação.",
+      "none": "Ainda não há etiquetas.",
+      "stale": "Não foi possível atualizar. A mostrar as etiquetas carregadas anteriormente",
+      "add": "Adicionar etiqueta",
+      "name": "Nome",
+      "color": "Cor",
+      "nameRequired": "Introduz um nome.",
+      "colorInvalid": "Usa uma cor como #94a3b8.",
+      "editNamed": "Editar {{name}}",
+      "deleteNamed": "Eliminar {{name}}",
+      "delete": "Eliminar etiqueta",
+      "deleteTitle": "Eliminar “{{name}}”?",
+      "deleteDescription": "A etiqueta é retirada de todas as transações do agregado. As transações mantêm-se como estão.",
+      "created": "Etiqueta criada",
+      "updated": "Etiqueta atualizada",
+      "deleted": "Etiqueta eliminada",
+      "saveFailed": "Não foi possível guardar a etiqueta. Tenta novamente.",
+      "deleteFailed": "Não foi possível eliminar a etiqueta. Tenta novamente.",
+      "failures": {
+        "demo": "Os perfis de demonstração são só de leitura. Nada foi alterado.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "É necessária autenticação multifator. Nada foi alterado.",
+        "network": "A ligação perdeu-se e a alteração pode ter sido guardada. Verifica as etiquetas antes de tentares novamente.",
+        "missing": "Esta etiqueta já não existe. Alguém do teu agregado pode tê-la eliminado."
+      }
     }
   },
   "recentTransactions": {
@@ -2171,6 +2199,7 @@
       "unknown": "Categoria do sistema"
     },
     "notSpending": "Não conta como despesa",
+    "countsAsSpending": "Conta como despesa",
     "countsAsSpendingNamed": "Conta como despesa: {{name}}",
     "toggleFailedTitle": "Não foi possível atualizar a categoria",
     "toggleFailedMessage": "Verifica a ligação e tenta novamente."
@@ -4415,7 +4444,6 @@
   },
   "security": {
     "title": "Segurança",
-    "helper": "Gerir a eliminação da conta e outras ações sensíveis da conta",
     "password": {
       "heading": "Alterar palavra-passe",
       "helper": "Introduz a tua palavra-passe atual para definires uma nova.",
@@ -4464,6 +4492,7 @@
       "readyUntil": "Disponível para descarregar até {{date}}.",
       "failed": "Não foi possível concluir a exportação. Tenta novamente.",
       "webOnly": "Este servidor cria as exportações enquanto são descarregadas. Exporta os teus dados na aplicação web, em Definições > Privacidade.",
+      "restoreOnWeb": "Restaurar a partir de uma exportação faz-se na aplicação web, em Definições > Privacidade, enquanto o teu agregado ainda não tem dados.",
       "openFailedTitle": "Não foi possível abrir a transferência",
       "openFailedMessage": "Abre este endereço no teu navegador para transferir a tua exportação enquanto a ligação estiver ativa: {{address}}",
       "errors": {
@@ -4612,7 +4641,7 @@
     },
     "marketingOptOut": {
       "title": "Pausar todos os emails opcionais",
-      "description": "Pausa os emails opcionais acima, incluindo notificações de orçamento, resumos e ligações bancárias. As mensagens de início de sessão e segurança continuam a ser enviadas. Podes retomar os emails opcionais a qualquer momento.",
+      "description": "Pausa os emails opcionais abaixo, incluindo notificações de orçamento, resumos e ligações bancárias. As mensagens de início de sessão e segurança continuam a ser enviadas. Podes retomar os emails opcionais a qualquer momento.",
       "toggleOnLabel": "Pausar todos os emails opcionais",
       "toggleOffLabel": "Retomar emails opcionais"
     },
@@ -4842,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Acesso bancário apenas de leitura",
         "body": "Se ligares um banco, só lemos os teus saldos e transações. Nunca movemos dinheiro e podes desligar a qualquer momento."
-      },
-      "privacy": {
-        "title": "Os teus dados continuam a ser teus",
-        "body": "Os dados da conta estão associados ao teu início de sessão, não ao dispositivo. Podes exportar ou eliminar tudo permanentemente a partir da área Segurança em Mais."
       }
     },
     "cards": {
@@ -5961,6 +5986,7 @@
       "household": "Agregado familiar",
       "connections": "Ligações",
       "categories": "Categorias",
+      "tags": "Etiquetas",
       "rules": "Regras",
       "appearance": "Aparência",
       "notifications": "Notificações"
@@ -6515,7 +6541,7 @@
     "invalidMessage": "O servidor enviou algo que esta versão da aplicação não consegue ler. Atualiza a aplicação e tenta novamente.",
     "stale": "Podem estar desatualizadas. Puxa para atualizar.",
     "empty": "Sem alterações pendentes. Quando o assistente ou um cliente MCP propuser uma alteração, ela fica aqui à tua espera.",
-    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Aparência para veres as alterações propostas.",
+    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Privacidade para veres as alterações propostas.",
     "apply": "Aplicar",
     "dismiss": "Descartar",
     "applyNamed": "Aplicar: {{title}}",
@@ -6557,7 +6583,7 @@
     "title": "Assistente",
     "loading": "A carregar o assistente",
     "loadError": "Não foi possível carregar o assistente.",
-    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Aparência para usares o assistente.",
+    "aiHidden": "As funcionalidades de IA estão ocultas na tua conta. Volta a ativá-las em Definições › Privacidade para usares o assistente.",
     "consent": {
       "title": "Ativa o assistente",
       "description": "Faz perguntas sobre as tuas contas, gastos e orçamentos.",
