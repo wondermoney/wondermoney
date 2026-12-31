@@ -52,6 +52,13 @@ describe('budget creation screens', () => {
     expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [], visibility: 'personal' })
   })
 
+  it('shows which step this is', async () => {
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />)
+    expect(view.getByText('Step 1 of 4')).toBeVisible()
+    await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
+    expect(view.getByText('Step 2 of 4')).toBeVisible()
+  })
+
   it('keeps Continue disabled while an income row is invalid and shows the error under its field', async () => {
     const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })

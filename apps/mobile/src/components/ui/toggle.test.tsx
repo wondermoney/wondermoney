@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Platform } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 
 import { themeTokens } from '@/theme/tokens'
 import * as paletteModule from '@/theme/use-palette'
@@ -37,6 +37,12 @@ describe('Toggle', () => {
     const { thumbTintColor, trackTintColor, thumbColor, trackColorForFalse, tintColor } = android.getByLabelText('Hide amounts').props
     expect([thumbTintColor, thumbColor]).toContain(light.background)
     expect([trackTintColor, trackColorForFalse, tintColor]).toContain(light.input)
+  })
+
+  // React Native's own iOS switch sits at the top of its row (`alignSelf: 'flex-start'`).
+  it('sits in the middle of its row on iOS', async () => {
+    const view = await render(<Toggle accessibilityLabel="Hide amounts" value={false} />)
+    expect(StyleSheet.flatten(view.getByRole('switch').props.style)).toMatchObject({ alignSelf: 'center' })
   })
 
   // Android's thumb is wider than its track: in the surface's colour it is a hole on dark.

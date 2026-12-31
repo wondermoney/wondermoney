@@ -297,13 +297,23 @@ describe('SegmentedControl', () => {
 describe('ObjectHeader', () => {
   it('allows a labelled action to wrap below a long object name', async () => {
     const view = await render(
-      <ObjectHeader action={<View testID="action" />} leading={<View />} title="Millennium Conta Ordenado with a long name" />,
+      <ObjectHeader leading={<View />} primaryAction={<View testID="action" />} title="Millennium Conta Ordenado with a long name" />,
     )
     const action = view.getByTestId('action')
     const row = action.parent?.parent
     expect(StyleSheet.flatten(row?.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' })
     expect(StyleSheet.flatten(row?.props.style).flexWrap).toBe('wrap')
     expect(StyleSheet.flatten(action.parent?.props.style)).toMatchObject({ maxWidth: '100%', flexWrap: 'wrap' })
+  })
+
+  it('keeps an icon control beside the title, however far the badges wrap', async () => {
+    const view = await render(
+      <ObjectHeader action={<View testID="action" />} badge={<View testID="badge" />} leading={<View />} title="ActivoBank" />,
+    )
+    const row = view.getByTestId('action').parent?.parent
+    expect(StyleSheet.flatten(row?.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'flex-start' })
+    // The title and its badges take the width that is left, and wrap in it.
+    expect(StyleSheet.flatten(view.getByTestId('badge').parent?.props.style)).toMatchObject({ flex: 1, flexWrap: 'wrap' })
   })
 })
 
