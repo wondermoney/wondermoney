@@ -20,10 +20,6 @@ import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useBudgetSuggestionAmount } from "@/lib/budget/useBudgetSuggestionAmount";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import {
-  getCurrencySymbol,
-  SupportedCurrencyCodes,
-} from "@/lib/utils/currencySymbol";
 import { parseLocaleNumber, zLocaleNumber } from "@/lib/utils/number";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import {
@@ -79,7 +75,7 @@ type Props = {
   year: number;
   month: number;
   category: BudgetRow;
-  currency: SupportedCurrencyCodes;
+  currency: string;
   review?: BudgetEditPlan;
   onReviewSaved?: () => void;
   open: boolean;
@@ -122,11 +118,8 @@ export function BudgetCategoryEditSheet({
   const form = useForm<FormInput, undefined, FormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      // The API can return a monthly amount derived from an annual/quarterly
-      // recurrency (e.g. 7000 / 12 = 583.3333...) — round to cents so the
-      // input doesn't show more precision than every other amount field in
-      // the app displays.
-      budgeted: Math.round(category.budgeted * 100) / 100,
+      // Edit the stored amount per occurrence. Only the previews use monthly and yearly equivalents.
+      budgeted: category.budgeted,
       recurrency: category.recurrency
         ? convertRecurrencyMonthsIntoString(category.recurrency)
         : Recurrency.MONTHLY,
@@ -282,7 +275,6 @@ export function BudgetCategoryEditSheet({
             <FormField
               control={form.control}
               name="budgeted"
-              defaultValue={category.budgeted}
               render={({ field }) => {
                 const budgetedPreviewValue =
                   typeof field.value === "number"
