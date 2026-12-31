@@ -215,10 +215,10 @@ assets	property	desktop	owner		.atlas/modules/assets/flows/property-web.flow.yam
 assets	property	phone	owner		.atlas/modules/assets/flows/property-web.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
 assets	property	ios	owner		.atlas/modules/assets/flows/property.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
 assets	property	android	owner		.atlas/modules/assets/flows/property.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
-groups	split-expenses	desktop	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-entry, group-create
-groups	split-expenses	phone	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-entry, group-create
-groups	split-expenses	ios	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-entry, group-create
-groups	split-expenses	android	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-entry, group-create
+groups	split-expenses	desktop	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
+groups	split-expenses	phone	owner		.atlas/modules/groups/flows/split-expenses-web.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
+groups	split-expenses	ios	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
+groups	split-expenses	android	owner		.atlas/modules/groups/flows/split-expenses.flow.yaml	groups, group-detail, group-expense-choose, group-entry, group-create
 investments	investments	desktop	owner		.atlas/modules/investments/flows/investments-web.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
 investments	investments	phone	owner		.atlas/modules/investments/flows/investments-web.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades
 investments	investments	ios	owner		.atlas/modules/investments/flows/investments.flow.yaml	portfolio, portfolio-detail, portfolio-transactions, all-trades

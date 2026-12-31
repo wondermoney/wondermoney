@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { ExpenseGroupDetailScreen, type ExpenseGroupDetailState } from './expense-group-detail-screen'
-import { groupFixture, settlementFixture } from './test-fixtures'
+import { expenseFixture, groupFixture, settlementFixture } from './test-fixtures'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
@@ -71,6 +72,119 @@ it.each([[2, false], [0.4, true]])('says everyone is settled up only when they a
 
   expect(view.queryAllByText('Everyone is settled up.')).toHaveLength(settled ? 1 : 0)
   expect(view.queryAllByText('Suggested payments')).toHaveLength(settled ? 1 : 0)
+})
+
+describe('Add shared expense', () => {
+  const add = { name: 'Add shared expense' }
+
+  it('is the main action, before Record settlement, and the empty list offers it too', async () => {
+    const { view } = await renderScreen(true)
+    expect(view.getAllByRole('button', add)).toHaveLength(2)
+    expect(view.getByText('No shared expenses yet.')).toBeOnTheScreen()
+    const actions = view.getAllByRole('button').map((button) => button.props.accessibilityLabel)
+    expect(actions.indexOf('Add shared expense')).toBeLessThan(actions.indexOf('Record settlement'))
+    await view.unmount()
+
+    const filled = await renderScreen(true, { ...loaded, expenses: [expenseFixture()] })
+    expect(filled.view.getAllByRole('button', add)).toHaveLength(1)
+  })
+
+  it('opens the list of transactions to choose from', async () => {
+    mockRead.mockImplementation(() => new Promise(() => undefined))
+    const { view } = await renderScreen(true)
+    await fireEvent.press(view.getAllByRole('button', add)[0]!)
+    expect(view.getByRole('header', { name: 'Choose a transaction' })).toBeOnTheScreen()
+  })
+
+  it('is not offered for an archived group, which still takes settlements', async () => {
+    const { view } = await renderScreen(true, { ...loaded, group: { ...groupFixture, archived: true } })
+    expect(view.queryAllByRole('button', add)).toHaveLength(0)
+    expect(view.getByRole('button', { name: 'Record settlement' })).toBeEnabled()
+  })
+
+  it('is not offered to a household viewer', async () => {
+    const { view } = await renderScreen(false)
+    expect(view.getByText('No shared expenses yet.')).toBeOnTheScreen()
+    expect(view.queryAllByRole('button', add)).toHaveLength(0)
+    expect(view.queryByRole('button', { name: 'Record settlement' })).toBeNull()
+  })
+})
+
+describe('Edit person', () => {
+  const open = async (view: Awaited<ReturnType<typeof renderScreen>>['view'], name: string) => {
+    await fireEvent.press(view.getByRole('button', { name: `Actions for ${name}` }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Edit person' }))
+  }
+
+  it('renames someone outside the household and changes their email, sending only what changed', async () => {
+    const { view, client } = await renderScreen(true)
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    await open(view, 'Sam')
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Sam')
+    await fireEvent.changeText(view.getByLabelText('Name'), ' Samuel ')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    await waitFor(() => expect(written()).toEqual([{ method: 'PATCH', path: '/v1/expense-groups/4/members/3', body: { name: 'Samuel' } }]))
+    await waitFor(() => expect(view.queryByRole('header', { name: 'Edit person' })).toBeNull())
+    expect(invalidate).toHaveBeenCalled()
+
+    await open(view, 'Sam')
+    await fireEvent.changeText(view.getByLabelText('Email (optional)'), '')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    await waitFor(() => expect(written()[1]).toEqual({ method: 'PATCH', path: '/v1/expense-groups/4/members/3', body: { email: null } }))
+  })
+
+  it('needs a name and an email that looks like one, and sends nothing unchanged', async () => {
+    const { view } = await renderScreen(true)
+    await open(view, 'Sam')
+    await fireEvent.changeText(view.getByLabelText('Name'), ' ')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    expect(view.getByText('Give this person a name.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Sam')
+    await fireEvent.changeText(view.getByLabelText('Email (optional)'), 'sam@')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    expect(view.getByText('That email does not look right.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Email (optional)'), 'sam@example.com')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    await waitFor(() => expect(view.queryByRole('header', { name: 'Edit person' })).toBeNull())
+    expect(mockWrite).not.toHaveBeenCalled()
+  })
+
+  it('changes only the name of someone of the household, the reader included, who cannot remove themselves', async () => {
+    const { view } = await renderScreen(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Actions for Ana' }))
+    expect(view.queryByRole('menuitem', { name: 'Remove' })).toBeNull()
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Edit person' }))
+    expect(view.queryByLabelText('Email (optional)')).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Ana M.')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    await waitFor(() => expect(written()).toEqual([{ method: 'PATCH', path: '/v1/expense-groups/4/members/1', body: { name: 'Ana M.' } }]))
+  })
+
+  it('keeps the draft and says why the API refused it', async () => {
+    mockWrite.mockRejectedValue(new ApiError('http', 404, { serverCode: 'not_found' }))
+    const { view } = await renderScreen(true)
+    await open(view, 'Sam')
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Samuel')
+    await fireEvent.press(view.getByTestId('expense-group-person-save'))
+    expect(await view.findByRole('alert')).toHaveTextContent('That group, person or transaction is no longer available. Refresh and try again.')
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Samuel')
+  })
+
+  it('still removes a person, after asking', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
+    const { view } = await renderScreen(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+    await waitFor(() => expect(written()).toEqual([{ method: 'DELETE', path: '/v1/expense-groups/4/members/3', body: undefined }]))
+    expect(alert).toHaveBeenCalled()
+    alert.mockRestore()
+  })
+
+  it('offers a household viewer nothing on a person', async () => {
+    const { view } = await renderScreen(false)
+    expect(view.getByText('Sam')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: /Actions for/ })).toBeNull()
+  })
 })
 
 describe('Edit group', () => {

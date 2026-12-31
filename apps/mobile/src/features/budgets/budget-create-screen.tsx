@@ -152,7 +152,7 @@ function StepHeading({ title, description }: { title: string; description?: stri
 
 /**
  * Who sees the budget, chosen once here: the API takes it only at creation. Household is the
- * default; the line under the control says what the selected choice means.
+ * default; the lines under the control say what the selected choice means and that it is final.
  */
 function VisibilityChoice({ value, disabled, onChange }: { value: BudgetVisibility; disabled: boolean; onChange: (value: BudgetVisibility) => void }) {
   const { t } = useTranslation()
@@ -166,6 +166,7 @@ function VisibilityChoice({ value, disabled, onChange }: { value: BudgetVisibili
       value={value}
     />
     <UiText tone="muted" variant="meta">{t(value === 'personal' ? 'budgetCreate.visibility.personalDescription' : 'budgetCreate.visibility.householdDescription')}</UiText>
+    <UiText tone="muted" variant="meta">{t('budgetCreate.visibility.onceHint')}</UiText>
   </View>
 }
 
