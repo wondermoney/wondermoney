@@ -1,3 +1,44 @@
+/**
+ * This oracle owns what is still owed on a loan on a date: the balance that
+ * `calculateOutstandingPrincipalWithAdjustments` replays from the opening balance, the lender's
+ * statements and the principal paid.
+ *
+ * ```ts
+ * const paid = (amount, day) => ({ amount, effectiveDate: new Date(day) })
+ * const loan = { openingPrincipalBalance: 1000, openingBalanceDate: new Date('2026-01-05') }
+ * const early = [paid(100, '2026-01-04'), paid(50, '2026-01-05')]
+ * calculateOutstandingPrincipalWithAdjustments({ ...loan, principalRepayments: early })
+ * // → 950: the opening balance already counts what came before it
+ * const adjustments = [
+ *   { ...paid(700, '2026-01-08'), loanAdjustmentKey: 2, type: 'BALANCE_CORRECTION' },
+ *   { ...paid(800, '2026-01-08'), loanAdjustmentKey: 1, type: 'BALANCE_CORRECTION' },
+ *   { ...paid(25, '2026-01-08'), loanAdjustmentKey: 3, type: 'FEE' },
+ * ]
+ * calculateOutstandingPrincipalWithAdjustments({ ...loan, adjustments, principalRepayments: [paid(50, '2026-01-08')] })
+ * // → 675: the statement saved last, then that day's fee and repayment
+ * calculateOutstandingPrincipalWithAdjustments({ ...loan, adjustments, asOfDate: new Date('2026-01-07') }) // → 1000
+ * calculateOutstandingPrincipalWithAdjustments({ openingPrincipalBalance: 0, principalRepayments: [{ amount: 0.125 }] })
+ * // → -0.12: half to even, and overpaid
+ * ```
+ *
+ * A lender's statement replaces the balance. The order within its day is what goes wrong: two statements
+ * on one day are taken in the order they were saved, whatever order the database returns.
+ *
+ * The law:
+ *
+ * - Latest statement, then principal activity. For every balance replay, the baseline is the last
+ *   eligible lender statement, or the opening balance in its absence. Only principal activity from there
+ *   through the cutoff counts, and a repayment on the statement's date counts once, after it. The guides
+ *   "Add Loan Credit Facility", "Track Repayments" and "Net Worth History" define the parts.
+ *
+ * The model picks the last statement and sums the movements after it in integer ledger units. The driver
+ * passes repayments in reverse and, when adjustments have keys, reads the balance again with those
+ * reversed, so an answer that depends on their order fails.
+ *
+ * Limits. Old adjustments without keys keep the order they are given in on one date, and an entry without
+ * a date always counts, after the dated ones.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

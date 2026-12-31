@@ -39,6 +39,8 @@ goal-contribution:
     - Use an English synthetic writer with amounts visible and one partially funded active savings goal. Set complete same-currency availability below the monthly shortfall. Start with no local dismissal.
 goal-assignment:
   checks:
+    - label: Available to assign
+      any: [Available to assign]
     - label: Edit contribution
       any:
         - Amount
@@ -54,7 +56,7 @@ goal-assignment:
         - Assign money to goal
   notes:
     - For the contribution suggestion, check the prefilled amount and reservation explanation. A manual assignment starts without that suggestion. Stop before submitting. Native asks for a final confirmation in an alert.
-    - Amounts are in the goal's currency, which can differ from the main one. Desktop and phone web also show what is available in it; native names the currency under the amount.
+    - Show the available amount in the goal's currency, which can differ from the main one. A missing exchange rate may reduce what can be assigned.
 goal-assignment-entry:
   checks:
     - label: Assign money
@@ -80,3 +82,19 @@ loan-match:
     - label: 'Confidence: Low'
       any:
         - 'Confidence: Low'
+goal-edit:
+  checks:
+    - label: Description
+      any: [Description]
+    - label: Save changes
+      any: [Save changes]
+  notes:
+    - Check priority, date and description. Activity uses a plus for money in and a minus for money out.
+goal-debt:
+  checks:
+    - label: Minimum payment
+      any: [Minimum payment]
+    - label: Extra payment
+      any: [Extra payment]
+  notes:
+    - Verify the current balance, annual rate, minimum and extra payment. Loan selection remains available on web.

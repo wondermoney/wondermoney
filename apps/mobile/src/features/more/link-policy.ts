@@ -3,7 +3,6 @@ import { isPrivateHttpHostname } from '@/lib/api/fetch-transport'
 export const externalDestinations = {
   privacy: 'https://docs.wonder.money/about/privacy-policy',
   terms: 'https://docs.wonder.money/about/terms-of-service',
-  help: 'https://docs.wonder.money/',
   whatsNew: 'https://wondermoney.canny.io/changelog',
   // Where a person creates the one-time setup token Connect with SimpleFIN asks for.
   simplefinBridge: 'https://bridge.simplefin.org/',
@@ -11,22 +10,33 @@ export const externalDestinations = {
   bankConsents: 'https://enablebanking.com/data-sharing-consents/',
 } as const
 
-/** The self-hosting guide in each language it is written in (the docs site always prefixes the locale). */
-export const selfHostingDocs = {
-  en: 'https://docs.wonder.money/en/docs/self-hosting',
-  es: 'https://docs.wonder.money/es/docs/self-hosting',
-  pt: 'https://docs.wonder.money/pt/docs/self-hosting',
+const helpDocs = {
+  en: 'https://docs.wonder.money/en',
+  es: 'https://docs.wonder.money/es',
+  it: 'https://docs.wonder.money/it',
+  pt: 'https://docs.wonder.money/pt',
 } as const
 
-/**
- * The self-hosting guide in the app's language: pt-PT reads the pt docs, and Italian,
- * French and German, which this guide is not written in, or anything unknown reads en.
- */
-export function selfHostingDocsUrl(locale: string): string {
+function docsLanguage(locale: string): keyof typeof helpDocs {
   const base = locale.trim().toLowerCase().split(/[-_]/)[0]
-  if (base === 'pt') return selfHostingDocs.pt
-  if (base === 'es') return selfHostingDocs.es
-  return selfHostingDocs.en
+  return base === 'pt' || base === 'es' || base === 'it' ? base : 'en'
+}
+
+/** The bare docs URL follows the browser language, which may differ from the app's. */
+export function helpDocsUrl(locale: string): string {
+  return helpDocs[docsLanguage(locale)]
+}
+
+/** Italian keeps its navigation and shows a notice above the English guide until it is translated. */
+export const selfHostingDocs = {
+  en: `${helpDocs.en}/docs/self-hosting`,
+  es: `${helpDocs.es}/docs/self-hosting`,
+  it: `${helpDocs.it}/docs/self-hosting`,
+  pt: `${helpDocs.pt}/docs/self-hosting`,
+} as const
+
+export function selfHostingDocsUrl(locale: string): string {
+  return selfHostingDocs[docsLanguage(locale)]
 }
 
 export type ApprovedEnvironment = 'local' | 'staging'
@@ -35,7 +45,11 @@ export type AppDisplayInfo = Readonly<{
   environment: ApprovedEnvironment
 }>
 
-const approvedExternalDestinations = new Set<string>([...Object.values(externalDestinations), ...Object.values(selfHostingDocs)])
+const approvedExternalDestinations = new Set<string>([
+  ...Object.values(externalDestinations),
+  ...Object.values(helpDocs),
+  ...Object.values(selfHostingDocs),
+])
 const approvedVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 export function isApprovedExternalDestination(candidate: string): boolean {

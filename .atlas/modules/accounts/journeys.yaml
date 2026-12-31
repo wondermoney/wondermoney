@@ -26,6 +26,7 @@ account-setup:
     web: account-setup-web
   sources:
     - apps/web/components/account/AccountCreateModal.tsx
+    - apps/web/lib/docs-links.ts
     - apps/web/components/account
     - apps/mobile/src/features/accounts
     - apps/web/components/banking

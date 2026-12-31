@@ -33,8 +33,7 @@ jobs:
     outputs:
       report: ${{ steps.review.outputs.report || steps.plan.outputs.report }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
-    env:
-      BASE: ${{ github.event.pull_request.base.sha }}
+      base: ${{ steps.plan.outputs.base }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,10 +46,12 @@ jobs:
           package-manager-cache: false
       - name: Select reviewed Atlas journeys
         id: plan
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # The base is the one the checkout was merged with. The event's is older once develop moves.
         run: |
-          test "$BASE" = "$(git rev-parse HEAD^1)"
           pnpm --filter wondermoney install --frozen-lockfile --ignore-scripts --node-linker=isolated
-          node scripts/qa/visual/plan.mjs "$BASE"
+          node scripts/qa/visual/plan.mjs --merged "$HEAD_SHA"
       - name: Install browser tools outside the checkout
         if: steps.plan.outputs.selected != '0'
         run: |
@@ -62,6 +63,8 @@ jobs:
       - name: Compare isolated base and candidate fixtures
         id: review
         if: steps.plan.outputs.selected != '0'
+        env:
+          BASE: ${{ steps.plan.outputs.base }}
         run: node scripts/qa/visual/run.mjs "$BASE" "$RUNNER_TEMP/visual-tools" "$RUNNER_TEMP/visual-pairs"
       - name: Publish only re-encoded comparison images
         id: upload
@@ -93,7 +96,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ needs.compare.outputs.base }}
           REPORT: ${{ needs.compare.outputs.report }}
           ARTIFACT: ${{ needs.compare.outputs.artifact }}
         run: |
@@ -159,11 +162,13 @@ jobs:
               : 'Image upload unavailable.')
             return lines
           }
+          // The compare job runs the pull request's code, so its base is checked like its report.
+          const base = /^[a-f0-9]{40}$/.test(BASE) ? '`' + BASE.slice(0, 8) + '`' : 'unknown'
           let lines
           try { lines = describe() } catch { lines = ['Review failed. No valid comparison summary was produced.'] }
           if (lines && api(root + '/pulls/' + PR, '--jq', '.head.sha') === HEAD_SHA) {
             const body = [marker, '## Web visual review', '',
-              'Base `' + BASE.slice(0, 8) + '` vs PR `' + HEAD_SHA.slice(0, 8) + '` merged into that base · [Run](' + run + ')',
+              'Base ' + base + ' vs PR `' + HEAD_SHA.slice(0, 8) + '` merged into that base · [Run](' + run + ')',
               '', ...lines, '',
               'Advisory pixel differences need human review. Native iOS and Android were not exercised.'].join('\n')
             api(id ? root + '/issues/comments/' + id : comments, '-X', id ? 'PATCH' : 'POST', '-f', 'body=' + body)

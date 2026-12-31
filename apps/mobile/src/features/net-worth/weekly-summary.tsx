@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   answerDates,
   answerRows,
-  offersFirstAnswer,
+  reportsOverview,
   reviewHistory,
   reviewMonth,
   reviewMondays,
@@ -38,7 +38,7 @@ type Props = { children?: ReactNode; reports?: boolean; homeBlocked?: boolean; l
 
 export function WeeklyReviewHistory() {
   const { data } = useUserPreferences()
-  return offersFirstAnswer(!!data?.previewFeatures, data?.onboardingGoals) ? <WeeklySummary reports /> : null
+  return data?.previewFeatures ? <WeeklySummary reports /> : null
 }
 
 export function WeeklySummary(props: Props) {
@@ -75,7 +75,8 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     refetchOnReconnect: 'always',
     refetchInterval: reports || !focused ? false : 30000,
   })
-  const overview = weeks.data?.pages[0]
+  const page = weeks.data?.pages[0]
+  const overview = page && (reports || linkedRef) ? reportsOverview(page) : page
   const current = overview?.current
   const history = reviewHistory(weeks.data?.pages ?? [])
   const match = selected === current?.ref ? current : history.find(w => w.ref === selected)
@@ -152,8 +153,8 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     if (!weeks.data) return retry
   }
   if (!overview) return null
-  if (!reports && !overview.started) return children
-  if (!reports && homeBlocked) return null
+  if (!reports && !linkedRef && !overview.started) return children
+  if (!reports && !linkedRef && homeBlocked) return null
   if (!current && (!reports || !history.length)) return null
   const reviewed = detail.data?.entry
   const summary = detail.data?.summary

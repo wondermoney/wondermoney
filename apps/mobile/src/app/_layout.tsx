@@ -29,6 +29,7 @@ import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import { readSavedServerUrl, saveServerUrl } from '@/lib/server/server-connection'
 import { initAnalytics, resetAnalytics } from '@/lib/telemetry/analytics'
 import { initErrorReporting, resetErrorReporting } from '@/lib/telemetry/error-reporting'
+import { playInstallSource } from '@/lib/telemetry/install-source'
 import { createPostHogAnalyticsClient } from '@/lib/telemetry/posthog-analytics-client'
 import { createSentryErrorClient } from '@/lib/telemetry/sentry-error-client'
 import { readTelemetryPreferences } from '@/lib/telemetry/telemetry-preference'
@@ -218,6 +219,7 @@ export function RootRuntime({
     >
        <PasswordRecoveryProvider adapter={currentDependencies.dependencies.passwordRecovery}>
         <ProductRuntimeProvider
+           installSource={serverSwitch.usesDefaultServer && currentDependencies.dependencies.analytics.environment === 'production' ? playInstallSource : undefined}
            auth={currentDependencies.dependencies.auth}
            transport={currentDependencies.dependencies.transport}
            createRuntime={currentDependencies.dependencies.runtimeFactory}

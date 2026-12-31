@@ -181,6 +181,16 @@ first-answer:
     - packages/shared/lib/first-answer
     - apps/api/src/services/home-progress
     - apps/web/components/activation/FirstAnswer.tsx
+    - apps/web/components/activation/ReportAnswer.tsx
+    - apps/web/components/activation/SetupChecklistCard.tsx
+    - apps/mobile/src/features/net-worth/home-sections.tsx
+    - apps/web/components/home-overview/HomeOverview.tsx
+    - apps/web/components/settings/PreviewFeatures.tsx
+    - apps/mobile/src/features/preferences/preview-features-section.tsx
+    - apps/mobile/src/features/net-worth/net-worth-route.tsx
+    - apps/mobile/src/features/net-worth/net-worth-screen.tsx
+    - apps/mobile/src/features/reports/report-answer.tsx
+    - apps/api/src/controller/home-progress.ts
     - apps/mobile/src/features/net-worth/first-answer.tsx
     - apps/web/components/reports/reports/SpendingByCategoryReport.tsx
     - apps/web/components/reports/sankey/sankey-layout.ts
@@ -196,6 +206,11 @@ weekly-spending-summary:
   sources:
     - packages/shared/lib/first-answer
     - apps/api/src/services/home-progress/weekly-reviews.ts
+    - apps/api/src/services/home-progress/weekly-reminder.ts
+    - apps/api/src/services/preferences/user-preferences.service.ts
+    - apps/mobile/src/features/net-worth/net-worth-route.tsx
+    - apps/web/components/settings/PreviewFeatures.tsx
+    - apps/mobile/src/features/preferences/preview-features-section.tsx
     - apps/web/components/activation/WeeklySummary.tsx
     - apps/web/components/home-overview/HomeOverview.tsx
     - apps/mobile/src/features/net-worth/weekly-summary.tsx

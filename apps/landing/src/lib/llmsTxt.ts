@@ -12,7 +12,7 @@ import { FEATURE_MENU } from "./featureMenu"
 import { llmsFullTxtPath, markdownPath } from "./markdownCopies"
 import { SUPPORTED_LANGS, type Lang } from "./i18nLocale"
 import { GITHUB_URL, selfHostingDocsUrl } from "./openSource"
-import { toLocalizedPath, toToolsHubPath } from "./routes"
+import { BANK_COUNTRIES, bankDirectoryPath, toLocalizedPath, toToolsHubPath } from "./routes"
 import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_URL } from "./appLinks"
 import { SITE_URL } from "./structuredData"
 import { TOOLS_IN_DISPLAY_ORDER } from "./toolsCatalog"
@@ -87,6 +87,10 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 					link(t(`tools.${key}.title`), copyOf(toLocalizedPath(routeId, locale)), t(`tools.${key}.description`)),
 				),
 			],
+		],
+		[
+			t("learn.banks.heading"),
+			BANK_COUNTRIES.map(country => link(t(`learn.banks.titles.${country}`), copyOf(bankDirectoryPath(country, locale)), t("learn.banks.description"))),
 		],
 		[
 			t("llms.sections.guides"),

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert, StyleSheet } from 'react-native'
 
@@ -108,7 +108,7 @@ describe('GoalDetailScreen', () => {
   it('localizes activity type, date, amount, and loads another offset page explicitly', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true }, 'pt-PT')
     expect(view.getByText('Dinheiro atribuído')).toBeOnTheScreen()
-    expect(view.getAllByText('25,00 €')).toHaveLength(2)
+    expect(view.getByText('+25,00 €')).toBeOnTheScreen()
     expect(view.getByText('Monthly plan')).toBeOnTheScreen()
     const loadMore = view.getByRole('button', { name: 'Carregar mais' })
     expect(StyleSheet.flatten(loadMore.props.style).minHeight).toBeGreaterThanOrEqual(44)
@@ -157,6 +157,177 @@ describe('GoalDetailScreen', () => {
   it('renders nothing while the MFA boundary takes over', async () => {
     const { view } = await renderScreen({ status: 'access-transition' })
     expect(view.toJSON()).toBeNull()
+  })
+
+  it.each([
+    ['assigned', '+€25.00'],
+    ['moved_in', '+€25.00'],
+    ['transaction_funding_reversed', '+€25.00'],
+    ['moved_out', '−€25.00'],
+    ['spent_from_goal', '−€25.00'],
+    ['manual_adjustment', '€25.00'],
+    ['goal_updated', '€25.00'],
+    ['unknown', '€25.00'],
+  ] as const)('shows which way %s moves the money', async (type, shown) => {
+    const activities = [{ ...data.activities[0], type }]
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, activities }, activityStatus: 'loaded', hasMore: false })
+    expect(within(view.getByTestId('goal-activity-row')).getByText(shown)).toBeOnTheScreen()
+    expect(view.getByTestId('goal-activity-row').props.accessibilityLabel).toContain(`, ${shown},`)
+  })
+
+  it('shows available funds in the goal currency when assigning from detail', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: { amount: 48.21, exchangeRateMissing: false } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByLabelText(/Available.*€48.21/)).toBeOnTheScreen()
+  })
+
+  it('waits for the available amount, and leaves the limit to the API when it could not be read', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const onCheckAvailable = jest.fn()
+    const state = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const { view, handlers, rerender } = await renderScreen(state, 'en', false, false, { onCheckAvailable })
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', 400, { serverCode: 'goal_amount_not_available' }))
+    await openSheet(view, 'Assign money')
+    expect(onCheckAvailable).toHaveBeenCalledTimes(1)
+    await fireEvent.changeText(view.getByLabelText('Amount'), '25')
+    expect(view.getByText('Checking available money…')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Assign to goal' })).toBeDisabled()
+
+    await rerender(state, { assignable: null })
+    expect(view.getByText('Couldn’t load the available amount.')).toBeOnTheScreen()
+    expect(view.queryByLabelText(/^Available to assign/)).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onCheckAvailable).toHaveBeenCalledTimes(2)
+    expect(view.getByRole('button', { name: 'Assign to goal' })).toBeEnabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.assign).toHaveBeenCalledWith(25)
+    await waitFor(() => expect(view.getByText('This is more than you have available to assign')).toBeOnTheScreen())
+    alert.mockRestore()
+  })
+
+  it('does not call an amount the server refused without a reason invalid', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: null })
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', 400))
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '25')
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    await waitFor(() => expect(view.getByText(/could not be completed\. Your amount has been kept/)).toBeOnTheScreen())
+    alert.mockRestore()
+  })
+
+  it('edits debt figures and clears the target date and description without changing the saved balance', async () => {
+    const debt = mapGoalDetail({ goal: { ...goal, type: 'debt_paydown', description: 'Card', currentBalance: 750, minimumPayment: 30, annualInterestRateBps: 525, extraPayment: 5 }, summary })
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: debt }, activityStatus: 'loaded', hasMore: false })
+    await openEdit(view)
+    expect(view.getByLabelText('Annual interest rate (%)').props.value).toBe('5.25')
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '0')
+    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '40')
+    await fireEvent.changeText(view.getByLabelText('Extra payment'), '')
+    await fireEvent.changeText(view.getByLabelText('Description'), '')
+    await fireEvent.changeText(view.getByLabelText('Target date'), '')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ annualInterestRatePercent: 0, minimumPayment: 40, extraPayment: 0, targetDate: null, description: null })
+  })
+
+  const debtGoal = (overrides: Partial<Parameters<typeof mapGoalDetail>[0]['goal']> = {}) => mapGoalDetail({
+    goal: { ...goal, type: 'debt_paydown', description: 'Card', currentBalance: 1000, minimumPayment: 30, annualInterestRateBps: 525, extraPayment: 5, ...overrides },
+    summary,
+  })
+  const debtState = (overrides?: Parameters<typeof debtGoal>[0]) => ({ status: 'loaded', data: { ...data, goal: debtGoal(overrides) }, activityStatus: 'loaded', hasMore: false } as const)
+
+  it('saves a balance typed again, as it says what is owed today', async () => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Current balance'), '1000')
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ currentBalance: 1000 })
+  })
+
+  it('follows a refresh in fields typed and then restored, and keeps the changed ones', async () => {
+    const { view, handlers, rerender } = await renderScreen(debtState({ priority: 1 }))
+    await openEdit(view)
+    const retype = async (label: string, other: string, original: string) => {
+      await fireEvent.changeText(view.getByLabelText(label), other)
+      await fireEvent.changeText(view.getByLabelText(label), original)
+    }
+    await retype('Annual interest rate (%)', '6', '5.25')
+    await retype('Minimum payment', '40', '30')
+    await retype('Description', 'Other', 'Card')
+    await retype('Target date', '2099-01-01', '2027-07-18')
+    for (const level of ['High', 'Medium']) {
+      await fireEvent.press(view.getByRole('button', { name: /^Priority,/ }))
+      await fireEvent.press(view.getByRole('radio', { name: level }))
+    }
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Extra payment'), '10')
+
+    await rerender(debtState({ priority: 0, annualInterestRateBps: 700, minimumPayment: 50, extraPayment: 8, description: 'New card', targetDate: '2028-02-03T00:00:00.000Z' }))
+    expect(view.getByLabelText('Annual interest rate (%)')).toHaveDisplayValue('7')
+    expect(view.getByLabelText('Minimum payment')).toHaveDisplayValue('50')
+    expect(view.getByLabelText('Description')).toHaveDisplayValue('New card')
+    expect(view.getByLabelText('Target date')).toHaveDisplayValue('2028-02-03')
+    expect(view.getByRole('button', { name: /^Priority,.*Low/ })).toBeOnTheScreen()
+    expect(view.getByLabelText('Extra payment')).toHaveDisplayValue('10')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ extraPayment: 10 })
+  })
+
+  it.each([
+    ['Current balance', '-1', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Current balance', '', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Extra payment', '1.234', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Annual interest rate (%)', '1000.001', 'Enter a rate between 0 and 1,000%.'],
+    ['Minimum payment', '0', 'Enter an amount above zero. The smallest unit is €0.01.'],
+    ['Name', ' ', 'Enter a name up to 100 characters.'],
+  ])('says what is wrong with a debt’s %s of "%s"', async (label, typed, error) => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    await fireEvent.changeText(view.getByLabelText(label), typed)
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(view.getAllByRole('alert')).toHaveLength(1)
+    expect(view.getByText(error)).toBeOnTheScreen()
+    expect(StyleSheet.flatten(view.getByLabelText(label).props.style).borderWidth).toBe(2)
+    expect(view.queryByText(/Check the highlighted details/)).toBeNull()
+    expect(handlers.save).not.toHaveBeenCalled()
+    await fireEvent.changeText(view.getByLabelText(label), '7')
+    expect(view.queryByText(error)).toBeNull()
+  })
+
+  it('takes zero for a debt’s balance, rate and extra payment', async () => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    for (const label of ['Current balance', 'Annual interest rate (%)', 'Extra payment']) await fireEvent.changeText(view.getByLabelText(label), '0')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ currentBalance: 0, annualInterestRatePercent: 0, extraPayment: 0 })
+  })
+
+  it('takes a rate with three decimals and rounds it to basis points', async () => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.254')
+    // Still the stored 5.25%.
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.375')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ annualInterestRatePercent: 5.38 })
+  })
+
+  it('edits a debt’s stored amounts in the currency’s decimals', async () => {
+    const { view, handlers } = await renderScreen(debtState({ currencyCode: 'JPY', currentBalance: 100.5, minimumPayment: 10.4, extraPayment: 2.5 }))
+    await openEdit(view)
+    expect(view.getByLabelText('Current balance')).toHaveDisplayValue('101')
+    expect(view.getByLabelText('Minimum payment')).toHaveDisplayValue('10')
+    expect(view.getByLabelText('Extra payment')).toHaveDisplayValue('3')
+    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '1')
+    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '10')
+    await fireEvent.changeText(view.getByLabelText('Extra payment'), '4')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ extraPayment: 4 })
   })
 
   it('submits only dirty metadata, validates the currency’s decimals, and retains ambiguous input', async () => {
@@ -312,7 +483,7 @@ describe('GoalDetailScreen', () => {
     const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount: 7.4068, assignedThisMonth: 9.0068 }, activities: mapGoalActivities([moved(1, 6.0068), moved(2, 0.0068)], 'EUR') }, activityStatus: 'loaded', hasMore: false })
     expect(view.getByText('€7.40')).toBeOnTheScreen()
     expect(view.getByLabelText('Assigned this month, €9.00')).toBeOnTheScreen()
-    expect(view.getByText('€6.00')).toBeOnTheScreen()
+    expect(view.getByText('−€6.00')).toBeOnTheScreen()
     expect(view.getByText('Less than €0.01')).toBeOnTheScreen()
   })
 

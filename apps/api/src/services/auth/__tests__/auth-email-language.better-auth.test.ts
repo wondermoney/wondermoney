@@ -80,16 +80,32 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
   };
   const languageOf = (email: { html: string }) => /<html[^>]*lang="([a-z]+)"/u.exec(email.html)?.[1];
 
-  async function accountWith(language: SupportedLanguages) {
-    const email = `${randomUUID()}@example.test`;
-    const user = await auth.createBetterAuthUser({ email, password: 'correct horse battery staple' });
+  async function accountWith(language: SupportedLanguages, firstName = 'Ana') {
+    const email = `test-${randomUUID()}@wonder.money`;
+    const user = await auth.createBetterAuthUser({ email, name: 'SignupName', password: 'correct horse battery staple' });
     const em = db.em();
     const currency = (await em.findOne(Currency, { code: 'EUR' })) ?? em.create(Currency, { code: 'EUR', num: '978' }, { partial: true });
-    em.create(Appuser, { currencyKey: currency, emailAddress: email, externalUserId: user.id, firstName: 'Ana', language }, { partial: true });
+    em.create(Appuser, { currencyKey: currency, emailAddress: email, externalUserId: user.id, firstName, language }, { partial: true });
     await em.flush();
     sent.length = 0;
     return email;
   }
+
+  it('greets the current profile name in both reset and verification emails', async () => {
+    await accountWith(SupportedLanguages.EN, 'AnotherPerson');
+    const email = await accountWith(SupportedLanguages.EN);
+
+    await post('/request-password-reset', { email, redirectTo: `${APP}/en/auth/reset` }).expect(200);
+    await post('/send-verification-email', { email }).expect(200);
+
+    expect(sent).toHaveLength(2);
+    for (const message of sent) {
+      expect(message.text).toContain('Ana');
+      expect(message.text).not.toContain('SignupName');
+      expect(message.to).toContain('Ana');
+      expect(message.text).not.toContain('AnotherPerson');
+    }
+  });
 
   it.each([
     [SupportedLanguages.PT, 'pt'],
@@ -120,7 +136,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     const email = await accountWith(SupportedLanguages.PT);
 
     const known = await post('/request-password-reset', { email, redirectTo: `${APP}/pt/auth/reset` });
-    const unknown = await post('/request-password-reset', { email: `${randomUUID()}@example.test`, redirectTo: `${APP}/pt/auth/reset` });
+    const unknown = await post('/request-password-reset', { email: `test-${randomUUID()}@wonder.money`, redirectTo: `${APP}/pt/auth/reset` });
 
     expect(unknown.status).toBe(known.status);
     expect(unknown.body).toEqual(known.body);
@@ -129,19 +145,20 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
   });
 
   it('mails a login without an account in the page language, and in English without one', async () => {
-    const email = `${randomUUID()}@example.test`;
-    await auth.createBetterAuthUser({ email, password: 'correct horse battery staple' });
+    const email = `test-${randomUUID()}@wonder.money`;
+    await auth.createBetterAuthUser({ email, name: 'SignupName', password: 'correct horse battery staple' });
     sent.length = 0;
 
     await post('/request-password-reset', { email, redirectTo: `${APP}/es/auth/reset` });
     await post('/request-password-reset', { email, redirectTo: 'wondermoney://reset-password' });
 
+    expect(sentEmail(0).text).toContain('SignupName');
     expect(sent.map(languageOf)).toEqual(['es', 'en']);
     expect(linkIn(sentEmail(1)).searchParams.get('callbackURL')).toBe('wondermoney://reset-password');
   });
 
   it("sends no verification email at sign-up even when AI requires one, and mails on-demand verification in the page's language before an account exists", async () => {
-    const email = `${randomUUID()}@example.test`;
+    const email = `test-${randomUUID()}@wonder.money`;
 
     const signUp = await post('/sign-up/email', { callbackURL: `${APP}/es`, email, name: 'ana', password: 'correct horse battery staple' });
 
@@ -152,6 +169,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
 
     expect(requested.status).toBe(200);
     expect(sent).toHaveLength(1);
+    expect(sentEmail(0).text).toContain('ana');
     expect(languageOf(sentEmail(0))).toBe('es');
     const link = linkIn(sentEmail(0));
     expect(link.pathname).toBe('/api/auth/verify-email');
@@ -160,7 +178,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
   });
 
   it('opens the original emailed link without verifying until the recipient submits the confirmation form', async () => {
-    const email = `${randomUUID()}@example.test`;
+    const email = `test-${randomUUID()}@wonder.money`;
     const destination = `${APP}/es`;
     await post('/sign-up/email', { callbackURL: destination, email, name: 'Ana', password: 'correct horse battery staple' });
     expect(sent).toHaveLength(0);
@@ -195,7 +213,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
   });
 
   it('mails an on-demand verification with no page locale in English, landing on the app', async () => {
-    const email = `${randomUUID()}@example.test`;
+    const email = `test-${randomUUID()}@wonder.money`;
     const signUp = await post('/sign-up/email', { email, name: 'ana', password: 'correct horse battery staple' });
     expect(signUp.status).toBe(200);
     expect(sent).toHaveLength(0);
@@ -229,7 +247,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     const email = await accountWith(SupportedLanguages.PT);
 
     const known = await post('/send-verification-email', { email });
-    const unknown = await post('/send-verification-email', { email: `${randomUUID()}@example.test` });
+    const unknown = await post('/send-verification-email', { email: `test-${randomUUID()}@wonder.money` });
 
     expect(unknown.status).toBe(known.status);
     expect(unknown.body).toEqual(known.body);

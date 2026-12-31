@@ -181,3 +181,18 @@ test('a skipped reminder stays skipped until explicit reopening', async () => {
   expect(await view.findByText('Reopen this week')).toBeOnTheScreen()
   expect(mockWrite).not.toHaveBeenCalled()
 })
+
+test('the Home switch keeps Reports and reminder links available', async () => {
+  const overview = { ...ready, started: false, current: undefined, reportsCurrent: entry }
+  const client = new QueryClient()
+  const home = await mount(false, false, client, undefined, overview)
+  await waitFor(() => expect(client.isFetching()).toBe(0))
+  expect(home.queryByText('Review my week')).toBeNull()
+  home.unmount()
+  const reports = await mount(true, false, new QueryClient(), undefined, overview)
+  expect(await reports.findByText('Review my week')).toBeTruthy()
+  reports.unmount()
+  const linked = await mount(false, false, new QueryClient(), entry.ref, overview)
+  expect(await linked.findByText('Groceries')).toBeOnTheScreen()
+  expect(mockWrite).not.toHaveBeenCalled()
+})

@@ -56,6 +56,16 @@ test("leaves the account step out while the no-accounts card asks for it", async
   screen.getByLabelText("0 of 3 steps complete");
 });
 
+test("leaves both starting steps out beside the spending card", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={commonMessages}>
+      <SetupChecklistCard hasAccount hasTransactions hasBudget={false} hasPortfolio={false} onboardingGoals={["budget"]} hideStartSteps />
+    </NextIntlClientProvider>,
+  );
+  screen.getByText("Build a budget from your spending");
+  screen.getByLabelText("0 of 2 steps complete");
+});
+
 test("asks for transactions, leading to where they go in, until one exists", async () => {
   await renderChecklist(false, { hasAccount: true });
 

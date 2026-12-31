@@ -1,3 +1,25 @@
+/**
+ * This oracle owns the percentages in three reports: the share of spending by category, the budget used and
+ * the change between two months. All three come from `reportPercentage`.
+ *
+ * ```ts
+ * reportPercentage(2.76, 2400) // → 0.12: exactly 0.115, which divides to a hair less as a double
+ * reportPercentage(-2.76, 2400) // → -0.12: away from zero
+ * reportPercentage(0.03, 200) // → 0.02: exactly 0.015
+ * reportPercentage(0.03, 200.0001) // → 0.01: a ten-thousandth more spending is below the tie
+ * ```
+ *
+ * The law:
+ *
+ * - Rounded once, from the exact ratio. A percentage rounds only after computing the exact ratio, with
+ *   midpoint values moving away from zero. A zero baseline yields zero for budget use and no percentage
+ *   for month change. The three reports use the rounding in `csv.ts`.
+ *
+ * The driver asks for the three reports, `getSpendingByCategoryReport`, `getBudgetVsActualReport` and
+ * `getMonthComparisonReport`, with the same spending, so a report that rounds its amounts first is caught.
+ * The model divides integers.
+ */
+
 import { RawQueryFragment } from '@mikro-orm/core';
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';

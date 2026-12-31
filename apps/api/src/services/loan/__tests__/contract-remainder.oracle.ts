@@ -1,3 +1,31 @@
+/**
+ * This oracle owns what a loan projection says is left of the contract: `contractMonths`,
+ * `contractInterest` and `payoffDate` from `buildLoanProjection`.
+ *
+ * ```ts
+ * const loan = { amortizationMethod: 'CONSTANT_PRINCIPAL', annualInterestRateBps: 1200, extraPayment: 0,
+ *   firstPaymentDate: new Date('2024-01-15'), frequency: 'monthly', originalPrincipal: 2200,
+ *   outstandingPrincipal: 1, startDate: new Date('2024-01-15'), termMonths: 11 }
+ * buildLoanProjection({ ...loan, now: new Date('2024-05-16') }).contractMonths // → 6: June to November
+ * buildLoanProjection({ ...loan, now: new Date('2024-05-16') }).contractInterest // → 42
+ * buildLoanProjection({ ...loan, now: new Date('2024-11-15') }).contractMonths // → 1: the last one is still due today
+ * buildLoanProjection({ ...loan, now: new Date('2024-11-16') }).contractMonths // → 0
+ * buildLoanProjection({ ...loan, now: new Date('2024-11-16') }).payoffDate // → '2024-12-15': the balance is still owed
+ * ```
+ *
+ * The law:
+ *
+ * - Upcoming instalments only. For every projection, the remaining contract instalments and interest are
+ *   those due today or later. Once maturity has passed, a balance can still pay off on the next payment
+ *   date. `LoanProjection` and `buildLoanProjection` document both.
+ *
+ * The model counts the instalments left and adds their interest in whole cents, which is exact because
+ * every instalment repays the same principal. Histories move today across the day before, the day of and
+ * the day after a payment, from before the first instalment to past maturity.
+ *
+ * Limits. Monthly constant-principal contracts paid on the 15th, at a constant rate.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

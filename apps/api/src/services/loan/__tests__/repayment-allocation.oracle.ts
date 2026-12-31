@@ -1,3 +1,36 @@
+/**
+ * This oracle owns the suggested split of a loan payment into interest and principal, and whether a
+ * person has to review it: what `estimateRepaymentAllocation` returns.
+ *
+ * ```ts
+ * const loan = { annualInterestRateBps: 1200, outstandingPrincipal: 1000, paymentDate: new Date('2026-02-28'),
+ *   ratePeriods: [{ annualInterestRateBps: 2400, effectiveDate: new Date('2026-01-31') }] }
+ * const due31 = { ...loan, paymentDayOfMonth: 31 }
+ * estimateRepaymentAllocation({ ...due31, totalPaymentAmount: 200 }).interestAmount // → 20: since 31 January, at 24%
+ * estimateRepaymentAllocation({ ...loan, totalPaymentAmount: 200 }).interestAmount // → 10: since 28 January, at 12%
+ * estimateRepaymentAllocation({ ...due31, totalPaymentAmount: 5 }).principalAmount // → 0: all of it is interest
+ * estimateRepaymentAllocation({ ...due31, totalPaymentAmount: 5 }).needsReview // → true
+ * estimateRepaymentAllocation({ ...due31, totalPaymentAmount: 1020.01 }).needsReview // → false: one cent too much
+ * estimateRepaymentAllocation({ ...due31, totalPaymentAmount: 1020.0101 }).needsReview // → true
+ * ```
+ *
+ * A loan due on the 31st is paid on 28 February, and its month began on 31 January. One month back from
+ * the payment is 28 January, which misses a rate that changed on the 31st.
+ *
+ * The law:
+ *
+ * - Rate at the previous due date, exact remainder. For a repayment on a scheduled due date, the rate is
+ *   the one at the preceding due date; a supplied opening date comes first, and off schedule the posting
+ *   date decides. Interest on positive principal is capped at the payment, the exact residual is
+ *   principal, and a split needs review if its principal is zero or more than one cent over the balance.
+ *   "Track Repayments" uses the rate when the month began, and the link schema requires the parts to add up.
+ *
+ * The driver also passes each split to `validateRepaymentAllocation`, which must accept it.
+ *
+ * Limits. One rate change, on 31 January, and balances in whole currency units. A payment without a date
+ * uses the base rate.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

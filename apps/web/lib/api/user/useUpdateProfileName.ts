@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import api from "../api";
 
-/** Only what changed. The API keeps a name it is not sent, and cannot clear one. */
+/** Omit unchanged fields. Send null to remove a saved last name. */
 export interface ProfileNameRequest {
   firstName?: string;
-  lastName?: string;
+  lastName?: string | null;
 }
 
 /** `PATCH /v1/user/:userId`: a person's own name. A household viewer may change theirs too. */

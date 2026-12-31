@@ -1,6 +1,6 @@
-import { docs } from 'collections/server';
 import { loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
+import { docs } from './content';
 import { docsContentRoute, docsImageRoute, docsRoute } from './shared';
 import { defaultLocale, i18n, isLocale, locales, type Locale } from './i18n';
 import { absoluteUrl, docsPath } from './metadata';

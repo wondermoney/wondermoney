@@ -7,6 +7,7 @@ export * from './inspection';
 export * from './legacy-names';
 export * from './markdown';
 export * from './planning-review';
+export * from './store-pages';
 export * from './super-properties';
 export * from './types';
 export * from './validate';

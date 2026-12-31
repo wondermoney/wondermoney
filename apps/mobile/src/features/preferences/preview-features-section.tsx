@@ -1,4 +1,3 @@
-import { offersFirstAnswer } from '@wondermoney/shared/first-answer'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -35,7 +34,7 @@ export function PreviewFeaturesSection() {
           testID="preferences-preview-features"
           value={preview.enabled}
         />
-        {offersFirstAnswer(preview.enabled, preview.onboardingGoals) && <><FirstAnswer settings /><WeeklyReminder settings /></>}
+        {preview.enabled && <><FirstAnswer settings /><WeeklyReminder settings /></>}
       </SettingsGroup>
 
       {preview.isLoadError ? (

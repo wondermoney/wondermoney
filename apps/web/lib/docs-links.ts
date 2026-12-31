@@ -52,3 +52,11 @@ export function enableBankingSetupDocsUrl(locale: string): string {
 export function getDocsLink(key: DocsLinkKey, locale: string): string {
   return docsPageUrl(DOCS_PAGES[key], locale);
 }
+
+/** The docs site redirects /en and /it legal links to the English originals.
+ * A server's own policy can be in any language. */
+export function legalLinkSuffix(url: string | null, locale: string, inEnglish: string): string {
+  if (!url || locale === "en") return "";
+  const english = /^https:\/\/docs\.wonder\.money\/(?:en\/|it\/)?about\/(?:privacy-policy|terms-of-service)\/?(?:[?#]|$)/u;
+  return english.test(url) ? ` (${inEnglish})` : "";
+}
