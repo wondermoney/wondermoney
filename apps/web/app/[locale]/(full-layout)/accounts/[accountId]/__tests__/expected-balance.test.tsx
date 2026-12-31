@@ -248,7 +248,7 @@ function renderPage({ hidden = false } = {}) {
             initialTransactionsData={{
               transactions: transactionsBody() as unknown as Transaction[],
             }}
-            initialConfigsData={{ categories: [] } as never}
+            initialConfigsData={{ categories: [], currencies: [] } as never}
             initialAccountMetricsData={{ metrics: [] } as never}
             initialForecastData={{ accounts: [] } as never}
           />
