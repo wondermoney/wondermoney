@@ -12,8 +12,8 @@ import { isTagFilteredReportQueryForEpoch } from '@/features/reports/query-keys'
 export type TransactionChange =
   /** Only marked as reviewed. */
   | 'reviewed'
-  /** A note: what a row shows, not what it counts. */
-  | 'note'
+  /** A note, or the name of someone it is shared with: what a row shows, not what it counts. */
+  | 'labels'
   /** Tags: what a row shows, and what a report filtered by tag counts. */
   | 'tags'
   /** What the row is called. Bills, installment plans and repayments are found by it. */
@@ -138,7 +138,7 @@ const retyped = [rows, spending, insights, bills, linkChoices, groups]
 
 const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   reviewed: [rows],
-  note: [rows],
+  labels: [rows],
   tags: [rows, taggedReports],
   description: [rows, accountDetails, statementRows, bills, installments, loans, groups],
   category: retyped,
