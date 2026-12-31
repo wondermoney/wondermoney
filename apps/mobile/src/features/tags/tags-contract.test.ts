@@ -4,7 +4,7 @@ import { transactionFixture } from '@/features/transactions/test-fixtures'
 import { aggregateTransactionsResponseSchema, createAccountTransactionsEndpoint, createAggregateTransactionsEndpoint } from '@/features/transactions/transactions-contract'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 
-import { createSetTransactionTagsEndpoint, DEFAULT_TAG_COLOR, freezeTagIds, sameTagName, tagsResponseSchema } from './tags-contract'
+import { createDeleteTagEndpoint, createEditTagEndpoint, createSetTransactionTagsEndpoint, DEFAULT_TAG_COLOR, freezeTagIds, sameTagName, tagColorSchema, tagsResponseSchema } from './tags-contract'
 
 describe('tag contracts', () => {
   it('reads an unreadable or missing colour as the default grey instead of failing the list', () => {
@@ -47,6 +47,21 @@ describe('tag contracts', () => {
     expect(() => freezeTagIds([0])).toThrow()
     expect(() => freezeTagIds(Array.from({ length: 51 }, (_, index) => index + 1))).toThrow()
     expect(createSetTransactionTagsEndpoint(41)).toMatchObject({ method: 'PUT', path: '/v1/account/transaction/41/tags' })
+  })
+
+  it('changes and deletes one tag by its key', () => {
+    expect(createEditTagEndpoint(4)).toMatchObject({ method: 'PATCH', path: '/v1/tag/4' })
+    const remove = createDeleteTagEndpoint(4)
+    expect(remove).toMatchObject({ method: 'DELETE', path: '/v1/tag/4', successStatuses: [200] })
+    // The API answers a plain-text OK, which the transport reads as no body.
+    expect(remove.schema.safeParse(undefined).success).toBe(true)
+    expect(() => createEditTagEndpoint(0)).toThrow()
+    expect(() => createDeleteTagEndpoint(-1)).toThrow()
+  })
+
+  it('takes a six-digit hex colour, lower-case as the API stores it', () => {
+    expect(tagColorSchema.parse(' #EF4444 ')).toBe('#ef4444')
+    for (const color of ['', 'red', '#fff', '#ef44444']) expect(tagColorSchema.safeParse(color).success).toBe(false)
   })
 
   it('compares names the way the API does', () => {

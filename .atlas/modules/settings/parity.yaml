@@ -102,6 +102,26 @@ tags:
     - label: Add tag
       any:
         - Add tag
+  notes:
+    - The native screen is settings-tags. Both clients can add, rename, recolour and delete a tag.
+settings-tags:
+  checks:
+    - label: Add tag
+      any: [Add tag]
+    - label: Edit and delete a tag
+      any: ["Edit Holiday"]
+    - label: Delete a tag
+      any: ["Delete Holiday"]
+  notes:
+    - Web adds a tag in a form under the list and edits in the row, with a colour picker. Native opens a sheet for both and takes the colour as text, as its category form does.
+    - Neither client says how many transactions a deletion changes. The API doesn't answer it.
+    - A household viewer sees the list on native without the buttons.
+tag-edit:
+  checks:
+    - label: Name
+      any: [Name]
+    - label: Colour
+      any: [Colour]
 rule-starters:
   checks:
     - label: See the rules

@@ -1478,6 +1478,34 @@
       "mfa": "È richiesta l'autenticazione a più fattori. Il tag non è stato creato.",
       "network": "L'esito della richiesta di rete è incerto. Controlla i tuoi tag prima di riprovare.",
       "error": "Impossibile creare il tag. Riprova."
+    },
+    "manage": {
+      "description": "I tag etichettano transazioni di categorie diverse, come un viaggio o un progetto. Sono condivisi da tutti i membri della famiglia.",
+      "empty": "Ancora nessun tag. Aggiungine uno qui, o creane uno mentre modifichi una transazione.",
+      "none": "Ancora nessun tag.",
+      "stale": "Impossibile aggiornare. Vengono mostrati i tag caricati in precedenza",
+      "add": "Aggiungi tag",
+      "name": "Nome",
+      "color": "Colore",
+      "nameRequired": "Inserisci un nome.",
+      "colorInvalid": "Usa un colore come #94a3b8.",
+      "editNamed": "Modifica {{name}}",
+      "deleteNamed": "Elimina {{name}}",
+      "delete": "Elimina tag",
+      "deleteTitle": "Eliminare “{{name}}”?",
+      "deleteDescription": "Il tag viene rimosso da tutte le transazioni della tua famiglia. Le transazioni restano invariate.",
+      "created": "Tag creato",
+      "updated": "Tag aggiornato",
+      "deleted": "Tag eliminato",
+      "saveFailed": "Non è stato possibile salvare il tag. Riprova.",
+      "deleteFailed": "Non è stato possibile eliminare il tag. Riprova.",
+      "failures": {
+        "demo": "I profili demo sono in sola lettura. Non è cambiato nulla.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "È richiesta l'autenticazione a più fattori. Non è cambiato nulla.",
+        "network": "La connessione si è interrotta e la modifica potrebbe essere stata salvata. Controlla i tag prima di riprovare.",
+        "missing": "Questo tag non esiste più. Qualcuno della tua famiglia potrebbe averlo eliminato."
+      }
     }
   },
   "recentTransactions": {
@@ -5962,6 +5990,7 @@
       "household": "Famiglia",
       "connections": "Connessioni",
       "categories": "Categorie",
+      "tags": "Tag",
       "rules": "Regole",
       "appearance": "Aspetto",
       "notifications": "Notifiche"

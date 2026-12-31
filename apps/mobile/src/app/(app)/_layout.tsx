@@ -109,6 +109,7 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="settings/categories" />
           <Stack.Screen name="settings/categories/create" />
           <Stack.Screen name="settings/categories/[categoryId]/edit" />
+          <Stack.Screen name="settings/tags" />
           <Stack.Screen name="settings/rules" />
           <Stack.Screen name="settings/notifications" />
           <Stack.Screen name="settings/security" />

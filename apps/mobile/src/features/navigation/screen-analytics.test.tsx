@@ -38,6 +38,7 @@ describe('resolveFeatureScreen', () => {
     ['/more/pending-changes', 'pending_changes'],
     ['/more/assistant', 'assistant'],
     ['/settings/rules', 'settings_rules'],
+    ['/settings/tags', 'settings_tags'],
   ])('maps the static route %p to %p', (pathname, screen) => {
     expect(resolveFeatureScreen(pathname)).toBe(screen)
   })

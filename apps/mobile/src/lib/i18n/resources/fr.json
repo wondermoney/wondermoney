@@ -1478,6 +1478,34 @@
       "mfa": "L’authentification à deux facteurs est nécessaire. L’étiquette n’a pas été créée.",
       "network": "La connexion a été interrompue et le résultat est incertain. Regardez vos étiquettes avant de réessayer.",
       "error": "L’étiquette n’a pas pu être créée. Réessayez."
+    },
+    "manage": {
+      "description": "Les étiquettes regroupent des transactions de plusieurs catégories, comme un voyage ou un projet. Tout le foyer les partage.",
+      "empty": "Aucune étiquette pour l’instant. Ajoutez-en une ici ou créez-en une en modifiant une transaction.",
+      "none": "Aucune étiquette pour l’instant.",
+      "stale": "L’actualisation a échoué. Vous voyez les étiquettes déjà chargées",
+      "add": "Ajouter une étiquette",
+      "name": "Nom",
+      "color": "Couleur",
+      "nameRequired": "Saisissez un nom.",
+      "colorInvalid": "Utilisez une couleur comme #94a3b8.",
+      "editNamed": "Modifier {{name}}",
+      "deleteNamed": "Supprimer {{name}}",
+      "delete": "Supprimer l’étiquette",
+      "deleteTitle": "Supprimer « {{name}} » ?",
+      "deleteDescription": "L’étiquette est retirée de toutes les transactions de votre foyer. Les transactions elles-mêmes ne changent pas.",
+      "created": "Étiquette créée",
+      "updated": "Étiquette mise à jour",
+      "deleted": "Étiquette supprimée",
+      "saveFailed": "L’étiquette n’a pas pu être enregistrée. Réessayez.",
+      "deleteFailed": "L’étiquette n’a pas pu être supprimée. Réessayez.",
+      "failures": {
+        "demo": "La démo est en lecture seule. Rien n’a été modifié.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "L’authentification à deux facteurs est nécessaire. Rien n’a été modifié.",
+        "network": "La connexion a été interrompue et la modification a peut-être été enregistrée. Regardez vos étiquettes avant de réessayer.",
+        "missing": "Cette étiquette n’existe plus. Quelqu’un de votre foyer l’a peut-être supprimée."
+      }
     }
   },
   "recentTransactions": {
@@ -5962,6 +5990,7 @@
       "household": "Foyer",
       "connections": "Connexions",
       "categories": "Catégories",
+      "tags": "Étiquettes",
       "rules": "Règles",
       "appearance": "Apparence",
       "notifications": "Notifications"

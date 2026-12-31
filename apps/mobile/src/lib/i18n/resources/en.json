@@ -1478,6 +1478,34 @@
       "mfa": "Multi-factor authentication is required. The tag was not created.",
       "network": "The request had an uncertain network result. Check your tags before trying again.",
       "error": "The tag could not be created. Try again."
+    },
+    "manage": {
+      "description": "Tags label transactions across categories, such as a trip or a project. Everyone in a household shares them.",
+      "empty": "No tags yet. Add one here, or create one while editing a transaction.",
+      "none": "No tags yet.",
+      "stale": "Could not refresh. Showing previously loaded tags",
+      "add": "Add tag",
+      "name": "Name",
+      "color": "Colour",
+      "nameRequired": "Enter a name.",
+      "colorInvalid": "Use a colour like #94a3b8.",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}",
+      "delete": "Delete tag",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteDescription": "The tag is removed from every transaction in your household. The transactions themselves stay as they are.",
+      "created": "Tag created",
+      "updated": "Tag updated",
+      "deleted": "Tag deleted",
+      "saveFailed": "The tag could not be saved. Try again.",
+      "deleteFailed": "The tag could not be deleted. Try again.",
+      "failures": {
+        "demo": "Demo profiles are read-only. Nothing was changed.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "Multi-factor authentication is required. Nothing was changed.",
+        "network": "The connection was lost, so the change may have been saved. Check your tags before trying again.",
+        "missing": "This tag no longer exists. Someone in your household may have deleted it."
+      }
     }
   },
   "recentTransactions": {
@@ -5962,6 +5990,7 @@
       "household": "Household",
       "connections": "Connections",
       "categories": "Categories",
+      "tags": "Tags",
       "rules": "Rules",
       "appearance": "Appearance",
       "notifications": "Notifications"

@@ -66,6 +66,19 @@ integrations:
     - apps/web/components/banking
     - apps/web/components/tags
     - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+native-tags:
+  title: Rename and delete household tags
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  precondition: No tag named Holiday. Reset the fixture between runs
+  screens:
+    - settings-tags
+    - tag-edit
+  sources:
+    - apps/mobile/src/features/tags
+    - apps/mobile/src/app/(app)/settings/tags.tsx
 rule-library:
   title: Preview automation rules without applying them
   profiles:

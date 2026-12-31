@@ -1478,6 +1478,34 @@
       "mfa": "É necessária autenticação multifator. A etiqueta não foi criada.",
       "network": "O pedido teve um resultado de rede incerto. Verifica as etiquetas antes de tentares novamente.",
       "error": "Não foi possível criar a etiqueta. Tenta novamente."
+    },
+    "manage": {
+      "description": "As etiquetas marcam transações de várias categorias, como uma viagem ou um projeto. São partilhadas por todos os membros do agregado.",
+      "empty": "Ainda não há etiquetas. Adiciona uma aqui ou cria uma ao editar uma transação.",
+      "none": "Ainda não há etiquetas.",
+      "stale": "Não foi possível atualizar. A mostrar as etiquetas carregadas anteriormente",
+      "add": "Adicionar etiqueta",
+      "name": "Nome",
+      "color": "Cor",
+      "nameRequired": "Introduz um nome.",
+      "colorInvalid": "Usa uma cor como #94a3b8.",
+      "editNamed": "Editar {{name}}",
+      "deleteNamed": "Eliminar {{name}}",
+      "delete": "Eliminar etiqueta",
+      "deleteTitle": "Eliminar “{{name}}”?",
+      "deleteDescription": "A etiqueta é retirada de todas as transações do agregado. As transações mantêm-se como estão.",
+      "created": "Etiqueta criada",
+      "updated": "Etiqueta atualizada",
+      "deleted": "Etiqueta eliminada",
+      "saveFailed": "Não foi possível guardar a etiqueta. Tenta novamente.",
+      "deleteFailed": "Não foi possível eliminar a etiqueta. Tenta novamente.",
+      "failures": {
+        "demo": "Os perfis de demonstração são só de leitura. Nada foi alterado.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "É necessária autenticação multifator. Nada foi alterado.",
+        "network": "A ligação perdeu-se e a alteração pode ter sido guardada. Verifica as etiquetas antes de tentares novamente.",
+        "missing": "Esta etiqueta já não existe. Alguém do teu agregado pode tê-la eliminado."
+      }
     }
   },
   "recentTransactions": {
@@ -5962,6 +5990,7 @@
       "household": "Agregado familiar",
       "connections": "Ligações",
       "categories": "Categorias",
+      "tags": "Etiquetas",
       "rules": "Regras",
       "appearance": "Aparência",
       "notifications": "Notificações"

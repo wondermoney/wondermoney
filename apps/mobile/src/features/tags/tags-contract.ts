@@ -46,6 +46,31 @@ export const createTagEndpoint = writeEndpoint({
   successStatuses: [201],
 })
 
+/** `#rrggbb`, lower-case, as the API stores it. */
+export const tagColorSchema = z.string().trim().regex(hexColor).toLowerCase()
+
+/** `PATCH /v1/tag/:id` changes the name, the colour or both, and answers the tag. */
+export function createEditTagEndpoint(tagKey: number) {
+  return writeEndpoint({
+    method: 'PATCH',
+    path: `/v1/tag/${id.parse(tagKey)}`,
+    schema: z.object({ tag: tagSchema }),
+  })
+}
+
+/**
+ * `DELETE /v1/tag/:id` also takes the tag off every transaction of the household. It answers a
+ * plain-text 200, which the transport reads as no body.
+ */
+export function createDeleteTagEndpoint(tagKey: number) {
+  return writeEndpoint({
+    method: 'DELETE',
+    path: `/v1/tag/${id.parse(tagKey)}`,
+    schema: z.undefined(),
+    successStatuses: [200],
+  })
+}
+
 /** The tag keys a transaction should carry: positive, each once, at most fifty. */
 export function freezeTagIds(tagIds: readonly number[]): readonly number[] {
   const unique = [...new Set(tagIds.map((value) => id.parse(value)))]

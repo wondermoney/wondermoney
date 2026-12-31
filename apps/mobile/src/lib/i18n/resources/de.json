@@ -1478,6 +1478,34 @@
       "mfa": "Zwei-Faktor-Authentifizierung ist erforderlich. Das Schlagwort wurde nicht erstellt.",
       "network": "Wegen eines Verbindungsproblems ist das Ergebnis unklar. Prüfen Sie Ihre Schlagwörter, bevor Sie es erneut versuchen.",
       "error": "Das Schlagwort konnte nicht erstellt werden. Versuchen Sie es erneut."
+    },
+    "manage": {
+      "description": "Mit Schlagwörtern fassen Sie Transaktionen über Kategorien hinweg zusammen, etwa für eine Reise oder ein Projekt. Alle Schlagwörter gelten für den ganzen Haushalt.",
+      "empty": "Noch keine Schlagwörter. Fügen Sie hier eines hinzu oder erstellen Sie eines beim Bearbeiten einer Transaktion.",
+      "none": "Noch keine Schlagwörter.",
+      "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Schlagwörter",
+      "add": "Schlagwort hinzufügen",
+      "name": "Name",
+      "color": "Farbe",
+      "nameRequired": "Geben Sie einen Namen ein.",
+      "colorInvalid": "Geben Sie eine Farbe wie #94a3b8 ein.",
+      "editNamed": "{{name}} bearbeiten",
+      "deleteNamed": "{{name}} löschen",
+      "delete": "Schlagwort löschen",
+      "deleteTitle": "„{{name}}“ löschen?",
+      "deleteDescription": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind.",
+      "created": "Schlagwort erstellt",
+      "updated": "Schlagwort geändert",
+      "deleted": "Schlagwort gelöscht",
+      "saveFailed": "Das Schlagwort konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+      "deleteFailed": "Das Schlagwort konnte nicht gelöscht werden. Versuchen Sie es erneut.",
+      "failures": {
+        "demo": "In der Demo können Sie nichts ändern.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "Zwei-Faktor-Authentifizierung ist erforderlich. Es wurde nichts geändert.",
+        "network": "Die Verbindung wurde unterbrochen, die Änderung wurde aber vielleicht gespeichert. Prüfen Sie Ihre Schlagwörter, bevor Sie es erneut versuchen.",
+        "missing": "Dieses Schlagwort gibt es nicht mehr. Vielleicht hat es jemand aus Ihrem Haushalt gelöscht."
+      }
     }
   },
   "recentTransactions": {
@@ -5962,6 +5990,7 @@
       "household": "Haushalt",
       "connections": "Verbindungen",
       "categories": "Kategorien",
+      "tags": "Schlagwörter",
       "rules": "Regeln",
       "appearance": "Darstellung",
       "notifications": "Benachrichtigungen"

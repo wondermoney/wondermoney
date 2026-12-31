@@ -124,6 +124,7 @@ const routePatterns: readonly RoutePattern[] = [
   [['settings', 'profile', 'edit'], 'settings_profile_edit'],
   [['settings', 'rules'], 'settings_rules'],
   [['settings', 'security'], 'settings_security'],
+  [['settings', 'tags'], 'settings_tags'],
 ]
 
 function toSegments(pathname: string): readonly string[] | null {
