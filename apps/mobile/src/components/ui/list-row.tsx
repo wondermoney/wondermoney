@@ -1,8 +1,10 @@
 import { Children, useState } from 'react'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
+import { useFigureRow } from '@/components/ui/figure-row'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { useLargeText } from '@/components/ui/use-large-text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -54,6 +56,7 @@ export type ListRowProps = {
  * (`AccountTransactionsTable` `MobileTransactionsList`): name and figure on
  * the first line, the "…" menu at the end, muted meta lines beneath, `py-3`,
  * hairline between rows. The row restructures on a phone; it never shrinks.
+ * With large text a figure goes under the name when both don't fit (`useFigureRow`).
  */
 export function ListRow({
   title,
@@ -80,28 +83,32 @@ export function ListRow({
   const palette = usePalette()
   const [pressed, setPressed] = useState(false)
   const lines = (meta ?? []).filter((line): line is string => Boolean(line))
+  const titleLine = useFigureRow(title, 'metaStrong')
+  const metaLine = useFigureRow(lines.join(' '), 'label')
+  // A meta line often ends in a date or a figure, which large text would cut.
+  const wrapLines = useLargeText() || wrapMeta
 
   const content = (
     <>
-      <View style={styles.titleRow}>
-        <View style={styles.titleGroup}>
+      <View style={[styles.titleRow, titleLine.row]}>
+        <View style={[styles.titleGroup, titleLine.name]}>
           <Text numberOfLines={fullTitle ? undefined : 2} style={styles.title} variant="metaStrong">
             {title}
           </Text>
           {badge}
         </View>
-        {figure ? <View style={styles.figure}>{figure}</View> : null}
+        {figure ? <View style={[styles.figure, titleLine.figure]}>{figure}</View> : null}
       </View>
       {lines.length > 0 || figureMeta ? (
-        <View style={[styles.metaRow, comfortable && styles.comfortable]}>
-          <View style={styles.metaLines}>
+        <View style={[styles.metaRow, comfortable && styles.comfortable, metaLine.row]}>
+          <View style={[styles.metaLines, metaLine.name]}>
             {lines.map((line, index) => (
-              <Text key={index} numberOfLines={wrapMeta ? undefined : 1} tone="muted" variant="label">
+              <Text key={index} numberOfLines={wrapLines ? undefined : 1} tone="muted" variant="label">
                 {line}
               </Text>
             ))}
           </View>
-          {figureMeta ? <View style={styles.figure}>{figureMeta}</View> : null}
+          {figureMeta ? <View style={[styles.figure, metaLine.figure]}>{figureMeta}</View> : null}
         </View>
       ) : null}
       {children}
@@ -253,11 +260,11 @@ const styles = StyleSheet.create({
   comfortable: { marginTop: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   // A badge that does not fit beside the name goes under it: squeezed, the name breaks inside a word.
-  titleGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1], flex: 1, minWidth: 0 },
+  titleGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1] },
   title: { flexShrink: 1 },
-  figure: { alignItems: 'flex-end', flexShrink: 0 },
+  figure: { alignItems: 'flex-end' },
   metaRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  metaLines: { flex: 1, minWidth: 0, gap: 2 },
+  metaLines: { gap: 2 },
   more: {
     width: 32,
     height: 32,

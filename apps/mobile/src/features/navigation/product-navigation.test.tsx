@@ -135,6 +135,31 @@ describe('ProductNavigation', () => {
     }
   })
 
+  it.each([['de', 1.353], ['de', 2.143], ['en', 2.143], ['es', 1]])('gives the five %s labels one size, the one its longest fits in, at text size %d', async (locale, fontScale) => {
+    GlobalFonts.registerFromPath(path.resolve(__dirname, '../../../assets/fonts/Geist-Variable.ttf'), 'GeistTabMeasure')
+    const ctx = createCanvas(400, 100).getContext('2d')
+    const widthOf = (label: string, fontSize: number) => {
+      ctx.font = `500 ${fontSize * fontScale}px GeistTabMeasure`
+      return ctx.measureText(label).width
+    }
+    await renderShell(360, locale)
+    const { navigation } = foundationResources[locale as keyof typeof foundationResources].translation
+    const labels = [navigation.home, navigation.accounts, navigation.budgets, navigation.portfolio, navigation.more]
+    const bar = screen.getByTestId('product-bottom-bar')
+    await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 360 } } })
+    const measure = within(screen.getByTestId('product-bottom-measure', { includeHiddenElements: true }))
+    for (const label of labels) {
+      await fireEvent(measure.getByText(label, { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { width: widthOf(label, 12) } } })
+    }
+    const shown = labels.map((label) => within(within(bar).getByRole('tab', { name: label })).getByText(label))
+    expect(shown.map((text) => text.props.adjustsFontSizeToFit)).toEqual(labels.map(() => false))
+    const sizes = shown.map((text) => Number(StyleSheet.flatten(text.props.style).fontSize))
+    expect(new Set(sizes).size).toBe(1)
+    const widest = Math.max(...labels.map((label) => widthOf(label, sizes[0]!)))
+    expect(widest).toBeLessThanOrEqual(68)
+    expect(widest).toBeGreaterThan(65)
+  })
+
   it('fits every supported locale tab label on one line within 320pt, 360dp Android, and 375pt iPhone cells using Geist metrics', async () => {
     const geistFamily = 'GeistTabMeasure'
     GlobalFonts.registerFromPath(path.resolve(__dirname, '../../../assets/fonts/Geist-Variable.ttf'), geistFamily)
