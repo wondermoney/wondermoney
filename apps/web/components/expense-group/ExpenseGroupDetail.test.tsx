@@ -272,6 +272,41 @@ test("a refusal to let the reader leave talks to them", async () => {
   );
 });
 
+test("the question keeps its words while it closes", async () => {
+  const user = userEvent.setup();
+  // jsdom runs no animations: name one, so the closing dialog stays on the page as in a browser.
+  const styleOf = window.getComputedStyle.bind(window);
+  const styles = vi
+    .spyOn(window, "getComputedStyle")
+    .mockImplementation((element, pseudo) => {
+      return new Proxy(styleOf(element, pseudo), {
+        get: (target, key) => {
+          if (key === "animationName") {
+            return element.getAttribute("data-state") === "closed"
+              ? "fade-out"
+              : "none";
+          }
+          const value = Reflect.get(target, key, target) as unknown;
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    });
+
+  try {
+    renderDetail();
+    await user.click(
+      await screen.findByRole("button", { name: "Leave group" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    const closing = document.querySelector('[role="alertdialog"]');
+    assert.equal(closing?.getAttribute("data-state"), "closed");
+    assert.match(closing?.textContent ?? "", /^Leave this group\?/);
+    assert.match(closing?.textContent ?? "", /Leave group$/);
+  } finally {
+    styles.mockRestore();
+  }
+});
+
 test("a household member is offered and added by their full name", async () => {
   const user = userEvent.setup();
   apiMock.post.mockResolvedValue({ data: {} });

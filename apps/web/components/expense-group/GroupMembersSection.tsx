@@ -287,7 +287,9 @@ export function GroupMembersSection({
   const remove = useRemoveExpenseGroupMember(group.expenseGroupKey);
   const [editingKey, setEditingKey] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  /** Kept while the question closes, so its words do not change as it fades. */
   const [removing, setRemoving] = useState<ExpenseGroupMember | null>(null);
+  const [askingToRemove, setAskingToRemove] = useState(false);
 
   const onRemove = async (member: ExpenseGroupMember) => {
     try {
@@ -301,7 +303,7 @@ export function GroupMembersSection({
       } else notifyError(error);
       return;
     } finally {
-      setRemoving(null);
+      setAskingToRemove(false);
     }
     toast.success(t(member.isYou ? "detail.left" : "detail.member-removed"));
   };
@@ -385,7 +387,10 @@ export function GroupMembersSection({
                           : t("detail.remove-label", { name: member.name })
                       }
                       disabled={remove.isPending}
-                      onClick={() => setRemoving(member)}
+                      onClick={() => {
+                        setRemoving(member);
+                        setAskingToRemove(true);
+                      }}
                     >
                       {t(member.isYou ? "detail.leave" : "detail.remove")}
                     </Button>
@@ -398,10 +403,8 @@ export function GroupMembersSection({
       </ul>
 
       <AlertDialog
-        open={removing !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoving(null);
-        }}
+        open={askingToRemove}
+        onOpenChange={setAskingToRemove}
       >
         <AlertDialogContent>
           <AlertDialogHeader>

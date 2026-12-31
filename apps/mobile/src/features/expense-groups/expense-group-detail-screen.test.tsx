@@ -223,6 +223,22 @@ describe('Leaving the group', () => {
     expect(onLeave).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['leaving', leave],
+    ['removing someone', async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => {
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
+    }],
+  ])('says nothing when %s was cancelled with the session', async (_what, ask) => {
+    mockWrite.mockRejectedValue(new ApiError('cancelled'))
+    const { view, onLeave } = await renderScreen(true)
+    await ask(view)
+    await confirm()
+    await waitFor(() => expect(written()).toHaveLength(1))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
   it('stays when someone else is removed', async () => {
     const { view, onLeave } = await renderScreen(true)
     await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))

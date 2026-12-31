@@ -133,9 +133,12 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const failure = (caught: unknown) => t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)
 
   /** Over the page: its actions run from the top to the last settlement, and a line in it can be off screen. */
-  const refuse = (reason: string) => Alert.alert(group.name, reason)
+  const refuse = (caught: unknown, reason = failure(caught)) => {
+    // The session ended: there is no one to tell.
+    if (classifyGroupFailure(caught) !== 'cancelled') Alert.alert(group.name, reason)
+  }
   const run = (action: () => Promise<unknown>, onDone?: () => void) => {
-    action().then(() => onDone?.()).catch((caught: unknown) => refuse(failure(caught)))
+    action().then(() => onDone?.()).catch((caught: unknown) => refuse(caught))
   }
   const share = () => setSharing(true)
   const setArchived = (archived: boolean) => run(() => update.mutateAsync({ groupId: group.expenseGroupKey, archived }))
@@ -156,7 +159,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
               ])
               return
             }
-            refuse(failure(caught))
+            refuse(caught)
           })
         },
       },
@@ -172,7 +175,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
         style: 'destructive',
         onPress: () => {
           removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: you.expenseGroupMemberKey }).then(onLeave).catch((caught: unknown) => {
-            refuse(classifyGroupFailure(caught) === 'member-in-use' ? t('expenseGroups.errors.member-in-use-you') : failure(caught))
+            refuse(caught, classifyGroupFailure(caught) === 'member-in-use' ? t('expenseGroups.errors.member-in-use-you') : undefined)
           })
         },
       },

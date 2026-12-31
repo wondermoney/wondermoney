@@ -35,7 +35,6 @@ interface OutsiderRow {
 let nextRowId = 0;
 const newRow = (): OutsiderRow => ({ id: ++nextRowId, name: "", email: "" });
 
-/** A household member's name as the household screen shows it. */
 /** Someone of the household by their full name, as the group then shows them. */
 export const householdMemberName = (member: {
   firstName?: string | null;
