@@ -24,6 +24,9 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
   useIsHouseholdViewer: () => false,
 }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true }),
+}));
 vi.mock("@/components/goals/GoalsBudgetSection", () => ({
   default: () => null,
 }));

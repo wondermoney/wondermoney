@@ -29,7 +29,7 @@ import useBudgetAccounts from "@/lib/api/budget/useBudgetAccounts";
 import useEditBudgetTemplateAccounts from "@/lib/api/budget/useEditBudgetTemplateAccounts";
 import { budgetYearViewMonth } from "@/lib/budget/period";
 import { budgetVisibilityOf } from "@/lib/budget/visibility";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import {
   invalidateAccounts,
   invalidateBudgets,
@@ -60,7 +60,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
   const [accountAddOfflineModalIsOpen, setAccountAddOfflineModalIsOpen] =
     useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const isViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const [accountAddSyncModalIsOpen, setAccountAddSyncModalIsOpen] =
     useState(false);
 
@@ -214,7 +214,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-            {isViewer ? null : (
+            {canWrite ? (
               <PageActionsMenu
                 actions={[
                   {
@@ -224,7 +224,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
                   },
                 ]}
               />
-            )}
+            ) : null}
             <BudgetAccountSelectModal
               isOpen={accountSelectModalIsOpen}
               isLoadingRequisition={isLoadingAccountsData}
@@ -244,7 +244,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
             </p>
           ) : null}
           {children}
-            {isEditOpen && !isViewer ? (
+            {isEditOpen && canWrite ? (
               <BudgetEditModal
                 isOpen
                 onOpenChange={setIsEditOpen}

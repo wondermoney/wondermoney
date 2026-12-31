@@ -16,6 +16,7 @@ import BudgetsTable from "./BudgetsTable";
 const h = vi.hoisted(() => ({
   desktop: false,
   viewer: false,
+  householdLoading: false,
   push: vi.fn(),
   edit: vi.fn(),
   remove: vi.fn(),
@@ -27,8 +28,11 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/utils/useTailwindBreakpoints", () => ({
   useBreakpoint: () => h.desktop,
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer && !h.householdLoading,
+  }),
 }));
 vi.mock("@/lib/api/budget/useEditBudget", () => ({
   default: () => ({ mutateAsync: h.edit }),
@@ -54,6 +58,7 @@ afterEach(() => {
   vi.clearAllMocks();
   h.desktop = false;
   h.viewer = false;
+  h.householdLoading = false;
 });
 
 function budget(spent: number, planned: number, rolledOver: number): BudgetFull {
@@ -225,5 +230,26 @@ for (const desktop of [false, true]) {
     );
     await userEvent.click(screen.getByText("Household"));
     assert.deepEqual(h.push.mock.calls, [["/budgets/2/2026/11"]]);
+  });
+
+  test(`the ${layout} menu appears once the household allows it, without another column`, () => {
+    h.desktop = desktop;
+    const menus = () =>
+      screen.queryAllByRole("button", { name: /Open menu/ }).length;
+    const columns = () => screen.getAllByRole("columnheader").length;
+    const shown = (access: Partial<typeof h>) => {
+      cleanup();
+      Object.assign(h, { viewer: false, householdLoading: false }, access);
+      renderTable([budget(70, 100, 40)]);
+      return { menus: menus(), columns: columns() };
+    };
+
+    const owner = shown({});
+    const loading = shown({ householdLoading: true });
+    const viewer = shown({ viewer: true });
+
+    assert.equal(owner.menus, 1);
+    assert.deepEqual(loading, { menus: 0, columns: owner.columns });
+    assert.deepEqual(viewer, { menus: 0, columns: owner.columns - 1 });
   });
 }

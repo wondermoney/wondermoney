@@ -9,6 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { BudgetCategory } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import BudgetMonthClient from "../../app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client";
 import budgetMessages from "../../messages/en/budget.json";
@@ -24,6 +25,7 @@ const h = vi.hoisted(() => ({
   post: vi.fn(),
   refresh: vi.fn(),
   viewer: false,
+  householdLoading: false,
 }));
 
 vi.mock("@/lib/api/api", () => ({ default: { get: h.get, post: h.post } }));
@@ -31,8 +33,11 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }: { children: unknown }) => children,
   useRouter: () => ({ push: () => {}, refresh: h.refresh }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer && !h.householdLoading,
+  }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/components/activation/MilestoneNotice", () => ({
@@ -71,6 +76,7 @@ afterEach(() => {
   h.post.mockReset();
   h.refresh.mockReset();
   h.viewer = false;
+  h.householdLoading = false;
 });
 
 const row = (key: number, parent: string, child: string | null) =>
@@ -106,12 +112,17 @@ const categories = [
   { ...child(4, "Home"), childCategory: [child(5, "Rent")] },
 ];
 
-const month = (rows: BudgetCategory[], year = 2026, monthNumber = 11) => ({
+const month = (
+  rows: BudgetCategory[],
+  year = 2026,
+  monthNumber = 11,
+  currencyCode: SupportedCurrencyCodes = "EUR",
+) => ({
   hasNextMonth: true,
   hasPreviousMonth: true,
   budget: {
     budgetKey: 7,
-    currencyCode: "EUR" as const,
+    currencyCode,
     name: "Home",
     month: monthNumber,
     year,
@@ -125,14 +136,19 @@ const month = (rows: BudgetCategory[], year = 2026, monthNumber = 11) => ({
 /** Today is 15 November 2026. */
 function openMonth(
   rows: BudgetCategory[],
-  { year = 2026, on = 11, now = [] as BudgetCategory[] } = {},
+  {
+    year = 2026,
+    on = 11,
+    now = [] as BudgetCategory[],
+    currency = "EUR" as SupportedCurrencyCodes,
+  } = {},
 ) {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
   h.get.mockImplementation(async (url: string) => ({
     data: url === "/v1/category" ? { categories } : month(now),
   }));
-  const data = month(rows, year, on);
+  const data = month(rows, year, on, currency);
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -206,6 +222,23 @@ test("adds that category alone, then the page shows it", async () => {
   assert.equal(screen.queryByRole("dialog"), null);
 });
 
+test.each([
+  ["JPY", "1500", 1500, /18,000 /],
+  ["EUR", "12.34", 12.34, /148\.08/],
+  // The type lists no currency with three decimals; the API has them.
+  ["KWD" as SupportedCurrencyCodes, "1.234", 1.234, /14\.808/],
+] as const)("an amount in %s is previewed and sent exactly as typed", async (currency, typed, sent, yearly) => {
+  h.post.mockResolvedValue({ data: "Created" });
+  openMonth([], { currency });
+  await openSheet();
+  await fill("Rent", typed);
+  assert.match(screen.getByRole("dialog").textContent ?? "", yearly);
+  await submit();
+
+  await waitFor(() => assert.equal(h.post.mock.calls.length, 1));
+  assert.equal(h.post.mock.calls[0]![1].amountBudgeted, sent);
+});
+
 test("on another month, the current month decides what is left to add", async () => {
   openMonth([], { on: 3, now: [row(5, "Home", "Rent")] });
   await openSheet();
@@ -257,13 +290,19 @@ test("nothing is sent without a category and a positive amount", async () => {
   assert.equal(h.post.mock.calls.length, 0);
 });
 
-test("a viewer cannot add a category, and nobody can to a past year", () => {
+test("nobody adds a category as a viewer, while the household loads or to a past year", () => {
   h.viewer = true;
   openMonth([]);
   assert.equal(addButton(), null);
   cleanup();
 
   h.viewer = false;
+  h.householdLoading = true;
+  openMonth([]);
+  assert.equal(addButton(), null);
+  cleanup();
+
+  h.householdLoading = false;
   openMonth([], { year: 2025 });
   assert.equal(addButton(), null);
 });

@@ -26,6 +26,7 @@ const h = vi.hoisted(() => ({
   },
   periodStartDay: undefined as number | undefined,
   viewer: false,
+  householdLoading: false,
   offline: null as null | {
     isOpen: boolean;
     onSuccess?: (account: Created) => void | Promise<void>;
@@ -44,8 +45,11 @@ vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer && !h.householdLoading,
+  }),
 }));
 vi.mock("@/lib/account/useBankConnectionResult", () => ({
   useBankConnectionResult: () => null,
@@ -125,6 +129,7 @@ afterEach(() => {
   h.params = { budgetId: "4", year: "2026", month: "1" };
   h.periodStartDay = undefined;
   h.viewer = false;
+  h.householdLoading = false;
 });
 
 function renderLayout() {
@@ -171,8 +176,11 @@ test("the budget's own page opens its settings, with the description it shows", 
   );
 });
 
-test("a household viewer is not offered the budget's settings", () => {
-  h.viewer = true;
+test.each([
+  ["a household viewer", { viewer: true }],
+  ["anyone while the household loads", { householdLoading: true }],
+])("%s is not offered the budget's settings", (_who, access) => {
+  Object.assign(h, access);
   renderLayout();
 
   assert.ok(screen.getByText("Everything we share"));
