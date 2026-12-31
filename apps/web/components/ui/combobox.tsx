@@ -44,6 +44,7 @@ type Props = {
   placeholder?: string;
   searchPlaceholder?: string;
   triggerClassName?: string;
+  disabled?: boolean;
 };
 
 export function ComboBox({
@@ -66,6 +67,7 @@ export function ComboBox({
   placeholder,
   searchPlaceholder,
   triggerClassName,
+  disabled,
 }: Props) {
   const [open, setOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -105,6 +107,7 @@ export function ComboBox({
             type="button"
             variant={btnVariant}
             role="combobox"
+            disabled={disabled}
             className={cn("w-[150px] justify-between", triggerClassName)}
           >
             <span className="truncate">
@@ -121,7 +124,7 @@ export function ComboBox({
               options={options}
               setOpen={setOpen}
               onSelect={onSelectInternalHandler}
-              // field={{ value: defaultValue ?? selected?.value ?? "" }}
+              field={{ value: selected?.value }}
               withSearch={withSearch}
               closeOnSelect={closeOnSelect}
               searchPlaceholder={searchPlaceholder ?? t("search")}
@@ -140,6 +143,7 @@ export function ComboBox({
           type="button"
           variant={btnVariant}
           role="combobox"
+          disabled={disabled}
           className={cn("w-[200px] justify-start", triggerClassName)}
         >
           <span className="truncate">
@@ -156,6 +160,7 @@ export function ComboBox({
               options={options}
               setOpen={setOpen}
               onSelect={onSelectInternalHandler}
+              field={{ value: selected?.value }}
               withSearch={withSearch}
               closeOnSelect={closeOnSelect}
               searchPlaceholder={searchPlaceholder ?? t("search")}
@@ -175,7 +180,6 @@ type WithFormFieldProps = Props & {
   //   form.setValue("language", language.value)
   // }}
   onSelect?: (value: Option | null) => void;
-  disabled?: boolean;
 };
 
 export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
