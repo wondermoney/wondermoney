@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { TransactionOcrScreen, type TransactionOcrScreenProps } from './transaction-ocr-screen'
 import type { TransactionOcrPhase } from './use-transaction-ocr'
@@ -10,7 +11,7 @@ jest.mock('@/components/ui/date-field', () => jest.requireActual('./test-date-fi
 
 /** Each choice is a select row that opens a sheet of radio options. */
 async function chooseAccountTypeAndCurrency(view: Awaited<ReturnType<typeof render>>) {
-  for (const [field, option] of [['Account', 'Daily account'], ['Type', 'Card payment'], ['Currency', 'EUR']] as const) {
+  for (const [field, option] of [['Account', 'Daily account'], ['Type', 'Card payment'], ['Currency', 'EUR · Euro']] as const) {
     await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
     await fireEvent.press(view.getByRole('radio', { name: option }))
   }
@@ -70,6 +71,12 @@ describe('TransactionOcrScreen', () => {
     expect(view.getByRole('button', { name: 'Confirm and record' })).not.toBeDisabled()
   })
 
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const { view } = await renderScreen({ phase: 'review', scan: { ...scan, transactionInfo: { ...scan.transactionInfo, settlementCurrencyId: undefined } } }, { currencies: serverCurrencies }, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    expect(view.getByText(name)).toBeOnTheScreen()
+  })
+
   it('submits existingMerchantId when the merchant name is left unedited', async () => {
     const onConfirm = jest.fn()
     const { view } = await renderScreen({ phase: 'review', scan }, { onConfirm })
@@ -91,7 +98,7 @@ describe('TransactionOcrScreen', () => {
     const amount = view.getByLabelText(t('transactionOcr.amount'))
     expect(amount.props.value).toBe('12,5')
     await fireEvent.changeText(amount, '1.234,56')
-    for (const [field, option] of [[t('transactionOcr.account'), 'Daily account'], [t('transactionOcr.type'), /./], [t('transactionOcr.currency'), 'EUR']] as const) {
+    for (const [field, option] of [[t('transactionOcr.account'), 'Daily account'], [t('transactionOcr.type'), /./], [t('transactionOcr.currency'), 'EUR · Euro']] as const) {
       await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
       await fireEvent.press(view.getAllByRole('radio', { name: option })[0]!)
     }
@@ -156,7 +163,7 @@ describe('TransactionOcrScreen', () => {
     expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
     expect(onConfirm).not.toHaveBeenCalled()
     await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
-    await fireEvent.press(view.getByRole('radio', { name: 'EUR' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementCurrencyId: 2 }))
   })

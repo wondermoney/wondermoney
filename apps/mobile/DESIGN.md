@@ -184,9 +184,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   page, so a screen without the frame cannot be reached. A new one takes its data as props, holds no
   control that writes, and links nowhere but "Add my own data".
 - **Native pieces.** Selects and menus open as bottom sheets (`OptionSheet`), web dialogs as
-  `Sheet`. Relative times
+  `Sheet`. A select over a long fixed list (currencies) is `searchable`. Relative times
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
-  them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
+  them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes. Currency names come
+  from `lib/formatters/currency-name`, in web's words, because it lacks `Intl.DisplayNames`.
 
 - **Numbers.** Every number is formatted by `formatNumber` (`lib/formatters/number-format.ts`), or by
   the money and percentage helpers built on it; lint refuses `Intl.NumberFormat` elsewhere. Hermes on

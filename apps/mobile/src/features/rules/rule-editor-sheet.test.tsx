@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { serverCurrencies } from '@/test/currency-picker'
 
 import { RuleEditorSheet } from './rule-editor-sheet'
 import { ruleSchema } from './rules-contract'
@@ -203,6 +204,18 @@ describe('RuleEditorSheet', () => {
     await fireEvent.press(view.getByTestId('rule-editor-save'))
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRule))
     expect(bodyOf('/v1/rule/11')).toBeUndefined()
+  })
+
+  it("names currencies in the reader's language and finds one by any of its names", async () => {
+    mockRead.mockImplementation(async (endpoint: { path: string }) => ({ ...LISTS, '/v1/account/currencies': { currencies: serverCurrencies } })[endpoint.path.split('?')[0]])
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    const rule = ruleSchema.parse({ ...savedRule, conditions: [{ field: 'currency', operator: 'in', values: ['CZK'] }] })
+    const { view } = await renderSheet({ rule, language: 'pt-PT' })
+    await fireEvent.press(await view.findByRole('button', { name: 'Valor da condição 1, CZK (Coroa checa)' }))
+    for (const typed of ['franco suico', 'suíço', 'swiss', 'chf']) {
+      await fireEvent.changeText(view.getByLabelText('Pesquisar'), typed)
+      expect(view.getAllByRole('checkbox').map((row) => row.props.accessibilityLabel)).toEqual(['CHF (Franco suíço)'])
+    }
   })
 
   it('builds a rule with every kind of condition and with tags', async () => {
