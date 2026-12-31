@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { FormGroup, FormRowNote, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 
 import type { AmortizationMethod, LoanRateType } from './loans-contract'
 import { formatDate } from './loans-screen'
@@ -43,13 +43,13 @@ export function LoanTerms({ disabled, original, invalidOriginal, onOriginal, met
       />
       <FormSelectRow<LoanRateType>
         disabled={disabled}
+        hint={maturity ? `${t('loanDetail.maturity')} ${formatDate(maturity, i18n.resolvedLanguage ?? i18n.language)}` : null}
         label={t('loanForm.rateType')}
         onChange={onRateType}
         options={(['FIXED', 'VARIABLE', 'UNKNOWN'] as const).map((value) => ({ value, label: t(`loanForm.rateTypes.${value}`) }))}
         placeholder={t('loanCreate.choose')}
         value={rateType}
       />
-      {maturity ? <FormRowNote>{`${t('loanDetail.maturity')} ${formatDate(maturity, i18n.resolvedLanguage ?? i18n.language)}`}</FormRowNote> : null}
     </FormGroup>
   )
 }
