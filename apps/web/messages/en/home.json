@@ -8,7 +8,7 @@
     "disable": "Turn off reminders",
     "manage": "Manage email",
     "error": "We couldn’t confirm the change. Try again.",
-    "phone": "To turn reminders on, open Settings → Appearance → Preview features on your phone."
+    "phone": "To turn reminders on, open {settings} → {appearance} → {previewFeatures} on your phone."
   },
   "weeklySummary": {
     "title": "Weekly review",

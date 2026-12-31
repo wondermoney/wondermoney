@@ -8,7 +8,7 @@
     "disable": "Desactivar recordatorios",
     "manage": "Gestionar correo",
     "error": "No se pudo confirmar el cambio. Inténtalo de nuevo.",
-    "phone": "Para activar los recordatorios, abre Ajustes → Apariencia → Funciones en vista previa en tu móvil."
+    "phone": "Para activar los recordatorios, abre {settings} → {appearance} → {previewFeatures} en tu móvil."
   },
   "weeklySummary": {
     "title": "Revisión semanal",

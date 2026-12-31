@@ -5956,7 +5956,7 @@
       "heading": "Funzionalità IA",
       "description": "Disattiva tutte le funzionalità IA per il tuo account.",
       "label": "Nascondi le funzionalità IA",
-      "hint": "Disattiva l'assistente, la scansione degli scontrini, l'abbinamento delle colonne con l'IA e il testo del racconto mensile scritto dall'IA. Le transazioni non vengono più inviate a un modello per la categorizzazione.",
+      "hint": "Disattiva l'assistente, la scansione degli scontrini, l'abbinamento delle colonne con l'IA e il testo della storia finanziaria mensile scritto dall'IA. Le transazioni non vengono più inviate a un modello per la categorizzazione.",
       "saving": "Salvataggio…",
       "saveError": "Impossibile salvare. Riprova.",
       "loadError": "Impossibile caricare le tue preferenze."

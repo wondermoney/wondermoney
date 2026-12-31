@@ -284,6 +284,7 @@
     "delete-error": "Não foi possível eliminar as transações.",
     "select-page": "Selecionar todas as linhas desta página",
     "select-row": "Selecionar esta transação",
+    "selected": "{count, plural, one {<strong>#</strong> selecionada} other {<strong>#</strong> selecionadas}}",
     "page-selected": "{count, plural, one {A # transação desta página está selecionada.} other {As # transações desta página estão selecionadas.}}",
     "select-all-matching": "{count, plural, one {Selecionar a # transação correspondente} other {Selecionar as # transações correspondentes}}",
     "all-matching-selected": "{count, plural, one {A # transação correspondente está selecionada} other {As # transações correspondentes estão selecionadas}}",
