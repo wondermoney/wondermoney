@@ -1,6 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { AccessibilityInfo, Platform } from 'react-native'
+import { AccessibilityInfo, Platform, TextInput } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -40,6 +40,29 @@ describe('the page search', () => {
     expect(announce.mock.calls).toEqual([['No matching pages']])
     await type(view, '', 'xqz')
     expect(announce).toHaveBeenCalledTimes(2)
+  })
+
+  // Android drops a request for the keyboard that comes before the sheet's window has the input focus.
+  it('takes the focus a moment after the sheet shows on Android, and at once on iOS', async () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus').mockImplementation(() => undefined)
+    const ios = await open()
+    expect(field(ios).props.autoFocus).toBe(true)
+    await ios.unmount()
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const view = await open()
+    expect(field(view).props.autoFocus).toBe(false)
+    expect(focus).not.toHaveBeenCalled()
+    let sheet = field(view).parent
+    while (sheet && !sheet.props.onShow) sheet = sheet.parent
+    jest.useFakeTimers()
+    try {
+      await act(async () => { sheet?.props.onShow() })
+      expect(focus).not.toHaveBeenCalled()
+      await act(async () => { jest.advanceTimersByTime(300) })
+      expect(focus).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('leaves a drag on a long text to the list on Android', async () => {
