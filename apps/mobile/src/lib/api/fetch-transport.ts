@@ -141,6 +141,9 @@ export const createFetchTransport = ({
     request: async (request) => {
       const url = endpointUrl(validatedBaseUrl, request.path)
       const headers: Record<string, string> = { Accept: 'application/json' }
+      // Expo's fetch on Android asks for Brotli and its reader holds the text until the answer is
+      // complete, so an answer read as it arrives is asked for uncompressed.
+      if (request.onChunk) headers['Accept-Encoding'] = 'identity'
       // Left out rather than undefined for someone signed out (the check of an invite): the
       // native fetch refuses a request whose header has no value.
       if (request.headers.Authorization) headers.Authorization = request.headers.Authorization

@@ -66,8 +66,8 @@ function AssistantSwitch() {
           value={consent.enabled ?? false}
         />
       </SettingsGroup>
-      {consent.isError || consent.saveError ? (
-        <SettingsNotice alert message={t(consent.isError ? 'assistant.loadError' : 'settings.ai.saveError')} tone="destructive" />
+      {consent.loadFailure !== null || consent.saveError ? (
+        <SettingsNotice alert message={t(consent.loadFailure !== null ? 'assistant.loadError' : 'settings.ai.saveError')} tone="destructive" />
       ) : null}
     </>
   )

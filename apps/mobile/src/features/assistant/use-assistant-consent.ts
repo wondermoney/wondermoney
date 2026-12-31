@@ -9,6 +9,14 @@ import { assistantConsentEndpoint, updateAssistantConsentEndpoint, type Assistan
 
 export const assistantConsentKey = (epochId: number) => ['assistant-consent', epochId] as const
 
+/**
+ * Whether a request failed on the way to the server. `auth-session` is one of them: the session is
+ * checked before each request, and that check got no answer (one that has ended signs out instead).
+ */
+export function isConnectionFailure(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === 'network' || error.code === 'auth-session')
+}
+
 /** Whether to offer the assistant: the server has one, and the person is known not to have hidden AI. */
 export function useAssistantAvailable(): boolean {
   const offered = useConfirmedFeature((features) => features.ai.assistant)
@@ -37,9 +45,13 @@ export function useAssistantConsent({ enabled = true }: { enabled?: boolean } = 
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+  // Offline, the read waits for a connection instead of failing.
+  const waiting = query.fetchStatus === 'paused'
+  let loadFailure: 'general' | 'network' | null = null
+  if (!query.data && (query.isError || waiting)) loadFailure = waiting || isConnectionFailure(query.error) ? 'network' : 'general'
   return {
     enabled: query.data?.consent.assistantEnabled,
-    isError: query.isError && !query.data,
+    loadFailure,
     refetch: query.refetch,
     isSaving: mutation.isPending,
     saveError: mutation.error,

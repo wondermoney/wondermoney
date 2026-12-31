@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api/errors'
 import { noteFailure } from '@/lib/rating/run-failures'
 
 import { assistantChatEndpoint, buildChatRequest, createChatStreamReader } from './assistant-contract'
-import { assistantConsentKey } from './use-assistant-consent'
+import { assistantConsentKey, isConnectionFailure } from './use-assistant-consent'
 
 export type AssistantMessage = Readonly<{
   id: number
@@ -24,20 +24,24 @@ export function classifyChatFailure(error: unknown): AssistantChatFailure {
   if (error.code === 'ai-allowance-exhausted') return 'allowance'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'email-verification-required') return 'unverified'
-  if (error.code === 'network') return 'network'
+  if (isConnectionFailure(error)) return 'network'
   return 'general'
 }
 
+const isEmpty = (reply: AssistantMessage): boolean => !reply.text.trim() && reply.proposals.length === 0
+
 /**
  * One temporary chat, held in memory by the screen: leaving it or signing out ends the reply in
- * progress and forgets everything. A question that got no reply goes back to the input.
+ * progress and forgets everything. A question that got no reply goes back to the input, or stays in
+ * the chat when the next one is already being written there.
  */
 export function useAssistantChat(language: string) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('The assistant requires an authenticated runtime')
   const queryClient = useQueryClient()
   const [messages, setMessages] = useState<readonly AssistantMessage[]>([])
-  const [input, setInput] = useState('')
+  const [input, setInputState] = useState('')
+  const typed = useRef('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<AssistantChatFailure | null>(null)
   const active = useRef<AbortController | null>(null)
@@ -46,6 +50,11 @@ export function useAssistantChat(language: string) {
   useEffect(() => () => {
     active.current?.abort()
     active.current = null
+  }, [])
+
+  const setInput = useCallback((value: string) => {
+    typed.current = value
+    setInputState(value)
   }, [])
 
   const stop = useCallback(() => active.current?.abort(), [])
@@ -87,8 +96,9 @@ export function useAssistantChat(language: string) {
         onChunk: read,
         signal: controller.signal,
       })
-      // A connection that closes early ends without its last part.
-      if (failed || !finished) {
+      // A connection that closes early ends without its last part, and a reply can end with
+      // nothing to show for it.
+      if (failed || !finished || isEmpty(reply)) {
         noteFailure()
         problem = 'general'
       }
@@ -109,9 +119,10 @@ export function useAssistantChat(language: string) {
     active.current = null
     setBusy(false)
     setFailure(problem)
-    if (!reply.text.trim() && reply.proposals.length === 0) {
-      setMessages(messages)
-      setInput((typed) => typed.trim() ? typed : question)
+    if (isEmpty(reply)) {
+      const writingNext = typed.current.trim() !== ''
+      setMessages(writingNext ? history : messages)
+      if (!writingNext) setInput(question)
     }
   }
 

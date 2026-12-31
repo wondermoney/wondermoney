@@ -259,6 +259,8 @@ describe('isPrivateHttpHostname', () => {
       body: {}, method: 'POST', onChunk: (text) => received.push(text),
     }))).resolves.toEqual({ status: 200, body: undefined })
     expect(received).toEqual(['12 ', '€ left'])
+    // Android's Brotli reader would hold the whole answer back.
+    expect(requestInit(fetchImpl).headers).toMatchObject({ 'Accept-Encoding': 'identity' })
   })
 
   it('reads the error of a refused stream as JSON, not as part of the answer', async () => {

@@ -41,6 +41,7 @@ export type AssistantScreenProps = Readonly<{
   input: string
   busy: boolean
   failure: AssistantChatFailure | null
+  loadFailure: 'general' | 'network' | null
   consentSaving: boolean
   consentFailure: 'demo' | 'general' | null
   pendingProposalId: number | null
@@ -58,7 +59,7 @@ export type AssistantScreenProps = Readonly<{
 export function AssistantScreen(props: AssistantScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const { onClose, onRetry, state } = props
+  const { loadFailure, onClose, onRetry, state } = props
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: palette.background }]}>
       <FormBar closeLabel={t('common.close')} onClose={onClose} testID="assistant-bar" title={t('assistant.title')} />
@@ -68,7 +69,7 @@ export function AssistantScreen(props: AssistantScreenProps) {
       {state === 'ai-hidden' ? <View style={styles.message}><Notice message={t('assistant.aiHidden')} /></View> : null}
       {state === 'error' ? (
         <View style={styles.message}>
-          <Notice action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('assistant.loadError')} />
+          <Notice action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t(loadFailure === 'network' ? 'assistant.failure.network' : 'assistant.loadError')} />
         </View>
       ) : null}
     </SafeAreaView>
@@ -113,7 +114,7 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
   const following = useRef(true)
   const [focused, setFocused] = useState(false)
   const last = messages.at(-1)
-  useAnnounceReply(busy, last?.role === 'assistant' ? last.text : '')
+  useAnnounceReply(busy, last?.role === 'assistant' ? last : undefined)
 
   const follow = () => { if (following.current && messages.length > 0) scroll.current?.scrollToEnd({ animated: false }) }
   const send = (question: string) => {
@@ -199,12 +200,16 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
 const FOLLOW_DISTANCE = 80
 
 /** Reads a reply out once, when it is complete, instead of every few words as it grows. */
-function useAnnounceReply(busy: boolean, reply: string) {
-  const wasBusy = useRef(false)
+function useAnnounceReply(busy: boolean, reply: AssistantMessageView | undefined) {
+  // A question that got no reply leaves the one before it as the last.
+  const announced = useRef<number | null>(null)
+  const id = reply?.id
+  const text = reply?.text
   useEffect(() => {
-    if (wasBusy.current && !busy && reply) AccessibilityInfo.announceForAccessibility(reply)
-    wasBusy.current = busy
-  }, [busy, reply])
+    if (busy || id === undefined || !text || announced.current === id) return
+    announced.current = id
+    AccessibilityInfo.announceForAccessibility(text)
+  }, [busy, id, text])
 }
 
 function Suggestions({ onSend }: { onSend: (question: string) => void }) {
@@ -247,12 +252,19 @@ function Bubble({ role, text }: Pick<AssistantMessageView, 'role' | 'text'>) {
 
 function ChatFailure({ failure }: { failure: AssistantChatFailure }) {
   const { t, i18n } = useTranslation()
-  if (failure === 'unverified') return <VerifyEmail />
-  if (failure === 'allowance') {
+  let message: string
+  if (failure === 'unverified') message = t('assistant.verifyEmail.body')
+  else if (failure === 'allowance') {
     const time = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', { hour: 'numeric', minute: '2-digit' }).format(nextAllowanceReset(new Date()))
-    return <Notice message={t('assistant.failure.allowance', { time })} testID="assistant-allowance" />
-  }
-  return <Notice message={t(`assistant.failure.${failure}`)} testID="assistant-failure" tone="destructive" />
+    message = t('assistant.failure.allowance', { time })
+  } else message = t(`assistant.failure.${failure}`)
+  // Shown once per failed question; sending again removes it.
+  const first = useRef(message)
+  useEffect(() => AccessibilityInfo.announceForAccessibility(first.current), [])
+
+  if (failure === 'unverified') return <VerifyEmail />
+  if (failure === 'allowance') return <Notice message={message} testID="assistant-allowance" />
+  return <Notice message={message} testID="assistant-failure" tone="destructive" />
 }
 
 /** Allowances are counted per UTC day, so the next one starts at the next UTC midnight. */

@@ -1,6 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { AccessibilityInfo } from 'react-native'
 
 import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
 import type { StreamOptions } from '@/lib/api/client'
@@ -17,7 +18,12 @@ const mockResend = jest.fn()
 const mockRuntime = { runtime: { epochId: 5, apiClient: { read: mockRead, stream: mockStream, write: mockWrite } }, blockAccess: jest.fn(), sendVerificationEmail: mockResend }
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => mockRuntime }))
 const mockRouter = { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() }
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }))
+jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => { mockRouter.replace(href); return null },
+  useRouter: () => mockRouter,
+}))
+let mockOffered = true
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => mockOffered, useInstanceKnown: () => true }))
 
 const proposal = {
   id: 7, kind: 'mark_transactions_reviewed', source: 'assistant', status: 'pending', summary: 'Mark 1 transaction as reviewed',
@@ -33,16 +39,19 @@ type Reply = { options: StreamOptions; part: (part: unknown) => Promise<void>; e
 let replies: Reply[] = []
 
 async function setup({ usesDefaultServer = true } = {}) {
-  const i18n = await initMobileI18n('en')
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: 0 } } })
-  return render(
+  return render(tree(await initMobileI18n('en'), usesDefaultServer))
+}
+
+function tree(i18n: Awaited<ReturnType<typeof initMobileI18n>>, usesDefaultServer: boolean) {
+  return (
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
         <ServerSwitchProvider value={{ apiBaseUrl: 'https://money.example.com', switchServer: jest.fn(), usesDefaultServer }}>
           <AssistantRoute />
         </ServerSwitchProvider>
       </I18nextProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
 }
 
@@ -55,6 +64,7 @@ describe('AssistantRoute', () => {
   beforeEach(() => {
     enabled = true
     aiHidden = false
+    mockOffered = true
     replies = []
     jest.clearAllMocks()
     mockRead.mockImplementation(async ({ path }: { path: string }) => (
@@ -129,6 +139,7 @@ describe('AssistantRoute', () => {
 
   it.each([
     [new ApiError('network'), 'assistant-failure', /Check your connection/],
+    [new ApiError('auth-session', 401), 'assistant-failure', /Check your connection/],
     [new ApiError('http', 500), 'assistant-failure', /couldn't finish its reply/],
     [new ApiError('demo-forbidden', 403), 'assistant-failure', /turned off in the demo/],
     [new ApiError('ai-allowance-exhausted', 403), 'assistant-allowance', /used today's allowance/],
@@ -140,6 +151,62 @@ describe('AssistantRoute', () => {
     expect(await view.findByTestId(testID)).toBeOnTheScreen()
     expect(view.getByText(text)).toBeOnTheScreen()
     expect(view.getByTestId('assistant-input').props.value).toBe('How much on food?')
+  })
+
+  it('leaves a question that got no reply in the chat when the next one is being written', async () => {
+    const view = await setup()
+    await ask(view, 'First')
+    await fireEvent.changeText(view.getByTestId('assistant-input'), 'Next')
+    await replies[0].fail(new ApiError('network'))
+    expect(await view.findByTestId('assistant-failure')).toBeOnTheScreen()
+    expect(view.getByText('First')).toBeOnTheScreen()
+    expect(view.getByTestId('assistant-input').props.value).toBe('Next')
+  })
+
+  it('says so when a reply ends with nothing in it', async () => {
+    const view = await setup()
+    await ask(view, 'How much on food?')
+    await replies[0].end()
+    expect(view.getByTestId('assistant-failure')).toBeOnTheScreen()
+    expect(view.getByTestId('assistant-input').props.value).toBe('How much on food?')
+  })
+
+  it('reads out each reply once, and what went wrong instead of the reply before it', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    const view = await setup()
+    await ask(view, 'First')
+    await replies[0].part({ type: 'text-delta', id: 'a', delta: 'You spent' })
+    await replies[0].part({ type: 'text-delta', id: 'a', delta: ' €20.' })
+    await replies[0].end()
+    await ask(view, 'Second')
+    await replies[1].fail(new ApiError('network'))
+    await view.findByTestId('assistant-failure')
+    expect(announce.mock.calls).toEqual([['You spent €20.'], [expect.stringMatching(/Check your connection/)]])
+    announce.mockRestore()
+  })
+
+  it('says there is no connection when opened offline, and opens once there is one', async () => {
+    const view = await setup()
+    await view.findByTestId('assistant-input')
+    await view.unmount()
+    client.removeQueries({ queryKey: ['assistant-consent'] })
+    onlineManager.setOnline(false)
+    try {
+      const again = await render(tree(await initMobileI18n('en'), true))
+      expect(await again.findByText(/Check your connection/)).toBeOnTheScreen()
+      await act(async () => onlineManager.setOnline(true))
+      expect(await again.findByTestId('assistant-input')).toBeOnTheScreen()
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
+
+  it('goes back to More on a server without an assistant', async () => {
+    mockOffered = false
+    const view = await setup()
+    expect(mockRouter.replace).toHaveBeenCalledWith('/more')
+    expect(view.queryByTestId('assistant-bar')).toBeNull()
+    expect(mockRead).not.toHaveBeenCalled()
   })
 
   it('says a reply was cut short when the server fails in the middle of it', async () => {
