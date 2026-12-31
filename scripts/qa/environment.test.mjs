@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { databaseEnv, verifyContainer } from './database.mjs'
-import { reservePort, webEnvironment } from './services.mjs'
+import { webEnvironment } from './services.mjs'
+import { reservePort } from './runtime.mjs'
 
 const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url))
 const lease = new URL('./lease.mjs', import.meta.url).href
@@ -102,6 +103,12 @@ test('invalid selectors and lifetime fail before allocating anything', (t) => {
     ['--minutes', '0'],
     ['--minutes', 'NaN'],
     ['--minutes', '1500'],
+    ['--postgres', 'staging'],
+    ['--postgres', ''],
+    ['--api-port', '1023'],
+    ['--api-port', '65536'],
+    ['--api-port', '3e3'],
+    ['--api-port', '3001', '--built'],
   ]) {
     const result = spawnSync(process.execPath, [cli, 'env', 'up', ...args], options)
     assert.notEqual(result.status, 0)

@@ -1,0 +1,196 @@
+import { execFile } from 'node:child_process'
+import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, sep } from 'node:path'
+import { promisify } from 'node:util'
+import { dir, runtimeEnv, workspace } from './runtime.mjs'
+
+// Keep this smoke test independent of catalog edits that could remove a step
+// or weaken a parity rule. Stop at registration, before filling any field.
+const signedOut = {
+  'sign-in': [['sign-in', 'Continue']],
+  'sign-up': [
+    ['sign-up-welcome', 'Get started', 'I already have an account'],
+    ['sign-up-goals', 'See everything in one place', 'Decide later'],
+    ['sign-up-registration', 'How we protect your data', 'Continue with email', 'Already a member? Sign in'],
+    ['sign-up-security', 'Read-only Open Banking', 'Got it'],
+    ['sign-up', 'Join now'],
+  ],
+}
+
+function check(condition) {
+  if (!condition) throw Error('Native QA check failed')
+}
+
+const only = (items, one) => Array.isArray(items) && items.length === 1 && items[0] === one
+
+// On iOS the same accessible controls can be text nodes without an actions entry.
+function labels(tree, found = new Set()) {
+  if (tree.id?.startsWith('com.android.systemui:id/')) return found
+  if (tree.text) found.add(tree.text.trim().replace(/\s+/g, ' '))
+  for (const child of tree.children ?? []) labels(child, found)
+  return found
+}
+
+export function verifyReview({ home, revision, profile, journey, run, review }) {
+  const screens = signedOut[journey]
+  check(run.project === 'wondermoney' && only(run.profiles, profile) && only(run.journeys, journey))
+  check(run.shots === screens.length && only(Object.keys(run.trazo), profile) && run.trazo[profile])
+  check(review.id === run.id && review.project === run.project && only(review.profiles, profile))
+  check(only(Object.keys(review.platforms), profile) && review.platforms[profile] === profile)
+  check(review.git.commit === revision && review.git.dirty === false)
+  check(review.missing === 0 && review.unmatched === 0 && review.differences === 0)
+  check(Array.isArray(review.rows) && review.rows.length === screens.length)
+  // Atlas marks single-profile runs partial. Verify every expected row and
+  // both evidence files inside this invocation's private store instead.
+  const folder = realpathSync(review.dir)
+  check(folder.startsWith(home + sep) && folder.endsWith(sep + run.id))
+  check(realpathSync(run.manifest) === join(folder, 'run.json'))
+  for (const [index, [screen, ...required]] of screens.entries()) {
+    const row = review.rows[index]
+    check(row.journey === journey && row.screen === screen && row.captures.length === 1)
+    const [shot] = row.captures
+    check(shot.profile === profile && shot.journey === journey && shot.screen === screen)
+    check(Array.isArray(shot.missing) && !shot.missing.length && shot.width > 0 && shot.height > 0)
+    const stem = join(folder, profile, journey, screen)
+    check(realpathSync(shot.image) === stem + '.webp' && statSync(shot.image).size > 0)
+    check(realpathSync(shot.tree) === stem + '.json')
+    const present = labels(JSON.parse(readFileSync(shot.tree, 'utf8')))
+    check(required.every((text) => present.has(text)))
+  }
+  return screens.length
+}
+
+function leaseIdentity(info, lease) {
+  check(lease.workspace === workspace && Number.isSafeInteger(lease.pid) && lease.pid > 0)
+  check(lease.db.owner && lease.db.owner === lease.device.owner)
+  check(
+    info.device.id && lease.device.id === info.device.id && lease.device.platform === info.device.platform,
+  )
+  return [lease.pid, lease.db.owner, lease.device.id].join('/')
+}
+
+const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8'))
+
+export async function nativeCI(
+  [profile, app, ...extras],
+  { execute = promisify(execFile), lease = readLease } = {},
+) {
+  const valid = ['ios', 'android'].includes(profile)
+  const cancel = new AbortController()
+  const stop = () => cancel.abort()
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+  let stage = 'configuration'
+  let home
+  let shots = 0
+  try {
+    check(valid && app && !extras.length)
+    home = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP || tmpdir()), 'wm-native-'))
+    const { ANDROID_HOME, ANDROID_SDK_ROOT, JAVA_HOME, WM_QA_ANDROID_IMAGE } = process.env
+    const env = {
+      ...runtimeEnv(),
+      ANDROID_HOME,
+      ANDROID_SDK_ROOT,
+      JAVA_HOME,
+      WM_QA_ANDROID_IMAGE,
+      ATLAS_HOME: home,
+    }
+    // Neither stream is safe to forward, including on failure or cancellation.
+    const command = async (bin, args, timeout, cleanup = false) =>
+      (
+        await execute(bin, args, {
+          env,
+          timeout,
+          signal: cleanup ? undefined : cancel.signal,
+          maxBuffer: 8 * 1024 * 1024,
+        })
+      ).stdout
+    const qa = async (action, ...args) =>
+      JSON.parse(
+        await command(
+          process.execPath,
+          ['scripts/qa/cli.mjs', 'env', action, ...args],
+          action === 'up' ? 720000 : 420000,
+          action === 'down',
+        ),
+      )
+    const revision = (await command('git', ['rev-parse', 'HEAD'], 30000)).trim()
+    check(/^[0-9a-f]{40}$/.test(revision))
+    stage = 'lease preflight'
+    check((await qa('status')).phase === 'stopped')
+    stage = 'startup'
+    const info = await qa(
+      'up',
+      '--api-only',
+      '--fixture',
+      'anon',
+      '--device',
+      profile,
+      '--app',
+      app,
+      '--api-port',
+      '3001',
+      '--postgres',
+      profile === 'ios' ? 'native' : 'docker',
+    )
+    check(info.phase === 'ready')
+    const identity = leaseIdentity(info, lease())
+    try {
+      check(info.fixture === 'anon' && info.device.platform === profile && info.device.appInstalled === true)
+      check(
+        info.api === 'http://127.0.0.1:3001' &&
+          info.worker === false &&
+          !info.web &&
+          !info.storage &&
+          !info.nativeLoginFile,
+      )
+      for (const journey of Object.keys(signedOut)) {
+        stage = journey + ' lease'
+        const status = await qa('status')
+        check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
+        check(
+          status.api === info.api && status.fixture === info.fixture && status.generation === info.generation,
+        )
+        stage = journey + ' capture'
+        const run = await qa('capture', '--journey', journey, '--profile', profile)
+        check(/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[a-f0-9]{8}$/.test(run.id))
+        stage = journey + ' comparison'
+        const review = JSON.parse(
+          await command('atlas', ['compare', '--run', run.id, '--fail-on-missing', '--json'], 90000),
+        )
+        shots += verifyReview({ home, revision, profile, journey, run, review })
+      }
+    } finally {
+      const previous = stage
+      stage = 'lease cleanup'
+      check(leaseIdentity(info, lease()) === identity)
+      check((await qa('down')).phase === 'stopped')
+      stage = previous
+    }
+    cancel.signal.throwIfAborted()
+    stage = 'passed'
+  } catch {
+    // Report only a fixed stage name. The command error can contain app data.
+  } finally {
+    if (home) rmSync(home, { recursive: true, force: true })
+    process.off('SIGINT', stop)
+    process.off('SIGTERM', stop)
+  }
+  const result = stage === 'passed' ? stage : 'failed during ' + stage
+  const message =
+    'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + shots + ' screens.'
+  return { passed: stage === 'passed', message }
+}
+
+if (import.meta.main) {
+  try {
+    const { message, passed } = await nativeCI(process.argv.slice(2))
+    if (!passed) process.exitCode = 1
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n')
+    else console.log(message)
+  } catch {
+    console.error('Native QA failed during cleanup or reporting.')
+    process.exitCode = 1
+  }
+}

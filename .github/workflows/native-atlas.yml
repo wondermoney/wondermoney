@@ -1,0 +1,106 @@
+name: Native Atlas smoke tests
+
+# Run against merged app code. Only changes to this pipeline need a PR rehearsal.
+# Keep this advisory and independent of the public desktop/phone archive.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/mobile/**'
+      - 'apps/api/**'
+      - 'packages/**'
+      - '.atlas/**'
+      - 'scripts/qa/**'
+      - '.github/actions/setup-atlas/**'
+      - '.github/scripts/build-qa-mobile.sh'
+      - '.github/workflows/native-atlas.yml'
+      - 'pnpm-lock.yaml'
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'scripts/qa/native-*.mjs'
+      - '.github/actions/setup-atlas/**'
+      - '.github/scripts/build-qa-mobile.sh'
+      - '.github/workflows/native-atlas.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-atlas-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: Native smoke (${{ matrix.platform }})
+    if: >-
+      github.repository == 'wondermoney/wondermoney' &&
+      (github.event_name != 'pull_request' ||
+       (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            runner: macos-26
+          - platform: android
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      WM_QA_ANDROID_IMAGE: 'system-images;android-33;google_apis;x86_64'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/build-libs
+        with:
+          node-version: ${{ steps.setup.outputs.node-version }}
+
+      - name: Install Android SDK and check hardware acceleration
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chown "$(id -u)" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platform-tools' 'emulator' "$WM_QA_ANDROID_IMAGE" \
+            'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/platform-tools/adb" start-server
+      - name: Prepare simulator and PostgreSQL tools
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
+          xcrun simctl list runtimes available
+          brew install --skip-post-install postgresql@18
+          echo "$(brew --prefix postgresql@18)/bin" >> "$GITHUB_PATH"
+      - name: Test native PostgreSQL isolation and reset
+        if: matrix.platform == 'ios'
+        env:
+          WM_QA_TEST_NATIVE_PG: '1'
+        run: node --test scripts/qa/native-postgres.test.mjs
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/mobile/.nvmrc
+      - name: Build a local simulator or emulator app
+        id: app
+        run: .github/scripts/build-qa-mobile.sh "${{ matrix.platform }}"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/setup-atlas
+      - name: Install the pinned Maestro CLI
+        run: '"$RUNNER_TEMP/app-atlas/bin/install-maestro"'
+      - name: Check sign-in and registration against a disposable API
+        env:
+          APP: ${{ steps.app.outputs.app }}
+        run: node scripts/qa/native-ci.mjs "${{ matrix.platform }}" "$APP"

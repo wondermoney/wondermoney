@@ -9,8 +9,8 @@ import { claim, collectPending, dir, prepare, recover, socket } from './lease.mj
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
 import { appPath, captureAndroid, targetFlags } from './mobile.mjs'
 
-const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
-pnpm wm env warm [--install] [--cold]
+const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--postgres docker|native] [--api-port PORT] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
+pnpm wm env warm [--postgres docker|native] [--install] [--cold]
 pnpm wm env fixtures [--journey ID]
 pnpm wm env status | reset | invite | down
 pnpm wm env capture --journey budget-change [--profile desktop,phone]`
@@ -167,6 +167,8 @@ async function main() {
     allowPositionals: true,
     options: {
       fixture: { type: 'string' },
+      postgres: { type: 'string' },
+      'api-port': { type: 'string' },
       worker: { type: 'boolean' },
       'api-only': { type: 'boolean' },
       cold: { type: 'boolean' },
@@ -189,8 +191,19 @@ async function main() {
   )
     throw Error(usage)
   const allowed = {
-    up: ['fixture', 'worker', 'api-only', 'minutes', 'cold', 'built', 'device', 'app'],
-    warm: ['install', 'cold'],
+    up: [
+      'fixture',
+      'postgres',
+      'api-port',
+      'worker',
+      'api-only',
+      'minutes',
+      'cold',
+      'built',
+      'device',
+      'app',
+    ],
+    warm: ['postgres', 'install', 'cold'],
     fixtures: ['journey'],
     capture: ['journey', 'profile'],
   }
@@ -216,6 +229,11 @@ async function main() {
     if (targets && !targets.length) throw Error('Unknown journey')
     return console.log(JSON.stringify({ fixtures: fixtureNames, manual, targets }, null, 2))
   }
+  const postgres = values.postgres ?? 'docker'
+  if (!['docker', 'native'].includes(postgres)) throw Error(usage)
+  const port = values['api-port']
+  if (port !== undefined && (!/^[1-9]\d{3,4}$/.test(port) || +port < 1024 || +port > 65535 || values.built))
+    throw Error(usage)
   const app = appPath(values.device, values.app)
   const minutes = Number(values.minutes ?? 120)
   const fixture = values.fixture ?? 'owner'
@@ -229,6 +247,8 @@ async function main() {
     warm || action === 'up'
       ? await up({
           fixture,
+          postgres,
+          apiPort: port === undefined ? undefined : Number(port),
           app,
           device: values.device,
           warm,

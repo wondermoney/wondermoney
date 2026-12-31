@@ -1,9 +1,9 @@
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { host, runtimeEnv, verifyDatabase } from './database.mjs'
+import { verifyDatabase } from './database.mjs'
+import { host, runtimeEnv } from './runtime.mjs'
 import { checkFixtureWorker, fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
 import { checkEnrollmentTarget, enrollMfa } from './fixtures/mfa.mjs'
 
@@ -24,14 +24,6 @@ export function builtPorts(file = webBuild) {
   if (![api, web].every((port) => Number.isInteger(port) && port > 1023 && port < 65536) || api === web)
     throw Error('Invalid QA web build. Run node scripts/qa/build-web.mjs again')
   return { api, web }
-}
-
-export async function reservePort(fixed = 0) {
-  const server = createServer((socket) => socket.destroy())
-  server.listen(fixed, host)
-  await once(server, 'listening')
-  const port = server.address().port
-  return { port, url: 'http://' + host + ':' + port, release: () => server.close() }
 }
 
 export function startService(role, env, onStop) {

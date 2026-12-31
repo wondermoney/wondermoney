@@ -1,5 +1,5 @@
 // Only cache the immutable synthetic seed. No reviewer, API or worker has
-// touched it at this point. Each restore targets a new private container.
+// touched it at this point. Each restore targets a new private database.
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
@@ -19,6 +19,7 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { runtimeEnv, verifyDatabase } from './database.mjs'
+import { nativeEnv } from './native-postgres.mjs'
 
 const cache = join(homedir(), '.wondermoney', 'qa-templates')
 const limit = 128 * 1024 * 1024
@@ -50,6 +51,7 @@ export function templateKey(image, date = new Date(), cwd = process.cwd()) {
       '.pnpmfile.cjs',
       'patches',
       'scripts/qa/database.mjs',
+      'scripts/qa/native-postgres.mjs',
       'scripts/qa/seed.mjs',
       'scripts/qa/template.mjs',
     ],
@@ -81,23 +83,14 @@ function safeDir() {
 
 async function transfer(db, write, path) {
   await verifyDatabase(db)
-  const args = write
-    ? ['exec', db.id, 'pg_dump', '-U', 'postgres', '-Fc', '--no-owner', '--no-acl', 'wm_seed']
-    : [
-        'exec',
-        '-i',
-        db.id,
-        'pg_restore',
-        '-U',
-        'postgres',
-        '--single-transaction',
-        '--no-owner',
-        '--no-acl',
-        '-d',
-        'wm_seed',
-      ]
-  const child = spawn('docker', args, {
-    env: runtimeEnv(),
+  const native = db.provider === 'native'
+  const tool = write ? 'pg_dump' : 'pg_restore'
+  const flags = write
+    ? ['-U', 'postgres', '-Fc', '--no-owner', '--no-acl', 'wm_seed']
+    : ['-U', 'postgres', '--single-transaction', '--no-owner', '--no-acl', '-d', 'wm_seed']
+  const args = native ? flags : ['exec', ...(write ? [] : ['-i']), db.id, tool, ...flags]
+  const child = spawn(native ? tool : 'docker', args, {
+    env: native ? nativeEnv(db) : runtimeEnv(),
     timeout: 180000,
     killSignal: 'SIGKILL',
     stdio: write ? ['ignore', path, 'ignore'] : [path, 'ignore', 'ignore'],

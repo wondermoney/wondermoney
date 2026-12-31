@@ -4,6 +4,22 @@ Run the [workspace setup](README.md) from a trusted checkout. Use one device per
 workspace. For concurrent iOS and Android sessions use separate worktrees. Check
 `pnpm wm env status` before starting and leave an existing session alone.
 
+## Native CI
+
+[Native Atlas smoke tests](../../.github/workflows/native-atlas.yml) runs the signed-out
+`sign-in` and `sign-up` journeys on Android and iOS. It runs after relevant merges to
+`develop`, on pull requests changing the workflow or its native helpers, and on
+manual dispatch. This advisory check is independent of the web capture publication.
+
+Each hosted runner builds a local app from the checked-out revision with telemetry
+disabled in a disposable copy. It starts the real API on loopback port 3001 and
+uses a new synthetic database. Android runs on Linux with KVM and Docker. The iOS
+simulator runs on macOS with [native PostgreSQL](README.md#choosing-a-database).
+The flows stop before submitting credentials. The job summary lists verified
+screen counts or the failed stage. Screenshots, accessibility trees, logs and
+test builds stay on the runner. These checks do not publish or refresh the shared
+native baseline, or exercise authenticated journeys.
+
 ## Local prerequisites
 
 - On macOS, select Xcode with an installed iOS simulator runtime. The launcher

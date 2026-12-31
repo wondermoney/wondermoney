@@ -6,7 +6,8 @@ import { once } from 'node:events'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cloneDatabase, provision, verifyDatabase } from './database.mjs'
-import { builtPorts, checkWeb, launch, reservePort } from './services.mjs'
+import { builtPorts, checkWeb, launch } from './services.mjs'
+import { reservePort } from './runtime.mjs'
 import { dir, release, save, socket } from './lease.mjs'
 import { seed } from './seed.mjs'
 import { allocateDevice, verifyDevice } from './devices.mjs'
@@ -164,12 +165,12 @@ async function main() {
   }
   if (!options.apiOnly) checkWeb(options.built ? 'production' : undefined)
   const ports = options.built ? builtPorts() : {}
-  api = await reservePort(ports.api)
+  api = await reservePort(options.apiPort ?? ports.api)
   web = await reservePort(ports.web)
   const env = await provision((record) => {
     db = record
     save(db)
-  })
+  }, options.postgres)
   if (stopping) return
   Object.assign(env, { APP_URL: web.url, BETTER_AUTH_URL: api.url, PORT: String(api.port) })
   const account = await seed(db, env, options, stats)
