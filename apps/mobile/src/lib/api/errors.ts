@@ -37,6 +37,8 @@ export type ApiErrorOptions = Readonly<{
   requestPath?: string
   /** `http` 4xx only: `details.max`, the limit a refused write went past (`rule_limit_reached`). */
   max?: number
+  /** `http` 4xx only: `details.currency`, the currency `max` is in when it is an amount (`transaction_amount_above_original`). */
+  currency?: string
   /** `invalid-response` only: the route template and schema paths of the response that failed (`contract-drift.ts`). */
   contractDrift?: ContractDrift
 }>
@@ -89,6 +91,8 @@ export class ApiError extends Error {
   readonly requestPath?: string
   /** `http` 4xx only: the limit a refused write went past (`details.max`). */
   readonly max?: number
+  /** `http` 4xx only: the currency `max` is in when it is an amount (`details.currency`). */
+  readonly currency?: string
   /**
    * `invalid-response` only: which endpoint's response failed its schema, and where. Built from the
    * route template and the schema's own field names, never from the response (`contract-drift.ts`),
@@ -110,6 +114,7 @@ export class ApiError extends Error {
     if (options?.addressIndex !== undefined) Object.defineProperty(this, 'addressIndex', { value: options.addressIndex, enumerable: false, configurable: true })
     if (options?.requestPath !== undefined) Object.defineProperty(this, 'requestPath', { value: options.requestPath, enumerable: false, configurable: true })
     if (options?.max !== undefined) Object.defineProperty(this, 'max', { value: options.max, enumerable: false, configurable: true })
+    if (options?.currency !== undefined) Object.defineProperty(this, 'currency', { value: options.currency, enumerable: false, configurable: true })
     if (drift !== undefined) Object.defineProperty(this, 'contractDrift', { value: drift, enumerable: false, configurable: true })
   }
 }

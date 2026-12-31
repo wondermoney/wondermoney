@@ -250,6 +250,12 @@ export const ERROR_CODE = {
   /** Dating a transaction the bank sent on a day that has not come yet (400). */
   TRANSACTION_DATE_IN_FUTURE: 'transaction_date_in_future',
   /**
+   * Dating a transaction that keeps its one date, or going back to a bank's date it does not have (400).
+   * It changed since the client read it (`dateEditable` and `ownDateEditable` say what it takes). Read it
+   * again. Nothing changed.
+   */
+  TRANSACTION_DATE_NOT_EDITABLE: 'transaction_date_not_editable',
+  /**
    * Matching a typed or imported transaction with the bank's copy (409): the two cannot be one. They
    * are on different accounts, in different currencies or directions, one is not from the bank or the
    * other is, the account has no bank connection, or one is gone. Nothing changed.
@@ -324,7 +330,27 @@ export const ERROR_CODE = {
    * are fewer than two, or carry more decimals than amounts are stored with (400).
    */
   SPLIT_INVALID: 'split_invalid',
-  /** Splitting a transaction linked as a loan repayment, which already splits principal from interest (409). */
+  /**
+   * Raising a transaction's amount above the one it had before any edit (400). `details.max` is the most
+   * it can be, without a sign, in `details.currency`. Nothing changed.
+   */
+  TRANSACTION_AMOUNT_ABOVE_ORIGINAL: 'transaction_amount_above_original',
+  /**
+   * Editing a transaction's amount in a currency it does not take (400): one that is neither its own nor
+   * its account's or, on a transaction the bank sent, any but its own, its account's included. It was
+   * converted, or matched with the bank's, since the client read it. Read it again. Nothing changed.
+   */
+  TRANSACTION_CURRENCY_MISMATCH: 'transaction_currency_mismatch',
+  /**
+   * Saying what the account was charged for a transaction in another currency (409), while a refund, a loan
+   * repayment or an expense group counts on its amount in its own. Unlink it first. Nothing changed.
+   */
+  TRANSACTION_LINKED_IN_OWN_CURRENCY: 'transaction_linked_in_own_currency',
+  /**
+   * The transaction pays a loan. Splitting it (409), as the repayment already splits principal from
+   * interest; or giving it an amount or a date the repayment does not fit (409), or that would take the
+   * loan's balance below zero (400). Change the repayment in the loan first. Nothing changed.
+   */
   TRANSACTION_HAS_LOAN_REPAYMENT: 'transaction_has_loan_repayment',
   /**
    * The transaction is shared in an expense group: its split is the group's (change the shares
@@ -449,8 +475,12 @@ export type ErrorCode = typeof ERROR_CODE[keyof typeof ERROR_CODE];
 
 class ApplicationError extends Error {
   code: ErrorCode;
-  /** Values a client needs to word the error itself, sent beside `code`. Never anything the caller may not see. */
-  details?: Record<string, string>;
+  /**
+   * Values a client needs to word the error itself, sent beside `code`. Never anything the caller may not
+   * see. Not enumerable: they can hold a person's amount or name, and the logger and Sentry copy every
+   * enumerable property of an error.
+   */
+  declare details?: Record<string, string>;
   status: StatusCodes;
   constructor(message?: string, status?: StatusCodes, code?: ErrorCode) {
     const errorMessage = message || (status ? getReasonPhrase(status) : 'Unknown error');
@@ -459,6 +489,7 @@ class ApplicationError extends Error {
     this.name = this.constructor.name;
     this.status = status || StatusCodes.INTERNAL_SERVER_ERROR;
     this.code = code ?? ERROR_CODE.INTERNAL;
+    Object.defineProperty(this, 'details', { configurable: true, enumerable: false, value: undefined, writable: true });
   }
 }
 

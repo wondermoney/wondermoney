@@ -12,6 +12,7 @@ import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
@@ -72,8 +73,11 @@ describe('a loan balance never goes below zero', () => {
       const answer = await loanApi.patch(`${url}/repayments/${key}`).send({ principalAmount: amount, totalPaymentAmount: amount });
       return resultOf(answer);
     };
+    /** The code of each refused transaction edit. */
+    const refusalCodes: string[] = [];
     const editTransaction = async (transaction: Transaction, body: object, api = accountApi) => {
       const answer = await api.patch(`/v1/account/transaction/${transaction.transactionKey}`).send(body);
+      if (answer.status >= 400) refusalCodes.push(answer.body.code);
       return resultOf(answer);
     };
     const editLoan = async (body: object) => {
@@ -81,7 +85,7 @@ describe('a loan balance never goes below zero', () => {
       return resultOf(answer);
     };
     const outstanding = async () => (await loanApi.get(url)).body.loan.outstandingPrincipal as number;
-    return { editLoan, editRepayment, editTransaction, household, link, loan, loanApi, outstanding, pay, store, url };
+    return { editLoan, editRepayment, editTransaction, household, link, loan, loanApi, outstanding, pay, refusalCodes, store, url };
   }
 
   it('refuses a back-dated repayment that a later one leaves no room for', async () => {
@@ -114,21 +118,38 @@ describe('a loan balance never goes below zero', () => {
   });
 
   it('refuses moving a repayment before a correction that no longer covers it', async () => {
-    const { editTransaction, link, loanApi, pay, url } = await setup();
+    const { editTransaction, link, loanApi, pay, refusalCodes, url } = await setup();
     await loanApi.post(`${url}/adjustments`).send({ amount: 500, effectiveDate: '2026-05-15', type: 'PRINCIPAL_INCREASE' }).expect(201);
     const payment = await pay('2026-06-01', 1300);
     await link(payment, 1300);
     expect(await editTransaction(payment, { transactionDate: '2026-05-01' })).toEqual(REFUSED);
+    expect(refusalCodes).toEqual(['transaction_has_loan_repayment']);
     expect((await editTransaction(payment, { transactionDate: '2026-05-20' }))[0]).toBe(200);
   });
 
   it('refuses an amount edit that brings a suspended repayment back past the balance', async () => {
-    const { editTransaction, link, pay, store } = await setup();
+    const { editTransaction, link, pay, refusalCodes, store } = await setup();
     const payment = await pay('2026-05-01', 700);
     expect((await editTransaction(payment, { updatedAmount: -100 }))[0]).toBe(200);
     await store(payment, 700);
     expect((await link(await pay('2026-06-01', 700), 700)).result[0]).toBe(201);
     expect(await editTransaction(payment, { updatedAmount: -700 })).toEqual(REFUSED);
+    expect(refusalCodes).toEqual(['transaction_has_loan_repayment']);
+  });
+
+  it('gives the loan as the reason for an amount sent with a transfer, and undoes both', async () => {
+    const { editTransaction, link, pay, refusalCodes, store } = await setup();
+    const payment = await pay('2026-05-01', 700);
+    expect((await editTransaction(payment, { updatedAmount: -100 }))[0]).toBe(200);
+    await store(payment, 700);
+    expect((await link(await pay('2026-06-01', 700), 700)).result[0]).toBe(201);
+    const types = db.em();
+    types.create(TransactionType, { displayName: 'Transfer', name: 'TRANSFER_OUT' }, { partial: true });
+    await types.flush();
+    expect(await editTransaction(payment, { transactionType: 'TRANSFER_OUT', updatedAmount: -700 })).toEqual(REFUSED);
+    expect(refusalCodes).toEqual(['transaction_has_loan_repayment']);
+    const stored = await db.em().fork().findOneOrFail(Transaction, { transactionKey: payment.transactionKey }, { filters: false, populate: ['transactionTypeKey'] });
+    expect(stored).toMatchObject({ settlementAmount: -100, transactionTypeKey: { name: 'card_payment' } });
   });
 
   it('refuses the change to a member who does not own the loan too', async () => {
