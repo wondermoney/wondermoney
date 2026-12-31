@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native'
 
 import { useOptionalAppLock } from '@/components/providers/app-lock-provider'
 import { type ProductRouteState, useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useSessionPreferences } from '@/components/providers/session-preferences-provider'
+import { screenStatusBarStyle } from '@/components/shell/app-status-bar'
 import { useInviteDeepLink } from '@/features/auth/use-invite-deep-link'
 import { useRecoveryDeepLink } from '@/features/auth/use-recovery-deep-link'
 import { LaunchScreen } from '@/features/bootstrap/launch-screen'
@@ -76,6 +78,7 @@ function useLaunchCover(checking: boolean, status: ProductRouteState['status']) 
 
 function GuardedRoutes({ checking, status }: { checking: boolean; status: ProductRouteState['status'] }) {
   const { t } = useTranslation()
+  const { resolvedTheme } = useSessionPreferences()
   const { covered, report } = useLaunchCover(checking, status)
   useHideNativeSplash(!covered)
   // These navigate, so they mount with the navigator.
@@ -99,7 +102,7 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
   return (
     <FirstScreenContext.Provider value={report}><View style={styles.fill}>
       <View accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} style={styles.fill}>
-        <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'none', statusBarStyle: screenStatusBarStyle(resolvedTheme) }}>
           <Stack.Protected guard={signedOut}>
             <Stack.Screen name="welcome" />
             <Stack.Screen name="sign-in" />
@@ -111,8 +114,9 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
           <Stack.Protected guard={financial} redirectTo={signedOutRedirect}>
             <Stack.Screen name="(app)" />
             <Stack.Screen name="onboarding" />
-            {/* The example data stands outside the shell too, so nothing of the person's is around it. */}
-            <Stack.Screen name="example" />
+            {/* The example data stands outside the shell too, so nothing of the person's is around it.
+                Its frame is pale in both themes, so the clock stays dark on it. */}
+            <Stack.Screen name="example" options={{ statusBarStyle: screenStatusBarStyle('light') }} />
           </Stack.Protected>
           <Stack.Protected guard={access} redirectTo={signedOutRedirect}>
             <Stack.Screen name="access" />

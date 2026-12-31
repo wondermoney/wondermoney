@@ -14,6 +14,7 @@ import { AppLockProvider } from '@/components/providers/app-lock-provider'
 import { AppProviders, type SessionLifecycle } from '@/components/providers/app-providers'
 import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
 import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
+import { SessionPreferencesProvider } from '@/components/providers/session-preferences-provider'
 import { ProductRuntimeProvider, useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { AppLockGate } from '@/features/security/app-lock-gate'
 import { forgetServerLinks } from '@/features/auth/forget-server-links'
@@ -183,7 +184,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
   const app = await renderRouter({
     // The start link is rewritten above; the router asks again for the address it is given here.
     '+native-intent': { redirectSystemPath: (link: { path: string; initial: boolean }) => (link.initial ? link.path : redirectSystemPath(link)) } as never,
-    _layout: () => <Providers><RootRouter /></Providers>,
+    _layout: () => <SessionPreferencesProvider deviceLocale="en"><Providers><RootRouter /></Providers></SessionPreferencesProvider>,
     // Metro discovers sign-in before welcome in the production route map.
     'sign-in': SignIn,
     welcome: () => (options.signedInBefore ? <Redirect href={'/sign-in' as Href} /> : <Text>welcome screen</Text>),
