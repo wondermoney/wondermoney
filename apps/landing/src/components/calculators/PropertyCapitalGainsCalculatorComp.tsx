@@ -14,7 +14,7 @@ import {
 } from "@/lib/calculators/propertyCapitalGains";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
+import { formatMoney, formatNumber, formatPercent, numberFormatter } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import { Select } from "@/components/ui/select";
 import { FieldMessage } from "@/components/ui/fieldMessage";
@@ -54,7 +54,7 @@ function PropertyCapitalGainsCalculator() {
     const code = (errors as Partial<Record<CapitalGainsField, string>>)[field];
     return code
       ? t(k(`errors.${code}`), {
-          max: String(CAPITAL_GAINS_LIMITS.amount.toLocaleString(locale)),
+          max: numberFormatter(locale).format(CAPITAL_GAINS_LIMITS.amount),
           year: String(CAPITAL_GAINS_TABLES.firstYear),
           saleYear: String(CAPITAL_GAINS_TABLES.saleYear),
         })

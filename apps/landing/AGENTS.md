@@ -87,6 +87,9 @@ at build time, so a page's server render and its hydration see the same dictiona
   are not otherwise changing.
 - `pt` copy is European Portuguese and addresses the reader as **tu** ("Começa grátis", "as tuas
   contas"), never "você" or the formal third person (`CONTRIBUTING.md` has the rule and examples).
+- Format numbers with the helpers in `src/lib/numberFormat.ts`: a bare `pt` is Brazil to `Intl`
+  ("1.234,5"), and ESLint refuses it. In written Portuguese text a dot never groups digits
+  ("4200 €", "18 000 €"); `src/lib/portugueseNumbers.test.ts` checks it.
 - Analytics IDs in `src/lib/gtm.ts` and `src/lib/posthog.ts` are public client keys. Secrets
   stay in the Coolify application's environment variables, never in code.
 

@@ -2,7 +2,7 @@
 term: Capital Inicial
 definition: Capital inicial é o montante de partida num investimento ou empréstimo.
 category: banking
-example: Se investes 5.000 hoje, esse valor é o teu capital inicial.
+example: Se investes 5000 hoje, esse valor é o teu capital inicial.
 relatedGuide: plano-para-pagar-dividas
 relatedTerms:
   - amortizacao-pt

@@ -236,7 +236,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
                     })()}
                   </span>
                 ) : (
-                  <>{placeholder ?? "Select option"}</>
+                  <>{placeholder ?? t("select-option")}</>
                 )}
                 <ChevronsUpDown
                   className={cn("icon-control opacity-50", {
@@ -252,7 +252,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
                 field={field}
                 options={options}
                 onSelect={_onSelect}
-                searchPlaceholder={searchPlaceholder ?? "Search"}
+                searchPlaceholder={searchPlaceholder ?? t("search")}
               />
             )}
           </PopoverContent>
@@ -288,7 +288,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
                 })()}
               </span>
             ) : (
-              <>{placeholder ?? "Select option"}</>
+              <>{placeholder ?? t("select-option")}</>
             )}
             <ChevronsUpDown
               className={cn("icon-control opacity-50", {
@@ -303,7 +303,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
               field={field}
               options={options}
               onSelect={_onSelect}
-              searchPlaceholder={searchPlaceholder ?? "Search"}
+              searchPlaceholder={searchPlaceholder ?? t("search")}
             />
           )}
         </DrawerContent>
@@ -320,7 +320,7 @@ type OptionsListProps = {
   onSelect: (option: Option | null) => void;
   withSearch?: boolean;
   closeOnSelect?: boolean;
-  searchPlaceholder?: string;
+  searchPlaceholder: string;
 };
 
 function OptionsList({
@@ -330,13 +330,14 @@ function OptionsList({
   onSelect,
   withSearch = true,
   closeOnSelect = true,
-  searchPlaceholder = "Search...",
+  searchPlaceholder,
 }: OptionsListProps) {
+  const t = useTranslations();
   return (
     <Command>
       {withSearch && <CommandInput placeholder={searchPlaceholder} />}
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
+        <CommandEmpty>{t("no-results-found")}</CommandEmpty>
         <CommandGroup>
           {options.map((option) => (
             <CommandItem
@@ -354,7 +355,7 @@ function OptionsList({
             >
               <Check
                 className={cn(
-                  "mr-2 icon-control",
+                  "icon-control mr-2",
                   option.value === field?.value ? "opacity-100" : "opacity-0",
                 )}
               />

@@ -3,6 +3,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Check, ChevronsUpDown } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ const VirtualizedCommand = ({
   selectedOption,
   onSelectOption,
 }: VirtualizedCommandProps) => {
+  const t = useTranslations();
   const parentRef = React.useRef(null);
   const [inputValue, setInputValue] = React.useState(``);
   const filteredOptions = React.useMemo(
@@ -79,7 +81,7 @@ const VirtualizedCommand = ({
         onValueChange={setInputValue}
         placeholder={placeholder}
       />
-      <CommandEmpty>No item found.</CommandEmpty>
+      <CommandEmpty>{t("no-results-found")}</CommandEmpty>
       <CommandGroup
         style={{
           // height: height,
@@ -115,7 +117,7 @@ const VirtualizedCommand = ({
               >
                 <Check
                   className={cn(
-                    "mr-2 icon-control",
+                    "icon-control mr-2",
                     selectedOption ===
                       filteredOptions[virtualOption.index].value
                       ? "opacity-100"
@@ -152,11 +154,13 @@ interface VirtualizedComboboxProps {
 
 export function VirtualizedCombobox({
   options,
-  searchPlaceholder = "Search items...",
+  searchPlaceholder: givenPlaceholder,
   onSelectOption,
   className,
   // height = "400px",
 }: VirtualizedComboboxProps) {
+  const t = useTranslations();
+  const searchPlaceholder = givenPlaceholder ?? t("search");
   const [open, setOpen] = React.useState<boolean>(false);
   const [selectedOption, setSelectedOption] = React.useState<string>("");
 

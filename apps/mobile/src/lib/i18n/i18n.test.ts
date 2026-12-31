@@ -370,6 +370,20 @@ describe('mobile product i18n', () => {
     }
   })
 
+  // Hermes may have no `Intl.PluralRules`, and i18next then counts 1 alone as one.
+  it.each(['with', 'without'])('writes zero as plural in Portuguese, %s the platform\'s plural rules', async (rules) => {
+    const own = Intl.PluralRules
+    if (rules === 'without') Reflect.deleteProperty(Intl, 'PluralRules')
+    try {
+      const i18n = await initMobileI18n('pt-PT')
+      const pt = i18n.getFixedT('pt-PT')
+      const said = (count: number) => pt('transactions.resultCount', { count })
+      expect([0, 1, 2].map(said)).toEqual(['0 transações', '1 transação', '2 transações'])
+    } finally {
+      Object.assign(Intl, { PluralRules: own })
+    }
+  })
+
   it('fails parity when a product key is missing', () => {
     const { refresh: _refresh, ...commonWithoutRefresh } = ptPT.common
     expect(() => validateFoundationResources({

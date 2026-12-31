@@ -5,7 +5,7 @@
  * (Intl.NumberFormat's year, month and day units) and joined with Intl.ListFormat.
  */
 import type { Lang } from "@/lib/i18nLocale";
-import { toIntlLocale } from "@/lib/numberFormat";
+import { toIntlLocale, numberFormatter } from "@/lib/numberFormat";
 
 export interface DurationParts {
   years?: number;
@@ -28,7 +28,7 @@ export function formatDuration(lang: Lang, parts: DurationParts): string {
   const units = { years: "year", months: "month", days: "day" } as const;
   const pieces = (Object.keys(units) as (keyof DurationParts)[])
     .filter((key) => present[key])
-    .map((key) => new Intl.NumberFormat(locale, { style: "unit", unit: units[key], unitDisplay: "long" }).format(present[key]!));
+    .map((key) => numberFormatter(lang, { style: "unit", unit: units[key], unitDisplay: "long" }).format(present[key]!));
   return new Intl.ListFormat(locale, { type: "conjunction" }).format(pieces);
 }
 

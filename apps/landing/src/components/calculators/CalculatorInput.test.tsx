@@ -236,6 +236,11 @@ describe("CalculatorInput", () => {
     ["1 500,00 €", 1500],
     ["1.500 €", 1500],
     ["1.000,50", 1000.5],
+    // Portugal's own form as the results show it, with no-break spaces, and the dotted one.
+    ["12\u00a0345,67\u00a0€", 12345.67],
+    ["1234,5", 1234.5],
+    ["1.234,5", 1234.5],
+    ["1 234,5", 1234.5],
   ])("takes the pasted %j", async (pasted, expected) => {
     const { input, received, user } = setup({ initial: 0, step: 0.01, kind: "amount" });
     await user.clear(input);

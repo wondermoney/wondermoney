@@ -74,7 +74,7 @@ const AccountDeleteModal: React.FC<AccountDeleteModalProps> = ({
               onDeleteAccount();
             }}
           >
-            Delete
+            {t("delete")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -2,7 +2,7 @@
 term: Património Líquido
 definition: Património líquido é o total de ativos menos o total de passivos.
 category: budgeting
-example: Ativos de 90.000 e passivos de 30.000 resultam em património líquido de 60.000.
+example: Ativos de 90 000 e passivos de 30 000 resultam em património líquido de 60 000.
 relatedCalculator: net-worth-calculator
 relatedGuide: como-criar-orcamento-mensal
 relatedTerms:

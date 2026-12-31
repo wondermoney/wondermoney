@@ -5030,22 +5030,7 @@
         "skip": "Passer pour l’instant"
       }
     },
-    "heading": "Bienvenue sur WonderMoney",
-    "helper": "Un court aperçu de ce que fait votre compte et de l’usage de vos données. Vous pouvez terminer sans connecter de banque.",
     "loading": "Chargement de la présentation",
-    "cardIndex": "Étape {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Étape de la présentation",
-        "body": "Cette étape fait partie de la présentation."
-      }
-    },
-    "actions": {
-      "connectBank": "Connecter une banque pour continuer",
-      "createAccount": "Créer votre premier compte",
-      "skip": "Continuer sans connecter de banque"
-    },
-    "footnote": "Connecter une banque est facultatif. Vous pouvez utiliser WonderMoney avec des comptes manuels et y revenir plus tard.",
     "error": {
       "title": "La présentation n’a pas pu être chargée",
       "message": "Vérifiez votre connexion internet et réessayez. Vos données sont intactes."

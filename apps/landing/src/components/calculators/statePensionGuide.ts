@@ -19,7 +19,7 @@ import {
   compareStatePension,
   computeStatePension,
 } from "@/lib/calculators/statePension";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 import {
@@ -80,7 +80,7 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
   const result = statePensionExampleResult();
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
   const decimal = (value: number, digits = 2) =>
-    new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+    numberFormatter(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
   const age = (months: number) => tool("ageValue", { years: String(Math.floor(months / 12)), months: String(months % 12) });
 
   const comparison = statePensionExampleComparison();
