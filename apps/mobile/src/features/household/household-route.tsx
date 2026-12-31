@@ -10,10 +10,12 @@ import { useHouseholdInviteActions } from './use-household-invite-actions'
 import { useHouseholdMemberRole } from './use-household-member-role'
 import { useInviteHouseholdMember } from './use-invite-household-member'
 import { useRemoveHouseholdMember } from './use-remove-household-member'
+import { useHouseholdWriteAccess } from './use-write-access'
 
 export function HouseholdRoute() {
   const router = useRouter()
   const household = useHousehold()
+  const { access } = useHouseholdWriteAccess()
   const profile = useProfile()
   const invite = useInviteHouseholdMember()
   const { resend, revoke } = useHouseholdInviteActions()
@@ -28,7 +30,7 @@ export function HouseholdRoute() {
   if (household.isAccessTransition || profile.isAccessTransition) state = { status: 'access-transition' }
   else if (household.isLoading || (!knowsViewer && profile.isLoading)) state = { status: 'loading' }
   else if (household.data && (knowsViewer || viewerEmail)) {
-    const data = computeHouseholdViewModel(household.data, viewerEmail)
+    const data = computeHouseholdViewModel(household.data, viewerEmail, { readOnly: access !== 'allowed' })
     state = household.isRefreshFailure ? { status: 'refresh-error', data } : { status: 'loaded', data }
   } else if (
     (household.error instanceof ApiError && household.error.code === 'invalid-response')

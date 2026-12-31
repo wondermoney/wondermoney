@@ -22,3 +22,12 @@ it.each([
   const { result } = await renderHook(() => useGroupAccess())
   expect(result.current.canWrite).toBe(canWrite)
 })
+
+it('reads the role again when asked', async () => {
+  const refetch = jest.fn()
+  mockHousehold = { data: undefined, isInitialFailure: true, refetch }
+  mockDemo = false
+  const { result } = await renderHook(() => useGroupAccess())
+  await result.current.refetch()
+  expect(refetch).toHaveBeenCalledTimes(1)
+})

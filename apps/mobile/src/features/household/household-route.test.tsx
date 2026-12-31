@@ -23,8 +23,10 @@ jest.mock('./use-invite-household-member', () => ({ useInviteHouseholdMember: ()
 jest.mock('./use-household-invite-actions', () => ({ useHouseholdInviteActions: () => ({ resend: mockResend, revoke: mockRevoke }) }))
 jest.mock('./use-remove-household-member', () => ({ useRemoveHouseholdMember: () => mockRemove }))
 jest.mock('./use-household-member-role', () => ({ useHouseholdMemberRole: () => ({ changeRole: mockChangeRole, transferOwnership: mockTransfer }) }))
+let mockAccess = 'allowed'
+jest.mock('./use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 type HouseholdScreenTestProps = {
-  state: { status: string; data?: { me: { appuserKey: number } | null } }
+  state: { status: string; data?: { me: { appuserKey: number } | null; canInvite: boolean } }
   onBack: () => void
   onInvite: (email: string, role: string) => Promise<void>
   onResendInvite: (key: number) => Promise<void>
@@ -41,6 +43,7 @@ jest.mock('./household-screen', () => ({
     return <>
       <Native.Text>{props.state.status}</Native.Text>
       <Native.Text>{`me:${props.state.data?.me?.appuserKey ?? 'none'}`}</Native.Text>
+      <Native.Text>{`invite:${props.state.data?.canInvite ?? 'none'}`}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="back route" onPress={props.onBack} />
       <Native.Pressable accessibilityRole="button" accessibilityLabel="invite route" onPress={() => void props.onInvite('new@example.com', 'viewer')} />
       <Native.Pressable accessibilityRole="button" accessibilityLabel="resend route" onPress={() => void props.onResendInvite(5)} />
@@ -58,6 +61,7 @@ const partnerMember = { appuserKey: 2, emailAddress: 'partner@example.com', firs
 
 describe('HouseholdRoute', () => {
   beforeEach(() => {
+    mockAccess = 'allowed'
     mockBack.mockReset()
     mockReplace.mockReset()
     mockCanGoBack.mockReset().mockReturnValue(true)
@@ -87,6 +91,17 @@ describe('HouseholdRoute', () => {
   it('derives a loaded state from the household resource and the viewer profile', async () => {
     const view = await render(<HouseholdRoute />)
     expect(view.getByText('loaded')).toBeOnTheScreen()
+  })
+
+  it('offers the invite form only to someone whose changes the API takes', async () => {
+    const owned = await render(<HouseholdRoute />)
+    expect(owned.getByText('invite:true')).toBeOnTheScreen()
+    await owned.unmount()
+
+    // The demo account is an owner by role.
+    mockAccess = 'refused'
+    const demo = await render(<HouseholdRoute />)
+    expect(demo.getByText('invite:false')).toBeOnTheScreen()
   })
 
   it('goes back within the stack when possible', async () => {

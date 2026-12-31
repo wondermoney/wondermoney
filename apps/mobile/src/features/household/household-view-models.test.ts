@@ -22,6 +22,18 @@ describe('computeHouseholdViewModel', () => {
     expect(vm.members.filter((row) => row.isMe).map((row) => row.appuserKey)).toEqual([2])
   })
 
+  it('offers an owner nothing to change when the API takes no changes from them, as in the demo', () => {
+    const invite = { householdInviteKey: 5, email: 'new@example.com', role: 'member' as const } as HouseholdResponseDto['pendingInvites'][number]
+    const data = household({ viewerAppuserKey: 1, pendingInvites: [invite] })
+    const vm = computeHouseholdViewModel(data, null, { readOnly: true })
+    expect(vm).toMatchObject({ canInvite: false, inviteRoles: [], seatsUsed: null, isOwner: true })
+    expect(vm.pendingInvites.map((row) => row.canManage)).toEqual([false])
+    expect(vm.members.some((row) => row.actions.remove || row.actions.transferOwnership || row.actions.changeRoleTo.length > 0)).toBe(false)
+    expect(computeHouseholdViewModel(data, null)).toMatchObject({ canInvite: true, seatsUsed: 5 })
+    // Leaving is a viewer's own to do.
+    expect(computeHouseholdViewModel(household({ viewerAppuserKey: 4 }), null, { readOnly: true }).canLeave).toBe(true)
+  })
+
   it('falls back to the viewer email, case-insensitively and trimmed, from an older API', () => {
     const vm = computeHouseholdViewModel(household(), '  OWNER@Example.com  ')
     expect(vm.me).toEqual(owner)

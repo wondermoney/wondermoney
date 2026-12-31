@@ -336,7 +336,7 @@ function HouseholdLoaded({
               onPress={() => void submitInvite()}
             />
           </View>
-        ) : data.myRole === 'owner' || data.myRole === 'admin' ? (
+        ) : data.seatsUsed !== null ? (
           <Text tone="muted" variant="meta">{t('household.invite.full', { max: data.maxMembers })}</Text>
         ) : null}
 

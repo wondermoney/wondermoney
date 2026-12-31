@@ -101,6 +101,14 @@ describe('HouseholdScreen', () => {
     expect(menuFor('Vi')).toBeOnTheScreen()
   })
 
+  it('shows the demo account, an owner by role, neither the invite form nor why it is missing', async () => {
+    const data = computeHouseholdViewModel({ members: [owner], maxMembers: 1, pendingInvites: [], viewerAppuserKey: owner.appuserKey }, null, { readOnly: true })
+    const { view, t } = await renderScreen({ state: { status: 'loaded', data } })
+    expect(view.queryByLabelText(t('household.invite.emailLabel'))).not.toBeOnTheScreen()
+    expect(view.queryByText(t('household.invite.full', { max: 1 }))).not.toBeOnTheScreen()
+    expect(view.queryByText(/places taken/)).not.toBeOnTheScreen()
+  })
+
   it('shows no member actions, invite form or invite actions to a viewer, only leave', async () => {
     const { view, t } = await renderScreen({ state: { status: 'loaded', data: viewAs(4, { pendingInvites: [invite] }) } })
     expect(view.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
