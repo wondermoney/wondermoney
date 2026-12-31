@@ -1773,6 +1773,7 @@
   "error-loading-data": "Les données n’ont pas pu être chargées",
   "entitlement-error-help": "L’état de votre compte n’a pas pu être chargé. Vos données sont en sécurité, et le problème se règle généralement tout seul.",
   "no-connections": "Aucune connexion pour l’instant",
+  "connect-a-bank": "Connecter une banque",
   "or-continue-with": "Ou continuer avec",
   "join-now": "Créer un compte",
   "welcome-empty-state": "<link1>Ajoutez un compte</link1>, puis <link2>créez un budget</link2> pour suivre vos dépenses",

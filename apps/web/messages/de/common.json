@@ -1773,6 +1773,7 @@
   "error-loading-data": "Daten konnten nicht geladen werden",
   "entitlement-error-help": "Der Status Ihres WonderMoney-Kontos konnte nicht geladen werden. Ihre Daten sind sicher, und meist löst sich das von selbst.",
   "no-connections": "Noch keine Verbindungen",
+  "connect-a-bank": "Bank verbinden",
   "or-continue-with": "Oder weiter mit",
   "join-now": "Jetzt registrieren",
   "welcome-empty-state": "Beginnen Sie, indem Sie <link1>ein Konto hinzufügen</link1> und dann <link2>ein Budget erstellen</link2>, um Ihre Ausgaben zu verfolgen",

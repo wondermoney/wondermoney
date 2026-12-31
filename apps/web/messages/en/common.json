@@ -1751,6 +1751,7 @@
   "error-loading-data": "Error loading data",
   "entitlement-error-help": "We couldn't load your account status. Your data is safe — this usually clears on its own.",
   "no-connections": "No connections yet",
+  "connect-a-bank": "Connect a bank",
   "or-continue-with": "Or continue with",
   "join-now": "Join now",
   "welcome-empty-state": "Start by <link1>adding an account</link1>, then <link2>set up a budget</link2> to track your spending",

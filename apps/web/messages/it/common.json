@@ -1751,6 +1751,7 @@
   "error-loading-data": "Errore durante il caricamento dei dati",
   "entitlement-error-help": "Non siamo riusciti a caricare lo stato del tuo account. I tuoi dati sono al sicuro: di solito il problema si risolve da solo.",
   "no-connections": "Ancora nessuna connessione",
+  "connect-a-bank": "Collega una banca",
   "or-continue-with": "Oppure continua con",
   "join-now": "Iscriviti ora",
   "welcome-empty-state": "Inizia <link1>aggiungendo un conto</link1>, poi <link2>imposta un budget</link2> per tenere traccia delle tue spese",
