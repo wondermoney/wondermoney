@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { monthKeyDateRange } from "@wondermoney/shared/report-transactions";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -12,7 +13,7 @@ import type {
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
-import { monthKeyDateRange, monthKeyOf, shiftMonthKey } from "../filters/MonthPicker";
+import { monthKeyOf, shiftMonthKey } from "../filters/MonthPicker";
 import { MonthComparisonReport } from "./MonthComparisonReport";
 
 const state = vi.hoisted(() => ({

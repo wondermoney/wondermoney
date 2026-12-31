@@ -1,37 +1,14 @@
+import type { SpendingVsNormalTone } from "@wondermoney/shared/report-transactions";
+
 import type { SpendingVsNormalRow } from "@/lib/api/reports/types";
 
 /**
- * The diverging scale a spending-vs-normal tile is coloured on.
+ * The diverging scale a spending-vs-normal tile is coloured on, shared with the mobile app.
  *
  * `none` is a category with no usable baseline: it is neutral by definition, never "above
  * normal". `near` is within ±15% of normal, the band an ordinary month sits in.
  */
-export type SpendingVsNormalTone =
-  | "below"
-  | "near"
-  | "above"
-  | "wellAbove"
-  | "none";
-
-/** The ratio bands, as the ratio to normal (`total / normal`). */
-export const SPENDING_VS_NORMAL_BANDS = {
-  /** At or below this ratio the category is below normal. */
-  below: 0.85,
-  /** At or above this ratio the category is above normal. */
-  above: 1.15,
-  /** Above this ratio the category is well above normal. */
-  wellAbove: 1.5,
-} as const;
-
-export function spendingVsNormalTone(
-  ratio: number | null,
-): SpendingVsNormalTone {
-  if (ratio === null) return "none";
-  if (ratio <= SPENDING_VS_NORMAL_BANDS.below) return "below";
-  if (ratio <= SPENDING_VS_NORMAL_BANDS.above) return "near";
-  if (ratio <= SPENDING_VS_NORMAL_BANDS.wellAbove) return "above";
-  return "wellAbove";
-}
+export { spendingVsNormalTone } from "@wondermoney/shared/report-transactions";
 
 /**
  * The tile fill: a tint, so a month above normal is not a wall of red. The label on it is the
