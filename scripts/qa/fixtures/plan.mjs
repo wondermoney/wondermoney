@@ -30,6 +30,7 @@ export const fixtures = {
   wizardphone: { tips: true, accountKey: 12, portfolioKey: 14 },
   spend: { balance: 1000, spendingGoal: true },
   assistant: { balance: 1000, assistant: true },
+  dividends: { dividends: true, separatePhone: true },
   'spending-checklist': { balance: 1696, everyday: true },
   'spending-answer': { balance: 1696, everyday: true, preview: true, separatePhone: true },
   'spending-week': { balance: 1696, everyday: true, preview: true, separatePhone: true, review: 'ready' },

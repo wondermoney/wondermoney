@@ -2,6 +2,7 @@ import { fork } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
+import { dividendEnvironment, verifyDividends } from './fixtures/dividends.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
 import { verifySales } from './fixtures/sales.mjs'
 import { checkSpending } from './fixtures/spending.mjs'
@@ -13,6 +14,8 @@ export function checkFixtureWorker(fixture, worker) {
     throw Error('Native household invitations require the worker to stay off')
   if (worker && fixture === 'unavailable')
     throw Error('The synthetic bank fixture requires the worker to stay off')
+  if (worker && fixtures[fixture]?.dividends)
+    throw Error('The market data stand-in has no prices and requires the worker to stay off')
   if (worker && ['offer', 'enrolled'].includes(fixtures[fixture]?.review))
     throw Error('Reminder fixtures require the delivery worker to stay off')
 }
@@ -20,8 +23,8 @@ export function checkFixtureWorker(fixture, worker) {
 export async function prepareAccounts({ fixture, apiOnly, device }, inputs) {
   const member = () => prepareFixture(fixture, inputs)
   const account = await member()
-  // Revealing an answer, finishing a week and disabling reminders change
-  // server-side membership state. A fresh browser alone cannot replay them.
+  // Revealing an answer, finishing a week, disabling reminders and retrying a
+  // lookup change server-side state. A fresh browser alone cannot replay them.
   if (!apiOnly && fixtures[fixture].separatePhone) {
     account.phone = await member()
     if (device) account.native = await member()
@@ -40,6 +43,7 @@ export function fixtureRuntimeEnv(fixture, apiOrigin) {
   if (fixtures[fixture]?.join === 'native') return { EMAIL_DRIVER: 'log' }
   // Only expose the local review UI. No session or bank keys are configured.
   if (fixture === 'unavailable') return { BANK_PROVIDERS: 'enable_banking' }
+  if (fixtures[fixture]?.dividends) return dividendEnvironment()
   const example = fixtures[fixture]?.example
   if (!example && fixture !== 'waiting-key' && fixture !== 'imports') return {}
   if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
@@ -224,6 +228,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     const { household } = await read('/v1/example')
     if (!household?.name?.trim()) throw Error('Missing local example household')
   }
+  if (plan.dividends) await verifyDividends(read)
   if (fixture === 'overrun' || fixture === 'budget-move') await verifyOverrun(read, new Date(), fixture === 'budget-move')
   if (plan.assistant) {
     const { features } = await read('/v1/instance')
