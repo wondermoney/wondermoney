@@ -3,16 +3,15 @@ import { currencyDecimals } from '@wondermoney/shared';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
-import type { Currency } from '@entity/Currency';
 import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import { type AccountActor, assertAccountWritable, visibleAccountWhere, writableAccountKeys } from '@service/account/account-access';
-import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { big, toNumber } from '@utils/money';
 
 import { isBankLinkedAccount } from './balance-chain.service';
 import { changeIncomingType, clearPair } from './manual-transfer-unlink.service';
+import { suggestedAmount } from './received-amount';
 import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { transactionCreationService } from './transaction-creation.service';
 import { lockAccounts, lockTransactionRows } from './transaction-lock';
@@ -71,13 +70,6 @@ const alreadyLinked = () => new ConflictError('This transfer is already linked')
 export async function assertCanPairIncoming(em: EntityManager, actor: AccountActor, transactionKey: number, accountKey: number): Promise<void> {
   const link = await changeableLink(em, actor, transactionKey);
   if (isTaken(link, accountKey) && !isPairedWith(link, accountKey)) throw alreadyLinked();
-}
-
-async function suggestedAmount(em: EntityManager, sent: { amount: number; currency: Currency; date: Date }, account: Account, tenantKey: number) {
-  if (account.currencyKey.currencyKey === sent.currency.currencyKey) return { amount: sent.amount, differentCurrency: false };
-  const conversion = await convertWithStatus(em, sent.amount, sent.currency, account.currencyKey, sent.date, rateScope(tenantKey));
-  const converted = conversion.amount === null ? null : toNumber(big(conversion.amount), currencyDecimals(account.currencyKey.code));
-  return { amount: converted, differentCurrency: true };
 }
 
 /** What left, once it can have an incoming side: a booked, dated amount going out, in a known currency. A pending payment may still expire or change. */

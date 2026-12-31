@@ -1,15 +1,24 @@
+import { createHash } from 'node:crypto';
+
 import type { EntityManager } from '@mikro-orm/core';
+import { currencyDecimals } from '@wondermoney/shared';
 
 import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
+import type { Account } from '@entity/Account';
 import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { accountAccessOf, type AccountActor, canWrite } from '@service/account/account-access';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { rateScope } from '@service/currency/exchange-rate';
-import { moneyEquals, toNumber } from '@utils/money';
+import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
+import { big, moneyEquals, toNumber } from '@utils/money';
 
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { canBeRestated, convertForOwner } from './foreign-settlement.service';
+import { detachManualPair } from './manual-transfer-unlink.service';
+import { suggestedAmount } from './received-amount';
 import { TransactionAuditService } from './transaction-audit.service';
+import { isBankSyncedTransaction } from './transaction-deletion.service';
 import { addedEntryOf } from './transaction-lock';
 import { reconcileSplitsWithAmount } from './transaction-split.service';
 
@@ -20,7 +29,9 @@ import { reconcileSplitsWithAmount } from './transaction-split.service';
  * together or not at all. An estimated amount that the rate job or a recalculation works out again does not
  * call it yet (`restateForeignRows`, issue #2577): there the entry stays behind.
  *
- * {@link canFollow} is the whole rule. An entry that can't follow stays as it is, and the outcome says so.
+ * {@link canFollow} is the whole rule. After a sync or a match, an entry that can't follow stays as it is.
+ * After an edit, {@link followOrAsk} asks the person who made it, if they can see the entry's account and their
+ * client says that it can ask; {@link questionFor} is what they may answer.
  *
  * The entry follows whoever changes the payment, also a member who can't change or see its account. This is
  * the only place that changes an amount, and with it a balance, on such an account: the two rows are one
@@ -32,14 +43,33 @@ import { reconcileSplitsWithAmount } from './transaction-split.service';
 
 export const PAIRED_ENTRY_SOURCE = 'paired-entry';
 
-/** A payment's signed amount and its currency, as they were before a change. */
-/** What became of the entry of a payment whose amount changed. */
-export interface FollowOutcome {
-  /** The entry's account, which the person making the change may not see. */
-  accountKey: number;
-  followed: boolean;
+/** Why an entry can't follow by itself, as the question names it (`details.reason`). */
+export type EntryAnswer = 'delete' | 'keep' | 'update';
+
+type StayReason = 'account_closed' | 'account_connected' | 'amount_differs' | 'currency' | 'linked' | 'read_only' | 'transfer_ends';
+
+/** What the request says about the entry. */
+export interface EntryReply {
+  /** What the entry's account received, for `update` in another currency. */
+  amount?: number;
+  answer?: EntryAnswer;
+  /** Whether the client can ask the person. One that can't has the edit saved, and the entry stays. */
+  asks?: boolean;
+  /** The question answered (`details.question`), so an answer to another one is not applied. */
+  question?: string;
 }
 
+/** A payment whose amount changed, and its entry as an entity manager of the household reads it. */
+interface MovedPayment {
+  before: PaymentAmount;
+  entry: Transaction;
+  now: PaymentAmount;
+  own: EntityManager;
+  payment: Transaction;
+  tenantKey: number;
+}
+
+/** A payment's signed amount and its currency, before or after a change. */
 export interface PaymentAmount {
   amount: null | number;
   currencyKey: null | number;
@@ -61,16 +91,15 @@ export function isSameAmount(a: PaymentAmount, b: PaymentAmount): boolean {
  * entries; and somebody sees both accounts. One a bank has sent since, or that a refund, a loan repayment
  * or an expense group counts on, keeps its amount too.
  */
-async function canFollow(em: EntityManager, payment: Transaction, entry: Transaction, { before, tenantKey }: { before: PaymentAmount; tenantKey: number }): Promise<boolean> {
-  const now = paymentAmountOf(payment);
+async function canFollow({ before, entry, now, own, payment, tenantKey }: MovedPayment): Promise<boolean> {
   const account = entry.accountKey;
   const currency = entry.settlementCurrencyKey?.currencyKey;
   if (currency === undefined || currency !== before.currencyKey || currency !== now.currencyKey || isForeignToAccount(entry)) return false;
   if (before.amount === null || now.amount === null || now.amount >= 0) return false;
   if (entry.settlementAmount == null || !moneyEquals(entry.settlementAmount, -before.amount)) return false;
   if (!account || account.deletedAt || account.closed || isBankLinkedAccount(account)) return false;
-  if (!payment.accountKey || !(await seenTogether(em, tenantKey, payment.accountKey.accountKey, account.accountKey))) return false;
-  return canBeRestated(em, entry);
+  if (!payment.accountKey || !(await seenTogether(own, tenantKey, payment.accountKey.accountKey, account.accountKey))) return false;
+  return canBeRestated(own, entry);
 }
 
 /**
@@ -93,12 +122,8 @@ async function seenTogether(em: EntityManager, tenantKey: number, paidFrom: numb
   return row?.seen === true;
 }
 
-/**
- * Bring the entry added for `payment` to the amount the payment now has, when it can follow. Null when the
- * amount is the same as `before`, or no entry was added. The caller holds the locks on both accounts and
- * both rows (`addedEntryOf`), and passes the member who changed the payment, or nobody for a bank sync.
- */
-export async function followPayment(em: EntityManager, payment: Transaction, before: PaymentAmount, actorAppuserKey?: number): Promise<FollowOutcome | null> {
+/** The entry added for `payment`, when the payment's amount is no longer the one `before`; null without one. */
+async function movedPayment(em: EntityManager, payment: Transaction, before: PaymentAmount): Promise<MovedPayment | null> {
   const now = paymentAmountOf(payment);
   const tenantKey = payment.tenantKey?.tenantKey;
   if (tenantKey === undefined || payment.deletedAt || isSameAmount(before, now)) return null;
@@ -111,13 +136,122 @@ export async function followPayment(em: EntityManager, payment: Transaction, bef
   const entry = await own.findOneOrFail(Transaction, { tenantKey: { tenantKey }, transactionKey: added.transactionKey }, {
     filters: false, populate: ['accountKey.currencyKey', 'appuserCurrencyKey', 'settlementCurrencyKey'],
   });
-  const followed = await canFollow(own, payment, entry, { before, tenantKey });
-  if (followed && now.amount !== null) await writeEntry(own, entry, { actorAppuserKey, amount: -now.amount, tenantKey });
-  return { accountKey: added.accountKey, followed };
+  return { before, entry, now, own, payment, tenantKey };
+}
+
+/**
+ * Bring the entry added for `payment` to the amount the payment now has, when it can follow by itself. Tells
+ * whether it was brought there. The caller holds the locks on both accounts and both rows (`addedEntryOf`),
+ * and passes the member who changed the payment, or nobody for a bank sync.
+ */
+export async function followPayment(em: EntityManager, payment: Transaction, before: PaymentAmount, actorAppuserKey?: number): Promise<boolean> {
+  const moved = await movedPayment(em, payment, before);
+  return moved !== null && follow(moved, actorAppuserKey);
+}
+
+async function follow(moved: MovedPayment, actorAppuserKey?: number): Promise<boolean> {
+  if (moved.now.amount === null || !(await canFollow(moved))) return false;
+  await writeEntry(moved, { actorAppuserKey, amount: -moved.now.amount });
+  return true;
+}
+
+/**
+ * {@link followPayment} for a person's edit, which asks what to do with an entry that can't follow: it
+ * refuses with 409 `transfer_decision_required`, and the caller's transaction undoes the edit. Someone
+ * who can't see the entry's account is never asked, and their edit is saved as for a payment without one.
+ *
+ * Everything is read again under the locks. An answer counts only for the question it was given to, so
+ * when the payment, the entry or what the person may do has changed since, they are asked again; and when
+ * the entry can follow by itself by now, it does. Returns the entry the person asked to delete.
+ */
+export async function followOrAsk(em: EntityManager, payment: Transaction, before: PaymentAmount, actor: AccountActor, reply: EntryReply): Promise<null | Transaction> {
+  const moved = await movedPayment(em, payment, before);
+  if (!moved || await follow(moved, actor.appuserKey) || holdsAlready(moved)) return null;
+  // One that neither asks nor answers a question is an older client, or a program: the entry stays.
+  if (!reply.asks && reply.question === undefined && reply.answer !== 'update') return null;
+  const account = moved.entry.accountKey;
+  const access = account ? await accountAccessOf(em, account.accountKey, actor) : null;
+  if (!account || !access) return null;
+
+  const { answers, id, reason } = await questionFor(moved, canWrite(access));
+  const { answer } = reply;
+  if (answer === undefined || reply.question !== id || !answers.includes(answer)) {
+    throw new ConflictError('What should happen to the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED, await detailsOf(moved, account, { answers, id, reason }));
+  }
+  // The pair is over, as when a person undoes the transfer.
+  if (reason === 'transfer_ends') return detachManualPair(em, actor, payment, answer === 'delete' ? 'delete' : 'keep');
+  if (answer === 'update') await updateEntry(moved, account, actor.appuserKey, reply.amount);
+  await em.flush();
+  return null;
+}
+
+/** Whether the entry already has the payment's new amount, as after both were corrected by hand: nothing to ask. */
+const holdsAlready = ({ entry, now }: MovedPayment) =>
+  now.amount !== null && now.amount < 0 && entry.settlementAmount != null && entry.settlementCurrencyKey?.currencyKey === now.currencyKey && moneyEquals(entry.settlementAmount, -now.amount);
+
+/** What a person may answer for an entry that can't follow by itself, and why it can't. */
+async function questionFor(moved: MovedPayment, writable: boolean): Promise<{ answers: EntryAnswer[]; id: string; reason: StayReason }> {
+  const { before, entry, now } = moved;
+  const reason = await stayReason(moved, writable);
+  let answers: EntryAnswer[] = ['keep'];
+  if ((reason === 'amount_differs' || reason === 'currency') && !isForeignToAccount(entry)) answers = ['update', 'keep'];
+  // Undo offers it for an entry the person can change; one that something else counts on is not theirs to drop here.
+  else if (reason === 'transfer_ends' && writable && await canBeRestated(moved.own, entry)) answers = ['keep', 'delete'];
+  const asked = [entry.transactionKey, amountText(entry.settlementAmount), entry.settlementCurrencyKey?.currencyKey, amountText(before.amount), before.currencyKey, amountText(now.amount), now.currencyKey, reason, answers];
+  return { answers, id: createHash('sha256').update(JSON.stringify(asked)).digest('hex').slice(0, 32), reason };
+}
+
+async function stayReason({ entry, now, own }: MovedPayment, writable: boolean): Promise<StayReason> {
+  const account = entry.accountKey;
+  if (now.amount === null || now.amount >= 0) return 'transfer_ends';
+  if (account?.closed) return 'account_closed';
+  if (account && isBankLinkedAccount(account) || isBankSyncedTransaction(entry)) return 'account_connected';
+  if (!(await canBeRestated(own, entry))) return 'linked';
+  if (!writable) return 'read_only';
+  return entry.settlementCurrencyKey?.currencyKey === now.currencyKey ? 'amount_differs' : 'currency';
+}
+
+/** The question as the refusal's details, which are texts. The amounts are signed. */
+async function detailsOf(moved: MovedPayment, account: Account, { answers, id, reason }: Awaited<ReturnType<typeof questionFor>>): Promise<Record<string, string>> {
+  const { entry, now, payment } = moved;
+  const received = reason === 'currency' ? (await expectedAmount(moved, account)).amount : null;
+  return {
+    answers: answers.join(','),
+    entryAmount: amountText(entry.settlementAmount),
+    entryCurrency: entry.settlementCurrencyKey?.code ?? account.currencyKey.code,
+    paymentAmount: amountText(now.amount),
+    paymentCurrency: payment.settlementCurrencyKey?.code ?? '',
+    question: id,
+    reason,
+    ...(received === null ? {} : { suggestedAmount: amountText(received) }),
+  };
+}
+
+const amountText = (amount: null | number | undefined) => (amount == null ? '' : big(amount).toString());
+
+/** What the entry's account received of the payment as it is now, worked out as when the transfer was made. */
+async function expectedAmount({ now, own, payment, tenantKey }: MovedPayment, account: Account) {
+  const { settlementCurrencyKey: currency, transactionDate: date } = payment;
+  if (now.amount === null || !currency) return { amount: null, differentCurrency: true };
+  return suggestedAmount(own, { amount: -now.amount, currency, date: date ?? new Date() }, account, tenantKey);
+}
+
+/** Give an entry the person decided to update the payment's amount, or in another currency the amount `received`. */
+async function updateEntry(moved: MovedPayment, account: Account, actorAppuserKey: number, received?: number): Promise<void> {
+  const { now, payment } = moved;
+  if (now.amount === null) return;
+  const { amount: expected, differentCurrency } = await expectedAmount(moved, account);
+  const amount = differentCurrency ? received : expected;
+  if (amount == null || amount <= 0) throw new BadRequestError('Enter the amount received');
+  if (differentCurrency && !big(amount).round(currencyDecimals(account.currencyKey.code)).eq(amount)) throw new BadRequestError('Enter an amount in the destination currency');
+  const rate = differentCurrency ? toNumber(big(amount).div(-now.amount), 8) : null;
+  payment.transferExchangeRate = rate;
+  moved.entry.transferExchangeRate = rate;
+  await writeEntry(moved, { actorAppuserKey, amount });
 }
 
 /** Write the entry's amount as though it had been added with it, and the balances of its account from there on. */
-async function writeEntry(em: EntityManager, entry: Transaction, { actorAppuserKey, amount, tenantKey }: { actorAppuserKey?: number; amount: number; tenantKey: number }): Promise<void> {
+async function writeEntry({ entry, own: em, tenantKey }: MovedPayment, { actorAppuserKey, amount }: { actorAppuserKey?: number; amount: number }): Promise<void> {
   const account = entry.accountKey;
   if (!account) return;
   const was = { balance: entry.balance ?? null, settlementAmount: entry.settlementAmount ?? null };
