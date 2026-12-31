@@ -6417,16 +6417,35 @@
       "PortfolioCalendar": {
         "type": "object",
         "properties": {
-          "calendar": {
+          "dividends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingDividend"
+            },
+            "description": "Dividends announced for the holdings that could be checked, for the next 120 days, soonest first."
+          },
+          "dividendsStatus": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial",
+              "failed"
+            ],
+            "description": "`complete`: `dividends` covers every holding, so an empty list means none is announced. `partial`: some holdings could not be checked. `failed`: none could be, so an empty list says nothing."
+          },
+          "earnings": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": {}
-            }
+            },
+            "description": "Always empty: no provider supplies the earnings calendar."
           }
         },
         "required": [
-          "calendar"
+          "dividends",
+          "dividendsStatus",
+          "earnings"
         ],
         "additionalProperties": {}
       },
@@ -9115,6 +9134,22 @@
           "type"
         ],
         "description": "Where an outgoing transfer went, when the person said so; null otherwise."
+      },
+      "UpcomingDividend": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "symbol"
+        ],
+        "additionalProperties": {}
       },
       "UpdatedTransaction": {
         "type": "object",

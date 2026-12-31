@@ -174,7 +174,7 @@ describe('target allocation', () => {
 })
 
 describe('upcoming dividends', () => {
-  const calendar = (dividends: { date: string; symbol: string }[]) => ({ status: 'loaded' as const, data: { dividends } })
+  const calendar = (dividends: { date: string; symbol: string }[], dividendsStatus?: 'complete' | 'partial' | 'failed') => ({ status: 'loaded' as const, data: { dividends, dividendsStatus } })
 
   it('lists what is still to come, soonest first', async () => {
     const view = await show(<UpcomingDividendsSection available calendar={calendar([{ date: '2999-02-01', symbol: 'MSFT' }, { date: '2000-01-01', symbol: 'OLD' }, { date: '2999-01-15', symbol: 'AAPL' }])} locale="en" />)
@@ -187,5 +187,27 @@ describe('upcoming dividends', () => {
     const unknown = await show(<UpcomingDividendsSection available={false} calendar={{ status: 'loading' }} locale="en" />)
     expect(unknown.getByText('Market data unavailable')).toBeOnTheScreen()
     expect(unknown.queryByText('No dividends scheduled.')).toBeNull()
+  })
+
+  it('says a failed lookup failed, and offers to try again', async () => {
+    const onRetry = jest.fn()
+    const view = await show(<UpcomingDividendsSection available calendar={calendar([], 'failed')} locale="en" onRetry={onRetry} />)
+    expect(view.getByRole('alert')).toHaveTextContent(/Could not load/)
+    expect(view.queryByText('No dividends scheduled.')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows what it found when some holdings could not be checked, and says so', async () => {
+    const onRetry = jest.fn()
+    const found = await show(<UpcomingDividendsSection available calendar={calendar([{ date: '2999-01-15', symbol: 'AAPL' }], 'partial')} locale="en" onRetry={onRetry} />)
+    expect(found.getAllByTestId('portfolio-upcoming-dividend')).toHaveLength(1)
+    expect(found.getByText('Some holdings couldn’t be checked, so a dividend may be missing.')).toBeOnTheScreen()
+    await fireEvent.press(found.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    await found.unmount()
+    const none = await show(<UpcomingDividendsSection available calendar={calendar([], 'partial')} locale="en" />)
+    expect(none.getByText('Some holdings couldn’t be checked. No dividends are scheduled for the others.')).toBeOnTheScreen()
+    expect(none.queryByText('No dividends scheduled.')).toBeNull()
   })
 })

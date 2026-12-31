@@ -6217,6 +6217,8 @@
     "upcoming": {
       "title": "Coming up",
       "empty": "No dividends scheduled.",
+      "emptyPartial": "Some holdings couldn’t be checked. No dividends are scheduled for the others.",
+      "partial": "Some holdings couldn’t be checked, so a dividend may be missing.",
       "dividend": "Dividend",
       "unavailable": "Market data unavailable"
     },

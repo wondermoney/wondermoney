@@ -6217,6 +6217,8 @@
     "upcoming": {
       "title": "A seguir",
       "empty": "Sem dividendos marcados.",
+      "emptyPartial": "Não foi possível verificar algumas posições. As restantes não têm dividendos marcados.",
+      "partial": "Não foi possível verificar algumas posições, por isso pode faltar algum dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Dados de mercado indisponíveis"
     },

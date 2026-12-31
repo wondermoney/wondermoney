@@ -49,6 +49,7 @@ import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { authedContext } from '@middleware/authed-context';
 import { analyticsPortfolioTransactionType, recordPortfolioCreated, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
+import { isMarketDataNotFound } from '@service/market-data/errors';
 import { dividendsInRange } from '@service/market-data/market-data-memo';
 import { loadVisiblePortfolioAccountLinks, setPortfolioAccountLink } from '@service/portfolio/portfolio-account-link';
 import { latestImportBrokers } from '@service/portfolio/portfolio-brokers';
@@ -661,20 +662,31 @@ export async function getPortfolioCalendar(req: Request, res: Response) {
   // half of the endpoint calls EODHD rather than being stubbed to [].
   // One call per held symbol (the provider has no multi-symbol dividends call), each kept for
   // 12 hours per window (`dividendsInRange`), so a reload or another member does not ask again.
+  // One symbol's failure must not blank out the rest, and is never kept as "none": the client is
+  // told how far the dividends could be checked, never why a lookup failed.
+  let answered = 0;
+  const failures: unknown[] = [];
   const dividendResults = await Promise.all(
     symbols.map(async (s) => {
       try {
         const { value: rows } = await dividendsInRange(s, { from: fromStr, to: toStr });
+        answered += 1;
         // Dividend rows don't carry a `symbol` field, so tag
         // each row with the symbol it was queried for before merging.
         return rows.map((row) => ({ ...row, symbol: s }));
-      } catch {
-        // Preserve the endpoint's existing per-symbol fault tolerance: one
-        // symbol's provider failure shouldn't blank out the rest.
+      } catch (error) {
+        // A symbol the provider does not know has no dividends to find: asking again changes nothing.
+        if (!isMarketDataNotFound(error)) failures.push(error);
         return [];
       }
     }),
   );
+  if (failures.length > 0) {
+    // The code and status only: a provider's error can carry the request, with the key in its address.
+    const { code, status } = Object(failures[0]) as { code?: unknown; status?: unknown };
+    logger.warn({ code, failed: failures.length, status, symbols: symbols.length }, 'Upcoming dividends could not be checked for every holding');
+  }
+  const dividendsStatus = failures.length === 0 ? 'complete' : answered === 0 ? 'failed' : 'partial';
 
   const dividends = dividendResults
     .flat()
@@ -683,6 +695,7 @@ export async function getPortfolioCalendar(req: Request, res: Response) {
 
   return res.json({
     dividends,
+    dividendsStatus,
     earnings,
   });
 }

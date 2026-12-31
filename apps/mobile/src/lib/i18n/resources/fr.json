@@ -6217,6 +6217,8 @@
     "upcoming": {
       "title": "À venir",
       "empty": "Aucun dividende prévu.",
+      "emptyPartial": "Certaines positions n’ont pas pu être vérifiées. Aucun dividende n’est prévu pour les autres.",
+      "partial": "Certaines positions n’ont pas pu être vérifiées. Il manque peut-être un dividende.",
       "dividend": "Dividende",
       "unavailable": "Données de marché indisponibles"
     },

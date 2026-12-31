@@ -6217,6 +6217,8 @@
     "upcoming": {
       "title": "In arrivo",
       "empty": "Nessun dividendo in programma.",
+      "emptyPartial": "Non è stato possibile controllare alcune posizioni. Per le altre non ci sono dividendi in programma.",
+      "partial": "Non è stato possibile controllare alcune posizioni, quindi potrebbe mancare un dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Dati di mercato non disponibili"
     },

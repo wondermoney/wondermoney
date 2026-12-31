@@ -182,6 +182,12 @@ describe('portfolio endpoint contracts', () => {
     expect(portfolioCalendarResponseSchema.parse({ dividends: [{ amount: '0.26', currency: 'USD', date: '2027-02-10', symbol: 'AAPL' }], earnings: [] })).toEqual({ dividends: [{ date: '2027-02-10', symbol: 'AAPL' }] })
   })
 
+  it('reads how far the dividends could be checked, and never takes an unknown answer for a full one', () => {
+    const read = (dividendsStatus: string) => portfolioCalendarResponseSchema.parse({ dividends: [], dividendsStatus }).dividendsStatus
+    expect(['complete', 'partial', 'failed'].map(read)).toEqual(['complete', 'partial', 'failed'])
+    expect(read('later')).toBe('partial')
+  })
+
   it('starts a period on the reader\'s own calendar day, and never past the end of a month', () => {
     const now = new Date(2027, 2, 31, 23, 30)
     expect(portfolioFromDate('1M', now)).toBe('2027-02-28')

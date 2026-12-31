@@ -59,26 +59,31 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
 
   if (isLoading) return <RowsSkeleton rows={2} />;
 
-  if (isError && !data) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-muted-foreground text-sm">
-          {t("error-loading-data")}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          loading={isFetching}
-          onClick={() => void refetch()}
-        >
-          {t("retry")}
-        </Button>
-      </div>
-    );
+  const incomplete = (message: string) => (
+    <div role="alert" className="flex flex-col items-start gap-2">
+      <p className="text-muted-foreground text-sm">{message}</p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        loading={isFetching}
+        onClick={() => void refetch()}
+      >
+        {t("retry")}
+      </Button>
+    </div>
+  );
+
+  if ((isError && !data) || data?.dividendsStatus === "failed") {
+    return incomplete(t("error-loading-data"));
   }
 
+  const partial = data?.dividendsStatus === "partial";
+
   if (upcomingDividends.length === 0) {
+    if (partial) {
+      return incomplete(t("portfolio-overview.nothing-upcoming-partial"));
+    }
     return (
       <p className="text-muted-foreground text-sm">
         {t("portfolio-overview.nothing-upcoming")}
@@ -87,28 +92,31 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
   }
 
   return (
-    <ul className="divide-border divide-y">
-      {upcomingDividends.map((event, index) => (
-        <li
-          key={`${event.symbol}-${event.date}-${index}`}
-          className="flex items-center gap-3 py-3 first:pt-0"
-        >
-          <DateBlock date={transactionDisplayDate(event.date)} />
-          <FinancialAssetLogo
-            symbol={event.symbol}
-            logoUrl={logoMap.get(event.symbol)}
-          />
-          <span className="min-w-0">
-            <span className="text-foreground block text-sm font-medium">
-              {event.symbol}
+    <div className="flex flex-col gap-3">
+      <ul className="divide-border divide-y">
+        {upcomingDividends.map((event, index) => (
+          <li
+            key={`${event.symbol}-${event.date}-${index}`}
+            className="flex items-center gap-3 py-3 first:pt-0"
+          >
+            <DateBlock date={transactionDisplayDate(event.date)} />
+            <FinancialAssetLogo
+              symbol={event.symbol}
+              logoUrl={logoMap.get(event.symbol)}
+            />
+            <span className="min-w-0">
+              <span className="text-foreground block text-sm font-medium">
+                {event.symbol}
+              </span>
+              <span className="text-muted-foreground block text-xs">
+                {t("portfolio-overview.dividend")}
+              </span>
             </span>
-            <span className="text-muted-foreground block text-xs">
-              {t("portfolio-overview.dividend")}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+      {partial ? incomplete(t("portfolio-overview.upcoming-partial")) : null}
+    </div>
   );
 };
 
