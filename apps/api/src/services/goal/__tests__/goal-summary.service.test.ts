@@ -1,10 +1,11 @@
+import { goalContribution } from '@wondermoney/shared/goal-contribution';
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildGoalSummary as build, type GoalSummaryInput, remainingGoalDebt } from '../goal-summary.service';
 
-/** A month where nothing was moved out of the goal or spent from it, unless the case says so. */
-const buildGoalSummary = (input: Omit<GoalSummaryInput, 'contributedThisMonth' | 'spentThisMonth'> & Partial<GoalSummaryInput>) =>
-  build({ contributedThisMonth: input.assignedThisMonth, spentThisMonth: 0, ...input });
+/** A euro goal in a month where nothing was moved out of it or spent from it, unless the case says so. */
+const buildGoalSummary = (input: Omit<GoalSummaryInput, 'contributedThisMonth' | 'currency' | 'spentThisMonth'> & Partial<GoalSummaryInput>) =>
+  build({ contributedThisMonth: input.assignedThisMonth, currency: 'EUR', spentThisMonth: 0, ...input });
 
 describe('buildGoalSummary', () => {
   it('counts deadline months in UTC when the host is west of UTC', () => {
@@ -270,9 +271,34 @@ describe('the amount a deadline needs this month', () => {
     }
   });
 
-  it('is met by the amount shown, when the months do not divide it evenly', () => {
-    expect(buildGoalSummary({ ...due('2027-03-31'), assignedThisMonth: 333.33, availableAmount: 333.33 }))
-      .toMatchObject({ monthlyShortfall: 0, requiredMonthlyContribution: 333.33, status: 'on_track' });
+  it.each([
+    { currency: 'JPY', required: 334 },
+    { currency: 'EUR', required: 333.34 },
+    { currency: 'KWD', required: 333.334 },
+  ])('rounds up to the smallest $currency amount when the months do not divide it, and that amount meets it', ({ currency, required }) => {
+    const goal = { ...due('2027-03-31'), currency };
+    expect(buildGoalSummary({ ...goal, assignedThisMonth: 0, availableAmount: 0 }))
+      .toMatchObject({ monthlyShortfall: required, requiredMonthlyContribution: required, status: 'behind' });
+    expect(buildGoalSummary({ ...goal, assignedThisMonth: required, availableAmount: required }))
+      .toMatchObject({ monthlyShortfall: 0, requiredMonthlyContribution: required, status: 'on_track' });
+  });
+
+  it.each(['JPY', 'EUR', 'KWD'])('is never still behind after the amount the clients suggest is assigned, in %s', (currency) => {
+    const suggest = (summary: ReturnType<typeof buildGoalSummary>, targetAmount: number) =>
+      goalContribution([{ currencyCode: currency, goalKey: 1, name: 'Trip', priority: 1, status: 'active', summary, targetAmount, type: 'save_up' }], { availableToAssign: 1e6, isComplete: true, unconvertedAccounts: 0 }, currency);
+
+    for (const targetAmount of [1000, 999.99, 1234.5678]) {
+      for (const already of [0, 0.0068, 7.77, 101.1234]) {
+        for (const plan of [{ targetDate: new Date('2026-12-31') }, { targetDate: new Date('2027-03-31') }, { targetDate: new Date('2027-07-31') }, { monthlyContributionTarget: 123.4567 }]) {
+          const goal = { currency, now, paused: false, spentAmount: 0, targetAmount, ...plan };
+          const before = buildGoalSummary({ ...goal, assignedThisMonth: already, availableAmount: already });
+          const amount = suggest(before, targetAmount)?.amount ?? 0;
+          expect(amount).toBeGreaterThan(0);
+          const assigned = already + amount;
+          expect(buildGoalSummary({ ...goal, assignedThisMonth: assigned, availableAmount: assigned })).toMatchObject({ monthlyShortfall: 0 });
+        }
+      }
+    }
   });
 
   it('does not count money moved back out as contributed', () => {

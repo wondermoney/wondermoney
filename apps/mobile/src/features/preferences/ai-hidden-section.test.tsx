@@ -18,6 +18,15 @@ jest.mock('./use-ai-hidden', () => ({
   useAiHidden: () => mockState,
 }))
 
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockSetEnabled = jest.fn()
+const mockAssistant = { available: true, enabled: true }
+jest.mock('@/features/assistant/use-assistant-consent', () => ({
+  useAssistantAvailable: () => mockAssistant.available,
+  useAssistantConsent: () => ({ enabled: mockAssistant.enabled, isError: false, isSaving: false, saveError: null, setEnabled: mockSetEnabled }),
+}))
+
 async function renderSection() {
   const i18n = await initMobileI18n('en')
   return render(
@@ -30,6 +39,8 @@ async function renderSection() {
 describe('AiHiddenSection', () => {
   beforeEach(() => {
     mockSetHidden.mockClear()
+    mockSetEnabled.mockClear()
+    Object.assign(mockAssistant, { available: true, enabled: true })
     Object.assign(mockState, {
       hidden: false,
       isLoading: false,
@@ -58,6 +69,22 @@ describe('AiHiddenSection', () => {
     await fireEvent(view.getByTestId('preferences-ai-hidden'), 'valueChange', false)
 
     expect(mockSetHidden).toHaveBeenCalledWith(false)
+  })
+
+  it('turns the assistant off at once, and on only through its consent page', async () => {
+    const view = await renderSection()
+    await fireEvent(view.getByTestId('preferences-assistant'), 'valueChange', false)
+    expect(mockSetEnabled).toHaveBeenCalledWith(false)
+
+    await fireEvent(view.getByTestId('preferences-assistant'), 'valueChange', true)
+    expect(mockSetEnabled).toHaveBeenCalledTimes(1)
+    expect(mockPush).toHaveBeenCalledWith('/more/assistant')
+  })
+
+  it('has no assistant switch where there is no assistant', async () => {
+    mockAssistant.available = false
+    const view = await renderSection()
+    expect(view.queryByTestId('preferences-assistant')).toBeNull()
   })
 
   it('disables the switch and explains a failed load', async () => {

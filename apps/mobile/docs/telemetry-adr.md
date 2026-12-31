@@ -20,7 +20,7 @@ A new route gets a snake_case identifier named for the screen (`asset_edit`, nev
 identifier has no route, or when a dynamic segment reaches the payload. Identifiers added on this
 date for screens that had none: `asset_edit`, `installment_plan_create`,
 `installment_plan_detail`, `home_customize`, `bank_sync_history`, `pending_changes` and
-`settings_rules`.
+`settings_rules`. Added on 2026-12-31: `assistant`, that the page was opened. Nothing about the chat itself is captured.
 
 **Record (2026-11-21), no change to the decision:** the allowlist now lives in the product
 analytics event catalogue, `packages/shared/lib/analytics/catalogue.ts`

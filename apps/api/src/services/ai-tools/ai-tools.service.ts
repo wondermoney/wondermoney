@@ -1,3 +1,4 @@
+import { roundDownToCurrency } from '@wondermoney/shared';
 import { endOfMonth, startOfMonth, subMonths } from 'date-fns';
 import { z } from 'zod';
 
@@ -149,14 +150,18 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
   defineTool('get_goal_progress_summary', 'Each savings or debt-payoff goal: target, amount available, progress percent and status. Use for questions about goals. No parameters are needed.', z.object({ period: periodSchema.optional() }), async (_input, context) =>
     withViewer(context, async (viewer) => {
       const goals = await new GoalService(DI.em).listGoals({ appuserKey: viewer.appuser.appuserKey, tenantKey: viewer.tenant.tenantKey });
-      const rows = goals.map((goal) => ({
-        availableAmount: goal.summary.availableAmount,
-        currency: goal.currencyCode ?? baseCurrency(viewer, context),
-        name: goal.name,
-        progress: goal.summary.progressPercentage,
-        status: goal.summary.status,
-        targetAmount: goal.targetAmount,
-      }));
+      const rows = goals.map((goal) => {
+        const currency = goal.currencyCode ?? baseCurrency(viewer, context);
+        return {
+          // As the apps show it: what is there can have more decimals than the currency.
+          availableAmount: roundDownToCurrency(goal.summary.availableAmount, currency),
+          currency,
+          name: goal.name,
+          progress: goal.summary.progressPercentage,
+          status: goal.summary.status,
+          targetAmount: goal.targetAmount,
+        };
+      });
       return result(
         { currency: baseCurrency(viewer, context), goals: rows },
         { granularity: 'goal_progress', period: 'current', recordCount: rows.length },

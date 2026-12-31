@@ -50,6 +50,8 @@ export type MoreScreenProps = {
   onOpenAssets: () => void
   onOpenGoals: () => void
   onOpenReports: () => void
+  /** Left out when AI is hidden or the server has no assistant, and the row is not shown. */
+  onOpenAssistant?: () => void
   /**
    * Changes the assistant or an MCP client proposed, waiting for the person. Left out when AI
    * is hidden or the server has no proposals, and the row is not shown.
@@ -80,6 +82,7 @@ export function MoreScreen({
   onOpenAssets,
   onOpenGoals,
   onOpenReports,
+  onOpenAssistant,
   pendingChanges,
   onLogout,
   onSubmitFeedback,
@@ -161,6 +164,9 @@ export function MoreScreen({
             <MoreRow announcement={inside} icon="chart-column" label={t('navigation.reports')} onPress={onOpenReports} />
             <MoreRow announcement={inside} icon="settings" label={t('navigation.settings')} onPress={onOpenSettings} />
             {external('help', 'circle-help')}
+            {onOpenAssistant ? (
+              <MoreRow announcement={inside} icon="message-square" label={t('assistant.title')} onPress={onOpenAssistant} testID="more-assistant" />
+            ) : null}
             {pendingChanges ? (
               <MoreRow
                 announcement={pendingChanges.count > 0 ? `${t('more.pendingChangesCount', { count: pendingChanges.count })}, ${inside}` : inside}

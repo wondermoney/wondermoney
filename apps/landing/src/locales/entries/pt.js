@@ -11104,7 +11104,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "whatPoint4": "Um só interruptor esconde todas as funcionalidades de IA, e o servidor também as recusa",
       "howTitle": "Como funciona o assistente",
       "step1Title": "Liga-o",
-      "step1Body": "O assistente fica desligado até escolheres Ativar assistente no ecrã de consentimento da app web.",
+      "step1Body": "O assistente fica desligado até o ligares no ecrã de consentimento.",
       "step2Title": "Pergunta",
       "step2Body": "Pergunta por um mês, uma categoria, um orçamento ou uma meta. Lê os dados que vês na app, e nada mais.",
       "step3Title": "Aplica ou dispensa",

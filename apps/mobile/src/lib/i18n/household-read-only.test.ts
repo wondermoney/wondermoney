@@ -6,8 +6,8 @@ import en from './resources/en.json'
  * `household-read-only`). Each write's failure map words it with the one shared
  * view-only message, so every map that words the demo's refusal words this one too.
  */
-// Personal writes and accepting an invite elsewhere stay open to a viewer.
-const PERSONAL = new Set(['profileEdit.errors', 'security.errors', 'onboarding.completeFailure', 'household.joinExisting.failures'])
+// Personal writes, the assistant's chat and accepting an invite elsewhere stay open to a viewer.
+const PERSONAL = new Set(['profileEdit.errors', 'security.errors', 'onboarding.completeFailure', 'household.joinExisting.failures', 'assistant.failure'])
 
 const failureMaps = (value: unknown, prefix = ''): string[] => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return []

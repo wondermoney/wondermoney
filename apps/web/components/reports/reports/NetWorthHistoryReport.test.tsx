@@ -14,7 +14,6 @@ import { NetWorthHistoryReport } from "./NetWorthHistoryReport";
 const state = vi.hoisted(() => ({
   response: undefined as ReportResponse<NetWorthPoint[]> | undefined,
   yFormatter: undefined as ((value: number) => string) | undefined,
-  yAxisWidth: undefined as number | "auto" | undefined,
 }));
 
 vi.mock("@/lib/api/reports/netWorthHistory", () => ({
@@ -51,13 +50,10 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
 vi.mock("@/components/ui/charts/area-line-chart-base", () => ({
   AreaLineChartBase: ({
     yFormatter,
-    yAxisWidth,
   }: {
     yFormatter: (value: number) => string;
-    yAxisWidth?: number | "auto";
   }) => {
     state.yFormatter = yFormatter;
-    state.yAxisWidth = yAxisWidth;
     return null;
   },
 }));
@@ -106,8 +102,6 @@ test("amounts carry the currency the report names, not the household's first acc
   assert.match(text, /\$1,700/);
   assert.doesNotMatch(text, /€/);
   assert.equal(state.yFormatter?.(1500), "$1.5K");
-  // The default width cuts the start off "1,05 Mio. CHF".
-  assert.equal(state.yAxisWidth, "auto");
 });
 
 test("an answer that names no currency says the currency is unknown rather than guessing one", () => {

@@ -1,4 +1,4 @@
-import { roundDownToCurrency } from '../budget-recurrence';
+import { roundDownToCurrency, roundUpToCurrency } from '../budget-recurrence';
 
 type Goal = {
   goalKey: number;
@@ -20,8 +20,8 @@ type Goal = {
 };
 
 /**
- * Every amount is rounded down to the currency's decimals, so `amount` is the lowest of the three
- * others as they are shown, and never more than there is.
+ * In the currency's decimals: what the goal needs rounded up, so that `amount` meets it, and what is
+ * available rounded down, so that `amount`, the lowest of the three, is never more than there is.
  */
 export type Contribution = {
   goalKey: number;
@@ -73,8 +73,8 @@ export function goalContribution(
         !valid(summary.assignedThisMonth) || !valid(summary.requiredMonthlyContribution) || !summary.requiredMonthlyContribution ||
         !valid(summary.monthlyShortfall) || !valid(summary.remainingToTarget)) continue;
 
-    const monthly = roundDownToCurrency(summary.monthlyShortfall, currency);
-    const remaining = roundDownToCurrency(summary.remainingToTarget, currency);
+    const monthly = roundUpToCurrency(summary.monthlyShortfall, currency);
+    const remaining = roundUpToCurrency(summary.remainingToTarget, currency);
     const amount = Math.min(monthly, remaining, available);
     if (amount <= 0) continue;
     result = { goalKey, name, currencyCode: currency, amount, monthly, remaining, available };

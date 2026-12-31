@@ -1,11 +1,12 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { FIGURE_FIT, Text } from '@/components/ui/text'
+import { formatCompactMoney } from '@/lib/formatters/compact-money'
 import { useHideMoneyText } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { formatCompactMoney, type ChartScale } from './home-model'
+import type { ChartScale } from './home-model'
 
 /** Web's `h-44`. */
 const HEIGHT = 176

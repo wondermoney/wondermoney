@@ -1,3 +1,4 @@
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { Landmark, Target } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -27,7 +28,9 @@ export default function GoalCard({ goal }: { goal: Goal }) {
   const progress = goalProgress(goal);
   const amount = isDebt
     ? (projection?.currentBalance ?? goal.currentBalance ?? null)
-    : (goal.summary?.availableAmount ?? null);
+    : goal.summary
+      ? roundDownToCurrency(goal.summary.availableAmount, currency ?? "")
+      : null;
 
   let note: ReactNode;
   if (!isDebt) {

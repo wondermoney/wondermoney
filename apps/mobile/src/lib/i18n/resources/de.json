@@ -3643,8 +3643,8 @@
     },
     "fieldErrors": {
       "name": "Geben Sie einen Namen mit bis zu 100 Zeichen ein.",
-      "target": "Geben Sie einen positiven Betrag mit höchstens 4 Nachkommastellen ein.",
-      "monthly": "Geben Sie einen positiven Betrag mit höchstens 4 Nachkommastellen ein.",
+      "target": "Geben Sie einen Betrag über null ein. Die kleinste Einheit ist {{amount}}.",
+      "monthly": "Geben Sie einen Betrag über null ein. Die kleinste Einheit ist {{amount}}.",
       "date": "Geben Sie ein gültiges Datum in der Zukunft ein (JJJJ-MM-TT)."
     }
   },
@@ -3729,10 +3729,16 @@
         "network-ambiguous": "Die Verbindung ist abgebrochen, bevor das Ergebnis bestätigt wurde. Das Ziel lässt sich erst nach einer erfolgreichen Aktualisierung wieder ändern",
         "invalid-response": "Die Antwort zur Rücklage konnte nicht geprüft werden. Aktualisieren Sie, bevor Sie etwas anderes ändern",
         "general": "Die Änderung der Rücklage konnte nicht abgeschlossen werden. Ihr Betrag ist noch da"
+      },
+      "rest": {
+        "left": "In diesem Ziel ist weniger als {{amount}} übrig",
+        "action": "Den ganzen Rest entnehmen",
+        "message": "Den ganzen Rest aus dem Ziel {{goal}} entnehmen, weniger als {{amount}}. Das ist nur eine geplante Zuweisung, es gibt keine Überweisung",
+        "success": "Den ganzen Rest aus dem Ziel {{goal}} entnommen"
       }
     },
     "writeFailures": {
-      "validation": "Prüfen Sie die markierten Angaben. Beträge müssen positiv sein und dürfen höchstens vier Nachkommastellen haben",
+      "validation": "Prüfen Sie die markierten Angaben. Beträge müssen über null liegen, die kleinste Einheit ist {{amount}}",
       "demo": "In der Demo können Sie nichts ändern. Es wurde nichts geändert",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ihr Zugriff hat sich geändert, bevor das gespeichert werden konnte",
@@ -3805,7 +3811,8 @@
     "never": "Nie",
     "monthlyPayment": "Monatsrate",
     "neverPaysOffHint": "Die Monatsrate deckt die Zinsen nicht, deshalb werden diese Schulden nie abbezahlt. Erhöhen Sie die Mindestrate oder die zusätzliche Zahlung.",
-    "targetAmount": "Zielbetrag"
+    "targetAmount": "Zielbetrag",
+    "lessThan": "Weniger als {{amount}}"
   },
   "portfolios": {
     "title": "Portfolios",
@@ -6536,6 +6543,65 @@
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
       "general": "Das konnte nicht gespeichert werden. Versuchen Sie es erneut."
+    }
+  },
+  "assistant": {
+    "title": "Assistent",
+    "loading": "Assistent wird geladen",
+    "loadError": "Der Assistent konnte nicht geladen werden.",
+    "aiHidden": "KI-Funktionen sind für Ihr WonderMoney-Konto ausgeblendet. Blenden Sie sie unter Einstellungen › Darstellung wieder ein, um den Assistenten zu verwenden.",
+    "consent": {
+      "title": "Assistenten einschalten",
+      "description": "Stellen Sie Fragen zu Ihren Konten, Ausgaben und Budgets.",
+      "provider": {
+        "title": "Was gesendet wird",
+        "hosted": "Ihre Fragen und die WonderMoney-Daten, die für die Antwort nötig sind, gehen an GPT-Modelle, die auf Microsoft Azure laufen.",
+        "other": "Ihre Fragen und die WonderMoney-Daten, die für die Antwort nötig sind, gehen an das KI-Modell, das für diesen Server eingerichtet wurde."
+      },
+      "readOnly": {
+        "title": "Sie entscheiden",
+        "body": "Er liest die Daten, die auch Sie sehen. Er kann eine Änderung vorschlagen, aber nur Sie können sie übernehmen."
+      },
+      "temporary": {
+        "title": "Temporäre Chats",
+        "body": "Der Chat wird gelöscht, wenn Sie diese Seite verlassen."
+      },
+      "enable": "Assistenten einschalten",
+      "notNow": "Nicht jetzt",
+      "saveError": "Der Assistent konnte nicht eingeschaltet werden. Versuchen Sie es erneut."
+    },
+    "chat": {
+      "inputLabel": "Frage zu Ihren Finanzen",
+      "placeholder": "Frage stellen",
+      "send": "Senden",
+      "stop": "Stoppen",
+      "working": "Antwort wird erstellt…",
+      "note": "KI kann Fehler machen. Prüfen Sie wichtige Beträge.",
+      "you": "Sie",
+      "suggestionsTitle": "Vorgeschlagene Fragen",
+      "suggestions": {
+        "spending": "Meine Ausgaben in diesem Monat zusammenfassen",
+        "recurring": "Wiederkehrende Ausgaben zeigen, die ich prüfen könnte",
+        "cashFlow": "Was hat sich diese Woche an meinem Cashflow geändert?"
+      }
+    },
+    "failure": {
+      "general": "Der Assistent konnte die Antwort nicht abschließen. Versuchen Sie es erneut.",
+      "network": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "allowance": "Ihr Haushalt hat das Kontingent des Assistenten für heute aufgebraucht. Ab {{time}} geht es wieder.",
+      "demo": "In der Demo ist der Assistent ausgeschaltet."
+    },
+    "verifyEmail": {
+      "title": "E-Mail-Adresse bestätigen, um den Assistenten zu verwenden",
+      "body": "Lassen Sie sich einen Bestätigungslink senden, öffnen Sie ihn und stellen Sie Ihre Frage dann erneut."
+    },
+    "proposal": {
+      "applied": "Übernommen",
+      "dismissed": "Abgelehnt",
+      "gone": "Diese Änderung lässt sich nicht mehr übernehmen: Sie ist abgelaufen, wurde bereits entschieden, oder eine Transaktion oder Kategorie gibt es nicht mehr."
+    },
+    "settings": {
+      "hint": "Beantwortet Fragen zu Ihren Finanzen. Beim Einschalten sehen Sie, was an wen gesendet wird."
     }
   },
   "rulePresets": {

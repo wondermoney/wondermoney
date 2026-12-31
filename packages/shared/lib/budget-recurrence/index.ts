@@ -62,6 +62,26 @@ export function roundDownToCurrency(amount: number, currency: string): number {
 }
 
 /**
+ * An amount that must be reached (what a goal needs), raised to the smallest amount of `currency`:
+ * a third of 1000 JPY is 334. Rounded down, putting in what is shown would leave a fraction missing.
+ * Not for amounts below zero.
+ */
+export function roundUpToCurrency(amount: number, currency: string): number {
+  const down = roundDownToCurrency(amount, currency);
+  return Number(amount.toFixed(UNIT_DECIMALS)) > down ? roundToCurrency(down + smallestAmount(currency), currency) : down;
+}
+
+/** The smallest amount of `currency`: a cent for EUR, a yen for JPY. */
+export function smallestAmount(currency: string): number {
+  return Number(`1e-${currencyDecimals(currency)}`);
+}
+
+/** Whether there is something, but too little of `currency` to show or type: 0.0068 EUR. */
+export function isBelowSmallestAmount(amount: number, currency: string): boolean {
+  return amount > 0 && roundDownToCurrency(amount, currency) === 0;
+}
+
+/**
  * What to use of `limit` for a typed amount, or null when the amount has more decimals than `currency`.
  * The limit as it is shown means all of it: 6.00 of 6.0068 EUR takes 6.0068, where the rest would be too
  * small to see or to type. The exact limit is taken too, as it can be less than a cent. An amount above

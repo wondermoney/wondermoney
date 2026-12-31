@@ -23,10 +23,9 @@ import {
  * props, and a stable object keeps those props referentially stable across
  * renders.
  *
- * `formatCompactCurrency` follows privacy mode: axis ticks and tooltips that
- * format money through it read `€•••••` while it is on, and the chart keeps
- * its shape. `hidden` is exposed for a chart that needs to drop a label
- * entirely rather than mask it.
+ * `formatCompactCurrency` labels every money axis and follows privacy mode: the
+ * ticks read `€•••••` while it is on, and the chart keeps its shape. `hidden` is
+ * exposed for a chart that needs to drop a label entirely rather than mask it.
  */
 export function useChartFormatters() {
   const contextLocale = useLocale();

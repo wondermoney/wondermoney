@@ -1,3 +1,4 @@
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { Archive, ArrowUpRight, Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -63,7 +64,7 @@ export default function GoalDetailHeader({
           />
         )
       }
-      value={summary.availableAmount}
+      value={roundDownToCurrency(summary.availableAmount, currency ?? "")}
       currency={currency}
       valueLabel={t("goals.available")}
       actions={

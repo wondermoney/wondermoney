@@ -131,6 +131,8 @@ Shows:
 
 Available from the goal detail page. Dialogs validate positive amounts and call the corresponding API hooks.
 
+Balances have four decimals, more than most currencies. What can be moved out is shown rounded down to the currency's decimals, and typing that figure takes all of it. When less than the smallest amount is left (0.0068 EUR), the dialog says so and offers to move out everything left, so that the goal can be archived. The activity list rounds down too, as the confirmation did.
+
 ### Fund a transaction from a goal
 
 Integrated into `components/account/AccountTransactionEditSheet.tsx` for expense transactions. The dialog uses the live edited amount as the maximum fundable amount.

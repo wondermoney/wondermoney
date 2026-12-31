@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { cache } from "react";
 
 import { BankSyncHealthView } from "@/components/admin/BankSyncHealthView";
 import { BankSyncRetry } from "@/components/admin/BankSyncRetry";
@@ -6,6 +8,25 @@ import AppShell from "@/components/layout/AppShell";
 import { getAdminBankSync } from "@/lib/api/admin/bank-sync-health";
 import { getServerApi } from "@/lib/api/api-server";
 import { PrivacyModeBoundary } from "@/lib/privacy/PrivacyModeBoundary";
+import { createMetadata } from "@/lib/utils/metadata";
+
+/** Read once per request, for the title and the page. */
+const loadBankSync = cache(async (locale: string) =>
+  getAdminBankSync(await getServerApi(locale)),
+);
+
+export const generateMetadata = async ({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) => {
+  const { locale } = await params;
+  // A title of its own would tell a non-admin that the page exists.
+  if (!(await loadBankSync(locale))) return {};
+  const t = await getTranslations({ locale, namespace: "adminBankSync" });
+
+  return createMetadata({ title: t("title"), description: t("title") });
+};
 
 /**
  * Instance admins only. The API decides: it answers 404 to anyone who is not
@@ -21,8 +42,7 @@ export default async function AdminBankSyncPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const api = await getServerApi(locale);
-  const data = await getAdminBankSync(api);
+  const data = await loadBankSync(locale);
   if (!data) notFound();
 
   return (

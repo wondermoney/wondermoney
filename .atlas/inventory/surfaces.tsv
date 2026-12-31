@@ -46,6 +46,7 @@ apps/mobile/src/features/accounts/screen-states.tsx	states	Loading, sectionLoadi
 apps/mobile/src/features/assistant-proposals/pending-changes-route.tsx	states	isLoading	native-ledger
 apps/mobile/src/features/assistant-proposals/pending-changes-screen.tsx	navigation	PageHeader	native-ledger
 apps/mobile/src/features/assistant-proposals/pending-changes-screen.tsx	states	Pending, SettingsLoading, SettingsNotice	native-ledger
+apps/mobile/src/features/assistant/assistant-screen.tsx	states	Notice, SettingsLoading, consent, failure	native-assistant
 apps/mobile/src/features/auth/auth-form-styles.tsx	navigation	Link	native-recovery, native-verification, sign-in, sign-up
 apps/mobile/src/features/auth/auth-form-styles.tsx	states	AuthNotice	native-recovery, native-verification, sign-in, sign-up
 apps/mobile/src/features/auth/connect-server-screen.tsx	states	AuthNotice	native-recovery, native-verification, sign-in, sign-up
@@ -1048,13 +1049,8 @@ apps/web/components/ui/PageLead.tsx	states	PageLeadSkeleton, Skeleton	shared com
 apps/web/components/ui/PageSkeleton.tsx	states	Loading, PageHeaderSkeleton, Skeleton, TableSkeleton	shared component
 apps/web/components/ui/RuledSection.tsx	states	RowsSkeleton, SectionEmpty, Skeleton	shared component
 apps/web/components/ui/Table/Cell/TableCellEditable.tsx	states	isLoading	shared component
-apps/web/components/ui/Table/ColumnHeader.tsx	dialogs	DropdownMenu	shared component
-apps/web/components/ui/Table/ColumnHeader.tsx	navigation	DropdownMenu	shared component
-apps/web/components/ui/Table/ColumnToggle.tsx	dialogs	DropdownMenu	shared component
-apps/web/components/ui/Table/ColumnToggle.tsx	navigation	DropdownMenu	shared component
 apps/web/components/ui/Table/EmptyState.tsx	states	TableEmptyState	shared component
-apps/web/components/ui/Table/Table.tsx	dialogs	DropdownMenu	shared component
-apps/web/components/ui/Table/Table.tsx	navigation	DropdownMenu, TableHeader	shared component
+apps/web/components/ui/Table/Table.tsx	navigation	TableHeader	shared component
 apps/web/components/ui/Table/Table.tsx	states	EmptyState, TableEmptyState	shared component
 apps/web/components/ui/UnconvertedAmountsNotice.tsx	states	UnconvertedAmountsNotice	shared component
 apps/web/components/ui/UnconvertedTotalWarning.tsx	dialogs	Popover, TriangleAlert	shared component

@@ -9,6 +9,7 @@ import type { GoalCreateWrite } from './goals-contract'
 import { goalFixture } from './test-fixtures'
 
 const payload: GoalCreateWrite = { name: 'Reserve', targetAmount: 100 }
+let mockSubmitted = payload
 const mockMutation = { isPending: false, mutateAsync: jest.fn(), unknownGate: null as null | { payload: GoalCreateWrite } }
 const mockRead = jest.fn()
 const mockReplace = jest.fn()
@@ -21,14 +22,16 @@ jest.mock('expo-router', () => ({
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { read: mockRead } } }),
 }))
+const mockAccounts = { data: undefined as undefined | { currencyCode: string }, refetch: jest.fn() }
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockAccounts }))
 jest.mock('./use-create-goal', () => {
   const actual = jest.requireActual<typeof import('./use-create-goal')>('./use-create-goal')
   return { ...actual, useCreateGoal: () => mockMutation }
 })
 jest.mock('./goal-create-screen', () => ({
-  GoalCreateScreen: (props: { failure: string | null; unknownPayload: GoalCreateWrite | null; confirmedGoalId: number | null; detailState: string; onSubmit: (payload: GoalCreateWrite) => Promise<void>; onRefreshGoals: () => Promise<void>; onRetryDetails: () => Promise<void>; onBack: () => void }) => {
+  GoalCreateScreen: (props: { currencyCode?: string; failure: string | null; unknownPayload: GoalCreateWrite | null; confirmedGoalId: number | null; detailState: string; onSubmit: (payload: GoalCreateWrite) => Promise<void>; onRefreshGoals: () => Promise<void>; onRetryDetails: () => Promise<void>; onBack: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`${props.failure ?? 'none'}:${props.unknownPayload ? 'blocked' : 'open'}:${props.confirmedGoalId ?? 'none'}:${props.detailState}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit goal" onPress={() => void props.onSubmit(payload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Refresh Goals test" onPress={() => void props.onRefreshGoals()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Retry details test" onPress={() => void props.onRetryDetails()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Return Goals test" onPress={props.onBack} /></>
+    return <><Native.Text>{`${props.failure ?? 'none'}:${props.unknownPayload ? 'blocked' : 'open'}:${props.confirmedGoalId ?? 'none'}:${props.detailState}`}</Native.Text><Native.Text>{`currency ${props.currencyCode}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit goal" onPress={() => void props.onSubmit(mockSubmitted)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Refresh Goals test" onPress={() => void props.onRefreshGoals()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Retry details test" onPress={() => void props.onRetryDetails()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Return Goals test" onPress={props.onBack} /></>
   },
 }))
 
@@ -41,8 +44,10 @@ async function renderRoute(client = new QueryClient({ defaultOptions: { queries:
 describe('GoalCreateRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockSubmitted = payload
     mockMutation.isPending = false
     mockMutation.unknownGate = null
+    mockAccounts.data = { currencyCode: 'JPY' }
     mockRead.mockResolvedValue({ goals: [goalFixture] })
   })
 
@@ -146,6 +151,40 @@ describe('GoalCreateRoute', () => {
     expect(mockReplace).toHaveBeenCalledWith('/goals')
     expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1)
     expect(mockRead).toHaveBeenCalledTimes(1)
+    client.clear()
+  })
+
+  it('has the goal typed in the person’s own currency, which the accounts name', async () => {
+    const { view } = await renderRoute()
+    expect(view.getByText('currency JPY')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['JPY', 500.5, 0],
+    ['KWD', 500.555, 1],
+    ['JPY', 500, 1],
+  ])('asks for the currency before saving when it is not known yet, and checks the amount in %s', async (currencyCode, targetAmount, sent) => {
+    mockAccounts.data = undefined
+    mockAccounts.refetch.mockResolvedValue({ data: { currencyCode } })
+    mockSubmitted = { ...payload, targetAmount }
+    mockMutation.mutateAsync.mockResolvedValue({ goalId: 42 })
+    const { client, view } = await renderRoute()
+    await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit goal' })) })
+    expect(mockAccounts.refetch).toHaveBeenCalledTimes(1)
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(sent)
+    client.clear()
+  })
+
+  it('sends nothing while the currency can’t be read, and can be tried again', async () => {
+    mockAccounts.data = undefined
+    mockAccounts.refetch.mockResolvedValueOnce({ data: undefined }).mockResolvedValueOnce({ data: { currencyCode: 'EUR' } })
+    mockMutation.mutateAsync.mockResolvedValue({ goalId: 42 })
+    const { client, view } = await renderRoute()
+    await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit goal' })) })
+    expect(view.getByText('general:open:none:idle')).toBeOnTheScreen()
+    expect(mockMutation.mutateAsync).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit goal' })) })
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1)
     client.clear()
   })
 })

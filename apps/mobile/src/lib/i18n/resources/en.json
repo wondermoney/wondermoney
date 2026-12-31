@@ -3643,8 +3643,8 @@
     },
     "fieldErrors": {
       "name": "Enter a name up to 100 characters.",
-      "target": "Enter a positive amount with up to 4 decimal places.",
-      "monthly": "Enter a positive amount with up to 4 decimal places.",
+      "target": "Enter an amount above zero. The smallest unit is {{amount}}.",
+      "monthly": "Enter an amount above zero. The smallest unit is {{amount}}.",
       "date": "Enter a valid date in the future (YYYY-MM-DD)."
     }
   },
@@ -3729,10 +3729,16 @@
         "network-ambiguous": "The connection ended before the result was confirmed. Goal writes are locked until a successful refresh",
         "invalid-response": "The reserve response could not be verified. Refresh before making another change",
         "general": "The reserve change could not be completed. Your amount has been kept"
+      },
+      "rest": {
+        "left": "Less than {{amount}} is left in this goal",
+        "action": "Move out everything left",
+        "message": "Move everything left out of {{goal}}, less than {{amount}}. This is a planning allocation only; no bank transfer will occur",
+        "success": "Moved everything left out of {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Check the highlighted details. Amounts must be positive and use no more than four decimal places",
+      "validation": "Check the highlighted details. Amounts must be above zero, and the smallest unit is {{amount}}",
       "demo": "Demo mode is read-only. No change was made",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your access changed before this could be saved",
@@ -3805,7 +3811,8 @@
     "never": "Never",
     "monthlyPayment": "Monthly payment",
     "neverPaysOffHint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra payment.",
-    "targetAmount": "Target amount"
+    "targetAmount": "Target amount",
+    "lessThan": "Less than {{amount}}"
   },
   "portfolios": {
     "title": "Portfolios",
@@ -6536,6 +6543,65 @@
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
       "general": "Couldn't save that. Try again."
+    }
+  },
+  "assistant": {
+    "title": "Assistant",
+    "loading": "Loading the assistant",
+    "loadError": "The assistant couldn't be loaded.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to use the assistant.",
+    "consent": {
+      "title": "Turn on the assistant",
+      "description": "Ask questions about your accounts, spending and budgets.",
+      "provider": {
+        "title": "What is sent",
+        "hosted": "Your questions, and the WonderMoney data needed to answer them, are sent to GPT models hosted on Microsoft Azure.",
+        "other": "Your questions, and the WonderMoney data needed to answer them, are sent to the AI model chosen by whoever runs this server."
+      },
+      "readOnly": {
+        "title": "You stay in control",
+        "body": "It reads the data you can already see. It can propose a change, but only you can apply it."
+      },
+      "temporary": {
+        "title": "Temporary chats",
+        "body": "The chat is cleared when you leave this page."
+      },
+      "enable": "Turn on assistant",
+      "notNow": "Not now",
+      "saveError": "Couldn't turn on the assistant. Try again."
+    },
+    "chat": {
+      "inputLabel": "Ask about your finances",
+      "placeholder": "Ask a question",
+      "send": "Send",
+      "stop": "Stop",
+      "working": "Working on it…",
+      "note": "AI can make mistakes. Check important figures.",
+      "you": "You",
+      "suggestionsTitle": "Suggested questions",
+      "suggestions": {
+        "spending": "Summarize this month's spending",
+        "recurring": "Show me recurring expenses I could review",
+        "cashFlow": "What changed in my cash flow this week?"
+      }
+    },
+    "failure": {
+      "general": "The assistant couldn't finish its reply. Try again.",
+      "network": "Couldn't reach the server. Check your connection and try again.",
+      "allowance": "Your household has used today's allowance for the assistant. It resets at {{time}}.",
+      "demo": "The assistant is turned off in the demo."
+    },
+    "verifyEmail": {
+      "title": "Verify your email to use the assistant",
+      "body": "Send a confirmation link to your email, open it, then ask again."
+    },
+    "proposal": {
+      "applied": "Applied",
+      "dismissed": "Dismissed",
+      "gone": "This change can no longer be applied: it expired, was already decided, or a transaction or category is gone."
+    },
+    "settings": {
+      "hint": "Answers questions about your finances. Turning it on shows what is sent and to whom."
     }
   },
   "rulePresets": {

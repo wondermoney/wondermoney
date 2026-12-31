@@ -22,6 +22,7 @@ import {
 import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
+import { useChartFormatters } from "@/components/ui/charts/useChartFormatters";
 import { LeadStat } from "@/components/ui/PageLead";
 import useNetWorthHistory, {
   getNetWorthHistory,
@@ -41,6 +42,7 @@ export function NetWorthHistoryReport() {
   const { filters } = useReportFilters();
   const locale = useLocale();
   const formatAmountText = useFormatReportAmount();
+  const { formatCompactCurrency } = useChartFormatters();
   const { data, isPending, error, refetch } = useNetWorthHistory(filters);
   const currencyKey = reportCurrencyCode(data);
 
@@ -141,13 +143,7 @@ export function NetWorthHistoryReport() {
             series={[{ key: "netWorth", type: "area" }]}
             config={chartConfig}
             className="h-64 md:h-80"
-            yAxisWidth="auto"
-            yFormatter={(value) =>
-              formatAmountText(value, currencyKey, {
-                notation: "compact",
-                maximumFractionDigits: 2,
-              })
-            }
+            yFormatter={(value) => formatCompactCurrency(value, currencyKey)}
             tooltipValueFormatter={(value, _name, _item, _index, month) => (
               <span className="ml-4 whitespace-nowrap">
                 <span className="font-mono tabular-nums">

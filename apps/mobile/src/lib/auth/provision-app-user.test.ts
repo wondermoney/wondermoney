@@ -2,7 +2,7 @@ import type { ApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { authCallbackEndpoint, provisionAppUser } from './provision-app-user'
 
-const clientWith = (write: ApiClient['write']): ApiClient => ({ read: jest.fn(), write, readRaw: jest.fn() })
+const clientWith = (write: ApiClient['write']): ApiClient => ({ read: jest.fn(), write, readRaw: jest.fn(), stream: jest.fn() })
 
 describe('provisionAppUser', () => {
   it('POSTs the callback with the locale and returns provisioned on success', async () => {

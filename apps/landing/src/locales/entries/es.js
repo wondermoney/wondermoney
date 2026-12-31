@@ -11102,7 +11102,7 @@ self.__WM_TRANSLATIONS__.es = {
       "whatPoint4": "Un solo interruptor oculta todas las funciones de IA, y el servidor también las rechaza",
       "howTitle": "Cómo funciona el asistente",
       "step1Title": "Actívalo",
-      "step1Body": "El asistente permanece desactivado hasta que eliges Activar asistente en su pantalla de consentimiento en la app web.",
+      "step1Body": "El asistente permanece desactivado hasta que lo activas en su pantalla de consentimiento.",
       "step2Title": "Pregunta",
       "step2Body": "Pregunta por un mes, una categoría, un presupuesto o una meta. Lee los datos que puedes ver en la app, y nada más.",
       "step3Title": "Aplica o descarta",

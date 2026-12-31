@@ -31,6 +31,8 @@ jest.mock('@/features/assistant-proposals/use-assistant-proposals', () => ({
   usePendingProposalCount: () => mockPendingCount,
 }))
 let mockMarketData = true
+let mockHasAssistant = true
+jest.mock('@/features/assistant/use-assistant-consent', () => ({ useAssistantAvailable: () => mockHasAssistant }))
 jest.mock('@/lib/server/use-instance', () => ({
   useFeature: (select: (features: { marketData: boolean }) => boolean) => select({ marketData: mockMarketData }),
   useServerBuildInfo: () => ({ commit: 'abc1234', version: '1.1.0' }),
@@ -42,6 +44,18 @@ describe('MoreRoute', () => {
     mockOpenBrowser.mockReset().mockResolvedValue({ type: 'dismiss' })
     mockSignOut.mockReset()
     captured.mockClear()
+  })
+
+  it('opens the assistant only where there is one', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByTestId('more-assistant'))
+    expect(mockPush).toHaveBeenLastCalledWith('/more/assistant')
+
+    mockHasAssistant = false
+    await view.rerender(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    expect(view.queryByTestId('more-assistant')).toBeNull()
+    mockHasAssistant = true
   })
 
   it('signs out through the account menu, matching where the web app puts it', async () => {
