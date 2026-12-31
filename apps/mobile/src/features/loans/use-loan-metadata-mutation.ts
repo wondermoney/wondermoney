@@ -36,11 +36,13 @@ export type HistoryWriteFailure = LoanWriteFailure | 'closed' | 'rate-exists' | 
 
 export function classifyHistoryWriteFailure(kind: HistoryWrite['kind'], error: unknown): HistoryWriteFailure {
   if (error instanceof ApiError && error.code === 'http') {
-    if (error.status === 409 && error.serverCode === 'loan_closed') return 'closed'
-    if (error.status === 409 && kind === 'rate') return 'rate-exists'
-    // The app has already checked the type, amount and date, so a balance below zero on some date
-    // is the one 400 left (`keepLoanBalancesCovered` in the API), which has no code of its own.
-    if (error.status === 400 && kind === 'adjustment') return 'below-zero'
+    if (error.serverCode === 'loan_closed') return 'closed'
+    if (error.serverCode === 'loan_rate_date_taken') return 'rate-exists'
+    if (error.serverCode === 'loan_balance_below_zero') return 'below-zero'
+    // An older server sends only the code of the status, and the app has already checked the
+    // values, so each status has one reason left. A refusal with another code is not that reason.
+    if (error.status === 409 && kind === 'rate' && (error.serverCode ?? 'conflict') === 'conflict') return 'rate-exists'
+    if (error.status === 400 && kind === 'adjustment' && (error.serverCode ?? 'bad_request') === 'bad_request') return 'below-zero'
   }
   return classifyLoanWriteFailure(error)
 }

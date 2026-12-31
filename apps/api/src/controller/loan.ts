@@ -153,6 +153,8 @@ export async function createLoan(req: Request, res: Response) {
 }
 
 export async function createLoanAdjustment(req: Request, res: Response) {
+  // #swagger.responses[400] = { description: 'Code `loan_balance_below_zero`: the adjustment would take the balance below zero on some date. Code `bad_request`: a value is not valid.' }
+  // #swagger.responses[409] = { description: 'Code `loan_closed`: the loan is closed or paid off.' }
   const { body, params: { loanId } } = await zParse(createLoanAdjustmentSchema, req);
   const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const saved = await DI.em.transactional(async (em) => {
@@ -160,13 +162,14 @@ export async function createLoanAdjustment(req: Request, res: Response) {
     if (!loan) return null;
     assertLoanActive(loan);
     const adjustment = em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
-    await keepLoanBalancesCovered(em, [loan], () => em.persist(adjustment).flush(), timeZone);
+    await keepLoanBalancesCovered(em, [loan], () => em.persist(adjustment).flush(), timeZone, ERROR_CODE.LOAN_BALANCE_BELOW_ZERO);
     return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, loanToday(timeZone), timeZone, em) };
   });
   return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
 
 export async function createLoanRatePeriod(req: Request, res: Response) {
+  // #swagger.responses[409] = { description: 'Code `loan_rate_date_taken`: the loan already has a rate for this date. Code `loan_closed`: the loan is closed or paid off.' }
   const { body, params: { loanId } } = await zParse(createLoanRatePeriodSchema, req);
   const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const saved = await DI.em.transactional(async (em) => {
@@ -178,7 +181,7 @@ export async function createLoanRatePeriod(req: Request, res: Response) {
     try {
       await em.persist(ratePeriod).flush();
     } catch (error) {
-      if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
+      if (error instanceof UniqueConstraintViolationException) throw rateDateTaken();
       throw error;
     }
     return { annualInterestRateBps: await currentLoanRate(loan, loanToday(timeZone), em), ratePeriod: serializeRatePeriod(ratePeriod) };
@@ -209,6 +212,7 @@ export async function deleteLoan(req: Request, res: Response) {
 }
 
 export async function deleteLoanAdjustment(req: Request, res: Response) {
+  // #swagger.responses[400] = { description: 'Code `loan_balance_below_zero`: deleting the adjustment would take the balance below zero on some date. Code `bad_request`: a value is not valid.' }
   const { params: { adjustmentId, loanId } } = await zParse(deleteLoanAdjustmentSchema, req);
   const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const saved = await DI.em.transactional(async (em) => {
@@ -219,7 +223,7 @@ export async function deleteLoanAdjustment(req: Request, res: Response) {
     await keepLoanBalancesCovered(em, [loan], () => {
       adjustment.deletedAt = new Date();
       return em.persist(adjustment).flush();
-    }, timeZone);
+    }, timeZone, ERROR_CODE.LOAN_BALANCE_BELOW_ZERO);
     return { outstandingPrincipal: await currentOutstandingPrincipal(loan, loanToday(timeZone), timeZone, em) };
   });
   return saved ? res.status(200).json(saved) : res.sendStatus(404);
@@ -635,6 +639,8 @@ export async function updateLoan(req: Request, res: Response) {
 }
 
 export async function updateLoanAdjustment(req: Request, res: Response) {
+  // #swagger.responses[400] = { description: 'Code `loan_balance_below_zero`: the change would take the balance below zero on some date. Code `bad_request`: a value is not valid.' }
+  // #swagger.responses[409] = { description: 'Code `loan_closed`: the loan is closed or paid off.' }
   const { body, params: { adjustmentId, loanId } } = await zParse(updateLoanAdjustmentSchema, req);
   const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const saved = await DI.em.transactional(async (em) => {
@@ -649,13 +655,14 @@ export async function updateLoanAdjustment(req: Request, res: Response) {
     await keepLoanBalancesCovered(em, [loan], () => {
       em.assign(adjustment, body);
       return em.persist(adjustment).flush();
-    }, timeZone);
+    }, timeZone, ERROR_CODE.LOAN_BALANCE_BELOW_ZERO);
     return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, loanToday(timeZone), timeZone, em) };
   });
   return saved ? res.json(saved) : res.sendStatus(404);
 }
 
 export async function updateLoanRatePeriod(req: Request, res: Response) {
+  // #swagger.responses[409] = { description: 'Code `loan_rate_date_taken`: the loan already has a rate for this date. Code `loan_closed`: the loan is closed or paid off.' }
   const { body, params: { loanId, ratePeriodId } } = await zParse(updateLoanRatePeriodSchema, req);
   const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
@@ -668,7 +675,7 @@ export async function updateLoanRatePeriod(req: Request, res: Response) {
   try {
     await DI.em.persist(ratePeriod).flush();
   } catch (error) {
-    if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
+    if (error instanceof UniqueConstraintViolationException) throw rateDateTaken();
     throw error;
   }
   return res.json({ annualInterestRateBps: await currentLoanRate(loan, loanToday(timeZone)), ratePeriod: serializeRatePeriod(ratePeriod) });
@@ -765,7 +772,7 @@ function assertLoanActive(loan: Pick<Loan, 'status'>) {
 
 async function assertUniqueRateDate(loan: Loan, effectiveDate: Date, except?: LoanRatePeriod, em: EntityManager = DI.em) {
   const existing = await em.findOne(LoanRatePeriod, { deletedAt: undefined, effectiveDate, loanKey: loan, tenantKey: loan.tenantKey });
-  if (existing && existing.loanRatePeriodKey !== except?.loanRatePeriodKey) throw new ConflictError('A rate period already exists for this effective date');
+  if (existing && existing.loanRatePeriodKey !== except?.loanRatePeriodKey) throw rateDateTaken();
 }
 
 function buildLoanDto(loan: Loan, computed: Record<string, unknown> = {}) {
@@ -973,6 +980,10 @@ async function lockOwnedOutflowTransaction(em: EntityManager, transactionKey: nu
     tenantKey: tenant,
     transactionKey,
   }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'], strategy: LoadStrategy.SELECT_IN });
+}
+
+function rateDateTaken() {
+  return new ConflictError('A rate period already exists for this effective date', ERROR_CODE.LOAN_RATE_DATE_TAKEN);
 }
 
 function repaymentOutflow(amount?: number) {

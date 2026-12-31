@@ -368,6 +368,10 @@ export const ERROR_CODE = {
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: 'loan_repayment_exceeds_transaction',
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
   LOAN_REPAYMENT_NOT_OUTFLOW: 'loan_repayment_not_outflow',
+  /** Adding or moving a loan's rate change to a date that already has one (409). */
+  LOAN_RATE_DATE_TAKEN: 'loan_rate_date_taken',
+  /** Adding, editing or deleting a loan's adjustment, where the balance would fall below zero on some date (400). */
+  LOAN_BALANCE_BELOW_ZERO: 'loan_balance_below_zero',
   /** A loan schedule needs a principal, an interest rate and a term (422). */
   LOAN_SCHEDULE_UNAVAILABLE: 'loan_schedule_unavailable',
   /** A loan payoff projection needs a principal, an interest rate and a term (422). */

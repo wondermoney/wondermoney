@@ -27,6 +27,7 @@ import {
   getApiErrorMessage,
   isDemoReadOnlyError,
   isLoanClosedError,
+  isLoanRateDateTakenError,
 } from "@/lib/api/errors";
 import type { LoanDetail, LoanRatePeriod } from "@/lib/api/loan/types";
 import {
@@ -84,7 +85,9 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
         ? tCommon("demo-read-only-title")
         : isLoanClosedError(error)
           ? tCommon("loans.detail.loanClosed")
-          : (getApiErrorMessage(error) ?? t("saveError")),
+          : isLoanRateDateTakenError(error)
+            ? t("dateTaken")
+            : (getApiErrorMessage(error) ?? t("saveError")),
     );
   const stopEditing = () => {
     setEditing(null);
