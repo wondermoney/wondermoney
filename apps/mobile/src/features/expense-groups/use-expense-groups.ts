@@ -21,6 +21,7 @@ import {
   createShareExpenseEndpoint,
   createUnshareExpenseEndpoint,
   createUpdateExpenseGroupEndpoint,
+  createUpdateGroupMemberEndpoint,
   expenseGroupsEndpoint,
   freezeCreateGroup,
   freezeRecordSettlement,
@@ -30,6 +31,7 @@ import {
   type RecordSettlementDraft,
   type ShareExpensePayload,
   type UpdateGroupPayload,
+  type UpdatePersonPayload,
 } from './expense-groups-contract'
 import {
   expenseGroupBalancesKey,
@@ -53,11 +55,12 @@ function useRuntime(name: string) {
 }
 
 /** The household's groups, newest first, with the reader's balance in each. */
-export function useExpenseGroups() {
+export function useExpenseGroups({ enabled = true }: Readonly<{ enabled?: boolean }> = {}) {
   const { runtime } = useRuntime('useExpenseGroups')
   return useQuery({
     queryKey: expenseGroupsListKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(expenseGroupsEndpoint),
+    enabled,
     ...readOptions,
   })
 }
@@ -183,6 +186,12 @@ export function useDeleteExpenseGroup() {
 export function useAddGroupMember() {
   return useGroupWrite('useAddGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; member: MemberPayload }>, commit) => (
     runtime.apiClient.write(createAddGroupMemberEndpoint(input.groupId), { body: input.member, commit })
+  ))
+}
+
+export function useUpdateGroupMember() {
+  return useGroupWrite('useUpdateGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; memberId: number; person: UpdatePersonPayload }>, commit) => (
+    runtime.apiClient.write(createUpdateGroupMemberEndpoint(input.groupId, input.memberId), { body: input.person, commit })
   ))
 }
 

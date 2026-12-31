@@ -1,15 +1,17 @@
 import { useHousehold } from '@/features/household/use-household'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
-import { householdCandidates, isHouseholdViewer } from './expense-groups-view-model'
+import { householdCandidates } from './expense-groups-view-model'
 
 /**
- * Whether the reader may change groups. A household viewer reads them only, so the screens hide
- * every write; until the household loads (or when it cannot), writes show and the API decides.
+ * Whether the reader may change groups, by the same rule as the household's tags and categories. A
+ * viewer reads groups only, so the screens show a write once the role is read and allows it.
  */
 export function useGroupAccess() {
   const household = useHousehold()
+  const { access } = useHouseholdWriteAccess()
   return {
-    canWrite: !isHouseholdViewer(household.data),
+    canWrite: access === 'allowed',
     household: household.data ?? null,
     candidates: householdCandidates(household.data),
   }

@@ -2685,12 +2685,14 @@
       "record": "Registra",
       "recordPayment": "Registra rimborso: {{sentence}}",
       "people": "Persone",
+      "editPerson": "Modifica persona",
+      "personNameRequired": "Dai un nome a questa persona.",
+      "personEmailHint": "Solo come tuo riferimento: WonderMoney non scrive mai a questo indirizzo.",
       "remove": "Rimuovi",
-      "removeNamed": "Rimuovi {{name}}",
       "removeTitle": "Rimuovere {{name}}?",
       "removeMessage": "La persona lascia il gruppo. Non puoi rimuovere chi ha spese condivise o rimborsi.",
       "sharedExpenses": "Spese condivise",
-      "noExpenses": "Ancora nessuna spesa condivisa. Condividine una da una transazione con Dividi con un gruppo.",
+      "noExpenses": "Ancora nessuna spesa condivisa.",
       "paidBy": "Pagato da {{name}}",
       "settlements": "Rimborsi",
       "noSettlements": "Ancora nessun rimborso.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece, così non viene proposto per le nuove spese.",
       "isOwedLabel": "Deve ricevere",
       "owesLabel": "Deve dare"
+    },
+    "addExpense": {
+      "action": "Aggiungi spesa condivisa",
+      "title": "Scegli una transazione",
+      "description": "Scegli una spesa contabilizzata, poi decidi chi ha pagato e come dividerla.",
+      "empty": "Nessuna spesa idonea in questa pagina. Prova a caricare transazioni meno recenti.",
+      "none": "Nessuna spesa da condividere.",
+      "more": "Carica transazioni meno recenti"
     },
     "settlement": {
       "title": "Registra rimborso",

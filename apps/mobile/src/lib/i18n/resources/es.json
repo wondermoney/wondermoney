@@ -2685,12 +2685,14 @@
       "record": "Registrar",
       "recordPayment": "Registrar liquidación: {{sentence}}",
       "people": "Personas",
+      "editPerson": "Editar persona",
+      "personNameRequired": "Ponle un nombre a esta persona.",
+      "personEmailHint": "Solo como referencia para ti: WonderMoney nunca le escribe.",
       "remove": "Quitar",
-      "removeNamed": "Quitar a {{name}}",
       "removeTitle": "¿Quitar a {{name}}?",
       "removeMessage": "Sale del grupo. No se puede quitar a alguien con gastos compartidos o liquidaciones.",
       "sharedExpenses": "Gastos compartidos",
-      "noExpenses": "Aún no hay gastos compartidos. Comparte uno desde una transacción con Dividir con grupo.",
+      "noExpenses": "Aún no hay gastos compartidos.",
       "paidBy": "Pagado por {{name}}",
       "settlements": "Liquidaciones",
       "noSettlements": "Aún no hay liquidaciones.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "No se puede eliminar un grupo con gastos compartidos o liquidaciones. Archívalo para ocultarlo de los nuevos gastos.",
       "isOwedLabel": "Le deben",
       "owesLabel": "Debe"
+    },
+    "addExpense": {
+      "action": "Añadir gasto compartido",
+      "title": "Elegir una transacción",
+      "description": "Elige un gasto contabilizado y decide quién pagó y cómo repartirlo.",
+      "empty": "No hay gastos aptos en esta página. Prueba a cargar transacciones anteriores.",
+      "none": "No hay gastos para compartir.",
+      "more": "Cargar transacciones anteriores"
     },
     "settlement": {
       "title": "Registrar liquidación",

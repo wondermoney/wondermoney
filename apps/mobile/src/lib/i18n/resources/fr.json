@@ -2685,12 +2685,14 @@
       "record": "Enregistrer",
       "recordPayment": "Enregistrer le règlement : {{sentence}}",
       "people": "Personnes",
+      "editPerson": "Modifier la personne",
+      "personNameRequired": "Donnez un nom à cette personne.",
+      "personEmailHint": "Seulement pour vous repérer : WonderMoney n’écrit jamais à cette adresse.",
       "remove": "Retirer",
-      "removeNamed": "Retirer {{name}}",
       "removeTitle": "Retirer {{name}} ?",
       "removeMessage": "Cette personne quitte le groupe. Une personne qui a des dépenses partagées ou des règlements ne peut pas être retirée.",
       "sharedExpenses": "Dépenses partagées",
-      "noExpenses": "Aucune dépense partagée pour l’instant. Ouvrez une transaction et choisissez « Partager avec un groupe ».",
+      "noExpenses": "Aucune dépense partagée pour l’instant.",
       "paidBy": "Payé par {{name}}",
       "settlements": "Règlements",
       "noSettlements": "Aucun règlement pour l’instant.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "Un groupe qui a des dépenses partagées ou des règlements ne peut pas être supprimé. Archivez-le plutôt pour qu’il ne soit plus proposé.",
       "isOwedLabel": "À recevoir",
       "owesLabel": "À payer"
+    },
+    "addExpense": {
+      "action": "Ajouter une dépense partagée",
+      "title": "Choisissez une transaction",
+      "description": "Choisissez une dépense comptabilisée, puis indiquez qui a payé et comment la partager.",
+      "empty": "Aucune dépense possible sur cette page. Essayez de charger des transactions plus anciennes.",
+      "none": "Aucune dépense à partager.",
+      "more": "Charger des transactions plus anciennes"
     },
     "settlement": {
       "title": "Enregistrer un règlement",

@@ -2685,12 +2685,14 @@
       "record": "Erfassen",
       "recordPayment": "Ausgleich erfassen: {{sentence}}",
       "people": "Personen",
+      "editPerson": "Person bearbeiten",
+      "personNameRequired": "Geben Sie dieser Person einen Namen.",
+      "personEmailHint": "Nur für Sie: WonderMoney schreibt nie an diese Adresse.",
       "remove": "Entfernen",
-      "removeNamed": "{{name}} entfernen",
       "removeTitle": "{{name}} entfernen?",
       "removeMessage": "Die Person verlässt die Gruppe. Wer gemeinsame Ausgaben oder Ausgleichszahlungen hat, kann nicht entfernt werden.",
       "sharedExpenses": "Gemeinsame Ausgaben",
-      "noExpenses": "Noch keine geteilten Ausgaben. Teilen Sie eine Transaktion über „Mit Gruppe aufteilen“ auf.",
+      "noExpenses": "Noch keine gemeinsamen Ausgaben.",
       "paidBy": "Bezahlt von {{name}}",
       "settlements": "Ausgleichszahlungen",
       "noSettlements": "Noch keine Ausgleichszahlungen.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "Eine Gruppe mit geteilten Ausgaben oder Ausgleichszahlungen lässt sich nicht löschen. Archivieren Sie sie stattdessen, damit sie für neue Ausgaben nicht mehr erscheint.",
       "isOwedLabel": "Guthaben",
       "owesLabel": "Schulden"
+    },
+    "addExpense": {
+      "action": "Gemeinsame Ausgabe hinzufügen",
+      "title": "Transaktion auswählen",
+      "description": "Wählen Sie eine gebuchte Ausgabe und legen Sie dann fest, wer bezahlt hat und wie sie aufgeteilt wird.",
+      "empty": "Auf dieser Seite gibt es keine passenden Ausgaben. Laden Sie ältere Transaktionen.",
+      "none": "Es gibt keine Ausgaben zum Aufteilen.",
+      "more": "Ältere Transaktionen laden"
     },
     "settlement": {
       "title": "Ausgleich erfassen",

@@ -16,7 +16,7 @@ import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
-import { Sheet } from '@/components/ui/sheet'
+import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { CategoryDto } from '@/features/categories/categories-contract'
 import { Failure, Loading } from '@/features/loans/loans-screen'
@@ -36,9 +36,11 @@ import {
   MEMBER_NAME_MAX,
 } from './expense-groups-contract'
 import { balanceStanding, classifyGroupFailure, describePayment, everyoneSettled, memberName } from './expense-groups-view-model'
+import { AddGroupExpenseScreen } from './add-group-expense-screen'
 import { ExpenseGroupEditSheet } from './expense-group-edit-sheet'
+import { ExpenseGroupPersonSheet } from './expense-group-person-sheet'
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
-import { useAddGroupMember, useDeleteExpenseGroup, useDeleteSettlement, useRemoveGroupMember, useUpdateExpenseGroup } from './use-expense-groups'
+import { useAddGroupMember, useDeleteExpenseGroup, useDeleteSettlement, useRemoveGroupMember, useUpdateExpenseGroup, useUpdateGroupMember } from './use-expense-groups'
 import { YourPositionLead } from './your-position-lead'
 
 export type ExpenseGroupDetailState =
@@ -57,6 +59,8 @@ export type ExpenseGroupDetailState =
     refreshing: boolean
   }
 
+type PersonDialog = Readonly<{ kind: 'menu' | 'edit'; member: ExpenseGroupMemberDto }>
+
 type Props = Readonly<{
   state: ExpenseGroupDetailState
   canWrite: boolean
@@ -73,10 +77,10 @@ type Props = Readonly<{
 
 /**
  * One group: where everyone stands per currency, in "X owes Y" words, with the payments that
- * would settle it; the people; the shared expenses and the settlements. Writers can record a
- * settlement (from a suggested payment or from scratch), edit the group's name and currency, add
- * and remove people, archive, and delete a group with no history. A viewer sees the same page
- * without any of those.
+ * would settle it; the people; the shared expenses and the settlements. Writers can add a shared
+ * expense (not to an archived group), record a settlement (from a suggested payment or from
+ * scratch), edit the group's name and currency, add, edit and remove people, archive, and delete a
+ * group with no history. A viewer sees the same page without any of those.
  */
 export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currencies, categories, onBack, onDeleted, onRefresh }: Props) {
   const { t } = useTranslation()
@@ -106,14 +110,18 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const update = useUpdateExpenseGroup()
   const remove = useDeleteExpenseGroup()
   const addMember = useAddGroupMember()
+  const updateMember = useUpdateGroupMember()
   const removeMember = useRemoveGroupMember()
   const deleteSettlement = useDeleteSettlement()
   const [settling, setSettling] = useState<{ prefill: SettlementPrefill | null } | null>(null)
+  const [sharing, setSharing] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [person, setPerson] = useState<PersonDialog | null>(null)
   const [editing, setEditing] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const pending = update.isPending || remove.isPending || addMember.isPending || removeMember.isPending || deleteSettlement.isPending
+  const pending = update.isPending || remove.isPending || addMember.isPending || updateMember.isPending || removeMember.isPending || deleteSettlement.isPending
+  const canShare = canWrite && !group.archived
   const someone = t('expenseGroups.someone')
   const nameOf = (memberKey: number) => {
     const member = members.find((item) => item.expenseGroupMemberKey === memberKey)
@@ -128,6 +136,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
     setError(null)
     action().then(() => onDone?.()).catch((caught: unknown) => setError(failure(caught)))
   }
+  const share = () => { setError(null); setSharing(true) }
   const setArchived = (archived: boolean) => run(() => update.mutateAsync({ groupId: group.expenseGroupKey, archived }))
 
   const confirmDelete = () => {
@@ -188,7 +197,12 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
             />
             {group.archived ? <Notice message={t('expenseGroups.detail.archivedNotice')} /> : null}
             <YourPositionLead groups={[group]} locale={locale} />
-            {canWrite ? <Button disabled={pending || members.length < 2} icon="hand-coins" label={t('expenseGroups.detail.recordSettlement')} onPress={() => setSettling({ prefill: null })} style={styles.hug} variant="secondary" /> : null}
+            {canWrite ? (
+              <View style={styles.mainActions}>
+                {canShare ? <Button disabled={pending} icon="plus" label={t('expenseGroups.addExpense.action')} onPress={share} /> : null}
+                <Button disabled={pending || members.length < 2} icon="hand-coins" label={t('expenseGroups.detail.recordSettlement')} onPress={() => setSettling({ prefill: null })} variant="secondary" />
+              </View>
+            ) : null}
           </View>
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
 
@@ -267,19 +281,10 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
               {members.map((member, index) => (
                 <ListRow
                   density="comfortable"
-                  figure={canWrite && !member.isYou ? (
-                    <Button
-                      accessibilityLabel={t('expenseGroups.detail.removeNamed', { name: member.name })}
-                      disabled={pending}
-                      label={t('expenseGroups.detail.remove')}
-                      onPress={() => confirmRemoveMember(member)}
-                      size="sm"
-                      style={styles.remove}
-                      variant="ghost"
-                    />
-                  ) : undefined}
                   key={member.expenseGroupMemberKey}
                   meta={[member.isYou ? t('expenseGroups.you') : member.isHouseholdMember ? t('expenseGroups.householdMember') : t('expenseGroups.outsideHousehold'), member.email]}
+                  moreAccessibilityLabel={t('household.actions.menuFor', { name: member.name })}
+                  onMorePress={canWrite ? () => { if (!pending) setPerson({ kind: 'menu', member }) } : undefined}
                   separated={index > 0}
                   title={member.name}
                 />
@@ -293,7 +298,10 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
             ) : !state.expenses ? (
               <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('expenseGroups.loading')}</Text>
             ) : state.expenses.length === 0 ? (
-              <Text tone="muted" variant="meta">{t('expenseGroups.detail.noExpenses')}</Text>
+              <View style={styles.stack}>
+                <Text tone="muted" variant="meta">{t('expenseGroups.detail.noExpenses')}</Text>
+                {canShare ? <Button disabled={pending} icon="plus" label={t('expenseGroups.addExpense.action')} onPress={share} size="sm" style={styles.hug} variant="outline" /> : null}
+              </View>
             ) : (
               <List>
                 {state.expenses.map((expense, index) => {
@@ -364,6 +372,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
       {settling ? (
         <RecordSettlementScreen currencies={currencies} group={group} locale={locale} onClose={() => setSettling(null)} prefill={settling.prefill} />
       ) : null}
+      {sharing ? <AddGroupExpenseScreen group={group} locale={locale} onClose={() => setSharing(false)} /> : null}
       {editing ? (
         <ExpenseGroupEditSheet
           currencies={currencyChoices}
@@ -385,6 +394,26 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
           <Text tone="muted" variant="meta">{t('expenseGroups.detail.deleteHelper')}</Text>
         </View>
       </Sheet>
+      {person?.kind === 'menu' ? (
+        <OptionSheet
+          mode="menu"
+          onClose={() => setPerson((current) => (current?.kind === 'menu' ? null : current))}
+          onSelect={(action) => (action === 'edit' ? setPerson({ kind: 'edit', member: person.member }) : confirmRemoveMember(person.member))}
+          options={[
+            { value: 'edit' as const, label: t('expenseGroups.detail.editPerson') },
+            ...(person.member.isYou ? [] : [{ value: 'remove' as const, label: t('expenseGroups.detail.remove'), destructive: true }]),
+          ]}
+          title={person.member.name}
+          visible
+        />
+      ) : null}
+      {person?.kind === 'edit' ? (
+        <ExpenseGroupPersonSheet
+          onClose={() => setPerson(null)}
+          onSave={(payload) => updateMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: person.member.expenseGroupMemberKey, person: payload })}
+          person={person.member}
+        />
+      ) : null}
       <AddPersonSheet
         candidates={candidates}
         onAdd={(member) => {
@@ -477,12 +506,12 @@ const styles = StyleSheet.create({
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
   header: { gap: themeTokens.spacing[4] },
   actions: { flexDirection: 'row', marginRight: -11 },
+  mainActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
   standing: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2] },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   stack: { gap: themeTokens.spacing[3] },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], minHeight: themeTokens.touchTarget.minimum },
   // A quiet button's words line up with the row's own.
   rowAction: { alignSelf: 'flex-start', marginLeft: -themeTokens.spacing[3] },
-  remove: { marginVertical: -themeTokens.spacing[2], marginRight: -themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
 })

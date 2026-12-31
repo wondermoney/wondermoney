@@ -243,7 +243,7 @@ export type TransactionFilters = Readonly<{
   /** Members' appuser keys or `shared`: only the rows attributed to them (the member filter). */
   memberKeys?: readonly (number | typeof SHARED_MEMBER)[]
   /** Rows per page; 1 only asks whether there is any row at all. */
-  limit?: 1 | 100 | 500
+  limit?: 1 | 25 | 100 | 500
 }>
 export type TransactionDto = z.infer<typeof aggregateTransactionSchema>
 

@@ -1,5 +1,5 @@
 name: split-expenses
-title: Check group balances and start a new group
+title: Check group balances, add a shared expense and start a new group
 steps:
 - on: app
   open: /groups
@@ -10,7 +10,15 @@ steps:
   open: /groups/2
   screen: group-detail
   landmarks:
-  - Porto dinner with friends
+  - Add shared expense
+- on: app
+  do:
+  - tap: Add shared expense
+  - wait:
+      for: Choose a transaction
+  screen: group-expense-choose
+  landmarks:
+  - Choose a transaction
 - on: app
   open: /groups
   screen: group-entry

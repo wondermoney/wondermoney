@@ -2685,12 +2685,14 @@
       "record": "Registar",
       "recordPayment": "Registar acerto: {{sentence}}",
       "people": "Pessoas",
+      "editPerson": "Editar pessoa",
+      "personNameRequired": "Dá um nome a esta pessoa.",
+      "personEmailHint": "Só para tua referência: o WonderMoney nunca lhe escreve.",
       "remove": "Remover",
-      "removeNamed": "Remover {{name}}",
       "removeTitle": "Remover {{name}}?",
       "removeMessage": "Sai do grupo. Não é possível remover alguém com despesas partilhadas ou acertos.",
       "sharedExpenses": "Despesas partilhadas",
-      "noExpenses": "Ainda não há despesas partilhadas. Partilha uma a partir de uma transação com Dividir com grupo.",
+      "noExpenses": "Ainda não há despesas partilhadas.",
       "paidBy": "Pago por {{name}}",
       "settlements": "Acertos",
       "noSettlements": "Ainda não há acertos.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "Não é possível eliminar um grupo com despesas partilhadas ou acertos. Arquiva-o para o esconder das novas despesas.",
       "isOwedLabel": "Devem-lhe",
       "owesLabel": "Deve"
+    },
+    "addExpense": {
+      "action": "Adicionar despesa partilhada",
+      "title": "Escolher uma transação",
+      "description": "Escolhe uma despesa registada e indica quem pagou e como a dividir.",
+      "empty": "Não há despesas elegíveis nesta página. Experimenta carregar transações mais antigas.",
+      "none": "Não há despesas para partilhar.",
+      "more": "Carregar transações mais antigas"
     },
     "settlement": {
       "title": "Registar acerto",

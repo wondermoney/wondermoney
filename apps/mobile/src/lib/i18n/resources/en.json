@@ -2685,12 +2685,14 @@
       "record": "Record",
       "recordPayment": "Record settlement: {{sentence}}",
       "people": "People",
+      "editPerson": "Edit person",
+      "personNameRequired": "Give this person a name.",
+      "personEmailHint": "Only for your own reference: WonderMoney never writes to it.",
       "remove": "Remove",
-      "removeNamed": "Remove {{name}}",
       "removeTitle": "Remove {{name}}?",
       "removeMessage": "They leave the group. Someone with shared expenses or settlements cannot be removed.",
       "sharedExpenses": "Shared expenses",
-      "noExpenses": "No shared expenses yet. Share one from a transaction with Split with group.",
+      "noExpenses": "No shared expenses yet.",
       "paidBy": "Paid by {{name}}",
       "settlements": "Settlements",
       "noSettlements": "No settlements yet.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses.",
       "isOwedLabel": "Is owed",
       "owesLabel": "Owes"
+    },
+    "addExpense": {
+      "action": "Add shared expense",
+      "title": "Choose a transaction",
+      "description": "Choose a posted expense, then decide who paid and how to split it.",
+      "empty": "No eligible expenses on this page. Try loading older transactions.",
+      "none": "No expenses to share.",
+      "more": "Load older transactions"
     },
     "settlement": {
       "title": "Record settlement",
