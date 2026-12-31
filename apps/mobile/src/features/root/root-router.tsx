@@ -91,6 +91,9 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
   const signedOut = status === 'signed-out'
   // A fresh launch opens the protected app index. Expo Router’s default fallback follows
   // filesystem discovery order, which can put sign-in before welcome in release builds.
+  // Expo Router 58.1 warns in development that a link here is deprecated in favour of the route name
+  // (`welcome`). With the name, welcome's own redirect to sign-in leaves an empty screen, which
+  // cold-start-links.test.tsx catches.
   const signedOutRedirect = signedOut ? '/welcome' : undefined
   const financial = status === 'authenticated' || status === 'deactivating'
   const access = status === 'mfa-required'
