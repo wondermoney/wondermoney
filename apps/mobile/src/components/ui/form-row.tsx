@@ -1,5 +1,5 @@
 import { Children, isValidElement, useRef, useState } from 'react'
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
 import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
@@ -66,12 +66,17 @@ export type FormRowProps = {
 /**
  * One form field as a row: the label on the left, the value on the right,
  * 56pt tall. Tapping it opens the sheet or picker that changes it. The
- * accessible name is "Label, value" so the row reads as one control.
+ * accessible name is "Label, value" so the row reads as one control. A value that
+ * would break inside a word beside the label goes below it.
  */
 export function FormRow({ label, value, placeholder, onPress, accessibilityLabel, disabled = false, error, hint, expanded, valueLeading, testID }: FormRowProps) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
+  const { fontScale } = useWindowDimensions()
   const shown = value ? value : placeholder ?? ''
+  // One word can't wrap, and larger text leaves less than a word beside a long label. At the normal size
+  // a value of several words takes a second line there.
+  const goesBelow = fontScale > 1 || !/\s/.test(shown)
   return (
     <View>
       <Pressable
@@ -84,6 +89,7 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
         onPress={onPress}
         style={({ pressed }) => [
           styles.row,
+          goesBelow && styles.wrapping,
           focused && rowFocus(palette, Boolean(error)),
           pressed && { backgroundColor: palette.muted },
           disabled && styles.disabled,
@@ -94,14 +100,14 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
           {label}
         </Text>
         {value && valueLeading ? (
-          <View style={styles.valueGroup}>
+          <View style={[styles.valueGroup, goesBelow && styles.whole]}>
             {valueLeading}
             <Text numberOfLines={2} style={styles.valueBeside} tone="default" variant="input">
               {shown}
             </Text>
           </View>
         ) : (
-          <Text numberOfLines={2} style={styles.value} tone={value ? 'default' : 'muted'} variant="input">
+          <Text numberOfLines={2} style={[styles.value, goesBelow && styles.whole]} tone={value ? 'default' : 'muted'} variant="input">
             {shown}
           </Text>
         )}
@@ -308,6 +314,9 @@ const styles = StyleSheet.create({
   // input shrinks.
   label: { flexShrink: 0, maxWidth: '66%' },
   value: { flex: 1, minWidth: 0, textAlign: 'right' },
+  wrapping: { flexWrap: 'wrap', alignContent: 'center', rowGap: themeTokens.spacing[1] },
+  // As wide as its text, up to the row. It must not shrink: on Android a text that can stays beside the label.
+  whole: { flex: 0, flexGrow: 1, flexShrink: 0, flexBasis: 'auto', maxWidth: '100%' },
   valueGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: themeTokens.spacing[2] },
   valueBeside: { flexShrink: 1, textAlign: 'right' },
   input: { ...textStyles.input, padding: 0 },
