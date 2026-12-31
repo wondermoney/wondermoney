@@ -1,4 +1,5 @@
 import { endOfDay, startOfDay, subDays } from "date-fns";
+import { getTranslations } from "next-intl/server";
 
 import { parseTransactionReportScope } from "@/lib/account/transaction-report-scope";
 import { getAccounts } from "@/lib/api/account/useAccounts";
@@ -9,8 +10,23 @@ import {
 import { getServerApi } from "@/lib/api/api-server";
 import { getConfigs } from "@/lib/api/configs/useConfigs";
 import { serverDataTimestamp } from "@/lib/query/server-seed";
+import { createMetadata } from "@/lib/utils/metadata";
 
 import AccountsTransactionsClient from "./transactions-client";
+
+export const generateMetadata = async ({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) => {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "navigation" });
+
+  return createMetadata({
+    title: t("transactions"),
+    description: t("transactions"),
+  });
+};
 
 export default async function AccountsTransactionsPage({
   params,
