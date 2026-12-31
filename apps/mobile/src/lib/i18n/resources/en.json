@@ -1960,8 +1960,6 @@
     "nextExpectedValue": "Next expected {{date}}",
     "lastSeenValue": "Last seen {{date}}",
     "needsReview": "Needs review · confidence below 90%",
-    "included": "Included in the monthly summary",
-    "notIncluded": "Not included in the monthly summary",
     "type": {
       "bill": "Bill",
       "subscription": "Subscription",
@@ -2075,7 +2073,6 @@
     "bankConnections": "Bank connections",
     "markets": "Markets",
     "reports": "Reports",
-    "settings": "Settings",
     "appearanceLanguage": "Appearance & Language",
     "categories": "Categories",
     "household": "Household",
@@ -2122,10 +2119,8 @@
     "pendingChangesCount_other": "{{count}} waiting"
   },
   "preferences": {
-    "title": "Appearance & Language",
     "helper": "Choose how this app looks and which language its interface uses",
     "back": "Back to More",
-    "appearance": "Appearance",
     "language": "Language",
     "theme": {
       "system": "System",
@@ -4935,16 +4930,6 @@
     "helper": "A short overview of what your account does and how your data is handled. You can finish this without connecting a bank.",
     "loading": "Loading the first-run journey",
     "cardIndex": "Step {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Track your estimated net worth",
-        "body": "WonderMoney combines your accounts and portfolios into one daily-updated estimate of what you own and what you owe."
-      },
-      "readOnlyBankAccess": {
-        "title": "Read-only bank access",
-        "body": "If you connect a bank, we only read your balances and transactions. We never move money and you can disconnect at any time."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Onboarding step",

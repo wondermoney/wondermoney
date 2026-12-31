@@ -1960,8 +1960,6 @@
     "nextExpectedValue": "Próxima previsão {{date}}",
     "lastSeenValue": "Último registo {{date}}",
     "needsReview": "Por rever · confiança inferior a 90%",
-    "included": "Incluída no resumo mensal",
-    "notIncluded": "Não incluída no resumo mensal",
     "type": {
       "bill": "Fatura",
       "subscription": "Subscrição",
@@ -2075,7 +2073,6 @@
     "bankConnections": "Ligações bancárias",
     "markets": "Mercados",
     "reports": "Relatórios",
-    "settings": "Definições",
     "appearanceLanguage": "Aparência e idioma",
     "categories": "Categorias",
     "household": "Agregado familiar",
@@ -2122,10 +2119,8 @@
     "pendingChangesCount_other": "{{count}} em espera"
   },
   "preferences": {
-    "title": "Aspeto e idioma",
     "helper": "Escolhe o aspeto da aplicação e o idioma da interface",
     "back": "Voltar a Mais",
-    "appearance": "Aspeto",
     "language": "Idioma",
     "theme": {
       "system": "Sistema",
@@ -4935,16 +4930,6 @@
     "helper": "Uma visão geral do que a tua conta faz e como os teus dados são tratados. Podes concluir este percurso sem ligar um banco.",
     "loading": "A carregar o percurso de início",
     "cardIndex": "Passo {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Acompanha o teu património líquido estimado",
-        "body": "O WonderMoney combina as tuas contas e portefólios numa estimativa diária do que possuis e do que deves."
-      },
-      "readOnlyBankAccess": {
-        "title": "Acesso bancário apenas de leitura",
-        "body": "Se ligares um banco, só lemos os teus saldos e transações. Nunca movemos dinheiro e podes desligar a qualquer momento."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Passo de início",

@@ -1960,8 +1960,6 @@
     "nextExpectedValue": "Prochain paiement : {{date}}",
     "lastSeenValue": "Dernière activité : {{date}}",
     "needsReview": "À vérifier · certitude inférieure à 90 %",
-    "included": "Inclus dans le résumé mensuel",
-    "notIncluded": "Non inclus dans le résumé mensuel",
     "type": {
       "bill": "Facture",
       "subscription": "Abonnement",
@@ -2075,7 +2073,6 @@
     "bankConnections": "Connexions bancaires",
     "markets": "Marchés",
     "reports": "Rapports",
-    "settings": "Réglages",
     "appearanceLanguage": "Apparence et langue",
     "categories": "Catégories",
     "household": "Foyer",
@@ -2122,10 +2119,8 @@
     "pendingChangesCount_other": "{{count}} en attente"
   },
   "preferences": {
-    "title": "Apparence et langue",
     "helper": "Choisissez l’aspect de l’application et la langue de son interface",
     "back": "Retour à « Plus »",
-    "appearance": "Apparence",
     "language": "Langue",
     "theme": {
       "system": "Système",
@@ -4935,16 +4930,6 @@
     "helper": "Un court aperçu de ce que fait votre compte et de l’usage de vos données. Vous pouvez terminer sans connecter de banque.",
     "loading": "Chargement de la présentation",
     "cardIndex": "Étape {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Suivez votre patrimoine net estimé",
-        "body": "WonderMoney réunit vos comptes et vos portefeuilles dans une estimation, mise à jour chaque jour, de ce que vous possédez et de ce que vous devez."
-      },
-      "readOnlyBankAccess": {
-        "title": "Accès bancaire en lecture seule",
-        "body": "Si vous connectez une banque, nous lisons seulement vos soldes et vos transactions. Nous ne déplaçons jamais d’argent et vous pouvez la déconnecter à tout moment."
-      }
-    },
     "cards": {
       "fallback": {
         "title": "Étape de la présentation",
