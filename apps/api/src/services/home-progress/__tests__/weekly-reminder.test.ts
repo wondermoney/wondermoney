@@ -25,7 +25,7 @@ describe('weekly spending reminders', () => {
     const h = await seedHousehold(em);
     const actor = { tenant: h.tenant, user: h.appuser };
     const user = h.appuser.appuserKey;
-    h.appuser.preferences = { onboardingGoals: ['spending'], previewFeatures: true };
+    h.appuser.preferences = { previewFeatures: true };
     const devices = new PushDeviceService(em);
     async function phone() {
       const session = randomUUID();
@@ -129,7 +129,18 @@ describe('weekly spending reminders', () => {
     expect(JSON.stringify(send.mock.calls)).toContain(entry.ref);
     expect((await readWeek(actor, entry.ref, monday)).entry.status).toBe('ready');
   });
-  it.each(['finish', 'skip and reopen', 'pause', 'session change', 'token disabled', 'expired', 'wrong day', 'opt out'])(
+  it('still sends the opted-in reminder while reviews are hidden on Home', async () => {
+    const { a, actor, enable, finish, jobs, run, send, sweep } = await setup();
+    await finish(first);
+    await enable();
+    await actOnProgress(actor, { action: 'disable', revision: (await readProgress(actor, monday)).revision }, monday);
+    expect((await readReminder(actor, a.session, monday)).enabled).toBe(true);
+    await sweep();
+    expect(jobs).toHaveLength(1);
+    await run(jobs[0]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it.each(['finish', 'skip and reopen', 'session change', 'token disabled', 'expired', 'wrong day', 'opt out'])(
     'rechecks after enqueue and suppresses on %s',
     async (reason) => {
       const { a, actor, b, devices, em, enable, finish, jobs, run, send, sweep, user } = await setup();
@@ -142,8 +153,6 @@ describe('weekly spending reminders', () => {
         await finish(monday, 'skip');
         await finish(monday, 'reopen');
       }
-      if (reason === 'pause')
-        await actOnProgress(actor, { action: 'disable', revision: (await readProgress(actor, monday)).revision }, monday);
       if (reason === 'opt out') await setReminder(actor, b.session, { action: 'disable' }, monday);
       if (reason === 'session change')
         await devices.register(user, b.session, { platform: PushDevicePlatform.IOS, token: a.token }, monday);

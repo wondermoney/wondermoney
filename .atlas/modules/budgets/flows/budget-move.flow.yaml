@@ -1,0 +1,16 @@
+name: budget-move
+title: Cover a monthly overspend
+steps:
+  - on: app
+    open: /budgets
+    do:
+      - tap: { id: budget-row }
+      - scroll: { to: Categories }
+    screen: budget-overrun
+    landmarks: [Move from another category]
+  - on: app
+    do:
+      - tap: Move from another category
+      - wait: { for: Amount to move, timeout: 30000 }
+    screen: budget-move-preview
+    landmarks: [Amount to move, Move money]

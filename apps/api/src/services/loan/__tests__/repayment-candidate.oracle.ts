@@ -1,3 +1,36 @@
+/**
+ * This oracle owns how sure the app is that a transaction is a loan's repayment: the confidence, score
+ * and reasons that `scoreLoanRepaymentCandidate` returns.
+ *
+ * ```ts
+ * const payment = { amount: 500, candidateAmount: -500, loanMerchantName: 'Wonder Bank', merchantName: 'WONDER   BANK',
+ *   paymentDayOfMonth: 31, transactionDate: new Date('2026-02-28') }
+ * scoreLoanRepaymentCandidate(payment)
+ * // → { confidence: 'HIGH', reasons: ['amount_match', 'merchant_match', 'date_match'], score: 95 }
+ * scoreLoanRepaymentCandidate({ ...payment, transactionDate: new Date('2024-02-26') })
+ * // → { confidence: 'MEDIUM', reasons: ['amount_match', 'merchant_match'], score: 80 }: three days before leap day
+ * scoreLoanRepaymentCandidate({ amount: 100.5, candidateAmount: 102.51 }).reasons // → ['amount_match']: exactly 2% more
+ * scoreLoanRepaymentCandidate({ amount: 100.5, candidateAmount: 102.5101 }).reasons // → ['amount_mismatch']
+ * scoreLoanRepaymentCandidate({ ...payment, amount: undefined }).confidence // → 'LOW': nothing to compare the amount with
+ * scoreLoanRepaymentCandidate({ ...payment, transactionDirection: 'INFLOW' }).score // → 0
+ * ```
+ *
+ * A payment due on the 31st and posted on 28 February is on time, not three days early. Subtracting day
+ * numbers gets that wrong, and 1 March too.
+ *
+ * The law:
+ *
+ * - Evidence by decimal tolerance and real dates. For every outflow, the amount matches within the larger
+ *   of one currency unit and two percent of the expected payment, inclusive, and the date matches within
+ *   two days of a valid monthly due date. Confidence reflects the documented evidence for amount, date,
+ *   lender and recurrence: "Track Repayments" and `loan-repayment-matching.service.test.ts`.
+ *
+ * Without a matching amount the confidence stays low, whatever else agrees. High confidence also needs
+ * the lender, with the date or a monthly pattern.
+ *
+ * The model compares integer ledger units and looks up each calendar day within two days of the posting.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

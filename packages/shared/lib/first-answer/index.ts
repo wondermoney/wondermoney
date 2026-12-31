@@ -24,10 +24,6 @@ export type AnswerSummary = {
 export type AnswerState = 'waiting' | 'updating' | 'incomplete' | 'ready' | 'answered' | 'paused' | 'closed' | 'disabled';
 export type HomeProgress = { state: AnswerState; revision: string; summary?: AnswerSummary };
 
-export function offersFirstAnswer(preview: boolean, goals?: readonly string[] | null) {
-  return preview && !!goals?.includes('spending');
-}
-
 /** A visit to Home earns nothing. A revealed report can be cleared from another device. */
 export function answerTransition(record: AnswerRecord, state: AnswerState, command: AnswerAction, now: Date, summary?: AnswerSummary): AnswerRecord | null {
   const next = { ...record, revision: record.revision + 1 };
@@ -35,6 +31,8 @@ export function answerTransition(record: AnswerRecord, state: AnswerState, comma
     case 'seen':
       if (state !== 'ready' || !summary) return null;
       next.seen = { at: now.toISOString(), from: summary.from, to: summary.to };
+      // Later put off seeing the report. Seen from Reports, there is nothing left to resume.
+      delete next.snoozeUntil;
       break;
     case 'close':
       if (state !== 'answered') return null;
@@ -58,6 +56,11 @@ export function answerTransition(record: AnswerRecord, state: AnswerState, comma
       break;
   }
   return next;
+}
+
+/** Whether Home's spending card stands there with its steps, not put away, finished or replaced by a link. */
+export function showsAnswerSteps(state?: AnswerState) {
+  return !!state && state !== 'paused' && state !== 'closed' && state !== 'disabled';
 }
 
 export function answerDates(locale: string, from: string, to: string) {
@@ -121,6 +124,11 @@ export type WeekOverview = {
   month: string;
   completed: number;
   current?: WeekEntry;
+  /**
+   * The current week while the member keeps reviews off Home. `started` is then false and `current`
+   * absent: apps up to 1.48.0 show whatever `current` holds on Home and know nothing of this field.
+   */
+  reportsCurrent?: WeekEntry;
   history: WeekEntry[];
   before?: string;
 };
@@ -132,6 +140,11 @@ export type WeekDetail = {
 
 export function reviewMonth(locale: string, month: string) {
   return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(month + '-01'));
+}
+
+/** The overview Reports and a tapped reminder read: the current week is there whatever Home shows. */
+export function reportsOverview(overview: WeekOverview): WeekOverview {
+  return overview.current ? overview : { ...overview, current: overview.reportsCurrent };
 }
 
 /** History pages contain decisions. Reopening removes a skip until a new decision is made. */

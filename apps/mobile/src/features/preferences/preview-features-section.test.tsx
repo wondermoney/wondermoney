@@ -16,6 +16,10 @@ const mockState = {
   setEnabled: mockSetEnabled,
   retryLoad: mockRetryLoad,
 }
+const mockAnswer = jest.fn((_props: unknown) => null)
+const mockReminder = jest.fn((_props: unknown) => null)
+jest.mock('@/features/net-worth/first-answer', () => ({ FirstAnswer: (props: unknown) => mockAnswer(props) }))
+jest.mock('@/features/notifications/weekly-reminder', () => ({ WeeklyReminder: (props: unknown) => mockReminder(props) }))
 jest.mock('./use-preview-features', () => ({
   usePreviewFeatures: () => mockState,
 }))
@@ -60,6 +64,8 @@ describe('PreviewFeaturesSection', () => {
 
     await fireEvent(view.getByTestId('preferences-preview-features'), 'valueChange', false)
 
+    expect(mockAnswer).toHaveBeenCalledWith({ settings: true })
+    expect(mockReminder).toHaveBeenCalledWith({ settings: true })
     expect(mockSetEnabled).toHaveBeenCalledWith(false)
   })
 

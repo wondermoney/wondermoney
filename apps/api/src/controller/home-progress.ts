@@ -1,4 +1,3 @@
-import { offersFirstAnswer } from '@wondermoney/shared';
 import type { Request, Response } from 'express';
 
 import { sessionIdOf } from '@controller/push';
@@ -49,8 +48,7 @@ export function spendingMember(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'private, no-store');
   const actor = authedContext(req);
   const preferences = userPreferencesSchema.parse(actor.user.preferences);
-  if (!offersFirstAnswer(preferences.previewFeatures, preferences.onboardingGoals))
-    throw new NotFoundError('Not found');
+  if (!preferences.previewFeatures) throw new NotFoundError('Not found');
   return actor;
 }
 

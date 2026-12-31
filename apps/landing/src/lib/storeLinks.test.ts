@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { STORE_PAGE_IDS } from "@wondermoney/shared/analytics";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { APP_STORE_URL, PLAY_STORE_URL } from "./appLinks";
@@ -36,6 +37,10 @@ const setAnalytics = (analytics: boolean) =>
   writeConsentDecision(window.localStorage, createConsentDecision({ analytics, ads: false }));
 
 describe("the page's id", () => {
+  it("keeps the Android install allowlist in step with the site", () => {
+    expect([...STORE_PAGE_IDS].sort()).toEqual([...ROUTE_IDS, "pageHome", "pageToolsHub", "pageLearn", "pageGlossary"].sort());
+  });
+
   it.each(SUPPORTED_LANGS)("is the route id in every locale, or the section's (%s)", (lang) => {
     for (const id of ROUTE_IDS) expect(pageIdForPathname(toLocalizedPath(id, lang)), id).toBe(id);
     expect(pageIdForPathname(`/${lang}`)).toBe("pageHome");

@@ -31,6 +31,11 @@ describe('auth callback request boundary', () => {
     expect(authCallbackRequestSchema.parse({ body: { next: '//other.example/en' } }).body.next).toBeUndefined();
   });
 
+  it('creates the account without asking unless the app asked clearly', () => {
+    expect(authCallbackRequestSchema.parse({ body: { askBeforeCreating: true } }).body.askBeforeCreating).toBe(true);
+    expect(authCallbackRequestSchema.parse({ body: { askBeforeCreating: 'yes' } }).body.askBeforeCreating).toBeUndefined();
+  });
+
   it('keeps a landing page route id', () => {
     const parsed = authCallbackRequestSchema.parse({ body: { landingSource: 'curatedPodcasts' } });
 

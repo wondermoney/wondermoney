@@ -19,12 +19,12 @@ describe('the spending preview on two devices', () => {
   useRequestContextEm(db);
   const http = tenantHttp('/v1/user', userRoutes);
 
-  it('only serves an explicitly chosen spending goal in preview', async () => {
+  it('serves editors in preview regardless of their signup goals', async () => {
     const { appuser } = await seedHousehold(db.em());
     const client = http.as(appuser);
     expect((await client.get(path)).status).toBe(404);
     await client.patch(preferences).send({ onboardingGoals: ['budget'], previewFeatures: true });
-    expect((await client.get(path)).status).toBe(404);
+    expect((await client.get(path)).status).toBe(200);
     await client.patch(preferences).send({ onboardingGoals: ['all_in_one', 'spending'] });
     const ready = await client.get(path);
     expect(ready.status).toBe(200);

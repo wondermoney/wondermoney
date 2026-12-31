@@ -1,3 +1,25 @@
+/**
+ * This oracle owns the two amounts of a suggested installment plan, `installmentAmount` and `totalAmount`
+ * from `buildInstallmentSuggestions`.
+ *
+ * ```ts
+ * const posted = (number, amount) => ({ accountKey: 1, amount: -amount, description: `LOJA PARC ${number}/2`,
+ *   transactionDate: new Date('2026-01-15'), transactionKey: number })
+ * buildInstallmentSuggestions([posted(1, 1.005)])[0].installmentAmount // → 1.01: as a double, 1.005 is a hair less
+ * buildInstallmentSuggestions([posted(1, 1.005)])[0].totalAmount // → 2.02: two of what it shows, not 2.01
+ * buildInstallmentSuggestions([posted(1, 1.0049), posted(2, 1.0149)])[0].totalAmount // → 2.01: the last one as posted
+ * ```
+ *
+ * The law:
+ *
+ * - The plan's cent rule. The suggestion uses the exact rounded amount of the first installment, half a
+ *   cent up, and keeps a separately posted last installment in the estimated total.
+ *   `installment-split.ts` and the installment-plan amount oracle state the same rule for a saved plan.
+ *
+ * Limits. One marked charge, with or without its final installment, within a cent of it. No history names
+ * a currency, whose own decimals replace the two.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

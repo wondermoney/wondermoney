@@ -464,7 +464,7 @@ export const ANALYTICS_EVENTS = {
         type: 'code',
         pattern: /^[a-z][A-Za-z0-9]{1,63}$/u,
         description:
-          "The route id of the website's free tool or resource list the signup came from, sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`).",
+          "The website page ID for a web signup or an Android signup from a tagged Play install, sent only with analytics enabled on both the website and the app (`docs/landing-attribution.md`).",
         optional: true,
       },
       referrer_class: {

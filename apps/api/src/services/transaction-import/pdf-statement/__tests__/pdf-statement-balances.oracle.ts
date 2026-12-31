@@ -1,3 +1,30 @@
+/**
+ * This oracle owns the check that a PDF statement was read in full: whether its opening balance and rows
+ * add up to its closing balance. The promise is owed on `readPdfStatement`, which reports what
+ * `reconcileStatement` finds.
+ *
+ * ```ts
+ * const statement = { amounts: [0.013, 0.013], closingBalance: 100.026, currency: 'KWD', openingBalance: 100 }
+ * reconcileStatement(statement).status // → 'matched'
+ * reconcileStatement({ ...statement, closingBalance: 100.024 }).difference // → -0.002: in cents, it would match
+ * reconcileStatement({ ...statement, amounts: [0.12345, -0.54325] }).rowsTotal // → -0.4198: 0.1235 less 0.5433
+ * reconcileStatement({ ...statement, openingBalance: null }).status // → 'unavailable'
+ * reconcileStatement({ ...statement, mixedCurrencies: true }).status // → 'unavailable'
+ * ```
+ *
+ * A dinar has three decimals, so a check in cents would call a statement complete with two fils missing.
+ *
+ * The law:
+ *
+ * - Checked at the staged precision. The reader stages each amount at the import precision, four decimals,
+ *   half away from zero. With two balances and one currency, the check reports the signed difference at
+ *   that precision; missing balances and unlike currencies make it unavailable. The PDF statement
+ *   guide documents the equation, and `packages/shared/lib/import/amount.ts` the precision.
+ *
+ * The driver reads a one-page statement through a stand-in for the model that reads pages, and compares
+ * the staged amounts too.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

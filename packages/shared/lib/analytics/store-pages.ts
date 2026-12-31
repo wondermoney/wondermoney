@@ -1,0 +1,23 @@
+/** Exact page IDs the website puts in Play links. Checked against the live route list by storeLinks.test.ts. */
+export const STORE_PAGE_IDS = [
+  'adFragmentation', 'adNetWorth', 'adOpenBanking', 'alternativaExcel', 'appFinancasPortugal', 'compareActualBudget',
+  'compareFinary', 'compareFireflyIii', 'compareLunchMoney', 'compareMonarch', 'compareSure', 'compareWalletBudgetbakers',
+  'compareYnab', 'controloGastos', 'featureAccounts', 'featureAssistant', 'featureBudgeting', 'featureCategorization',
+  'featureCredits', 'featureFinancialMarkets', 'featureGoals', 'featureHousehold', 'featureImports', 'featureMultiCurrency',
+  'featureNetWorth', 'featurePortfolio', 'featurePrivacy', 'featureRecurring', 'featureReports', 'featureSelfHosting',
+  'gestaoFinanceira', 'pageAbout', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
+  'pageHome', 'pageHowToCalculateNetWorth', 'pageLearn', 'pageNetWorthTracker', 'pageOpenBankingApp', 'pagePersonalFinanceApp',
+  'pagePortfolioTracker', 'pageSupportUs', 'pageToolsHub', 'resourceBooks', 'resourceCourses', 'resourceEvents',
+  'resourceForums', 'resourceNewsletters', 'resourcePodcasts', 'resourceYoutube', 'toolApplianceCost', 'toolBorrowingCapacity',
+  'toolBrokerFees', 'toolBuyVsRent', 'toolCarLoan', 'toolCategoryBRegime', 'toolChildcare', 'toolChristmasAllowance',
+  'toolCompoundInterest', 'toolCryptoTax', 'toolDebtToIncome', 'toolDepositRateIndex', 'toolDismissalCompensation',
+  'toolDividendIncome', 'toolEarlyRepayment', 'toolElectricVsFuel', 'toolElectricityIndex', 'toolElectricityTariffComparison',
+  'toolEmergencyFund', 'toolEuribor', 'toolFamilyAllowance', 'toolFinancialInsurance', 'toolFreeBankAccounts', 'toolFuelPrices',
+  'toolGoldPrice', 'toolHolidayAllowance', 'toolHouseholdBudget', 'toolInflation', 'toolInvestmentReturn', 'toolInvestmentTax',
+  'toolInvestorProfile', 'toolIrsAnnual', 'toolIsv', 'toolMortgage', 'toolMortgageTransfer', 'toolNetSalary', 'toolNetWorth',
+  'toolParentalLeave', 'toolPersonalLoan', 'toolPorta65', 'toolPprComparison', 'toolPropertyCapitalGains', 'toolPropertyTax',
+  'toolPurchaseTaxes', 'toolRateRevision', 'toolRecibosVerdes', 'toolRemuneratedAccounts', 'toolRentUpdate',
+  'toolRetirementDate', 'toolSavingsCertificates', 'toolSavingsGoal', 'toolSavingsRate', 'toolSickPay', 'toolSp500History',
+  'toolStatePension', 'toolTermDeposit', 'toolTermDepositOffers', 'toolTreasuryBonds', 'toolTripCost',
+  'toolUnemploymentBenefit', 'toolVatExemption', 'toolVehicleTax', 'toolWithholdingTables', 'toolYouthMortgage',
+] as const;

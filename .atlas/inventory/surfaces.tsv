@@ -93,11 +93,12 @@ apps/mobile/src/features/budgets/budget-income-route.tsx	states	isLoading, isNot
 apps/mobile/src/features/budgets/budget-income-screen.tsx	navigation	FormBar	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-income-screen.tsx	states	Notice	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-income-section.tsx	states	Notice	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-month-route.tsx	states	anyCategoryMutationPending, categoryPending, isLoading, isNotFound, isPending	budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
-apps/mobile/src/features/budgets/budget-month-screen.tsx	navigation	BudgetDetailHeader	budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
-apps/mobile/src/features/budgets/budget-month-screen.tsx	states	BudgetLoading, StaleBanner, categoryPending, recurrenceUnavailable	budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
-apps/mobile/src/features/budgets/budget-overrun-review.tsx	navigation	pathname	budget-overrun, native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-overrun-review.tsx	states	BudgetOverrunReview, isError	budget-overrun, native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-month-route.tsx	states	anyCategoryMutationPending, categoryPending, isLoading, isNotFound, isPending	budget-move, budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-month-screen.tsx	navigation	BudgetDetailHeader	budget-move, budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-month-screen.tsx	states	BudgetLoading, StaleBanner, categoryPending, recurrenceUnavailable	budget-move, budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-move.tsx	dialogs	Sheet	budget-move
+apps/mobile/src/features/budgets/budget-overrun-review.tsx	navigation	pathname	budget-move, budget-overrun, native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-overrun-review.tsx	states	BudgetOverrunReview	budget-move, budget-overrun, native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-parts.tsx	dialogs	OptionSheet	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-parts.tsx	navigation	PageHeader	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-sections.tsx	states	nearLimitEmpty	native-budget, native-empty, native-income, plan
@@ -111,6 +112,7 @@ apps/mobile/src/features/budgets/budgets-screen.tsx	states	BudgetLoading, Budget
 apps/mobile/src/features/budgets/first-budget-push-offer.tsx	states	MilestoneNotice	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/first-budget-review.tsx	dialogs	ReviewSheet, Sheet	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/first-budget-review.tsx	states	setPending	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/use-budget-review.ts	states	isError	budget-move, budget-overrun
 apps/mobile/src/features/categories/categories-route.tsx	states	isLoading, isPending, togglePending	money-settings, native-personal
 apps/mobile/src/features/categories/categories-screen.tsx	states	SettingsLoading, SettingsNotice, togglePending	money-settings, native-personal
 apps/mobile/src/features/categories/category-manage-route.tsx	states	forcedUnavailable, isLoading, isPending, refreshEditAfterNotFound, setForcedUnavailable, writePending	money-settings, native-personal
@@ -422,8 +424,8 @@ apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	dialogs	CryptoWalle
 apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	navigation	PageActionsMenu, PageHeader	empty-planning, property
 apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	states	AssetsSkeleton, isPending	empty-planning, property
 apps/web/app/[locale]/(full-layout)/assets/loading.tsx	states	Loading, PageLeadSkeleton, RowsSkeleton, Skeleton	empty-planning, property
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	dialogs	BudgetAddCategorySheet	budget-overrun, budget-page-change, role-viewer
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	states	FirstBudgetNotice, MilestoneNotice, UnconvertedAmountsNotice	budget-overrun, budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	dialogs	BudgetAddCategorySheet	budget-move, budget-overrun, budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	states	FirstBudgetNotice, MilestoneNotice, UnconvertedAmountsNotice	budget-move, budget-overrun, budget-page-change, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, BudgetAccountSelectModal, BudgetEditModal, PageActionsMenu	budget-page-change, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	navigation	Link, Tabs	budget-page-change, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	states	BankAccountSyncStatusBanner, BankConnectionResultNotice, isLoading, onSuccess	budget-page-change, role-viewer
@@ -645,8 +647,8 @@ apps/web/components/budget/BudgetAccountSelectModal.tsx	dialogs	DrawerDialog	bud
 apps/web/components/budget/BudgetAccountSelectModal.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetAccountSelectModal.tsx	states	OpenBankingNotice	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetAddCategorySheet.tsx	dialogs	Sheet	budget-page-change
-apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-move, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-move, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetCategoryEditSheet.tsx	dialogs	Sheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetCategoryEditSheet.tsx	navigation	SheetHeader	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetDeleteModal.tsx	dialogs	AlertDialog	budget-planning, empty-household, plan, privacy-persistence
@@ -660,8 +662,9 @@ apps/web/components/budget/BudgetForecast.tsx	states	RowsSkeleton, isPending	bud
 apps/web/components/budget/BudgetIncomeSection.tsx	dialogs	AlertDialog, IncomeNewEditDialog, TriangleAlert	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetIncomeSection.tsx	navigation	AlertDialogHeader	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetIncomeSection.tsx	states	isPending, useRateLimitToast	budget-planning, empty-household, plan, privacy-persistence, role-viewer
-apps/web/components/budget/BudgetOverrunReview.tsx	dialogs	BudgetCategoryEditSheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetOverrunReview.tsx	states	BudgetOverrunReview	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetMove.tsx	dialogs	Sheet	budget-move
+apps/web/components/budget/BudgetOverrunReview.tsx	dialogs	BudgetCategoryEditSheet	budget-move, budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetOverrunReview.tsx	states	BudgetOverrunReview	budget-move, budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetOverviewTable.tsx	navigation	TableHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetPieChart.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetSuggestionsCard.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
@@ -682,6 +685,7 @@ apps/web/components/budget/IncomeNewEditDialog.tsx	dialogs	DrawerDialog	budget-p
 apps/web/components/budget/RecurringReviewLink.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, recurring-review
 apps/web/components/budget/WizardAddCategoryForm.tsx	dialogs	CategoryIconPicker, HexColorPicker, Popover	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/WizardAddCategoryForm.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/useBudgetMonthReview.ts	states	isError	budget-move, budget-overrun
 apps/web/components/calculator-handoff/CalculatorAccountBridge.tsx	navigation	PageHeader	guardrails
 apps/web/components/calculator-handoff/CalculatorAccountBridge.tsx	states	isPending, isSuccess	guardrails
 apps/web/components/calculator-handoff/CalculatorHandoffEmptyState.tsx	navigation	Link, PageHeader	guardrails

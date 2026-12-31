@@ -100,6 +100,11 @@ describe('personal budgets', () => {
         'PATCH /:budgetKey/:year/:month/:categoryKey': await as.patch(`/v1/budget/${key}/${year}/${month}/${category.categoryKey}`).send({ amount: 999 }),
         'PATCH /:budgetKey/accounts': await as.patch(`/v1/budget/${key}/accounts`).send({ accountKeys: [setup.home.account.accountKey] }),
         'PATCH /:budgetKey/incomes/:incomeKey': await as.patch(`/v1/budget/${key}/incomes/1`).send({ amount: 10, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY' }),
+        'POST /:budgetKey/:year/:month/move': await as.post(`/v1/budget/${key}/${year}/${month}/move`).send({
+          amount: 5, currencyCode: 'EUR', periodStartDay: 1,
+          source: { categoryKey: category.categoryKey, planned: 100, rolledOver: 0, spent: 0 },
+          target: { categoryKey: anotherCategory.categoryKey, planned: 100, rolledOver: 0, spent: 110 },
+        }),
         'POST /:budgetKey/category': await as.post(`/v1/budget/${key}/category`).send({ amountBudgeted: 10, categoryKey: anotherCategory.categoryKey }),
         'POST /:budgetKey/incomes': await as.post(`/v1/budget/${key}/incomes`).send({ incomes: [{ amount: 10, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY' }] }),
       };

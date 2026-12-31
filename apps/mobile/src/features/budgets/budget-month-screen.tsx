@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Alert, BackHandler, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
+import { useBudgetMove } from './budget-move'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -174,6 +175,7 @@ const OCCURRENCES: Readonly<Record<BudgetRecurrence, number>> = { MONTHLY_14: 14
 function ChildCategory({ child, year, month, currency, locale, editing, pending, suggestion, onEdit, onCancel, onSave, onRemove }: { child: BudgetCategoryChildViewModel; year: number; month: number; currency: string; locale: string; editing: boolean; pending: boolean; suggestion?: BudgetSuggestionDto; onEdit?: () => void; onCancel: () => void; onSave?: (value: BudgetCategoryWrite) => Promise<void>; onRemove?: (scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const move = useBudgetMove(child.id)
   const [removing, setRemoving] = useState(false)
   const [removeFailure, setRemoveFailure] = useState<BudgetCategoryDeleteFailure | null>(null)
 
@@ -210,8 +212,10 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
     if (pending || removing) return
     const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = []
     if (onEdit && !editing) buttons.push({ text: t('budgetCategory.edit', { name: child.name }), onPress: onEdit })
+    if (move && !editing) buttons.push({ text: t('budgetMove.title'), onPress: move })
     if (onRemove) buttons.push({ text: t('budgetMonth.removeCategory.action', { name: child.name }), style: 'destructive', onPress: () => { void removeCategory() } })
-    buttons.push({ text: t('common.cancel'), style: 'cancel' })
+    // Android permits three actions. Its Back button and outside tap cancel the alert.
+    if (Platform.OS !== 'android' || buttons.length < 3) buttons.push({ text: t('common.cancel'), style: 'cancel' })
     Alert.alert(child.name, undefined, buttons, { cancelable: true })
   }
   const hasActions = Boolean((onEdit && !editing) || onRemove)

@@ -1,7 +1,27 @@
 /**
+ * This oracle owns the dates a monthly loan is paid on: the next one from today
+ * (`calculateNextPaymentDate`) and that of any instalment (`scheduledLoanPaymentDate`).
+ *
+ * ```ts
+ * calculateNextPaymentDate(new Date('2026-02-28T15:00:00Z'), 31) // → 2026-02-28: due today, all day
+ * calculateNextPaymentDate(new Date('2026-12-31T23:00:00Z'), 1) // → 2027-01-01
+ * scheduledLoanPaymentDate(new Date('2026-02-28'), 1, 31) // → 2026-03-31: a short month doesn't move the payment day
+ * scheduledLoanPaymentDate(new Date('2026-02-28'), 1) // → 2026-03-28: with no payment day, the first date's day
+ * scheduledLoanPaymentDate(new Date('2026-01-20'), 0, 31) // → 2026-01-20: the first payment keeps its own date
+ * ```
+ *
  * The controller reports the next loan payment as a calendar date. A due date remains current
  * throughout its UTC day, and a short month uses its last day. The model enumerates the
  * contractual dates for the current and next months, then picks the first one on or after today.
+ *
+ * The laws:
+ *
+ * - The next date includes today. For every monthly loan in this scenario, the next payment date is the
+ *   first contractual date on or after the current UTC day. A month without the payment day uses its
+ *   last day, as `loan-calculation.service.test.ts` states.
+ * - A short month never changes the regular day. The first payment keeps its explicit date. Other months
+ *   use the regular payment day, or the first date's day when none is stored, clamped to the last day of
+ *   the target month. A loan stores the two separately.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
