@@ -4,13 +4,13 @@ import {
   Pressable,
   StyleSheet,
   Text as RNText,
-  TextInput,
   useColorScheme,
   View,
   type TextInputProps,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
@@ -156,7 +156,7 @@ export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editabl
   // input keeps 44pt clear on that side so the text never runs under it.
   const [revealed, setRevealed] = useState(false)
   const input = (
-    <TextInput
+    <BoxedInput
       allowFontScaling
       editable={editable}
       onBlur={(event) => { setFocused(false); onBlur?.(event) }}

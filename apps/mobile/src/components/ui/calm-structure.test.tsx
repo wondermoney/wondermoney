@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Dimensions, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -266,6 +266,11 @@ describe('Section variant open', () => {
 })
 
 describe('form row labels', () => {
+  // Jest's window has text at twice the size, where a value goes below its label instead.
+  const window = Dimensions.get('window')
+  beforeEach(() => { Dimensions.set({ window: { ...window, fontScale: 1 } } as never) })
+  afterEach(() => { Dimensions.set({ window } as never) })
+
   it('never truncate: the label keeps its natural width and the value shrinks', async () => {
     const view = await render(
       <FormGroup>
