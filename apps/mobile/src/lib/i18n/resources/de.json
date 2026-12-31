@@ -3381,6 +3381,7 @@
       "label": "Wer dieses Budget sehen kann",
       "household": "Haushalt",
       "personal": "Persönlich",
+      "onceHint": "Das legen Sie einmal fest: Ein Budget kann später nicht zwischen „Haushalt“ und „Persönlich“ wechseln.",
       "householdDescription": "Alle in Ihrem Haushalt können dieses Budget sehen.",
       "personalDescription": "Nur Sie können dieses Budget sehen. Andere Mitglieder des Haushalts sehen es nicht, auch nicht mit der Rolle Inhaber oder Admin."
     }

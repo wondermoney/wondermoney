@@ -3381,6 +3381,7 @@
       "label": "Chi può vedere questo budget",
       "household": "Famiglia",
       "personal": "Personale",
+      "onceHint": "Lo scegli una volta sola: in seguito un budget non può passare da familiare a personale o viceversa.",
       "householdDescription": "Tutti i membri della tua famiglia possono vedere questo budget.",
       "personalDescription": "Solo tu puoi vedere questo budget. Gli altri membri della famiglia, compresi il proprietario e gli amministratori, non possono vederlo."
     }

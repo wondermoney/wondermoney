@@ -3381,6 +3381,7 @@
       "label": "Qui peut voir ce budget",
       "household": "Foyer",
       "personal": "Personnel",
+      "onceHint": "Ce choix se fait une seule fois : un budget ne peut pas passer du foyer au personnel, ni l’inverse.",
       "householdDescription": "Toutes les personnes de votre foyer peuvent voir ce budget.",
       "personalDescription": "Ce budget n’est visible que par vous. Les autres membres du foyer ne le voient pas, y compris son propriétaire et ses administrateurs."
     }

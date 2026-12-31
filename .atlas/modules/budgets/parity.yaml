@@ -133,6 +133,7 @@ create-plan:
         - Step 1 of 4
   notes:
     - Native has four steps and asks who the budget is for in the last one, with the review. Web has five and asks it first.
+    - Both say where the choice is made that it can't be changed later.
 budget-accounts:
   checks:
     - label: Linked accounts

@@ -3381,6 +3381,7 @@
       "label": "Quién puede ver este presupuesto",
       "household": "Hogar",
       "personal": "Personal",
+      "onceHint": "Lo eliges una vez: después, un presupuesto no puede pasar de hogar a personal, ni al revés.",
       "householdDescription": "Todos los miembros de tu hogar pueden ver este presupuesto.",
       "personalDescription": "Solo tú puedes ver este presupuesto. Los demás miembros del hogar, incluidos el titular y los administradores, no pueden verlo."
     }

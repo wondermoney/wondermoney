@@ -3381,6 +3381,7 @@
       "label": "Quem pode ver este orçamento",
       "household": "Agregado",
       "personal": "Pessoal",
+      "onceHint": "Escolhes isto uma vez: depois, um orçamento não passa de agregado para pessoal, nem ao contrário.",
       "householdDescription": "Todos no teu agregado podem ver este orçamento.",
       "personalDescription": "Só tu podes ver este orçamento. Os outros membros do agregado, incluindo o titular e os administradores, não o veem."
     }
