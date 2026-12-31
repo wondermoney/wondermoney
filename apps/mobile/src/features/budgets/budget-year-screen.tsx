@@ -14,6 +14,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, MeasureKey, UnplannedCategories, type BudgetView } from './budget-parts'
+import { BudgetForecastSection } from './budget-forecast-section'
 import { BudgetLead } from './budget-lead'
 import { setUnplannedAside, type BudgetYearViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
@@ -35,15 +36,17 @@ export type BudgetYearScreenProps = Readonly<{
   onViewMonth?: () => void
   /** The budget's months are calendar months, so its year is the calendar's and today has a place in it. */
   startsWithTheYear?: boolean
+  /** The budget's next months, at the end of the page. They start at the current one in any year, as on web. */
+  forecast?: Omit<React.ComponentProps<typeof BudgetForecastSection>, 'locale'>
 }>
 
 /**
  * The year view: the budget header with the year and the Month | Year control, what is left to
  * spend in the year with the planned income and result beside it; the annual budget lines as flat
  * rows in an open section (no row actions, as web's `noActions`), the ones with no plan and no
- * spending set aside at the end; then Year to Date against Full year.
+ * spending set aside at the end; then Year to Date against Full year, and the forecast.
  */
-export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, accountsReadOnly, onManageAccounts, onViewMonth, startsWithTheYear = false }: BudgetYearScreenProps) {
+export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, accountsReadOnly, onManageAccounts, onViewMonth, startsWithTheYear = false, forecast }: BudgetYearScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [showUnplanned, setShowUnplanned] = useState(false)
@@ -130,6 +133,7 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
               { name: t('budgetYear.fullYear'), spent: full.totals.spent, budgeted: full.totals.budgeted },
             ]}
           />
+          {forecast ? <BudgetForecastSection {...forecast} locale={locale} /> : null}
         </View>
       </ScrollView>
     </SafeAreaView>

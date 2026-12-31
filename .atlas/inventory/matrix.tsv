@@ -175,10 +175,10 @@ transactions	recurring-change	desktop	changed-charge	An undismissed price change
 transactions	recurring-change	phone	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series
 transactions	recurring-change	ios	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
 transactions	recurring-change	android	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
-budgets	plan	desktop	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-month
-budgets	plan	phone	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-month
-budgets	plan	ios	owner		.atlas/modules/budgets/flows/plan.flow.yaml	budgets, budget-year, budget-month
-budgets	plan	android	owner		.atlas/modules/budgets/flows/plan.flow.yaml	budgets, budget-year, budget-month
+budgets	plan	desktop	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-forecast, budget-month
+budgets	plan	phone	owner		.atlas/modules/budgets/flows/plan-web.flow.yaml	budgets, budget-year, budget-forecast, budget-month
+budgets	plan	ios	owner		.atlas/modules/budgets/flows/plan.flow.yaml	budgets, budget-year, budget-forecast, budget-month
+budgets	plan	android	owner		.atlas/modules/budgets/flows/plan.flow.yaml	budgets, budget-year, budget-forecast, budget-month
 budgets	budget-planning	desktop	wizarddesk	Fresh household, follow the wizard without finishing	.atlas/modules/budgets/flows/budget-planning.flow.yaml	budget-create, budget-household, budget-dependents, budget-income, budget-categories
 budgets	budget-planning	phone	wizardphone	Fresh household, follow the wizard without finishing	.atlas/modules/budgets/flows/budget-planning-phone.flow.yaml	budget-create, budget-household, budget-dependents, budget-income, budget-categories
 budgets	budget-change	desktop	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change-web.flow.yaml	budget-actions, budget-controls
