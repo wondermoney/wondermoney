@@ -72,7 +72,7 @@ native-tags:
     - ios
     - android
   fixture: owner
-  precondition: No tag named Holiday. Reset the fixture between runs
+  precondition: No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run
   screens:
     - settings-tags
     - tag-edit

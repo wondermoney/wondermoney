@@ -287,8 +287,8 @@ settings	money-settings	ios	owner		.atlas/modules/settings/flows/money-settings.
 settings	money-settings	android	owner		.atlas/modules/settings/flows/money-settings.flow.yaml	settings-household, settings-categories, settings-rules, bank-connections
 settings	integrations	desktop	owner		.atlas/modules/settings/flows/integrations.flow.yaml	bank-provider, api-tokens, calendar, assistant, tags
 settings	integrations	phone	owner		.atlas/modules/settings/flows/integrations.flow.yaml	bank-provider, api-tokens, calendar, assistant, tags
-settings	native-tags	ios	owner	No tag named Holiday. Reset the fixture between runs	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
-settings	native-tags	android	owner	No tag named Holiday. Reset the fixture between runs	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
+settings	native-tags	ios	owner	No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
+settings	native-tags	android	owner	No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
 settings	rule-library	desktop	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
 settings	rule-library	phone	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
 settings	classify	desktop	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create
