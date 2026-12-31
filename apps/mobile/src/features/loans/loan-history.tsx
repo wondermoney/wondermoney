@@ -13,9 +13,10 @@ import { Text } from '@/components/ui/text'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { deviceCalendarKey, onDeviceCalendar } from '@/lib/dates/transaction-date'
-import { formatNumberInput, parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
-import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
+import { parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { percentToBasisPoints } from '@/lib/formatters/interest-rate'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 
 import { adjustmentTypes, loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite } from './loan-history-contract'
@@ -145,7 +146,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
                 <>
                   {rates.length === 0 ? <Text tone="muted">{t('loanTools.rates.empty')}</Text> : null}
                   {rates.map((row) => (
-                    <Text key={row.loanRatePeriodKey}>{formatDate(row.effectiveDate, locale)} · {formatNumberInput(basisPointsToPercent(row.annualInterestRateBps), locale)}%</Text>
+                    <Text key={row.loanRatePeriodKey}>{formatDate(row.effectiveDate, locale)} · {formatNumber(row.annualInterestRateBps / 10_000, locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
                   ))}
                 </>
               ) : null}

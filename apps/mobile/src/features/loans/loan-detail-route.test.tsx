@@ -172,7 +172,7 @@ describe('loan tools', () => {
     mockAccess = 'refused'
     await screen.rerender(route())
     await fireEvent.press(button('Rate history'))
-    expect(await screen.findByText(/Mar 1, 2026.*4.25%/)).toBeOnTheScreen()
+    expect(await screen.findByText('Mar 1, 2026 · 4.25%')).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Add rate change' })).toBeNull()
   })
 
@@ -203,7 +203,7 @@ describe('loan tools', () => {
 
   it('shows previous rates and adds a new one in basis points', async () => {
     await fireEvent.press(button('Rate history'))
-    expect(await screen.findByText(/Mar 1, 2026.*4.25%/)).toBeOnTheScreen()
+    expect(await screen.findByText('Mar 1, 2026 · 4.25%')).toBeOnTheScreen()
     await fireEvent.press(button('Add rate change'))
     await fireEvent.changeText(screen.getByLabelText('Effective date'), '2026-03-02')
     await fireEvent.changeText(screen.getByLabelText('Annual interest rate'), '3.25')
@@ -299,10 +299,10 @@ describe('loan tools', () => {
 
   it('pull to refresh reads the open history again, and a failed read keeps the draft', async () => {
     await fireEvent.press(button('Rate history'))
-    await screen.findByText(/Mar 1, 2026.*4.25%/)
+    await screen.findByText('Mar 1, 2026 · 4.25%')
     mockRates = [{ loanRatePeriodKey: 4, effectiveDate: '2026-05-01', annualInterestRateBps: 500 }]
     await pullToRefresh()
-    expect(await screen.findByText(/May 1, 2026.*5%/)).toBeOnTheScreen()
+    expect(await screen.findByText('May 1, 2026 · 5.00%')).toBeOnTheScreen()
 
     await fireEvent.press(button('Add rate change'))
     await fireEvent.changeText(screen.getByLabelText('Annual interest rate'), '3')
