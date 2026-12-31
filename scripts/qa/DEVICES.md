@@ -24,7 +24,8 @@ native baseline, or exercise authenticated journeys.
 The hosted Mac starts Maestro before booting the simulator. If the installed app,
 device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
 seconds between live doctor checks. Each wait rechecks the lease. A missing
-device or changed lease stops the run. No capture is replayed.
+device or changed lease stops the run. Maestro gets up to four minutes to start
+the iOS driver within Trazo's five-minute tool timeout. No capture is replayed.
 
 ## Local prerequisites
 

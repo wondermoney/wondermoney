@@ -115,14 +115,20 @@ async function capture(info, journey, profile = 'desktop,phone') {
   // Keep doctor and capture in the same store as the caller's runs and baseline.
   const tooling = { ...runtimeEnv(), ...sdkEnv(), ATLAS_HOME: process.env.ATLAS_HOME }
   if (flags.includes('--android')) tooling.PATH = androidToolPath()
+  const hostedIOS = profile === 'ios' && process.env.WM_QA_WAIT_FOR_IOS === '1'
+  if (hostedIOS) {
+    // Leave time for the first XCTest launch on a cold hosted simulator.
+    // Trazo limits a single Maestro tool call to five minutes.
+    tooling.MAESTRO_DRIVER_STARTUP_TIMEOUT = '240000'
+    tooling.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
+  }
   const doctor = () =>
     execFileSync('atlas', ['doctor', '--live', ...flags], {
       stdio: ['ignore', 'pipe', 'inherit'],
       env: tooling,
     })
   try {
-    if (profile === 'ios' && process.env.WM_QA_WAIT_FOR_IOS === '1')
-      await waitForIOS(info, () => request('keep'), doctor)
+    if (hostedIOS) await waitForIOS(info, () => request('keep'), doctor)
     else doctor()
   } catch (error) {
     if (error.stdout) console.error(error.stdout.toString())

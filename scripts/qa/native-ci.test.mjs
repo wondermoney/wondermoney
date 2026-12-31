@@ -277,6 +277,8 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
     ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
     ['capture', 'Device discovery failed. Check xcrun', 'sign-in capture (device discovery)'],
     ['capture', '{"required":{"maestro":false}}', 'sign-in capture (Maestro version probe)'],
+    ['capture', 'iOS driver not ready in time', 'sign-in capture (driver startup timeout)'],
+    ['capture', 'XCTest connection refused', 'sign-in capture (driver connection)'],
     ['capture', 'unknown', 'sign-in capture'],
   ]) {
     const { message, stages } = await exercise({
