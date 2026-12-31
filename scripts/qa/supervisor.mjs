@@ -88,7 +88,7 @@ function shutdown() {
       server.close()
       // Let an in-flight create return its exact ID before trying to remove it.
       await operation?.catch(() => {})
-      await stop('worker', 'api', 'web')
+      await stop('worker', 'api', 'web', 'model')
       api?.release()
       web?.release()
       try {

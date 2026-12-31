@@ -206,9 +206,13 @@ const DatePickerWithRange: React.FC<DatePickerWithRangeProps> = ({
           ) : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <div className="flex flex-col sm:flex-row">
-          <div className="border-border flex shrink-0 flex-col gap-1 border-b p-2 sm:border-r sm:border-b-0">
+      <PopoverContent
+        // The presets and two months are taller than a phone, so they scroll.
+        className="w-auto max-w-(--radix-popover-content-available-width) overflow-y-auto p-0"
+        align="start"
+      >
+        <div className="flex flex-col md:flex-row">
+          <div className="border-border flex shrink-0 flex-col gap-1 border-b p-2 md:border-r md:border-b-0">
             {presetHeading ? (
               <span className="text-muted-foreground px-2 py-1 text-xs font-medium">
                 {presetHeading}

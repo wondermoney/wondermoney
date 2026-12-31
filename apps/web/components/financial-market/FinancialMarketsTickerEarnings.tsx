@@ -8,7 +8,11 @@ import { useMemo } from "react";
 import { MarketDataNotCovered } from "@/components/financial-market/MarketDataNotCovered";
 import { MarketPanel } from "@/components/financial-market/MarketPanel";
 import { type ChartConfig, ChartTooltip } from "@/components/ui/chart";
-import { ScatterChartBase } from "@/components/ui/charts";
+import {
+  niceTicks,
+  ScatterChartBase,
+  useChartFormatters,
+} from "@/components/ui/charts";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import { isMarketDataNotCovered } from "@/lib/api/financial-markets/market-data-coverage";
@@ -61,6 +65,7 @@ const FinancialMarketsTickerEarnings: React.FC<
     [t],
   );
   const formatCurrency = useFormatCurrency();
+  const { formatCompactCurrency } = useChartFormatters();
 
   if (isLoading) {
     return (
@@ -146,8 +151,8 @@ const FinancialMarketsTickerEarnings: React.FC<
         series={[{ key: "actual" }, { key: "expected" }]}
         config={chartConfig}
         className="h-[300px] md:h-[300px]"
-        yDomain={[minValue, maxValue]}
-        yFormatter={(value) => formatCurrency(value, data.currency)}
+        yTicks={niceTicks(minValue, maxValue)}
+        yFormatter={(value) => formatCompactCurrency(value, data.currency)}
         tooltipContent={renderTooltip}
       />
     </MarketPanel>

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  isBelowSmallestAmount,
+  roundDownToCurrency,
+  smallestAmount,
+} from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -43,6 +48,8 @@ export default function ArchiveGoalDialog({
   const router = useRouter();
   const mutation = useDeleteGoal(goalKey);
   const hasBalance = availableAmount > 0;
+  const code = currencyCode ?? "";
+  const isOnlyRest = isBelowSmallestAmount(availableAmount, code);
   const archiving = useRef(false);
   const [pending, setPending] = useState(false);
 
@@ -80,13 +87,20 @@ export default function ArchiveGoalDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {hasBalance
-              ? t("goals.confirm-archive-with-balance", {
-                  amount: formatGoalCurrency(
-                    availableAmount,
-                    currencyCode,
-                    locale,
-                  ),
-                })
+              ? t(
+                  isOnlyRest
+                    ? "goals.confirm-archive-with-rest"
+                    : "goals.confirm-archive-with-balance",
+                  {
+                    amount: formatGoalCurrency(
+                      isOnlyRest
+                        ? smallestAmount(code)
+                        : roundDownToCurrency(availableAmount, code),
+                      currencyCode,
+                      locale,
+                    ),
+                  },
+                )
               : t("goals.archive-confirm-description")}
           </AlertDialogDescription>
         </AlertDialogHeader>

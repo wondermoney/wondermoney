@@ -9,6 +9,7 @@ import {
   AreaLineChartBase,
   niceTicks,
   pickDateAxisTicks,
+  tickDecimals,
   useChartFormatters,
 } from "@/components/ui/charts";
 import { Spinner } from "@/components/ui/Spinner";
@@ -17,6 +18,7 @@ import useTickerHistoryPrice from "@/lib/api/financial-markets/useTickerHistoryP
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
 import type { Period } from "@/lib/api/portfolio/usePortfolioDashboard";
 import { getPortfolioFromDate } from "@/lib/portfolio/portfolio-date-range";
+import { amountDecimals } from "@/lib/utils/formatCurrency";
 import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -146,11 +148,15 @@ const FinancialMarketsTickerPrice: React.FC<
               formatChartDate(value as string | number | Date)
             }
             yFormatter={(value) =>
-              formatCurrency(
-                value,
-                quoteCurrency,
-                unitPriceDigits(value, quoteCurrency),
-              )
+              formatCurrency(value, quoteCurrency, {
+                maximumFractionDigits: Math.max(
+                  amountDecimals(
+                    quoteCurrency,
+                    unitPriceDigits(value, quoteCurrency),
+                  ),
+                  tickDecimals(yTicks ?? []),
+                ),
+              })
             }
             yTicks={yTicks}
             xTicks={xTicks}

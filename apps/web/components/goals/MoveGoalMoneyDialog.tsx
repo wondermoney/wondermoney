@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   amountToUse,
+  isBelowSmallestAmount,
   roundDownToCurrency,
+  smallestAmount,
 } from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
@@ -78,7 +80,7 @@ export default function MoveGoalMoneyDialog({
     if (isOpen) form.reset({ amount: "" });
   }, [form, isOpen]);
 
-  const onSubmit = async (values: { amount: number }) => {
+  const moveOut = async (values: { amount: number }) => {
     try {
       await mutation.mutateAsync(
         { amount: values.amount },
@@ -97,46 +99,73 @@ export default function MoveGoalMoneyDialog({
     }
   };
 
+  // What a conversion leaves can be too little to show or type, yet a goal is archived only when empty.
+  const isOnlyRest = isBelowSmallestAmount(availableAmount, currencyCode ?? "");
+
   return (
     <DrawerDialog
       open={isOpen}
       onOpenChange={onOpenChange}
       title={t("goals.move-money-out-title")}
     >
-      <Form {...form}>
-        <form
-          id="move-goal-money-form"
-          className="w-full space-y-4"
-          onSubmit={form.handleSubmit(onSubmit)}
-        >
-          <FormField
-            control={form.control}
-            name="amount"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>{t("goals.amount")}</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    className="font-mono tabular-nums"
-                    inputMode="decimal"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      {isOnlyRest ? (
+        <div className="w-full space-y-4">
+          <p className="text-foreground text-sm">
+            {t("goals.move-money-rest", {
+              amount: formatGoalCurrency(
+                smallestAmount(currencyCode ?? ""),
+                currencyCode,
+                locale,
+              ),
+            })}
+          </p>
           <div className="flex justify-end">
             <Button
-              type="submit"
-              loading={form.formState.isSubmitting || mutation.isPending}
-              disabled={form.formState.isSubmitting || mutation.isPending}
+              type="button"
+              loading={mutation.isPending}
+              disabled={mutation.isPending}
+              onClick={() => void moveOut({ amount: availableAmount })}
             >
-              {t("submit")}
+              {t("goals.move-money-rest-submit")}
             </Button>
           </div>
-        </form>
-      </Form>
+        </div>
+      ) : (
+        <Form {...form}>
+          <form
+            id="move-goal-money-form"
+            className="w-full space-y-4"
+            onSubmit={form.handleSubmit(moveOut)}
+          >
+            <FormField
+              control={form.control}
+              name="amount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>{t("goals.amount")}</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      className="font-mono tabular-nums"
+                      inputMode="decimal"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                loading={form.formState.isSubmitting || mutation.isPending}
+                disabled={form.formState.isSubmitting || mutation.isPending}
+              >
+                {t("submit")}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      )}
     </DrawerDialog>
   );
 }

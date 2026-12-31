@@ -17,7 +17,6 @@ import {
   buildValueChartData,
   type PortfolioFlowKind,
 } from "@/lib/portfolio/performance-chart-data";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import {
   FlowMarkerLegend,
@@ -85,8 +84,7 @@ const PortfolioPerformanceChart: React.FC<PortfolioPerformanceChartProps> = ({
   memberKeys,
 }) => {
   const t = useTranslations();
-  const { formatChartDate } = useChartFormatters();
-  const formatCurrency = useFormatCurrency();
+  const { formatChartDate, formatCompactCurrency } = useChartFormatters();
 
   const { data: performanceData, isLoading } = usePortfolioPerformance(
     portfolioId,
@@ -243,12 +241,7 @@ const PortfolioPerformanceChart: React.FC<PortfolioPerformanceChartProps> = ({
               xFormatter={(value) =>
                 formatChartDate(value as string | number | Date)
               }
-              yFormatter={(value) =>
-                formatCurrency(value, currency, {
-                  maximumFractionDigits: 1,
-                  notation: "compact",
-                })
-              }
+              yFormatter={(value) => formatCompactCurrency(value, currency)}
               xTickCount={xTickCount}
               xTicks={xTicks}
               yTicks={yTicks.length ? yTicks : undefined}

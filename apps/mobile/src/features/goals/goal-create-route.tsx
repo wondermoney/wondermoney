@@ -3,9 +3,10 @@ import { usePreventRemove, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useAccounts } from '@/features/accounts/use-accounts'
 
 import { GoalCreateScreen } from './goal-create-screen'
-import { createGoalDetailEndpoint, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
+import { createGoalDetailEndpoint, goalCreateFitsCurrency, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
 import { goalDetailKey, goalsKey } from './query-keys'
 import { classifyGoalCreateFailure, useCreateGoal, type GoalCreateFailure } from './use-create-goal'
 
@@ -13,6 +14,7 @@ export function GoalCreateRoute() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('GoalCreateRoute requires an authenticated runtime')
   const mutation = useCreateGoal()
+  const accounts = useAccounts()
   const queryClient = useQueryClient()
   const router = useRouter()
   const submissionGate = useRef(false)
@@ -82,6 +84,14 @@ export function GoalCreateRoute() {
     submissionGate.current = true
     setNavigationLocked(true)
     setFailure(null)
+    // Its decimals have to be right before anything is sent, so it is asked for again if it never arrived.
+    const currency = accounts.data?.currencyCode ?? (await accounts.refetch()).data?.currencyCode
+    if (currency === undefined || !goalCreateFitsCurrency(payload, currency)) {
+      setNavigationLocked(false)
+      submissionGate.current = false
+      setFailure(currency === undefined ? 'general' : null)
+      return
+    }
     try {
       const created = await mutation.mutateAsync(payload)
       setConfirmedGoalId(created.goalId)
@@ -101,7 +111,8 @@ export function GoalCreateRoute() {
   }
 
   return <GoalCreateScreen
-    pending={mutation.isPending || detailState === 'loading'}
+    currencyCode={accounts.data?.currencyCode}
+    pending={mutation.isPending || navigationLocked || detailState === 'loading'}
     failure={failure}
     unknownPayload={mutation.unknownGate?.payload ?? null}
     refreshingGoals={refreshingGoals}

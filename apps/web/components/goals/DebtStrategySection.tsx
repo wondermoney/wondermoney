@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { ChartConfig } from "@/components/ui/chart";
-import { BarChartBase } from "@/components/ui/charts";
+import { BarChartBase, useChartFormatters } from "@/components/ui/charts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { StrategyResult } from "@/lib/api/goals/types";
 import useDebtStrategy from "@/lib/api/goals/useDebtStrategy";
@@ -37,6 +37,7 @@ function StrategyChart({
   t: ReturnType<typeof useTranslations>;
 }) {
   const formatGoalCurrency = useFormatGoalCurrency();
+  const { formatCompactCurrency } = useChartFormatters();
   const data = strategy.order.map((id) => {
     const perDebt = strategy.perDebt.find((debt) => debt.id === id);
     return {
@@ -59,7 +60,7 @@ function StrategyChart({
       keys={["interest"]}
       config={config}
       className="h-[240px]"
-      yFormatter={(value) => formatGoalCurrency(value, currencyCode, locale)}
+      yFormatter={(value) => formatCompactCurrency(value, currencyCode)}
       tooltipValueFormatter={(value) =>
         formatGoalCurrency(Number(value), currencyCode, locale)
       }

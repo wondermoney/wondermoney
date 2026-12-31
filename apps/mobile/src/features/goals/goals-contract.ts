@@ -1,3 +1,4 @@
+import { currencyDecimals, roundToCurrency } from '@wondermoney/shared/budget-recurrence'
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
@@ -145,6 +146,11 @@ export const goalCreateWriteSchema = z.object({
 
 export type GoalCreateWrite = z.infer<typeof goalCreateWriteSchema>
 
+/** Whether every amount of a new goal can be typed in `currency`: 500.5 can't in yen. */
+export function goalCreateFitsCurrency({ targetAmount, monthlyContributionTarget }: GoalCreateWrite, currency: string): boolean {
+  return [targetAmount, monthlyContributionTarget ?? 0].every((amount) => roundToCurrency(amount, currency) === amount)
+}
+
 export type GoalCreateField = 'name' | 'target' | 'description' | 'monthly' | 'date'
 
 const GOAL_ZOD_FIELD_TO_UI_FIELD: Record<string, GoalCreateField> = {
@@ -217,9 +223,12 @@ export type GoalMetadataWrite = z.infer<typeof goalMetadataWriteSchema>
 
 export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema }).strict()
 
-/** A typed goal amount, read in the app's language; `null` unless it is valid goal money. */
-export function parseLocalizedGoalMoney(value: string, locale: string): number | null {
-  const amount = parseExactNumberInput(value, locale, 4)
+/**
+ * A typed goal amount, read in the app's language; `null` unless it is valid goal money. With
+ * `currency`, `null` too for more decimals than it has: they would be saved but never shown.
+ */
+export function parseLocalizedGoalMoney(value: string, locale: string, currency?: string): number | null {
+  const amount = parseExactNumberInput(value, locale, currency === undefined ? 4 : currencyDecimals(currency))
   if (amount === null) return null
   return goalReserveWriteSchema.safeParse({ amount }).success ? amount : null
 }

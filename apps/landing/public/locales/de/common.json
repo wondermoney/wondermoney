@@ -11100,7 +11100,7 @@
       "whatPoint4": "Ein Schalter blendet alle KI-Funktionen aus, und auch der Server lehnt sie ab",
       "howTitle": "So funktioniert der Assistent",
       "step1Title": "Einschalten",
-      "step1Body": "Der Assistent bleibt aus, bis Sie in der Web-App auf seinem Einwilligungsbildschirm „Assistenten einschalten“ wählen.",
+      "step1Body": "Der Assistent bleibt aus, bis Sie ihn auf seinem Einwilligungsbildschirm einschalten.",
       "step2Title": "Fragen",
       "step2Body": "Fragen Sie nach einem Monat, einer Kategorie, einem Budget oder einem Ziel. Er liest die Daten, die Sie in der App sehen, und nichts darüber hinaus.",
       "step3Title": "Übernehmen oder verwerfen",

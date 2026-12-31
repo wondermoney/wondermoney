@@ -3641,8 +3641,8 @@
     },
     "fieldErrors": {
       "name": "Inserisci un nome di massimo 100 caratteri.",
-      "target": "Inserisci un importo positivo con al massimo 4 decimali.",
-      "monthly": "Inserisci un importo positivo con al massimo 4 decimali.",
+      "target": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}.",
+      "monthly": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}.",
       "date": "Inserisci una data futura valida (AAAA-MM-GG)."
     }
   },
@@ -3727,10 +3727,16 @@
         "network-ambiguous": "La connessione si è interrotta prima che il risultato fosse confermato. Le modifiche all'obiettivo restano bloccate fino a un aggiornamento riuscito",
         "invalid-response": "Non è stato possibile verificare la risposta sulla riserva. Aggiorna prima di fare un'altra modifica",
         "general": "Impossibile completare la modifica della riserva. L'importo è stato mantenuto"
+      },
+      "rest": {
+        "left": "In questo obiettivo resta meno di {{amount}}",
+        "action": "Sposta fuori tutto ciò che resta",
+        "message": "Sposta fuori tutto ciò che resta in {{goal}}, meno di {{amount}}. È solo un'assegnazione di pianificazione; non avverrà alcun bonifico bancario",
+        "success": "Tutto ciò che restava è stato spostato fuori da {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Controlla i dettagli evidenziati. Gli importi devono essere positivi e avere al massimo quattro decimali",
+      "validation": "Controlla i dettagli evidenziati. Gli importi devono essere maggiori di zero e l'unità minima è {{amount}}",
       "demo": "La modalità demo è in sola lettura. Nessuna modifica è stata fatta",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Il tuo accesso è cambiato prima che fosse possibile salvare",
@@ -3803,7 +3809,8 @@
     "never": "Mai",
     "monthlyPayment": "Pagamento mensile",
     "neverPaysOffHint": "Il pagamento mensile non copre gli interessi, quindi questo debito non verrà mai estinto. Aumenta la rata minima o il pagamento extra.",
-    "targetAmount": "Importo obiettivo"
+    "targetAmount": "Importo obiettivo",
+    "lessThan": "Meno di {{amount}}"
   },
   "portfolios": {
     "title": "Portafogli",
@@ -6532,6 +6539,65 @@
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
       "general": "Impossibile salvare. Riprova."
+    }
+  },
+  "assistant": {
+    "title": "Assistente",
+    "loading": "Caricamento dell'assistente",
+    "loadError": "Non è stato possibile caricare l'assistente.",
+    "aiHidden": "Le funzionalità IA sono nascoste per il tuo account. Riattivale in Impostazioni › Aspetto per usare l'assistente.",
+    "consent": {
+      "title": "Attiva l'assistente",
+      "description": "Fai domande sui tuoi conti, sulle spese e sui budget.",
+      "provider": {
+        "title": "Cosa viene inviato",
+        "hosted": "Le tue domande e i dati di WonderMoney necessari per rispondere vengono inviati a modelli GPT ospitati su Microsoft Azure.",
+        "other": "Le tue domande e i dati di WonderMoney necessari per rispondere vengono inviati al modello IA scelto da chi gestisce questo server."
+      },
+      "readOnly": {
+        "title": "Decidi tu",
+        "body": "Legge i dati che puoi già vedere. Può proporre una modifica, ma solo tu puoi applicarla."
+      },
+      "temporary": {
+        "title": "Chat temporanee",
+        "body": "La chat viene cancellata quando esci da questa pagina."
+      },
+      "enable": "Attiva assistente",
+      "notNow": "Non ora",
+      "saveError": "Non è stato possibile attivare l'assistente. Riprova."
+    },
+    "chat": {
+      "inputLabel": "Chiedi delle tue finanze",
+      "placeholder": "Fai una domanda",
+      "send": "Invia",
+      "stop": "Interrompi",
+      "working": "Preparo la risposta…",
+      "note": "L'IA può sbagliare. Controlla le cifre importanti.",
+      "you": "Tu",
+      "suggestionsTitle": "Domande suggerite",
+      "suggestions": {
+        "spending": "Riassumi le spese di questo mese",
+        "recurring": "Mostrami le spese ricorrenti che potrei rivedere",
+        "cashFlow": "Cos'è cambiato nel mio flusso di cassa questa settimana?"
+      }
+    },
+    "failure": {
+      "general": "L'assistente non è riuscito a completare la risposta. Riprova.",
+      "network": "Il server non è raggiungibile. Controlla la connessione e riprova.",
+      "allowance": "La tua famiglia ha esaurito il limite di oggi per l'assistente. Si azzera alle {{time}}.",
+      "demo": "L'assistente è disattivato nella demo."
+    },
+    "verifyEmail": {
+      "title": "Verifica la tua email per usare l'assistente",
+      "body": "Invia un link di conferma alla tua email, aprilo e poi ripeti la domanda."
+    },
+    "proposal": {
+      "applied": "Applicata",
+      "dismissed": "Scartata",
+      "gone": "Questa modifica non si può più applicare: è scaduta, è già stata decisa oppure una transazione o una categoria non esiste più."
+    },
+    "settings": {
+      "hint": "Risponde a domande sulle tue finanze. Quando lo attivi vedi cosa viene inviato e a chi."
     }
   },
   "rulePresets": {

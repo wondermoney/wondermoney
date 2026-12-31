@@ -27,6 +27,7 @@ export const fixtures = {
   wizarddesk: { tips: true, accountKey: 11, portfolioKey: 13 },
   wizardphone: { tips: true, accountKey: 12, portfolioKey: 14 },
   spend: { balance: 1000, spendingGoal: true },
+  assistant: { balance: 1000, assistant: true },
   'spending-checklist': { balance: 1696, everyday: true },
   'spending-answer': { balance: 1696, everyday: true, preview: true, separatePhone: true },
   'spending-week': { balance: 1696, everyday: true, preview: true, separatePhone: true, review: 'ready' },
@@ -121,7 +122,7 @@ export function moneyPlan(fixture, now) {
       entries.push(entry(prior(months, 5), 1800, 'Salary'))
       entries.push(entry(prior(months, 12), months === 2 ? -900 : -750, 'Rent'))
     }
-  } else if (fixtures[fixture]?.visitAgeMs || fixture === 'spend') {
+  } else if (fixtures[fixture]?.visitAgeMs || fixtures[fixture]?.assistant || fixture === 'spend') {
     entries.push(entry(day(0), -30, 'Corner shop', fixture === 'spend'))
   } else if (fixture === 'shortfall') {
     for (const [offset, name] of ['Water', 'Power', 'Phone', 'Transit', 'Later bill'].entries())

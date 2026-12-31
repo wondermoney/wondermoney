@@ -91,16 +91,11 @@ function buildDateTicks(data: { x: string }[]) {
 // wants a bare "0%" at the origin, not "+0%".
 function formatAxisPercent(value: number, locale: string): string {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
-  const absValue = Math.abs(value);
-  const maximumFractionDigits = Number.isInteger(absValue)
-    ? 0
-    : absValue < 1
-      ? 1
-      : 0;
 
+  // As many decimals as the tick has: lines at 1.5% and 2% both read "+2%" without them.
   return `${sign}${new Intl.NumberFormat(locale, {
-    maximumFractionDigits,
-  }).format(absValue)}${percentSignFor(locale)}`;
+    maximumFractionDigits: 10,
+  }).format(Math.abs(value))}${percentSignFor(locale)}`;
 }
 
 function getReturnColor(value: number) {

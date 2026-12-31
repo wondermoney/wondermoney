@@ -583,6 +583,45 @@ describe('API client', () => {
     })
   })
 
+  describe('stream', () => {
+    const chat = { method: 'POST' as const, path: '/v1/assistant/chat' }
+
+    it('hands over the answer as it arrives, after refreshing an expired token', async () => {
+      const received: string[] = []
+      const { client, transport } = setup(async (request) => {
+        if (request.authAttempt === 0) return { status: 401, body: undefined }
+        request.onChunk?.('one ')
+        request.onChunk?.('two')
+        return { status: 200, body: undefined }
+      })
+      await client.stream(chat, { body: { messages: [] }, onChunk: (text) => received.push(text), signal: new AbortController().signal })
+      expect(received).toEqual(['one ', 'two'])
+      expect(transport.request.mock.calls[1][0]).toMatchObject({ body: { messages: [] }, headers: { Authorization: 'Bearer token-1' }, method: 'POST' })
+    })
+
+    it('keeps the reason of a refusal', async () => {
+      const { client } = setup(async () => ({ status: 403, body: { code: 'ai_allowance_exhausted' } }))
+      await expectCode(client.stream(chat, { body: {}, onChunk: jest.fn(), signal: new AbortController().signal }), 'ai-allowance-exhausted', 403)
+    })
+
+    it.each(['the person stops it', 'the session ends'])('ends the request and drops late text when %s', async (reason) => {
+      const stop = new AbortController()
+      const received: string[] = []
+      const operationScope = createSessionOperationScope()
+      const { client } = setup((request) => new Promise((_resolve, reject) => {
+        request.signal.addEventListener('abort', () => {
+          request.onChunk?.('late')
+          reject(new Error('aborted'))
+        })
+        request.onChunk?.('early')
+        if (reason === 'the session ends') operationScope.invalidate()
+        else stop.abort()
+      }), recovery(), operationScope)
+      await expectCode(client.stream(chat, { body: {}, onChunk: (text) => received.push(text), signal: stop.signal }), 'cancelled')
+      expect(received).toEqual(['early'])
+    })
+  })
+
   describe('readRaw', () => {
     const csvEndpoint = { method: 'GET' as const, path: '/report.csv' }
 
