@@ -6899,6 +6899,22 @@
     "jointTitle": "Conta conjunta",
     "jointHelper": "Os gastos desta conta contam como partilhados. Não muda quem a pode ver."
   },
+  "budgetMove": {
+    "title": "Mover de outra categoria",
+    "from": "De",
+    "choose": "Escolher uma categoria",
+    "to": "Para",
+    "amount": "Montante a mover",
+    "limit": "Disponível para mover",
+    "plan": "Planeado após a alteração",
+    "left": "Restante após a alteração",
+    "submit": "Mover dinheiro",
+    "help": "Só muda o plano deste mês. O total fica igual.",
+    "invalid": "Introduz um montante positivo dentro do limite, com as casas decimais da moeda.",
+    "stale": "Os valores mudaram. Confirma os novos montantes antes de tentares novamente.",
+    "gone": "Nada foi movido. Os valores mudaram e esta alteração já não é possível.",
+    "failed": "Não foi possível confirmar a alteração. Verifica o plano deste mês antes de tentares novamente."
+  },
   "budgetReview": {
     "helper": "Introduz o valor por ocorrência. Alterar o plano mantém as despesas registadas.",
     "review": "Rever plano",

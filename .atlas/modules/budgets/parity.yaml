@@ -123,6 +123,17 @@ budget-overrun:
         - Dismiss for this month
   notes:
     - Start with a current writable synthetic budget, visible amounts and an overspent category.
+budget-move-preview:
+  checks:
+    - label: From
+      any: [From]
+    - label: Amount
+      any: [Amount to move]
+    - label: Confirm
+      any: [Move money]
+  notes:
+    - Preview only. Confirm both resulting plans, €35 left in the source and €0 left in groceries.
+    - The category menu also offers the move. Hide it on incomplete figures, when amounts are hidden or for viewers.
 budget-plan-preview:
   checks:
     - label: Preview

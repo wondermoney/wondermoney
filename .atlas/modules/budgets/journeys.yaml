@@ -95,6 +95,30 @@ budget-overrun:
     - apps/mobile/src/features/budgets/budget-overrun-review.tsx
     - apps/mobile/src/features/budgets/budget-category-editor.tsx
     - packages/shared/lib/budget-recurrence
+budget-move:
+  title: Cover an overspent monthly category from another category
+  fixture: budget-move
+  precondition: Current editable month with amounts visible and complete. Stop before saving.
+  screens: [budget-overrun, budget-move-preview]
+  flows: { web: budget-move-web }
+  sources:
+    - scripts/qa/fixtures/overrun.mjs
+    - apps/api/src/controller/budget.ts
+    - apps/api/src/validators/budget.ts
+    - packages/shared/lib/budget-recurrence
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetOverrunReview.tsx
+    - apps/web/components/budget/BudgetMove.tsx
+    - apps/web/components/budget/BudgetCategoryActionsMenu.tsx
+    - apps/web/components/budget/useBudgetMonthReview.ts
+    - apps/web/lib/api/budget/useMoveBudgetAmount.ts
+    - apps/mobile/src/features/budgets/budget-month-route.tsx
+    - apps/mobile/src/features/budgets/budget-month-screen.tsx
+    - apps/mobile/src/features/budgets/budget-overrun-review.tsx
+    - apps/mobile/src/features/budgets/budget-move.tsx
+    - apps/mobile/src/features/budgets/use-budget-review.ts
+    - apps/mobile/src/features/budgets/budgets-contract.ts
+    - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
 native-budget:
   title: Explore native budget controls
   profiles:

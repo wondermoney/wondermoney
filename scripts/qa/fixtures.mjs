@@ -217,7 +217,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     const { household } = await read('/v1/example')
     if (!household?.name?.trim()) throw Error('Missing local example household')
   }
-  if (fixture === 'overrun') await verifyOverrun(read)
+  if (fixture === 'overrun' || fixture === 'budget-move') await verifyOverrun(read, new Date(), fixture === 'budget-move')
   if (plan.assistant) {
     const { features } = await read('/v1/instance')
     const { consent } = await read('/v1/assistant/consent')
