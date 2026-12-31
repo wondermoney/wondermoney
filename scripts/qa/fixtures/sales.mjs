@@ -1,7 +1,8 @@
 /**
  * Two invented companies, bought and since sold in full from the reviewer's long-term portfolio:
  * one in two sales in different years for a gain, one for a loss. They close long before the
- * sample prices start, so the portfolio's value and returns stay those of the `owner` fixture.
+ * sample prices start, so the portfolio's value and holdings stay those of the `owner` fixture.
+ * Its annual yield, Sharpe ratio and realized gains count these trades, so they differ.
  */
 export function salesPlan(now) {
   const day = (years, month, date) => new Date(Date.UTC(now.getUTCFullYear() - years, month - 1, date, 12))

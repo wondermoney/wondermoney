@@ -19,7 +19,8 @@ steps:
   - id: portfolio-sale
 - on: app
   do:
-  - scroll: { to: { id: portfolio-closed-position } }
+  # A row counts as found behind the tab bar. Go to the end of the page, below the last one.
+  - scroll: { to: { id: portfolio-secondary-actions } }
   screen: closed-positions
   landmarks:
   - id: portfolio-closed-position
