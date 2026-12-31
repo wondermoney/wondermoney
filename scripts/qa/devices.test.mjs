@@ -33,8 +33,9 @@ function tools(t) {
   }
   Object.assign(process.env, env)
   delete process.env.WM_QA_ANDROID_IMAGE
+  delete process.env.WM_QA_IOS_RUNTIME
   t.after(() => {
-    for (const key of [...Object.keys(env), 'WM_QA_ANDROID_IMAGE']) {
+    for (const key of [...Object.keys(env), 'WM_QA_ANDROID_IMAGE', 'WM_QA_IOS_RUNTIME']) {
       if (original[key] === undefined) delete process.env[key]
       else process.env[key] = original[key]
     }
@@ -116,6 +117,43 @@ test('iOS records before creation and boot, verifies both identities and recover
       .filter((cmd) => /shutdown|delete/.test(cmd)),
     ['simctl shutdown ' + id, 'simctl delete ' + id],
   )
+})
+
+test('a pinned iOS runtime selects exactly that installed version or fails before creation', async (t) => {
+  const { home, stub, log } = tools(t)
+  const runtimes = ['18.5', '26.5'].map((version) => ({
+    name: 'iOS ' + version,
+    version,
+    identifier: 'ios' + version,
+    isAvailable: true,
+    supportedDeviceTypes: [{ productFamily: 'iPhone', identifier: 'iphone' }],
+  }))
+  stub(
+    join(home, 'xcrun'),
+    `
+    echo "$*" >> "$HOME/commands"
+    case "$3" in
+      runtimes) echo '${JSON.stringify({ runtimes })}' ;;
+      devices) echo '{"devices":{}}' ;;
+      *) exit 1 ;;
+    esac
+  `,
+  )
+  process.env.WM_QA_IOS_RUNTIME = '18.6'
+  await assert.rejects(allocateDevice('ios', randomUUID(), assert.fail), /WM_QA_IOS_RUNTIME/)
+  assert.doesNotMatch(log(), /simctl create/)
+  process.env.WM_QA_IOS_RUNTIME = '18.5'
+  await assert.rejects(
+    allocateDevice('ios', randomUUID(), () => {}),
+    /simctl create/,
+  )
+  assert.match(log(), /simctl create .* iphone ios18\.5/)
+  delete process.env.WM_QA_IOS_RUNTIME
+  await assert.rejects(
+    allocateDevice('ios', randomUUID(), () => {}),
+    /simctl create/,
+  )
+  assert.match(log(), /simctl create .* iphone ios26\.5/)
 })
 
 const abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'

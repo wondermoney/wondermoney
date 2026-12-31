@@ -131,6 +131,7 @@ export async function nativeCI(
       ANDROID_SDK_ROOT,
       JAVA_HOME,
       WM_QA_ANDROID_IMAGE,
+      WM_QA_IOS_RUNTIME: profile === 'ios' ? process.env.WM_QA_IOS_RUNTIME : undefined,
       WM_QA_WAIT_FOR_IOS: profile === 'ios' ? '1' : undefined,
       ATLAS_HOME: home,
     }

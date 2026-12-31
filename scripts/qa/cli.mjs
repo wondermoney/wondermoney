@@ -24,6 +24,7 @@ async function up(options) {
       ...runtimeEnv(),
       ...sdkEnv(),
       WM_QA_ANDROID_IMAGE: options.device === 'android' ? process.env.WM_QA_ANDROID_IMAGE : undefined,
+      WM_QA_IOS_RUNTIME: options.device === 'ios' ? process.env.WM_QA_IOS_RUNTIME : undefined,
     },
     execArgv: [],
     stdio: ['ignore', file, file, 'ipc'],

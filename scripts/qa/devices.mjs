@@ -62,9 +62,12 @@ async function simulator(device) {
 
 async function createSimulator(pending, record) {
   const { runtimes } = JSON.parse(await simctl('list', 'runtimes', '--json'))
+  const version = process.env.WM_QA_IOS_RUNTIME
   const runtime = runtimes
     .filter((r) => r.isAvailable && r.name.startsWith('iOS ') && r.supportedDeviceTypes?.some(isPhone))
+    .filter((r) => version === undefined || r.name === 'iOS ' + version)
     .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0]
+  if (!runtime && version !== undefined) throw Error('The requested WM_QA_IOS_RUNTIME is unavailable')
   if (!runtime) throw Error('Install an iOS simulator runtime with iPhone support in Xcode')
   const phone = runtime.supportedDeviceTypes.find(isPhone)
   if (await simulator(pending)) throw Error('QA simulator name already exists')

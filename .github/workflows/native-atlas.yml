@@ -50,6 +50,7 @@ jobs:
     timeout-minutes: 90
     env:
       WM_QA_ANDROID_IMAGE: 'system-images;android-33;google_apis;x86_64'
+      WM_QA_IOS_RUNTIME: '18.5'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,11 +72,24 @@ jobs:
             'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
           "$ANDROID_HOME/emulator/emulator" -accel-check
           "$ANDROID_HOME/platform-tools/adb" start-server
-      - name: Prepare simulator and PostgreSQL tools
+      - name: Install the pinned simulator runtime
         if: matrix.platform == 'ios'
         run: |
           set -euo pipefail
+          # Keep the current Xcode SDK for Expo, but run on a lighter simulator.
+          has_runtime() {
+            xcrun simctl list runtimes --json | jq -e --arg version "$WM_QA_IOS_RUNTIME" \
+              'any(.runtimes[]; .isAvailable and .name == ("iOS " + $version))' >/dev/null
+          }
+          if ! has_runtime; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$WM_QA_IOS_RUNTIME"
+          fi
           xcrun simctl list runtimes available
+          has_runtime
+      - name: Prepare PostgreSQL tools
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
           # Homebrew's post-install step links the versioned share and extension directories.
           brew install postgresql@18
           pg_bin="$(brew --prefix postgresql@18)/bin"
