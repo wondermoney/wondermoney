@@ -33,7 +33,8 @@ function nativeInput(path) {
 }
 
 function tool(bin, ...flags) {
-  const version = execFileSync(bin, flags, { encoding: 'utf8', timeout: 30000 }).trim()
+  // Xcode may initialize its SDK index on the first query after installing a runtime.
+  const version = execFileSync(bin, flags, { encoding: 'utf8', timeout: 120000 }).trim()
   if (!version) throw Error('Missing version for ' + bin)
   return version
 }

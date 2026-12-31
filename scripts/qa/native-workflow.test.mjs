@@ -56,3 +56,26 @@ test('pull requests test rebundling without a shared key and the cache stores ci
   assert.equal(smoke.steps.find((step) => step.id === 'probe').if, "github.event_name == 'pull_request'")
   assert(!smoke.steps.some((step) => step.uses?.startsWith('actions/upload-artifact')))
 })
+
+test('a failed SDK query disables both cache reads and writes without blocking a clean build', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'qa-sdk-'))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  writeFileSync(join(tmp, 'xcrun'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
+  writeFileSync(join(tmp, 'xcodebuild'), '#!/bin/sh\necho Xcode\n', { mode: 0o700 })
+  const output = join(tmp, 'outputs')
+  writeFileSync(output, '')
+  const result = execFileSync('bash', ['-c', smoke.steps.find((step) => step.id === 'base').run], {
+    stdio: ['ignore', 'pipe', 'ignore'],
+    encoding: 'utf8',
+    env: {
+      PATH: tmp + ':' + process.env.PATH,
+      PLATFORM: 'ios',
+      GITHUB_OUTPUT: output,
+      GITHUB_REF: 'refs/heads/develop',
+      GITHUB_EVENT_NAME: 'push',
+      WM_NATIVE_QA_CACHE_KEY: 'test',
+    },
+  })
+  assert.match(result, /Compiling without the shared cache/)
+  assert.equal(readFileSync(output, 'utf8'), '')
+})
