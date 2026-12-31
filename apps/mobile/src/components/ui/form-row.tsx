@@ -1,11 +1,12 @@
 import { Children, isValidElement, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
 import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { Toggle } from './toggle'
+import { useFieldDrag } from './use-field-drag'
 import { useReadingNote } from './use-reading-note'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -145,12 +146,8 @@ export function FormSelectRow<T extends string | number>({
  * on the right. `multiline` (a note) puts the label above a growing field.
  * Tapping anywhere on the row focuses the input.
  *
- * On Android a drag that starts on the field has to scroll the form. React
- * Native's text field keeps a drag while its text can scroll, and Android says
- * that of any text on one line that is right-aligned or centred. So there the
- * field is as wide as its text, left-aligned, at the row's right edge. Where it
- * can't be, the row takes the touches until the field has focus: a text
- * longer than the row, and a password, whose dots are not as wide as its text.
+ * On Android the field is as wide as its text, at the row's right edge, so a
+ * drag that starts on it scrolls the form (`useFieldDrag`).
  */
 export function FormTextRow({
   label,
@@ -177,11 +174,7 @@ export function FormTextRow({
   // check what they typed.
   const [revealed, setRevealed] = useState(false)
   const readingNote = useReadingNote(input)
-  const fitted = Platform.OS === 'android' && !multiline
-  const [slotWidth, setSlotWidth] = useState(0)
-  const [fieldWidth, setFieldWidth] = useState(0)
-  const full = slotWidth > 0 && fieldWidth >= slotWidth - 1
-  const secure = Boolean(secureTextEntry)
+  const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
   const field = (
     <TextInput
       ref={ref}
@@ -195,11 +188,11 @@ export function FormTextRow({
       {...input}
       onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
       onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
-      onLayout={(event) => { if (fitted) setFieldWidth(event.nativeEvent.layout.width); input.onLayout?.(event) }}
+      onLayout={(event) => { drag.onTakenLayout(event); input.onLayout?.(event) }}
       style={[
         styles.input,
-        multiline ? styles.multiline : fitted && !secure ? styles.fitted : styles.inline,
-        fitted && !secure && !input.value && !input.placeholder && styles.empty,
+        multiline ? styles.multiline : drag.fitted ? styles.fitted : styles.inline,
+        drag.fitted && !input.value && !input.placeholder && [styles.empty, focused && styles.caretAtEdge],
         { color: palette.foreground },
       ]}
     />
@@ -219,12 +212,12 @@ export function FormTextRow({
         <Text style={multiline ? null : styles.label} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        {fitted ? (
+        {drag.android ? (
           <View
             // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
             collapsable={false}
-            onLayout={(event) => setSlotWidth(event.nativeEvent.layout.width)}
-            pointerEvents={!focused && (full || secure) ? 'none' : 'box-none'}
+            onLayout={drag.onRoomLayout}
+            pointerEvents={drag.pointerEvents}
             style={styles.slot}
             testID={testID ? `${testID}-slot` : undefined}
           >
@@ -320,9 +313,13 @@ const styles = StyleSheet.create({
   input: { ...textStyles.input, padding: 0 },
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
   slot: { flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end' },
-  fitted: { flexShrink: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'left' },
-  // Room for the caret, and to hold a finger on to paste.
-  empty: { minWidth: themeTokens.spacing[6] },
+  // Never without a width: when the last letter goes, the phone fits the field to nothing before `empty` applies,
+  // and Android takes the focus from a view that has no width.
+  fitted: { flexShrink: 1, minWidth: 1, minHeight: themeTokens.touchTarget.minimum, textAlign: 'left' },
+  // Room to hold a finger on to paste. Padding would not do: Android offers to paste beside the text, not on its padding.
+  empty: { minWidth: themeTokens.touchTarget.minimum },
+  // Where the first letter comes. This little field keeps a drag that starts on it, until it has a letter.
+  caretAtEdge: { textAlign: 'right' },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   // The 44pt target sits flush with the row's edge: the glyph lines up with

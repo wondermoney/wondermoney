@@ -1,6 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { useState } from 'react'
-import { Platform, StyleSheet } from 'react-native'
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -60,9 +60,48 @@ describe('a text field in a form on Android', () => {
 
   it('keeps room for the caret in an empty field without a placeholder', async () => {
     const view = await show(<Row />)
-    expect(styleOf(view).minWidth).toBeGreaterThan(0)
+    // As wide as a touch target, to hold a finger on and paste. The caret waits at the right edge.
+    expect(styleOf(view)).toMatchObject({ minWidth: 44, textAlign: 'left' })
+    await fireEvent(view.getByTestId('field'), 'focus')
+    expect(styleOf(view)).toMatchObject({ minWidth: 44, textAlign: 'right' })
     await fireEvent.changeText(view.getByTestId('field'), 'a')
-    expect(styleOf(view).minWidth).toBe(0)
+    // Not 0: emptied again it would have no width for a moment, and lose the focus.
+    expect(styleOf(view).minWidth).toBe(1)
+    expect(styleOf(view).textAlign).toBe('left')
+  })
+
+  it('gives an empty password field its touches, to paste into', async () => {
+    const view = await show(<Row secureTextEntry />)
+    expect(styleOf(view)).toMatchObject({ minWidth: 44, textAlign: 'left' })
+    expect(view.getByTestId('field-slot').props.pointerEvents).toBe('box-none')
+  })
+
+  // TalkBack finds a field under a finger only by the field's own touches, and easily misses a narrow one.
+  it('leaves a field as wide as the row, with its touches, while TalkBack is on', async () => {
+    const isOn = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+    const password = await show(<Row secureTextEntry value="secret" />)
+    await act(async () => undefined)
+    expect(password.getByTestId('field-slot').props.pointerEvents).toBe('box-none')
+    await password.unmount()
+    const long = await show(<Row value="A long name" />)
+    await act(async () => undefined)
+    await layOut(long, 200, 200)
+    expect(long.getByTestId('field-slot').props.pointerEvents).toBe('box-none')
+    expect(styleOf(long)).toMatchObject({ flex: 1, textAlign: 'right' })
+    // A mock from the start, so restoring it would leave it on.
+    isOn.mockResolvedValue(false)
+  })
+
+  it('leaves the drag to the form while an amount wider than the form is not being edited', async () => {
+    const view = await show(<AmountEntry accessibilityLabel="Amount" currency="EUR" locale="en" onChangeText={jest.fn()} testID="field" value="250000.00" />)
+    const width = (node: 'field-room' | 'field-figure', value: number) => fireEvent(view.getByTestId(node), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: value, height: 60 } } })
+    await width('field-room', 312)
+    await width('field-figure', 240)
+    expect(view.getByTestId('field-slot').props).toMatchObject({ collapsable: false, pointerEvents: 'box-none' })
+    await width('field-figure', 312)
+    expect(view.getByTestId('field-slot').props.pointerEvents).toBe('none')
+    await fireEvent(view.getByTestId('field'), 'focus')
+    expect(view.getByTestId('field-slot').props.pointerEvents).toBe('box-none')
   })
 
   it('leaves a note as it is', async () => {

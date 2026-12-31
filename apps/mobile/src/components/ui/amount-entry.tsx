@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 
 import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
+import { useFieldDrag } from '@/components/ui/use-field-drag'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { amountExpressionResult, formatNumberInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
@@ -67,6 +68,8 @@ export function AmountEntry({
   const { t } = useTranslation()
   const ref = useRef<TextInputInstance>(null)
   const [focused, setFocused] = useState(false)
+  // The figure grows with its text until it has the whole width.
+  const drag = useFieldDrag({ focused })
   const symbol = currency ? currencySymbol(currency, locale) : null
   const expressionResult = allowExpressions ? amountExpressionResult(value, locale, currency) : null
   const hint = expressionResult === null ? null : formatNumberInput(expressionResult, locale)
@@ -88,49 +91,58 @@ export function AmountEntry({
     setSettledSum({ sum: settledSum.sum, figure })
     onChangeText(figure)
   }, [currency, locale, onChangeText, setSettledSum, settledSum, value])
+  const field = (
+    <TextInput
+      ref={ref}
+      accessibilityHint={caption}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !editable }}
+      autoFocus={autoFocus}
+      editable={editable}
+      {...(allowExpressions ? expressionKeyboard : DECIMAL_KEYBOARD)}
+      maxLength={allowExpressions ? 64 : 16}
+      onBlur={() => {
+        setFocused(false)
+        settle()
+      }}
+      onChangeText={(text) => {
+        setSettledSum(null)
+        onChangeText(
+          allowExpressions
+            ? text.replace(/[^\d.,+\-*/() ]/g, '')
+            : text.replace(/[^\d.,]/g, ''),
+        )
+      }}
+      onFocus={() => setFocused(true)}
+      placeholder="0"
+      placeholderTextColor={palette.mutedForeground}
+      selectionColor={palette.primary}
+      style={[styles.input, drag.fitted ? styles.fitted : styles.centered, { color: error ? palette.destructiveText : palette.foreground }]}
+      testID={testID}
+      value={value}
+    />
+  )
   const symbolText = symbol ? (
     <Text accessible={false} style={styles.symbol} tone="muted" variant="display">
       {symbol.text}
     </Text>
   ) : null
   return (
-    <View style={styles.block}>
+    <View onLayout={drag.onRoomLayout} style={styles.block} testID={testID ? `${testID}-room` : undefined}>
       <Pressable
         accessible={false}
         disabled={!editable}
+        onLayout={drag.onTakenLayout}
         onPress={() => ref.current?.focus()}
         style={[styles.figure, focused && { borderColor: palette.ring }, !editable && styles.disabled]}
+        testID={testID ? `${testID}-figure` : undefined}
       >
         {symbol?.before ? symbolText : null}
-        <TextInput
-          ref={ref}
-          accessibilityHint={caption}
-          accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ disabled: !editable }}
-          autoFocus={autoFocus}
-          editable={editable}
-          {...(allowExpressions ? expressionKeyboard : DECIMAL_KEYBOARD)}
-          maxLength={allowExpressions ? 64 : 16}
-          onBlur={() => {
-            setFocused(false)
-            settle()
-          }}
-          onChangeText={(text) => {
-            setSettledSum(null)
-            onChangeText(
-              allowExpressions
-                ? text.replace(/[^\d.,+\-*/() ]/g, '')
-                : text.replace(/[^\d.,]/g, ''),
-            )
-          }}
-          onFocus={() => setFocused(true)}
-          placeholder="0"
-          placeholderTextColor={palette.mutedForeground}
-          selectionColor={palette.primary}
-          style={[styles.input, Platform.OS === 'android' ? styles.fitted : styles.centered, { color: error ? palette.destructiveText : palette.foreground }]}
-          testID={testID}
-          value={value}
-        />
+        {drag.android ? (
+          <View collapsable={false} pointerEvents={drag.pointerEvents} style={styles.slot} testID={testID ? `${testID}-slot` : undefined}>
+            {field}
+          </View>
+        ) : field}
         {symbol && !symbol.before ? symbolText : null}
       </Pressable>
       {hint ? (
@@ -192,8 +204,10 @@ const styles = StyleSheet.create({
   symbol: { flexShrink: 0 },
   input: { ...textStyles.display, padding: 0, flexShrink: 1 },
   centered: { minWidth: 40, textAlign: 'center' },
-  // Centred text would keep a drag that starts on it from scrolling the form (`FormTextRow`), and so would
+  slot: { flexShrink: 1, minWidth: 0, flexDirection: 'row' },
+  // Centred text would keep a drag that starts on it from scrolling the form (`useFieldDrag`), and so would
   // an empty field lower than the font's own line (1.3 times its size): Android gives `lineHeight` to text only.
-  fitted: { textAlign: 'left', lineHeight: textStyles.display.lineHeight + themeTokens.spacing[1], includeFontPadding: false },
+  // It keeps a width, as a view without one loses the focus.
+  fitted: { minWidth: 1, textAlign: 'left', lineHeight: textStyles.display.lineHeight + themeTokens.spacing[1], includeFontPadding: false },
   disabled: { opacity: 0.5 },
 })
