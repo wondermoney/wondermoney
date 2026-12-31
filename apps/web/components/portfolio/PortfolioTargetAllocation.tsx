@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import React from "react";
 
 import type { AssetClassDrift } from "@/lib/api/portfolio/usePortfolioAllocation";
+import { useAssetClassName } from "@/lib/portfolio/useAssetClassName";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -34,6 +35,7 @@ const PortfolioTargetAllocation: React.FC<PortfolioTargetAllocationProps> = ({
   driftRows,
 }) => {
   const t = useTranslations();
+  const assetClassName = useAssetClassName();
   const formatPercentage = useFormatPercentage();
 
   if (!driftRows?.length) {
@@ -44,7 +46,7 @@ const PortfolioTargetAllocation: React.FC<PortfolioTargetAllocationProps> = ({
     <section className="border-border border-t pt-6 sm:pt-8">
       <div className="flex flex-col gap-3">
         {/* Header row */}
-        <div className="text-muted-foreground grid grid-cols-4 gap-2 text-sm font-medium">
+        <div className="text-muted-foreground grid grid-cols-[3fr_2fr_2fr_4fr] gap-2 text-sm sm:grid-cols-4 font-medium">
           <span>{t("allocation-asset-class")}</span>
           <span className="text-right">{t("current")}</span>
           <span className="text-right">{t("target")}</span>
@@ -57,9 +59,11 @@ const PortfolioTargetAllocation: React.FC<PortfolioTargetAllocationProps> = ({
           return (
             <div
               key={row.assetClass}
-              className="grid grid-cols-4 gap-2 text-sm"
+              className="grid grid-cols-[3fr_2fr_2fr_4fr] gap-2 text-sm sm:grid-cols-4"
             >
-              <span className="font-medium">{row.assetClass}</span>
+              <span className="font-medium">
+                {assetClassName(row.assetClass)}
+              </span>
               <span className="text-right">
                 {formatPercentage(row.currentPct / 100, {
                   minimumFractionDigits: 1,

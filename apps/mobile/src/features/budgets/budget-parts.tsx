@@ -460,8 +460,9 @@ const styles = StyleSheet.create({
   rollover: { gap: 2 },
   semibold: { fontWeight: '600' },
   table: { borderTopWidth: 1 },
-  tableRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
+  // The name column fits "Jahresbeginn" on a 360pt phone and the others a word of nine letters.
+  tableRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   tableBodyRow: { minHeight: 64, alignItems: 'center' },
-  nameCell: { flex: 1.1 },
+  nameCell: { flex: 1.27 },
   numCell: { flex: 1 },
 })

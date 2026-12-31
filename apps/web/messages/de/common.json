@@ -932,6 +932,7 @@
   "toast-import-transactions-error": "Die Transaktionen konnten nicht importiert werden. Versuchen Sie es später erneut.",
   "toast-import-transactions-error-no-portfolio": "Wählen Sie vor dem Import ein Portfolio aus.",
   "toast-portfolio-edit-transaction-success": "Transaktion geändert.",
+  "toast-changes-saved": "Änderungen gespeichert",
   "toast-portfolio-edit-transaction-error": "Die Transaktion konnte nicht geändert werden. Versuchen Sie es später erneut.",
   "toast-ocr-transaction-error": "Die Rechnung konnte nicht gelesen werden. Versuchen Sie es später erneut.",
   "toast-add-budget-category-success": "Budgetkategorie hinzugefügt.",
@@ -1448,6 +1449,7 @@
     "dividend": "Dividende",
     "upcoming": "Demnächst",
     "nothing-upcoming": "Keine Dividenden angekündigt.",
+    "dividends-unavailable": "Marktdaten nicht verfügbar",
     "returns": "Rendite",
     "returns-and-risk": "Rendite und Risiko",
     "your-money-returned": "Rendite Ihres Geldes",
@@ -2386,6 +2388,19 @@
   "allocation-preset-growth": "Wachstum",
   "portfolio-allocation-set-target-title": "Zielverteilung festlegen",
   "portfolio-allocation-set-target-description": "Vergleichen Sie Ihr Portfolio mit einer Verteilung, die Sie selbst wählen.",
+  "portfolio-allocation-guidance": {
+    "one": "Künftige Einzahlungen in {first} könnten diese Abweichung mit der Zeit verringern.",
+    "two": "Künftige Einzahlungen in {first} sowie in {second} könnten diese Abweichung mit der Zeit verringern.",
+    "several": "Künftige Einzahlungen in Ihre untergewichteten Anlageklassen könnten diese Abweichung mit der Zeit verringern."
+  },
+  "asset-classes": {
+    "equities": "Aktien",
+    "fixed-income": "Anleihen",
+    "cash-equivalents": "Guthaben und Geldmarkt",
+    "alternatives": "Alternative Anlagen",
+    "crypto": "Krypto",
+    "unclassified": "Ohne Anlageklasse"
+  },
   "portfolio-allocation-guidance-disclaimer": "Nur zur Information, keine Anlageberatung.",
   "portfolio-ca-asset-kind-label": "Art des Wertpapiers",
   "portfolio-ca-asset-kind-ticker": "Aktie, ETF oder Fonds",

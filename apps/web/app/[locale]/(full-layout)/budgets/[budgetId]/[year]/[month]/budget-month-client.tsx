@@ -12,6 +12,7 @@ import {
 } from "@/components/budget/BudgetIncomeSection";
 import { BudgetLead } from "@/components/budget/BudgetLead";
 import { BudgetMonthNavigator } from "@/components/budget/BudgetMonthNavigator";
+import { BudgetMoveProvider } from "@/components/budget/BudgetMove";
 import { BudgetOverrunReview } from "@/components/budget/BudgetOverrunReview";
 import BudgetTableMonth from "@/components/budget/BudgetTable";
 import { BudgetYearSummary } from "@/components/budget/BudgetYearSummary";
@@ -150,6 +151,14 @@ export default function BudgetMonthClient({
   const overPlanCount = data ? overPlanLines(data, currencyCode).length : 0;
 
   return (
+    <BudgetMoveProvider
+      key={`${budgetKey}.${year}.${month}`}
+      data={budgetCategoriesData}
+      rows={data ?? []}
+      totalPlanned={totalPlanned}
+      enabled={canWrite && overPlanCount > 0 && budgetCategoriesData.budget.budgetKey === budgetKey &&
+        budgetCategoriesData.budget.year === year && budgetCategoriesData.budget.month === month}
+    >
     <div className="flex flex-col gap-8 sm:gap-12">
       <div className="flex flex-col gap-4">
         <BudgetMonthNavigator
@@ -265,5 +274,6 @@ export default function BudgetMonthClient({
         <GoalsBudgetSection />
       </SectionRow>
     </div>
+    </BudgetMoveProvider>
   );
 }

@@ -2939,7 +2939,8 @@
       "archived": "Ein archivierter Vermögenswert hat heute keinen Wert und damit auch keinen Nettowert.",
       "underwater": "Negativer Nettowert: Die Restschuld der Kredite ist höher als der Wert."
     },
-    "valuation": "Bewertung"
+    "valuation": "Bewertung",
+    "valuationChange": "{{amount}} seit der vorigen Bewertung"
   },
   "manualAssetCreate": {
     "title": "Vermögenswert hinzufügen",
@@ -3205,7 +3206,7 @@
     "year": "Jahr",
     "previousMonth": "Voriger Monat",
     "nextMonth": "Nächster Monat",
-    "spent": "Ausgegeben",
+    "spent": "Ausgaben",
     "planned": "Geplant",
     "overPlan": "Über Plan",
     "overPlanUnit_one": "Posten",
@@ -6247,6 +6248,11 @@
       "unclassified": "Ohne Anlageklasse",
       "unclassifiedTitle": "Positionen ohne Anlageklasse",
       "unclassifiedDescription": "Diese Positionen haben noch keine Anlageklasse und fehlen deshalb im Vergleich mit Ihrem Ziel.",
+      "guidance": {
+        "one": "Künftige Einzahlungen in {{first}} könnten diese Abweichung mit der Zeit verringern.",
+        "two": "Künftige Einzahlungen in {{first}} sowie in {{second}} könnten diese Abweichung mit der Zeit verringern.",
+        "several": "Künftige Einzahlungen in Ihre untergewichteten Anlageklassen könnten diese Abweichung mit der Zeit verringern."
+      },
       "disclaimer": "Nur zur Information, keine Anlageberatung."
     }
   },
@@ -6898,6 +6904,22 @@
     "accountDefaultUnnamed": "Wie im Konto festgelegt",
     "jointTitle": "Gemeinschaftskonto",
     "jointHelper": "Die Ausgaben zählen als „Gemeinsam“. Wer das Konto sehen kann, ändert sich dadurch nicht."
+  },
+  "budgetMove": {
+    "title": "Aus anderer Kategorie verschieben",
+    "from": "Von",
+    "choose": "Kategorie auswählen",
+    "to": "Nach",
+    "amount": "Betrag zum Verschieben",
+    "limit": "Verfügbarer Betrag",
+    "plan": "Danach geplant",
+    "left": "Danach übrig",
+    "submit": "Geld verschieben",
+    "help": "Nur der Plan für diesen Monat ändert sich. Die Summe bleibt gleich.",
+    "invalid": "Geben Sie einen positiven Betrag innerhalb des Limits mit den Nachkommastellen der Währung ein.",
+    "stale": "Die Beträge haben sich geändert. Prüfen Sie die neuen Beträge und versuchen Sie es erneut.",
+    "gone": "Es wurde nichts verschoben. Die Beträge haben sich geändert und diese Verschiebung ist nicht mehr möglich.",
+    "failed": "Die Änderung konnte nicht bestätigt werden. Prüfen Sie den Monatsplan und versuchen Sie es erneut."
   },
   "budgetReview": {
     "helper": "Geben Sie den Betrag pro Zahlung ein. Bereits erfasste Ausgaben ändern sich durch den Plan nicht.",

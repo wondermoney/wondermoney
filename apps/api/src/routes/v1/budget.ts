@@ -17,6 +17,7 @@ import {
   getBudgetTemplateByYear,
   getBudgetTemplateByYearAndMonth,
   getBudgetTemplateByYearUntilMonth,
+  moveBudgetAmount,
   removeBudgetIncome,
   removeCategoryFromBudget,
   updateBudgetAccounts,
@@ -35,6 +36,7 @@ router.get('/:budgetKey/suggestions', getBudgetSuggestions);
 router.get('/:budgetKey/:year/:month', getBudgetTemplateByYearAndMonth);
 router.get('/:budgetKey/:year', getBudgetTemplateByYear);
 router.get('/:budgetKey/:year/until/:month', getBudgetTemplateByYearUntilMonth);
+router.post('/:budgetKey/:year/:month/move', moveBudgetAmount);
 router.post('/:budgetKey/category', addBudgetCategory);
 router.post('/:budgetKey/incomes', addBudgetIncomes);
 router.patch('/:budgetKey/incomes/:incomeKey', editBudgetIncome);

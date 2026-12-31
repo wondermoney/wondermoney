@@ -2939,7 +2939,8 @@
       "archived": "Un bene archiviato non ha un valore attuale, quindi non ha valore netto.",
       "underwater": "Valore netto negativo: sui suoi prestiti devi più di quanto vale."
     },
-    "valuation": "Valutazione"
+    "valuation": "Valutazione",
+    "valuationChange": "{{amount}} rispetto alla valutazione precedente"
   },
   "manualAssetCreate": {
     "title": "Aggiungi bene",
@@ -6247,6 +6248,11 @@
       "unclassified": "Non classificato",
       "unclassifiedTitle": "Posizioni non classificate",
       "unclassifiedDescription": "Queste posizioni non sono ancora assegnate a una classe di attivo, quindi sono escluse dal confronto con l'obiettivo.",
+      "guidance": {
+        "one": "I versamenti futuri in {{first}} potrebbero ridurre questo scostamento nel tempo.",
+        "two": "I versamenti futuri in {{first}} e in {{second}} potrebbero ridurre questo scostamento nel tempo.",
+        "several": "I versamenti futuri nelle tue classi di attivo in sottopeso potrebbero ridurre questo scostamento nel tempo."
+      },
       "disclaimer": "Solo a scopo informativo, non è una consulenza sugli investimenti."
     }
   },
@@ -6898,6 +6904,22 @@
     "accountDefaultUnnamed": "Predefinito del conto",
     "jointTitle": "Conto cointestato",
     "jointHelper": "Le sue spese contano come Condiviso. Non cambia chi può vederlo."
+  },
+  "budgetMove": {
+    "title": "Sposta da un’altra categoria",
+    "from": "Da",
+    "choose": "Scegli una categoria",
+    "to": "A",
+    "amount": "Importo da spostare",
+    "limit": "Disponibile da spostare",
+    "plan": "Previsto dopo lo spostamento",
+    "left": "Residuo dopo lo spostamento",
+    "submit": "Sposta denaro",
+    "help": "Cambia solo il piano di questo mese. Il totale resta invariato.",
+    "invalid": "Inserisci un importo positivo entro il limite, con i decimali della valuta.",
+    "stale": "I dati sono cambiati. Controlla gli importi aggiornati prima di riprovare.",
+    "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
+    "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
   },
   "budgetReview": {
     "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",

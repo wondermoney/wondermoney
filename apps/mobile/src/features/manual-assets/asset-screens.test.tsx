@@ -5,6 +5,7 @@ import { Alert } from 'react-native'
 import { plotScale } from '@/features/net-worth/chart-frame'
 import { chartScale } from '@/features/net-worth/home-model'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { AssetCreateScreen } from './asset-create-screen'
 import { AssetDetailScreen, type ManualAssetManageActions, type ValuationActions } from './asset-detail-screen'
@@ -100,13 +101,33 @@ describe('Asset detail', () => {
     expect(view.getByText('Value today')).toBeOnTheScreen()
     expect(view.getByTestId('net-worth-chart')).toBeOnTheScreen()
     const valuations = within(view.getByTestId('asset-valuations')).getAllByLabelText(/^(Jun 1, 2026|Jan 10, 2025),/)
-    expect(valuations.map((row) => row.props.accessibilityLabel)).toEqual(['Jun 1, 2026, €250,000.00, Agent estimate', 'Jan 10, 2025, €200,000.00'])
+    expect(valuations.map((row) => row.props.accessibilityLabel)).toEqual(['Jun 1, 2026, €250,000.00, +€50,000.00 since the valuation before, Agent estimate', 'Jan 10, 2025, €200,000.00'])
     const change = within(view.getByTestId('asset-change'))
     expect(change.getByText('Change since purchase')).toBeOnTheScreen()
     expect(change.getByText('+25%')).toBeOnTheScreen()
     expect(view.getByLabelText('Visibility, Shared with your household')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Update value' }))
     expect(onUpdateValue).toHaveBeenCalled()
+  })
+
+  it("shows each valuation's difference from the one before, in the currency's decimals, as web does", async () => {
+    const valuation = (manualAssetValuationKey: number, date: string, value: number) => ({ manualAssetValuationKey, date, value, note: null })
+    const data = assetDetailFixture()
+    const view = await renderScreen(detail({
+      ...data,
+      asset: { ...data.asset, currency: 'JPY' },
+      valuations: [valuation(4, '2026-06-01', 1_000.6), valuation(3, '2026-05-01', 1_000.4), valuation(2, '2026-04-01', 1_200), valuation(1, '2026-03-01', 900)],
+    }))
+    // Too small a change to show, and the first valuation, which has none before it, have no figure.
+    expect(view.getAllByTestId('asset-valuation-change').map((change) => within(change).getByLabelText(/¥/).props.accessibilityLabel)).toEqual(['-¥200', '+¥300'])
+    expect(view.getAllByTestId('asset-valuation-row')[1]!.props.accessibilityLabel).toBe('May 1, 2026, ¥1,000, -¥200 since the valuation before')
+  })
+
+  it('hides the difference with the other amounts, and which way it went', async () => {
+    const view = await renderScreen(<PrivacyModeProvider>{detail()}</PrivacyModeProvider>)
+    expect(await within(view.getByTestId('asset-valuation-change')).findByLabelText('Hidden amount')).toBeOnTheScreen()
+    expect(view.getAllByTestId('asset-valuation-row')[0]!.props.accessibilityLabel).toMatch(/, Hidden amount since the valuation before, /)
+    expect(renderedText(view.toJSON())).not.toMatch(/50,000/)
   })
 
   it('keeps intramonth valuations on the correct dates', async () => {

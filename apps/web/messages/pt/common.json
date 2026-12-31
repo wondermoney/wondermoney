@@ -933,6 +933,7 @@
   "toast-import-transactions-error": "Erro a importar transações. Por favor, tenta mais tarde.",
   "toast-import-transactions-error-no-portfolio": "Seleciona um portefólio antes de importar.",
   "toast-portfolio-edit-transaction-success": "Transação atualizada com sucesso",
+  "toast-changes-saved": "Alterações guardadas",
   "toast-portfolio-edit-transaction-error": "Erro a atualizar transação. Por favor, tenta mais tarde.",
   "toast-ocr-transaction-error": "Erro a processar o ficheiro. Por favor, tenta mais tarde.",
   "toast-add-budget-category-success": "Categoria de orçamento adicionada com sucesso",
@@ -2227,6 +2228,7 @@
     "dividend": "Dividendo",
     "upcoming": "A seguir",
     "nothing-upcoming": "Sem dividendos marcados.",
+    "dividends-unavailable": "Dados de mercado indisponíveis",
     "returns": "Retorno",
     "returns-and-risk": "Retorno e risco",
     "your-money-returned": "O teu dinheiro rendeu",
@@ -2388,6 +2390,19 @@
   "allocation-preset-growth": "Crescimento",
   "portfolio-allocation-set-target-title": "Define uma alocação alvo",
   "portfolio-allocation-set-target-description": "Vê como o teu portefólio se compara a uma combinação alvo que escolheres.",
+  "portfolio-allocation-guidance": {
+    "one": "Reforços futuros em {first} poderiam reduzir este desvio ao longo do tempo.",
+    "two": "Reforços futuros em {first} e em {second} poderiam reduzir este desvio ao longo do tempo.",
+    "several": "Reforços futuros nas classes de ativos abaixo do alvo poderiam reduzir este desvio ao longo do tempo."
+  },
+  "asset-classes": {
+    "equities": "Ações",
+    "fixed-income": "Rendimento fixo",
+    "cash-equivalents": "Liquidez e equivalentes",
+    "alternatives": "Alternativos",
+    "crypto": "Cripto",
+    "unclassified": "Sem classe"
+  },
   "portfolio-allocation-guidance-disclaimer": "Apenas educativo — não é aconselhamento de investimento.",
   "portfolio-ca-asset-kind-label": "Tipo de ativo",
   "portfolio-ca-asset-kind-ticker": "Ação, ETF ou fundo",

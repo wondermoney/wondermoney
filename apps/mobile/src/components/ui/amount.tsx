@@ -30,14 +30,19 @@ export type AmountProps = {
    * a change, where direction is the point.
    */
   delta?: boolean
+  /** Writes the plus sign of a figure that is a change, without a delta's colour (web's `signed`). */
+  signed?: boolean
   /**
    * The value whose sign decides the delta's tone, when that is not the
    * displayed value. Spending is the case: a fall is good, so a negative delta
    * takes the success tone. Ignored in privacy mode, where the mask has no tone.
    */
   toneValue?: number
-  /** Red ink for an amount past its limit. The words or sign beside it must say so too. */
-  tone?: 'destructive'
+  /**
+   * `destructive`: red ink for an amount past its limit. The words or sign beside it must say so too.
+   * `muted`: a figure that only supports the one above it.
+   */
+  tone?: 'destructive' | 'muted'
   align?: TextStyle['textAlign']
   /**
    * Sets the fraction (".67") smaller on the same baseline, about 55% of the
@@ -79,6 +84,7 @@ export function Amount({
   maximumFractionDigits,
   size = 'amount',
   delta = false,
+  signed = false,
   toneValue,
   tone: ownTone,
   align,
@@ -121,7 +127,7 @@ export function Amount({
     )
   }
 
-  const parts = formatParts(value, locale, currency, delta, maximumFractionDigits)
+  const parts = formatParts(value, locale, currency, delta || signed, maximumFractionDigits)
   const plain = parts.map((part) => part.value).join('')
   const scale = themeTokens.typography.scale[size]
   // The fraction keeps the figure's line height, so the smaller run sits on

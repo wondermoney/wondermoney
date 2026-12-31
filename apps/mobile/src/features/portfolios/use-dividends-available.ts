@@ -1,10 +1,8 @@
+import { hasDividendSource } from '@wondermoney/shared/portfolio-figures'
+
 import { useFeature } from '@/lib/server/use-instance'
 
-/**
- * Whether the server has a source of dividends. Without one it answers the calendar with an empty
- * list, which would read as "none scheduled". True until it says otherwise: an older server says
- * only whether it has market data at all.
- */
+/** Whether the server has a source of dividends (web's hook of the same name). True until it says otherwise. */
 export function useDividendsAvailable(): boolean {
-  return useFeature(({ marketData, marketDataCapabilities }) => marketData && (marketDataCapabilities?.includes('dividends') ?? true))
+  return useFeature(hasDividendSource)
 }

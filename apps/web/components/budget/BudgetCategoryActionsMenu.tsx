@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { BudgetCategoryEditSheet } from "./BudgetCategoryEditSheet";
+import { useBudgetMove } from "./BudgetMove";
 
 type Props = {
   /** The menu button. Rendered through `asChild`, so it must be a single element that forwards refs. */
@@ -52,7 +53,8 @@ export function BudgetCategoryActionsMenu({
 }: Props) {
   const t = useTranslations();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const editRequestedRef = useRef(false);
+  const move = useBudgetMove(category.key);
+  const requested = useRef<"edit" | "move" | null>(null);
   // `session` remounts the sheet on every open, so its form starts from the
   // category's current amount rather than whatever the last edit left behind.
   const [edit, setEdit] = useState({ open: false, session: 0 });
@@ -66,9 +68,15 @@ export function BudgetCategoryActionsMenu({
         <DropdownMenuContent
           align={align}
           onCloseAutoFocus={(event) => {
-            if (!editRequestedRef.current) return;
-            editRequestedRef.current = false;
+            const action = requested.current;
+            requested.current = null;
+            if (!action) return;
             event.preventDefault();
+            if (action === "move") {
+              triggerRef.current?.focus();
+              move?.();
+              return;
+            }
             setEdit((current) => ({
               open: true,
               session: current.session + 1,
@@ -78,12 +86,21 @@ export function BudgetCategoryActionsMenu({
           <DropdownMenuItem
             className="flex w-full flex-row justify-between"
             onSelect={() => {
-              editRequestedRef.current = true;
+              requested.current = "edit";
             }}
           >
             {t("edit")}
             <Edit2 className="text-foreground size-4" />
           </DropdownMenuItem>
+          {move && (
+            <DropdownMenuItem
+              onSelect={() => {
+                requested.current = "move";
+              }}
+            >
+              {t("budgetMove.title")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={onDelete}>
             <div className="text-destructive-text flex w-full items-center justify-between gap-3">
               <span>{t("delete")}</span>

@@ -58,7 +58,7 @@ overrides:
   'jsdom@26>parse5': ^8.1.1
   '@types/jsdom>parse5': ^8.1.1
 
-  react-native-worklets: 0.13.0
+  react-native-worklets: 0.13.3
   react-native-reanimated: 4.7.1
   # better-auth's and @better-auth/expo's optional next/expo peers are dropped by .pnpmfile.cjs,
   # so they no longer resolve into the API's closure.

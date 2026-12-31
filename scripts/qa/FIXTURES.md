@@ -71,6 +71,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `returning` | One unreviewed payment. The authenticated web context starts with a 31-day-old visit for this membership and the checklist dismissed. [Prepare the visit separately on native](../../.atlas/SETUP.md#return-review). |
 | `weekly` | One unreviewed booked payment. Private web storage includes a recent visit for this membership, a dismissed setup checklist and no weekly marker. Open Home first. Native still needs a recent visit in SecureStore and a dismissed checklist. |
 | `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |
+| `budget-move` | Grocery plan has two monthly categories. Groceries is €5 over after rollover. The dining category has €40 left. |
 | `overrun` | [Grocery plan](../../.atlas/SETUP.md#category-over-budget) starts on the 25th UTC. The previous month carries €20 forward. Spending of €125 exceeds this month’s €100 share of a quarterly €300 plan plus the carry-in by €5. |
 | `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
 | `unavailable` | [Account 42](../../.atlas/SETUP.md#unavailable-account) is open but unavailable since December 1, 2026. The owner can review the expired synthetic Example Bank connection. Web starts with amounts hidden. |
@@ -78,6 +79,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `candidate` | A grocery budget and three weekly €20 payments for a produce box. The detected bill needs review with a confidence score of 80. Inspect it without confirming or dismissing it. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
 | `calculator` | Owner with a pending web calculator review of a monthly mortgage payment and annual allowances. Stop before saving or discarding. |
+| `sales` | The reviewer household after selling two invented companies held in portfolio 7: Example Energy in two sales in different years for a gain of €95, and Example Foods for a loss of €24.50. Realized gains and Closed positions show them. The sales are years old, so the portfolio’s value and holdings match `owner`, but Annual yield, the Sharpe ratio and realized gains differ. |
 | `imports` | The reviewer household with storage enabled for both import dialogs. Uploads point at an unused loopback path. Stop at the file picker without choosing a file. |
 | `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
 

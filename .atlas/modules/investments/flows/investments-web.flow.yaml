@@ -22,6 +22,25 @@ steps:
   landmarks:
   - Not sold yet
 - on: app
+  do:
+  - wait: { for: { id: atlas-sales-row }, timeout: 20000 }
+  - scroll: { to: Realized Gains }
+  - wait: { for: { id: atlas-sales-visible } }
+  screen: realized-gains
+  landmarks:
+  - id: atlas-sales-visible
+  - Example Energy
+  - Example Foods
+- on: app
+  do:
+  - scroll: { to: Closed positions }
+  - wait: { for: { id: atlas-closed-visible } }
+  screen: closed-positions
+  landmarks:
+  - id: atlas-closed-visible
+  - Example Energy
+  - Example Foods
+- on: app
   open: /en/portfolio/7/transactions
   do:
   - wait:

@@ -2939,7 +2939,8 @@
       "archived": "Un actif archivé n’a pas de valeur aujourd’hui, donc pas de valeur nette.",
       "underwater": "Valeur nette négative : ses prêts dépassent sa valeur."
     },
-    "valuation": "Valorisation"
+    "valuation": "Valorisation",
+    "valuationChange": "{{amount}} depuis la valorisation précédente"
   },
   "manualAssetCreate": {
     "title": "Ajouter un actif",
@@ -6247,6 +6248,11 @@
       "unclassified": "Non classé",
       "unclassifiedTitle": "Positions non classées",
       "unclassifiedDescription": "Ces positions n’ont pas encore de classe d’actifs : elles ne sont pas comprises dans la comparaison avec votre cible.",
+      "guidance": {
+        "one": "De futurs versements en {{first}} pourraient réduire cet écart au fil du temps.",
+        "two": "De futurs versements en {{first}} et en {{second}} pourraient réduire cet écart au fil du temps.",
+        "several": "De futurs versements dans vos classes d’actifs sous-pondérées pourraient réduire cet écart au fil du temps."
+      },
       "disclaimer": "À titre éducatif uniquement, sans valeur de conseil en investissement."
     }
   },
@@ -6898,6 +6904,22 @@
     "accountDefaultUnnamed": "Par défaut pour ce compte",
     "jointTitle": "Compte joint",
     "jointHelper": "Ses dépenses sont comptées dans « Partagé ». Cela ne change pas qui peut le voir."
+  },
+  "budgetMove": {
+    "title": "Déplacer depuis une autre catégorie",
+    "from": "Depuis",
+    "choose": "Choisir une catégorie",
+    "to": "Vers",
+    "amount": "Montant à déplacer",
+    "limit": "Disponible à déplacer",
+    "plan": "Prévu après modification",
+    "left": "Reste après modification",
+    "submit": "Déplacer le montant",
+    "help": "Seul le budget de ce mois change. Le total reste le même.",
+    "invalid": "Saisissez un montant positif dans la limite indiquée, avec les décimales de la devise.",
+    "stale": "Les chiffres ont changé. Vérifiez les nouveaux montants avant de réessayer.",
+    "gone": "Rien n’a été déplacé. Les chiffres ont changé et cette modification n’est plus possible.",
+    "failed": "Impossible de confirmer la modification. Vérifiez le budget du mois avant de réessayer."
   },
   "budgetReview": {
     "helper": "Indiquez le montant par occurrence. Les dépenses enregistrées restent inchangées.",

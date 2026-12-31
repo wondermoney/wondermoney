@@ -2939,7 +2939,8 @@
       "archived": "Um bem arquivado não tem valor hoje, por isso não tem capital próprio.",
       "underwater": "Em negativo: deve-se mais nos empréstimos do que o bem vale."
     },
-    "valuation": "Avaliação"
+    "valuation": "Avaliação",
+    "valuationChange": "{{amount}} desde a avaliação anterior"
   },
   "manualAssetCreate": {
     "title": "Adicionar bem",
@@ -3231,7 +3232,7 @@
     "keySpent": "Gasto dentro do plano",
     "keyOver": "Gasto acima do plano",
     "overview": "Resumo",
-    "budgeted": "Orçamentado",
+    "budgeted": "Planeado",
     "remaining": "Restante",
     "inPercentage": "(em %)",
     "categoryActions": "Ações para {{name}}"
@@ -6247,6 +6248,11 @@
       "unclassified": "Sem classe",
       "unclassifiedTitle": "Ativos não classificados",
       "unclassifiedDescription": "Estes ativos ainda não estão categorizados numa classe de ativos, pelo que são excluídos da comparação com o alvo.",
+      "guidance": {
+        "one": "Reforços futuros em {{first}} poderiam reduzir este desvio ao longo do tempo.",
+        "two": "Reforços futuros em {{first}} e em {{second}} poderiam reduzir este desvio ao longo do tempo.",
+        "several": "Reforços futuros nas classes de ativos abaixo do alvo poderiam reduzir este desvio ao longo do tempo."
+      },
       "disclaimer": "Apenas educativo — não é aconselhamento de investimento."
     }
   },
@@ -6898,6 +6904,22 @@
     "accountDefaultUnnamed": "Predefinição da conta",
     "jointTitle": "Conta conjunta",
     "jointHelper": "Os gastos desta conta contam como partilhados. Não muda quem a pode ver."
+  },
+  "budgetMove": {
+    "title": "Mover de outra categoria",
+    "from": "De",
+    "choose": "Escolher uma categoria",
+    "to": "Para",
+    "amount": "Montante a mover",
+    "limit": "Disponível para mover",
+    "plan": "Planeado após a alteração",
+    "left": "Restante após a alteração",
+    "submit": "Mover dinheiro",
+    "help": "Só muda o plano deste mês. O total fica igual.",
+    "invalid": "Introduz um montante positivo dentro do limite, com as casas decimais da moeda.",
+    "stale": "Os valores mudaram. Confirma os novos montantes antes de tentares novamente.",
+    "gone": "Nada foi movido. Os valores mudaram e esta alteração já não é possível.",
+    "failed": "Não foi possível confirmar a alteração. Verifica o plano deste mês antes de tentares novamente."
   },
   "budgetReview": {
     "helper": "Introduz o valor por ocorrência. Alterar o plano mantém as despesas registadas.",

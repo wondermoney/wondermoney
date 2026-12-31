@@ -100,7 +100,10 @@ export default function PortfolioRealizedGains({
   const filename = `realized-gains-${year ?? "all-years"}`;
 
   return (
-    <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
+    <section
+      data-testid="realized-gains"
+      className="border-border min-w-0 border-t pt-6 sm:pt-8"
+    >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-foreground text-lg font-semibold tracking-tight">

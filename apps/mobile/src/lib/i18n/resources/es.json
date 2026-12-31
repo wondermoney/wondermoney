@@ -2939,7 +2939,8 @@
       "archived": "Un bien archivado no tiene valor hoy, así que no tiene capital propio.",
       "underwater": "En negativo: se debe más en sus préstamos de lo que vale el bien."
     },
-    "valuation": "Valoración"
+    "valuation": "Valoración",
+    "valuationChange": "{{amount}} desde la valoración anterior"
   },
   "manualAssetCreate": {
     "title": "Añadir bien",
@@ -3231,7 +3232,7 @@
     "keySpent": "Gastado dentro del plan",
     "keyOver": "Gastado por encima del plan",
     "overview": "Resumen",
-    "budgeted": "Presupuestado",
+    "budgeted": "Previsto",
     "remaining": "Restante",
     "inPercentage": "(en %)",
     "categoryActions": "Acciones para {{name}}"
@@ -6247,6 +6248,11 @@
       "unclassified": "Sin clasificar",
       "unclassifiedTitle": "Activos sin clasificar",
       "unclassifiedDescription": "Estos activos aún no están categorizados en una clase de activos, por lo que se excluyen de la comparación con el objetivo.",
+      "guidance": {
+        "one": "Las aportaciones futuras a {{first}} podrían reducir esta desviación con el tiempo.",
+        "two": "Las aportaciones futuras a {{first}} y a {{second}} podrían reducir esta desviación con el tiempo.",
+        "several": "Las aportaciones futuras a tus clases de activos infraponderadas podrían reducir esta desviación con el tiempo."
+      },
       "disclaimer": "Solo con fines educativos — no es asesoramiento de inversión."
     }
   },
@@ -6898,6 +6904,22 @@
     "accountDefaultUnnamed": "Predeterminado de la cuenta",
     "jointTitle": "Cuenta conjunta",
     "jointHelper": "Sus gastos cuentan como compartidos. No cambia quién puede verla."
+  },
+  "budgetMove": {
+    "title": "Mover desde otra categoría",
+    "from": "Desde",
+    "choose": "Elegir una categoría",
+    "to": "A",
+    "amount": "Importe que mover",
+    "limit": "Disponible para mover",
+    "plan": "Planificado después",
+    "left": "Restante después",
+    "submit": "Mover dinero",
+    "help": "Solo cambia el plan de este mes. El total sigue igual.",
+    "invalid": "Introduce un importe positivo dentro del límite, con los decimales de la moneda.",
+    "stale": "Las cifras han cambiado. Revisa los nuevos importes antes de volver a intentarlo.",
+    "gone": "No se ha movido nada. Las cifras han cambiado y este cambio ya no es posible.",
+    "failed": "No se ha podido confirmar el cambio. Revisa el plan de este mes antes de volver a intentarlo."
   },
   "budgetReview": {
     "helper": "Introduce el importe por vez. Cambiar el plan mantiene los gastos registrados.",
