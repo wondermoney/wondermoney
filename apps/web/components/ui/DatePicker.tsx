@@ -57,7 +57,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
       <PopoverTrigger asChild>
         {form ? <FormControl>{buttonElement}</FormControl> : buttonElement}
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
+      <PopoverContent className="w-auto max-w-(--radix-popover-content-available-width) overflow-y-auto p-0">
         <Calendar
           mode="single"
           selected={value}
