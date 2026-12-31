@@ -42,7 +42,7 @@ export function LoanDetailRoute() {
     else projection = { status: 'error' }
     state = {
       status: loanQuery.isRefreshFailure ? 'refresh-error' : 'loaded',
-      loan: mapLoan(loanQuery.data.loan),
+      loan: mapLoan(loanQuery.data.loan, projectionQuery.data?.projection ?? (projectionQuery.isFetched ? 'unavailable' : 'loading')),
       history,
       projection,
       refreshing: loanQuery.isRefreshing || repaymentsQuery.isRefreshing || projectionQuery.isRefreshing,

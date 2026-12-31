@@ -1032,6 +1032,7 @@
   "broker": "Broker",
   "create-portfolio": "Portfolio erstellen",
   "quantity": "Anzahl",
+  "quantity-value": "Anzahl: {value}",
   "original-price": "Ursprünglicher Preis",
   "settlement-price": "Gesamtbetrag",
   "upload-transaction-file": "Datei mit Transaktionen",

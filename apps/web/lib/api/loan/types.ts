@@ -5,6 +5,7 @@ export type LoanStatus = "ACTIVE" | "PAID_OFF" | "CLOSED";
 
 export type LoanAmortizationMethod = "FRENCH" | "CONSTANT_PRINCIPAL";
 export type LoanRateType = "FIXED" | "VARIABLE" | "UNKNOWN";
+export type LoanPaymentFrequency = "MONTHLY";
 export type LoanAdjustmentType =
   | "BALANCE_CORRECTION"
   | "FEE"
@@ -94,7 +95,7 @@ export interface LoanListItem {
 export interface LoanDetail extends LoanListItem {
   openingBalanceDate?: string | null;
   firstPaymentDate?: string | null;
-  paymentFrequency?: string;
+  paymentFrequency?: LoanPaymentFrequency;
   rateType?: LoanRateType;
   remainingTermMonthsEstimated?: number | null;
   description?: string | null;
