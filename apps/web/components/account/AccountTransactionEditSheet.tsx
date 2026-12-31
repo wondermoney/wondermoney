@@ -64,6 +64,7 @@ import {
   buildTransferEdit,
   isTransferType,
   type TransferDestination,
+  transferRefusalKey,
 } from "@/lib/account/transaction-transfer";
 import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
@@ -283,6 +284,7 @@ export function AccountTransactionEditSheet({
   const [addIncoming, setAddIncoming] = useState(true);
   const [receivedDraft, setReceivedDraft] = useState<string | null>(null);
   const manual = preview.data?.kind === "manual" ? preview.data : null;
+  const destinationRefusal = transferRefusalKey(preview.error);
   const received = receivedDraft ?? formatLocaleNumberInput(manual?.amount, locale);
   const amountReceived = parseLocaleNumber(received, locale) ?? 0;
   const incomingBlocked = accountTarget !== undefined && (
@@ -305,10 +307,11 @@ export function AccountTransactionEditSheet({
 
     // The bank changed its date since the row was loaded, or it is still yesterday for the server.
     const code = getApiErrorCode(error);
-    if (code === API_ERROR_CODE.TRANSFER_MATCH_REVIEW) {
-      toast.error(t("transferEdit.ambiguous"));
-      // The deposit arrived, or changed, since the offer was shown.
-      void preview.refetch();
+    const refusedTransfer = transferRefusalKey(error);
+    if (refusedTransfer) {
+      toast.error(t(`transferEdit.${refusedTransfer}`), { duration: 9000 });
+      // The account, or a deposit there, changed since the offer was shown.
+      if (accountTarget !== undefined) void preview.refetch();
       return;
     }
     if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
@@ -656,6 +659,8 @@ export function AccountTransactionEditSheet({
                 <div className="space-y-3">
                   {transferEdit.transferDestination.type !== "account" ? (
                     <p className="text-muted-foreground text-sm">{t("transferEdit.noteOnly")}</p>
+                  ) : destinationRefusal ? (
+                    <p role="alert" className="text-destructive-text text-sm">{t(`transferEdit.${destinationRefusal}`)}</p>
                   ) : preview.isError ? (
                     <Button type="button" variant="outline" onClick={() => void preview.refetch()}>{t("transferEdit.previewError")}</Button>
                   ) : preview.isPending ? (

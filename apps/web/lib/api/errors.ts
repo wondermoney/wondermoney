@@ -201,6 +201,12 @@ export const API_ERROR_CODE = {
   TRANSFER_DECISION_REQUIRED: "transfer_decision_required",
   /** Adding the other side of a transfer: several transactions, or a hidden one, could be it (409). */
   TRANSFER_MATCH_REVIEW: "transfer_match_review",
+  /** Adding the other side of a transfer that has one (409). */
+  TRANSFER_ALREADY_LINKED: "transfer_already_linked",
+  /** Adding the other side of a transfer to an account that is closed or connected to a bank (400). */
+  TRANSFER_DESTINATION_NOT_MANUAL: "transfer_destination_not_manual",
+  /** Where a transfer went is gone, or not the caller's to see (404). */
+  TRANSFER_DESTINATION_NOT_FOUND: "transfer_destination_not_found",
   /** The household's transfers are being matched (409): trying again in a moment works. */
   TRANSFER_MATCHING_BUSY: "transfer_matching_busy",
   /** Matching an entry with a bank transaction linked elsewhere (409); `details.links` says to what. */
