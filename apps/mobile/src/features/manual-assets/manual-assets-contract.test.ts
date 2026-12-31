@@ -12,7 +12,9 @@ import {
   createManualAssetUpdateEndpoint,
   cryptoWalletCreateEndpoint,
   cryptoWalletUpdateWriteSchema,
+  createManualAssetValuationDeleteEndpoint,
   createManualAssetValuationEndpoint,
+  createManualAssetValuationUpdateEndpoint,
   manualAssetCreateWriteSchema,
   manualAssetResponseSchema,
   manualAssetsEndpoint,
@@ -60,6 +62,13 @@ describe('manual assets contract', () => {
 
   it('accepts a valuation that replaced the same day (200) as well as a new one (201)', () => {
     expect(createManualAssetValuationEndpoint(7)).toMatchObject({ method: 'POST', path: '/v1/manual-assets/7/valuations', successStatuses: [200, 201] })
+  })
+
+  it('corrects a valuation with a PATCH and removes it with a DELETE, never with an id the API cannot have sent', () => {
+    expect(createManualAssetValuationUpdateEndpoint(7, 100)).toMatchObject({ method: 'PATCH', path: '/v1/manual-assets/7/valuations/100', successStatuses: [200] })
+    expect(createManualAssetValuationDeleteEndpoint(7, 100)).toMatchObject({ method: 'DELETE', path: '/v1/manual-assets/7/valuations/100', successStatuses: [204] })
+    expect(() => createManualAssetValuationUpdateEndpoint(7, 0)).toThrow()
+    expect(() => createManualAssetValuationDeleteEndpoint(0, 100)).toThrow()
   })
 
   it('writes only the fields the API takes, and no negative value', () => {

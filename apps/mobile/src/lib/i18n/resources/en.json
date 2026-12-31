@@ -2849,9 +2849,13 @@
       "invalid": "Something entered is not valid. Check the fields and try again.",
       "invalid-response": "It may have been saved, but the server's answer could not be read. Refresh before trying again.",
       "network-ambiguous": "The connection dropped, so it is not known whether it was saved. Refresh before trying again.",
-      "general": "It could not be saved. Try again."
+      "general": "It could not be saved. Try again.",
+      "last-valuation": "An asset keeps at least one valuation. Delete the asset instead.",
+      "date-taken": "There is already a valuation on that date. Choose another date, or correct that one.",
+      "valuation-gone": "This valuation no longer exists. Someone may have removed it."
     },
-    "count": "Assets counted"
+    "count": "Assets counted",
+    "importOnWeb": "To add many assets from a file, use WonderMoney on the web."
   },
   "manualAssetDetail": {
     "back": "Assets",
@@ -2872,7 +2876,12 @@
     "updateValue": "Update value",
     "chartLabel": "Value over time, from {{from}} to {{to}}",
     "valuationsTitle": "Valuations",
-    "valuationsOnWeb": "Correct or remove a valuation in WonderMoney on the web.",
+    "valuationActions": {
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove this valuation?",
+      "removeMessage": "The value and its history are worked out again from the valuations left."
+    },
     "manage": {
       "edit": "Edit asset",
       "archive": "Archive",
@@ -2968,7 +2977,10 @@
     "note": "Note",
     "noteOptional": "Note, optional",
     "notePlaceholder": "e.g. Agent estimate",
-    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced."
+    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced.",
+    "editTitle": "Edit valuation",
+    "startsFrom": "Starts from {{amount}}, the value of {{date}}.",
+    "startsFromEstimate": "Starts from today's estimate of {{amount}}, based on the valuation of {{date}}."
   },
   "cryptoWallet": {
     "add": "Add crypto wallet",

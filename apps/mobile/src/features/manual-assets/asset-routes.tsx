@@ -1,17 +1,18 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
+import { useCanWrite } from '@/features/household/use-can-write'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { ApiError } from '@/lib/api/errors'
 import { useCryptoWalletChains } from '@/lib/server/use-instance'
 
 import { AssetCreateScreen } from './asset-create-screen'
-import { AssetDetailScreen, type AssetDetailViewState, type ManualAssetManageActions } from './asset-detail-screen'
+import { AssetDetailScreen, type AssetDetailViewState, type ManualAssetManageActions, type ValuationActions } from './asset-detail-screen'
 import { AssetEditScreen, type AssetEditViewState } from './asset-edit-screen'
 import { AssetsScreen, type AssetsViewState } from './assets-screen'
 import { CryptoWalletCreateScreen } from './crypto-wallet-create-screen'
 import type { CryptoWalletActions } from './crypto-wallet-section'
-import { parseManualAssetId } from './manual-assets-contract'
+import { type ManualAssetResponse, parseManualAssetId } from './manual-assets-contract'
 import {
   classifyCryptoWalletWriteFailure,
   useAddCryptoWalletAddress,
@@ -25,14 +26,19 @@ import {
 } from './use-crypto-wallet-writes'
 import {
   classifyManualAssetWriteFailure,
+  classifyValuationWriteFailure,
   type ManualAssetWriteFailure,
+  type ValuationWriteFailure,
+  useCorrectValuation,
   useCreateManualAsset,
   useDeleteManualAsset,
   useRecordValuation,
+  useRemoveValuation,
   useUpdateManualAsset,
 } from './use-manual-asset-writes'
+import { isEstimated } from './manual-assets-view-model'
 import { useManualAsset, useManualAssets } from './use-manual-assets'
-import { ValuationScreen } from './valuation-screen'
+import { ValuationScreen, type ValuationStart } from './valuation-screen'
 
 const detailHref = (assetId: number) => ({ pathname: '/assets/[assetId]', params: { assetId: String(assetId) } }) as Href
 
@@ -40,6 +46,7 @@ export function AssetsRoute() {
   const query = useManualAssets()
   const router = useRouter()
   const walletChains = useCryptoWalletChains()
+  const canWrite = useCanWrite()
   let state: AssetsViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
@@ -50,9 +57,9 @@ export function AssetsRoute() {
     state={state}
     onRefresh={async () => { await query.refetch() }}
     onOpenAsset={(assetId) => router.push(detailHref(assetId))}
-    onCreateAsset={() => router.push('/assets/create' as Href)}
+    onCreateAsset={canWrite ? () => router.push('/assets/create' as Href) : undefined}
     // Only on a server that reads at least one chain.
-    onCreateWallet={walletChains.length > 0 ? () => router.push('/assets/crypto-wallet' as Href) : undefined}
+    onCreateWallet={canWrite && walletChains.length > 0 ? () => router.push('/assets/crypto-wallet' as Href) : undefined}
   />
 }
 
@@ -61,6 +68,9 @@ export function AssetDetailRoute() {
   const assetId = parseManualAssetId(params.assetId)
   const query = useManualAsset(assetId)
   const router = useRouter()
+  const canWrite = useCanWrite()
+  const openValue = (params: Record<string, string>) => router.push({ pathname: '/assets/[assetId]/value', params } as Href)
+  const valuationActions = useValuationActions(assetId, (id, valuationId) => openValue({ assetId: String(id), valuationId: String(valuationId) }))
   const wallet = useCryptoWalletActions(assetId, () => router.replace('/assets' as Href))
   const manage = useManualAssetManageActions(assetId, {
     onEdit: (id) => router.push({ pathname: '/assets/[assetId]/edit', params: { assetId: String(id) } } as Href),
@@ -79,9 +89,11 @@ export function AssetDetailRoute() {
     state={state}
     onBack={() => router.replace('/assets' as Href)}
     onRefresh={async () => { await query.refetch() }}
-    onUpdateValue={() => { if (assetId !== null) router.push({ pathname: '/assets/[assetId]/value', params: { assetId: String(assetId) } } as Href) }}
-    wallet={wallet}
-    manage={manage}
+    // A household viewer and the demo are offered nothing the API refuses.
+    onUpdateValue={canWrite && assetId !== null ? () => openValue({ assetId: String(assetId) }) : undefined}
+    wallet={canWrite ? wallet : undefined}
+    manage={canWrite ? manage : undefined}
+    valuationActions={canWrite ? valuationActions : undefined}
   />
 }
 
@@ -109,6 +121,24 @@ function useManualAssetManageActions(assetId: number | null, { onEdit, onDeleted
       const outcome = await attempt(() => remove.mutateAsync({ assetId }))
       if (outcome === null) onDeleted()
       return outcome
+    },
+  }
+}
+
+/** Correcting and removing a past valuation, the second answering with why it failed (or null). */
+function useValuationActions(assetId: number | null, onEdit: (assetId: number, valuationId: number) => void): ValuationActions | undefined {
+  const remove = useRemoveValuation()
+  if (assetId === null) return undefined
+  return {
+    pending: remove.isPending,
+    onEdit: (valuationId) => onEdit(assetId, valuationId),
+    onRemove: async (valuationId) => {
+      try {
+        await remove.mutateAsync({ assetId, valuationId })
+        return null
+      } catch (error) {
+        return classifyValuationWriteFailure(error)
+      }
     },
   }
 }
@@ -199,34 +229,50 @@ export function AssetCreateRoute() {
   />
 }
 
+/** Update value; with a `valuationId`, Edit valuation. Either goes back to the asset once saved. */
 export function ValuationRoute() {
-  const params = useLocalSearchParams<{ assetId?: string | string[] }>()
+  const params = useLocalSearchParams<{ assetId?: string | string[]; valuationId?: string | string[] }>()
   const assetId = parseManualAssetId(params.assetId)
+  const correcting = params.valuationId !== undefined
+  const valuationId = parseManualAssetId(params.valuationId)
   const query = useManualAsset(assetId)
   const router = useRouter()
-  const mutation = useRecordValuation()
-  const [outcome, setOutcome] = useState<ManualAssetWriteFailure | null>(null)
+  const record = useRecordValuation()
+  const correct = useCorrectValuation()
+  const [outcome, setOutcome] = useState<ValuationWriteFailure | null>(null)
   const back = () => (assetId === null ? router.replace('/assets' as Href) : router.replace(detailHref(assetId)))
   if (query.isAccessTransition) return null
   const loadFailed = Boolean(query.error) && !query.data && !query.isLoading && !query.isNotFound && assetId !== null
+  const start = query.data ? valuationStart(query.data, correcting ? valuationId : undefined) : null
+  const missing = assetId === null || query.isNotFound ? 'not-found' : query.data && start === null ? 'valuation-gone' : null
   return <ValuationScreen
     assetName={query.data?.asset.name ?? null}
+    correcting={correcting}
     currency={query.data?.asset.currency ?? null}
-    pending={mutation.isPending}
-    outcome={assetId === null || query.isNotFound ? 'not-found' : outcome}
+    start={start}
+    pending={record.isPending || correct.isPending}
+    outcome={missing ?? outcome}
     onRetryLoad={loadFailed ? () => { void query.refetch() } : undefined}
     onBack={back}
     onSave={async (value) => {
       if (assetId === null) return
       setOutcome(null)
       try {
-        await mutation.mutateAsync({ assetId, value })
+        if (!correcting) await record.mutateAsync({ assetId, value })
+        else if (valuationId !== null) await correct.mutateAsync({ assetId, valuationId, value })
         back()
       } catch (error) {
-        setOutcome(classifyManualAssetWriteFailure(error))
+        setOutcome(correcting ? classifyValuationWriteFailure(error) : classifyManualAssetWriteFailure(error))
       }
     }}
   />
+}
+
+/** A new valuation starts from the asset's value today; a correction from the valuation, null when it is gone. */
+function valuationStart({ asset, valuations }: ManualAssetResponse, valuationId: number | null | undefined): ValuationStart | null {
+  if (valuationId === undefined) return { kind: 'new', value: asset.value, valuedOn: asset.lastValuation?.date ?? null, estimated: isEstimated(asset) }
+  const valuation = valuations.find(({ manualAssetValuationKey }) => manualAssetValuationKey === valuationId)
+  return valuation ? { kind: 'correction', value: valuation.value, date: valuation.date.slice(0, 10), note: valuation.note } : null
 }
 
 /** Edit asset: back to the asset once saved, or the reason it was not. */

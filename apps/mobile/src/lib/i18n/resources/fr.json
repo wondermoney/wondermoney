@@ -2849,9 +2849,13 @@
       "invalid": "Une des valeurs saisies n’est pas valide. Vérifiez les champs et réessayez.",
       "invalid-response": "L’enregistrement a peut-être abouti, mais la réponse du serveur n’a pas pu être lue. Actualisez avant de réessayer.",
       "network-ambiguous": "La connexion a été coupée : impossible de savoir si l’enregistrement a abouti. Actualisez avant de réessayer.",
-      "general": "L’enregistrement a échoué. Réessayez."
+      "general": "L’enregistrement a échoué. Réessayez.",
+      "last-valuation": "Un actif garde au moins une évaluation. Supprimez plutôt l’actif.",
+      "date-taken": "Il existe déjà une évaluation à cette date. Choisissez une autre date ou corrigez cette évaluation.",
+      "valuation-gone": "Cette évaluation n’existe plus. Elle a peut-être été supprimée."
     },
-    "count": "Actifs comptés"
+    "count": "Actifs comptés",
+    "importOnWeb": "Pour ajouter plusieurs actifs à partir d’un fichier, utilisez WonderMoney sur le web."
   },
   "manualAssetDetail": {
     "back": "Actifs",
@@ -2872,7 +2876,12 @@
     "updateValue": "Mettre à jour la valeur",
     "chartLabel": "Valeur dans le temps, du {{from}} au {{to}}",
     "valuationsTitle": "Évaluations",
-    "valuationsOnWeb": "Corrigez ou supprimez une évaluation dans WonderMoney sur le web.",
+    "valuationActions": {
+      "edit": "Modifier",
+      "remove": "Supprimer",
+      "removeTitle": "Supprimer cette évaluation ?",
+      "removeMessage": "La valeur et son historique sont recalculés avec les évaluations restantes."
+    },
     "manage": {
       "edit": "Modifier l’actif",
       "archive": "Archiver",
@@ -2968,7 +2977,10 @@
     "note": "Note",
     "noteOptional": "Note (facultatif)",
     "notePlaceholder": "ex. Estimation de l’agence",
-    "description": "Enregistrer une valeur ne crée jamais de transaction. Une valeur déjà enregistrée à la même date est remplacée."
+    "description": "Enregistrer une valeur ne crée jamais de transaction. Une valeur déjà enregistrée à la même date est remplacée.",
+    "editTitle": "Modifier l’évaluation",
+    "startsFrom": "Point de départ : {{amount}}, la valeur du {{date}}.",
+    "startsFromEstimate": "Point de départ : l’estimation du jour, {{amount}}, fondée sur l’évaluation du {{date}}."
   },
   "cryptoWallet": {
     "add": "Ajouter un portefeuille crypto",

@@ -92,13 +92,17 @@ export function buildManualAssetCreatePayload(draft: ManualAssetCreateDraft): Fo
 export type ValuationDraft = Readonly<{ value: string; date: string; note: string }>
 export type ValuationField = 'value' | 'date'
 
-/** "Update value": a value on a day, with an optional note. */
-export function buildValuationPayload(draft: ValuationDraft): FormResult<ManualAssetValuationWrite, ValuationField> {
+/**
+ * "Update value" and "Edit valuation": a value on a day, with an optional note. A blank note is
+ * left out of a new valuation, and clears the note of the one being corrected.
+ */
+export function buildValuationPayload(draft: ValuationDraft, purpose: 'new' | 'correction' = 'new'): FormResult<ManualAssetValuationWrite, ValuationField> {
   const invalidFields = new Set<ValuationField>()
   if (draft.value === '') invalidFields.add('value')
   const payload: ManualAssetValuationWrite = { value: number(draft.value) ?? Number.NaN, date: draft.date }
   const note = draft.note.trim()
   if (note) payload.note = note
+  else if (purpose === 'correction') payload.note = null
   const parsed = manualAssetValuationWriteSchema.safeParse(payload)
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {

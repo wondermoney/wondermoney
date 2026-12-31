@@ -58,6 +58,11 @@ describe('asset forms', () => {
     expect(result.success).toBe(false)
   })
 
+  it('clears the note of a corrected valuation, which a new one simply leaves out', () => {
+    expect(buildValuationPayload({ value: '265000', date: '2026-11-10', note: ' ' })).toEqual({ success: true, payload: { value: 265_000, date: '2026-11-10' } })
+    expect(buildValuationPayload({ value: '265000', date: '2026-11-10', note: ' ' }, 'correction')).toEqual({ success: true, payload: { value: 265_000, date: '2026-11-10', note: null } })
+  })
+
   it('records a valuation with a trimmed note, and refuses a negative or missing value', () => {
     expect(buildValuationPayload({ value: '265000', date: '2026-11-10', note: '  Agent ' })).toEqual({ success: true, payload: { value: 265_000, date: '2026-11-10', note: 'Agent' } })
     expect(buildValuationPayload({ value: '-1', date: '2026-11-10', note: '' })).toMatchObject({ success: false })

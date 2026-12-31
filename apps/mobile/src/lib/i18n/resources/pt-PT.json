@@ -2849,9 +2849,13 @@
       "invalid": "Há algo introduzido que não é válido. Verifica os campos e tenta outra vez.",
       "invalid-response": "Pode ter ficado guardado, mas não foi possível ler a resposta do servidor. Atualiza antes de tentar outra vez.",
       "network-ambiguous": "A ligação caiu, por isso não se sabe se ficou guardado. Atualiza antes de tentar outra vez.",
-      "general": "Não foi possível guardar. Tenta outra vez."
+      "general": "Não foi possível guardar. Tenta outra vez.",
+      "last-valuation": "Um bem mantém pelo menos uma avaliação. Em vez disso, elimina o bem.",
+      "date-taken": "Já existe uma avaliação nessa data. Escolhe outra data ou corrige essa avaliação.",
+      "valuation-gone": "Esta avaliação já não existe. Pode ter sido removida."
     },
-    "count": "Bens contados"
+    "count": "Bens contados",
+    "importOnWeb": "Para adicionar vários bens a partir de um ficheiro, usa o WonderMoney na web."
   },
   "manualAssetDetail": {
     "back": "Bens",
@@ -2872,7 +2876,12 @@
     "updateValue": "Atualizar valor",
     "chartLabel": "Valor ao longo do tempo, de {{from}} a {{to}}",
     "valuationsTitle": "Avaliações",
-    "valuationsOnWeb": "Corrige ou remove uma avaliação no WonderMoney na web.",
+    "valuationActions": {
+      "edit": "Editar",
+      "remove": "Remover",
+      "removeTitle": "Remover esta avaliação?",
+      "removeMessage": "O valor e o histórico voltam a ser calculados a partir das avaliações que ficam."
+    },
     "manage": {
       "edit": "Editar bem",
       "archive": "Arquivar",
@@ -2968,7 +2977,10 @@
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "ex.: Estimativa da agência",
-    "description": "Registar um valor nunca cria uma transação. Um valor já registado para a mesma data é substituído."
+    "description": "Registar um valor nunca cria uma transação. Um valor já registado para a mesma data é substituído.",
+    "editTitle": "Editar avaliação",
+    "startsFrom": "Parte de {{amount}}, o valor de {{date}}.",
+    "startsFromEstimate": "Parte da estimativa de hoje, {{amount}}, com base na avaliação de {{date}}."
   },
   "cryptoWallet": {
     "add": "Adicionar carteira de criptomoedas",

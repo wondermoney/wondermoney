@@ -51,13 +51,14 @@ export function currencyList(currencies: readonly string[], locale: string): str
  * currency (with what it leaves out for want of a rate), how many assets it counts and what each
  * kind is worth; the assets that count today, then the archived ones. Adding an asset is the
  * labelled title action; "Add crypto wallet" is the title row's glyph, only on a server that reads wallets
- * (`onCreateWallet` given).
+ * (`onCreateWallet` given). Adding from a file stays on the web, and the page says so.
  */
 export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet, onRefresh }: {
   state: AssetsViewState
   onOpenAsset: (assetId: number) => void
-  onCreateAsset: () => void
-  /** Absent when the server has no crypto wallet chain enabled: the entry is hidden then. */
+  /** Absent for someone who cannot add one: a household viewer, or the demo. */
+  onCreateAsset?: () => void
+  /** Absent for the same people, and when the server has no crypto wallet chain enabled. */
   onCreateWallet?: () => void
   onRefresh: () => void | Promise<void>
 }) {
@@ -83,14 +84,15 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
               <View style={styles.empty}>
                 <Text accessibilityRole="header" variant="section">{t('manualAssets.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('manualAssets.emptyMessage')}</Text>
-                <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} style={styles.hug} />
+                {onCreateAsset ? <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} style={styles.hug} /> : null}
                 {onCreateWallet ? <Button icon="coins" label={t('cryptoWallet.add')} onPress={onCreateWallet} style={styles.hug} testID="assets-add-wallet" variant="outline" /> : null}
+                {onCreateAsset ? <Text tone="muted" variant="meta">{t('manualAssets.importOnWeb')}</Text> : null}
               </View>
             ) : (
               <>
                 <View style={styles.lead}>
                   <PageHeader
-                    primaryAction={<Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" />}
+                    primaryAction={onCreateAsset ? <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" /> : undefined}
                     action={onCreateWallet ? <IconButton accessibilityLabel={t('cryptoWallet.add')} icon="coins" onPress={onCreateWallet} testID="assets-add-wallet" /> : undefined}
                     title={t('manualAssets.title')}
                   />
@@ -123,6 +125,7 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
                     </List>
                   </Section>
                 ) : null}
+                {onCreateAsset ? <Text tone="muted" variant="meta">{t('manualAssets.importOnWeb')}</Text> : null}
               </>
             )}
           </View>

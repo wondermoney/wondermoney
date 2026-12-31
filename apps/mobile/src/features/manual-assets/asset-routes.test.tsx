@@ -7,7 +7,11 @@ import { assetDetailFixture, assetFixture, assetsFixture, walletAssetFixture, wa
 
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
-let mockParams: { assetId?: string | string[] } = {}
+let mockParams: { assetId?: string | string[]; valuationId?: string } = {}
+let mockCanWrite = true
+jest.mock('@/features/household/use-can-write', () => ({ useCanWrite: () => mockCanWrite }))
+const mockCorrect = jest.fn()
+const mockRemoveValuation = jest.fn()
 const mockUseAssets = jest.fn()
 const mockUseAsset = jest.fn()
 const mockCreate = jest.fn()
@@ -41,6 +45,8 @@ jest.mock('./use-manual-asset-writes', () => ({
   ...jest.requireActual('./use-manual-asset-writes'),
   useCreateManualAsset: () => ({ mutateAsync: mockCreate, isPending: false }),
   useRecordValuation: () => ({ mutateAsync: mockRecord, isPending: false }),
+  useCorrectValuation: () => ({ mutateAsync: mockCorrect, isPending: false }),
+  useRemoveValuation: () => ({ mutateAsync: mockRemoveValuation, isPending: false }),
   useUpdateManualAsset: () => ({ mutateAsync: mockUpdate, isPending: false }),
   useDeleteManualAsset: () => ({ mutateAsync: mockDelete, isPending: false }),
 }))
@@ -48,22 +54,22 @@ const pressable = (label: string, onPress: () => void) => {
   const Native = jest.requireActual<typeof import('react-native')>('react-native')
   return <Native.Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}><Native.Text>{label}</Native.Text></Native.Pressable>
 }
-jest.mock('./assets-screen', () => ({ AssetsScreen: ({ state, onOpenAsset, onCreateAsset, onCreateWallet }: { state: { status: string }; onOpenAsset: (id: number) => void; onCreateAsset: () => void; onCreateWallet?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{state.status}</Native.Text>{pressable('Asset row', () => onOpenAsset(7))}{pressable('Add', onCreateAsset)}{onCreateWallet ? pressable('Add wallet', onCreateWallet) : null}</> } }))
+jest.mock('./assets-screen', () => ({ AssetsScreen: ({ state, onOpenAsset, onCreateAsset, onCreateWallet }: { state: { status: string }; onOpenAsset: (id: number) => void; onCreateAsset?: () => void; onCreateWallet?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{state.status}</Native.Text>{pressable('Asset row', () => onOpenAsset(7))}{onCreateAsset ? pressable('Add', onCreateAsset) : null}{onCreateWallet ? pressable('Add wallet', onCreateWallet) : null}</> } }))
 type MockManage = { onEdit: () => void; onSetArchived: (archived: boolean) => Promise<string | null>; onDelete: () => Promise<string | null> }
-jest.mock('./asset-detail-screen', () => ({ AssetDetailScreen: ({ state, onBack, onUpdateValue, wallet, manage }: { state: { status: string }; onBack: () => void; onUpdateValue: () => void; wallet?: { onToggleToken: (id: number, tracked: boolean) => Promise<unknown>; onDeleteWallet: () => Promise<unknown>; onSetArchived: (archived: boolean) => Promise<unknown>; onUpdateWallet: (value: unknown) => Promise<unknown> }; manage?: MockManage }) => {
+jest.mock('./asset-detail-screen', () => ({ AssetDetailScreen: ({ state, onBack, onUpdateValue, wallet, manage, valuationActions }: { state: { status: string }; onBack: () => void; onUpdateValue?: () => void; valuationActions?: { onEdit: (id: number) => void; onRemove: (id: number) => Promise<string | null> }; wallet?: { onToggleToken: (id: number, tracked: boolean) => Promise<unknown>; onDeleteWallet: () => Promise<unknown>; onSetArchived: (archived: boolean) => Promise<unknown>; onUpdateWallet: (value: unknown) => Promise<unknown> }; manage?: MockManage }) => {
   const Native = jest.requireActual<typeof import('react-native')>('react-native')
   const [result, setResult] = jest.requireActual<typeof import('react')>('react').useState('none')
-  return <><Native.Text>{state.status}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Back', onBack)}{pressable('Update value', onUpdateValue)}{wallet ? pressable('Tick XYZ', () => void wallet.onToggleToken(44, true)) : null}{wallet ? pressable('Remove wallet', () => void wallet.onDeleteWallet()) : null}{wallet ? pressable('Archive wallet', () => void wallet.onSetArchived(true).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{wallet ? pressable('Bring back wallet', () => void wallet.onSetArchived(false).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{wallet ? pressable('Save wallet notes', () => void wallet.onUpdateWallet({ notes: 'Kept in the safe' }).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{manage ? <>{pressable('Edit', manage.onEdit)}{pressable('Archive', () => void manage.onSetArchived(true).then((outcome) => setResult(String(outcome))))}{pressable('Delete', () => void manage.onDelete().then((outcome) => setResult(String(outcome))))}</> : null}</>
+  return <><Native.Text>{state.status}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Back', onBack)}{onUpdateValue ? pressable('Update value', onUpdateValue) : null}{valuationActions ? pressable('Edit valuation', () => valuationActions.onEdit(100)) : null}{valuationActions ? pressable('Remove valuation', () => void valuationActions.onRemove(100).then((outcome) => setResult(String(outcome)))) : null}{wallet ? pressable('Tick XYZ', () => void wallet.onToggleToken(44, true)) : null}{wallet ? pressable('Remove wallet', () => void wallet.onDeleteWallet()) : null}{wallet ? pressable('Archive wallet', () => void wallet.onSetArchived(true).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{wallet ? pressable('Bring back wallet', () => void wallet.onSetArchived(false).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{wallet ? pressable('Save wallet notes', () => void wallet.onUpdateWallet({ notes: 'Kept in the safe' }).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{manage ? <>{pressable('Edit', manage.onEdit)}{pressable('Archive', () => void manage.onSetArchived(true).then((outcome) => setResult(String(outcome))))}{pressable('Delete', () => void manage.onDelete().then((outcome) => setResult(String(outcome))))}</> : null}</>
 } }))
 jest.mock('./asset-edit-screen', () => ({ AssetEditScreen: ({ state, outcome, onSave, onBack }: { state: { status: string; asset?: { name: string } }; outcome: string | null; onSave: (value: unknown) => Promise<void>; onBack: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`${state.status}:${state.asset?.name ?? ''}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Save', () => void onSave({ name: 'Beach house' }))}{pressable('Close', onBack)}</> } }))
 jest.mock('./crypto-wallet-create-screen', () => ({ CryptoWalletCreateScreen: ({ chains, onCreate }: { chains: string[]; onCreate: (value: unknown) => Promise<unknown> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); const [result, setResult] = jest.requireActual<typeof import('react')>('react').useState('none'); return <><Native.Text>{`chains:${chains.join(',')}`}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Create wallet', () => void onCreate({ name: 'Cold storage' }).then((outcome) => setResult(JSON.stringify(outcome))))}</> } }))
 jest.mock('./asset-create-screen', () => ({ AssetCreateScreen: ({ userCurrency, outcome, onCreate }: { userCurrency: string | null; outcome: string | null; onCreate: (value: unknown) => Promise<void> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`currency:${userCurrency}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Create', () => void onCreate({ name: 'Car' }))}</> } }))
-jest.mock('./valuation-screen', () => ({ ValuationScreen: ({ assetName, outcome, onSave, onRetryLoad }: { assetName: string | null; outcome: string | null; onSave: (value: unknown) => Promise<void>; onRetryLoad?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`asset:${assetName}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{onRetryLoad ? pressable('Retry loading asset', onRetryLoad) : null}{pressable('Save', () => void onSave({ value: 1, date: '2026-11-10' }))}</> } }))
+jest.mock('./valuation-screen', () => ({ ValuationScreen: ({ assetName, correcting, start, outcome, onSave, onRetryLoad }: { assetName: string | null; correcting?: boolean; start: unknown; outcome: string | null; onSave: (value: unknown) => Promise<void>; onRetryLoad?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`asset:${assetName}`}</Native.Text><Native.Text>{`${correcting ? 'correcting' : 'new'}:${JSON.stringify(start)}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{onRetryLoad ? pressable('Retry loading asset', onRetryLoad) : null}{pressable('Save', () => void onSave({ value: 1, date: '2026-11-10' }))}</> } }))
 
 const loaded = (data: unknown) => ({ isInvalidId: false, isAccessTransition: false, isLoading: false, isNotFound: false, data, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
 
 describe('asset routes', () => {
-  beforeEach(() => { mockPush.mockReset(); mockReplace.mockReset(); mockUseAssets.mockReset(); mockUseAsset.mockReset(); mockCreate.mockReset(); mockRecord.mockReset(); mockCreateWallet.mockReset(); mockToggle.mockReset(); mockDeleteWallet.mockReset(); mockUpdateWallet.mockReset(); mockUpdate.mockReset(); mockDelete.mockReset(); mockChains = []; mockParams = {} })
+  beforeEach(() => { mockPush.mockReset(); mockReplace.mockReset(); mockUseAssets.mockReset(); mockUseAsset.mockReset(); mockCreate.mockReset(); mockRecord.mockReset(); mockCreateWallet.mockReset(); mockToggle.mockReset(); mockDeleteWallet.mockReset(); mockUpdateWallet.mockReset(); mockUpdate.mockReset(); mockDelete.mockReset(); mockCorrect.mockReset(); mockRemoveValuation.mockReset(); mockChains = []; mockParams = {}; mockCanWrite = true })
 
   it('opens an asset and the add form from the list', async () => {
     mockUseAssets.mockReturnValue(loaded(assetsFixture()))
@@ -119,6 +125,68 @@ describe('asset routes', () => {
     mockRecord.mockRejectedValueOnce(new ApiError('demo-forbidden'))
     await fireEvent.press(view.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(view.getByText('outcome:demo')).toBeOnTheScreen())
+  })
+
+  it('starts a new valuation from the value today, with the day it was valued', async () => {
+    mockParams = { assetId: '7' }
+    mockUseAsset.mockReturnValue(loaded(assetDetailFixture({ value: 262_500, growthRule: { annualRatePercent: 5, startDate: null } })))
+    const view = await render(<ValuationRoute />)
+    expect(view.getByText('new:{"kind":"new","value":262500,"valuedOn":"2026-06-01","estimated":true}')).toBeOnTheScreen()
+  })
+
+  it('opens a past valuation to correct it, saves it on that valuation and returns to the asset', async () => {
+    mockParams = { assetId: '7' }
+    mockUseAsset.mockReturnValue(loaded(assetDetailFixture()))
+    const page = await render(<AssetDetailRoute />)
+    await fireEvent.press(page.getByRole('button', { name: 'Edit valuation' }))
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/assets/[assetId]/value', params: { assetId: '7', valuationId: '100' } })
+    await page.unmount()
+    mockParams = { assetId: '7', valuationId: '100' }
+    mockCorrect.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'conflict' })).mockResolvedValueOnce({})
+    const view = await render(<ValuationRoute />)
+    expect(view.getByText('correcting:{"kind":"correction","value":200000,"date":"2025-01-10","note":null}')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(view.getByText('outcome:date-taken')).toBeOnTheScreen())
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/assets/[assetId]', params: { assetId: '7' } }))
+    expect(mockCorrect).toHaveBeenLastCalledWith({ assetId: 7, valuationId: 100, value: { value: 1, date: '2026-11-10' } })
+    expect(mockRecord).not.toHaveBeenCalled()
+  })
+
+  it.each(['999', 'abc'])('never records a new value for a valuation that is not there (%s)', async (valuationId) => {
+    mockParams = { assetId: '7', valuationId }
+    mockUseAsset.mockReturnValue(loaded(assetDetailFixture()))
+    const view = await render(<ValuationRoute />)
+    expect(view.getByText('correcting:null')).toBeOnTheScreen()
+    expect(view.getByText('outcome:valuation-gone')).toBeOnTheScreen()
+  })
+
+  it('removes a past valuation, or answers with why it stays', async () => {
+    mockParams = { assetId: '7' }
+    mockUseAsset.mockReturnValue(loaded(assetDetailFixture()))
+    mockRemoveValuation.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'manual_asset_last_valuation' }))
+    const view = await render(<AssetDetailRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Remove valuation' }))
+    await waitFor(() => expect(view.getByText('result:null')).toBeOnTheScreen())
+    expect(mockRemoveValuation).toHaveBeenCalledWith({ assetId: 7, valuationId: 100 })
+    await fireEvent.press(view.getByRole('button', { name: 'Remove valuation' }))
+    await waitFor(() => expect(view.getByText('result:last-valuation')).toBeOnTheScreen())
+  })
+
+  it('offers a household viewer and the demo nothing the API refuses', async () => {
+    mockCanWrite = false
+    mockChains = ['ethereum']
+    mockUseAssets.mockReturnValue(loaded(assetsFixture()))
+    const list = await render(<AssetsRoute />)
+    expect(list.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual(['Asset row'])
+    await list.unmount()
+    for (const [assetId, data] of [['7', assetDetailFixture()], ['21', walletDetailFixture()]] as const) {
+      mockParams = { assetId }
+      mockUseAsset.mockReturnValue(loaded(data))
+      const page = await render(<AssetDetailRoute />)
+      expect(page.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual(['Back'])
+      await page.unmount()
+    }
   })
 
   it('lets the valuation screen reload the asset after its initial request fails', async () => {

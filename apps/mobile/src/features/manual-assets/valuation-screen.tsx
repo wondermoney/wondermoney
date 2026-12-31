@@ -12,25 +12,42 @@ import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { buildValuationPayload } from './asset-forms-model'
 import { MAX_MANUAL_ASSET_VALUE, type ManualAssetValuationWrite } from './manual-assets-contract'
-import { localToday } from './manual-assets-view-model'
-import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
+import { formatDay, localToday } from './manual-assets-view-model'
+import type { ValuationWriteFailure } from './use-manual-asset-writes'
+
+/** What the form opens with. */
+export type ValuationStart =
+  /** A new valuation: the asset's value today, and the day of the valuation it comes from. */
+  | Readonly<{ kind: 'new'; value: number | null; valuedOn: string | null; estimated: boolean }>
+  /** The valuation being corrected. */
+  | Readonly<{ kind: 'correction'; value: number; date: string; note: string | null }>
 
 /**
  * "Update value": what the asset is worth on a day. It records a valuation, never a transaction;
- * a value already recorded for that day is replaced.
+ * a value already recorded for that day is replaced. As on the web (`ValuationDrawer`) it starts
+ * from the current value, and says from which day that is. "Edit valuation" is the same form with
+ * the valuation's own value, date and note.
+ *
+ * The asset can arrive after the form opens: what it starts with fills in then, and never replaces
+ * something already typed.
  */
-export function ValuationScreen({ assetName, currency, pending, outcome, onBack, onRetryLoad, onSave }: Readonly<{
+export function ValuationScreen({ assetName, correcting = false, currency, start, pending, outcome, onBack, onRetryLoad, onSave }: Readonly<{
   /** Null while the asset is loading. */
   assetName: string | null
+  /** Correcting a past valuation rather than recording a new one. */
+  correcting?: boolean
   currency: string | null
+  /** Null until the asset is loaded, or when the valuation to correct is not there. */
+  start: ValuationStart | null
   pending: boolean
-  outcome: ManualAssetWriteFailure | null
+  outcome: ValuationWriteFailure | null
   onBack: () => void
   onRetryLoad?: () => void
   onSave: (value: ManualAssetValuationWrite) => Promise<void>
@@ -38,12 +55,20 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const [value, setValue] = useState('')
-  const [date, setDate] = useState(localToday)
-  const [note, setNote] = useState('')
+  const formatMoney = useFormatMoney()
+  // Null until the reader changes the field.
+  const [typedValue, setValue] = useState<string | null>(null)
+  const [typedDate, setDate] = useState<string | null>(null)
+  const [typedNote, setNote] = useState<string | null>(null)
   const today = localToday()
+  const value = typedValue ?? (start?.value == null ? '' : formatNumberInput(start.value, locale))
+  const date = typedDate ?? (start?.kind === 'correction' ? start.date : today)
+  const note = typedNote ?? (start?.kind === 'correction' ? start.note ?? '' : '')
   const wireValue = toWireDecimalInput(value, locale)
-  const result = buildValuationPayload({ value: wireValue, date, note })
+  const result = buildValuationPayload({ value: wireValue, date, note }, correcting ? 'correction' : 'new')
+  const startNote = start?.kind === 'new' && start.value !== null && start.valuedOn !== null && currency
+    ? t(start.estimated ? 'manualAssetValuation.startsFromEstimate' : 'manualAssetValuation.startsFrom', { amount: formatMoney(start.value, { locale, currency }), date: formatDay(start.valuedOn, locale) })
+    : null
   const dateError = !result.success && result.invalidFields.has('date')
     ? t('manualAssetCreate.fieldErrors.date')
     : date > today ? t('manualAssetValuation.futureDate') : undefined
@@ -52,8 +77,9 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
       ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
       : t('manualAssetCreate.fieldErrors.value')
     : null
+  const saveDisabled = !result.success || Boolean(dateError) || pending || assetName === null || (correcting && start === null)
   const submit = () => {
-    if (!result.success || dateError || pending || assetName === null) return
+    if (!result.success || saveDisabled) return
     void onSave(result.payload)
   }
   return (
@@ -63,10 +89,10 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
         closeLabel={t('common.close')}
         onClose={onBack}
         onSave={submit}
-        saveDisabled={!result.success || Boolean(dateError) || pending || assetName === null}
+        saveDisabled={saveDisabled}
         saveLabel={pending ? t('manualAssetValuation.saving') : t('manualAssetValuation.save')}
         saving={pending}
-        title={t('manualAssetValuation.title')}
+        title={correcting ? t('manualAssetValuation.editTitle') : t('manualAssetValuation.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
@@ -87,11 +113,13 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
             onChangeText={setValue}
             value={value}
           />
+          {startNote ? <Text testID="valuation-start" tone="muted" variant="meta">{startNote}</Text> : null}
           <FormGroup>
             <DateField key="date" appearance="row" disabled={pending} error={dateError} label={t('manualAssetValuation.date')} maximumDate={today} onChange={(next) => setDate(next ?? today)} value={date} />
             <FormTextRow key="note" accessibilityLabel={t('manualAssetValuation.noteOptional')} editable={!pending} label={t('manualAssetValuation.note')} maxLength={2000} onChangeText={setNote} placeholder={t('manualAssetValuation.notePlaceholder')} value={note} />
           </FormGroup>
-          <Text tone="muted" variant="meta">{t('manualAssetValuation.description')}</Text>
+          {/* About recording a value: a correction onto another valuation's date is refused, not swapped in. */}
+          {correcting ? null : <Text tone="muted" variant="meta">{t('manualAssetValuation.description')}</Text>}
           {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
