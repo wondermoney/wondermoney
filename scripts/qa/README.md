@@ -29,8 +29,9 @@ Reset and capture renew that timeout. Status and browser activity do not.
 ## Choosing a database
 
 Docker remains the default. For native PostgreSQL, put the PostgreSQL 18 server,
-client and contrib tools on PATH. On macOS, use `brew install --skip-post-install postgresql@18`
-and `export PATH="$(brew --prefix postgresql@18)/bin:$PATH"`. Use the same PATH
+client and contrib tools on PATH. On macOS, use `brew install postgresql@18`
+and `export PATH="$(brew --prefix postgresql@18)/bin:$PATH"`. If the installation
+skipped its versioned file links, run `brew postinstall postgresql@18`. Use the same PATH
 for recovery after an interrupted run. No system service needs to be started.
 
 ```sh

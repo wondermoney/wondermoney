@@ -76,8 +76,12 @@ jobs:
         run: |
           set -euo pipefail
           xcrun simctl list runtimes available
-          brew install --skip-post-install postgresql@18
-          echo "$(brew --prefix postgresql@18)/bin" >> "$GITHUB_PATH"
+          # Homebrew's post-install step links the versioned share and extension directories.
+          brew install postgresql@18
+          pg_bin="$(brew --prefix postgresql@18)/bin"
+          test -r "$("$pg_bin/pg_config" --sharedir)/postgres.bki"
+          test -r "$("$pg_bin/pg_config" --sharedir)/extension/pg_trgm.control"
+          echo "$pg_bin" >> "$GITHUB_PATH"
       - name: Test native PostgreSQL isolation and reset
         if: matrix.platform == 'ios'
         env:
