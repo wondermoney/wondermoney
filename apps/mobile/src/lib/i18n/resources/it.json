@@ -1512,6 +1512,9 @@
       "deleteNamed": "Elimina {{name}}",
       "delete": "Elimina tag",
       "deleteTitle": "Eliminare “{{name}}”?",
+      "deleteCount_zero": "Nessuna delle tue transazioni ha questo tag.",
+      "deleteCount_one": "{{count}} delle tue transazioni ha questo tag.",
+      "deleteCount_other": "{{count}} delle tue transazioni hanno questo tag.",
       "deleteDescription": "Il tag viene rimosso da tutte le transazioni della tua famiglia. Le transazioni restano invariate.",
       "created": "Tag creato",
       "updated": "Tag aggiornato",
@@ -6294,6 +6297,8 @@
     "upcoming": {
       "title": "In arrivo",
       "empty": "Nessun dividendo in programma.",
+      "emptyPartial": "Non è stato possibile controllare alcune posizioni. Per le altre non ci sono dividendi in programma.",
+      "partial": "Non è stato possibile controllare alcune posizioni, quindi potrebbe mancare un dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Dati di mercato non disponibili"
     },

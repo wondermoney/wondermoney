@@ -1,3 +1,4 @@
+import { EodhdError } from '@wondermoney/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 
@@ -68,7 +69,8 @@ vi.mock('../../services/portfolio/portfolio-holdings.service.js', () => ({ defau
 
 import { zParse } from '@app/validators/parser';
 import { clearMarketDataMemos, DIVIDENDS_TTL_MS } from '@service/market-data/market-data-memo';
-import { BadRequestError, NotFoundError } from '@utils/errors';
+import { BadRequestError, FeatureDisabledError, NotFoundError } from '@utils/errors';
+import logger from '@utils/logger';
 
 import { mockRes } from '../../__tests__/__helpers__/mock-request';
 import { createPortfolioImportSession, getHoldingAnalystData, getHoldingValuation, getPortfolio, getPortfolios, rebuildPortfolioSnapshot } from '../portfolio';
@@ -302,6 +304,7 @@ describe('portfolio controller scenarios', () => {
         { date: '2026-07-30', symbol: 'AAPL', value: 0.26 },
         { date: '2026-09-01', symbol: 'AMD', value: 0.1 },
       ],
+      dividendsStatus: 'complete',
       earnings: [],
     });
   });
@@ -333,8 +336,66 @@ describe('portfolio controller scenarios', () => {
 
     expect(json).toHaveBeenCalledWith({
       dividends: [{ date: '2026-09-01', symbol: 'AMD', value: 0.1 }],
+      dividendsStatus: 'partial',
       earnings: [],
     });
+  });
+
+  it.each([
+    ['every lookup failed', { AAPL: new EodhdError('secret detail', 'server_error', 500), AMD: new EodhdError('slow', 'timeout') }, 'failed'],
+    ['one failed and the other is unknown to the provider', { AAPL: new EodhdError('down', 'network_error'), AMD: new EodhdError('unknown', 'client_error', 404) }, 'failed'],
+    ['one failed and the other has none', { AAPL: new EodhdError('limit', 'rate_limit', 429), AMD: [] }, 'partial'],
+    ['a symbol is only unknown to the provider', { AAPL: [], AMD: new EodhdError('unknown', 'client_error', 404) }, 'complete'],
+    ['nothing is scheduled', { AAPL: [], AMD: [] }, 'complete'],
+  ] as [string, Record<string, Error | unknown[]>, string][])('says how far the dividends could be checked when %s, without the provider\'s words', async (_case, answers, dividendsStatus) => {
+    vi.mocked(zParse).mockResolvedValueOnce({ query: {} });
+    mocked.find.mockResolvedValueOnce([]);
+    mocked.getPortfoliosHoldings.mockResolvedValueOnce([
+      { financialAssetSymbol: 'AAPL', isInvalid: false },
+      { financialAssetSymbol: 'AMD', isInvalid: false },
+    ]);
+    mocked.getEodhdDividends.mockImplementation((symbol: string) => {
+      const answer = answers[symbol];
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    });
+    const { getPortfolioCalendar } = await import('../portfolio');
+    const json = vi.fn();
+    await getPortfolioCalendar({ tenant: { tenantKey: 5 }, user: { appuserKey: 1 } } as unknown as Parameters<typeof getPortfolioCalendar>[0], mockRes({ json }));
+    expect(json).toHaveBeenCalledWith({ dividends: [], dividendsStatus, earnings: [] });
+  });
+
+  it.each([
+    ['has no source of dividends', new FeatureDisabledError('Market data'), 0],
+    ['could not reach the provider', new EodhdError('secret detail', 'timeout'), 1],
+  ])('answers failed when the server %s, with %# warnings in the log', async (_case, error, warnings) => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    vi.mocked(zParse).mockResolvedValueOnce({ query: {} });
+    mocked.find.mockResolvedValueOnce([]);
+    mocked.getPortfoliosHoldings.mockResolvedValueOnce([{ financialAssetSymbol: 'AAPL', isInvalid: false }]);
+    mocked.getEodhdDividends.mockRejectedValue(error);
+    const { getPortfolioCalendar } = await import('../portfolio');
+    const json = vi.fn();
+    await getPortfolioCalendar({ tenant: { tenantKey: 5 }, user: { appuserKey: 1 } } as unknown as Parameters<typeof getPortfolioCalendar>[0], mockRes({ json }));
+    expect(json).toHaveBeenCalledWith({ dividends: [], dividendsStatus: 'failed', earnings: [] });
+    const logged = warn.mock.calls.filter(([, message]) => message === 'Upcoming dividends could not be checked for every holding');
+    warn.mockRestore();
+    expect(logged).toHaveLength(warnings);
+    expect(JSON.stringify(logged)).not.toContain('secret detail');
+  });
+
+  it('checks a failed symbol again next time instead of keeping the failure as none', async () => {
+    const load = async () => {
+      vi.mocked(zParse).mockResolvedValueOnce({ query: {} });
+      mocked.find.mockResolvedValueOnce([]);
+      mocked.getPortfoliosHoldings.mockResolvedValueOnce([{ financialAssetSymbol: 'AAPL', isInvalid: false }]);
+      const { getPortfolioCalendar } = await import('../portfolio');
+      const json = vi.fn();
+      await getPortfolioCalendar({ tenant: { tenantKey: 5 }, user: { appuserKey: 1 } } as unknown as Parameters<typeof getPortfolioCalendar>[0], mockRes({ json }));
+      return json.mock.calls[0]?.[0] as { dividendsStatus: string };
+    };
+    mocked.getEodhdDividends.mockRejectedValueOnce(new Error('provider down')).mockResolvedValueOnce([]);
+    expect((await load()).dividendsStatus).toBe('failed');
+    expect((await load()).dividendsStatus).toBe('complete');
   });
 
   it('asks the provider once per held symbol, and not again for the same window until the dividends are 12 hours old', async () => {

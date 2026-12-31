@@ -49,9 +49,16 @@ export interface DividendEvent {
   type?: string;
 }
 
+/**
+ * How far the server could check the holdings: a `complete` empty list means none is announced,
+ * a `failed` one says nothing. Absent on an older server.
+ */
+export type DividendsStatus = "complete" | "partial" | "failed";
+
 export interface PortfolioCalendarResponse {
   earnings: EarningsEvent[];
   dividends: DividendEvent[];
+  dividendsStatus?: DividendsStatus;
 }
 
 // Loose, runtime Zod schemas so a future EODHD field rename (or stale cache)
@@ -72,7 +79,14 @@ const dividendEventSchema = z
   })
   .loose();
 
+// A status this version does not know must not read as a full check.
+const dividendsStatusSchema = z
+  .enum(["complete", "partial", "failed"])
+  .optional()
+  .catch("partial");
+
 const portfolioCalendarResponseSchema = z.object({
+  dividendsStatus: dividendsStatusSchema,
   earnings: z.array(earningsEventSchema),
   dividends: z.array(dividendEventSchema),
 });
@@ -94,9 +108,13 @@ function parseCalendarResponse(raw: unknown): PortfolioCalendarResponse {
       earnings: Array.isArray((raw as { earnings?: unknown[] })?.earnings)
         ? ((raw as { earnings: unknown[] }).earnings as EarningsEvent[])
         : [],
+      dividendsStatus: dividendsStatusSchema.parse(
+        (raw as { dividendsStatus?: unknown })?.dividendsStatus,
+      ),
     };
   }
   return {
+    dividendsStatus: parsed.data.dividendsStatus,
     earnings: parsed.data.earnings as EarningsEvent[],
     dividends: parsed.data.dividends as DividendEvent[],
   };

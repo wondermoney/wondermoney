@@ -58,6 +58,7 @@
     "add": "Adicionar etiqueta",
     "delete": "Eliminar etiqueta",
     "delete-title": "Eliminar “{name}”?",
+    "delete-count": "{count, plural, =0 {Nenhuma das tuas transações tem esta etiqueta.} one {# das tuas transações tem esta etiqueta.} other {# das tuas transações têm esta etiqueta.}}",
     "delete-description": "A etiqueta é retirada de todas as transações do agregado. As transações mantêm-se como estão."
   },
   "transactionSplit": {

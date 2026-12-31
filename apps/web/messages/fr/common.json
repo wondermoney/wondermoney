@@ -1449,6 +1449,8 @@
     "dividend": "Dividende",
     "upcoming": "À venir",
     "nothing-upcoming": "Aucun dividende prévu.",
+    "nothing-upcoming-partial": "Certaines positions n’ont pas pu être vérifiées. Aucun dividende n’est prévu pour les autres.",
+    "upcoming-partial": "Certaines positions n’ont pas pu être vérifiées. Il manque peut-être un dividende.",
     "dividends-unavailable": "Données de marché indisponibles",
     "returns": "Rendement",
     "returns-and-risk": "Rendement et risque",

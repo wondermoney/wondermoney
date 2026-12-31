@@ -58,6 +58,7 @@
     "add": "Ajouter une étiquette",
     "delete": "Supprimer l’étiquette",
     "delete-title": "Supprimer « {name} » ?",
+    "delete-count": "{count, plural, =0 {Aucune de vos transactions n’a cette étiquette.} one {# de vos transactions a cette étiquette.} other {# de vos transactions ont cette étiquette.}}",
     "delete-description": "L’étiquette est retirée de toutes les transactions de votre foyer. Les transactions elles-mêmes ne changent pas."
   },
   "transactionSplit": {

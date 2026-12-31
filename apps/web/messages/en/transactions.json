@@ -58,6 +58,7 @@
     "add": "Add tag",
     "delete": "Delete tag",
     "delete-title": "Delete “{name}”?",
+    "delete-count": "{count, plural, =0 {None of your transactions has this tag.} one {# of your transactions has this tag.} other {# of your transactions have this tag.}}",
     "delete-description": "The tag is removed from every transaction in your household. The transactions themselves stay as they are."
   },
   "transactionSplit": {

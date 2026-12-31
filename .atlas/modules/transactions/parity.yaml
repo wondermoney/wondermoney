@@ -25,7 +25,7 @@ transaction-filters:
         - desktop
         - phone
   notes:
-    - Accounts, categories and types each take several values. On native, ticking a main category ticks its subcategories too. Web sends only the category ticked. Web also filters by Uncategorized, which native leaves to its review list.
+    - Accounts, categories and types each take several values. On native, ticking a main category ticks its subcategories too. Web sends only the category ticked. Web also filters by Uncategorized, which native leaves to its review list. Needs review keeps the transfers the list showed on both. The list opened from the review count leaves them out, as web's inbox does.
 payment-entry:
   checks:
     - label: Add transaction

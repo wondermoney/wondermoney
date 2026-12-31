@@ -1166,7 +1166,9 @@ export const topMoversSchema = open('PortfolioTopMovers', {
 });
 
 export const portfolioCalendarSchema = open('PortfolioCalendar', {
-  calendar: z.array(z.record(z.string(), z.unknown())),
+  dividends: z.array(open('UpcomingDividend', { date, symbol: z.string() })).openapi({ description: 'Dividends announced for the holdings that could be checked, for the next 120 days, soonest first.' }),
+  dividendsStatus: z.enum(['complete', 'partial', 'failed']).openapi({ description: '`complete`: `dividends` covers every holding, so an empty list means none is announced. That includes holdings the market data provider does not know, for which it has no dividends. `partial`: some holdings could not be checked. `failed`: none could be, so an empty list says nothing. A server with no source of dividends also answers `failed`.' }),
+  earnings: z.array(z.record(z.string(), z.unknown())).openapi({ description: 'Always empty: no provider supplies the earnings calendar.' }),
 });
 
 export const dividendIncomeSchema = open('DividendIncome', {

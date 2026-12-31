@@ -1512,6 +1512,9 @@
       "deleteNamed": "Eliminar {{name}}",
       "delete": "Eliminar etiqueta",
       "deleteTitle": "Eliminar “{{name}}”?",
+      "deleteCount_zero": "Nenhuma das tuas transações tem esta etiqueta.",
+      "deleteCount_one": "{{count}} das tuas transações tem esta etiqueta.",
+      "deleteCount_other": "{{count}} das tuas transações têm esta etiqueta.",
       "deleteDescription": "A etiqueta é retirada de todas as transações do agregado. As transações mantêm-se como estão.",
       "created": "Etiqueta criada",
       "updated": "Etiqueta atualizada",
@@ -6294,6 +6297,8 @@
     "upcoming": {
       "title": "A seguir",
       "empty": "Sem dividendos marcados.",
+      "emptyPartial": "Não foi possível verificar algumas posições. As restantes não têm dividendos marcados.",
+      "partial": "Não foi possível verificar algumas posições, por isso pode faltar algum dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Dados de mercado indisponíveis"
     },

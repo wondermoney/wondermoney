@@ -1512,6 +1512,9 @@
       "deleteNamed": "Supprimer {{name}}",
       "delete": "Supprimer l’étiquette",
       "deleteTitle": "Supprimer « {{name}} » ?",
+      "deleteCount_zero": "Aucune de vos transactions n’a cette étiquette.",
+      "deleteCount_one": "{{count}} de vos transactions a cette étiquette.",
+      "deleteCount_other": "{{count}} de vos transactions ont cette étiquette.",
       "deleteDescription": "L’étiquette est retirée de toutes les transactions de votre foyer. Les transactions elles-mêmes ne changent pas.",
       "created": "Étiquette créée",
       "updated": "Étiquette mise à jour",
@@ -6294,6 +6297,8 @@
     "upcoming": {
       "title": "À venir",
       "empty": "Aucun dividende prévu.",
+      "emptyPartial": "Certaines positions n’ont pas pu être vérifiées. Aucun dividende n’est prévu pour les autres.",
+      "partial": "Certaines positions n’ont pas pu être vérifiées. Il manque peut-être un dividende.",
       "dividend": "Dividende",
       "unavailable": "Données de marché indisponibles"
     },
