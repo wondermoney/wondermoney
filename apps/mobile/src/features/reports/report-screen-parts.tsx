@@ -48,14 +48,21 @@ export function ReportSection({
   return (
     <View style={[styles.section, { borderTopColor: palette.border }]} testID={testID}>
       <View style={styles.sectionHead}>
-        <View style={styles.sectionTitle}>
-          <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
-          {action}
-        </View>
+        <ReportSectionTitle action={action} title={title} />
         {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
         {summary ? <View style={styles.sectionSummary}>{summary}</View> : null}
       </View>
       {children}
+    </View>
+  )
+}
+
+/** A section's heading with its export button at the end, whose failure takes a line of its own under both. */
+export function ReportSectionTitle({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <View style={styles.sectionTitle}>
+      <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
+      {action}
     </View>
   )
 }
@@ -143,8 +150,11 @@ export function ReportIconButton({ icon, label, onPress, loading = false, testID
   )
 }
 
-/** Web's `ExportCsvButton`: icon-only (`FileDown`), "Export CSV" as its accessible name. */
-export function ReportExportButton({ status, onExport }: { status: 'idle' | 'exporting' | 'error'; onExport: () => void | Promise<void>; palette?: Palette }) {
+/**
+ * Web's `ExportCsvButton`: icon-only (`FileDown`), "Export CSV" as its accessible name.
+ * `errorMessage` is for a list that is not a report.
+ */
+export function ReportExportButton({ status, onExport, errorMessage }: { status: 'idle' | 'exporting' | 'error'; onExport: () => void | Promise<void>; errorMessage?: string; palette?: Palette }) {
   const { t } = useTranslation()
   return (
     <>
@@ -156,7 +166,7 @@ export function ReportExportButton({ status, onExport }: { status: 'idle' | 'exp
       />
       {status === 'error' ? (
         <Text accessible accessibilityRole="alert" tone="destructive" variant="label" style={styles.exportError}>
-          {t('reports.exportError')}
+          {errorMessage ?? t('reports.exportError')}
         </Text>
       ) : null}
     </>

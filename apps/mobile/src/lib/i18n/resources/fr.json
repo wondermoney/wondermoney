@@ -6286,7 +6286,16 @@
       "costBasis": "Prix de revient",
       "sales": "Ventes",
       "heldSince": "Détenu depuis",
-      "emptyYear": "Aucune vente cette année-là."
+      "emptyYear": "Aucune vente cette année-là.",
+      "exportError": "Ces ventes n’ont pas pu être exportées. Réessayez.",
+      "columns": {
+        "date": "Date",
+        "portfolio": "Portefeuille",
+        "asset": "Actif",
+        "name": "Nom",
+        "quantity": "Quantité",
+        "currency": "Devise"
+      }
     },
     "closed": {
       "title": "Positions clôturées",

@@ -6286,7 +6286,16 @@
       "costBasis": "Prezzo di carico",
       "sales": "Vendite",
       "heldSince": "Detenuto dal",
-      "emptyYear": "Nessuna vendita in quest'anno."
+      "emptyYear": "Nessuna vendita in quest'anno.",
+      "exportError": "Impossibile esportare queste vendite. Riprova.",
+      "columns": {
+        "date": "Data",
+        "portfolio": "Portafoglio",
+        "asset": "Titolo",
+        "name": "Nome",
+        "quantity": "Quantità",
+        "currency": "Valuta"
+      }
     },
     "closed": {
       "title": "Posizioni chiuse",
