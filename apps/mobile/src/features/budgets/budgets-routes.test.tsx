@@ -15,6 +15,7 @@ const mockCategoryMutation = { isPending: false, mutateAsync: jest.fn() }
 const mockCategoryDeleteMutation = { isPending: false, mutateAsync: jest.fn() }
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented), useLocalSearchParams: () => mockParams }))
 jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: undefined, refetch: jest.fn() }) }))
+jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 let mockRole: 'member' | 'viewer' | 'pending' = 'member'
 jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({ data: { viewerAppuserKey: 2, members: [{ appuserKey: 2, role: mockRole }] } }) }))
 jest.mock('./use-budgets', () => ({ useBudgets: () => mockUseBudgets() }))

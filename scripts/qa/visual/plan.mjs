@@ -25,6 +25,7 @@ export const reviewed = new Map(
     'recurring-review': 'candidate',
     imports: 'imports',
     'budget-overrun': 'overrun',
+    'budget-move': 'budget-move',
     'budget-change': 'owner',
     'goal-contribution': 'contribution',
     savings: 'owner',

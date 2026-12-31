@@ -191,6 +191,10 @@ budgets	budget-overrun	desktop	overrun	An overspent category this month before d
 budgets	budget-overrun	phone	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
 budgets	budget-overrun	ios	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
 budgets	budget-overrun	android	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview
+budgets	budget-move	desktop	budget-move	Current editable month with amounts visible and complete. Stop before saving.	.atlas/modules/budgets/flows/budget-move-web.flow.yaml	budget-overrun, budget-move-preview
+budgets	budget-move	phone	budget-move	Current editable month with amounts visible and complete. Stop before saving.	.atlas/modules/budgets/flows/budget-move-web.flow.yaml	budget-overrun, budget-move-preview
+budgets	budget-move	ios	budget-move	Current editable month with amounts visible and complete. Stop before saving.	.atlas/modules/budgets/flows/budget-move.flow.yaml	budget-overrun, budget-move-preview
+budgets	budget-move	android	budget-move	Current editable month with amounts visible and complete. Stop before saving.	.atlas/modules/budgets/flows/budget-move.flow.yaml	budget-overrun, budget-move-preview
 budgets	native-budget	ios	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
 budgets	native-budget	android	owner		.atlas/modules/budgets/flows/native-budget.flow.yaml	create-plan, budget-accounts, budget-new-category, budget-earnings
 budgets	native-income	ios	owner		.atlas/modules/budgets/flows/native-income.flow.yaml	income-create, income-edit
