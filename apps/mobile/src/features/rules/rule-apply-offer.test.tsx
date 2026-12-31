@@ -74,7 +74,8 @@ describe('RuleApplyOffer', () => {
     ))
     mockRead.mockResolvedValue({ status: 'running', progress: { changed: 1, processed: 1500, total: 3000 } })
     const onClose = jest.fn()
-    const { view } = await renderOffer(onClose, <RuleApplySheet onClose={onClose} target="all" />)
+    const { view, client } = await renderOffer(onClose, <RuleApplySheet onClose={onClose} target="all" />)
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
 
     expect(view.getByText('Apply all rules to existing transactions?')).toBeOnTheScreen()
     expect(await view.findByText('2 existing transactions would change.')).toBeOnTheScreen()
@@ -84,6 +85,11 @@ describe('RuleApplyOffer', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Apply to 2 transactions' }))
     expect(await view.findByText('1,500 of 3,000 transactions checked')).toBeOnTheScreen()
     expect(mockWrite).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/v1/rule/apply-all' }), expect.objectContaining({ body: { dryRun: false } }))
+    // Closing leaves the run going, and shows what it changed so far.
+    expect(invalidate).not.toHaveBeenCalled()
+    await fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
+    expect(invalidate).toHaveBeenCalledWith({ predicate: expect.any(Function) })
+    expect(onClose).toHaveBeenCalledTimes(1)
     await view.unmount()
   })
 

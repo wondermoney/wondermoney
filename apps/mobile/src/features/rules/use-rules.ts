@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { noteFailure } from '@/lib/rating/run-failures'
 
@@ -73,6 +73,12 @@ export function useRulePreview(draft: RuleDraft | null) {
   })
 }
 
+/** The write was sent and no usable answer came back, so it may have gone through. */
+export const mayHaveBeenSaved = (error: unknown): boolean => error instanceof ApiError && (
+  error.code === 'network' || error.code === 'invalid-response' || isPostDispatchCancellation(error)
+  || (error.code === 'http' && (error.status ?? 0) >= 500)
+)
+
 export function useCreateRule() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateRule requires an authenticated runtime')
@@ -88,6 +94,8 @@ export function useCreateRule() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      // It may have been saved: the list says so.
+      if (mayHaveBeenSaved(error)) void invalidate()
     },
   })
 }
@@ -152,9 +160,15 @@ export function useDeleteRule() {
   const invalidate = useInvalidateRules()
   return useMutation({
     retry: false,
-    mutationFn: (ruleId: number) => runtime.apiClient.write(createRuleDeleteEndpoint(ruleId), {
-      commit: () => { void invalidate() },
-    }),
+    mutationFn: async (ruleId: number): Promise<void> => {
+      try {
+        await runtime.apiClient.write(createRuleDeleteEndpoint(ruleId), { commit: () => { void invalidate() } })
+      } catch (error) {
+        // Someone else already deleted it, which is what was asked for.
+        if (!(error instanceof ApiError && error.serverCode === 'not_found')) throw error
+        void invalidate()
+      }
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
@@ -220,6 +234,11 @@ function classifyApplyFailure(error: unknown): RuleApplyFailure {
   return 'general'
 }
 
+/** One failed look at a run that goes on without the phone: the next look can work. */
+const isTemporary = (error: unknown) => (
+  error instanceof ApiError && (error.code === 'network' || (error.code === 'http' && (error.status ?? 0) >= 500))
+)
+
 function progressFrom(progress: Record<string, unknown> | null | undefined): RuleApplyProgress | null {
   const { processed, total } = progress ?? {}
   return typeof processed === 'number' && typeof total === 'number' && total > 0 ? { processed, total } : null
@@ -232,8 +251,9 @@ function changedFrom(progress: Record<string, unknown> | null | undefined): numb
 
 /**
  * "Apply to existing transactions", for one rule or every active one: start the background run, follow its
- * operation to the end, then report how many transactions changed. A run that changed rows
- * (succeeded or partial) refreshes every screen built from them, whichever screen started it.
+ * operation to the end, then report how many transactions changed. The run is the server's: once it
+ * started, losing sight of it is not its failure. However it ends, or if it is left running, what it
+ * saved so far stays changed, so every screen built from the transactions refreshes.
  */
 export function useRuleApply(options: UseRuleApplyOptions = {}) {
   const { runtime, blockAccess } = useProductRuntime()
@@ -244,19 +264,32 @@ export function useRuleApply(options: UseRuleApplyOptions = {}) {
   const maxPollAttempts = options.maxPollAttempts ?? 60
   const wait = options.wait ?? defaultWait
 
+  const active = useRef(false)
+
+  // A rule can set the category, tags, note, merchant or description, and hide rows.
+  const refresh = useCallback(
+    () => refreshAfterTransactionChange(queryClient, runtime.epochId, 'category', 'visibility', 'description'),
+    [queryClient, runtime.epochId],
+  )
+
   const start = useCallback(async (target: RuleApplyTarget) => {
+    if (active.current) return
+    active.current = true
+    let operationId: string | null = null
     setState({ phase: 'running', progress: null })
     try {
-      const { operationId } = await runtime.apiClient.write(createRuleApplyStartEndpoint(target), {
+      const started = await runtime.apiClient.write(createRuleApplyStartEndpoint(target), {
         body: { dryRun: false },
         commit: () => undefined,
       })
+      operationId = started.operationId
       for (let attempt = 0; attempt < maxPollAttempts; attempt++) {
-        const operation = await runtime.apiClient.read(createRuleOperationEndpoint(operationId))
-        if (TERMINAL_STATUSES.has(operation.status)) {
+        const operation = await runtime.apiClient.read(createRuleOperationEndpoint(operationId)).catch((error: unknown) => {
+          if (isTemporary(error)) return null
+          throw error
+        })
+        if (operation && TERMINAL_STATUSES.has(operation.status)) {
           if (operation.status === 'succeeded' || operation.status === 'partial') {
-            // A rule can set the category, tags, note, merchant or description, and hide rows.
-            refreshAfterTransactionChange(queryClient, runtime.epochId, 'category', 'visibility', 'description')
             setState({ phase: 'done', changed: changedFrom(operation.progress) })
           } else {
             noteFailure()
@@ -264,20 +297,25 @@ export function useRuleApply(options: UseRuleApplyOptions = {}) {
           }
           return
         }
-        setState({ phase: 'running', progress: progressFrom(operation.progress) })
+        if (operation) setState({ phase: 'running', progress: progressFrom(operation.progress) })
         await wait(pollIntervalMs)
       }
       setState({ phase: 'background' })
     } catch (error) {
       noteFailure(error)
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
-      setState({ phase: 'error', reason: classifyApplyFailure(error) })
+      const reason = classifyApplyFailure(error)
+      // Once it runs, only an operation the server no longer has is a failed run.
+      setState(operationId !== null && reason !== 'failed' ? { phase: 'background' } : { phase: 'error', reason })
+    } finally {
+      active.current = false
+      if (operationId !== null) refresh()
     }
-  }, [blockAccess, maxPollAttempts, pollIntervalMs, queryClient, runtime, wait])
+  }, [blockAccess, maxPollAttempts, pollIntervalMs, refresh, runtime, wait])
 
   const reset = useCallback(() => setState({ phase: 'idle' }), [])
 
-  return { state, start, reset }
+  return { state, start, reset, refresh }
 }
 
 /** "Don't suggest again" for a rule suggestion, by its fingerprint. Nothing to refresh after it. */

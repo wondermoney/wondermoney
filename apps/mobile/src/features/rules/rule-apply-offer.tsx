@@ -68,6 +68,11 @@ export function RuleApplySheet({ target, ruleName, offer = false, onClose }: {
   }, [nothingToOffer, onClose])
 
   const started = state.phase !== 'idle'
+  const close = () => {
+    // The run goes on without the sheet: what it changed so far shows at once.
+    if (state.phase === 'running') apply.refresh()
+    onClose()
+  }
   const open = started || !offer || canApply
 
   return (
@@ -76,7 +81,7 @@ export function RuleApplySheet({ target, ruleName, offer = false, onClose }: {
       footer={started || !canApply ? (
         <View style={styles.actions}>
           {!started && !counting && count.isError ? <Button label={t('common.retry')} onPress={() => void count.refetch()} variant="secondary" /> : null}
-          <Button label={t('rules.apply.close')} onPress={onClose} variant="secondary" />
+          <Button label={t('rules.apply.close')} onPress={close} variant="secondary" />
         </View>
       ) : (
         <View style={styles.actions}>
@@ -87,7 +92,7 @@ export function RuleApplySheet({ target, ruleName, offer = false, onClose }: {
           />
         </View>
       )}
-      onClose={onClose}
+      onClose={close}
       title={target === 'all' ? t('rules.apply.allTitle') : t('rules.apply.title', { name: ruleName ?? '' })}
       visible={open}
     >
