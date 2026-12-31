@@ -18,6 +18,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
 import type { CategoryDto } from '@/features/categories/categories-contract'
 import { Failure, Loading } from '@/features/loans/loans-screen'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
@@ -66,8 +67,8 @@ type Props = Readonly<{
   canWrite: boolean
   /** Household members not yet in the group. */
   candidates: readonly Readonly<{ appuserKey: number; name: string }>[]
-  /** Currency codes the group's currency can change to (the API's currency list). */
-  currencies: readonly string[]
+  /** The API's currency list, for the group's currency and a settlement's. */
+  currencies: readonly AccountCurrencyDto[]
   /** By key, for the icon of each shared expense. */
   categories?: ReadonlyMap<number, CategoryDto>
   onBack: () => void
@@ -196,7 +197,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
     ])
   }
 
-  const currencies = state.balances?.currencies.map((entry) => entry.currencyCode) ?? []
+  const balanceCurrencies = state.balances?.currencies.map((entry) => entry.currencyCode) ?? []
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -392,7 +393,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
       </ScrollView>
 
       {settling ? (
-        <RecordSettlementScreen currencies={currencies} group={group} locale={locale} onClose={() => setSettling(null)} prefill={settling.prefill} />
+        <RecordSettlementScreen balanceCurrencies={balanceCurrencies} currencies={currencyChoices} group={group} locale={locale} onClose={() => setSettling(null)} prefill={settling.prefill} />
       ) : null}
       {sharing ? <AddGroupExpenseScreen group={group} locale={locale} onClose={() => setSharing(false)} /> : null}
       {editing ? (
