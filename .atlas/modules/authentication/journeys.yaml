@@ -26,6 +26,7 @@ sign-up:
   sources:
     - apps/web/components/auth
     - apps/web/app/[locale]/(no-layout)/auth/signup
+    - apps/web/lib/docs-links.ts
     - apps/mobile/src/features/intro
     - apps/mobile/src/features/auth
     - apps/mobile/src/app/welcome.tsx

@@ -18,8 +18,8 @@ const openBrowserAsync = jest.mocked(WebBrowser.openBrowserAsync)
 // The mock leaves out the module's enums; 'dismiss' is WebBrowserResultType.DISMISS.
 const dismissed = { type: 'dismiss' } as WebBrowser.WebBrowserResult
 
-async function renderScreen(onSubmit = jest.fn()) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(onSubmit = jest.fn(), locale = 'en') {
+  const i18n = await initMobileI18n(locale)
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <SignUpScreen onSubmit={onSubmit} />
@@ -213,6 +213,14 @@ describe('SignUpScreen', () => {
       openURL.mockReset().mockResolvedValue(true)
       openBrowserAsync.mockReset().mockResolvedValue(dismissed)
       alert.mockClear()
+    })
+
+    it('identifies the English legal pages in Italian and opens their official URLs', async () => {
+      const { view } = await renderScreen(jest.fn(), 'it')
+      await fireEvent.press(view.getByRole('link', { name: 'Termini (in inglese)' }))
+      expect(openURL).toHaveBeenLastCalledWith('https://docs.wonder.money/about/terms-of-service')
+      await fireEvent.press(view.getByRole('link', { name: "l'Informativa sulla privacy (in inglese)" }))
+      expect(openURL).toHaveBeenLastCalledWith('https://docs.wonder.money/about/privacy-policy')
     })
 
     it.each([

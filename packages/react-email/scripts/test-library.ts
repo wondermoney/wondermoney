@@ -871,6 +871,10 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   assert.ok(budget.html.includes('lang="it"'), "Italian budget alert must declare lang=it");
 
   assert.ok(budget.html.includes("Privacy (in inglese)"));
+  for (const privacyUrl of ["https://docs.wonder.money/about/privacy-policy", "https://docs.wonder.money/it/about/privacy-policy"]) {
+    const official = await renderBudgetThresholdAlert({ ...budgetProps([itItem]), ...itUrls, language: "it", privacyUrl });
+    assert.ok(official.text.includes("Privacy (in inglese)"));
+  }
   const own = await renderBudgetThresholdAlert({ ...budgetProps([itItem]), ...itUrls, language: "it", privacyUrl: "https://example.com/privacy" });
   assert.ok(own.text.includes("Privacy") && !own.text.includes("in inglese"), "a server's own policy page may be in Italian");
 

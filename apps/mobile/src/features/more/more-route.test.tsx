@@ -73,6 +73,15 @@ describe('MoreRoute', () => {
     expect(mockOpenURL).toHaveBeenLastCalledWith('https://docs.wonder.money/it')
   })
 
+  it('flags the English privacy policy and terms in Italian', async () => {
+    const i18n = await initMobileI18n('it')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: /^Informativa sulla privacy \(in inglese\),/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith(externalDestinations.privacy)
+    await fireEvent.press(view.getByRole('button', { name: /^Termini di servizio \(in inglese\),/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith(externalDestinations.terms)
+  })
+
   it('does not open a destination on render and uses exact policy destinations on action', async () => {
     const i18n = await initMobileI18n('en')
     const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
