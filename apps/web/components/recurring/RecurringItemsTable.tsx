@@ -26,10 +26,12 @@ export interface RecurringItemsTableLabels {
   dismissAction?: ReactNode;
   markNotRecurringAction?: ReactNode;
   restoreAction?: ReactNode;
+  editAction?: ReactNode;
   confirmActionLabel?: (merchant: string) => string;
   dismissActionLabel?: (merchant: string) => string;
   markNotRecurringActionLabel?: (merchant: string) => string;
   restoreActionLabel?: (merchant: string) => string;
+  editActionLabel?: (merchant: string) => string;
   typeLabels: Record<RecurringItem["type"], string>;
   cadenceLabels: Record<RecurringItem["cadence"], string>;
   statusLabels: RecurringStatusBadgeLabels;
@@ -43,6 +45,9 @@ export interface RecurringItemsTableProps {
   onConfirm?: (recurringSeriesKey: number) => void | Promise<void>;
   onDismiss?: (recurringSeriesKey: number) => void | Promise<void>;
   onRestore?: (recurringSeriesKey: number) => void | Promise<void>;
+  onEdit?: (recurringSeriesKey: number) => void;
+  /** False on a payment of an account the person can only view: its row offers nothing. */
+  canEditItem?: (item: RecurringItem) => boolean;
   isItemPending?: (recurringSeriesKey: number) => boolean;
 }
 
@@ -65,6 +70,8 @@ export function RecurringItemsTable({
   onConfirm,
   onDismiss,
   onRestore,
+  onEdit,
+  canEditItem = () => true,
   isItemPending,
 }: RecurringItemsTableProps) {
   const formatShortDate = useFormatShortDate();
@@ -95,27 +102,33 @@ export function RecurringItemsTable({
       )}
     </span>
   );
-  const actionsOf = (item: RecurringItem) => (
-    <RecurringItemActions
-      status={item.status}
-      recurringSeriesKey={item.recurringSeriesKey}
-      pending={isItemPending?.(item.recurringSeriesKey) ?? false}
-      confirmLabel={labels.confirmAction}
-      dismissLabel={labels.dismissAction}
-      markNotRecurringLabel={labels.markNotRecurringAction}
-      restoreLabel={labels.restoreAction}
-      confirmAriaLabel={labels.confirmActionLabel?.(item.displayName)}
-      dismissAriaLabel={labels.dismissActionLabel?.(item.displayName)}
-      markNotRecurringAriaLabel={labels.markNotRecurringActionLabel?.(
-        item.displayName,
-      )}
-      restoreAriaLabel={labels.restoreActionLabel?.(item.displayName)}
-      onConfirm={onConfirm}
-      onDismiss={onDismiss}
-      onRestore={onRestore}
-    />
-  );
-  const hasActions = Boolean(onConfirm || onDismiss || onRestore);
+  const actionsOf = (item: RecurringItem) =>
+    canEditItem(item) ? (
+      <RecurringItemActions
+        status={item.status}
+        recurringSeriesKey={item.recurringSeriesKey}
+        pending={isItemPending?.(item.recurringSeriesKey) ?? false}
+        confirmLabel={labels.confirmAction}
+        dismissLabel={labels.dismissAction}
+        markNotRecurringLabel={labels.markNotRecurringAction}
+        restoreLabel={labels.restoreAction}
+        confirmAriaLabel={labels.confirmActionLabel?.(item.displayName)}
+        dismissAriaLabel={labels.dismissActionLabel?.(item.displayName)}
+        markNotRecurringAriaLabel={labels.markNotRecurringActionLabel?.(
+          item.displayName,
+        )}
+        restoreAriaLabel={labels.restoreActionLabel?.(item.displayName)}
+        editLabel={labels.editAction}
+        editAriaLabel={labels.editActionLabel?.(item.displayName)}
+        onConfirm={onConfirm}
+        onDismiss={onDismiss}
+        onRestore={onRestore}
+        onEdit={onEdit}
+      />
+    ) : null;
+  const hasActions =
+    Boolean(onConfirm || onDismiss || onRestore || onEdit) &&
+    items.some(canEditItem);
 
   const columns = [
     {

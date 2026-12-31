@@ -36,6 +36,8 @@ const h = vi.hoisted(() => ({
   occurrences: undefined as GetRecurringOccurrencesResponse | undefined,
   calendarError: null as Error | null,
   retryCalendar: vi.fn(),
+  editing: null as null | string,
+  isViewer: false,
   offline: null as null | {
     isOpen: boolean;
     onSuccess?: (account: Created) => void | Promise<void>;
@@ -44,6 +46,15 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/analytics/useInspectionScope", () => ({ useInspectionScope: () => "reader" }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => h.isViewer,
+}));
+vi.mock("@/components/recurring/RecurringEditSheet", () => ({
+  RecurringEditSheet: ({ item }: { item: RecurringItem }) => {
+    h.editing = item.displayName;
+    return null;
+  },
+}));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: h.push, replace: vi.fn() }),
 }));
@@ -136,6 +147,8 @@ afterEach(() => {
   h.occurrences = undefined;
   h.calendarError = null;
   h.retryCalendar.mockClear();
+  h.editing = null;
+  h.isViewer = false;
   h.push.mockReset();
   h.track.mockReset();
   h.confirm.mockReset();
@@ -456,4 +469,84 @@ test("inspects a confirmed series by keyboard, closes on privacy mode and dismis
   h.items = [{ ...series, chargeChange: { ...change, id: "b".repeat(64) } }];
   renderCalendar();
   assert.ok(screen.getByRole("button", { name: "View series" }));
+});
+
+const series = (fields: Partial<RecurringItem>): RecurringItem => ({
+  recurringSeriesKey: 1,
+  type: "bill",
+  status: "confirmed",
+  source: "detected",
+  confidenceScore: 100,
+  displayName: "Rent",
+  normalizedMerchantKey: "rent",
+  cadence: "monthly",
+  cadenceConfidence: 100,
+  amountType: "fixed",
+  occurrenceCount: 3,
+  ...fields,
+});
+
+test("a payment can be corrected whatever its state, from the queue and from the list", async () => {
+  h.items = [
+    series({ recurringSeriesKey: 1, displayName: "Rent" }),
+    series({
+      recurringSeriesKey: 2,
+      displayName: "Gym",
+      status: "candidate",
+      confidenceScore: 60,
+    }),
+    series({
+      recurringSeriesKey: 3,
+      displayName: "Magazine",
+      status: "dismissed",
+    }),
+  ];
+  renderCalendar();
+
+  for (const name of ["Rent", "Gym", "Magazine"]) {
+    // Below lg the list is cards, from lg a table: both are in the document here.
+    await userEvent.click(
+      screen.getAllByRole("button", { name: `Edit ${name}` })[0],
+    );
+    assert.equal(h.editing, name);
+  }
+});
+
+test("a payment of an account shared to view only offers nothing to change", () => {
+  h.items = [
+    series({ accountKey: { accountKey: 1 } }),
+    series({ recurringSeriesKey: 2, displayName: "Gym" }),
+    series({
+      recurringSeriesKey: 3,
+      displayName: "Water",
+      status: "candidate",
+      confidenceScore: 60,
+      accountKey: { accountKey: 1 },
+    }),
+  ];
+  renderCalendar();
+
+  assert.equal(screen.queryAllByRole("button", { name: /Rent$|Water$/ }).length, 0);
+  assert.ok(screen.getAllByRole("button", { name: "Edit Gym" }).length > 0);
+});
+
+test("a household viewer is offered no change to any payment", () => {
+  h.isViewer = true;
+  h.items = [
+    series({}),
+    series({
+      recurringSeriesKey: 2,
+      displayName: "Gym",
+      status: "candidate",
+      confidenceScore: 60,
+    }),
+  ];
+  renderCalendar();
+
+  assert.equal(
+    screen.queryAllByRole("button", {
+      name: /^(Edit|Confirm|Not recurring|Mark|Restore)/,
+    }).length,
+    0,
+  );
 });

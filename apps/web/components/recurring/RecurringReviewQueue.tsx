@@ -17,6 +17,8 @@ export interface RecurringReviewQueueLabels {
   dismissAction: ReactNode;
   confirmActionLabel?: (merchant: string) => string;
   dismissActionLabel?: (merchant: string) => string;
+  editAction?: ReactNode;
+  editActionLabel?: (merchant: string) => string;
   emptyState?: ReactNode;
   explainability?: (item: ReviewItem) => ReactNode;
   occurrenceCount?: (count: number) => ReactNode;
@@ -33,6 +35,9 @@ export interface RecurringReviewQueueProps {
   labels: RecurringReviewQueueLabels;
   onConfirm?: (recurringSeriesKey: number) => void | Promise<void>;
   onDismiss?: (recurringSeriesKey: number) => void | Promise<void>;
+  onEdit?: (recurringSeriesKey: number) => void;
+  /** False on a payment of an account the person can only view: its row offers nothing. */
+  canEditItem?: (item: ReviewItem) => boolean;
   isItemPending?: (recurringSeriesKey: number) => boolean;
   className?: string;
 }
@@ -53,6 +58,8 @@ export function RecurringReviewQueue({
   labels,
   onConfirm,
   onDismiss,
+  onEdit,
+  canEditItem = () => true,
   isItemPending,
   className,
 }: RecurringReviewQueueProps) {
@@ -107,7 +114,7 @@ export function RecurringReviewQueue({
               />
             </div>
 
-            {onConfirm || onDismiss ? (
+            {(onConfirm || onDismiss || onEdit) && canEditItem(item) ? (
               <div className="flex flex-wrap gap-2">
                 {onConfirm ? (
                   <Button
@@ -132,6 +139,19 @@ export function RecurringReviewQueue({
                     disabled={isItemPending?.(item.recurringSeriesKey)}
                   >
                     {labels.dismissAction}
+                  </Button>
+                ) : null}
+                {onEdit && labels.editAction ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-foreground min-h-11 lg:min-h-9"
+                    aria-label={labels.editActionLabel?.(item.displayName)}
+                    onClick={() => onEdit(item.recurringSeriesKey)}
+                    disabled={isItemPending?.(item.recurringSeriesKey)}
+                  >
+                    {labels.editAction}
                   </Button>
                 ) : null}
               </div>
