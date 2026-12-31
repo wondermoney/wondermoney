@@ -9,6 +9,8 @@ import { usePalette } from '@/theme/use-palette'
 export type ListRowProps = {
   /** What the row is scanned by, wrapping to a second line beside a long figure. Foreground 14/500 (web `text-sm font-medium`). */
   title: string
+  /** Shows a long title whole, on as many lines as it takes: the name is how the person tells rows apart. */
+  fullTitle?: boolean
   /** Muted 12px lines beneath the title ("Caixa Conta Extracto · Nov 3, 2026"). `null`/`undefined` entries are dropped. */
   meta?: (string | null | undefined)[]
   /** Right-aligned figure on the title line — usually `<Amount size="amount">`. */
@@ -53,6 +55,7 @@ export type ListRowProps = {
  */
 export function ListRow({
   title,
+  fullTitle = false,
   meta,
   figure,
   figureMeta,
@@ -79,7 +82,7 @@ export function ListRow({
     <>
       <View style={styles.titleRow}>
         <View style={styles.titleGroup}>
-          <Text numberOfLines={2} style={styles.title} variant="metaStrong">
+          <Text numberOfLines={fullTitle ? undefined : 2} style={styles.title} variant="metaStrong">
             {title}
           </Text>
           {badge}
@@ -246,7 +249,8 @@ const styles = StyleSheet.create({
   summaryTarget: { justifyContent: 'center', minHeight: themeTokens.touchTarget.minimum },
   comfortable: { marginTop: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flex: 1, minWidth: 0 },
+  // A badge that does not fit beside the name goes under it: squeezed, the name breaks inside a word.
+  titleGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1], flex: 1, minWidth: 0 },
   title: { flexShrink: 1 },
   figure: { alignItems: 'flex-end', flexShrink: 0 },
   metaRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },

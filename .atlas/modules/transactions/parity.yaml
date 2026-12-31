@@ -18,6 +18,8 @@ transaction-filters:
       any:
         - Show hidden transactions
         - Filters
+  notes:
+    - Accounts, categories and types each take several values. On native, ticking a main category ticks its subcategories too. Web sends only the category ticked. Web also filters by Uncategorized, which native leaves to its review list.
 payment-entry:
   checks:
     - label: Add transaction

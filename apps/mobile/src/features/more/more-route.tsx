@@ -6,7 +6,7 @@ import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { useAssistantAvailable } from '@/features/assistant/use-assistant-consent'
 import { usePendingProposalCount } from '@/features/assistant-proposals/use-assistant-proposals'
 import { useProfile } from '@/features/self/use-self-resource'
-import { useServerBuildInfo } from '@/lib/server/use-instance'
+import { useFeature, useServerBuildInfo } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { getRuntimeAppDisplayInfo, getRuntimeAppVersion } from './app-display-info'
@@ -26,6 +26,7 @@ export function MoreRoute() {
   const { signOut } = useProductRuntime()
   const profile = useProfile()
   const serverInfo = useServerBuildInfo()
+  const marketData = useFeature((features) => features.marketData)
   const pendingChanges = usePendingProposalCount()
   const hasAssistant = useAssistantAvailable()
   // The changelog, legal pages and support inbox are wonder.money's; a self-hosted server's
@@ -42,7 +43,7 @@ export function MoreRoute() {
       onOpenTransactions={() => router.push('/accounts/transactions' as unknown as Href)}
       onOpenRecurring={() => router.push('/accounts/recurring' as unknown as Href)}
       onOpenSettings={() => router.push('/settings/profile' as unknown as Href)}
-      onOpenMarkets={() => router.push('/markets' as unknown as Href)}
+      onOpenMarkets={marketData ? () => router.push('/markets' as unknown as Href) : undefined}
       onOpenLoans={() => router.push('/loans' as unknown as Href)}
       onOpenGroups={() => router.push('/groups' as unknown as Href)}
       onOpenAssets={() => router.push('/assets' as unknown as Href)}

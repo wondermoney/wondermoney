@@ -200,21 +200,21 @@ apps/mobile/src/features/manual-assets/crypto-wallet-section.tsx	dialogs	AddAddr
 apps/mobile/src/features/manual-assets/crypto-wallet-section.tsx	states	Notice	native-empty-planning, native-finances, native-funding, property
 apps/mobile/src/features/manual-assets/valuation-screen.tsx	navigation	FormBar	native-empty-planning, native-finances, native-funding, property
 apps/mobile/src/features/manual-assets/valuation-screen.tsx	states	Notice	native-empty-planning, native-finances, native-funding, property
-apps/mobile/src/features/markets/asset-detail-route.tsx	states	isLoading, isNotFound, isPending	markets, native-history
-apps/mobile/src/features/markets/asset-detail-screen.tsx	navigation	ObjectHeader	markets, native-history
-apps/mobile/src/features/markets/asset-detail-screen.tsx	states	MarketsLoading, Notice	markets, native-history
-apps/mobile/src/features/markets/asset-price-chart.tsx	states	Notice	markets, native-history
-apps/mobile/src/features/markets/canonical-value-picker.tsx	dialogs	Sheet	markets, native-history
-apps/mobile/src/features/markets/markets-screen-parts.tsx	states	MarketsLoading	markets, native-history
-apps/mobile/src/features/markets/markets-search-screen.tsx	dialogs	OptionSheet	markets, native-history
-apps/mobile/src/features/markets/markets-search-screen.tsx	navigation	PageHeader	markets, native-history
-apps/mobile/src/features/markets/screener-screen.tsx	dialogs	CanonicalValuePicker	markets, native-history
-apps/mobile/src/features/markets/screener-screen.tsx	navigation	PageHeader	markets, native-history
-apps/mobile/src/features/markets/screener-screen.tsx	states	marketCapUnavailable, numberInvalid, priceUnavailable, rangeInvalid	markets, native-history
-apps/mobile/src/features/markets/ticker-row.tsx	states	liveQuoteUnavailable, marketDataUnavailable	markets, native-history
-apps/mobile/src/features/markets/watchlist-route.tsx	states	isLoading, isPending	markets, native-history
-apps/mobile/src/features/markets/watchlist-screen.tsx	navigation	PageHeader	markets, native-history
-apps/mobile/src/features/markets/watchlist-screen.tsx	states	MarketsLoading, Notice	markets, native-history
+apps/mobile/src/features/markets/asset-detail-route.tsx	states	isLoading, isNotFound, isPending	native-markets-off
+apps/mobile/src/features/markets/asset-detail-screen.tsx	navigation	ObjectHeader	native-markets-off
+apps/mobile/src/features/markets/asset-detail-screen.tsx	states	MarketsLoading, Notice	native-markets-off
+apps/mobile/src/features/markets/asset-price-chart.tsx	states	Notice	native-markets-off
+apps/mobile/src/features/markets/canonical-value-picker.tsx	dialogs	Sheet	native-markets-off
+apps/mobile/src/features/markets/markets-screen-parts.tsx	states	MarketsLoading	native-markets-off
+apps/mobile/src/features/markets/markets-search-screen.tsx	dialogs	OptionSheet	native-markets-off
+apps/mobile/src/features/markets/markets-search-screen.tsx	navigation	PageHeader	native-markets-off
+apps/mobile/src/features/markets/screener-screen.tsx	dialogs	CanonicalValuePicker	native-markets-off
+apps/mobile/src/features/markets/screener-screen.tsx	navigation	PageHeader	native-markets-off
+apps/mobile/src/features/markets/screener-screen.tsx	states	marketCapUnavailable, numberInvalid, priceUnavailable, rangeInvalid	native-markets-off
+apps/mobile/src/features/markets/ticker-row.tsx	states	liveQuoteUnavailable, marketDataUnavailable	native-markets-off
+apps/mobile/src/features/markets/watchlist-route.tsx	states	isLoading, isPending	native-markets-off
+apps/mobile/src/features/markets/watchlist-screen.tsx	navigation	PageHeader	native-markets-off
+apps/mobile/src/features/markets/watchlist-screen.tsx	states	MarketsLoading, Notice	native-markets-off
 apps/mobile/src/features/milestones/milestone-notice.tsx	states	MilestoneNotice, Notice	overview
 apps/mobile/src/features/more/more-screen.tsx	dialogs	FeedbackDialog	money-settings, native-navigation, overview
 apps/mobile/src/features/more/more-screen.tsx	navigation	PageHeader	money-settings, native-navigation, overview

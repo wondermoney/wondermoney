@@ -3,7 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
 
-import { BudgetLine, BudgetOverviewTable } from './budget-parts'
+import { BudgetLine, BudgetOverviewTable, MonthNavigator } from './budget-parts'
 
 const line = (planned: number, spent: number) => ({
   id: 1, name: 'Food', icon: '', bgColor: null, textColor: null,
@@ -37,5 +37,13 @@ describe('budget percentages', () => {
     for (const budgeted of [0, -50]) {
       expect((await renderOverview(budgeted, 40)).queryByText(/\d%\)/)).toBeNull()
     }
+  })
+})
+
+describe('MonthNavigator', () => {
+  it('shows every day of a month that starts late, on a second line where one is too narrow', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><MonthNavigator nextDisabled={false} onNext={jest.fn()} onPrevious={jest.fn()} period="January 2027" previousDisabled={false} range="Dec 25, 2026 – Jan 24, 2027" /></I18nextProvider>)
+    expect(view.getByText('Dec 25, 2026 – Jan 24, 2027').props.numberOfLines).toBeUndefined()
   })
 })

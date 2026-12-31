@@ -23,7 +23,6 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider } from '@/components/ui/section'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
-import { Toggle } from '@/components/ui/toggle'
 import { FirstTransactionsActions } from '@/features/accounts/first-transactions-actions'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
@@ -39,9 +38,8 @@ import {
   type SpentByValue,
 } from '@/features/household/member-attribution'
 import { MemberBadge } from '@/features/household/member-badge'
-import { MemberFilterField } from '@/features/household/member-filter-control'
 import { MerchantAvatar } from '@/features/merchants/merchant-avatar'
-import { TagChips, TagDot } from '@/features/tags/tag-chip'
+import { TagChips } from '@/features/tags/tag-chip'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import { InstallmentBadge, useInstallmentLabel } from '@/features/installments/installment-badge'
 import { formatTransactionDate, localCalendarDay, localDayRange, rangeBoundDay, transactionDisplayDate } from '@/lib/dates/transaction-date'
@@ -60,13 +58,13 @@ import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balanc
 import { bankDayOf, dateDraftRefusal, editableDayOf, OWN_DATE_LIMIT_DAYS } from './own-date'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
 import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
-import { SelectField } from './select-field'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
 import { TransactionDateField } from './transaction-date-field'
+import { countSheetFilters, TransactionFiltersSheet } from './transaction-filters-sheet'
 import { TransactionSplitScreen } from './transaction-split-screen'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
-import { REVIEW_FILTERS, withNeedsReview } from './transactions-link'
+import { REVIEW_FILTERS } from './transactions-link'
 import { ReviewCategoryPicker } from './review-category-picker'
 import { FirstSpendingInsight } from './first-spending-insight'
 import { TransactionsLead } from './transactions-lead'
@@ -217,10 +215,63 @@ export function TransactionsScreen(props: Props) {
   const { filters } = props
   // The merchant text is left out: remounting while someone types would drop the keyboard.
   const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
-  // Held above the keyed content so changing a server filter from inside the
-  // sheet (which remounts the content) does not snap the sheet shut.
+  // The filters are drawn beside the keyed content, not in it: every choice remounts that content,
+  // and the sheet has to stay as it is, open and scrolled, while someone ticks several.
   const [filtersOpen, setFiltersOpen] = useState(false)
-  return <TransactionsContent key={serverScope} {...props} filtersOpen={filtersOpen} onFiltersOpenChange={setFiltersOpen} />
+  const [scopeLocked, setScopeLocked] = useState(false)
+  const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
+  const merchantFilter = filters.merchantSearch ?? ''
+  const { onFiltersChange } = props
+  // A search this field did not send (a link, "Exit review") replaces what is in it.
+  const [merchant, setMerchant] = useState({ applied: merchantFilter, sent: merchantFilter })
+  if (merchant.applied !== merchantFilter) {
+    setMerchant({ applied: merchantFilter, sent: merchantFilter })
+    if (merchant.sent !== merchantFilter) setMerchantDraft(merchantFilter)
+  }
+  // The merchant text is sent once typing pauses.
+  useEffect(() => {
+    const next = merchantDraft.trim()
+    if (next === merchantFilter) return
+    const timer = setTimeout(() => {
+      setMerchant((current) => ({ ...current, sent: next }))
+      onFiltersChange({ ...filters, merchantSearch: next || undefined })
+    }, MERCHANT_SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
+  const activeCount = countSheetFilters(filters, props)
+  const clearFilters = () => {
+    setMerchantDraft('')
+    if (activeCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
+  }
+  return (
+    <>
+      <TransactionsContent
+        key={serverScope}
+        {...props}
+        advancedFilterCount={activeCount}
+        onClearFilters={clearFilters}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onScopeLockedChange={setScopeLocked}
+      />
+      <TransactionFiltersSheet
+        accountChoices={props.accountChoices}
+        activeCount={activeCount}
+        categories={props.categories}
+        disabled={scopeLocked}
+        filters={filters}
+        members={props.members}
+        merchantDraft={merchantDraft}
+        onClear={clearFilters}
+        onClose={() => setFiltersOpen(false)}
+        onFiltersChange={onFiltersChange}
+        onMerchantDraftChange={setMerchantDraft}
+        perAccount={props.perAccount}
+        tags={props.tags}
+        typeChoices={props.typeChoices}
+        visible={filtersOpen}
+      />
+    </>
+  )
 }
 
 type EditingBundle = Readonly<{
@@ -246,8 +297,6 @@ function TransactionsContent({
   hasMore,
   onLoadMore,
   loadingMore = false,
-  accountChoices = [],
-  typeChoices = [],
   accountCount,
   hasAnyTransactions,
   accountName,
@@ -291,9 +340,18 @@ function TransactionsContent({
   accountAttributions,
   onSetSpentBy,
   onSaveOpeningBalance,
-  filtersOpen,
-  onFiltersOpenChange: setFiltersOpen,
-}: Props & Readonly<{ filtersOpen: boolean; onFiltersOpenChange: (open: boolean) => void }>) {
+  advancedFilterCount,
+  onClearFilters,
+  onOpenFilters,
+  onScopeLockedChange,
+}: Props & Readonly<{
+  /** How many filters in the sheet are doing something. The date range has its own control. */
+  advancedFilterCount: number
+  onClearFilters: () => void
+  onOpenFilters: () => void
+  /** Whether a change to the selection is running or waits to be confirmed: the filters hold still. */
+  onScopeLockedChange: (locked: boolean) => void
+}>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -311,28 +369,11 @@ function TransactionsContent({
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [dateDraft, setDateDraft] = useState<string | null>(null)
   const [amountSubmitting, setAmountSubmitting] = useState(false)
-  // Account, category, type and merchant are server filters, so they reach every row of the
-  // range and not only the loaded pages. The merchant text is sent once typing pauses.
-  const accountFilter = perAccount ? null : filters.accountIds?.[0] ?? null
-  const categoryFilter = filters.categoryIds?.[0] ?? null
-  const typeFilter = filters.transactionTypes?.[0] ?? null
-  const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
+  // The merchant is a server filter, sent once typing pauses, and does not remount this list.
   const merchantFilter = filters.merchantSearch ?? ''
-  useEffect(() => {
-    const next = merchantDraft.trim()
-    if (next === merchantFilter) return
-    const timer = setTimeout(() => onFiltersChange({ ...filters, merchantSearch: next || undefined }), MERCHANT_SEARCH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
   const period = presetFor(filters)
   const spendingReview = filters.uncategorized === true
   const exitReview = () => onFiltersChange(presetRange(DEFAULT_RANGE_DAYS))
-  /** How many filters in the sheet are doing something. The date range has its own control. */
-  const tagFilter = filters.tagIds ?? []
-  // One member or Shared; only the all-accounts ledger filters by member.
-  const memberFilterAvailable = members.multiMember && !perAccount
-  const memberFilter = memberFilterAvailable ? filters.memberKeys?.[0] ?? null : null
-  const advancedFilterCount = [filters.needsReview === true, filters.includeHidden === true, tagFilter.length > 0, memberFilter !== null, accountFilter !== null, categoryFilter !== null, typeFilter !== null, merchantFilter.trim() !== ''].filter(Boolean).length
   const [rangeOpen, setRangeOpen] = useState(false)
   // A custom range is whole local days, so it reopens on the local days its bounds fall on; a
   // link's own range reopens on the days of the calendar it was counted in.
@@ -368,6 +409,9 @@ function TransactionsContent({
   const [deleteRowId, setDeleteRowId] = useState<number | null>(null)
   const [deleteRowPending, setDeleteRowPending] = useState(false)
   const [deleteRowError, setDeleteRowError] = useState<string | null>(null)
+  const mutationPending = pending || submittedAction !== null || transferPending || spentByPending
+  const scopeLocked = mutationPending || confirmation !== null
+  useEffect(() => { onScopeLockedChange(scopeLocked) }, [onScopeLockedChange, scopeLocked])
   const loaded = useMemo(() => 'transactions' in state ? state.transactions : [], [state])
   // A new merchant search is a new set of rows: what was selected or shown of the last one goes.
   const [searchedMerchant, setSearchedMerchant] = useState(merchantFilter)
@@ -377,15 +421,6 @@ function TransactionsContent({
     setAllMatching(false)
     setVisibleCount(50)
   }
-  // The choices are every account, category and type, not only those on the loaded rows.
-  const accountOptions = accountChoices
-  const categoryOptions = useMemo(() => categories.status === 'loaded'
-    ? categories.categories.flatMap((category) => [
-      { id: category.id, ids: [category.id, ...category.children.map((child) => child.id)], label: category.name },
-      ...category.children.map((child) => ({ id: child.id, ids: [child.id], label: `${category.name} › ${child.name}` })),
-    ])
-    : [], [categories])
-  const typeOptions = typeChoices
   const categoryChoices = useMemo(() => categories.status === 'loaded'
     ? categories.categories.flatMap((category) => [category, ...category.children])
     : [], [categories])
@@ -531,8 +566,6 @@ function TransactionsContent({
   const allSelectedVisible = matchingSelected || (selectedRows.length > 0 && selectedRows.every((row) => !row.hidden))
   const allSelectedHidden = matchingSelected ? filters.includeHidden === true : selectedRows.length > 0 && selectedRows.every((row) => row.hidden)
   const selectedSynced = selectedRows.filter((row) => row.bankSynced).map((row) => row.id)
-  const mutationPending = pending || submittedAction !== null || transferPending || spentByPending
-  const scopeLocked = mutationPending || confirmation !== null
   const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult>) => {
     setReviewResult(null)
     setSubmittedAction(submitted)
@@ -646,14 +679,6 @@ function TransactionsContent({
     } catch (error) {
       setCustomRangeError(error instanceof Error ? error.message : t('transactions.customRangeInvalid'))
     }
-  }
-  const clearAllFilters = () => {
-    setMerchantDraft('')
-    setVisibleCount(50)
-    if (advancedFilterCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
-  }
-  const toggleTagFilter = (tagKey: number) => {
-    onFiltersChange({ ...filters, tagIds: tagFilter.includes(tagKey) ? tagFilter.filter((key) => key !== tagKey) : [...tagFilter, tagKey] })
   }
   const tagEditRow = tagEditId === null ? null : loaded.find((row) => row.id === tagEditId) ?? null
   const saveTags = async (tagIds: readonly number[]) => {
@@ -885,9 +910,6 @@ function TransactionsContent({
   ]
   const runSecondary = (value: 'import' | 'scan') => { if (value === 'import') onImport?.(); else onScanReceipt?.() }
   const showCreate = Boolean(onCreate) && !selecting
-  const allAccountsValue = 0
-  const allCategoriesValue = 0
-  const allValue = ''
 
   const menuRow = rowMenuId === null ? null : loaded.find((row) => row.id === rowMenuId) ?? null
   const reviewRow = spendingReview ? loaded.find((row) => row.id === categoryReviewId && !row.isSplit && isWritable(row)) : undefined
@@ -988,7 +1010,7 @@ function TransactionsContent({
             countTone="secondary"
             icon="filter"
             label={t('transactions.filtersTitle')}
-            onPress={() => setFiltersOpen(true)}
+            onPress={onOpenFilters}
             size="sm"
             variant="secondary"
           />
@@ -1049,71 +1071,6 @@ function TransactionsContent({
           </View>
           {customRangeError ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{customRangeError}</Text> : null}
           <UiButton block disabled={scopeLocked || !customFromDraft || !customToDraft} label={t('transactions.customRangeApply')} onPress={applyCustomRange} />
-        </View>
-      </Sheet>
-
-      <Sheet
-        closeLabel={t('transactions.close')}
-        footer={advancedFilterCount > 0 ? <UiButton block disabled={scopeLocked} label={t('transactions.clearAll')} onPress={clearAllFilters} variant="outline" /> : undefined}
-        onClose={() => setFiltersOpen(false)}
-        title={t('transactions.filtersTitle')}
-        visible={filtersOpen}
-      >
-        {memberFilterAvailable ? (
-          <View style={styles.sheetSection}>
-            <MemberFilterField
-              disabled={scopeLocked}
-              model={members}
-              onChange={(value) => onFiltersChange({ ...filters, memberKeys: value === null ? undefined : [value] })}
-              value={memberFilter}
-            />
-          </View>
-        ) : null}
-        <View>
-          <ToggleRow disabled={scopeLocked} label={t('transactions.needsReview')} value={filters.needsReview === true} onChange={(value) => onFiltersChange(withNeedsReview(filters, value))} />
-          <ToggleRow disabled={scopeLocked} label={t('transactions.showHidden')} value={filters.includeHidden === true} onChange={(value) => onFiltersChange({ ...filters, includeHidden: value })} />
-        </View>
-        {tags.status === 'loaded' && (tags.tags.length > 0 || tagFilter.length > 0) ? (
-          <>
-            <Divider />
-            {/* Filtered by the server over the whole range, like the toggles above. */}
-            <View accessibilityLabel={t('tags.filter')} style={styles.sheetSection}>
-              <View style={styles.sectionHead}>
-                <Text accessibilityRole="header" variant="metaStrong">{t('tags.filter')}</Text>
-                <Text tone="muted" variant="label">{t('tags.filterNote')}</Text>
-              </View>
-              <View>
-                {tags.tags.map((tag, index) => {
-                  const checked = tagFilter.includes(tag.tagKey)
-                  return (
-                    <Pressable
-                      accessibilityLabel={t('tags.filterNamed', { name: tag.name })}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked, disabled: scopeLocked }}
-                      disabled={scopeLocked}
-                      key={tag.tagKey}
-                      onPress={() => toggleTagFilter(tag.tagKey)}
-                      style={({ pressed }) => [styles.option, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }, pressed && { backgroundColor: palette.muted }, scopeLocked && styles.dimmed]}
-                    >
-                      <TagDot color={tag.color} />
-                      <Text style={styles.flex} variant="body">{tag.name}</Text>
-                      {checked ? <Icon color={palette.primary} name="check" size={16} /> : null}
-                    </Pressable>
-                  )
-                })}
-              </View>
-            </View>
-          </>
-        ) : null}
-        <Divider />
-        <View style={styles.sheetSection}>
-          <View style={styles.sectionHead}>
-            <Text accessibilityRole="header" variant="metaStrong">{t('transactions.moreFilters')}</Text>
-          </View>
-          <TextField editable={!scopeLocked} label={t('transactions.merchantFilter')} onChangeText={setMerchantDraft} placeholder={t('transactions.merchantPlaceholder')} value={merchantDraft} />
-          {!perAccount && accountOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.accountFilter')} placeholder={t('transactions.allAccounts')} options={[{ value: allAccountsValue, label: t('transactions.allAccounts') }, ...accountOptions.map(({ id, name }) => ({ value: id, label: name ?? t('accounts.unnamed') }))]} value={accountFilter ?? allAccountsValue} onChange={(id) => onFiltersChange({ ...filters, accountIds: id === allAccountsValue ? undefined : [id] })} /> : null}
-          {categoryOptions.length > 0 ? <SelectField disabled={scopeLocked} label={t('transactions.categoryFilter')} placeholder={t('transactions.allCategories')} options={[{ value: allCategoriesValue, label: t('transactions.allCategories') }, ...categoryOptions.map(({ id, label }) => ({ value: id, label }))]} value={categoryFilter ?? allCategoriesValue} onChange={(id) => onFiltersChange({ ...filters, categoryIds: categoryOptions.find((option) => option.id === id)?.ids })} /> : null}
-          {typeOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.typeFilter')} placeholder={t('transactions.allTypes')} options={[{ value: allValue, label: t('transactions.allTypes') }, ...typeOptions.map((type) => ({ value: type, label: type }))]} value={typeFilter ?? allValue} onChange={(type) => onFiltersChange({ ...filters, transactionTypes: type === allValue ? undefined : [type] })} /> : null}
         </View>
       </Sheet>
 
@@ -1211,7 +1168,7 @@ function TransactionsContent({
             {!spendingReview ? <Text tone="muted" variant="meta">{t(emptyMessage)}</Text> : null}
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
+            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={onClearFilters} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />
@@ -1898,16 +1855,6 @@ function Detail({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
-/** A server filter that is on or off, as one row in the filters sheet. */
-function ToggleRow({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return (
-    <View style={[styles.toggleRow, disabled && styles.dimmed]}>
-      <Text style={styles.flex} variant="body">{label}</Text>
-      <Toggle accessibilityLabel={label} disabled={disabled} onValueChange={onChange} value={value} />
-    </View>
-  )
-}
-
 function Loading({ palette, label, onBack, perAccount, accountName }: { palette: Palette; label: string; onBack: () => void; perAccount: boolean; accountName?: string | null }) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -1935,7 +1882,6 @@ const styles = StyleSheet.create({
   option: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
   sheetSection: { gap: themeTokens.spacing[3] },
   sectionHead: { gap: themeTokens.spacing[1] },
-  toggleRow: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
   dateCell: { flexGrow: 1, flexBasis: 140 },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

@@ -22,7 +22,7 @@ import { BudgetIncomeSection, OverIncomeWarning } from './budget-income-section'
 import { BudgetLead } from './budget-lead'
 import { BudgetGoalsSection, BudgetYearSummary } from './budget-sections'
 import type { BudgetCategoryWrite, BudgetRecurrence, BudgetSuggestionDto } from './budgets-contract'
-import { budgetMonthTitle, budgetPeriodLabel, isUnplanned, overPlanLineCount, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
+import { budgetMonthTitle, budgetPeriodLabel, overPlanLineCount, setUnplannedAside, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 import { classifyBudgetCategoryDeleteFailure, type BudgetCategoryDeleteFailure, type BudgetCategoryRemovalScope } from './use-budget-category-delete-mutation'
 
@@ -87,10 +87,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
   const date = new Date(Date.UTC(budget.year, budget.month - 1, 15))
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(date)
   const period = budgetMonthTitle(budget.year, budget.month, locale)
-  const unplannedRows = budget.categories.filter(isUnplanned)
-  // With no plan anywhere there is nothing to set aside: every row shows.
-  const unplanned = unplannedRows.length < budget.categories.length ? unplannedRows : []
-  const visible = showUnplanned || unplanned.length === 0 ? budget.categories : budget.categories.filter((category) => !isUnplanned(category))
+  const { unplanned, visible } = setUnplannedAside(budget.categories, showUnplanned)
   const hasOver = budget.categories.some((category) => category.overspent || category.children.some((child) => child.overspent))
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (

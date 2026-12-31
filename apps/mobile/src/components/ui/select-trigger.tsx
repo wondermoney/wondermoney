@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
 import { fieldFrame } from '@/components/ui/field-frame'
 import { Icon, type IconName } from '@/components/ui/icon'
@@ -82,7 +82,9 @@ export function SelectTrigger({
       <Text numberOfLines={1} style={[styles.value, small && !block && styles.valueHug]} tone={hasValue ? 'default' : 'muted'} variant={small ? 'meta' : 'input'}>
         {hasValue ? value : placeholder ?? ''}
       </Text>
-      <Icon color={palette.mutedForeground} name="chevron-down" />
+      <View style={expanded && styles.flipped} testID="select-chevron">
+        <Icon color={palette.mutedForeground} name="chevron-down" />
+      </View>
     </Pressable>
   )
 }
@@ -105,5 +107,6 @@ const styles = StyleSheet.create({
   // A growing label would stretch a hugging trigger to the row's width.
   valueHug: { flexGrow: 0 },
   pressed: { opacity: 0.72 },
+  flipped: { transform: [{ rotate: '180deg' }] },
   disabled: { opacity: 0.5 },
 })

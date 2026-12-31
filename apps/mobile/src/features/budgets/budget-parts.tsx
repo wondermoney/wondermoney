@@ -99,13 +99,16 @@ export function BudgetDetailHeader({
         <View style={styles.controlRow}>
           <View style={styles.controlLead}>{lead}</View>
           {onChangeView ? (
-            <SegmentedControl
-              accessibilityLabel={t('budgetMonth.viewByLabel')}
-              onChange={(next) => { if (!disabled && next !== view) onChangeView(next) }}
-              options={[{ value: 'month', label: t('budgetMonth.month') }, { value: 'year', label: t('budgetMonth.year') }]}
-              size="sm"
-              value={view}
-            />
+            // The control aligns itself to the top; the view centres it on the period.
+            <View>
+              <SegmentedControl
+                accessibilityLabel={t('budgetMonth.viewByLabel')}
+                onChange={(next) => { if (!disabled && next !== view) onChangeView(next) }}
+                options={[{ value: 'month', label: t('budgetMonth.month') }, { value: 'year', label: t('budgetMonth.year') }]}
+                size="sm"
+                value={view}
+              />
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -127,7 +130,7 @@ export function BudgetDetailHeader({
 /** "‹ November 2026 ›": compact 36pt chevron buttons either side of the month. */
 export function MonthNavigator({ period, range, onPrevious, onNext, previousDisabled, nextDisabled }: {
   period: string
-  /** The days the month covers, under its name; absent for a calendar month. */
+  /** The days the month covers, under its name, on a second line where one is too narrow; absent for a calendar month. */
   range?: string | null
   onPrevious: () => void
   onNext: () => void
@@ -163,7 +166,7 @@ export function MonthNavigator({ period, range, onPrevious, onNext, previousDisa
         >
           {period}
         </Text>
-        {range ? <Text numberOfLines={1} style={styles.range} tone="muted" variant="meta">{range}</Text> : null}
+        {range ? <Text style={styles.range} tone="muted" variant="meta">{range}</Text> : null}
       </View>
       {arrow('chevron-right', t('budgetMonth.nextMonth'), nextDisabled, onNext)}
     </View>

@@ -7,6 +7,8 @@ steps:
     landmarks: [Members]
   - on: app
     open: /accounts
+    do:
+      - scroll: { to: { id: account-row } }
     screen: viewer-accounts
     landmarks: [{ id: account-row }]
   - on: app

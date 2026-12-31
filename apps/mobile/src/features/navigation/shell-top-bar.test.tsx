@@ -11,6 +11,12 @@ import { themeTokens } from '@/theme/tokens'
 
 import ProductTabsLayout from '@/app/(app)/(tabs)/_layout'
 
+let mockMarketData = true
+jest.mock('@/lib/server/use-instance', () => ({
+  ...jest.requireActual<typeof import('@/lib/server/use-instance')>('@/lib/server/use-instance'),
+  useFeature: () => mockMarketData,
+}))
+
 jest.mock('@/components/providers/authenticated-route-boundary', () => ({
   AuthenticatedRouteBoundary: ({ children }: { children: ReactNode }) => children,
 }))
@@ -88,6 +94,24 @@ describe('ShellTopBar', () => {
     expect(rendered.getPathname()).toBe('/accounts/transactions')
     expect(screen.queryByLabelText('Find a page')).not.toBeOnTheScreen()
     expect(screen.getByRole('tab', { name: 'Accounts', selected: true })).toBeOnTheScreen()
+  })
+
+  it('finds Financial Markets only on a server with market data', async () => {
+    await renderShell('/')
+    await fireEvent.press(screen.getByRole('button', { name: 'Search' }))
+    await fireEvent.changeText(screen.getByLabelText('Find a page'), 'Financial Markets')
+    expect(screen.getAllByRole('link', { name: /Financial Markets/ })).toHaveLength(2)
+    await screen.unmount()
+
+    mockMarketData = false
+    try {
+      await renderShell('/')
+      await fireEvent.press(screen.getByRole('button', { name: 'Search' }))
+      expect(screen.getByRole('link', { name: 'Loans' })).toBeOnTheScreen()
+      expect(screen.queryByRole('link', { name: /Financial Markets/ })).not.toBeOnTheScreen()
+    } finally {
+      mockMarketData = true
+    }
   })
 
   it('shows the Accounts pages as underlined tabs with web\'s labels', async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { NO_HOUSEHOLD_MEMBERS } from '@/features/household/member-attribution'
@@ -138,6 +138,12 @@ describe('AccountsScreen', () => {
     expect(selectAccount).toHaveBeenCalledWith(1)
   })
 
+  it('shows a long account name whole', async () => {
+    const name = 'Shared household current account for the house in Vila Nova de Gaia'
+    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2]!, accountName: name }] } })
+    expect(within(view.getByTestId('account-row')).getByText(name).props.numberOfLines).toBeUndefined()
+  })
+
   it('leads an account with no exchange rate with its own balance, marked not converted', async () => {
     const yen = data.accounts[2]!
     const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...yen, convertedBalance: null, fx: { status: 'missing', amount: 1200, currency: 'JPY' } }] } })
@@ -185,13 +191,14 @@ describe('AccountsScreen', () => {
     expect(onEditAccount).toHaveBeenCalledWith(1)
   })
 
-  it('marks an account the caller can only view, and offers only its details from its menu', async () => {
+  it('marks an account the caller can only view, which has no menu: a tap opens it', async () => {
     const onEditAccount = jest.fn()
     const viewOnly: AccountsData = { accounts: [{ ...data.accounts[2]!, myAccess: 'read' }] }
-    const { view } = await renderScreen({ status: 'loaded', data: viewOnly }, { onEditAccount })
+    const { view, selectAccount } = await renderScreen({ status: 'loaded', data: viewOnly }, { onEditAccount })
     expect(view.getByTestId('account-view-only')).toHaveTextContent('View only')
-    await fireEvent.press(view.getByRole('button', { name: 'Actions for Yen savings' }))
-    expect(view.getAllByRole('menuitem').map((item) => item.props.accessibilityLabel)).toEqual(['Account details'])
+    expect(view.queryByRole('button', { name: 'Actions for Yen savings' })).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: /^Yen savings,/ }))
+    expect(selectAccount).toHaveBeenCalledWith(viewOnly.accounts[0]!.accountId)
   })
 
   it('adds a manual account from the title row, and keeps linking a bank and import behind the overflow menu', async () => {

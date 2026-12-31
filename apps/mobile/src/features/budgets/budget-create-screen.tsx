@@ -102,6 +102,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
     />
     {/* The wizard's progress through its steps, under the bar. */}
     <View accessibilityLabel={t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })} accessibilityRole="progressbar" accessible style={styles.progressBar}>
+      <UiText tone="muted" variant="meta">{t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })}</UiText>
       <View style={[styles.progressTrack, { backgroundColor: palette.muted }]}><View style={[styles.progressFill, { width: `${((step + 1) / (LAST_STEP + 1)) * 100}%`, backgroundColor: palette.primary }]} /></View>
     </View>
     <FormScrollView contentContainerStyle={styles.content}><View style={styles.page}>
@@ -231,7 +232,7 @@ function ReviewRow({ label, value, palette, separated = false }: { label: string
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  progressBar: { alignItems: 'flex-end', paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[3] },
+  progressBar: { alignItems: 'flex-end', gap: themeTokens.spacing[2], paddingHorizontal: themeTokens.layout.screenPadding, paddingTop: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[3] },
   progressTrack: { width: 160, height: 8, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: themeTokens.radius.pill },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },

@@ -221,8 +221,10 @@ export function ObjectHeader({
           {eyebrow}
         </Text>
       ) : null}
-      <View style={styles.objectTitleRow}>
-        <View style={styles.objectTitleGroup}>
+      {/* A labelled action may need its own line. Icon controls alone never do: the title and its
+          badges wrap beside them. */}
+      <View style={[styles.objectTitleRow, primaryAction ? null : styles.objectTitleRowFixed]}>
+        <View style={[styles.objectTitleGroup, primaryAction ? null : styles.objectTitleGroupFixed]}>
           {leading}
           <Text accessibilityRole="header" numberOfLines={3} style={styles.title} variant="title">
             {title}
@@ -280,6 +282,8 @@ const styles = StyleSheet.create({
     rowGap: themeTokens.spacing[2],
   },
   objectTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], maxWidth: '100%', flexShrink: 1, flexWrap: 'wrap' },
+  objectTitleRowFixed: { flexWrap: 'nowrap', alignItems: 'flex-start' },
+  objectTitleGroupFixed: { flex: 1, minHeight: themeTokens.touchTarget.minimum, alignContent: 'center' },
   title: { flexShrink: 1 },
   helpControl: {
     flexDirection: 'row',

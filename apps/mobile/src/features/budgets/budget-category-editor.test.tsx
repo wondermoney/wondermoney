@@ -34,6 +34,22 @@ describe('budget child-category editor', () => {
     expect(alert).not.toHaveBeenCalled()
   })
 
+  it('says what the amount comes to in a year and in a month, as web does', async () => {
+    const { view } = await renderEditor()
+    expect(view.getByText('Total yearly value: €1,200.00 (Value x Recurrence)')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '300')
+    await fireEvent.press(view.getByRole('radio', { name: 'Yearly' }))
+    expect(view.getByText('Total yearly value: €300.00 (Value x Recurrence)')).toBeOnTheScreen()
+    expect(view.getByText('Monthly value (annualized): €25.00')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('radio', { name: 'Quarterly' }))
+    expect(view.getByText('Monthly value (annualized): €100.00')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('radio', { name: '14 times a year' }))
+    expect(view.getByText('Monthly value (annualized): €350.00')).toBeOnTheScreen()
+    // Nothing to work out without an amount.
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '')
+    expect(view.queryByTestId('budget-category-equivalents')).toBeNull()
+  })
+
   it('saves the rollover switch with rolloverEnabled, and leaves it out when unchanged', async () => {
     const save = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderEditor({ onSave: save })

@@ -442,3 +442,13 @@ export function closestToLimit(budgets: readonly BudgetViewModel[], count: numbe
 export const isUnplanned = (category: BudgetCategoryGroupViewModel): boolean => (
   [category, ...category.children].every((line) => !line.budgeted && !line.rolledOver && !line.spent)
 )
+
+/**
+ * The rows a budget table shows, and the ones it sets aside at the end because nothing is planned
+ * or spent in them. With no plan anywhere there is nothing to set aside: every row shows.
+ */
+export function setUnplannedAside(categories: readonly BudgetCategoryGroupViewModel[], shown: boolean) {
+  const rows = categories.filter(isUnplanned)
+  const unplanned = rows.length < categories.length ? rows : []
+  return { unplanned, visible: shown || unplanned.length === 0 ? categories : categories.filter((category) => !isUnplanned(category)) }
+}

@@ -150,6 +150,14 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
             <LeadStats>
               <LeadStat currency={plan.currency} label={t('installments.total')} locale={locale} value={plan.totalAmount} />
               <LeadStat currency={plan.currency} label={t('installments.paid')} locale={locale} testID="installment-plan-paid" value={plan.paidAmount} />
+              <LeadStat label={t('installments.nextInstallment')} testID="installment-plan-next">
+                <Amount currency={plan.currency} locale={locale} size="amountLarge" value={plan.nextInstallment?.amount ?? null} />
+                <Text tone="muted" variant="label">
+                  {plan.nextInstallment
+                    ? `${formatPlanDay(plan.nextInstallment.scheduledDate, locale)}, ${plan.nextInstallment.installmentNumber}/${plan.installmentCount}`
+                    : t('installments.allCharged')}
+                </Text>
+              </LeadStat>
             </LeadStats>
             <LeadProgress
               end={[t('installments.remainingCount', { count: plan.remainingCount }), unmatched > 0 ? t('installments.unmatchedCount', { count: unmatched }) : null].filter(Boolean).join(', ')}

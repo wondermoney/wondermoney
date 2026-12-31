@@ -21,6 +21,9 @@ export type ShellSection = {
   pages: ShellSectionPage[]
 }
 
+/** Web's `requires: 'marketData'` destination: left out on a server without market data. */
+export const MARKETS_HREF = '/markets'
+
 export const SHELL_SECTIONS: ShellSection[] = [
   {
     id: 'accounts',
@@ -44,9 +47,9 @@ export const SHELL_SECTIONS: ShellSection[] = [
   {
     id: 'financial-markets',
     labelKey: 'navigation.financialMarkets',
-    href: '/markets',
+    href: MARKETS_HREF,
     pages: [
-      { id: 'financial-markets.explorer', labelKey: 'navigation.explorer', href: '/markets' },
+      { id: 'financial-markets.explorer', labelKey: 'navigation.explorer', href: MARKETS_HREF },
       { id: 'financial-markets.watchlist', labelKey: 'navigation.watchlist', href: '/markets/watchlist' },
     ],
   },
