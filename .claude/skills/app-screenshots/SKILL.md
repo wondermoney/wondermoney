@@ -70,17 +70,19 @@ story, captioned and framed afterwards, never published as the gallery.
   `xcrun simctl status_bar <udid> override --time 9:41 --batteryState discharging
   --batteryLevel 100`; Android demo mode (`adb -s "$SERIAL" shell settings put global sysui_demo_allowed 1`, then the
   `com.android.systemui.demo` broadcasts).
-- **Language.** Settings → Appearance → Language in the app; its entries are endonyms
-  (`Português (Portugal)`, `Español`, `Italiano`, `Français`, `Deutsch`, `English`), so they can be tapped by label
-  in every language. The choice is kept on the device, so it survives a reseed or a switch of
-  database.
-- **Intro frames (08, 08b) per language.** Only use a disposable simulator created for this run. The intro shows only on a device nobody has signed
-  in on, a fact kept in the keychain: sign out, terminate the app, run `xcrun simctl keychain
-  <udid> reset`, launch it and open `wondermoney://welcome`. The reset also clears the app's
-  language, and the intro has no language picker, so set the simulator's own language before
-  each language's intro and relaunch the app: `xcrun simctl spawn <udid> defaults write -g
-  AppleLanguages -array pt-PT` (and `AppleLocale pt_PT`; `es-ES`, `it-IT`, `en-US` likewise).
-  Capture all the signed-in frames first, and put the simulator's language back afterwards.
+- **Language.** The app follows the device until someone picks a language in it, so set the
+  device's. iOS: `xcrun simctl spawn <udid> defaults write -g AppleLanguages -array de-DE` and
+  `AppleLocale de_DE`, then restart SpringBoard (`xcrun simctl spawn <udid> launchctl stop
+  com.apple.SpringBoard`), or the iPad's status bar keeps its date in the old language; set the
+  status bar again and launch the app. Android: `adb -s "$SERIAL" shell cmd locale
+  set-app-locales money.wonder.app --locales de-DE`, then restart the app.
+- **Intro frames (08, 08b) per language.** Capture them first, before anyone signs in on a
+  disposable device: change the language as above and relaunch. 08b is the first screen; 08 is the
+  "How we protect your data" sheet its "WonderMoney can't move your money" link opens. On a device
+  someone has signed in on, sign out, terminate the app and run `xcrun simctl keychain <udid>
+  reset` first (a fact kept in the keychain hides the intro).
+- **Goals frame.** Tap "Hide for this month" once per device: the suggested contribution would
+  take the room of the goals.
 - **Frames**, in order, light mode, per device and language, plus frame 1 in dark in English:
 
   | No | Frame | Mobile route |
@@ -93,7 +95,7 @@ story, captioned and framed afterwards, never published as the gallery.
   | 05 | goals | `goals` |
   | 06 | household | `settings/household` |
   | 07 | ai-client | `more/pending-changes` |
-  | 08 | privacy | the intro's privacy step (signed out: Get started, then Continue) |
+  | 08 | privacy | the intro's data protection sheet (signed out), from the link on its first screen |
   | 08b | welcome | the intro's first screen (signed out), for the free and open source frame |
 
 - **Deep links on iOS.** `simctl openurl` sometimes shows an "Open in WonderMoney?" prompt.
