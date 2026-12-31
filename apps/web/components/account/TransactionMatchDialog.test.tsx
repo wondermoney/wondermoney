@@ -81,6 +81,11 @@ function open(mode: "choose" | "compare", transaction = entry) {
   return onClose;
 }
 
+test("an entered transfer that has no text is named as one", () => {
+  open("compare", { ...entry, description: "", transactionTypeKey: { name: "TRANSFER_OUT" } } as Transaction);
+  assert.ok(screen.getByText("Outgoing transfer"));
+});
+
 test("shows both transactions and which date and amount stay, then matches them", async () => {
   const onClose = open("compare");
 

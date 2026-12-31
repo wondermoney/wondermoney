@@ -219,7 +219,9 @@ manual-transfer:
     - apps/web/components/account/AccountTransactionEditSheet.tsx
     - apps/web/components/account/TransactionTransferFields.tsx
     - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/lib/account/transaction-title.ts
     - apps/web/lib/api/account/useTransferPreview.ts
+    - apps/mobile/src/features/transactions/transaction-title.ts
     - apps/mobile/src/features/transactions/transactions-screen.tsx
     - apps/mobile/src/features/transactions/transfer-entry-sheet.tsx
     - apps/mobile/src/features/transactions/paired-entry-choice.ts

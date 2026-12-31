@@ -211,7 +211,6 @@ export default function LoanAdjustmentDialog({
                 <FormLabel required>{t("date")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   value={parseDateInputValue(field.value)}
                   onSelect={(date) =>
                     field.onChange(formatDateInputValue(date))

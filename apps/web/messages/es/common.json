@@ -3328,7 +3328,9 @@
     "destination-goals": "Objetivos",
     "destination-unnamed-account": "Cuenta sin nombre",
     "badge": "Transferencia",
-    "badge-to": "Transferencia a {name}"
+    "badge-to": "Transferencia a {name}",
+    "incoming": "Transferencia recibida",
+    "outgoing": "Transferencia enviada"
   },
   "budget-rollover-toggle": "Traspasar lo que sobra al mes siguiente",
   "budget-rollover-toggle-help": "Lo que sobre este mes se suma al importe del mes siguiente de esta categoría.",

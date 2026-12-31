@@ -100,8 +100,7 @@ export function ComboBox({
 
   if (isDesktop) {
     return (
-      // Modal, so a click outside closes the list alone and not the dialog it is in.
-      <Popover modal open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             id={id}

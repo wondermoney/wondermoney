@@ -439,7 +439,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
               <FormLabel required>{t("date")}</FormLabel>
               <DatePicker
                 form
-                inModal
                 onSelect={field.onChange}
                 value={field.value}
                 placeholder={t("transaction-date")}

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/Spinner";
 import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
+import { transactionTitle } from "@/lib/account/transaction-title";
 import useTransactions from "@/lib/api/account/useTransactions";
 import type {
   Installment,
@@ -231,10 +232,7 @@ function LinkDialogBody({
             onChange={setChosen}
             options={candidates.map((candidate) => ({
               key: String(candidate.row.transactionKey),
-              title:
-                candidate.row.transactionMerchantKey?.name.trim() ||
-                candidate.row.description ||
-                "—",
+              title: transactionTitle(candidate.row, t) ?? "—",
               date: formatShortDate(
                 transactionDisplayDate(candidate.row.transactionDate),
                 { alwaysShowYear: true },

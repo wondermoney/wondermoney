@@ -1,5 +1,6 @@
 import type { Transaction } from "@/lib/api/account/useTransactions";
 
+import { transferTitle } from "./transaction-title";
 import { isTransferType } from "./transaction-transfer";
 
 export interface TransactionReviewBuckets {
@@ -60,7 +61,10 @@ export function getTransactionReviewBuckets(
   };
 }
 
-export function getTransactionDisplayName(transaction: Transaction): string {
+export function getTransactionDisplayName(
+  transaction: Transaction,
+  t: (key: string, values?: Record<string, string>) => string,
+): string {
   const candidates = [
     transaction.transactionMerchantKey?.name,
     transaction.descriptionDirty,
@@ -75,16 +79,17 @@ export function getTransactionDisplayName(transaction: Transaction): string {
     }
   }
 
-  return `#${transaction.transactionKey}`;
+  return transferTitle(transaction, t) ?? `#${transaction.transactionKey}`;
 }
 
 export function groupTransactionsByMerchant(
   transactions: Transaction[],
+  t: (key: string, values?: Record<string, string>) => string,
 ): TransactionReviewGroup[] {
   const groups = new Map<string, TransactionReviewGroup>();
 
   for (const transaction of transactions) {
-    const label = getTransactionDisplayName(transaction);
+    const label = getTransactionDisplayName(transaction, t);
     const normalizedLabel = label.toLowerCase();
     const settlementCurrencyCode = transaction.settlementCurrencyKey.code;
     const groupKey = `${normalizedLabel}::${settlementCurrencyCode.toLowerCase()}`;

@@ -3328,7 +3328,9 @@
     "destination-goals": "Goals",
     "destination-unnamed-account": "Unnamed account",
     "badge": "Transfer",
-    "badge-to": "Transfer to {name}"
+    "badge-to": "Transfer to {name}",
+    "incoming": "Incoming transfer",
+    "outgoing": "Outgoing transfer"
   },
   "budget-rollover-toggle": "Roll over leftover to next month",
   "budget-rollover-toggle-help": "What's left this month is added to next month's amount for this category.",

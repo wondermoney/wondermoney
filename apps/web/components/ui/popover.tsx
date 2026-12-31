@@ -1,9 +1,20 @@
+"use client";
+
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const Popover = PopoverPrimitive.Root;
+import { useInsideDialog } from "./inside-dialog";
+
+/**
+ * Inside a dialog, a sheet or a drawer it is modal: a click outside then closes the popover alone,
+ * not the form behind it with what was typed. On a page it isn't, and the page still scrolls.
+ */
+const Popover = (props: React.ComponentProps<typeof PopoverPrimitive.Root>) => {
+  const insideDialog = useInsideDialog();
+  return <PopoverPrimitive.Root modal={insideDialog} {...props} />;
+};
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
 

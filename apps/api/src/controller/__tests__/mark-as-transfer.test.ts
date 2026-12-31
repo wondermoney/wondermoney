@@ -240,6 +240,25 @@ describe('marking a transaction as a transfer', () => {
       expect(await incoming(privateAccount)).toHaveLength(1);
     });
 
+    it('stores no text on the added entry, and never says where it came from to a member who cannot see that account', async () => {
+      const { owner, partner, savings, types } = await households();
+      const privateAccount = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private source' });
+      const payment = await addTransaction(db.em(), owner, { account: privateAccount, amount: -42, date: JULY_10, status: 'BOOKED', type: types.PAYMENT });
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      const [entry] = await incoming(savings);
+      expect(entry?.description ?? null).toBeNull();
+
+      const list = await http.as(partner).get('/v1/account/transaction').expect(200);
+      const rows = list.body.transactions as { transactionKey: number }[];
+      expect(rows.map((row) => row.transactionKey)).not.toContain(payment.transactionKey);
+      // The type is all a client gets, so it can only call the row an incoming transfer.
+      expect(rows.find((row) => row.transactionKey === entry?.transactionKey)).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_IN' }, transferDestination: null });
+      const recent = await http.as(partner).get(`/v1/account/${savings.accountKey}/recent-transactions`).expect(200);
+      expect(recent.body.transactions).toEqual([expect.objectContaining({ amount: 42, displayName: null, transfer: true })]);
+      const history = await http.as(partner).get(`/v1/account/transaction/${entry?.transactionKey}/history`).expect(200);
+      for (const body of [list.body, recent.body, history.body]) expect(JSON.stringify(body)).not.toContain('Private source');
+    });
+
     it.each(['keep', 'delete'])('asks on undo before acting on the incoming entry (%s)', async (pairedEntry) => {
       const { owner, savings, types } = await households();
       const payment = await manual(owner, types.PAYMENT);

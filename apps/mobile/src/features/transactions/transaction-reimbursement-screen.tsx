@@ -29,6 +29,7 @@ import {
   reimbursementLinkAmount,
   unlinkDescriptionKey,
 } from './reimbursements-view-model'
+import { transactionTitle } from './transaction-title'
 import { formatShortDate } from './transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
@@ -159,7 +160,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
         />
         <FormScrollView contentContainerStyle={styles.content}>
           <View style={styles.summary}>
-            <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
+            <Text numberOfLines={2} variant="bodyStrong">{transactionTitle(transaction, t) ?? t('transactions.unnamed')}</Text>
             <View style={styles.figureRow}>
               <Text tone="muted" variant="meta">{t('transactions.reimbursement.amountIn')}</Text>
               <Amount currency={currency} locale={locale} size="amountLarge" value={transaction.settlementAmount} />
