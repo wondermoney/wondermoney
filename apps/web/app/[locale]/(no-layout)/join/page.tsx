@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+
 import { HouseholdJoinGuide } from "@/components/auth/HouseholdJoinGuide";
 import {
   JoinInviteFlow,
@@ -6,6 +8,24 @@ import {
 import Logo from "@/components/layout/Logo";
 import { getServerSession } from "@/lib/auth/server-auth";
 import { getInstanceName } from "@/lib/instance-name.server";
+import { createMetadata } from "@/lib/utils/metadata";
+
+/** Browser history keeps the title, so it never names the household or who sent the invitation. */
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ joined?: string; token?: string | string[] }>;
+}) {
+  const { locale } = await params;
+  const { joined, token } = await searchParams;
+  const t = await getTranslations({ locale, namespace: "household" });
+  const title = t(
+    joined === "1" && !token ? "guide.title" : "join.confirmTitleGeneric",
+  );
+  return createMetadata({ description: title, title });
+}
 
 function JoinShell({ children }: { children: React.ReactNode }) {
   return (
