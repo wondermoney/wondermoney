@@ -362,6 +362,28 @@ describe('mobile product i18n', () => {
     for (const resources of [en, ptPT, es, italian, fr, de]) expect(JSON.stringify(resources)).not.toMatch(/\{{3}|\}{3}(?=[^,}\]])/)
   })
 
+  // Hermes has no `Intl.PluralRules`; Node, where the tests run, has it and its `many` for a million.
+  it.each(['without', 'with'])('chooses the plural of each language, %s the platform\'s plural rules', async (rules) => {
+    const own = Intl.PluralRules
+    if (rules === 'without') Reflect.deleteProperty(Intl, 'PluralRules')
+    const one = { en: 'transaction', 'pt-PT': 'transação', es: 'transacción', it: 'transazione', fr: 'transaction', de: 'Transaktion' }
+    const other = { en: 'transactions', 'pt-PT': 'transações', es: 'transacciones', it: 'transazioni', fr: 'transactions', de: 'Transaktionen' }
+    try {
+      for (const locale of ['en', 'pt-PT', 'es', 'it', 'fr', 'de'] as const) {
+        const i18n = await initMobileI18n(locale)
+        const isOne = (count: number) => {
+          const said = i18n.t('transactions.resultCount', { count }).replace(/^[\d.,]+ /, '')
+          expect([one[locale], other[locale]]).toContain(said)
+          return said === one[locale]
+        }
+        expect([locale, ...[0, 1, 1.5, 2, 1_000_000].map(isOne)])
+          .toEqual([locale, ...(locale === 'fr' ? [true, true, true, false, false] : [false, true, false, false, false])])
+      }
+    } finally {
+      Object.assign(Intl, { PluralRules: own })
+    }
+  })
+
   it('counts recurring payments in every locale', async () => {
     for (const locale of ['en', 'pt-PT', 'es', 'it', 'fr', 'de'] as const) {
       const i18n = await initMobileI18n(locale)
