@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
 
@@ -21,7 +21,8 @@ export interface CreateCategoryResponse {
 }
 
 const useCreateCategory = () => {
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["categories"]],
     mutationFn: ({
       name,
       icon,

@@ -625,6 +625,10 @@
   "toast-portfolio-add-transaction-success": "Transacción guardada. Estamos actualizando el rendimiento histórico.",
   "toast-add-transaction-error": "Error al añadir la transacción. Vuelve a intentarlo más tarde.",
   "toast-receipt-already-saved": "Este recibo ya estaba guardado. Si has cambiado algo desde entonces, edita la transacción.",
+  "saveUnconfirmed": {
+    "title": "No se pudo confirmar que se haya guardado",
+    "description": "Puede que sí. Comprueba si ya está antes de volver a guardar."
+  },
   "toast-import-transactions-success": "Transacciones importadas correctamente.",
   "toast-import-transactions-uploading": "Subiendo archivo.",
   "toast-import-transactions-starting": "Iniciando importación.",

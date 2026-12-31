@@ -607,6 +607,10 @@
   "toast-portfolio-add-transaction-success": "Transaction saved. We’re updating historical performance.",
   "toast-add-transaction-error": "Error adding transaction. Please, try again later.",
   "toast-receipt-already-saved": "This receipt was already saved. If you changed anything since, edit the transaction.",
+  "saveUnconfirmed": {
+    "title": "We couldn't confirm that this was saved",
+    "description": "It may have gone through. Look for it before you save again."
+  },
   "toast-edit-transaction-success": "Transaction updated successfully.",
   "toast-edit-transaction-error": "Error updating transaction. Please, try again later.",
   "toast-import-transactions-success": "Transactions imported successfully.",

@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import {
   invalidateLinkChoices,
   invalidateSpendingTotals,
@@ -205,7 +206,8 @@ const invalidateTotalsFor = async (qc: QueryClient, transactionKey: number) => {
 /** Creates a group; the creator joins as its first member. */
 export function useCreateExpenseGroup() {
   const qc = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [expenseGroupKeys.list()],
     mutationFn: async (input: CreateExpenseGroupInput) => {
       const { data } = await api.post<{ group: ExpenseGroup }>(base, input);
       return data.group;
@@ -249,7 +251,8 @@ export function useDeleteExpenseGroup(groupId: number) {
 /** Adds a person. Errors: 400 `expense_group_member_invalid`. */
 export function useAddExpenseGroupMember(groupId: number) {
   const qc = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [expenseGroupKeys.group(groupId)],
     mutationFn: async (input: ExpenseGroupMemberInput) => {
       const { data } = await api.post<{ member: ExpenseGroupMember }>(
         `${base}/${groupId}/members`,
@@ -345,7 +348,8 @@ export function useUnshareExpense(groupId: number) {
  */
 export function useRecordSettlement(groupId: number) {
   const qc = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [expenseGroupKeys.group(groupId)],
     mutationFn: async (input: RecordSettlementInput) => {
       const { data } = await api.post<{ settlement: GroupSettlement }>(
         `${base}/${groupId}/settlements`,
