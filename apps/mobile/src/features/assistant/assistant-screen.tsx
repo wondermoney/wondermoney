@@ -115,7 +115,7 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
   const [focused, setFocused] = useState(false)
   const last = messages.at(-1)
   const problem = useFailureMessage(failure)
-  useAnnounceOutcome(busy, messages.findLast(({ role }) => role === 'assistant'), problem)
+  useAnnounceOutcome(busy, messages.filter(({ role }) => role === 'assistant').at(-1), problem)
 
   const follow = () => { if (following.current && messages.length > 0) scroll.current?.scrollToEnd({ animated: false }) }
   const send = (question: string) => {
