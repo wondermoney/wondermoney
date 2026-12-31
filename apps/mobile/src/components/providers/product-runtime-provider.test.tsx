@@ -1232,7 +1232,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined)
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined, undefined)
     expect(takePendingInviteToken()).toBeNull()
     expect(latest.joinScope).toBe('a'.repeat(64))
     await act(async () => { await latest.signOut() })
@@ -1257,7 +1257,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined, undefined)
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined, undefined, undefined)
     await view.unmount()
     queryClient.clear()
   })

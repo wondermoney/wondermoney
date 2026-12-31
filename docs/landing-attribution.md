@@ -126,10 +126,33 @@ menu), it gets a tag if the site's analytics is on at that moment, and loses it 
   about the visitor, not even the referrer class.
 - **The App Store tag is off** until the site is built with a provider token: the repository variable
   `APP_STORE_PROVIDER_TOKEN` (`apps/landing/COOLIFY.md`). Until then the App Store link is plain.
-- **The app does not read the install referrer yet** (#2089), so a signup in the app has no landing
-  source. When it does, only a referrer whose `utm_campaign` is one of the positions above is ours:
-  Google Play writes one of its own for organic installs, and other links can carry theirs. The
-  privacy policy has to describe it before that ships.
+- **Android sign-ups** (`apps/mobile/src/lib/telemetry/install-source.ts`). The production Android
+  app on the hosted Service credits one page to the first account created on an install while
+  **Usage analytics** is on on the device:
+  1. After an email sign-up, or a Google or single sign-on sign-in, the app sends its usual
+     `POST /v1/auth/callback` with `askBeforeCreating`. For an account that exists, or one from
+     before better-auth that the callback reconnects, that is an ordinary sign-in and nothing else
+     happens: the account may have analytics turned off, which a new phone doesn't know yet.
+  2. When the API answers `outcome: 'new'`, it has created nothing. Only then does the app ask
+     Google Play for the install referrer: up to three tries, 1.5 seconds in all.
+  3. The app calls again without `askBeforeCreating`, with the page id as `landingSource` when it
+     found one, and the account is created. The id goes on the account's `signup` event as
+     `landing_source`; there is no event of its own.
+
+  Password, passkey, demo and paired sign-ins, and a start with a stored session (the first one
+  after an update included), never ask. With analytics off on the device, the app sends the plain
+  callback and never asks Google Play; turned off while Play answers, the answer is dropped.
+- **What counts as our tag.** The referrer is percent-decoded once. `utm_source` must be there exactly
+  once and be one of `STORE_PAGE_IDS` (checked against the site's routes in `storeLinks.test.ts`),
+  and `utm_campaign` exactly once and be one of the three positions. Other parameters are ignored.
+  Anything else, an organic install included, gives no page.
+- **What the app keeps**: a flag (`wondermoney.play-source-used`), set once the account has been
+  created, with or without a page, so no later account on the install gets one. Until then a
+  sign-up whose account check failed asks again when the same person retries. The app never stores
+  the referrer or sends it, or the position, to the API.
+- **Undercount.** An app closed between the sign-up and its account check starts with a stored
+  session, and an account that must confirm its email first is created by a password sign-in:
+  neither has a page.
 
 ## One person from the first visit
 

@@ -4,10 +4,12 @@ import type { ApiClient } from '@/lib/api/client'
 import { ApiError, isValidationRefusal } from '@/lib/api/errors'
 import { writeEndpoint } from '@/lib/api/runtime-schema'
 
+import type { InstallSource } from '@/lib/telemetry/install-source'
+
 import type { SignupLocale } from './resolve-signup-locale'
 
 const authCallbackResultSchema = z
-  .object({ appuserKey: z.union([z.string(), z.number()]).optional() })
+  .object({ appuserKey: z.union([z.string(), z.number()]).optional(), outcome: z.string().optional() })
   .passthrough()
 
 export type AuthCallbackResult = z.infer<typeof authCallbackResultSchema>
@@ -35,21 +37,40 @@ const isTransient = (error: unknown): boolean => (
  */
 export type ProvisionOutcome = 'provisioned' | 'failed' | 'unavailable' | { joinScope: string }
 
+/**
+ * Where the install came from, for a sign-in that may create an account. `mayCreate` is asked once,
+ * right before the account is created: false when a newer account check has taken over.
+ */
+export type SignupInstallSource = Pick<InstallSource, 'close' | 'read'> & Readonly<{ mayCreate: () => boolean }>
+
+/**
+ * With `install`, the API is asked first whether this creates an account, and only then is Google
+ * Play asked which website page the install came from: someone who has an account may have usage
+ * analytics turned off on it, which this device can't know yet.
+ */
 export async function provisionAppUser(
   apiClient: ApiClient,
   locale: SignupLocale,
   inviteToken?: string,
   fromDemo?: boolean,
+  install?: SignupInstallSource,
 ): Promise<ProvisionOutcome> {
   try {
-    const result = await postCallback(apiClient, locale, inviteToken, fromDemo)
+    const signup = { ...(fromDemo ? { fromDemo: true } : {}), ...(inviteToken ? { inviteToken } : {}), locale }
+    let result = await postCallback(apiClient, { ...signup, ...(install ? { askBeforeCreating: true } : {}) })
+    if (install && result?.outcome === 'new') {
+      const landingSource = await install.read()
+      if (!install.mayCreate()) return 'unavailable'
+      result = await postCallback(apiClient, { ...signup, ...(landingSource ? { landingSource } : {}) })
+      install.close()
+    }
     // Sign-in can succeed with an unused invite. Only a committed join returns a scope.
     if (inviteToken && typeof result?.joinScope === 'string' && /^[a-f0-9]{64}$/.test(result.joinScope)) {
       return { joinScope: result.joinScope }
     }
     return 'provisioned'
   } catch (error) {
-    if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken, fromDemo)
+    if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken, fromDemo, install)
     return isTransient(error) ? 'unavailable' : 'failed'
   }
 }
@@ -66,11 +87,6 @@ export async function provisionAppUser(
  */
 const NEWER_LOCALES: ReadonlySet<SignupLocale> = new Set(['it', 'fr', 'de'])
 
-function postCallback(apiClient: ApiClient, locale: SignupLocale, inviteToken?: string, fromDemo?: boolean) {
-  const body = {
-    ...(fromDemo ? { fromDemo: true } : {}),
-    ...(inviteToken ? { inviteToken } : {}),
-    locale,
-  }
+function postCallback(apiClient: ApiClient, body: Record<string, unknown>) {
   return apiClient.write(authCallbackEndpoint, { body, commit: () => undefined })
 }
