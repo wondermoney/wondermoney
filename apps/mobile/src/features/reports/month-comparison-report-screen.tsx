@@ -7,6 +7,7 @@ import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 
 import { MonthPickerField } from './month-picker-field'
@@ -74,6 +75,7 @@ export type MonthComparisonReportScreenProps = MonthComparisonReportBodyProps & 
  */
 export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, months, exportState, onExport, onRefresh, transactionsOf }: MonthComparisonReportBodyProps) {
   const formatMoney = useFormatMoney()
+  const { hidden } = usePrivacyMode()
   const { t, i18n } = useTranslation()
   const categoryName = useReportCategoryName()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -104,16 +106,17 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
       { key: 'base', label: baseLabel, value: base },
       { key: 'compare', label: compareLabel, value: compare },
     ]
-    const amount = (value: number) => <Amount currency={currencyCode} locale={locale} value={value} />
+    const amount = (value: number, signed = false) => <Amount currency={currencyCode} locale={locale} signed={signed} value={value} />
     const plain = (value: string) => <Text variant="amount">{value}</Text>
-    const signedMoney = (value: number) => `${value > 0 ? '+' : ''}${money(value)}`
+    // A sign beside the mask would still say which way the amount went.
+    const signedMoney = (value: number) => `${value > 0 && !hidden ? '+' : ''}${money(value)}`
     // A difference between two rates is in percentage points, not a percentage of either.
     const points = (value: number) => t('reports.monthComparison.percentagePoints', {
       value: `${value > 0 ? '+' : value < 0 ? '\u2212' : ''}${formatNumber(Math.abs(value) * 100, locale, { maximumFractionDigits: 1 })}`,
     })
     const totalRow = (key: string, title: string, base: number, compare: number): ReportCardRow => ({
-      accessibilityLabel: `${title}, ${baseLabel} ${money(base)}, ${compareLabel} ${money(compare)}, ${t('reports.monthComparison.change')} ${money(base - compare)}`,
-      fields: fields(amount(base - compare), amount(base), amount(compare)),
+      accessibilityLabel: `${title}, ${baseLabel} ${money(base)}, ${compareLabel} ${money(compare)}, ${t('reports.monthComparison.change')} ${signedMoney(base - compare)}`,
+      fields: fields(amount(base - compare, true), amount(base), amount(compare)),
       key,
       title,
     })
@@ -144,7 +147,7 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
         key, label, value: amount(value), linkLabel: `${title}, ${label}, ${money(value)}`, onPress: transactionsOf?.(row.key, month),
       })
       return {
-        accessibilityLabel: `${title}, ${baseLabel} ${money(row.base)}, ${compareLabel} ${money(row.compare)}, ${t('reports.monthComparison.change')} ${money(row.delta)}`,
+        accessibilityLabel: `${title}, ${baseLabel} ${money(row.base)}, ${compareLabel} ${money(row.compare)}, ${t('reports.monthComparison.change')} ${signedMoney(row.delta)}`,
         fields: [
           { key: 'change', label: t('reports.monthComparison.change'), value: change, wide: true },
           monthField('base', report.base.month, baseLabel, row.base),
