@@ -77,6 +77,7 @@ export function PortfoliosRoute() {
     holdings: mapState(holdings.state, mapHoldings),
     calendar: calendar.state,
     dividendsAvailable,
+    onRetryCalendar: () => { void calendar.refetch() },
     gains: gains.model,
   }
 

@@ -5693,7 +5693,6 @@
     "invalidHolding": "Die Stückzahlen der Position passen nicht zusammen. Bis die Daten korrigiert sind, gibt es keine Bewertung",
     "activity": "Aktivität",
     "emptyActivity": "Noch keine Transaktionen für diese Position",
-    "stockSplit": "Aktiensplit",
     "totalBought": "Insgesamt gekauft",
     "totalsStale": "Die Summen der Position konnten nicht aktualisiert werden. Sie sehen die zuletzt geladenen.",
     "totalsError": "Die Summen der Position konnten nicht geladen werden.",

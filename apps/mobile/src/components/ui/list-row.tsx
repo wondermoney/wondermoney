@@ -13,6 +13,8 @@ export type ListRowProps = {
   fullTitle?: boolean
   /** Muted 12px lines beneath the title ("Caixa Conta Extracto · Nov 3, 2026"). `null`/`undefined` entries are dropped. */
   meta?: (string | null | undefined)[]
+  /** Wraps a long meta line instead of cutting it: for one that holds a figure. */
+  wrapMeta?: boolean
   /** Right-aligned figure on the title line — usually `<Amount size="amount">`. */
   figure?: React.ReactNode
   /** A second, smaller right-aligned line under the figure ("≈ €828.00", "Remaining"). */
@@ -57,6 +59,7 @@ export function ListRow({
   title,
   fullTitle = false,
   meta,
+  wrapMeta = false,
   figure,
   figureMeta,
   badge,
@@ -93,7 +96,7 @@ export function ListRow({
         <View style={[styles.metaRow, comfortable && styles.comfortable]}>
           <View style={styles.metaLines}>
             {lines.map((line, index) => (
-              <Text key={index} numberOfLines={1} tone="muted" variant="label">
+              <Text key={index} numberOfLines={wrapMeta ? undefined : 1} tone="muted" variant="label">
                 {line}
               </Text>
             ))}

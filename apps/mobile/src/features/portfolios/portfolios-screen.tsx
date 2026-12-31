@@ -45,6 +45,7 @@ export type PortfolioOverviewSections = Readonly<{
   calendar: PortfolioResourceState<PortfolioCalendarDto>
   /** False when the server has no source of dividends, so its empty calendar means nothing. */
   dividendsAvailable: boolean
+  onRetryCalendar?: () => void
   gains: RealizedGainsModel
 }>
 
@@ -56,7 +57,7 @@ const idleSections: PortfolioOverviewSections = {
   holdings: { status: 'loading' },
   calendar: { status: 'loading' },
   dividendsAvailable: true,
-  gains: { lifetime: { status: 'loading' }, selected: { status: 'loading' }, years: [], year: null, onSelectYear: () => undefined },
+  gains: { lifetime: { status: 'loading' }, selected: { status: 'loading' }, years: [], year: null, onSelectYear: () => undefined, onRetry: () => undefined },
 }
 
 export type PortfoliosScreenProps = {
@@ -180,7 +181,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
           {sections.dividends.status === 'loaded' && hasDividendIncome(sections.dividends.data) ? (
             <DividendIncomeSection data={sections.dividends.data} holdings={sections.holdings.status === 'loaded' ? sections.holdings.data : undefined} locale={locale} />
           ) : null}
-          <UpcomingDividendsSection available={sections.dividendsAvailable} calendar={sections.calendar} holdings={sections.holdings.status === 'loaded' ? sections.holdings.data : undefined} locale={locale} />
+          <UpcomingDividendsSection onRetry={sections.onRetryCalendar} available={sections.dividendsAvailable} calendar={sections.calendar} holdings={sections.holdings.status === 'loaded' ? sections.holdings.data : undefined} locale={locale} />
           <PortfolioBenchmarkChart palette={palette} state={sections.performance} />
           <PortfolioReturnsSection figures={data} locale={locale} metrics={sections.metrics} periodLabel={periodLabel} />
           <RealizedGainsSection gains={sections.gains} locale={locale} showPortfolio />

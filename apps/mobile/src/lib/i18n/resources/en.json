@@ -5693,7 +5693,6 @@
     "invalidHolding": "Holding units are inconsistent. Valuations remain unavailable until the data is corrected",
     "activity": "Activity",
     "emptyActivity": "No transactions for this holding yet",
-    "stockSplit": "Stock split",
     "totalBought": "Total bought",
     "totalsStale": "Could not refresh the holding totals. Showing the last loaded totals.",
     "totalsError": "Could not load the holding totals.",

@@ -54,6 +54,10 @@ export const portfolioCalendarKey = (epochId: number, member?: string) => (
 export const realizedGainsKey = (epochId: number, portfolioId: number | 'aggregate', year: number | null, member?: string) => (
   ['portfolio-analytics', epochId, portfolioId, 'realized-gains', year, deviceTimeZone(), ...memberTail(member)] as const
 )
+/** Every read of what sales made or lost: each sale names its portfolio, so a rename changes them. */
+export const isRealizedGainsQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
+  queryKey[0] === 'portfolio-analytics' && queryKey[1] === epochId && queryKey[3] === 'realized-gains'
+)
 /** Under `portfolio-analytics`, so a trade write refreshes it with the portfolio's other figures. */
 export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const

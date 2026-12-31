@@ -19,13 +19,13 @@ import type { PortfolioResourceState } from './use-portfolio-resource'
  * Web's `PortfolioCalendar`: the next dividends of what is held. A server with no source of
  * dividends answers with an empty list, so `available` false says that instead of "none".
  */
-export function UpcomingDividendsSection({ calendar, available, holdings = [], locale }: { calendar: PortfolioResourceState<PortfolioCalendarDto>; available: boolean; /** Logos for the assets held. */ holdings?: readonly HoldingViewModel[]; locale: string }) {
+export function UpcomingDividendsSection({ calendar, available, holdings = [], locale, onRetry }: { calendar: PortfolioResourceState<PortfolioCalendarDto>; available: boolean; /** Logos for the assets held. */ holdings?: readonly HoldingViewModel[]; locale: string; onRetry?: () => void }) {
   const { t } = useTranslation()
   const rows = calendar.status === 'loaded' ? upcomingDividends(calendar.data.dividends) : []
   return (
     <Section title={t('portfolioSections.upcoming.title')} variant="open" testID="portfolio-upcoming">
       {available ? (
-        <SectionStatus state={calendar}>
+        <SectionStatus onRetry={onRetry} state={calendar}>
           {() => (rows.length === 0 ? <Text tone="muted" variant="meta">{t('portfolioSections.upcoming.empty')}</Text> : (
             <List divided>
               {rows.map((row, index) => (

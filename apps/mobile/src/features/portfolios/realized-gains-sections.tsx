@@ -61,7 +61,7 @@ export function RealizedGainsSection({ gains, showPortfolio, locale }: { gains: 
           value={year === null ? ALL_YEARS : String(year)}
         />
       ) : null}
-      <SectionStatus state={lifetime.status === 'error' ? lifetime : selected}>
+      <SectionStatus onRetry={gains.onRetry} state={lifetime.status === 'error' ? lifetime : selected}>
         {() => {
           const { data } = selected as { data: RealizedGainsDto }
           const rest = data.disposals.length - shown

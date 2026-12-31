@@ -161,9 +161,13 @@ function groupByMonth(rows: readonly PortfolioActivityRow[], locale: string) {
 }
 
 /** The row's calendar day on this device: its date stands beside the first row of each. */
-const dayOf = (row: PortfolioActivityRow) => (row.timestamp ? tradeCalendarDay(row.timestamp) : null)
+export const dayOf = (row: PortfolioActivityRow) => (row.timestamp ? tradeCalendarDay(row.timestamp) : null)
 
-function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; /** The first row of its day, which shows the date. */ dayStart: boolean; aggregate: boolean; separated: boolean; onDelete?: (trade: PortfolioTradeRef) => Promise<void>; onEdit?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
+/**
+ * One trade with its "…" menu, on every page that lists trades. On a holding's page (`inHolding`)
+ * each row is about the same asset, so it is named by what was done and carries the year.
+ */
+export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate = false, inHolding = false, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; /** The first row of its day, which shows the date. */ dayStart: boolean; aggregate?: boolean; inHolding?: boolean; separated: boolean; onDelete?: (trade: PortfolioTradeRef) => Promise<void>; onEdit?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
@@ -179,7 +183,8 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
   const ratio = completeRatio ? t('portfolioActivity.splitRatio', { numerator: row.split!.numerator, denominator: row.split!.denominator }) : null
   const ratioDetails = row.itemType === 'STOCK_SPLIT' ? ratio ?? t('portfolioActivity.splitRatioUnavailable') : null
   const identity = row.cashCurrency ? t('portfolioActivity.cash', { currency: row.cashCurrency }) : [row.ticker, row.name].filter(Boolean).join(' · ') || t('portfolioActivity.assetUnavailable')
-  const label = [type, identity, timestamp, quantity ? t('portfolioActivity.quantityValue', { value: quantity }) : null, amount, row.currency && !amount ? row.currency : null, row.portfolioName, ratioDetails, row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.splitReadOnly') : null].filter(Boolean).join(', ')
+  const day = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('portfolioActivity.unavailable')
+  const label = inHolding ? [type, day, amount].filter(Boolean).join(', ') : [type, identity, timestamp, quantity ? t('portfolioActivity.quantityValue', { value: quantity }) : null, amount, row.currency && !amount ? row.currency : null, row.portfolioName, ratioDetails, row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.splitReadOnly') : null].filter(Boolean).join(', ')
   const trade = row.itemType === 'TRANSACTION' && row.transactionKey !== null && portfolioId !== null ? { portfolioId, transactionId: row.transactionKey } : null
   const canDelete = onDelete !== undefined && trade !== null
   const canEdit = onEdit !== undefined && trade !== null
@@ -203,7 +208,8 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
     )
   }
 
-  const title = row.cashCurrency ?? row.ticker ?? identity
+  const title = inHolding ? type : row.cashCurrency ?? row.ticker ?? identity
+  const menuTitle = inHolding ? `${type}, ${day}` : title
   // Edit and delete sit behind the row's "…", as on the account ledger.
   const menu = [
     ...(canEdit && !editing && !deleting ? [{ value: 'edit' as const, label: t('portfolioActivity.edit') }] : []),
@@ -218,17 +224,17 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
         testID="portfolio-activity-row"
         accessibilityLabel={label}
         onMorePress={menu.length > 0 ? () => setMenuOpen(true) : undefined}
-        moreAccessibilityLabel={t('transactions.rowActions', { name: title })}
+        moreAccessibilityLabel={t('transactions.rowActions', { name: menuTitle })}
         leading={(
           <View style={styles.dated}>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.day}>
-              {dayStart && row.timestamp ? <DateBlock date={tradeDisplayDate(row.timestamp)} /> : null}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={inHolding ? styles.dayWithYear : styles.day}>
+              {dayStart && row.timestamp ? <DateBlock date={tradeDisplayDate(row.timestamp)} withYear={inHolding} /> : null}
             </View>
-            <EntityMark {...(row.cashCurrency ? { glyph: 'coins' as const } : assetMark(row.ticker, row.logoUrl))} />
+            {inHolding ? null : <EntityMark {...(row.cashCurrency ? { glyph: 'coins' as const } : assetMark(row.ticker, row.logoUrl))} />}
           </View>
         )}
         title={title}
-        meta={[type, aggregate ? row.portfolioName : null]}
+        meta={inHolding ? undefined : [type, aggregate ? row.portfolioName : null]}
         figure={amount ? <UiText align="right" variant="amount">{amount}</UiText> : row.currency ? <UiText align="right" tone="muted" variant="amount">{row.currency}</UiText> : undefined}
         figureMeta={quantity ? <UiText align="right" tone="muted" variant="amountSmall">{t('portfolioActivity.quantityValue', { value: quantity })}</UiText> : undefined}
       >
@@ -237,7 +243,7 @@ function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggregate, s
       {failure ? <Notice message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
       {editing && canEdit ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(false)} onSave={(draft) => onEdit!(trade!, draft)} row={row} /> : null}
       {deleting ? <UiText tone="muted" variant="meta">{t('portfolioActivity.deleting')}</UiText> : null}
-      <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={title} visible={menuOpen} />
+      <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={menuTitle} visible={menuOpen} />
     </View>
   )
 }
@@ -353,6 +359,7 @@ const styles = StyleSheet.create({
   row: { gap: themeTokens.spacing[2] },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   day: { width: 36 },
+  dayWithYear: { width: 60 },
   editForm: { width: '100%', gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[3] },
   empty: { width: '100%', gap: themeTokens.spacing[2] },
   emptyAction: { alignItems: 'flex-start' },

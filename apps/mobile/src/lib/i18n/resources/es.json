@@ -5693,7 +5693,6 @@
     "invalidHolding": "Las unidades de esta posición son incoherentes. Las valoraciones no estarán disponibles hasta que se corrijan los datos",
     "activity": "Actividad",
     "emptyActivity": "Todavía no hay transacciones para este activo",
-    "stockSplit": "Desdoblamiento de acciones",
     "totalBought": "Total comprado",
     "totalsStale": "No se pudieron actualizar los totales de la posición. Se muestran los últimos totales cargados.",
     "totalsError": "No se pudieron cargar los totales de la posición.",

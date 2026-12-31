@@ -24,7 +24,7 @@ const report = (overrides: Partial<RealizedGainsDto> = {}): RealizedGainsDto => 
   totals: { costBasis: 400, proceeds: 500, realizedGain: 100, sales: 1 }, ...overrides,
 })
 const gainsOf = (data: RealizedGainsDto, overrides: Partial<RealizedGainsModel> = {}): RealizedGainsModel => ({
-  lifetime: { status: 'loaded', data }, selected: { status: 'loaded', data }, years: data.byYear.map(({ year }) => year).reverse(), year: null, onSelectYear: jest.fn(), ...overrides,
+  lifetime: { status: 'loaded', data }, selected: { status: 'loaded', data }, years: data.byYear.map(({ year }) => year).reverse(), year: null, onSelectYear: jest.fn(), onRetry: jest.fn(), ...overrides,
 })
 
 describe('realized gains', () => {
@@ -81,6 +81,18 @@ describe('realized gains', () => {
     expect(failed.getByRole('alert')).toHaveTextContent(/Could not load/)
   })
 
+  it('tries again when its sales or the dividends failed to load', async () => {
+    const gains = gainsOf(report(), { lifetime: { status: 'error' }, selected: { status: 'error' }, years: [] })
+    const sales = await show(<RealizedGainsSection gains={gains} locale="en" showPortfolio={false} />)
+    await fireEvent.press(sales.getByRole('button', { name: 'Retry' }))
+    expect(gains.onRetry).toHaveBeenCalledTimes(1)
+    await sales.unmount()
+    const onRetry = jest.fn()
+    const upcoming = await show(<UpcomingDividendsSection available calendar={{ status: 'error' }} locale="en" onRetry={onRetry} />)
+    await fireEvent.press(upcoming.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the year choice when that year fails to load', async () => {
     const view = await show(<RealizedGainsSection gains={gainsOf(report(), { year: 2025, selected: { status: 'error' } })} locale="en" showPortfolio={false} />)
     expect(view.getByRole('alert')).toBeOnTheScreen()
@@ -118,6 +130,8 @@ describe('target allocation', () => {
       'Unclassified, Current 1.0% · Target 0.0%, Drift +1.0%, On target',
     ])
     expect(view.getByText(guidanceText)).toBeOnTheScreen()
+    // The target is at the end of the line, so a long one wraps rather than losing it.
+    expect(view.getByText('Current 70.0% · Target 50.0%').props.numberOfLines).toBeUndefined()
     await fireEvent.press(view.getByRole('button', { name: 'Edit target allocation' }))
     expect(onEdit).toHaveBeenCalledTimes(1)
   })

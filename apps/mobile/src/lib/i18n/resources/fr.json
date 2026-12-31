@@ -5693,7 +5693,6 @@
     "invalidHolding": "Les quantités de cette position sont incohérentes. Sa valeur reste indisponible tant que les données ne sont pas corrigées",
     "activity": "Activité",
     "emptyActivity": "Aucune transaction pour cette position",
-    "stockSplit": "Division d’actions",
     "totalBought": "Total acheté",
     "totalsStale": "Les totaux de la position n’ont pas pu être actualisés. Vous voyez les derniers totaux chargés.",
     "totalsError": "Les totaux de la position n’ont pas pu être chargés.",

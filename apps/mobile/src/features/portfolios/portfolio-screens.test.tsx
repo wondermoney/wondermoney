@@ -279,7 +279,7 @@ describe('portfolio screens', () => {
 
   it('keeps the sales and closed positions of a portfolio sold in full', async () => {
     const data = { byYear: [{ year: 2025 }], closedPositions: [{ costBasis: 100, financialAssetKey: 8, financialAssetLogoUrl: null, financialAssetName: 'Tesla', lastSaleDate: '2025-11-03T00:00:00.000Z', proceeds: 70, quantity: 1, realizedGain: -30, sales: 1, symbol: 'TSLA' }], currencyCode: 'EUR', disposals: [], totals: { costBasis: 100, proceeds: 70, realizedGain: -30, sales: 1 } }
-    const gains = { lifetime: { status: 'loaded' as const, data }, selected: { status: 'loaded' as const, data }, years: [2025], year: null, onSelectYear: jest.fn() }
+    const gains = { lifetime: { status: 'loaded' as const, data }, selected: { status: 'loaded' as const, data }, years: [2025], year: null, onSelectYear: jest.fn(), onRetry: jest.fn() }
     const view = await provider(<PortfolioDetailScreen gains={gains} state={{ status: 'loaded', data: { ...detail, holdings: [] } }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     expect(view.getByTestId('portfolio-realized')).toBeOnTheScreen()
     expect(view.getByTestId('portfolio-closed-position')).toBeOnTheScreen()

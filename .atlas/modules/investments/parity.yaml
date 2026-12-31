@@ -136,6 +136,8 @@ holding-detail:
     - label: Current value
       any:
         - Current value
+  notes:
+    - Each trade's row menu has Edit and Delete, as in Transactions. Deleting the only trade goes back to the portfolio.
 portfolio-settings:
   checks:
     - label: Portfolio settings

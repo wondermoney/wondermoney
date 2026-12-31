@@ -68,6 +68,7 @@ export function TargetAllocationSection({ hasTarget, allocation, locale, onEdit 
                         figureMeta={<Text align="right" tone="muted" variant="label">{word}</Text>}
                         key={row.assetClass}
                         meta={[shares]}
+                        wrapMeta
                         testID="portfolio-target-row"
                         title={name}
                       />
