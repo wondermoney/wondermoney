@@ -380,9 +380,9 @@ apps/mobile/src/features/transactions/transactions-screen.tsx	dialogs	OptionShee
 apps/mobile/src/features/transactions/transactions-screen.tsx	navigation	PageHeader	ledger, native-edit, native-finances, native-ledger
 apps/mobile/src/features/transactions/transactions-screen.tsx	states	DeleteConfirmation, FormNotice, Loading, accountUnavailable, amountAndCurrencyUnavailable, amountInvalid, amountUnavailable, categoriesLoading, currencyUnavailable, customRangeInvalid, deleteNotice, deleteRowPending, editAmountInvalid, mutationPending, setConfirmation, setDeleteNotice, setDeleteRowPending, setSpentByPending, setTagNotice, setTransferPending, spentByPending, tagNotice, transferPending, unlinkPending	ledger, native-edit, native-finances, native-ledger
 apps/web/app/FeatureScreenView.tsx	states	sessionPending	overview, return-review
-apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	dialogs	AccountTransactionAddModal, AccountTransactionImportModal, ImportTransactionsMenu	forecast-shortfall, unavailable-account
-apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	navigation	ImportTransactionsMenu, Link, ObjectHeader, Tabs	forecast-shortfall, unavailable-account
-apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	states	AccountBankUnavailable, PageLeadSkeleton, RowsSkeleton, Skeleton, UnconvertedAmountsNotice, isLoading, isSuccess	forecast-shortfall, unavailable-account
+apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	dialogs	AccountEditSheet, AccountRecalculateDialog, AccountTransactionAddModal, AccountTransactionImportModal, PageActionsMenu	account-page-change, forecast-shortfall, unavailable-account
+apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	navigation	Link, ObjectHeader, PageActionsMenu, Tabs	account-page-change, forecast-shortfall, unavailable-account
+apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	states	AccountBankUnavailable, PageLeadSkeleton, RowsSkeleton, Skeleton, UnconvertedAmountsNotice, isLoading, isSuccess	account-page-change, forecast-shortfall, unavailable-account
 apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/account-transactions-client.tsx	dialogs	AccountTransactionAddModal, AccountTransactionImportModal, ImportTransactionsMenu	cash-accounts
 apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/account-transactions-client.tsx	navigation	ImportTransactionsMenu, PageHeader	cash-accounts
 apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/account-transactions-client.tsx	states	Empty, isLoading, showTransactionsEmptyState	cash-accounts
@@ -410,10 +410,11 @@ apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	dialogs	CryptoWalle
 apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	navigation	PageActionsMenu, PageHeader	empty-planning, property
 apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	states	AssetsSkeleton, isPending	empty-planning, property
 apps/web/app/[locale]/(full-layout)/assets/loading.tsx	states	Loading, PageLeadSkeleton, RowsSkeleton, Skeleton	empty-planning, property
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	states	FirstBudgetNotice, MilestoneNotice, UnconvertedAmountsNotice	budget-overrun, role-viewer
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, BudgetAccountSelectModal	shared component, role-viewer
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	navigation	Link, Tabs	shared component, role-viewer
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	states	BankAccountSyncStatusBanner, BankConnectionResultNotice, isLoading, onSuccess	shared component, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	dialogs	BudgetAddCategorySheet	budget-overrun, budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	states	FirstBudgetNotice, MilestoneNotice, UnconvertedAmountsNotice	budget-overrun, budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, BudgetAccountSelectModal, BudgetEditModal, PageActionsMenu	budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	navigation	Link, Tabs	budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	states	BankAccountSyncStatusBanner, BankConnectionResultNotice, isLoading, onSuccess	budget-page-change, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/create-budget-empty-button.tsx	states	BudgetsEmptyState	budget-change, empty-household, plan, privacy-persistence, recurring-review
 apps/web/app/[locale]/(full-layout)/budgets/error.tsx	states	AppErrorState	budget-change, empty-household, plan, privacy-persistence, recurring-review
 apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	states	CalculatorHandoffEmptyState	guardrails, role-viewer
@@ -531,7 +532,6 @@ apps/web/components/account/AccountsEmptyStateV2.tsx	navigation	PageHeader	accou
 apps/web/components/account/AccountsEmptyStateV2.tsx	states	handleOfflineAccountSuccess, onSuccess	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, role-viewer, setup-options
 apps/web/components/account/AccountsList.tsx	dialogs	AccountDeleteModal, AccountEditSheet, AccountRecalculateDialog, DropdownMenu, InspectorDrawer	account-change, account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/AccountsList.tsx	navigation	DropdownMenu	account-change, account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
-apps/web/components/account/AccountsList.tsx	states	isPending	account-change, account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/AccountsTransactionsEmptyState.tsx	navigation	PageHeader	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/AccountsTransactionsEmptyState.tsx	states	AccountsTransactionsEmptyState	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/BankAccountSyncStatusBanner.tsx	states	BankAccountSyncStatusBanner	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
@@ -632,6 +632,7 @@ apps/web/components/banking/ReconnectCardQuestions.tsx	states	Pending, setPendin
 apps/web/components/budget/BudgetAccountSelectModal.tsx	dialogs	DrawerDialog	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetAccountSelectModal.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetAccountSelectModal.tsx	states	OpenBankingNotice	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetAddCategorySheet.tsx	dialogs	Sheet	budget-page-change
 apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetCategoryEditSheet.tsx	dialogs	Sheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
@@ -926,12 +927,13 @@ apps/web/components/portfolio/import-session/PortfolioImportTerminalStep.tsx	dia
 apps/web/components/recurring/RecurringChargeReviews.tsx	dialogs	DrawerDialog	ledger, privacy-persistence, recurring-change
 apps/web/components/recurring/RecurringChargeReviews.tsx	states	RecurringChargeReviews	ledger, privacy-persistence, recurring-change
 apps/web/components/recurring/RecurringDetectionEmptyState.tsx	states	RecurringDetectionEmptyState, RecurringNoAccountsEmptyState, upcomingEmpty	ledger, privacy-persistence
-apps/web/components/recurring/RecurringItemsTable.tsx	states	isItemPending	ledger, privacy-persistence
+apps/web/components/recurring/RecurringEditSheet.tsx	dialogs	Sheet	ledger, privacy-persistence, recurring-correct
+apps/web/components/recurring/RecurringItemsTable.tsx	states	isItemPending	ledger, privacy-persistence, recurring-correct
 apps/web/components/recurring/RecurringLead.tsx	states	currencyUnavailable	ledger, privacy-persistence
 apps/web/components/recurring/RecurringMonthCalendar.tsx	states	isLoading	ledger, privacy-persistence
 apps/web/components/recurring/RecurringNoAccountsEmptyState.tsx	dialogs	Popover	ledger, privacy-persistence
 apps/web/components/recurring/RecurringNoAccountsEmptyState.tsx	states	RecurringNoAccountsEmptyState	ledger, privacy-persistence
-apps/web/components/recurring/RecurringReviewQueue.tsx	states	isItemPending	ledger, privacy-persistence
+apps/web/components/recurring/RecurringReviewQueue.tsx	states	isItemPending	ledger, privacy-persistence, recurring-correct
 apps/web/components/reports/MonthReview.tsx	states	MonthlyReview, isError	empty-planning, monthly-review, net-worth-history-detail, privacy-persistence, report-filters, report-months-detail, report-normal-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/web/components/reports/export/ExportCsvButton.tsx	states	isPending, onSuccess	empty-planning, net-worth-history-detail, privacy-persistence, report-filters, report-months-detail, report-normal-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/web/components/reports/filters/MerchantMultiSelect.tsx	states	isLoading, merchantsUnavailable	empty-planning, net-worth-history-detail, privacy-persistence, report-filters, report-months-detail, report-normal-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail

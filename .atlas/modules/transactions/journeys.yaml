@@ -161,6 +161,35 @@ recurring-review:
     - apps/mobile/src/features/budgets/budgets-screen.tsx
     - apps/mobile/src/features/recurring
     - packages/shared/lib/recurring-review
+recurring-correct:
+  title: Correct a recurring payment's details
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: Recurring payments detected on an account the owner can change, leave without saving
+  screens:
+    - recurring-list
+    - recurring-edit
+  sources:
+    - apps/web/components/recurring/RecurringEditSheet.tsx
+    - apps/web/components/recurring/RecurringItemActions.tsx
+    - apps/web/components/recurring/RecurringItemsTable.tsx
+    - apps/web/components/recurring/RecurringReviewQueue.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring
+merchant-filter:
+  title: Filter transactions by merchant and share the address
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - merchant-results
+  sources:
+    - apps/web/lib/account/useMerchantFilter.ts
+    - apps/web/components/account/AccountTransactionsTable.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions
 recurring-change:
   title: Inspect a changed recurring charge
   fixture: changed-charge

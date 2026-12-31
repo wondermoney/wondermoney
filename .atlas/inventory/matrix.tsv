@@ -117,6 +117,8 @@ accounts	account-change	desktop	owner	Owner’s current account 7 with write acc
 accounts	account-change	phone	owner	Owner’s current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change-web.flow.yaml	manage-account, account-edit
 accounts	account-change	ios	owner	Owner’s current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change.flow.yaml	manage-account, account-edit
 accounts	account-change	android	owner	Owner’s current account 7 with write access, cancel without saving	.atlas/modules/accounts/flows/account-change.flow.yaml	manage-account, account-edit
+accounts	account-page-change	desktop	owner	Owner’s current account 7 with write access, cancel both without saving	.atlas/modules/accounts/flows/account-page-change.flow.yaml	account-page-menu, account-recalculate
+accounts	account-page-change	phone	owner	Owner’s current account 7 with write access, cancel both without saving	.atlas/modules/accounts/flows/account-page-change.flow.yaml	account-page-menu, account-recalculate
 accounts	create-account	desktop	wizarddesk	Disposable household with no accounts. Saves an account.	.atlas/modules/accounts/flows/create-account.flow.yaml	manual-entry, manual-account-name, manual-saved
 accounts	create-account	phone	wizardphone	Disposable household with no accounts. Saves an account.	.atlas/modules/accounts/flows/create-account-phone.flow.yaml	manual-entry, manual-account-name, manual-saved
 accounts	card-plan	desktop	owner		.atlas/modules/accounts/flows/card-plan-web.flow.yaml	credit-card, installment-plan, installment-options
@@ -163,6 +165,10 @@ transactions	recurring-review	desktop	candidate	A reviewable recurring candidate
 transactions	recurring-review	phone	candidate	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review-web.flow.yaml	budget-review-link, recurring-queue
 transactions	recurring-review	ios	candidate	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review.flow.yaml	budget-review-link, recurring-queue
 transactions	recurring-review	android	candidate	A reviewable recurring candidate and access to Budgets	.atlas/modules/transactions/flows/recurring-review.flow.yaml	budget-review-link, recurring-queue
+transactions	recurring-correct	desktop	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct.flow.yaml	recurring-list, recurring-edit
+transactions	recurring-correct	phone	owner	Recurring payments detected on an account the owner can change, leave without saving	.atlas/modules/transactions/flows/recurring-correct.flow.yaml	recurring-list, recurring-edit
+transactions	merchant-filter	desktop	owner		.atlas/modules/transactions/flows/merchant-filter.flow.yaml	merchant-results
+transactions	merchant-filter	phone	owner		.atlas/modules/transactions/flows/merchant-filter.flow.yaml	merchant-results
 transactions	recurring-change	desktop	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series
 transactions	recurring-change	phone	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change-web.flow.yaml	recurring-change, recurring-series
 transactions	recurring-change	ios	changed-charge	An undismissed price change on a settled recurring series	.atlas/modules/transactions/flows/recurring-change.flow.yaml	recurring-change, recurring-series
@@ -177,6 +183,8 @@ budgets	budget-change	desktop	owner	Household budget 2, editing allowed, cancel 
 budgets	budget-change	phone	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change-web.flow.yaml	budget-actions, budget-controls
 budgets	budget-change	ios	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change.flow.yaml	budget-actions, budget-controls
 budgets	budget-change	android	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-change.flow.yaml	budget-actions, budget-controls
+budgets	budget-page-change	desktop	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-page-change.flow.yaml	budget-page-details, budget-category-add
+budgets	budget-page-change	phone	owner	Household budget 2, editing allowed, cancel without saving	.atlas/modules/budgets/flows/budget-page-change.flow.yaml	budget-page-details, budget-category-add
 budgets	budget-overrun	desktop	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
 budgets	budget-overrun	phone	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun-web.flow.yaml	budget-overrun, budget-plan-preview
 budgets	budget-overrun	ios	overrun	An overspent category this month before dismissal. Put the writable budget first on native.	.atlas/modules/budgets/flows/budget-overrun.flow.yaml	budget-overrun, budget-plan-preview

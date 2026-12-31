@@ -76,6 +76,27 @@ budget-controls:
         - Save details
   notes:
     - Confirm the name, month start day and overspending controls belong to the selected budget.
+budget-page-details:
+  checks:
+    - label: Description
+      any:
+        - Description
+    - label: Save
+      any:
+        - Save
+  notes:
+    - Native edits the description with the name in the budget's settings (budget-controls). A viewer gets no menu.
+budget-category-add:
+  checks:
+    - label: Category
+      any:
+        - Category
+    - label: Amount
+      any:
+        - Amount
+  notes:
+    - The equivalent native screen is budget-new-category. Only subcategories the budget lacks are offered, and the plan of the others stays the same.
+    - A viewer is offered no Add category, nor is anyone before the household has loaded.
 budget-overrun:
   checks:
     - label: Review plan

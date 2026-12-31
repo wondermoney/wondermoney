@@ -18,6 +18,12 @@ transaction-filters:
       any:
         - Show hidden transactions
         - Filters
+    - label: Merchant
+      any:
+        - Merchant
+      profiles:
+        - desktop
+        - phone
   notes:
     - Accounts, categories and types each take several values. On native, ticking a main category ticks its subcategories too. Web sends only the category ticked. Web also filters by Uncategorized, which native leaves to its review list.
 payment-entry:
@@ -243,6 +249,30 @@ recurring-queue:
         - ios
   notes:
     - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
+recurring-list:
+  checks:
+    - label: Edit
+      any:
+        - Edit
+  notes:
+    - Native edits a payment from its own details sheet. A viewer and a view-only account are offered no change.
+recurring-edit:
+  checks:
+    - label: Name
+      any:
+        - Name
+    - label: Save
+      any:
+        - Save
+  notes:
+    - Name, type, frequency, amount and category, as on native. Leave without saving.
+merchant-results:
+  checks:
+    - label: Continente
+      any:
+        - Continente
+  notes:
+    - The merchant text stays in the address on web and Clear all removes it. Native keeps it with the other filters.
 recurring-change:
   checks:
     - label: View series

@@ -41,6 +41,7 @@ export function RecurringItemActions({
           size="sm"
           variant="ghost"
           className="text-muted-foreground hover:text-foreground min-h-11 lg:min-h-9"
+          data-testid={`recurring-edit-${props.recurringSeriesKey}`}
           aria-label={editAriaLabel}
           onClick={() => onEdit(props.recurringSeriesKey)}
           disabled={props.pending}
