@@ -17,6 +17,7 @@ import { Text as UiText } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-display'
+import { roundHalfUp } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -68,7 +69,8 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
   const { holding, activity } = state
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
   const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
-  const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(value, locale, { maximumFractionDigits: 1 })
+  // Rounded before the formatters divide by 100: 4.85 / 100 is a little under 0.0485, and web's holding page formats the points undivided.
+  const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(roundHalfUp(value, 1), locale, { maximumFractionDigits: 1 })
 
   const gainText = holding.gain === null ? t('holdingDetail.unavailable') : `${holding.gain > 0 ? '+' : ''}${money(holding.gain)} · ${percent(holding.gainPercent)}`
   const realizedGain = holding.realizedGain ?? null
@@ -79,7 +81,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
     ...(realizedGain === null ? [] : [{ key: 'realized', label: t('holdingDetail.realizedGain'), text: `${realizedGain > 0 ? '+' : ''}${money(realizedGain)}`, tone: toneOf(realizedGain) }]),
   ]
   const cells: { key: string; label: string; text: string; available: boolean; helper?: string }[] = [
-    { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: holding.allocation === null ? t('holdingDetail.unavailable') : points(holding.allocation, locale), available: holding.allocation !== null },
+    { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: holding.allocation === null ? t('holdingDetail.unavailable') : points(roundHalfUp(holding.allocation, 1), locale), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
     {
       key: 'price', label: t('holdingDetail.currentPrice'), text: unitPrice(holding.currentPrice), available: holding.currentPrice !== null,

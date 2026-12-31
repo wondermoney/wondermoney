@@ -17,6 +17,7 @@ import { useCategories } from '@/features/categories/use-categories'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -179,6 +180,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
     ])
   }
 
+  const percentText = (hundredths: bigint) => formatNumber(Number(percentToDecimal(hundredths)), locale)
   const remainingCopy = (() => {
     if (!preview || !draft || draft.method === 'equal') return null
     // Nothing typed yet: the whole amount is plainly unassigned, no need to say so.
@@ -191,8 +193,8 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
     }
     if (preview.remaining === 0n) return t('expenseGroups.split.balanced')
     return preview.remaining > 0n
-      ? t('expenseGroups.split.remainingPercent', { percent: percentToDecimal(preview.remaining) })
-      : t('expenseGroups.split.overPercent', { percent: percentToDecimal(-preview.remaining) })
+      ? t('expenseGroups.split.remainingPercent', { percent: percentText(preview.remaining) })
+      : t('expenseGroups.split.overPercent', { percent: percentText(-preview.remaining) })
   })()
   const problemCopy = preview?.problem === 'no-people' || preview?.problem === 'zero-share' || preview?.problem === 'no-amount'
     ? t(`expenseGroups.split.problems.${preview.problem}`)

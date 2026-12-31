@@ -53,6 +53,13 @@ describe('HoldingDetailScreen', () => {
     expect(view.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(3)
   })
 
+  // 4.85 / 100 is 0.048499999999999995 in binary: divided before it is rounded, it reads 4.8%.
+  it.each([[4.85, '4.9%'], [1.45, '1.5%'], [4.84, '4.8%']])('rounds a gain and a weight of %d%% to %s, as web does', async (value, shown) => {
+    const { view } = await renderScreen({ status: 'loaded', holding: { ...holding, allocation: value, gainPercent: value }, activity: [], refreshing: false })
+    expect(view.getByLabelText(`Portfolio weight, ${shown}`)).toBeOnTheScreen()
+    expect(renderedText(view.toJSON())).toContain(`+${shown}`)
+  })
+
   it('says which trades the totals leave out for want of an exchange rate', async () => {
     const totals = {
       completeness: { currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 },

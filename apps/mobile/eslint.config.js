@@ -117,7 +117,7 @@ const DESIGN_RULES = [
     // Hermes on iOS rounds an exact half to the even digit (12.5% is "12%") and ignores
     // `roundingMode`; formatNumber rounds as web does. It also keeps the formatters it makes.
     selector:
-      "MemberExpression[object.name='Intl'][property.name='NumberFormat'], CallExpression[callee.property.name='toLocaleString']:not([callee.object.type='NewExpression'][callee.object.callee.name='Date'])",
+      "Identifier[name='NumberFormat'], Literal[value='NumberFormat'], CallExpression[callee.property.name='toLocaleString']:not([callee.object.type='NewExpression'][callee.object.callee.name='Date'])",
     message: "Format numbers with formatNumber (src/lib/formatters/number-format.ts), so iPhones round as web does.",
     except: [
       'src/lib/formatters/number-format.ts', // the shared formatter itself
