@@ -2,7 +2,7 @@
 term: Taxa de Juro
 definition: Taxa de juro é a percentagem cobrada num empréstimo ou paga numa poupança.
 category: banking
-example: Num empréstimo de 10.000 com 5% anuais, o custo de juros ronda 500 num ano, sem amortização.
+example: Num empréstimo de 10 000 com 5% anuais, o custo de juros ronda 500 num ano, sem amortização.
 relatedGuide: plano-para-pagar-dividas
 relatedTerms:
   - taeg

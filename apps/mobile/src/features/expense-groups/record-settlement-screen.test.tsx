@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 import { formatIsoDate } from '@/components/ui/date-field'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { serverCurrencies } from '@/test/currency-picker'
 import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
@@ -37,7 +38,7 @@ function serve() {
   })
 }
 
-async function renderScreen(prefill: SettlementPrefill | null = null, hidden = false) {
+async function renderScreen(prefill: SettlementPrefill | null = null, hidden = false, currencies = serverCurrencies) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onClose = jest.fn()
@@ -45,7 +46,7 @@ async function renderScreen(prefill: SettlementPrefill | null = null, hidden = f
     <QueryClientProvider client={client}>
       <PrivacyModeProvider hidden={hidden}>
         <I18nextProvider i18n={i18n}>
-          <RecordSettlementScreen group={group} locale="en" onClose={onClose} prefill={prefill} />
+          <RecordSettlementScreen balanceCurrencies={currencies.length ? ['JPY'] : []} currencies={currencies} group={group} locale="en" onClose={onClose} prefill={prefill} />
         </I18nextProvider>
       </PrivacyModeProvider>
     </QueryClientProvider>
@@ -63,6 +64,20 @@ beforeEach(() => {
 })
 
 describe('Record settlement', () => {
+  it('says which currency it is in when there is no list to choose from', async () => {
+    const { view } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' }, false, [])
+    expect(view.getByText('In EUR.')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: /^Currency/ })).toBeNull()
+  })
+
+  it("offers every currency, with the one in use, the group's and those it has balances in first", async () => {
+    const { view } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'GBP' })
+    await fireEvent.press(view.getByRole('button', { name: 'Currency, GBP · British Pound' }))
+    const offered = view.getAllByRole('radio').map((option) => option.props.accessibilityLabel as string).filter((label) => label.includes(' · '))
+    expect(offered).toHaveLength(serverCurrencies.length)
+    expect(offered.slice(0, 4)).toEqual(['GBP · British Pound', 'EUR · Euro', 'JPY · Japanese Yen', 'USD · US Dollar'])
+  })
+
   it('keeps the settlement open when the native close is requested during a save', async () => {
     let finish!: (value: object) => void
     mockWrite.mockImplementation(() => new Promise<object>((resolve) => { finish = resolve }))
@@ -125,7 +140,7 @@ describe('Record settlement', () => {
     expect(view.getByRole('button', { name: 'From, Sam' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'To, Ana (you)' })).toBeOnTheScreen()
     expect(view.getByLabelText('Amount in EUR')).toHaveDisplayValue('20')
-    expect(view.getByText('In EUR.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Currency, EUR · Euro' })).toBeOnTheScreen()
 
     // Sam is outside the household and Ana in it: the money can be linked.
     expect(view.getByText('Linked transaction')).toBeOnTheScreen()

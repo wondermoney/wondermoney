@@ -53,6 +53,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
 
 import { FormNotice, TextField } from './form-field'
 import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
@@ -75,7 +76,9 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | 'error'
+/** What an edit of a transaction came to; for an amount above the original one, the most it can be. */
+export type EditAmountResult = ReviewResult | Readonly<{ max: number; currency: string }>
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -99,6 +102,8 @@ type FrozenBulkAction =
   | Readonly<{ type: 'delete'; transactionIds: BulkScope; count: number; synced: readonly number[] | null }>
   | Readonly<{ type: 'tag'; transactionIds: BulkScope; count: number }>
 const LARGE_BULK_THRESHOLD = 10
+/** The loans a transaction pays, each once. */
+const loansOf = ({ repayment }: TransactionViewModel): readonly number[] => [...new Set(repayment?.loanKeys)]
 /** How long typing pauses before the merchant text is sent as a filter. */
 const MERCHANT_SEARCH_DELAY_MS = 350
 export type TransactionsViewState =
@@ -163,7 +168,7 @@ type Props = Readonly<{
   onBulkDelete?: (transactionIds: BulkScope) => Promise<BulkDeleteOutcome>
   /** Delete one row from its menu. Omitted, the action is not offered. */
   onDeleteOne?: (transactionId: number) => Promise<DeleteOneResult>
-  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<ReviewResult>
+  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<EditAmountResult>
   /** The household's tags, for the filter and the picker. Omitted or failed, both stay hidden. */
   tags?: TagsState
   /** Replace a transaction's tags. Omitted, rows show their tags read-only. */
@@ -181,6 +186,8 @@ type Props = Readonly<{
   onRemoveSplit?: (transactionId: number) => Promise<ReviewResult>
   /** Open the installment plan a row belongs to. Omitted, the action is not offered. */
   onOpenInstallmentPlan?: (transaction: TransactionViewModel) => void
+  /** Opens the loan a transaction pays, or the list when it pays several. */
+  onOpenLoan?: (loanKeys: readonly number[]) => void
   /** Compare an entry with the bank's transaction, or choose one. Omitted, the action is not offered. */
   onMatchBank?: (transaction: TransactionViewModel) => void
   /** Say whether the bank's balance already has an entry that waits for the bank. Omitted, the action is not offered. */
@@ -337,6 +344,7 @@ function TransactionsContent({
   transferDestinations = { accounts: [], portfolios: [], goals: [] },
   onCreateRule,
   onOpenInstallmentPlan,
+  onOpenLoan,
   onSaveSplit,
   onRemoveSplit,
   onMatchBank,
@@ -374,7 +382,7 @@ function TransactionsContent({
   const [reviewingId, setReviewingId] = useState<number | null>(null)
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null)
   /** Why the last change to one row was refused. Shown on that row: the top of the list may be far away. */
-  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: ReviewResult }> | null>(null)
+  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: EditAmountResult }> | null>(null)
   const [editingAmountId, setEditingAmountId] = useState<number | null>(null)
   const [amountDraft, setAmountDraft] = useState('')
   const [descriptionDraft, setDescriptionDraft] = useState('')
@@ -860,6 +868,18 @@ function TransactionsContent({
   }
 
   const canEditAmount = Boolean(onEditAmount)
+  const refusalOf = (item: TransactionViewModel): string | null => {
+    if (rowRefusal?.transactionId !== item.id) return null
+    const { result } = rowRefusal
+    if (typeof result === 'object') return t('transactions.reviewResult.above-original', {
+      // Rounded up, it would be refused again.
+      amount: formatMoneyForDisplay(roundDownToCurrency(result.max, result.currency), { locale, currency: result.currency }, amountsHidden),
+    })
+    if (result === 'loan-repayment' && item.repayment?.loanNameHidden) return t('transactions.reviewResult.loan-repayment-other')
+    // Of several loans one can be another member's, and which one refused is not said.
+    if (result === 'loan-repayment' && loansOf(item).length > 1) return t('transactions.reviewResult.loan-repayment-several')
+    return t(`transactions.reviewResult.${result}`, { days: OWN_DATE_LIMIT_DAYS })
+  }
   const canEditTags = Boolean(onSetTags && onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)))
   const renderRow = ({ item, index }: ListRenderItemInfo<TransactionViewModel>) => (
     <TransactionRow
@@ -896,7 +916,8 @@ function TransactionsContent({
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
       onOpenLinked={openLinked}
       unlinkPending={unlinkingKey !== null}
-      refusal={rowRefusal?.transactionId === item.id ? t(`transactions.reviewResult.${rowRefusal.result}`, { days: OWN_DATE_LIMIT_DAYS }) : null}
+      refusal={refusalOf(item)}
+      onOpenLoan={rowRefusal?.transactionId === item.id && rowRefusal.result === 'loan-repayment' && !item.repayment?.loanNameHidden ? onOpenLoan : undefined}
       unlinkError={unlinkError?.transactionId === item.id ? unlinkError.message : null}
       members={members}
       onSpentBy={canSetSpentBy ? openSpentBy : undefined}
@@ -1439,6 +1460,8 @@ type TransactionRowProps = Readonly<{
   unlinkPending: boolean
   /** Why the last change to this row was refused. */
   refusal: string | null
+  /** Only on a row refused for the loan it pays, when the reader can open it. */
+  onOpenLoan?: (loanKeys: readonly number[]) => void
   /** Why the last unlink on this row failed. */
   unlinkError: string | null
   /** The household; with more than one member the row says whose it is. */
@@ -1493,6 +1516,7 @@ const TransactionRow = memo(function TransactionRow({
   onOpenLinked,
   unlinkPending,
   refusal,
+  onOpenLoan,
   unlinkError,
   members,
   onSpentBy,
@@ -1785,6 +1809,9 @@ const TransactionRow = memo(function TransactionRow({
                 value={editing.descriptionDraft}
               />
               {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
+              {onOpenLoan && item.repayment ? (
+                <UiButton icon="receipt-text" label={t('transactions.openLoan', { count: loansOf(item).length })} onPress={() => onOpenLoan(loansOf(item))} size="sm" variant="secondary" />
+              ) : null}
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
                 <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (dateEditable && !editing.dateDraft) || dateRefusal !== null} label={editing.amountSubmitting ? t('transactions.updating') : t(dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />

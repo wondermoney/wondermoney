@@ -207,7 +207,15 @@ export const API_ERROR_CODE = {
   TRANSACTION_MATCH_NOT_POSSIBLE: "transaction_match_not_possible",
   /** A bulk change whose filter matches more than 5,000 transactions (400). */
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
-  /** A loan repayment already splits principal from interest, so it cannot be split (409). */
+  /** An amount above the one the transaction had before any edit (400); see {@link getApiAmountLimit}. */
+  TRANSACTION_AMOUNT_ABOVE_ORIGINAL: "transaction_amount_above_original",
+  /** An amount in a currency the transaction does not take (400): it was converted, or matched, since it was loaded. */
+  TRANSACTION_CURRENCY_MISMATCH: "transaction_currency_mismatch",
+  /** A date the transaction does not take, or no bank's date to go back to (400): it changed since it was loaded. */
+  TRANSACTION_DATE_NOT_EDITABLE: "transaction_date_not_editable",
+  /** What the account was charged, while a refund, loan or group counts on the amount in the row's currency (409). */
+  TRANSACTION_LINKED_IN_OWN_CURRENCY: "transaction_linked_in_own_currency",
+  /** The transaction pays a loan: it cannot be split (409), nor take an amount or date the repayment does not fit (409 or 400). */
   TRANSACTION_HAS_LOAN_REPAYMENT: "transaction_has_loan_repayment",
   /** Changing the repayments, adjustments or rates of a closed or paid-off loan (409); reopen it first. */
   LOAN_CLOSED: "loan_closed",
@@ -215,6 +223,10 @@ export const API_ERROR_CODE = {
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: "loan_repayment_exceeds_transaction",
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
   LOAN_REPAYMENT_NOT_OUTFLOW: "loan_repayment_not_outflow",
+  /** Adding or moving a loan's rate change to a date that already has one (409). */
+  LOAN_RATE_DATE_TAKEN: "loan_rate_date_taken",
+  /** Changing a loan's starting balance, its date or an adjustment, where the balance would fall below zero on some date (400). */
+  LOAN_BALANCE_BELOW_ZERO: "loan_balance_below_zero",
   /** The loan lacks the principal, rate or term a contract schedule needs (422). */
   LOAN_SCHEDULE_UNAVAILABLE: "loan_schedule_unavailable",
   /** The loan lacks the principal, rate or term a payoff projection needs (422). */
@@ -270,6 +282,19 @@ export function getApiErrorCode(error: unknown): string | undefined {
   const code = (error as ApiErrorResponse | undefined)?.response?.data?.code;
 
   return typeof code === "string" && code.length > 0 ? code : undefined;
+}
+
+/** The most an amount can be (`details.max` in `details.currency`), or `null` when the error names none. */
+export function getApiAmountLimit(
+  error: unknown,
+): { amount: number; currency: string } | null {
+  const details = (error as ApiErrorResponse | undefined)?.response?.data
+    ?.details as { currency?: unknown; max?: unknown } | undefined;
+  const amount = Number(details?.max);
+  const currency = details?.currency;
+  return Number.isFinite(amount) && typeof currency === "string"
+    ? { amount, currency }
+    : null;
 }
 
 function hasCode(error: unknown, code: ApiErrorCode): boolean {
@@ -434,6 +459,16 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
 /** A change to a closed or paid-off loan, from a page that read it while it was active. */
 export function isLoanClosedError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.LOAN_CLOSED);
+}
+
+/** A rate change on a date that already has one. */
+export function isLoanRateDateTakenError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_RATE_DATE_TAKEN);
+}
+
+/** A change to an adjustment or to the starting balance that would leave the loan's balance below zero on some date. */
+export function isLoanBalanceBelowZeroError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_BALANCE_BELOW_ZERO);
 }
 
 /** The scanned receipt was already saved, by a request whose answer never arrived. */

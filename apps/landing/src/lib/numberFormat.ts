@@ -17,6 +17,14 @@ export function toIntlLocale(lang: Lang): string {
 	return INTL_LOCALE[lang]
 }
 
+/**
+ * Intl's own formatter in the site's conventions, for what the helpers below don't cover (a unit,
+ * "up to two decimals"). ESLint refuses one built from the bare language.
+ */
+export function numberFormatter(lang: Lang, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
+	return new Intl.NumberFormat(toIntlLocale(lang), options)
+}
+
 export type MoneyOptions = {
 	currency?: "EUR" | "USD" | "GBP"
 	/** Fixed fraction digits (default 0; a compact figure shows up to 2, only where it has them). */

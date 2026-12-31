@@ -58,6 +58,7 @@
     "add": "Ajouter une étiquette",
     "delete": "Supprimer l’étiquette",
     "delete-title": "Supprimer « {name} » ?",
+    "delete-count": "{count, plural, =0 {Aucune de vos transactions n’a cette étiquette.} one {# de vos transactions a cette étiquette.} other {# de vos transactions ont cette étiquette.}}",
     "delete-description": "L’étiquette est retirée de toutes les transactions de votre foyer. Les transactions elles-mêmes ne changent pas."
   },
   "transactionSplit": {
@@ -176,6 +177,15 @@
       "unlink": "L’association n’a pas pu être supprimée.",
       "load": "Les remboursements associés n’ont pas pu être chargés."
     }
+  },
+  "transactionEditRefused": {
+    "above-original": "Le montant peut être de {amount} au maximum, le montant d’origine.",
+    "loan-repayment": "Cette transaction rembourse un prêt et la modification ne correspond pas à ce remboursement. Modifiez d’abord le remboursement dans le prêt.",
+    "loan-repayment-other": "Cette transaction rembourse le prêt d’un autre membre et la modification ne correspond pas à ce remboursement. Cette personne doit d’abord le modifier dans le prêt.",
+    "loan-repayment-several": "Cette transaction rembourse plusieurs prêts et la modification ne correspond pas aux remboursements. Modifiez-les d’abord dans les prêts. Si l’un d’eux est celui d’un autre membre, seule cette personne peut le modifier.",
+    "linked": "Un remboursement, une échéance de prêt ou une dépense partagée est associé à cette transaction dans sa propre devise. Dissociez-le d’abord, puis saisissez le montant débité.",
+    "changed": "Cette transaction a été modifiée ou supprimée depuis que vous l’avez ouverte. Fermez-la, puis rouvrez-la.",
+    "open-loan": "{count, plural, one {Ouvrir le prêt} other {Ouvrir les prêts}}"
   },
   "ownDate": {
     "bank-date": "Date de la banque : {date}",

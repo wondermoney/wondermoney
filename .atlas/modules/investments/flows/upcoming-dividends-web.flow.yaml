@@ -1,0 +1,38 @@
+name: upcoming-dividends-web
+title: See upcoming dividends after a failed and a partial lookup
+steps:
+- on: app
+  open: /en/portfolio
+  do:
+  - wait:
+      for: Error loading data
+      timeout: 20000
+  - scroll: { to: Try again }
+  screen: upcoming-failed
+  landmarks:
+  - Coming up
+  - Error loading data
+  - Try again
+- on: app
+  do:
+  - tap: Try again
+  - wait:
+      for: Some holdings couldn’t be checked, so a dividend may be missing.
+      timeout: 20000
+  - scroll: { to: Try again }
+  screen: upcoming-partial
+  landmarks:
+  - Dividend
+  - Some holdings couldn’t be checked, so a dividend may be missing.
+  - Try again
+- on: app
+  do:
+  - tap: Try again
+  # The list stays on screen while the button works. The notice leaves with the last answer.
+  expect:
+  - notVisible: Some holdings couldn’t be checked, so a dividend may be missing.
+    timeout: 20000
+  screen: upcoming-complete
+  landmarks:
+  - Coming up
+  - Dividend

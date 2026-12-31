@@ -31,7 +31,7 @@ import { TransactionReimbursementScreen } from './transaction-reimbursement-scre
 import { transactionFilterParams, transferPreviewEndpoint, type TransactionFilters, type TransactionSplitLineRequest, type TransferEditDraft } from './transactions-contract'
 import { firstParam, focusParam, initialFilters, reportSource, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
 import type { TransactionsReportSource } from './transactions-report-panel'
-import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type TransferEditResult, type UnlinkReimbursementResult } from './transactions-screen'
+import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, type EditAmountResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type TransferEditResult, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
 import { useAnswerBankWait } from './use-answer-bank-wait'
@@ -73,6 +73,32 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   // It was matched, or its account lost its bank, since the row was loaded.
   if (error.code === 'http' && error.serverCode === 'transaction_not_waiting') return 'not-waiting'
   return 'error'
+}
+
+/** Why an edit of one transaction was refused, where trying again cannot help. */
+function classifyEdit(error: unknown, blockAccess: (state: 'mfa-required') => void): EditAmountResult {
+  if (error instanceof ApiError && error.code === 'http') {
+    switch (error.serverCode) {
+      case 'transaction_amount_above_original':
+        if (error.max !== undefined && error.currency !== undefined) return { max: error.max, currency: error.currency }
+        break
+      case 'transaction_has_loan_repayment': return 'loan-repayment'
+      case 'transaction_linked_in_own_currency': return 'linked'
+      // Converted to its account's currency, matched with the bank's, or deleted since the row was loaded.
+      case 'transaction_currency_mismatch':
+      case 'transaction_date_not_editable':
+      case 'not_found': return 'changed'
+    }
+  }
+  return classifyResult(error, blockAccess)
+}
+
+/** Why a split was not saved: the row was given another amount, or linked to a loan, since it was loaded. */
+function classifySplit(error: unknown, blockAccess: (state: 'mfa-required') => void): ReviewResult {
+  const code = error instanceof ApiError && error.code === 'http' ? error.serverCode : undefined
+  if (code === 'split_invalid') return 'split-invalid'
+  if (code === 'transaction_has_loan_repayment') return 'split-loan-repayment'
+  return classifyResult(error, blockAccess)
 }
 
 export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean }) {
@@ -221,12 +247,12 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     }
   }
 
-  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string): Promise<ReviewResult> => {
+  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string): Promise<EditAmountResult> => {
     try {
       await amountMutation.mutateAsync({ transactionId, updatedAmount, description, ...(transactionDate === undefined ? {} : { transactionDate }), ...(settlementCurrency === undefined ? {} : { settlementCurrency }) })
       return 'success'
     } catch (error) {
-      return classifyResult(error, blockAccess)
+      return classifyEdit(error, blockAccess)
     }
   }
 
@@ -263,7 +289,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       await setSplits.mutateAsync({ transactionId, lines })
       return 'success'
     } catch (error) {
-      return classifyResult(error, blockAccess)
+      return classifySplit(error, blockAccess)
     }
   }
 
@@ -370,6 +396,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       if (!row.installment) return
       router.push({ pathname: '/accounts/[accountId]/installments/[planId]', params: { accountId: String(row.accountId), planId: String(row.installment.installmentPlanKey) } })
     }}
+    onOpenLoan={(loanKeys) => router.push(loanKeys.length === 1 ? { pathname: '/loans/[loanId]', params: { loanId: String(loanKeys[0]) } } : '/loans')}
     onCreateRule={access !== 'allowed' ? undefined : (row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
     onSaveSplit={runSaveSplit}
     onRemoveSplit={runRemoveSplit}

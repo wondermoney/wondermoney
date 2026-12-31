@@ -73,6 +73,9 @@ const nextConfig: NextConfig = {
   // so the file kept showing up as modified. AGENTS.md is hand-maintained here and already
   // points at the bundled docs, so the generation is off (documented: next-config-js/agentRules).
   agentRules: false,
+  // Next's upgrade reminders write a second block there, and stop a `next dev` or `next build` that
+  // a coding agent runs. Dependabot reports security updates.
+  experimental: { agentUpgrade: false },
   images: {
     // Intentional: Vercel image optimization is cost-prohibitive for the current
     // WonderMoney image usage, so the app relies on upstream/CDN image sizing.

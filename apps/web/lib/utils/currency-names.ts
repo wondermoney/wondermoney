@@ -30,7 +30,12 @@ export function withCurrencyNames(
 }
 
 const withoutAccents = (name: string) =>
-  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    // Letters of their own to Unicode, not accented ones: "złoty", "đồng".
+    .replace(/ł/g, "l")
+    .replace(/đ/g, "d");
 
 /** What finds a currency in a picker: its code and its names, typed with their accents or without. */
 export const currencyKeywords = (currency: Currency): string[] => {

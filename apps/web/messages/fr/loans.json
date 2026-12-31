@@ -82,6 +82,7 @@
       "loadFailed": "Les prêts n’ont pas pu être chargés.",
       "loadFailedBody": "Le prêt choisi n’a pas pu être chargé. Réessayez.",
       "saveFailed": "Le prêt n’a pas pu être enregistré.",
+      "belowZero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Augmentez le capital ou vérifiez la date de début.",
       "deleteFailed": "Le prêt n’a pas pu être supprimé."
     },
     "empty": {
@@ -252,6 +253,8 @@
         "history": "Ajustements du solde",
         "loadError": "Les ajustements n’ont pas pu être chargés.",
         "saveError": "Cette modification n’a pas pu être enregistrée.",
+        "belowZero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Vérifiez le montant et la date.",
+        "deleteBelowZero": "Sans cet ajustement, le solde passerait sous zéro une fois les remboursements déduits. Modifiez d’abord les remboursements.",
         "empty": "Aucun ajustement du solde",
         "emptyBody": "Si le solde de votre prêteur diffère de celui affiché ici, enregistrez son montant. Il remplace le solde calculé à partir de sa date, et les remboursements suivants en sont déduits.",
         "add": "Ajouter un ajustement",
@@ -289,6 +292,7 @@
         "apr": "Taux nominal annuel",
         "loadError": "L’historique du taux n’a pas pu être chargé.",
         "saveError": "Ce taux n’a pas pu être enregistré.",
+        "dateTaken": "Un taux existe déjà pour cette date. Choisissez une autre date.",
         "empty": "Aucun changement de taux pour l’instant.",
         "emptyWithRate": "Aucun changement de taux pour l’instant : {rate} s’applique sur toute la durée.",
         "from": "À partir du {date} : <rate></rate>",

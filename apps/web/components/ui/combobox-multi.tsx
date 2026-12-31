@@ -115,6 +115,7 @@ export function ComboBoxMulti({
   placeholder,
   className,
 }: Props) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const { options, selectedOptions, onSelectInternalHandler } = useSelection(
@@ -141,12 +142,12 @@ export function ComboBoxMulti({
               )}
             >
               {selectedOptions.length === 0 &&
-                (placeholder ?? "Select an option")}
+                (placeholder ?? t("select-option"))}
               {selectedOptions.length === 1 && selectedOptions[0].label}
               {selectedOptions.length === 2 &&
                 selectedOptions.map(({ label }) => label).join(", ")}
               {selectedOptions.length > 2 &&
-                `${selectedOptions.length} labels selected`}
+                t("filters-n-selected", { count: selectedOptions.length })}
             </span>
             <ChevronsUpDown className="icon-control opacity-50" />
           </Button>
@@ -182,17 +183,17 @@ export function ComboBoxMulti({
             )}
           >
             {selectedOptions.length === 0 &&
-              (placeholder ?? "Select an option")}
+              (placeholder ?? t("select-option"))}
             {selectedOptions.length === 1 && selectedOptions[0].label}
             {selectedOptions.length === 2 &&
               selectedOptions.map(({ label }) => label).join(", ")}
             {selectedOptions.length > 2 &&
-              `${selectedOptions.length} labels selected`}
+              t("filters-n-selected", { count: selectedOptions.length })}
           </span>
         </Button>
       </DrawerTrigger>
       <DrawerContent className="p-2">
-        <DrawerTitle>{placeholder ?? "Select an option"}</DrawerTitle>
+        <DrawerTitle>{placeholder ?? t("select-option")}</DrawerTitle>
         <div className="mt-4 border-t">
           <OptionsList
             options={options}
@@ -230,6 +231,7 @@ export const MultiComboBoxForm = forwardRef<
     },
     ref,
   ) => {
+    const t = useTranslations();
     const [open, setOpen] = useState(false);
     const isDesktop = useMediaQuery("(min-width: 768px)");
     const initialSelection = useMemo(
@@ -263,12 +265,12 @@ export const MultiComboBoxForm = forwardRef<
                 )}
               >
                 {selectedOptions.length === 0 &&
-                  (placeholder ?? "Select an option")}
+                  (placeholder ?? t("select-option"))}
                 {selectedOptions.length === 1 && selectedOptions[0].label}
                 {selectedOptions.length === 2 &&
                   selectedOptions.map(({ label }) => label).join(", ")}
                 {selectedOptions.length > 2 &&
-                  `${selectedOptions.length} labels selected`}
+                  t("filters-n-selected", { count: selectedOptions.length })}
               </span>
               <ChevronsUpDown className="icon-control opacity-50" />
             </Button>
@@ -304,12 +306,12 @@ export const MultiComboBoxForm = forwardRef<
               )}
             >
               {selectedOptions.length === 0 &&
-                (placeholder ?? "Select an option")}
+                (placeholder ?? t("select-option"))}
               {selectedOptions.length === 1 && selectedOptions[0].label}
               {selectedOptions.length === 2 &&
                 selectedOptions.map(({ label }) => label).join(", ")}
               {selectedOptions.length > 2 &&
-                `${selectedOptions.length} labels selected`}
+                t("filters-n-selected", { count: selectedOptions.length })}
             </span>
           </Button>
         </DrawerTrigger>
@@ -380,7 +382,7 @@ function OptionsList({
             >
               <Check
                 className={cn(
-                  "mr-2 icon-control",
+                  "icon-control mr-2",
                   option.selected ? "opacity-100" : "opacity-0",
                 )}
               />

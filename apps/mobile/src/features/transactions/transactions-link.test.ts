@@ -8,13 +8,19 @@ describe('the needs-review filter', () => {
     expect(initialFilters({}, true)).toEqual(REVIEW_FILTERS)
   })
 
-  it('leaves transfers out while on, and brings them back when off', () => {
+  it('keeps the transfers the list showed, as on web', () => {
     const on = withNeedsReview({ fromDate: 'a', limit: 100 }, true)
-    expect(on).toEqual({ excludeTransfers: true, fromDate: 'a', limit: 100, needsReview: true })
+    expect(on).toEqual({ fromDate: 'a', limit: 100, needsReview: true })
     expect(withNeedsReview(on, false)).toEqual({ fromDate: 'a', limit: 100 })
   })
 
+  it('brings transfers back when leaving the list the review count opened', () => {
+    expect(withNeedsReview(REVIEW_FILTERS, false)).toEqual({ limit: 100 })
+  })
+
   it('keeps transfers out for a home link that had left them out', () => {
+    const fromLink = { excludeNonSpending: true, excludeTransfers: true }
+    expect(withNeedsReview(fromLink, true)).toEqual({ ...fromLink, needsReview: true })
     expect(withNeedsReview({ excludeNonSpending: true, excludeTransfers: true, needsReview: true }, false)).toEqual({ excludeNonSpending: true, excludeTransfers: true })
   })
 })
@@ -50,7 +56,7 @@ describe('a report figure', () => {
     const scope = spendingVsNormalScope({ ...filters, categoryKeys: [] }, { categoryKey: '9', children: new Map([['9', new Set(['10', '11'])]]), month: '2026-11', readAt: '2026-11-10T00:00:00.000Z' })!
     expect(requested('spending-vs-normal', scope)).toEqual({
       accountKeys: '4,5', categoryKeys: '9,10,11', excludeNonSpending: 'true', excludeTransfers: 'true', fromDate: november.fromDate, limit: '100', memberKeys: '8',
-      timezone: 'Europe/Lisbon', toDate: String(Date.parse('2026-11-10T00:00:00.000Z')),
+      tagKeys: '2,3', timezone: 'Europe/Lisbon', toDate: String(Date.parse('2026-11-10T00:00:00.000Z')),
     })
   })
 

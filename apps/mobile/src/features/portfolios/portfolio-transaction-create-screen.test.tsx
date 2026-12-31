@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { themeTokens } from '@/theme/tokens'
 
 import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateScreenProps } from './portfolio-transaction-create-screen'
@@ -20,8 +21,8 @@ const palette = themeTokens.colors.light
 const transactionTypes = [{ financialTransactionTypeKey: 1, name: 'BUY' }, { financialTransactionTypeKey: 2, name: 'SELL' }]
 const currencies = [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US Dollar' }]
 
-const renderScreen = async (overrides: Partial<PortfolioTransactionCreateScreenProps> = {}) => {
-  const i18n = await initMobileI18n('en')
+const renderScreen = async (overrides: Partial<PortfolioTransactionCreateScreenProps> = {}, language = 'en') => {
+  const i18n = await initMobileI18n(language)
   const props: PortfolioTransactionCreateScreenProps = {
     portfolioId: 7, transactionTypes, currencies, defaultCurrencyId: null, loading: false, metadataError: false, pending: false, outcome: null, palette,
     onBack: jest.fn(), onCreate: jest.fn().mockResolvedValue(undefined), ...overrides,
@@ -50,6 +51,12 @@ async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>
 }
 
 describe('PortfolioTransactionCreateScreen', () => {
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const { view } = await renderScreen({ currencies: serverCurrencies }, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda de liquidação,/)
+    expect(view.getByRole('button', { name: `Moeda de liquidação, ${name}` })).toBeOnTheScreen()
+  })
+
   it('lets the user retry unavailable transaction details', async () => {
     const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ metadataError: true, onRetryMetadata })

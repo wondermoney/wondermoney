@@ -165,6 +165,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   tabs use 12/16 with 500 for the selected tab. Use Geist Mono for amounts, including cents,
   at 36/44 and 500 for the main balance, 18/28 and 400 for summaries and 14/20 and 500 for
   the ledger. Preserve system text scaling. Use `textStyles` or `<Text variant>`.
+- **Large text.** A figure or date never runs off the screen or breaks inside. Where a name and
+  its figure share a line, use `ListRow` or `useFigureRow`: with larger text the figure goes
+  under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
+  The five bottom tabs share the size their longest label fits in.
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
   navigation use 20pt with stroke 1.75, raised to 2 on the selected tab. Preserve brand marks,
@@ -184,9 +188,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   page, so a screen without the frame cannot be reached. A new one takes its data as props, holds no
   control that writes, and links nowhere but "Add my own data".
 - **Native pieces.** Selects and menus open as bottom sheets (`OptionSheet`), web dialogs as
-  `Sheet`. Relative times
+  `Sheet`. A select over a long fixed list (currencies) is `searchable`. Relative times
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
-  them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
+  them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes. Currency names come
+  from `lib/formatters/currency-name`, in web's words, because it lacks `Intl.DisplayNames`.
 
 - **Numbers.** Every number is formatted by `formatNumber` (`lib/formatters/number-format.ts`), or by
   the money and percentage helpers built on it; lint refuses `Intl.NumberFormat` elsewhere. Hermes on

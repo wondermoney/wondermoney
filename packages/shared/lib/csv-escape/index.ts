@@ -79,3 +79,14 @@ export function serializeCsvRows<T extends Record<string, unknown>>(
     ...rows.map((row) => header.map((col) => csvEscape(row[col])).join(',')),
   ].join('\n');
 }
+
+/**
+ * The text of a CSV file a client writes itself: {@link serializeCsvRows} after a UTF-8 BOM, so
+ * Excel opens the file with the correct encoding.
+ */
+export function csvFileText<T extends Record<string, unknown>>(
+  rows: readonly T[],
+  columns?: readonly string[],
+): string {
+  return `\uFEFF${serializeCsvRows(rows, columns)}`;
+}

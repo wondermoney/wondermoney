@@ -2228,6 +2228,8 @@
     "dividend": "Dividend",
     "upcoming": "Coming up",
     "nothing-upcoming": "No dividends scheduled.",
+    "nothing-upcoming-partial": "Some holdings couldn’t be checked. No dividends are scheduled for the others.",
+    "upcoming-partial": "Some holdings couldn’t be checked, so a dividend may be missing.",
     "dividends-unavailable": "Market data unavailable",
     "returns": "Return",
     "returns-and-risk": "Return and risk",

@@ -48,14 +48,21 @@ export function ReportSection({
   return (
     <View style={[styles.section, { borderTopColor: palette.border }]} testID={testID}>
       <View style={styles.sectionHead}>
-        <View style={styles.sectionTitle}>
-          <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
-          {action}
-        </View>
+        <ReportSectionTitle action={action} title={title} />
         {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
         {summary ? <View style={styles.sectionSummary}>{summary}</View> : null}
       </View>
       {children}
+    </View>
+  )
+}
+
+/** A section's heading with its export button at the end, whose failure takes a line of its own under both. */
+export function ReportSectionTitle({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <View style={styles.sectionTitle}>
+      <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
+      {action}
     </View>
   )
 }
@@ -143,8 +150,11 @@ export function ReportIconButton({ icon, label, onPress, loading = false, testID
   )
 }
 
-/** Web's `ExportCsvButton`: icon-only (`FileDown`), "Export CSV" as its accessible name. */
-export function ReportExportButton({ status, onExport }: { status: 'idle' | 'exporting' | 'error'; onExport: () => void | Promise<void>; palette?: Palette }) {
+/**
+ * Web's `ExportCsvButton`: icon-only (`FileDown`), "Export CSV" as its accessible name.
+ * `errorMessage` is for a list that is not a report.
+ */
+export function ReportExportButton({ status, onExport, errorMessage }: { status: 'idle' | 'exporting' | 'error'; onExport: () => void | Promise<void>; errorMessage?: string; palette?: Palette }) {
   const { t } = useTranslation()
   return (
     <>
@@ -156,7 +166,7 @@ export function ReportExportButton({ status, onExport }: { status: 'idle' | 'exp
       />
       {status === 'error' ? (
         <Text accessible accessibilityRole="alert" tone="destructive" variant="label" style={styles.exportError}>
-          {t('reports.exportError')}
+          {errorMessage ?? t('reports.exportError')}
         </Text>
       ) : null}
     </>
@@ -183,8 +193,10 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
     : `${flat ? '' : rising ? '+' : '−'}${formatNumber(Math.abs(percentage) / 100, locale, { style: 'percent', maximumFractionDigits: 2 })}`
   return (
     <View accessible accessibilityLabel={`${text} ${signed ?? ''}`.trim()} style={styles.trend}>
-      <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />
-      <Text variant="metaStrong" style={{ color }}>{text}</Text>
+      <View style={styles.trendWords}>
+        <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />
+        <Text variant="metaStrong" style={[styles.shrink, { color }]}>{text}</Text>
+      </View>
       {signed !== undefined ? <Text variant="amount" style={{ color }}>{signed}</Text> : null}
     </View>
   )
@@ -360,7 +372,9 @@ export const styles = StyleSheet.create({
   iconButton: { width: 32, height: 32, borderRadius: themeTokens.radius.md, alignItems: 'center', justifyContent: 'center' },
   inert: { opacity: 0.5 },
   exportError: { flexBasis: '100%' },
-  trend: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  // With large text the percentage goes under its words instead of off the screen.
+  trend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1], maxWidth: '100%' },
+  trendWords: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], flexShrink: 1 },
   fill: { width: '100%' },
   row: { flexDirection: 'row', alignItems: 'center' },
   // 8 between two columns and at the edges.

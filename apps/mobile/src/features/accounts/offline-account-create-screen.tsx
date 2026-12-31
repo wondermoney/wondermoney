@@ -15,6 +15,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SheetModal } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
+import { currencyLabel, currencyOptions } from '@/lib/formatters/currency-name'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -203,8 +204,9 @@ export function OfflineAccountCreateScreen({
                 error={currencyError}
                 label={t('offlineAccount.currency')}
                 onChange={(value) => setCurrencyId(value)}
-                options={currencies.map((currency) => ({ value: currency.currencyKey, label: `${currency.code} · ${currency.description}` }))}
+                options={currencyOptions(currencies, locale)}
                 placeholder={t('transactionCreate.choose')}
+                searchable
                 value={currencyId}
               />
             </FormGroup>
@@ -230,7 +232,7 @@ export function OfflineAccountCreateScreen({
             <View style={[styles.review, { borderColor: palette.border }]}>
               <ReviewRow label={t('offlineAccount.name')} value={reviewed.name} first />
               <ReviewRow label={t('offlineAccount.balance')} value={formatMoney(reviewed.currentBalance, { locale, currency: selectedCurrency?.code ?? null })} data />
-              <ReviewRow label={t('offlineAccount.currency')} value={selectedCurrency ? `${selectedCurrency.code} · ${selectedCurrency.description}` : t('offlineAccount.unavailable')} />
+              <ReviewRow label={t('offlineAccount.currency')} value={selectedCurrency ? currencyLabel(selectedCurrency, locale) : t('offlineAccount.unavailable')} />
               <ReviewRow label={t('offlineAccount.institution')} value={selectedInstitution?.displayName ?? (reviewed.financialInstitutionId ? t('offlineAccount.institutionUnnamed') : t('offlineAccount.none'))} />
             </View>
             <View style={styles.context}>

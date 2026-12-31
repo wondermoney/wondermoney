@@ -82,6 +82,7 @@
       "loadFailed": "Não foi possível carregar os empréstimos.",
       "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente.",
       "saveFailed": "Não foi possível guardar o empréstimo.",
+      "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Aumenta o capital ou verifica a data de início.",
       "deleteFailed": "Não foi possível eliminar o empréstimo."
     },
     "empty": {
@@ -252,6 +253,8 @@
         "history": "Ajustes de saldo",
         "loadError": "Não foi possível carregar os ajustes.",
         "saveError": "Não foi possível guardar esta alteração.",
+        "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Verifica o valor e a data.",
+        "deleteBelowZero": "Sem este ajuste, o saldo ficaria abaixo de zero depois de contados os pagamentos. Altera primeiro os pagamentos.",
         "empty": "Sem ajustes de saldo",
         "emptyBody": "Quando o saldo do credor for diferente do apresentado aqui, regista o valor dele. Substitui o saldo calculado a partir da sua data, e os pagamentos seguintes reduzem-no a partir daí.",
         "add": "Adicionar ajuste",
@@ -289,6 +292,7 @@
         "apr": "Taxa de juro anual (TAN)",
         "loadError": "Não foi possível carregar o histórico de taxas.",
         "saveError": "Não foi possível guardar esta taxa.",
+        "dateTaken": "Já existe uma taxa para esta data. Escolhe outra data.",
         "empty": "Ainda não há alterações de taxa.",
         "emptyWithRate": "Ainda não há alterações de taxa: aplica-se {rate} durante todo o prazo.",
         "from": "Desde {date}: <rate></rate>",

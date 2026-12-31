@@ -23,7 +23,7 @@ import {
 import { buildAllowanceGoalHandoff } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import { DateField } from "@/components/ui/dateField";
 import { SelectField } from "@/components/ui/selectField";
@@ -79,7 +79,7 @@ function AllowanceCalculator({ kind }: { kind: AllowanceKind }) {
     return t(`${ns}.${code}`, params);
   };
   const startDateError = err("startDate", { year: String(ALLOWANCE_YEAR) });
-  const percent = result ? `${(result.proportionBp / 100).toLocaleString(locale, { maximumFractionDigits: 1 })}%` : "";
+  const percent = result ? `${numberFormatter(locale, { maximumFractionDigits: 1 }).format(result.proportionBp / 100)}%` : "";
 
   return (
     <CalculatorLayout>

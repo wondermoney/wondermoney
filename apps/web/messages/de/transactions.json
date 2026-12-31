@@ -58,6 +58,7 @@
     "add": "Schlagwort hinzufügen",
     "delete": "Schlagwort löschen",
     "delete-title": "„{name}“ löschen?",
+    "delete-count": "{count, plural, =0 {Keine Ihrer Transaktionen hat dieses Schlagwort.} one {# Ihrer Transaktionen hat dieses Schlagwort.} other {# Ihrer Transaktionen haben dieses Schlagwort.}}",
     "delete-description": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind."
   },
   "transactionSplit": {
@@ -176,6 +177,15 @@
       "unlink": "Die Verknüpfung konnte nicht gelöst werden.",
       "load": "Die verknüpften Erstattungen konnten nicht geladen werden."
     }
+  },
+  "transactionEditRefused": {
+    "above-original": "Der Betrag darf höchstens {amount} sein. Das ist der ursprüngliche Betrag.",
+    "loan-repayment": "Diese Transaktion ist eine Kreditrate, und die Änderung passt nicht dazu. Ändern Sie zuerst die Rate beim Kredit.",
+    "loan-repayment-other": "Diese Transaktion ist eine Kreditrate eines anderen Mitglieds, und die Änderung passt nicht dazu. Dieses Mitglied muss die Rate zuerst beim Kredit ändern.",
+    "loan-repayment-several": "Diese Transaktion zahlt mehrere Kredite ab, und die Änderung passt nicht zu den Raten. Ändern Sie zuerst die Raten bei den Krediten. Gehört ein Kredit einem anderen Mitglied, kann nur dieses Mitglied ihn ändern.",
+    "linked": "Mit dieser Transaktion ist in ihrer eigenen Währung eine Erstattung, eine Kreditrate oder eine geteilte Ausgabe verknüpft. Lösen Sie zuerst die Verknüpfung und geben Sie dann den belasteten Betrag ein.",
+    "changed": "Diese Transaktion wurde geändert oder gelöscht, seit Sie sie geöffnet haben. Schließen Sie sie und öffnen Sie sie erneut.",
+    "open-loan": "{count, plural, one {Kredit öffnen} other {Kredite öffnen}}"
   },
   "ownDate": {
     "bank-date": "Datum der Bank: {date}",

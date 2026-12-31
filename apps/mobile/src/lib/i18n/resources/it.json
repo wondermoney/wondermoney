@@ -1117,6 +1117,8 @@
     "repaymentUnnamed": "Rimborso del prestito",
     "repaymentValue": "{{name}} · {{amount}} di interessi e commissioni",
     "repaymentPausedValue": "{{name}} · da controllare, l’intero pagamento di {{amount}} conta come spesa",
+    "openLoan_one": "Apri prestito",
+    "openLoan_other": "Apri prestiti",
     "unavailable": "Non disponibile",
     "markReviewed": "Segna come controllata",
     "markingReviewed": "Contrassegno come controllata in corso",
@@ -1193,6 +1195,14 @@
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
       "not-waiting": "La transazione è cambiata, quindi la tua risposta non è stata salvata.",
+      "above-original": "L’importo può essere al massimo {{amount}}, l’importo originale.",
+      "loan-repayment": "Questa transazione paga un prestito e la modifica non è compatibile con quella rata. Modifica prima la rata nel prestito.",
+      "loan-repayment-other": "Questa transazione paga il prestito di un altro membro e la modifica non è compatibile con quella rata. È quella persona a doverla prima modificare nel prestito.",
+      "loan-repayment-several": "Questa transazione paga più prestiti e la modifica non è compatibile con le rate. Modificale prima nei prestiti. Se uno è di un altro membro, solo quella persona può modificarlo.",
+      "linked": "A questa transazione è collegato un rimborso, una rata di prestito o una spesa condivisa nella sua valuta. Rimuovi prima il collegamento, poi inserisci l’importo addebitato.",
+      "changed": "Questa transazione è stata modificata o eliminata. Aggiorna l’elenco e riprova.",
+      "split-invalid": "Non è stato possibile salvare la suddivisione: la somma delle righe deve corrispondere all'importo della transazione.",
+      "split-loan-repayment": "Il rimborso di un prestito non può essere suddiviso.",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"
     },
     "moreFilters_zero": "Filtri",
@@ -1512,6 +1522,9 @@
       "deleteNamed": "Elimina {{name}}",
       "delete": "Elimina tag",
       "deleteTitle": "Eliminare “{{name}}”?",
+      "deleteCount_zero": "Nessuna delle tue transazioni ha questo tag.",
+      "deleteCount_one": "{{count}} delle tue transazioni ha questo tag.",
+      "deleteCount_other": "{{count}} delle tue transazioni hanno questo tag.",
       "deleteDescription": "Il tag viene rimosso da tutte le transazioni della tua famiglia. Le transazioni restano invariate.",
       "created": "Tag creato",
       "updated": "Tag aggiornato",
@@ -2604,6 +2617,7 @@
       "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà in automatico. Aggiorna il prestito prima di riprovare.",
       "invalid": "Inserisci un nome e controlla importi, date e limiti di caratteri.",
       "invalid-response": "Non è stato possibile verificare la risposta del server. Il modulo non è stato svuotato.",
+      "below-zero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale iniziale o controlla la data di inizio.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
     "states": {
@@ -5029,22 +5043,7 @@
         "skip": "Salta per ora"
       }
     },
-    "heading": "Ti diamo il benvenuto in WonderMoney",
-    "helper": "Una breve panoramica di cosa fa il tuo account e di come vengono trattati i tuoi dati. Puoi completarla senza collegare una banca.",
     "loading": "Caricamento del percorso iniziale",
-    "cardIndex": "Passaggio {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Passaggio della configurazione",
-        "body": "Questo passaggio fa parte del percorso iniziale."
-      }
-    },
-    "actions": {
-      "connectBank": "Collega una banca per continuare",
-      "createAccount": "Crea il tuo primo conto",
-      "skip": "Continua senza collegare una banca"
-    },
-    "footnote": "Collegare una banca è facoltativo. Puoi continuare a usare WonderMoney con conti manuali e tornare qui più tardi.",
     "error": {
       "title": "Impossibile caricare il percorso iniziale",
       "message": "Controlla la connessione e riprova. I tuoi dati sono intatti."
@@ -6297,7 +6296,16 @@
       "costBasis": "Prezzo di carico",
       "sales": "Vendite",
       "heldSince": "Detenuto dal",
-      "emptyYear": "Nessuna vendita in quest'anno."
+      "emptyYear": "Nessuna vendita in quest'anno.",
+      "exportError": "Impossibile esportare queste vendite. Riprova.",
+      "columns": {
+        "date": "Data",
+        "portfolio": "Portafoglio",
+        "asset": "Titolo",
+        "name": "Nome",
+        "quantity": "Quantità",
+        "currency": "Valuta"
+      }
     },
     "closed": {
       "title": "Posizioni chiuse",
@@ -6308,6 +6316,8 @@
     "upcoming": {
       "title": "In arrivo",
       "empty": "Nessun dividendo in programma.",
+      "emptyPartial": "Non è stato possibile controllare alcune posizioni. Per le altre non ci sono dividendi in programma.",
+      "partial": "Non è stato possibile controllare alcune posizioni, quindi potrebbe mancare un dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Dati di mercato non disponibili"
     },

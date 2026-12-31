@@ -80,6 +80,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
 | `calculator` | Owner with a pending web calculator review of a monthly mortgage payment and annual allowances. Stop before saving or discarding. |
 | `sales` | The reviewer household after selling two invented companies held in portfolio 7: Example Energy in two sales in different years for a gain of €95, and Example Foods for a loss of €24.50. Realized gains and Closed positions show them. The sales are years old, so the portfolio’s value and holdings match `owner`, but Annual yield, the Sharpe ratio and realized gains differ. |
+| `dividends` | No accounts, and one portfolio with three invented companies: Example Water, Example Glass and Example Rail. Coming up fails at first. After one retry it lists Water and Rail and says some holdings couldn’t be checked. After a second it lists all three. See [Upcoming dividends](#upcoming-dividends). |
 | `imports` | The reviewer household with storage enabled for both import dialogs. Uploads point at an unused loopback path. Stop at the file picker without choosing a file. |
 | `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
 
@@ -90,6 +91,28 @@ Enable Banking UI locally with no provider credentials or session. It rejects
 **Stop at the import option for `waiting-key`.** There is no object store.
 Uploads will fail locally. Do not activate the key, register the certificate,
 connect a bank or upload a statement. No external provider account is needed.
+
+## Upcoming dividends
+
+`dividends` is the only fixture with a market data provider, and that provider is a stand-in. The
+real API runs with its usual EODHD client. A [preload](fixtures/dividends-preload.mjs) in the API
+process of this fixture answers in place of EODHD, so no request leaves the machine and no key is
+needed. The process refuses every other host. The stand-in only knows the upcoming dividends of
+its own three companies. Quotes, prices, searches, splits and past dividends are refused, so
+Markets has nothing to show here, and Yahoo Finance is off. The fixture rejects `--worker`.
+
+Each lookup takes a step: failed, partial, then complete. The API keeps what it found for twelve
+hours, so it never goes back. Run `reset` before repeating the journey. Reading
+`/v1/portfolio/calendar` by hand or opening Portfolio also takes a step. Desktop, phone and an
+optional device have separate members with their own companies, such as `EXWA1` and `EXWA2`, so
+one capture leaves the others alone. Dividends fall 12, 26 and 47 days after the day they are
+asked for.
+
+```sh
+pnpm wm env up --fixture dividends
+pnpm wm env capture --journey upcoming-dividends --profile desktop,phone
+pnpm wm env down
+```
 
 ## Spending and reminders
 
@@ -107,8 +130,8 @@ payments in real categories. They never import files or connect to a bank.
 Both reminder fixtures reject `--worker`. Keep push delivery and physical devices
 outside these checks. Use only a dedicated test build for native permissions.
 
-For the three journeys that change progress on web, `up` creates independent
-members for desktop and phone web and for an optional native device. Status
+For the three journeys that change progress on web, as for `dividends`, `up` creates
+independent members for desktop and phone web and for an optional native device. Status
 reports the private phone browser state in `phoneStorage`. The managed capture
 selects it using the configured phone viewport. Reset before repeating actions.
 Use a fresh stack if a Lisbon week boundary has passed.
@@ -126,6 +149,6 @@ journey’s extra prerequisites, such as an aged client visit for `return-review
 an actual upload store or a native sheet already open. See
 [Atlas setup](../../.atlas/SETUP.md) and check the returned run.
 
-Run `node --test scripts/qa/fixtures.test.mjs scripts/qa/spending.test.mjs` for offline coverage of plans,
+Run `node --test scripts/qa/fixtures.test.mjs scripts/qa/spending.test.mjs scripts/qa/dividends.test.mjs` for offline coverage of plans,
 credentials, access checks, handoffs and local-only configuration. The tests
 use simulated API responses. Live sign-in and screen checks require an owned stack.

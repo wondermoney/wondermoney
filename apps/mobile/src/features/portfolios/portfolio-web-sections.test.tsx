@@ -24,7 +24,7 @@ const report = (overrides: Partial<RealizedGainsDto> = {}): RealizedGainsDto => 
   totals: { costBasis: 400, proceeds: 500, realizedGain: 100, sales: 1 }, ...overrides,
 })
 const gainsOf = (data: RealizedGainsDto, overrides: Partial<RealizedGainsModel> = {}): RealizedGainsModel => ({
-  lifetime: { status: 'loaded', data }, selected: { status: 'loaded', data }, years: data.byYear.map(({ year }) => year).reverse(), year: null, onSelectYear: jest.fn(), onRetry: jest.fn(), ...overrides,
+  lifetime: { status: 'loaded', data }, selected: { status: 'loaded', data }, years: data.byYear.map(({ year }) => year).reverse(), year: null, outdated: false, onSelectYear: jest.fn(), onRetry: jest.fn(), ...overrides,
 })
 
 describe('realized gains', () => {
@@ -41,6 +41,8 @@ describe('realized gains', () => {
     const [gain, loss] = view.getAllByTestId('portfolio-sale')
     expect(gain!.props.accessibilityLabel).toBe('AAPL, Apple, Mar 2, 2026, Broker, Quantity 5, Realized gain €100.00, Proceeds €500.00, Cost basis €400.00, Held since Jan 15, 2024')
     expect(within(loss!).getByText('-€25.00')).toBeOnTheScreen()
+    // With large text the date goes under its label instead of off the screen.
+    expect(within(gain!).getByText('Held since').parent).toHaveStyle({ flexWrap: 'wrap', maxWidth: '100%' })
   })
 
   it('offers the years newest first and asks for the one pressed', async () => {
@@ -174,7 +176,7 @@ describe('target allocation', () => {
 })
 
 describe('upcoming dividends', () => {
-  const calendar = (dividends: { date: string; symbol: string }[]) => ({ status: 'loaded' as const, data: { dividends } })
+  const calendar = (dividends: { date: string; symbol: string }[], dividendsStatus?: 'complete' | 'partial' | 'failed') => ({ status: 'loaded' as const, data: { dividends, dividendsStatus } })
 
   it('lists what is still to come, soonest first', async () => {
     const view = await show(<UpcomingDividendsSection available calendar={calendar([{ date: '2999-02-01', symbol: 'MSFT' }, { date: '2000-01-01', symbol: 'OLD' }, { date: '2999-01-15', symbol: 'AAPL' }])} locale="en" />)
@@ -187,5 +189,27 @@ describe('upcoming dividends', () => {
     const unknown = await show(<UpcomingDividendsSection available={false} calendar={{ status: 'loading' }} locale="en" />)
     expect(unknown.getByText('Market data unavailable')).toBeOnTheScreen()
     expect(unknown.queryByText('No dividends scheduled.')).toBeNull()
+  })
+
+  it('says a failed lookup failed, and offers to try again', async () => {
+    const onRetry = jest.fn()
+    const view = await show(<UpcomingDividendsSection available calendar={calendar([], 'failed')} locale="en" onRetry={onRetry} />)
+    expect(view.getByRole('alert')).toHaveTextContent(/Could not load/)
+    expect(view.queryByText('No dividends scheduled.')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows what it found when some holdings could not be checked, and says so', async () => {
+    const onRetry = jest.fn()
+    const found = await show(<UpcomingDividendsSection available calendar={calendar([{ date: '2999-01-15', symbol: 'AAPL' }], 'partial')} locale="en" onRetry={onRetry} />)
+    expect(found.getAllByTestId('portfolio-upcoming-dividend')).toHaveLength(1)
+    expect(found.getByText('Some holdings couldn’t be checked, so a dividend may be missing.')).toBeOnTheScreen()
+    await fireEvent.press(found.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    await found.unmount()
+    const none = await show(<UpcomingDividendsSection available calendar={calendar([], 'partial')} locale="en" />)
+    expect(none.getByText('Some holdings couldn’t be checked. No dividends are scheduled for the others.')).toBeOnTheScreen()
+    expect(none.queryByText('No dividends scheduled.')).toBeNull()
   })
 })

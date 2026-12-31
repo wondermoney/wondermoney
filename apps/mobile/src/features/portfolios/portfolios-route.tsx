@@ -14,18 +14,18 @@ import {
   createAggregateDividendIncomeEndpoint,
   createAggregatePortfolioHoldingsEndpoint,
   createPortfolioAllocationAggregateEndpoint,
-  createPortfolioCalendarEndpoint,
   createPortfolioMetricsEndpoint,
   portfolioFromDate,
   createPortfolioPerformanceEndpoint,
   type PortfolioPerformancePeriod,
 } from './portfolios-contract'
 import { mapHoldings, mapPortfolioOverview } from './portfolios-view-model'
-import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioCalendarKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
+import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
 import { type PortfolioResourceState, usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
 import { useDividendsAvailable } from './use-dividends-available'
 import { useRealizedGains } from './use-realized-gains'
+import { useUpcomingDividends } from './use-upcoming-dividends'
 
 function mapState<T, U>(state: PortfolioResourceState<T>, map: (data: T) => U): PortfolioResourceState<U> {
   return state.status === 'loaded' ? { status: 'loaded', data: map(state.data) } : state
@@ -53,7 +53,7 @@ export function PortfoliosRoute() {
   const allocation = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'allocation', member), () => createPortfolioAllocationAggregateEndpoint(member), hasPortfolios)
   const dividends = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'dividends', member), () => createAggregateDividendIncomeEndpoint(member), hasPortfolios)
   const holdings = usePortfolioResource((epoch) => aggregatePortfolioHoldingsKey(epoch, member), () => createAggregatePortfolioHoldingsEndpoint(member), hasPortfolios)
-  const calendar = usePortfolioResource((epoch) => portfolioCalendarKey(epoch, member), () => createPortfolioCalendarEndpoint(member), hasPortfolios && dividendsAvailable)
+  const calendar = useUpcomingDividends(member, hasPortfolios && dividendsAvailable)
   const gains = useRealizedGains(null, { enabled: hasPortfolios, member })
 
   let state: PortfoliosViewState

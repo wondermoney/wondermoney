@@ -222,10 +222,10 @@ describe('report and dashboard totals equal the transaction list total', () => {
     });
   });
 
-  it('spending vs normal is the list\'s net spending, pending and refunds included, whatever the merchant, tag or currency filter', async () => {
-    const extra = { currencyKey: 'USD', merchantKeys: ['999999'], tagKeys: ['999999'] };
+  it('spending vs normal is the list\'s net spending, pending and refunds included, whatever the merchant or currency filter', async () => {
+    const extra = { currencyKey: 'USD', merchantKeys: ['999999'] };
     const report = await getSpendingVsNormalReport(reportInput(extra), '2026-07');
-    const { categoryKeys: _all, memberCurrencyCode: _currency, merchantKeys: _merchants, tagKeys: _tags, ...applied } = listFiltersForReport(reportFilters({ includePending: 'true' }));
+    const { categoryKeys: _all, memberCurrencyCode: _currency, merchantKeys: _merchants, ...applied } = listFiltersForReport(reportFilters({ includePending: 'true' }));
     const listed = await list({ ...applied, categoryKeys: { includeUncategorized: false, keys: [scenario.groceries.categoryKey] } });
 
     // 40 + 70 + 15 (pending) + 10 (settled in euros) - 30 (refund).

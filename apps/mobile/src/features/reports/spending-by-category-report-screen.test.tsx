@@ -33,6 +33,14 @@ describe('SpendingByCategoryReportScreen', () => {
     expect(view.getByText('vs. prior period')).toBeOnTheScreen()
   })
 
+  it('lets the total and the percentage go under their words, so large text never pushes them off the screen', async () => {
+    const report = mapSpendingByCategoryReport({ data: [row('a', 150, 'Groceries')] }, { data: [row('a', 100)] }, 'Other')
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn(), onOpenTransactions: jest.fn() }, 'de')
+    expect(view.getByTestId('spending-by-category-total')).toHaveStyle({ flexWrap: 'wrap', justifyContent: 'flex-start', maxWidth: '100%' })
+    expect(view.getByLabelText(/ggü\. vorherigem Zeitraum/)).toHaveStyle({ flexWrap: 'wrap', maxWidth: '100%' })
+    expect(view.getByText('ggü. vorherigem Zeitraum')).toHaveStyle({ flexShrink: 1 })
+  })
+
   it('names spending without a category in the app language', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('-1', 42.3, 'Uncategorized')] }, undefined, 'Sonstige')
     const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() }, 'de')

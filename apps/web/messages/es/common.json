@@ -2228,6 +2228,8 @@
     "dividend": "Dividendo",
     "upcoming": "Próximamente",
     "nothing-upcoming": "No hay dividendos programados.",
+    "nothing-upcoming-partial": "No se pudieron comprobar algunas posiciones. Las demás no tienen dividendos programados.",
+    "upcoming-partial": "No se pudieron comprobar algunas posiciones, así que puede faltar algún dividendo.",
     "dividends-unavailable": "Datos de mercado no disponibles",
     "returns": "Rentabilidad",
     "returns-and-risk": "Rentabilidad y riesgo",

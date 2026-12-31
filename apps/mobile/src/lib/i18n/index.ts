@@ -121,6 +121,15 @@ export function validateFoundationResources(resources = localeResources): true {
   return true
 }
 
+/**
+ * The plural of the six languages. Hermes has no `Intl.PluralRules`, and i18next then counts 1 alone
+ * as one in every language; in French everything below 2 is ("0 transaction", "1,5 transaction").
+ */
+const pluralRule = (language: string) => ({
+  select: (count: number) => (language === 'fr' ? Math.abs(count) < 2 : count === 1) ? 'one' : 'other',
+  resolvedOptions: () => ({ pluralCategories: ['one', 'other'] }),
+})
+
 export async function initMobileI18n(locale: string): Promise<i18n> {
   validateFoundationResources()
 
@@ -141,6 +150,7 @@ export async function initMobileI18n(locale: string): Promise<i18n> {
     returnEmptyString: false,
     returnNull: false,
   })
+  instance.services.pluralResolver.getRule = pluralRule
 
   return instance
 }

@@ -1117,6 +1117,8 @@
     "repaymentUnnamed": "Pago de préstamo",
     "repaymentValue": "{{name}} · {{amount}} en intereses y comisiones",
     "repaymentPausedValue": "{{name}} · necesita revisión, el pago entero de {{amount}} cuenta como gasto",
+    "openLoan_one": "Abrir préstamo",
+    "openLoan_other": "Abrir préstamos",
     "unavailable": "No disponible",
     "markReviewed": "Marcar como revisada",
     "markingReviewed": "Marcando como revisada",
@@ -1193,6 +1195,14 @@
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
       "not-waiting": "Lo que registraste ha cambiado, así que tu respuesta no se ha guardado.",
+      "above-original": "El importe puede ser como máximo {{amount}}, el importe original.",
+      "loan-repayment": "Esta transacción paga un préstamo y el cambio no encaja con ese pago. Cambia antes el pago en el préstamo.",
+      "loan-repayment-other": "Esta transacción paga el préstamo de otro miembro y el cambio no encaja con ese pago. Esa persona tiene que cambiarlo antes en el préstamo.",
+      "loan-repayment-several": "Esta transacción paga varios préstamos y el cambio no encaja con los pagos. Cámbialos antes en los préstamos. Si uno es de otro miembro, solo esa persona puede cambiarlo.",
+      "linked": "Esta transacción tiene vinculado un reembolso, un pago de préstamo o un gasto compartido en su propia moneda. Desvincúlalo primero y después indica el importe cobrado.",
+      "changed": "Esta transacción se ha modificado o eliminado. Actualiza la lista e inténtalo de nuevo.",
+      "split-invalid": "No se pudo guardar la división: las líneas deben sumar el importe de la transacción.",
+      "split-loan-repayment": "El pago de un préstamo no se puede dividir.",
       "error": "No se pudieron modificar las transacciones seleccionadas. Inténtalo de nuevo"
     },
     "moreFilters_zero": "Filtros",
@@ -1512,6 +1522,9 @@
       "deleteNamed": "Eliminar {{name}}",
       "delete": "Eliminar etiqueta",
       "deleteTitle": "¿Eliminar “{{name}}”?",
+      "deleteCount_zero": "Ninguna de tus transacciones tiene esta etiqueta.",
+      "deleteCount_one": "{{count}} de tus transacciones tiene esta etiqueta.",
+      "deleteCount_other": "{{count}} de tus transacciones tienen esta etiqueta.",
       "deleteDescription": "La etiqueta se quita de todas las transacciones del hogar. Las transacciones se quedan como están.",
       "created": "Etiqueta creada",
       "updated": "Etiqueta actualizada",
@@ -2604,6 +2617,7 @@
       "network-ambiguous": "Se perdió la conexión durante el guardado. El resultado es desconocido y la aplicación no reintentará automáticamente. Actualiza el préstamo antes de volver a intentarlo.",
       "invalid": "Introduce un nombre y revisa los importes, fechas y límites de caracteres.",
       "invalid-response": "No se pudo verificar la respuesta del servidor. El formulario no se ha borrado.",
+      "below-zero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Aumenta el saldo inicial del capital o revisa la fecha de inicio.",
       "general": "No se pudo guardar el cambio. El formulario no se ha borrado."
     },
     "states": {
@@ -5029,22 +5043,7 @@
         "skip": "Saltar por ahora"
       }
     },
-    "heading": "Bienvenido a WonderMoney",
-    "helper": "Un breve recorrido por lo que hace tu cuenta y cómo se tratan tus datos. Puedes terminarlo sin conectar un banco.",
     "loading": "Cargando el recorrido de inicio",
-    "cardIndex": "Paso {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Paso de inicio",
-        "body": "Este paso forma parte del recorrido de inicio."
-      }
-    },
-    "actions": {
-      "connectBank": "Conectar un banco para continuar",
-      "createAccount": "Crea tu primera cuenta",
-      "skip": "Continuar sin conectar un banco"
-    },
-    "footnote": "Conectar un banco es opcional. Puedes seguir usando WonderMoney con cuentas manuales y volver a este paso más tarde.",
     "error": {
       "title": "No se pudo cargar el recorrido de inicio",
       "message": "Comprueba tu conexión e inténtalo de nuevo. Tus datos están intactos."
@@ -6297,7 +6296,16 @@
       "costBasis": "Coste de adquisición",
       "sales": "Ventas",
       "heldSince": "En cartera desde",
-      "emptyYear": "No hay ventas en este año."
+      "emptyYear": "No hay ventas en este año.",
+      "exportError": "No se pudieron exportar estas ventas. Inténtalo de nuevo.",
+      "columns": {
+        "date": "Fecha",
+        "portfolio": "Cartera",
+        "asset": "Activo",
+        "name": "Nombre",
+        "quantity": "Cantidad",
+        "currency": "Moneda"
+      }
     },
     "closed": {
       "title": "Posiciones cerradas",
@@ -6308,6 +6316,8 @@
     "upcoming": {
       "title": "Próximamente",
       "empty": "No hay dividendos programados.",
+      "emptyPartial": "No se pudieron comprobar algunas posiciones. Las demás no tienen dividendos programados.",
+      "partial": "No se pudieron comprobar algunas posiciones, así que puede faltar algún dividendo.",
       "dividend": "Dividendo",
       "unavailable": "Datos de mercado no disponibles"
     },

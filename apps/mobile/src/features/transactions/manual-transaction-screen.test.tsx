@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { inTimeZone } from '@/test/time-zone'
 
 import { ManualTransactionScreen, type ManualTransactionScreenProps } from './manual-transaction-screen'
@@ -56,6 +57,12 @@ const completeRequiredFields = async (view: Awaited<ReturnType<typeof renderScre
 }
 
 describe('manual transaction screen', () => {
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const { view } = await renderScreen({ currencies: serverCurrencies }, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda de liquidação,/)
+    expect(view.getByRole('button', { name: `Moeda de liquidação, ${name}` })).toBeOnTheScreen()
+  })
+
   it('lets the user retry unavailable transaction details', async () => {
     const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ metadataError: true, onRetryMetadata })

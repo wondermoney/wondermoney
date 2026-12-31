@@ -1117,6 +1117,8 @@
     "repaymentUnnamed": "Kreditrate",
     "repaymentValue": "{{name}} · {{amount}} Zinsen und Gebühren",
     "repaymentPausedValue": "{{name}} · zu prüfen, die vollen {{amount}} zählen als Ausgabe",
+    "openLoan_one": "Kredit öffnen",
+    "openLoan_other": "Kredite öffnen",
     "unavailable": "Nicht verfügbar",
     "markReviewed": "Als geprüft markieren",
     "markingReviewed": "Wird als geprüft markiert",
@@ -1193,6 +1195,14 @@
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
       "not-waiting": "Dieser Eintrag hat sich geändert. Ihre Antwort wurde deshalb nicht gespeichert.",
+      "above-original": "Der Betrag darf höchstens {{amount}} sein. Das ist der ursprüngliche Betrag.",
+      "loan-repayment": "Diese Transaktion ist eine Kreditrate, und die Änderung passt nicht dazu. Ändern Sie zuerst die Rate beim Kredit.",
+      "loan-repayment-other": "Diese Transaktion ist eine Kreditrate eines anderen Mitglieds, und die Änderung passt nicht dazu. Dieses Mitglied muss die Rate zuerst beim Kredit ändern.",
+      "loan-repayment-several": "Diese Transaktion zahlt mehrere Kredite ab, und die Änderung passt nicht zu den Raten. Ändern Sie zuerst die Raten bei den Krediten. Gehört ein Kredit einem anderen Mitglied, kann nur dieses Mitglied ihn ändern.",
+      "linked": "Mit dieser Transaktion ist in ihrer eigenen Währung eine Erstattung, eine Kreditrate oder eine geteilte Ausgabe verknüpft. Lösen Sie zuerst die Verknüpfung und geben Sie dann den belasteten Betrag ein.",
+      "changed": "Diese Transaktion wurde geändert oder gelöscht. Aktualisieren Sie die Liste und versuchen Sie es dann erneut.",
+      "split-invalid": "Die Aufteilung konnte nicht gespeichert werden: Die Posten müssen zusammen den Betrag der Transaktion ergeben.",
+      "split-loan-repayment": "Eine Kreditrate lässt sich nicht aufteilen.",
       "error": "Die ausgewählten Transaktionen konnten nicht geändert werden. Versuchen Sie es erneut"
     },
     "moreFilters_zero": "Filter",
@@ -1512,6 +1522,9 @@
       "deleteNamed": "{{name}} löschen",
       "delete": "Schlagwort löschen",
       "deleteTitle": "„{{name}}“ löschen?",
+      "deleteCount_zero": "Keine Ihrer Transaktionen hat dieses Schlagwort.",
+      "deleteCount_one": "{{count}} Ihrer Transaktionen hat dieses Schlagwort.",
+      "deleteCount_other": "{{count}} Ihrer Transaktionen haben dieses Schlagwort.",
       "deleteDescription": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind.",
       "created": "Schlagwort erstellt",
       "updated": "Schlagwort geändert",
@@ -2604,6 +2617,7 @@
       "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie den Kredit, bevor Sie es noch einmal versuchen.",
       "invalid": "Geben Sie einen Namen ein und prüfen Sie Beträge, Daten und Zeichenbegrenzungen.",
       "invalid-response": "Die Antwort des Servers konnte nicht geprüft werden. Ihre Eingaben sind noch da.",
+      "below-zero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Erhöhen Sie die anfängliche Restschuld oder prüfen Sie das Datum des Beginns.",
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "states": {
@@ -5029,22 +5043,7 @@
         "skip": "Erst einmal überspringen"
       }
     },
-    "heading": "Willkommen bei WonderMoney",
-    "helper": "Ein kurzer Überblick darüber, was WonderMoney für Sie tut und wie mit Ihren Daten umgegangen wird. Sie können das auch ohne Bankanbindung abschließen.",
     "loading": "Einführung wird geladen",
-    "cardIndex": "Schritt {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Schritt der Einführung",
-        "body": "Dieser Schritt gehört zur Einführung."
-      }
-    },
-    "actions": {
-      "connectBank": "Bank verbinden, um fortzufahren",
-      "createAccount": "Erstes Konto erstellen",
-      "skip": "Ohne Bankanbindung fortfahren"
-    },
-    "footnote": "Die Bankanbindung ist optional. Sie können WonderMoney mit manuellen Konten nutzen und später darauf zurückkommen.",
     "error": {
       "title": "Einführung konnte nicht geladen werden",
       "message": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. Ihre Daten sind unverändert."
@@ -6297,7 +6296,16 @@
       "costBasis": "Einstandswert",
       "sales": "Verkäufe",
       "heldSince": "Gehalten seit",
-      "emptyYear": "Keine Verkäufe in diesem Jahr."
+      "emptyYear": "Keine Verkäufe in diesem Jahr.",
+      "exportError": "Diese Verkäufe konnten nicht exportiert werden. Versuchen Sie es erneut.",
+      "columns": {
+        "date": "Datum",
+        "portfolio": "Portfolio",
+        "asset": "Wertpapier",
+        "name": "Name",
+        "quantity": "Anzahl",
+        "currency": "Währung"
+      }
     },
     "closed": {
       "title": "Geschlossene Positionen",
@@ -6308,6 +6316,8 @@
     "upcoming": {
       "title": "Demnächst",
       "empty": "Keine Dividenden angekündigt.",
+      "emptyPartial": "Einige Positionen konnten nicht geprüft werden. Für die übrigen sind keine Dividenden angekündigt.",
+      "partial": "Einige Positionen konnten nicht geprüft werden. Vielleicht fehlt eine Dividende.",
       "dividend": "Dividende",
       "unavailable": "Marktdaten nicht verfügbar"
     },

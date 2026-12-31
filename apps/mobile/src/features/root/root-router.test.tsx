@@ -1,5 +1,6 @@
 import React from 'react'
 import { act, render } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -7,6 +8,12 @@ import { FIRST_SCREEN_LIMIT_MS, RootRouter } from './root-router'
 
 const mockUseProductRuntime = jest.fn()
 const mockStackProps = jest.fn()
+const mockScreenOptions = jest.fn()
+const mockResolvedTheme = jest.fn(() => 'light')
+jest.mock('@/components/providers/session-preferences-provider', () => ({
+  ...jest.requireActual<typeof import('@/components/providers/session-preferences-provider')>('@/components/providers/session-preferences-provider'),
+  useSessionPreferences: () => ({ resolvedTheme: mockResolvedTheme() }),
+}))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => mockUseProductRuntime(),
 }))
@@ -24,7 +31,10 @@ jest.mock('expo-router', () => {
   Stack.Protected = function Protected({ guard, children }: { guard: boolean; children: React.ReactNode }) {
     return guard ? <>{children}</> : null
   }
-  Stack.Screen = ({ name }: { name: string }) => ReactModule.createElement(Native.Text, null, name)
+  Stack.Screen = ({ name, options }: { name: string; options?: unknown }) => {
+    mockScreenOptions(name, options)
+    return ReactModule.createElement(Native.Text, null, name)
+  }
   const useRouter = () => ({ navigate: jest.fn(), replace: jest.fn(), canGoBack: () => true, back: jest.fn(), push: jest.fn() })
   return { Stack, useRouter, usePathname: () => mockPathname(), useSegments: () => [mockPathname().slice(1)] }
 })
@@ -40,7 +50,10 @@ jest.mock('@/lib/telemetry/analytics', () => ({
 describe('RootRouter', () => {
   beforeEach(() => {
     mockStackProps.mockClear()
+    mockScreenOptions.mockClear()
+    mockResolvedTheme.mockReturnValue('light')
   })
+  afterEach(() => jest.restoreAllMocks())
 
   it('disables root headers and native route transitions', async () => {
     mockUseProductRuntime.mockReturnValue({ routeState: { status: 'signed-out' } })
@@ -48,8 +61,35 @@ describe('RootRouter', () => {
     await render(<RootRouter />)
 
     expect(mockStackProps).toHaveBeenCalledWith({
-      screenOptions: { headerShown: false, animation: 'none' },
+      screenOptions: expect.objectContaining({ headerShown: false, animation: 'none' }),
     })
+  })
+
+  // Left out, iOS takes the clock's colour from the device: black on the dark theme when the
+  // device is light (#2534).
+  it.each([
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ])('gives the screens of the %s theme a %s status bar on iOS', async (theme, statusBarStyle) => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    mockResolvedTheme.mockReturnValue(theme)
+    mockUseProductRuntime.mockReturnValue({ routeState: { status: 'authenticated' } })
+
+    await render(<RootRouter />)
+
+    expect(mockStackProps).toHaveBeenLastCalledWith({ screenOptions: expect.objectContaining({ statusBarStyle }) })
+    // Its frame is pale in both themes.
+    expect(mockScreenOptions).toHaveBeenCalledWith('example', { statusBarStyle: 'dark' })
+  })
+
+  it('leaves the status bar of Android to the root status bar', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    mockUseProductRuntime.mockReturnValue({ routeState: { status: 'authenticated' } })
+
+    await render(<RootRouter />)
+
+    expect(mockStackProps.mock.lastCall?.[0].screenOptions.statusBarStyle).toBeUndefined()
+    expect(mockScreenOptions).toHaveBeenCalledWith('example', { statusBarStyle: undefined })
   })
 
   it.each([

@@ -72,7 +72,7 @@ function CreateGroup({ candidates }: Readonly<{ candidates: ReturnType<typeof us
   return (
     <ExpenseGroupCreateScreen
       candidates={candidates}
-      currencies={currencies.data?.currencies.map((currency) => currency.code) ?? []}
+      currencies={currencies.data?.currencies ?? []}
       defaultCurrency={defaultCurrency}
       error={error}
       onClose={() => (router.canGoBack() ? router.back() : router.replace('/groups' as Href))}
@@ -125,7 +125,7 @@ export function ExpenseGroupDetailRoute() {
       canWrite={access.canWrite}
       categories={categories}
       candidates={state.status === 'loaded' ? householdCandidates(access.household, state.group) : []}
-      currencies={currencies.data?.currencies.map((currency) => currency.code) ?? []}
+      currencies={currencies.data?.currencies ?? []}
       onBack={() => router.replace('/groups' as Href)}
       onLeave={() => { if (navigation.isFocused()) router.replace('/groups' as Href) }}
       onRefresh={async () => { await Promise.all([group.refetch(), balances.refetch(), expenses.refetch(), settlements.refetch(), access.refetch()]) }}
