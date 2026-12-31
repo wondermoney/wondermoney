@@ -13,6 +13,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
+import type { AccountActor } from '@service/account/account-access';
 
 import { pairIncoming } from '../manual-transfer.service';
 import { matchWithBankTransaction } from '../transaction-match.service';
@@ -32,12 +33,12 @@ describe('the entry added for a transfer and the bank', () => {
     const base = await matchWorld(db);
     const savings = await addAccount(db.em(), base.household, { appuserCurrencyBalance: 100, balance: 100, name: 'Savings' });
     /** Mark the payment as a transfer to `account`, with its other side added there. Returns the entry. */
-    const addEntry = async (paymentKey: number, account: Account = savings) => {
+    const addEntry = async (paymentKey: number, account: Account = savings, actor: AccountActor = base.actor) => {
       await RequestContext.create(DI.em, () => DI.em.transactional(async (em) => {
         const payment = await em.findOneOrFail(Transaction, { transactionKey: paymentKey }, { filters: false });
         payment.transactionTypeKey = await em.findOneOrFail(TransactionType, { name: 'TRANSFER_OUT' });
         await em.flush();
-        await pairIncoming(em, base.actor, payment, account.accountKey);
+        await pairIncoming(em, actor, payment, account.accountKey);
       }));
       const { transferCounterpartKey } = await base.row(paymentKey);
       return transferCounterpartKey!.transactionKey;
@@ -86,6 +87,25 @@ describe('the entry added for a transfer and the bank', () => {
     await sync([bankRow('a', -30, -3), bankRow('b', -35, -3, 'Lidl')]);
     expect(await amounts(one, edited, other, shut)).toEqual([-30, 41, -35, 50]);
     expect((await accountNow(closed)).balance).toBe(150);
+  });
+
+  it('leaves an entry on an account whose people can no longer see the payment\'s', async () => {
+    const { account, accountNow, addEntry, amounts, household, stored, sync } = await world();
+    const em = db.em();
+    const partner = await addPartner(em, household);
+    const theirs = await addAccount(em, household, { appuserCurrencyBalance: 100, balance: 100, isPrivate: true, name: 'Theirs', owner: partner });
+    await em.nativeUpdate(Account, { accountKey: account.accountKey }, { isPrivate: true }, { filters: false });
+    const share = await addShare(em, household, account, partner, 'write');
+    await sync([bankRow('a', -42, -3)]);
+    const payment = await stored('a');
+    const entry = await addEntry(payment, theirs, { appuserKey: partner.appuserKey, householdRole: HouseholdRole.MEMBER, tenantKey: household.tenant.tenantKey });
+    await sync([bankRow('a', -40, -3)]);
+    expect(await amounts(payment, entry)).toEqual([-40, 40]);
+    share.deletedAt = new Date();
+    await em.flush();
+    await sync([bankRow('a', -30, -3)]);
+    expect(await amounts(payment, entry)).toEqual([-30, 40]);
+    expect((await accountNow(theirs)).balance).toBe(140);
   });
 
   it('leaves the entry, and lets the pair end, when the bank makes the payment money in', async () => {
@@ -178,17 +198,25 @@ describe('the entry added for a transfer and the bank', () => {
     });
   });
 
-  it.each([[true, 'PENDING'], [false, 'EXPIRED']])('a sync leaves a pending beside its booked twin only when each has an entry (%s)', async (each, status) => {
-    const { actor, addEntry, enter, household, row, stored, sync } = await world();
-    const payment = await enter(-42, -2);
-    await addEntry(payment);
-    await sync([bankRow('b', -42, -2)]);
-    await sync([bankRow('b', -42, -2)], [bankRow('p', -42, -2)]);
+  it.each([
+    { daysAgo: 2, entries: 'each has', status: 'PENDING' },
+    { daysAgo: 2, entries: 'one has', status: 'EXPIRED' },
+    { daysAgo: 9, entries: 'each has', status: 'PENDING' },
+    { daysAgo: 31, entries: 'each has', status: 'EXPIRED' },
+  ])('a sync makes a pending $daysAgo days old, beside its booked twin, $status when $entries an entry', async ({ daysAgo, entries, status }) => {
+    const { accountNow, actor, addEntry, enter, household, row, stored, sync } = await world();
+    const payment = await enter(-42, -daysAgo);
+    const entry = await addEntry(payment);
+    await sync([bankRow('b', -42, -daysAgo)]);
+    await sync([bankRow('b', -42, -daysAgo)], [bankRow('p', -42, -daysAgo)]);
     await matchWithBankTransaction(db.em(), actor, payment, await stored('p'));
-    if (each) await addEntry(await stored('b'), await addAccount(db.em(), household, { appuserCurrencyBalance: 0, balance: 0, name: 'Other' }));
+    if (entries === 'each has') await addEntry(await stored('b'), await addAccount(db.em(), household, { appuserCurrencyBalance: 0, balance: 0, name: 'Other' }));
 
-    await sync([bankRow('b', -42, -2)]);
+    await sync([bankRow('b', -42, -daysAgo)]);
 
     expect((await row(payment)).transactionStatusKey?.name).toBe(status);
+    // Whatever becomes of the payment, its entry stays, and counts, until a person removes it.
+    expect(await row(entry)).toMatchObject({ manualTransferRole: ManualTransferRole.CREATED, settlementAmount: 42 });
+    expect((await accountNow()).balance).toBe(142);
   });
 });

@@ -264,6 +264,30 @@ describe('the entry added for a transfer follows its payment', () => {
     });
   });
 
+  it('stays, unseen, once nobody can see both accounts any more', async () => {
+    const { owner, partner, pay } = await world();
+    const em = db.em();
+    const lent = await addAccount(em, owner, { appuserCurrencyBalance: 500, balance: 500, isPrivate: true, name: 'Lent' });
+    const theirs = await addAccount(em, owner, { appuserCurrencyBalance: 100, balance: 100, isPrivate: true, name: 'Theirs', owner: partner });
+    const share = await addShare(em, owner, lent, partner, 'write');
+    // Someone of another household never counts, whatever is stored for them.
+    const neighbour = await seedHousehold(em);
+    for (const one of [lent, theirs]) await addShare(em, owner, one, neighbour.appuser);
+    const payment = await pay('2026-07-10', { account: lent });
+    await patch(partner, payment, pair(theirs)).expect(200);
+    const entry = await entryOf(payment);
+    // The owner can't see the entry, but the member who made the transfer sees both sides.
+    await patch(owner.appuser, payment, { updatedAmount: -40 }).expect(200);
+    expect(await amounts(entry)).toEqual([40]);
+
+    share.deletedAt = new Date();
+    await em.flush();
+    await patch(owner.appuser, payment, { updatedAmount: -30 }).expect(200);
+
+    expect([await amounts(payment, entry), await balanceOf(theirs)]).toEqual([[-30, 40], 140]);
+    expect((await auditsOf(entry)).filter((row) => row.source === 'paired-entry')).toHaveLength(1);
+  });
+
   it('finds the entry only within the household', async () => {
     const { owner, paid } = await world();
     const { entry, payment } = await paid();

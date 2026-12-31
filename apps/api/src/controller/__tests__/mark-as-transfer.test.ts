@@ -26,6 +26,7 @@ import accountRoutes from '@route/account';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
 import { lockTransferMatching, reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { getRef } from '@utils/em-helpers';
 import { reportFiltersSchema } from '@validators/reports';
 
 /*
@@ -410,7 +411,7 @@ describe('marking a transaction as a transfer', () => {
         await addShare(em, owner, to, partner);
         const [sent, received] = [await synced(owner, { account: from, amount: -42 }, types), await synced(owner, { account: to, amount: 42, date: new Date('2026-07-20T12:00:00Z') }, types)];
         for (const [row, other, side] of [[sent, received, types.TRANSFER_OUT], [received, sent, types.TRANSFER_IN]] as const) {
-          await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { transactionTypeKey: side, transferCounterpartKey: em.getReference(Transaction, other.transactionKey) }, { filters: false });
+          await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { transactionTypeKey: side, transferCounterpartKey: getRef(em, Transaction, other.transactionKey) }, { filters: false });
         }
         expect((await link(sent)).to).toBe(received.transactionKey);
 

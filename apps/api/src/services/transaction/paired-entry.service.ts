@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/core';
 import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { rateScope } from '@service/currency/exchange-rate';
 import { moneyEquals, toNumber } from '@utils/money';
 
@@ -14,19 +15,25 @@ import { reconcileSplitsWithAmount } from './transaction-split.service';
 
 /**
  * What becomes of the entry added to a manual account for a transfer (`ManualTransferRole.CREATED`)
- * when the amount of its payment changes. Every writer of a payment's amount calls {@link followPayment}
- * once it has written it, in the same database transaction, so the two are saved together or not at all.
+ * when the amount of its payment changes. An edit, a bank sync and a match with the bank's copy call
+ * {@link followPayment} once they have written it, in the same database transaction, so the two are saved
+ * together or not at all. An estimated amount that the rate job or a recalculation works out again does not
+ * call it yet (`restateForeignRows`, issue #2577): there the entry stays behind.
  *
  * {@link canFollow} is the whole rule. An entry that can't follow stays as it is, and the outcome says so.
  *
- * The entry follows whoever changes the payment, also a member who can't change or see its account, as
- * ending the pair changes its type (`detachManualPair`). So its rows are read with the household stated and
- * no member's view, and nothing here is logged: its account's people find the change in its history.
+ * The entry follows whoever changes the payment, also a member who can't change or see its account. This is
+ * the only place that changes an amount, and with it a balance, on such an account: the two rows are one
+ * transfer, and half of it would be wrong. Ending a pair only clears its links there, or gives a deposit
+ * its type back (`detachManualPair`). So the rows are read with the household stated and no member's view, and
+ * nothing here is logged: the account's people find the change in the entry's history. That tells them the
+ * payment's new amount, so an entry follows only while some member can see both accounts ({@link seenTogether}).
  */
 
 export const PAIRED_ENTRY_SOURCE = 'paired-entry';
 
 /** A payment's signed amount and its currency, as they were before a change. */
+/** What became of the entry of a payment whose amount changed. */
 export interface FollowOutcome {
   /** The entry's account, which the person making the change may not see. */
   accountKey: number;
@@ -50,18 +57,40 @@ export function isSameAmount(a: PaymentAmount, b: PaymentAmount): boolean {
 
 /**
  * Whether the entry takes the payment's new amount: nobody has changed it, so it still holds what the
- * payment did, in the same currency; the payment is still money going out; and the entry's account still
- * takes entries. One a bank has sent since, or that a refund, a loan repayment or an expense group counts
- * on, keeps its amount too.
+ * payment did, in the same currency; the payment is still money going out; the entry's account still takes
+ * entries; and somebody sees both accounts. One a bank has sent since, or that a refund, a loan repayment
+ * or an expense group counts on, keeps its amount too.
  */
-async function canFollow(em: EntityManager, entry: Transaction, before: PaymentAmount, now: PaymentAmount): Promise<boolean> {
+async function canFollow(em: EntityManager, payment: Transaction, entry: Transaction, { before, tenantKey }: { before: PaymentAmount; tenantKey: number }): Promise<boolean> {
+  const now = paymentAmountOf(payment);
   const account = entry.accountKey;
   const currency = entry.settlementCurrencyKey?.currencyKey;
   if (currency === undefined || currency !== before.currencyKey || currency !== now.currencyKey || isForeignToAccount(entry)) return false;
   if (before.amount === null || now.amount === null || now.amount >= 0) return false;
   if (entry.settlementAmount == null || !moneyEquals(entry.settlementAmount, -before.amount)) return false;
   if (!account || account.deletedAt || account.closed || isBankLinkedAccount(account)) return false;
+  if (!payment.accountKey || !(await seenTogether(em, tenantKey, payment.accountKey.accountKey, account.accountKey))) return false;
   return canBeRestated(em, entry);
+}
+
+/**
+ * Whether an active member of the household can see both accounts. A share can be taken back after the
+ * transfer was made; then nobody is told on one account what changes on the other.
+ */
+async function seenTogether(em: EntityManager, tenantKey: number, paidFrom: number, paidTo: number): Promise<boolean> {
+  const [row] = await em.getConnection().execute<{ seen: boolean }[]>(
+    `select exists (
+       select 1 from "appuser_tenant" member
+         join "account" source on source.account_key = ? and source.tenant_key = member.tenant_key
+         join "account" destination on destination.account_key = ? and destination.tenant_key = member.tenant_key
+        where member.tenant_key = ? and member.record_active = true and member.deleted_at is null
+          and ${visibleAccountToPersonSql('source', 'member')} and ${visibleAccountToPersonSql('destination', 'member')}
+     ) as seen`,
+    [paidFrom, paidTo, tenantKey],
+    'all',
+    em.getTransactionContext(),
+  );
+  return row?.seen === true;
 }
 
 /**
@@ -82,7 +111,7 @@ export async function followPayment(em: EntityManager, payment: Transaction, bef
   const entry = await own.findOneOrFail(Transaction, { tenantKey: { tenantKey }, transactionKey: added.transactionKey }, {
     filters: false, populate: ['accountKey.currencyKey', 'appuserCurrencyKey', 'settlementCurrencyKey'],
   });
-  const followed = await canFollow(own, entry, before, now);
+  const followed = await canFollow(own, payment, entry, { before, tenantKey });
   if (followed && now.amount !== null) await writeEntry(own, entry, { actorAppuserKey, amount: -now.amount, tenantKey });
   return { accountKey: added.accountKey, followed };
 }

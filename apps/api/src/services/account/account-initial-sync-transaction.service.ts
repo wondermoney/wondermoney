@@ -48,7 +48,7 @@ import { bankDatedIn, bankDateOf, hasOwnDate } from '@service/transaction/bank-t
 import { applyBayesCategorization, type BayesCategorizationBatch, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { categorizeNewTransactions } from '@service/transaction/new-transaction-categorization';
-import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPendingDate, planPendingExpirations, wasAskedAbout } from '@service/transaction/pending-expiry.service';
+import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPendingDate, PENDING_LOOKBACK_DAYS, planPendingExpirations, wasAskedAbout } from '@service/transaction/pending-expiry.service';
 import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree, PROMOTION_SOURCE } from '@service/transaction/pending-posted-match.service';
 import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, isDatedAfter, logDryRunPromotions, type PendingMatchable, pendingMatchableOf, type PlannedPromotion, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
@@ -1260,9 +1260,15 @@ class AccountInitialSyncTransactionService {
       try {
         if (ghost) {
           if (!statuses.expired) continue;
-          // Two transfers, each with an entry added on another account, stay two: only a person can say which goes.
+          // Two transfers, each with an entry added on another account, stay two while a sync asks about the
+          // pending, for a person to remove one link. Past that it expires like any the bank dropped
+          // (`wasAskedAbout`), so none lingers, and its entry stays as it is.
           const bookedKey = bookedKeys.get(bookedIndex);
-          if (bookedKey !== undefined && await addedEntryOf(em, holder.tenantKey.tenantKey, pendingKey) && await addedEntryOf(em, holder.tenantKey.tenantKey, bookedKey)) continue;
+          const recent = daysSince(bankDateOf(pending) ?? new Date(0), new Date()) <= PENDING_LOOKBACK_DAYS;
+          if (recent && bookedKey !== undefined && await addedEntryOf(em, holder.tenantKey.tenantKey, pendingKey) && await addedEntryOf(em, holder.tenantKey.tenantKey, bookedKey)) {
+            handled.add(pendingKey);
+            continue;
+          }
           const written = await writeHeld(em, account, pending, { transactionStatusKey: statuses.expired });
           if (!written) continue;
           handled.add(written.transactionKey);
