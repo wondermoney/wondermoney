@@ -102,3 +102,30 @@ test("MultiSelect search matches option labels, not their values", async () => {
   await user.type(screen.getByPlaceholderText("Search..."), "1");
   assert.equal(screen.getByText("No results").textContent, "No results");
 });
+
+test("MultiSelect finds an option by its keywords", async () => {
+  const user = userEvent.setup();
+  render(
+    <MultiSelect
+      label="Currencies"
+      placeholder="All currencies"
+      searchPlaceholder="Search..."
+      emptyText="No results"
+      clearText="Reset"
+      formatSelectedCount={(count) => `${count} selected`}
+      options={[
+        { value: "CHF", label: "CHF (Franco suíço)", keywords: ["Swiss Franc"] },
+        { value: "EUR", label: "EUR (Euro)" },
+      ]}
+      selected={[]}
+      onChange={() => {}}
+    />,
+  );
+
+  await user.click(screen.getByRole("combobox", { name: "Currencies" }));
+  await user.type(screen.getByPlaceholderText("Search..."), "swiss");
+  assert.deepEqual(
+    screen.getAllByRole("option").map((option) => option.textContent),
+    ["CHF (Franco suíço)"],
+  );
+});

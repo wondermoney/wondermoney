@@ -29,11 +29,16 @@ export function withCurrencyNames(
   });
 }
 
-/** What finds a currency in a picker: its code and its names. */
-export const currencyKeywords = (currency: Currency): string[] => [
-  ...new Set([
-    currency.code,
+const withoutAccents = (name: string) =>
+  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** What finds a currency in a picker: its code and its names, typed with their accents or without. */
+export const currencyKeywords = (currency: Currency): string[] => {
+  const names = [
     currency.description,
     currency.englishName ?? currency.description,
-  ]),
-];
+  ];
+  return [
+    ...new Set([currency.code, ...names, ...names.map(withoutAccents)]),
+  ];
+};
