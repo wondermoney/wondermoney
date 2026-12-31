@@ -60,10 +60,10 @@ describe('a text field in a form on Android', () => {
 
   it('keeps room for the caret in an empty field without a placeholder', async () => {
     const view = await show(<Row />)
-    // As wide as a touch target, to hold a finger on and paste. The caret waits at the right edge.
+    // As wide as a touch target, to hold a finger on and paste. A change on focus would close Android's paste menu.
     expect(styleOf(view)).toMatchObject({ minWidth: 44, textAlign: 'left' })
     await fireEvent(view.getByTestId('field'), 'focus')
-    expect(styleOf(view)).toMatchObject({ minWidth: 44, textAlign: 'right' })
+    expect(styleOf(view)).toMatchObject({ minWidth: 44, textAlign: 'left' })
     await fireEvent.changeText(view.getByTestId('field'), 'a')
     // Not 0: emptied again it would have no width for a moment, and lose the focus.
     expect(styleOf(view).minWidth).toBe(1)

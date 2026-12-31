@@ -192,7 +192,7 @@ export function FormTextRow({
       style={[
         styles.input,
         multiline ? styles.multiline : drag.fitted ? styles.fitted : styles.inline,
-        drag.fitted && !input.value && !input.placeholder && [styles.empty, focused && styles.caretAtEdge],
+        drag.fitted && !input.value && !input.placeholder && styles.empty,
         { color: palette.foreground },
       ]}
     />
@@ -316,10 +316,9 @@ const styles = StyleSheet.create({
   // Never without a width: when the last letter goes, the phone fits the field to nothing before `empty` applies,
   // and Android takes the focus from a view that has no width.
   fitted: { flexShrink: 1, minWidth: 1, minHeight: themeTokens.touchTarget.minimum, textAlign: 'left' },
-  // Room to hold a finger on to paste. Padding would not do: Android offers to paste beside the text, not on its padding.
+  // Room to hold a finger on to paste. The caret waits at its left: with padding there Android does not offer to
+  // paste, and right-aligned on focus it takes the offer away again.
   empty: { minWidth: themeTokens.touchTarget.minimum },
-  // Where the first letter comes. This little field keeps a drag that starts on it, until it has a letter.
-  caretAtEdge: { textAlign: 'right' },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   // The 44pt target sits flush with the row's edge: the glyph lines up with
