@@ -190,6 +190,14 @@ export function groupShareOf(transaction: Pick<TransactionViewModel, 'splits'>):
   }
 }
 
+/**
+ * The transactions a group can take as a new shared expense: ones a person may share, not shared
+ * yet, on an account the reader can change.
+ */
+export function groupExpenseChoices(transactions: readonly TransactionViewModel[], readOnlyAccounts: ReadonlySet<number>): TransactionViewModel[] {
+  return transactions.filter((transaction) => canSplitWithGroup(transaction) && groupShareOf(transaction) === null && !readOnlyAccounts.has(transaction.accountId))
+}
+
 /** The people who can pay: someone of the household (the money left one of its accounts). */
 export function payerOptions(members: readonly ExpenseGroupMemberDto[]): ExpenseGroupMemberDto[] {
   return members.filter((member) => member.isHouseholdMember)

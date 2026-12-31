@@ -58,7 +58,13 @@ manager-household:
     - label: Members
       any:
         - Members
+    - label: Places taken
+      any:
+        - 2 of 6 places taken, pending invites included
+        - 2 of 6 places taken, pending invitations included
   notes:
+    - Above the invite form, both clients say that the person gets their own sign-in, that private accounts stay private, and that someone with an account accepts from the link in the email. The link opens the web app on every device.
+    - Members and viewers see neither the places taken nor the invite form. Repeat with a full household, where the form gives way to the reason.
     - Viewer access should omit transaction writes. Compare the household membership controls as well.
 manager-accounts:
   checks:

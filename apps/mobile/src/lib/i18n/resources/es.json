@@ -2690,12 +2690,14 @@
       "record": "Registrar",
       "recordPayment": "Registrar liquidación: {{sentence}}",
       "people": "Personas",
+      "editPerson": "Editar persona",
+      "personNameRequired": "Ponle un nombre a esta persona.",
+      "personEmailHint": "Solo como referencia para ti: WonderMoney nunca le escribe.",
       "remove": "Quitar",
-      "removeNamed": "Quitar a {{name}}",
       "removeTitle": "¿Quitar a {{name}}?",
       "removeMessage": "Sale del grupo. No se puede quitar a alguien con gastos compartidos o liquidaciones.",
       "sharedExpenses": "Gastos compartidos",
-      "noExpenses": "Aún no hay gastos compartidos. Comparte uno desde una transacción con Dividir con grupo.",
+      "noExpenses": "Aún no hay gastos compartidos.",
       "paidBy": "Pagado por {{name}}",
       "settlements": "Liquidaciones",
       "noSettlements": "Aún no hay liquidaciones.",
@@ -2714,6 +2716,14 @@
       "notEmptyMessage": "No se puede eliminar un grupo con gastos compartidos o liquidaciones. Archívalo para ocultarlo de los nuevos gastos.",
       "isOwedLabel": "Le deben",
       "owesLabel": "Debe"
+    },
+    "addExpense": {
+      "action": "Añadir gasto compartido",
+      "title": "Elegir una transacción",
+      "description": "Elige un gasto contabilizado y decide quién pagó y cómo repartirlo.",
+      "empty": "No hay gastos aptos en esta página. Prueba a cargar transacciones anteriores.",
+      "none": "No hay gastos para compartir.",
+      "more": "Cargar transacciones anteriores"
     },
     "settlement": {
       "title": "Registrar liquidación",
@@ -2792,6 +2802,7 @@
       "sharedIn": "Compartida en un grupo",
       "editShares": "Editar partes",
       "stopSharing": "Dejar de compartir",
+      "replacesSplit": "Su división actual se sustituye por las partes.",
       "stopSharingHelper": "La transacción vuelve a estar entera, en una sola categoría.",
       "stopTitle": "¿Dejar de compartir?",
       "stopMessage": "Las partes se quitan del grupo y la transacción vuelve a estar entera, en una sola categoría."
@@ -3376,6 +3387,7 @@
       "label": "Quién puede ver este presupuesto",
       "household": "Hogar",
       "personal": "Personal",
+      "onceHint": "Lo eliges una vez: después, un presupuesto no puede pasar de hogar a personal, ni al revés.",
       "householdDescription": "Todos los miembros de tu hogar pueden ver este presupuesto.",
       "personalDescription": "Solo tú puedes ver este presupuesto. Los demás miembros del hogar, incluidos el titular y los administradores, no pueden verlo."
     }
@@ -4350,6 +4362,7 @@
     "stale": "Mostrando el último hogar conocido. Desliza para actualizar y ver lo más reciente.",
     "members": {
       "heading": "Miembros",
+      "seats": "{{used}} de {{max}} plazas ocupadas, invitaciones pendientes incluidas",
       "you": "Tú",
       "roleOwner": "Titular",
       "roleMember": "Miembro",
@@ -4387,7 +4400,7 @@
     },
     "invite": {
       "heading": "Invitar a alguien",
-      "description": "Recibirá un correo con un enlace para unirse. Quien ya tiene cuenta se une desde la app.",
+      "description": "Tendrá su propio acceso y verá las finanzas compartidas. Las cuentas que marques como privadas siguen siendo privadas. Quien ya tiene cuenta acepta desde el enlace de la invitación.",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "nombre@ejemplo.com",
       "invalidEmail": "Introduce una dirección de correo válida",

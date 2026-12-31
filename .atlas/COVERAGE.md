@@ -20,7 +20,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | [Goals](#goals) | 3 | 11 | [Journeys](modules/goals/journeys.yaml) · [Parity](modules/goals/parity.yaml) |
 | [Loans](#loans) | 1 | 4 | [Journeys](modules/loans/journeys.yaml) · [Parity](modules/loans/parity.yaml) |
 | [Assets](#assets) | 1 | 5 | [Journeys](modules/assets/journeys.yaml) · [Parity](modules/assets/parity.yaml) |
-| [Groups](#groups) | 1 | 4 | [Journeys](modules/groups/journeys.yaml) · [Parity](modules/groups/parity.yaml) |
+| [Groups](#groups) | 1 | 5 | [Journeys](modules/groups/journeys.yaml) · [Parity](modules/groups/parity.yaml) |
 | [Investments](#investments) | 5 | 22 | [Journeys](modules/investments/journeys.yaml) · [Parity](modules/investments/parity.yaml) |
 | [Markets](#markets) | 3 | 5 | [Journeys](modules/markets/journeys.yaml) · [Parity](modules/markets/parity.yaml) |
 | [Reports](#reports) | 11 | 16 | [Journeys](modules/reports/journeys.yaml) · [Parity](modules/reports/parity.yaml) |
@@ -156,7 +156,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 
 | Journey | Screen states in order | Trazo flows |
 | --- | --- | --- |
-| `split-expenses`<br>Check group balances and start a new group | `groups` → `group-detail` → `group-entry` → `group-create` | [Desktop + Phone web](modules/groups/flows/split-expenses-web.flow.yaml) · [iOS + Android](modules/groups/flows/split-expenses.flow.yaml) |
+| `split-expenses`<br>Check group balances, add a shared expense and start a new group | `groups` → `group-detail` → `group-expense-choose` → `group-entry` → `group-create` | [Desktop + Phone web](modules/groups/flows/split-expenses-web.flow.yaml) · [iOS + Android](modules/groups/flows/split-expenses.flow.yaml) |
 
 ## Investments
 

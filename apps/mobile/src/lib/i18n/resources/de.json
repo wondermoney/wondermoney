@@ -2690,12 +2690,14 @@
       "record": "Erfassen",
       "recordPayment": "Ausgleich erfassen: {{sentence}}",
       "people": "Personen",
+      "editPerson": "Person bearbeiten",
+      "personNameRequired": "Geben Sie dieser Person einen Namen.",
+      "personEmailHint": "Nur für Sie: WonderMoney schreibt nie an diese Adresse.",
       "remove": "Entfernen",
-      "removeNamed": "{{name}} entfernen",
       "removeTitle": "{{name}} entfernen?",
       "removeMessage": "Die Person verlässt die Gruppe. Wer gemeinsame Ausgaben oder Ausgleichszahlungen hat, kann nicht entfernt werden.",
       "sharedExpenses": "Gemeinsame Ausgaben",
-      "noExpenses": "Noch keine geteilten Ausgaben. Teilen Sie eine Transaktion über „Mit Gruppe aufteilen“ auf.",
+      "noExpenses": "Noch keine gemeinsamen Ausgaben.",
       "paidBy": "Bezahlt von {{name}}",
       "settlements": "Ausgleichszahlungen",
       "noSettlements": "Noch keine Ausgleichszahlungen.",
@@ -2714,6 +2716,14 @@
       "notEmptyMessage": "Eine Gruppe mit geteilten Ausgaben oder Ausgleichszahlungen lässt sich nicht löschen. Archivieren Sie sie stattdessen, damit sie für neue Ausgaben nicht mehr erscheint.",
       "isOwedLabel": "Guthaben",
       "owesLabel": "Schulden"
+    },
+    "addExpense": {
+      "action": "Gemeinsame Ausgabe hinzufügen",
+      "title": "Transaktion auswählen",
+      "description": "Wählen Sie eine gebuchte Ausgabe und legen Sie dann fest, wer bezahlt hat und wie sie aufgeteilt wird.",
+      "empty": "Auf dieser Seite gibt es keine passenden Ausgaben. Laden Sie ältere Transaktionen.",
+      "none": "Es gibt keine Ausgaben zum Aufteilen.",
+      "more": "Ältere Transaktionen laden"
     },
     "settlement": {
       "title": "Ausgleich erfassen",
@@ -2792,6 +2802,7 @@
       "sharedIn": "In einer Gruppe geteilt",
       "editShares": "Anteile bearbeiten",
       "stopSharing": "Nicht mehr aufteilen",
+      "replacesSplit": "Die Anteile ersetzen die bisherige Aufteilung.",
       "stopSharingHelper": "Die Transaktion ist danach wieder ungeteilt, in einer einzigen Kategorie.",
       "stopTitle": "Nicht mehr aufteilen?",
       "stopMessage": "Die Anteile werden aus der Gruppe entfernt, und die Transaktion ist wieder ungeteilt, in einer einzigen Kategorie."
@@ -3376,6 +3387,7 @@
       "label": "Wer dieses Budget sehen kann",
       "household": "Haushalt",
       "personal": "Persönlich",
+      "onceHint": "Das legen Sie einmal fest: Ein Budget kann später nicht zwischen „Haushalt“ und „Persönlich“ wechseln.",
       "householdDescription": "Alle in Ihrem Haushalt können dieses Budget sehen.",
       "personalDescription": "Nur Sie können dieses Budget sehen. Andere Mitglieder des Haushalts sehen es nicht, auch nicht mit der Rolle Inhaber oder Admin."
     }
@@ -4350,6 +4362,7 @@
     "stale": "Sie sehen den zuletzt bekannten Stand des Haushalts. Ziehen Sie zum Aktualisieren nach unten.",
     "members": {
       "heading": "Mitglieder",
+      "seats": "{{used}} von {{max}} Plätzen belegt, einschließlich offener Einladungen",
       "you": "Sie",
       "roleOwner": "Inhaber",
       "roleMember": "Mitglied",
@@ -4387,7 +4400,7 @@
     },
     "invite": {
       "heading": "Jemanden einladen",
-      "description": "Die Person bekommt eine E-Mail mit einem Link zum Beitreten. Wer schon ein WonderMoney-Konto hat, tritt in der App bei.",
+      "description": "Die Person bekommt eine eigene Anmeldung und sieht Ihre geteilten Finanzen. Konten, die Sie als privat markieren, bleiben privat. Wer schon ein WonderMoney-Konto hat, nimmt die Einladung über den Link an.",
       "emailLabel": "E-Mail-Adresse",
       "emailPlaceholder": "name@example.com",
       "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
