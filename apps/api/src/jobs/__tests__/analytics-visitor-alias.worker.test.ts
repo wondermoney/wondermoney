@@ -62,7 +62,7 @@ function posthogModel(options: { failFlush?: boolean } = {}) {
         for (const apply of queued.splice(0)) apply();
         return Promise.resolve();
       },
-      identify: ({ distinctId }: { distinctId: string; properties?: Record<string, unknown> }) => {
+      identify: ({ distinctId }: { distinctId: string }) => {
         queued.push(() => { identified.add(personOf.get(distinctId) ?? newPerson(distinctId)); });
       },
     },
