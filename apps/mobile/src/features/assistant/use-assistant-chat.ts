@@ -107,8 +107,10 @@ export function useAssistantChat(language: string) {
         noteFailure(error)
         problem = classifyChatFailure(error)
         if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
-        // Turned off on another device: read the choice again, which brings back the consent page.
+        // Turned off on another device: read the choice again. That brings back the consent page,
+        // which says enough.
         if (error instanceof ApiError && error.serverCode === 'assistant_not_enabled') {
+          problem = null
           void queryClient.invalidateQueries({ exact: true, queryKey: assistantConsentKey(runtime.epochId) })
         }
       }

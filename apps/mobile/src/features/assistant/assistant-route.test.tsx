@@ -185,6 +185,34 @@ describe('AssistantRoute', () => {
     announce.mockRestore()
   })
 
+  it('reads out the part of a reply that arrived and then why it ended, together', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    const view = await setup()
+    await ask(view, 'How much?')
+    await replies[0].part({ type: 'text-delta', id: 'a', delta: 'You spent' })
+    await replies[0].fail(new ApiError('network'))
+    await view.findByTestId('assistant-failure')
+    expect(announce.mock.calls).toEqual([[expect.stringMatching(/^You spent\n.*Check your connection/)]])
+    announce.mockRestore()
+  })
+
+  it('goes back to the consent page when turned off elsewhere, and repeats nothing when turned on again', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    const view = await setup()
+    await ask(view, 'First')
+    await replies[0].part({ type: 'text-delta', id: 'a', delta: 'Old answer' })
+    await replies[0].end()
+    await ask(view, 'Second')
+    announce.mockClear()
+    enabled = false
+    await replies[1].fail(new ApiError('http', 403, { serverCode: 'assistant_not_enabled' }))
+    await fireEvent.press(await view.findByRole('button', { name: 'Turn on assistant' }))
+    expect((await view.findByTestId('assistant-input')).props.value).toBe('Second')
+    expect(view.queryByTestId('assistant-failure')).toBeNull()
+    expect(announce).not.toHaveBeenCalled()
+    announce.mockRestore()
+  })
+
   it('says there is no connection when opened offline, and opens once there is one', async () => {
     const view = await setup()
     await view.findByTestId('assistant-input')

@@ -114,7 +114,8 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
   const following = useRef(true)
   const [focused, setFocused] = useState(false)
   const last = messages.at(-1)
-  useAnnounceReply(busy, last?.role === 'assistant' ? last : undefined)
+  const problem = useFailureMessage(failure)
+  useAnnounceOutcome(busy, messages.findLast(({ role }) => role === 'assistant'), problem)
 
   const follow = () => { if (following.current && messages.length > 0) scroll.current?.scrollToEnd({ animated: false }) }
   const send = (question: string) => {
@@ -167,7 +168,7 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
               <Text tone="muted" variant="meta">{t('assistant.chat.working')}</Text>
             </View>
           ) : null}
-          {failure ? <ChatFailure failure={failure} /> : null}
+          {failure && problem ? <ChatFailure failure={failure} message={problem} /> : null}
           {busy ? null : <Text tone="muted" variant="label">{t('assistant.chat.note')}</Text>}
         </View>
       </ScrollView>
@@ -199,17 +200,23 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
 /** How close to the end still counts as reading the newest text. */
 const FOLLOW_DISTANCE = 80
 
-/** Reads a reply out once, when it is complete, instead of every few words as it grows. */
-function useAnnounceReply(busy: boolean, reply: AssistantMessageView | undefined) {
+/**
+ * Reads out each answer once, when it is complete, instead of every few words as it grows. What
+ * went wrong follows the part that arrived, in one announcement: on iOS a second one cuts off the first.
+ */
+function useAnnounceOutcome(busy: boolean, reply: AssistantMessageView | undefined, problem: string | null) {
+  const wasBusy = useRef(busy)
   // A question that got no reply leaves the one before it as the last.
-  const announced = useRef<number | null>(null)
-  const id = reply?.id
-  const text = reply?.text
+  const announced = useRef(reply?.id)
   useEffect(() => {
-    if (busy || id === undefined || !text || announced.current === id) return
-    announced.current = id
-    AccessibilityInfo.announceForAccessibility(text)
-  }, [busy, id, text])
+    const ended = wasBusy.current && !busy
+    wasBusy.current = busy
+    if (!ended) return
+    const text = reply && reply.id !== announced.current ? reply.text : ''
+    announced.current = reply?.id
+    const outcome = [text, problem].filter(Boolean).join('\n')
+    if (outcome) AccessibilityInfo.announceForAccessibility(outcome)
+  }, [busy, problem, reply])
 }
 
 function Suggestions({ onSend }: { onSend: (question: string) => void }) {
@@ -250,18 +257,16 @@ function Bubble({ role, text }: Pick<AssistantMessageView, 'role' | 'text'>) {
   )
 }
 
-function ChatFailure({ failure }: { failure: AssistantChatFailure }) {
+function useFailureMessage(failure: AssistantChatFailure | null): string | null {
   const { t, i18n } = useTranslation()
-  let message: string
-  if (failure === 'unverified') message = t('assistant.verifyEmail.body')
-  else if (failure === 'allowance') {
-    const time = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', { hour: 'numeric', minute: '2-digit' }).format(nextAllowanceReset(new Date()))
-    message = t('assistant.failure.allowance', { time })
-  } else message = t(`assistant.failure.${failure}`)
-  // Shown once per failed question; sending again removes it.
-  const first = useRef(message)
-  useEffect(() => AccessibilityInfo.announceForAccessibility(first.current), [])
+  if (failure === null) return null
+  if (failure === 'unverified') return t('assistant.verifyEmail.body')
+  if (failure !== 'allowance') return t(`assistant.failure.${failure}`)
+  const time = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', { hour: 'numeric', minute: '2-digit' }).format(nextAllowanceReset(new Date()))
+  return t('assistant.failure.allowance', { time })
+}
 
+function ChatFailure({ failure, message }: { failure: AssistantChatFailure; message: string }) {
   if (failure === 'unverified') return <VerifyEmail />
   if (failure === 'allowance') return <Notice message={message} testID="assistant-allowance" />
   return <Notice message={message} testID="assistant-failure" tone="destructive" />
