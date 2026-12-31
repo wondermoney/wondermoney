@@ -100,6 +100,7 @@ budget-plan-preview:
         - budget-review-total
   notes:
     - Stop before saving. Check that applying the edit to later months requires an explicit choice.
+    - The editor preserves the amount per occurrence, including the third decimal in currencies such as KWD.
     - Under the amount, every client says what it comes to in a year and in a month.
 create-plan:
   checks:

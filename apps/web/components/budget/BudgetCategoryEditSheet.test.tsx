@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeAll, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import enMessages from "../../messages/en/common.json";
 import { BudgetCategoryEditSheet } from "./BudgetCategoryEditSheet";
@@ -13,6 +13,7 @@ import { BudgetCategoryEditSheet } from "./BudgetCategoryEditSheet";
 const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(async (_variables: unknown) => ({})),
   refresh: vi.fn(),
+  onOpenChange: vi.fn(),
 }));
 
 vi.mock("@/lib/api/budget/useEditBudgetCategory", () => ({
@@ -56,6 +57,7 @@ afterEach(() => {
   cleanup();
   mocks.mutateAsync.mockClear();
   mocks.refresh.mockClear();
+  mocks.onOpenChange.mockClear();
 });
 
 const category = {
@@ -72,24 +74,45 @@ const category = {
 
 function renderSheet(
   overrides: Partial<typeof category> & { recurrency?: number; rolloverEnabled?: boolean } = {},
-  client = new QueryClient(),
+  { client = new QueryClient(), currency = "EUR", locale = "en" }: {
+    client?: QueryClient;
+    currency?: string;
+    locale?: string;
+  } = {},
 ) {
   render(
     <QueryClientProvider client={client}>
-      <NextIntlClientProvider locale="en" messages={enMessages}>
+      <NextIntlClientProvider locale={locale} messages={enMessages}>
         <BudgetCategoryEditSheet
           budgetKey={3}
           year={2026}
           month={5}
           category={{ ...category, ...overrides }}
-          currency="EUR"
+          currency={currency}
           open
-          onOpenChange={() => {}}
+          onOpenChange={mocks.onOpenChange}
         />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
   return screen.getByRole("textbox", { name: enMessages.amount });
+}
+
+for (const [currency, budgeted, locale, expected] of [
+  ["JPY", 1234, "en", "1234"],
+  ["EUR", 12.34, "en", "12.34"],
+  ["KWD", 1.234, "en", "1.234"],
+  ["KWD", 1.234, "pt", "1,234"],
+] as const) {
+  test(`opening and saving a ${currency} plan in ${locale} preserves the original amount`, async () => {
+    const input = renderSheet({ budgeted }, { currency, locale });
+    assert.equal((input as HTMLInputElement).value, expected);
+
+    await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+    await vi.waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
+    assert.equal(mocks.mutateAsync.mock.calls.length, 0);
+  });
 }
 
 async function submitAmount(value: string) {
@@ -230,7 +253,7 @@ test("applying a budget edit forward invalidates cached later months and years",
     ["budget-template-year", 3, 2027],
   ];
   for (const key of keys) client.setQueryData(key, {});
-  const input = renderSheet({}, client);
+  const input = renderSheet({}, { client });
   await userEvent.clear(input);
   await userEvent.type(input, "250");
   await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
