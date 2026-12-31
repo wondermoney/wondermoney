@@ -22,6 +22,7 @@ import {
   getCreditCardStatementsRequestSchema,
   getRecentTransactionsRequestSchema,
   getTransactionHistoryRequestSchema,
+  transferPreviewRequestSchema,
   getTransactionMerchantsRequestSchema,
   getTransactionsRequestSchema,
   updateAccountRequestSchema,
@@ -486,6 +487,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     description: 'For a refund: expenses of the 60 days before it, from the same merchant or for at least its amount. For an expense: incoming transactions of the 60 days after it, from the same merchant or for no more than its amount. Same currency only, with something left to link. `search` matches the description or merchant instead.',
     request: getReimbursementSuggestionsRequestSchema,
     response: listResponse('ReimbursementSuggestionList', 'suggestions', reimbursementSuggestionSchema),
+  },
+  'GET /v1/account/transaction/:transactionId/transfer-preview': {
+    tag: 'Transactions',
+    summary: 'Check whether an outgoing transfer can add a manual entry and suggest the amount received',
+    request: transferPreviewRequestSchema,
+    response: z.object({ amount: z.number().nullable().optional(), currency: z.string().optional(), differentCurrency: z.boolean().optional(), kind: z.enum(['manual', 'bank', 'unavailable']) }),
   },
   'GET /v1/account/transaction/:transactionId/history': {
     tag: 'Transactions',

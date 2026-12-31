@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { usePairedEntryChoice } from "@/components/account/usePairedEntryChoice";
 import { useRuleSuggestionPrompt } from "@/components/rules/useRuleSuggestionPrompt";
 import { Text } from "@/components/ui/Typography";
 import {
@@ -130,6 +131,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
   const queryClient = useQueryClient();
   // Giving a split transaction one category removes its split, so that is asked first. The
   // picker remounts while asking, so a cancelled choice does not stay on screen.
+  const paired = usePairedEntryChoice();
   const { confirm: confirmReplaceSplit, dialog: replaceSplitDialog } =
     useConfirmReplaceSplit();
   const [categoryPickerKey, setCategoryPickerKey] = useState(0);
@@ -205,11 +207,13 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
 
   const onDelete = async () => {
     try {
-      const result = await deleteTransactions(
-        allMatching
-          ? { filter: selectAllMatching.filter }
-          : { transactionIds: persisted.map((row) => row.transactionKey) },
-      );
+      const selection = allMatching
+        ? { filter: selectAllMatching.filter }
+        : { transactionIds: persisted.map((row) => row.transactionKey) };
+      const result = await paired.run((pairedEntry) => deleteTransactions(
+        pairedEntry ? { ...selection, pairedEntry } : selection,
+      ));
+      if (result === null) return;
       setDeleteOpen(false);
       onResetSelection();
       toggle();
@@ -232,7 +236,8 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
         toast.error(tb("delete-only-synced", { count: selectedCount }));
         return;
       }
-      showError(error, tb("delete-error"));
+      const isBusy = getApiErrorCode(error) === API_ERROR_CODE.TRANSFER_MATCHING_BUSY;
+      showError(error, isBusy ? t("toast-edit-transaction-error") : tb("delete-error"));
     }
   };
 
@@ -372,6 +377,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
         }
       />
       {replaceSplitDialog}
+      {paired.dialog}
     </Slide>
   );
 };

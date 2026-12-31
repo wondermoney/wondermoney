@@ -294,3 +294,20 @@ recurring-series:
         - Close
   notes:
     - Check the matching account, cadence, payment dates, expected amount and next date in the read-only dialog or sheet.
+manual-transfer-choice:
+  checks:
+    - label: Add the incoming transaction
+      any: [Add the incoming transaction]
+  notes:
+    - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.
+    - When a deposit there is hidden, income, a reimbursement or one of several, both show the same note instead of the switch. The owner fixture has no such deposit, so component tests cover it.
+manual-transfer-decision:
+  checks:
+    - label: Keep
+      any: [Keep]
+    - label: Delete
+      any: [Delete]
+    - label: Cancel
+      any: [Cancel]
+  notes:
+    - Asked before undoing, choosing another destination or deleting either side. The text says an entry you keep counts as income. Cancel saves nothing. Web uses a dialog, native the system alert.

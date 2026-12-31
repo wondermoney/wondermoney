@@ -350,9 +350,9 @@ export const deleteTransactionsEndpoint = writeEndpoint({
 })
 
 /** One row: 204, or 409 for a row the bank sent. */
-export function createDeleteTransactionEndpoint(transactionId: number) {
+export function createDeleteTransactionEndpoint(transactionId: number, pairedEntry?: 'keep' | 'delete') {
   if (!Number.isSafeInteger(transactionId) || transactionId <= 0) throw new Error('A positive safe transaction id is required.')
-  return writeEndpoint({ method: 'DELETE', path: `/v1/account/transaction/${transactionId}`, schema: z.undefined(), successStatuses: [204] })
+  return writeEndpoint({ method: 'DELETE', path: `/v1/account/transaction/${transactionId}${pairedEntry ? `?pairedEntry=${pairedEntry}` : ''}`, schema: z.undefined(), successStatuses: [204] })
 }
 
 /** `PUT .../bank-balance`: whether the bank's balance already has an entry; 409 `transaction_not_waiting` when that no longer applies. */
@@ -438,7 +438,25 @@ export const isTransferType = (type: string | null | undefined): boolean => type
  * (left out of spending and income), or back to an ordinary payment or deposit. The type follows
  * the amount's sign; the destination only applies to money going out.
  */
+const transferPreviewSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('manual'), currency: currency.shape.code, amount: money.nullable(), differentCurrency: z.boolean() }),
+  z.object({ kind: z.literal('bank') }),
+  // A deposit there may be the other side, and is for the person to look at.
+  z.object({ kind: z.literal('review') }),
+  z.object({ kind: z.literal('unavailable') }),
+])
+export type TransferPreview = z.infer<typeof transferPreviewSchema>
+
+export function transferPreviewEndpoint(transactionKey: number, accountKey: number) {
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/account/transaction/${positiveId.parse(transactionKey)}/transfer-preview?accountKey=${positiveId.parse(accountKey)}`,
+    schema: transferPreviewSchema,
+  })
+}
+
 export type TransferEditDraft = Readonly<{
+  incoming?: Readonly<{ amount?: number }>
   transactionId: number
   /** The row's amount sign: money out or money in. */
   direction: 'debit' | 'credit'
@@ -448,7 +466,7 @@ export type TransferEditDraft = Readonly<{
 }>
 export type FrozenTransferEdit = Readonly<{
   transactionId: number
-  payload: Readonly<{ transactionType: TransactionTypeChoice; transferDestination?: Readonly<{ type: TransferDestinationType; key: number }> | null }>
+  payload: Readonly<{ transferIncoming?: Readonly<{ amount?: number }>; transactionType: TransactionTypeChoice; transferDestination?: Readonly<{ type: TransferDestinationType; key: number }> | null }>
 }>
 
 export function freezeTransferEdit(draft: TransferEditDraft): FrozenTransferEdit {
@@ -458,12 +476,14 @@ export function freezeTransferEdit(draft: TransferEditDraft): FrozenTransferEdit
     ? (outgoing ? 'TRANSFER_OUT' : 'TRANSFER_IN')
     : (outgoing ? 'PAYMENT' : 'DEPOSIT')
   if (draft.destination != null && !(draft.transfer && outgoing)) throw new Error('Only money going out as a transfer has a destination.')
+  if (draft.incoming && draft.destination?.type !== 'account') throw new Error('Choose a manual account.')
+  const incoming = draft.incoming ? Object.freeze(z.object({ amount: z.number().positive().optional() }).parse(draft.incoming)) : undefined
   const destination = draft.destination == null
     ? draft.destination
     : Object.freeze({ type: z.enum(TRANSFER_DESTINATION_TYPES).parse(draft.destination.type), key: positiveId.parse(draft.destination.key) })
   return Object.freeze({
     transactionId,
-    payload: Object.freeze(destination === undefined || !draft.transfer || !outgoing ? { transactionType } : { transactionType, transferDestination: destination }),
+    payload: Object.freeze(destination === undefined || !draft.transfer || !outgoing ? { transactionType } : { transactionType, transferDestination: destination, ...(incoming && { transferIncoming: incoming }) }),
   })
 }
 

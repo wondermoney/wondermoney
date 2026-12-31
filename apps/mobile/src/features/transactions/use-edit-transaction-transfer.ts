@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
+import { withPairedEntryChoice } from './paired-entry-choice'
 import { refreshAfterTransactionChange } from './transaction-changes'
 import { createEditTransactionAmountEndpoint, freezeTransferEdit, type TransferEditDraft } from './transactions-contract'
 
@@ -11,6 +13,7 @@ import { createEditTransactionAmountEndpoint, freezeTransferEdit, type TransferE
 export function useEditTransactionTransfer() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useEditTransactionTransfer requires an authenticated runtime')
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
   return useMutation({
@@ -20,10 +23,10 @@ export function useEditTransactionTransfer() {
       const frozen = freezeTransferEdit(draft)
       inFlight.current = true
       try {
-        return await runtime.apiClient.write(createEditTransactionAmountEndpoint(frozen.transactionId), {
-          body: frozen.payload,
-          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'type') },
-        })
+        return await withPairedEntryChoice(t, (pairedEntry) => runtime.apiClient.write(createEditTransactionAmountEndpoint(frozen.transactionId), {
+          body: pairedEntry ? { ...frozen.payload, pairedEntry } : frozen.payload,
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, pairedEntry || draft.incoming ? 'money' : 'type') },
+        }))
       } finally {
         inFlight.current = false
       }

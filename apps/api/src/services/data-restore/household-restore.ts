@@ -8,7 +8,7 @@ import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
-import { BankWait, FxStatus } from '@entity/Transaction';
+import { BankWait, FxStatus, ManualTransferRole } from '@entity/Transaction';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
@@ -1058,6 +1058,18 @@ class HouseholdRestore {
     const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const keys = await allocateKeys(this.db, 'transaction', 'transaction_key', list.length);
     list.forEach((row, index) => { this.transactions.set(row.id, keys[index]!); });
+    // Never infer a generated entry from an ordinary or incomplete pair in an older archive.
+    const byId = new Map(list.map((row) => [row.id, row]));
+    const roles = new Map<number, ManualTransferRole>();
+    for (const row of list) {
+      if (row.manualTransferRole !== ManualTransferRole.OUTGOING || row.type !== 'TRANSFER_OUT' || !row.transferCounterpartId) continue;
+      const incoming = byId.get(row.transferCounterpartId);
+      if (incoming?.transferCounterpartId !== row.id || incoming.type !== 'TRANSFER_IN' ||
+        !incoming.manualTransferRole || incoming.manualTransferRole === ManualTransferRole.OUTGOING ||
+        incoming.accountId === row.accountId || incoming.accountId !== row.transferDestinationAccountId) continue;
+      roles.set(row.id, row.manualTransferRole);
+      roles.set(incoming.id, incoming.manualTransferRole);
+    }
     const withWaited = this.balancesWithWaited();
     const values = list.map((row, index) => {
       const own = row.accountId !== null && accountCurrency.get(row.accountId) === this.memberCurrency;
@@ -1089,6 +1101,7 @@ class HouseholdRestore {
         installment_number: row.installmentNumber ?? null,
         installment_plan_key: this.plans.get(row.installmentPlanId),
         installment_unlinked_plan_key: this.plans.get(row.installmentUnlinkedPlanId),
+        manual_transfer_role: roles.get(row.id) ?? null,
         merchant_edited_by_user: row.merchantEditedByUser,
         notes: row.notes,
         original_amount: row.originalAmount,

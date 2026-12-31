@@ -679,13 +679,14 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         }) => (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className={triggerClassName}>
+              <Button variant="ghost" className={triggerClassName} data-testid={`transaction-menu-${transaction.transactionKey}`}>
                 <span className="sr-only">{t("open-menu")}</span>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem
+                data-testid="transaction-edit"
                 className="flex items-center gap-2"
                 onClick={(e) => {
                   e.stopPropagation();

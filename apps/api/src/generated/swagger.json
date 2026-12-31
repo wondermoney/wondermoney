@@ -242,6 +242,26 @@
         }
       }
     },
+    "/v1/account/transaction/{transactionId}/transfer-preview": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/account/transaction/{transactionId}/tags": {
       "put": {
         "description": "",

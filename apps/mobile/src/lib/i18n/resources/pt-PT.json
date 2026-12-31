@@ -1182,6 +1182,7 @@
       "message": "Volta a Contas e escolhe uma conta"
     },
     "reviewResult": {
+      "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
       "demo": "Os perfis de demonstração são apenas de leitura. As transações selecionadas não foram alteradas",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Não é uma transferência",
       "chooseDestination": "Para onde foi",
       "destinationTitle": "Para onde foi este dinheiro?",
+      "addIncoming": "Adicionar a transação de entrada",
+      "received": "Montante recebido",
+      "noRate": "Não há taxa para esta data. Introduz o montante recebido.",
+      "bankNote": "O banco envia a outra parte. A aplicação associa-a quando chegar.",
+      "noteOnly": "Guarda apenas uma nota. Não movimenta dinheiro.",
+      "pairTitle": "Manter a transação de entrada?",
+      "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
+      "keep": "Manter",
+      "remove": "Eliminar",
+      "previewError": "Não foi possível verificar o destino. Tenta novamente.",
+      "continue": "Continuar",
       "noDestination": "Não indicado",
       "destinationGroups": {
         "account": "Contas",

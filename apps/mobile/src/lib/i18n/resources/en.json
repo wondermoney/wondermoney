@@ -1182,6 +1182,7 @@
       "message": "Return to Accounts and choose an account"
     },
     "reviewResult": {
+      "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1388,6 +1389,17 @@
       "unmark": "Not a transfer",
       "chooseDestination": "Where it went",
       "destinationTitle": "Where did this money go?",
+      "addIncoming": "Add the incoming transaction",
+      "received": "Amount received",
+      "noRate": "No rate is available for this date. Enter the amount received.",
+      "bankNote": "The bank sends the other side. Matching links it when it arrives.",
+      "noteOnly": "This saves a note only. No money is moved.",
+      "pairTitle": "Keep the incoming transaction?",
+      "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
+      "keep": "Keep",
+      "remove": "Delete",
+      "previewError": "Could not check the destination. Try again.",
+      "continue": "Continue",
       "noDestination": "Not specified",
       "destinationGroups": {
         "account": "Accounts",

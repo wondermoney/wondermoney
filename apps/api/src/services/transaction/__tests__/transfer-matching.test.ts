@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addAccount, addCategory, addPartner, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
-import type { Account } from '@entity/Account';
+import { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { Category } from '@entity/Category';
@@ -87,6 +87,25 @@ describe('transfer matching', () => {
     await reconcile(ctx.household.tenant.tenantKey);
 
     expect(await stored(out, into)).toEqual([{ counterpart: into.transactionKey, type: 'TRANSFER_OUT' }, { counterpart: out.transactionKey, type: 'TRANSFER_IN' }]);
+  });
+
+  it('never pairs a row on a deleted account, and keeps a pair made before the account was deleted', async () => {
+    const ctx = await household();
+    const before = [await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03' }), await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' })] as const;
+    await reconcile(ctx.household.tenant.tenantKey);
+    const left = [
+      await row(ctx, { account: ctx.savings, amount: 500, date: '2026-07-03', manual: true, type: 'TRANSFER_IN' }),
+      await row(ctx, { account: ctx.savings, amount: -70, date: '2026-07-03' }),
+    ];
+    const live = [await row(ctx, { account: ctx.current, amount: -500, date: '2026-07-04' }), await row(ctx, { account: ctx.current, amount: 70, date: '2026-07-04' })];
+    await db.em().nativeUpdate(Account, { accountKey: ctx.savings.accountKey }, { deletedAt: new Date() }, { filters: false });
+
+    await reconcile(ctx.household.tenant.tenantKey);
+
+    expect(await stored(...left, ...live)).toEqual([
+      { counterpart: null, type: 'TRANSFER_IN' }, { counterpart: null, type: 'PAYMENT' }, { counterpart: null, type: 'PAYMENT' }, { counterpart: null, type: 'DEPOSIT' },
+    ]);
+    expect(await stored(...before)).toEqual([{ counterpart: before[1].transactionKey, type: 'TRANSFER_OUT' }, { counterpart: before[0].transactionKey, type: 'TRANSFER_IN' }]);
   });
 
   it('leaves a salary with no matching outgoing payment as a deposit', async () => {
@@ -379,6 +398,26 @@ describe('transfer matching', () => {
       transaction.categorizationReason = reason;
       await ctx.em.flush();
     }
+
+    it.each([
+      { held: true, reason: null, source: Source.USER },
+      { held: true, reason: null, source: Source.RULE },
+      { held: false, reason: null, source: Source.DETERMINISTIC },
+      { held: false, reason: null, source: Source.OPENAI },
+      { held: false, reason: 'stats_top_count', source: Source.DETERMINISTIC },
+    ])('holds income from a transfer a person marked by who set it: $source, reason $reason', async ({ held, reason, source }) => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const out = await row(ctx, { account: ctx.current, amount: -300, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const into = await row(ctx, { account: ctx.savings, amount: 300, date: '2026-07-03' });
+      ctx.em.create(AppuserTransactionCategory, { appuserKey: ctx.household.appuser, categoryKey: salaryCategory, source, transactionKey: into }, { partial: true });
+      into.categorizationReason = reason ?? undefined;
+      await ctx.em.flush();
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(into))[0]).toEqual({ counterpart: held ? null : out.transactionKey, type: held ? 'DEPOSIT' : 'TRANSFER_IN' });
+    });
 
     async function twoMembersSharing() {
       const ctx = await household();
