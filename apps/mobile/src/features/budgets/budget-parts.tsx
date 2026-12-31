@@ -48,7 +48,8 @@ export function BudgetDetailHeader({
   name: string
   /** The person's own note on the budget, as web shows it. */
   description?: string | null
-  accountCount: number
+  /** A viewer opens current links even when the displayed period had none. */
+  accountCount: number | null
   primaryAction?: React.ReactNode
   view: BudgetView
   /** The left of the control row: the month navigator, or the year. */
@@ -66,7 +67,8 @@ export function BudgetDetailHeader({
 }) {
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
-  const accountsLabel = accountCount === 0 ? t('budgetMonth.linkAccount') : t('budgetMonth.accountsLinked', { count: accountCount })
+  const accountsLabel = accountCount === null ? t('budgetAccounts.title')
+    : accountCount === 0 ? t('budgetMonth.linkAccount') : t('budgetMonth.accountsLinked', { count: accountCount })
   const actions = [
     ...(onManageAccounts ? [{ value: 'accounts' as const, label: accountsLabel, icon: 'link' as const, run: onManageAccounts }] : []),
     ...(onEdit ? [{ value: 'edit' as const, label: t('budgetMonth.edit'), icon: 'pencil' as const, run: onEdit }] : []),

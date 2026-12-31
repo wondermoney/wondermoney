@@ -2,6 +2,7 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
 
 import { BudgetAccountsScreen } from './budget-accounts-screen'
 import { parseBudgetId } from './budgets-contract'
@@ -16,6 +17,7 @@ export function BudgetAccountsRoute() {
   const linked = useBudgetAccounts(budgetId)
   const detail = useBudgetDetail(budgetId)
   const accounts = useAccounts()
+  const { roleConfirmed, readOnly } = useHouseholdMembers()
   const mutation = useBudgetAccountsMutation()
   const [failure, setFailure] = useState<BudgetAccountsWriteFailure | null>(null)
   const router = useRouter()
@@ -55,6 +57,6 @@ export function BudgetAccountsRoute() {
     failure={failure}
     onBack={() => router.replace('/budgets')}
     onRefresh={async () => { await Promise.all([linked.refetch(), detail.refetch(), accounts.refetch()]) }}
-    onSubmit={submit}
+    onSubmit={roleConfirmed && !readOnly ? submit : undefined}
   />
 }

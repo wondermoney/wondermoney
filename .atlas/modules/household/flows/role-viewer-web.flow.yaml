@@ -1,5 +1,5 @@
 name: role-viewer-web
-title: Inspect a shared account as a viewer
+title: Inspect shared accounts, goals and budgets as a viewer
 steps:
   - on: app
     open: /en/settings?tab=household
@@ -41,3 +41,19 @@ steps:
       - wait: { ms: 900 }
     screen: viewer-budgets
     landmarks: [Household budget]
+  - on: app
+    do:
+      # The server-rendered row only responds once the goals section has loaded.
+      - wait: { for: Goals & Reserves, timeout: 30000 }
+      - tap: Household budget
+      - wait: { for: { id: budget-accounts-linked }, timeout: 30000 }
+      - wait: { ms: 900 }
+    screen: viewer-budget-month
+    landmarks: [Household budget, { id: budget-accounts-linked }]
+  - on: app
+    do:
+      - tap: { id: budget-accounts-linked }
+      - wait: { for: ActivoBank Current Account, timeout: 30000 }
+      - wait: { ms: 500 }
+    screen: viewer-budget-accounts
+    landmarks: [ActivoBank Current Account]

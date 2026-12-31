@@ -33,7 +33,7 @@ import {
 import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
@@ -93,7 +93,7 @@ export function BudgetIncomeSection({
   const queryClient = useQueryClient();
   const router = useRouter();
   const notifyIfRateLimited = useRateLimitToast();
-  const isViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const addIncomes = useAddBudgetIncomes();
   const editIncome = useEditBudgetIncome();
   const deleteIncome = useDeleteBudgetIncome();
@@ -171,7 +171,7 @@ export function BudgetIncomeSection({
       id={HEADING_ID}
       title={t("budgetIncome.title")}
       aside={
-        isViewer ? null : (
+        !canWrite ? null : (
           <Button
             type="button"
             variant="link"
@@ -225,7 +225,7 @@ export function BudgetIncomeSection({
                     currency={currency}
                     className="shrink-0 font-mono"
                   />
-                  {isViewer ||
+                  {!canWrite ||
                   income.budgetTemplateIncomeKey === undefined ? null : (
                     <div className="flex shrink-0">
                       <Button
@@ -276,7 +276,7 @@ export function BudgetIncomeSection({
       <IncomeNewEditDialog
         key={dialog.session}
         currency={currency}
-        open={dialog.open}
+        open={canWrite && dialog.open}
         setOpen={(open) => setDialog((current) => ({ ...current, open }))}
         income={dialog.income && editableIncome(dialog.income, currency)}
         defaultRecurrency="MONTHLY"
@@ -285,7 +285,7 @@ export function BudgetIncomeSection({
         onIncomeEdited={save}
       />
       <AlertDialog
-        open={deleting !== null}
+        open={canWrite && deleting !== null}
         onOpenChange={(open) => {
           if (!open && !deleteIncome.isPending) setDeleting(null);
         }}

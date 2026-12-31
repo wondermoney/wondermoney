@@ -22,6 +22,7 @@ import type { GetBudgetTemplateByYearResponse } from "@/lib/api/budget/useBudget
 import type { GetBudgetTemplateByYearAndMonthResponse } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import { budgetPeriodLabel } from "@/lib/budget/period";
 import { overPlanLines } from "@/lib/home/month-overview";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
@@ -46,6 +47,7 @@ export default function BudgetMonthClient({
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const { canWrite } = useHouseholdWriteAccess();
 
   const budgetDate = year && month ? new Date(year, month - 1, 1) : null;
 
@@ -194,6 +196,7 @@ export default function BudgetMonthClient({
       </div>
       <Section id="budget-categories-heading" title={t("budgetPage.categories")}>
         <BudgetTableMonth
+          noActions={!canWrite}
           budget={data ?? []}
           budgetKey={budgetKey}
           // Edits and deletes apply to the month on screen, which can be in next year.

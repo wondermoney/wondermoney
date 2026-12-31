@@ -28,6 +28,15 @@ const renderScreen = async (overrides: Partial<React.ComponentProps<typeof Budge
 }
 
 describe('BudgetAccountsScreen', () => {
+  it('shows only linked accounts without a picker or save when reading', async () => {
+    const { view } = await renderScreen({ onSubmit: undefined })
+    expect(view.getByText('Daily account')).toBeOnTheScreen()
+    expect(view.queryByText('Savings')).toBeNull()
+    expect(view.queryByRole('checkbox')).toBeNull()
+    expect(view.queryByRole('button', { name: 'Save linked accounts' })).toBeNull()
+    expect(view.queryByText(/Choose which accounts/)).toBeNull()
+  })
+
   it('pre-checks currently linked accounts and labels an unnamed account honestly', async () => {
     const { view } = await renderScreen()
     expect(view.getByRole('checkbox', { name: 'Daily account' }).props.accessibilityState.checked).toBe(true)

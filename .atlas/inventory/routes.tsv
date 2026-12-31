@@ -13,7 +13,7 @@ web	apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx	/accounts
 web	apps/web/app/[locale]/(full-layout)/accounts/transactions/review/page.tsx	/accounts/transactions/review	categorize / transactions-review	10	—
 web	apps/web/app/[locale]/(full-layout)/assets/[assetId]/page.tsx	/assets/[assetId]	property / asset-detail	27	—
 web	apps/web/app/[locale]/(full-layout)/assets/page.tsx	/assets	empty-planning / empty-assets, property / asset-entry, property / assets	26	—
-web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/page.tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview	—	—
+web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/page.tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, role-viewer / viewer-budget-month, role-viewer / viewer-budget-accounts	—	—
 web	apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/page.tsx	/budgets/[budgetId]/[year]	plan / budget-year	13	—
 web	apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	/budgets/from-calculator	calculator-budget-review / budget-proposal, guardrails / expired-budget	—	—
 web	apps/web/app/[locale]/(full-layout)/budgets/page.tsx	/budgets	budget-change / budget-actions, empty-household / empty-budgets, plan / budgets, privacy-persistence / masked-budget, recurring-review	12	privacy-mode.cy.ts
@@ -86,9 +86,9 @@ native	apps/mobile/src/app/(app)/assets/[assetId].tsx	/assets/[assetId]	property
 native	apps/mobile/src/app/(app)/assets/create.tsx	/assets/create	property / asset-create	—	—
 native	apps/mobile/src/app/(app)/assets/crypto-wallet.tsx	/assets/crypto-wallet	native-funding / crypto-wallet	—	—
 native	apps/mobile/src/app/(app)/assets/index.tsx	/assets	native-empty-planning / start-assets, property / asset-entry, property / assets	26	—
-native	apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/[month].tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview	—	—
+native	apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/[month].tsx	/budgets/[budgetId]/[year]/[month]	plan / budget-month, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, role-viewer / viewer-budget-month	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/[year]/index.tsx	/budgets/[budgetId]/[year]	plan / budget-year	13	—
-native	apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx	/budgets/[budgetId]/accounts	native-budget / budget-accounts	—	—
+native	apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx	/budgets/[budgetId]/accounts	native-budget / budget-accounts, role-viewer / viewer-budget-accounts	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx	/budgets/[budgetId]/categories/add	native-budget / budget-new-category	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/edit.tsx	/budgets/[budgetId]/edit	budget-change / budget-controls	—	—
 native	apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx	/budgets/[budgetId]/income	native-budget / budget-earnings, native-income / income-create, native-income / income-edit	—	—

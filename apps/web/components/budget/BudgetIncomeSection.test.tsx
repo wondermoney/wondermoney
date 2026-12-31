@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
   delete: vi.fn(),
   refresh: vi.fn(),
-  viewer: false,
+  canWrite: true,
 }));
 vi.mock("@/lib/api/api", () => ({
   default: { post: mocks.post, patch: mocks.patch, delete: mocks.delete },
@@ -32,8 +32,8 @@ vi.mock("@/lib/api/api", () => ({
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => mocks.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ canWrite: mocks.canWrite }),
 }));
 
 beforeAll(() => {
@@ -53,7 +53,7 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 beforeEach(() => {
-  mocks.viewer = false;
+  mocks.canWrite = true;
   for (const mock of [mocks.post, mocks.patch, mocks.delete, mocks.refresh])
     mock.mockReset().mockResolvedValue({ data: {} });
 });
@@ -176,7 +176,7 @@ test("deletes an income only once confirmed", async () => {
 });
 
 test("leaves the actions out for a viewer", () => {
-  mocks.viewer = true;
+  mocks.canWrite = false;
   renderIncome([salary]);
 
   assert.equal(screen.queryByRole("button"), null);

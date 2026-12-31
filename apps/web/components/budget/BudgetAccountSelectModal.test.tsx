@@ -13,6 +13,11 @@ import budgetMessages from "../../messages/en/budget.json";
 import commonMessages from "../../messages/en/common.json";
 import BudgetAccountSelectModal from "./BudgetAccountSelectModal";
 
+const access = vi.hoisted(() => ({ canWrite: true }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => access,
+}));
+
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
     observe() {}
@@ -27,7 +32,10 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  access.canWrite = true;
+});
 
 const messages = { ...commonMessages, ...budgetMessages };
 
@@ -70,6 +78,25 @@ function renderModal(
   );
   return onAccountsSelected;
 }
+
+test("a viewer reads only linked, eligible accounts without any editing controls", () => {
+  access.canWrite = false;
+  renderModal("household", [2, 3]);
+
+  assert.ok(screen.getByText("Groceries card"));
+  assert.ok(!screen.queryByText("Joint current"));
+  assert.ok(!screen.queryByText("My savings"));
+  assert.ok(!screen.queryByRole("checkbox"));
+  assert.ok(!screen.queryByText(commonMessages.save));
+  assert.ok(!screen.queryByText(commonMessages["add-new-account"]));
+});
+
+test("a viewer with no links is not prompted to link an account", () => {
+  access.canWrite = false;
+  renderModal("household", []);
+  assert.ok(!screen.queryByRole("dialog"));
+  assert.ok(!screen.queryByRole("button"));
+});
 
 test("a household budget is not offered private accounts, and says why", () => {
   renderModal("household", []);

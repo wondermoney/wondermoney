@@ -11,6 +11,10 @@ const mockUseAccounts = jest.fn()
 const mockUseBudgetDetail = jest.fn()
 const mockMutation = { isPending: false, mutateAsync: jest.fn() }
 
+let mockReadOnly = false
+jest.mock('@/features/household/use-household-members', () => ({
+  useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: mockReadOnly }),
+}))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }), usePreventRemove: () => jest.fn() }))
 jest.mock('./use-budget-accounts', () => ({ useBudgetAccounts: (...args: unknown[]) => mockUseBudgetAccounts(...args) }))
 jest.mock('./use-budget-detail', () => ({ useBudgetDetail: (...args: unknown[]) => mockUseBudgetDetail(...args) }))
@@ -20,12 +24,12 @@ jest.mock('./use-budget-accounts-mutation', () => {
   return { ...actual, useBudgetAccountsMutation: () => mockMutation }
 })
 jest.mock('./budget-accounts-screen', () => ({
-  BudgetAccountsScreen: ({ status, accounts, linkedIds, privateAccountsHidden, onSubmit, onRefresh }: { status: string; accounts: readonly { id: number; name: string | null }[]; linkedIds: readonly number[]; privateAccountsHidden?: boolean; onSubmit: (keys: readonly number[]) => Promise<void>; onRefresh: () => Promise<void> }) => {
+  BudgetAccountsScreen: ({ status, accounts, linkedIds, privateAccountsHidden, onSubmit, onRefresh }: { status: string; accounts: readonly { id: number; name: string | null }[]; linkedIds: readonly number[]; privateAccountsHidden?: boolean; onSubmit?: (keys: readonly number[]) => Promise<void>; onRefresh: () => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <>
       <Native.Text>{`${status}:${accounts.length}:${linkedIds.join(',')}`}</Native.Text>
       <Native.Text>{`offered:${accounts.map((account) => account.id).join(',')}:hidden:${String(Boolean(privateAccountsHidden))}`}</Native.Text>
-      <Native.Pressable accessibilityRole="button" accessibilityLabel="Submit route" onPress={() => void onSubmit([9, 11])} />
+      {onSubmit && <Native.Pressable accessibilityRole="button" accessibilityLabel="Submit route" onPress={() => void onSubmit([9, 11])} />}
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry route" onPress={() => void onRefresh()} />
     </>
   },
@@ -34,6 +38,7 @@ jest.mock('./budget-accounts-screen', () => ({
 describe('BudgetAccountsRoute', () => {
   beforeEach(() => {
     mockParams = { budgetId: '7' }
+    mockReadOnly = false
     mockReplace.mockReset()
     mockMutation.mutateAsync.mockReset().mockResolvedValue(undefined)
     mockUseBudgetAccounts.mockReset().mockReturnValue({ data: { accounts: [{ accountKey: 9, accountName: 'Daily account' }] }, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isError: false, refetch: jest.fn() })
@@ -43,6 +48,13 @@ describe('BudgetAccountsRoute', () => {
 
   const detail = (visibility: 'household' | 'personal') => ({ data: { budget: { budgetKey: 7, name: 'Plan', visibility } }, isAccessTransition: false, isLoading: false, isError: false, refetch: jest.fn() })
   const withPrivateAccount = () => mockUseAccounts.mockReturnValue({ data: { accounts: [{ accountKey: 9, accountName: 'Daily account', isPrivate: false }, { accountKey: 12, accountName: 'My card', isPrivate: true }, { accountKey: 11, accountName: 'Savings', isPrivate: false }] }, isAccessTransition: false, isLoading: false, isError: false, refetch: jest.fn() })
+
+  it('opens linked accounts read-only for a viewer, including from the year view', async () => {
+    mockReadOnly = true
+    const view = await render(<BudgetAccountsRoute />)
+    expect(view.getByText('ready:2:9')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Submit route' })).toBeNull()
+  })
 
   it('offers a household budget only the shared accounts, and says private ones are left out', async () => {
     withPrivateAccount()

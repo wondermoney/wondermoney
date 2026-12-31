@@ -29,9 +29,19 @@ vi.mock("@/components/budget/BudgetIncomeSection", () => ({
   OverIncomeWarning: () => null,
 }));
 vi.mock("@/components/budget/BudgetForecast", () => ({ default: () => null }));
-vi.mock("@/components/budget/BudgetTable", () => ({ default: () => null }));
+const access = vi.hoisted(() => ({ canWrite: true }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => access,
+}));
+vi.mock("@/components/budget/BudgetTable", () => ({
+  default: ({ noActions }: { noActions?: boolean }) =>
+    noActions ? null : <button>Category actions</button>,
+}));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  access.canWrite = true;
+});
 
 const messages = { ...commonMessages, ...budgetMessages };
 
@@ -96,6 +106,12 @@ function renderMonth(category: BudgetCategory, year = food(0, 0)) {
   );
   return container.textContent ?? "";
 }
+
+test.each([true, false])("monthly category actions follow household write access (%s)", (canWrite) => {
+  access.canWrite = canWrite;
+  renderMonth(food(40, 100));
+  assert.equal(!!screen.queryByRole("button", { name: "Category actions" }), canWrite);
+});
 
 test("a month with a plan shows how much of it is spent", () => {
   assert.match(renderMonth(food(40, 100)), /40% of the plan spent/);

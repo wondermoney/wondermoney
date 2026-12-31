@@ -9,6 +9,11 @@ const mockUseBudgetYearToDate = jest.fn()
 const mockUseBudgetDetail = jest.fn()
 let mockOnViewMonth: (() => void) | undefined
 
+let mockReadOnly = false
+let mockAccountsReadOnly: boolean | undefined
+jest.mock('@/features/household/use-household-members', () => ({
+  useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: mockReadOnly }),
+}))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-budget-year', () => ({
   useBudgetYear: (...args: unknown[]) => mockUseBudgetYear(...args),
@@ -18,7 +23,8 @@ jest.mock('./use-budget-detail', () => ({
   useBudgetDetail: (...args: unknown[]) => mockUseBudgetDetail(...args),
 }))
 jest.mock('./budget-year-screen', () => ({
-  BudgetYearScreen: ({ state, onViewMonth }: { state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } }; toDateStatus?: string }; onViewMonth?: () => void }) => {
+  BudgetYearScreen: ({ state, onViewMonth, accountsReadOnly }: { accountsReadOnly?: boolean; state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } }; toDateStatus?: string }; onViewMonth?: () => void }) => {
+    mockAccountsReadOnly = accountsReadOnly
     mockOnViewMonth = onViewMonth
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     if (state.toDateStatus) return <Native.Text>{`${state.status}:${state.year?.year}:${state.toDateStatus}`}</Native.Text>
@@ -41,6 +47,7 @@ describe('BudgetYearRoute', () => {
     mockParams = { budgetId: '7', year: String(thisYear) }
     mockUseBudgetDetail.mockReset().mockReturnValue(detailWithStartDay(1))
     mockReplace.mockReset()
+    mockReadOnly = false
     mockOnViewMonth = undefined
     mockUseBudgetYear.mockReset().mockReturnValue({ data: yearBudget, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
     mockUseBudgetYearToDate.mockReset().mockReturnValue({ data: toDateBudget, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
@@ -51,6 +58,14 @@ describe('BudgetYearRoute', () => {
   })
 
   const monthRoute = (year: number, month: number) => ({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: '7', year: String(year), month: String(month) } })
+
+  it('keeps linked accounts readable even when the displayed year had no accounts', async () => {
+    const view = await render(<BudgetYearRoute />)
+    expect(mockAccountsReadOnly).toBe(false)
+    mockReadOnly = true
+    await view.rerender(<BudgetYearRoute />)
+    expect(mockAccountsReadOnly).toBe(true)
+  })
 
   it("opens the current budget month from \"View month\", which the budget's start day decides", async () => {
     mockUseBudgetDetail.mockReturnValue(detailWithStartDay(25))

@@ -49,6 +49,7 @@ export type BudgetMonthScreenProps = {
   categoryPending?: boolean
   onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>
   onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void>
+  accountsReadOnly?: boolean
   onManageAccounts?: () => void
   /** Opens one of the budget's incomes, or a new one with null. */
   onOpenIncome?: (incomeId: number | null) => void
@@ -66,7 +67,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, accountsReadOnly, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [viewport] = useState(planningViewport)
@@ -96,7 +97,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
         <View style={styles.page}>
           <BudgetDetailHeader
             primaryAction={onAddCategory ? <Button icon="plus" label={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
-            accountCount={budget.accounts.length}
+            accountCount={accountsReadOnly ? null : budget.accounts.length}
             disabled={categoryPending}
             description={budget.description}
             figure={(
