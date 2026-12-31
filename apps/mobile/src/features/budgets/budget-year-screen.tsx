@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -13,9 +13,9 @@ import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, type BudgetView } from './budget-parts'
+import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, MeasureKey, UnplannedCategories, type BudgetView } from './budget-parts'
 import { BudgetLead } from './budget-lead'
-import { type BudgetYearViewModel } from './budgets-view-model'
+import { setUnplannedAside, type BudgetYearViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 
 export type BudgetYearViewState =
@@ -38,12 +38,14 @@ export type BudgetYearScreenProps = Readonly<{
 
 /**
  * The year view: the budget header with the year and the Month | Year control, what is left to
- * spend in the year with the planned income and result beside it; the annual budget lines as flat rows in an open section (no row actions, as web's `noActions`), then
- * Year to Date against Full year.
+ * spend in the year with the planned income and result beside it; the annual budget lines as flat
+ * rows in an open section (no row actions, as web's `noActions`), the ones with no plan and no
+ * spending set aside at the end; then Year to Date against Full year.
  */
 export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, onManageAccounts, onViewMonth, startsWithTheYear = false }: BudgetYearScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
+  const [showUnplanned, setShowUnplanned] = useState(false)
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <BudgetLoading label={t('budgetYear.loading')} palette={palette} />
   if (state.status !== 'loaded' && state.status !== 'refresh-error') {
@@ -53,6 +55,8 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
   const { year: full, toDate } = state
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const result = full.totalIncome - full.totals.budgeted
+  const { unplanned, visible } = setUnplannedAside(full.categories, showUnplanned)
+  const hasOver = full.categories.some((category) => category.overspent || category.children.some((child) => child.overspent))
   const onChangeView = onViewMonth ? (view: BudgetView) => { if (view === 'month') onViewMonth() } : undefined
 
   return (
@@ -96,7 +100,7 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
             <View>
               {full.categories.length === 0 ? (
                 <Text style={styles.empty} tone="muted" variant="meta">{t('budgetYear.noCategories')}</Text>
-              ) : full.categories.map((category, index) => (
+              ) : visible.map((category, index) => (
                 <Fragment key={category.id}>
                   <BudgetLine category={category} currency={full.currencyCode} locale={locale} separated={index > 0} view="year" />
                   {category.children.map((child) => (
@@ -104,6 +108,8 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
                   ))}
                 </Fragment>
               ))}
+              {hasOver ? <View style={styles.key}><MeasureKey /></View> : null}
+              {unplanned.length > 0 ? <UnplannedCategories categories={unplanned} onToggle={() => setShowUnplanned((shown) => !shown)} shown={showUnplanned} /> : null}
             </View>
           </Section>
 
@@ -133,5 +139,6 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.layout.pageGap },
+  key: { paddingTop: themeTokens.spacing[3] },
   empty: { paddingVertical: themeTokens.spacing[6] },
 })

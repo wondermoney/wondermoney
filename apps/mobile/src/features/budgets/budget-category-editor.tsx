@@ -98,6 +98,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     <Text style={[styles.label, { color: palette.foreground }]}>{t('budgetCategory.amount')}</Text>
     <TextInput accessibilityLabel={t('budgetCategory.amount')} accessibilityHint={t('budgetCategory.amountHint')} editable={!pending} keyboardType="decimal-pad" value={amountInput} onChangeText={setAmountInput} style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]} />
     {readingNote ? <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{readingNote}</Text> : null}
+    {value ? <Equivalents amount={value.amount} currency={currency} locale={locale} palette={palette} recurrence={value.recurrency} /> : null}
     {preview && review ? (
       <View accessibilityLiveRegion="polite" style={styles.preview}>
         <Text style={[textStyles.bodyStrong, { color: palette.foreground }]}>{t('budgetReview.preview')}</Text>
@@ -145,6 +146,16 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
       <EditorButton label={pending ? t('budgetCategory.saving') : t('budgetCategory.save')} disabled={!valid || pending} busy={pending} onPress={save} primary palette={palette} />
       <EditorButton label={t('common.cancel')} disabled={pending} busy={false} onPress={onCancel} palette={palette} />
     </View>
+  </View>
+}
+
+/** Web's two lines under the amount: what it comes to in a year, and in a month. */
+function Equivalents({ amount, recurrence, currency, locale, palette }: { amount: number; recurrence: BudgetRecurrence; currency: string; locale: string; palette: Palette }) {
+  const { t } = useTranslation()
+  const formatMoney = useFormatMoney()
+  return <View accessibilityLiveRegion="polite" testID="budget-category-equivalents">
+    <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.yearlyTotal', { amount: formatMoney(amount * occurrencesPerYear[recurrence], { currency, locale }) })}</Text>
+    <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.monthlyValue', { amount: formatMoney(normalizePlannedMonthly(amount, recurrence), { currency, locale }) })}</Text>
   </View>
 }
 

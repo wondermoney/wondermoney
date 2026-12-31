@@ -5,7 +5,7 @@ markets:
         - Companies to explore
         - Financial Markets
   notes:
-    - No live provider on this server. Native exposes a separate screener. Web redirects the markets root to Explorer.
+    - No live provider on this server. Web redirects the markets root to Explorer. Native sends every Financial Markets link to More, see markets-off.
 watchlist:
   checks:
     - label: AAPL.US
@@ -13,7 +13,7 @@ watchlist:
         - AAPL.US
         - Watchlist
   notes:
-    - No live provider on this server. Native exposes a separate screener. Web redirects the markets root to Explorer.
+    - No live provider on this server. Web redirects the markets root to Explorer. Native sends every Financial Markets link to More, see markets-off.
 markets-explorer:
   checks:
     - label: Market data unavailable
@@ -21,14 +21,17 @@ markets-explorer:
         - Market data unavailable
         - Screener
   notes:
-    - No live provider on this server. Native exposes a separate screener. Web redirects the markets root to Explorer.
+    - No live provider on this server. Web redirects the markets root to Explorer. Native sends every Financial Markets link to More, see markets-off.
 wealth-trend:
   checks:
     - label: Net worth trend
       any:
         - Net worth trend
-symbol:
+markets-off:
   checks:
-    - label: Could not load quote
+    - label: More
       any:
-        - Could not load quote
+        - More
+  notes:
+    - Without a market data provider both clients leave Financial Markets out of their navigation and page search. Native has no address bar, so a link to any of its pages lands on More. Web keeps the pages behind their address.
+    - The native explorer, watchlist, screener and symbol pages need a server with a provider. No fixture has one.

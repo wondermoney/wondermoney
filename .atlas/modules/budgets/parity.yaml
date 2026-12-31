@@ -12,6 +12,8 @@ budget-year:
     - label: Spent
       any:
         - Spent
+  notes:
+    - Categories with no plan and no spending sit together at the end on every client.
 budget-month:
   checks:
     - label: Planned
@@ -98,11 +100,17 @@ budget-plan-preview:
         - budget-review-total
   notes:
     - Stop before saving. Check that applying the edit to later months requires an explicit choice.
+    - Under the amount, every client says what it comes to in a year and in a month.
 create-plan:
   checks:
     - label: Create budget
       any:
         - Create budget
+    - label: Step 1 of 4
+      any:
+        - Step 1 of 4
+  notes:
+    - Native has four steps and asks who the budget is for in the last one, with the review. Web has five and asks it first.
 budget-accounts:
   checks:
     - label: Linked accounts

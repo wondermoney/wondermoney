@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
+import { useState } from 'react'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
@@ -56,6 +57,12 @@ async function choose(view: View, field: string, option: string) {
   await fireEvent.press(view.getByRole('radio', { name: option }))
 }
 
+/** A field that takes several values opens a list of checkboxes under itself. */
+async function expand(view: View, field: string) {
+  await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
+}
+
+const loadedCategories = { status: 'loaded' as const, categories: [{ id: 7, name: 'Groceries', system: true, color: '#DDEEFF', glyph: '◇', countsAsSpending: true, children: [{ id: 8, name: 'Cafes', system: true, color: null, glyph: '□', countsAsSpending: true, children: [] }] }] }
 
 const renderLoaded = async (transactions = [transactionFixture], filters: React.ComponentProps<typeof TransactionsScreen>['filters'] = {}, extra: Partial<React.ComponentProps<typeof TransactionsScreen>> = {}, language = 'en') => {
   const i18n = await initMobileI18n(language)
@@ -65,7 +72,7 @@ const renderLoaded = async (transactions = [transactionFixture], filters: React.
   const assignCategory = jest.fn().mockResolvedValue('success')
   const setHidden = jest.fn().mockResolvedValue('success')
   const editAmount = jest.fn().mockResolvedValue('success')
-  const categories = { status: 'loaded' as const, categories: [{ id: 7, name: 'Groceries', system: true, color: '#DDEEFF', glyph: '◇', countsAsSpending: true, children: [{ id: 8, name: 'Cafes', system: true, color: null, glyph: '□', countsAsSpending: true, children: [] }] }] }
+  const categories = loadedCategories
   const screen = (pending = false) => <I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions }), refreshing: false }} filters={filters} categories={categories} pending={pending} onBack={jest.fn()} onFiltersChange={changeFilters} onRefresh={jest.fn()} onMarkReviewed={mark} onBulkReview={bulkReview} onAssignCategory={assignCategory} onSetHidden={setHidden} onEditAmount={editAmount} {...extra} /></I18nextProvider>
   const view = await render(screen())
   return { view, mark, bulkReview, assignCategory, setHidden, editAmount, changeFilters, i18n, screen }
@@ -932,15 +939,77 @@ describe('TransactionsScreen', () => {
     // Sent once typing pauses, not on every key.
     expect(changeFilters).not.toHaveBeenCalled()
     await waitFor(() => expect(changeFilters).toHaveBeenCalledWith({ merchantSearch: 'book' }))
-    await choose(view, 'Account', 'Savings')
+    await expand(view, 'Account')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ accountIds: [8] })
     // A main category brings its subcategories with it.
-    await choose(view, 'Category', 'Groceries')
+    await expand(view, 'Category')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Groceries' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ categoryIds: [7, 8] })
-    await choose(view, 'Category', 'Groceries › Cafes')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Groceries › Cafes' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ categoryIds: [8] })
-    await choose(view, 'Type', 'credit')
-    expect(changeFilters).toHaveBeenLastCalledWith({ transactionTypes: ['credit'] })
+    await expand(view, 'Type')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Card payment' }))
+    expect(changeFilters).toHaveBeenLastCalledWith({ transactionTypes: ['card_payment'] })
+  })
+  it('takes several accounts, categories and types, keeping the open list open between choices', async () => {
+    const i18n = await initMobileI18n('en')
+    const changed = jest.fn()
+    function Ledger() {
+      const [filters, setFilters] = useState<TransactionFilters>({})
+      return (
+        <TransactionsScreen
+          accountChoices={[{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }, { id: 9, name: null }]}
+          categories={loadedCategories}
+          filters={filters}
+          onBack={jest.fn()}
+          onFiltersChange={(next) => { changed(next); setFilters(next) }}
+          onMarkReviewed={jest.fn()}
+          onRefresh={jest.fn()}
+          state={{ status: 'loaded', refreshing: false, transactions: mapTransactions({ transactions: [transactionFixture] }) }}
+          typeChoices={['CARD_PAYMENT', 'DEPOSIT', 'FEE']}
+        />
+      )
+    }
+    const view = await render(<I18nextProvider i18n={i18n}><Ledger /></I18nextProvider>)
+    await openFilters(view)
+
+    await expand(view, 'Account')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Daily account' }))
+    expect(view.getByRole('button', { name: 'Account, Daily account' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8] })
+    expect(view.getByRole('checkbox', { name: 'Savings' })).toBeChecked()
+
+    await expand(view, 'Type')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Card payment' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Fee' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8], transactionTypes: ['CARD_PAYMENT', 'FEE'] })
+
+    await expand(view, 'Category')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Groceries' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8], transactionTypes: ['CARD_PAYMENT', 'FEE'], categoryIds: [7, 8] })
+    // One name: the subcategories came with it.
+    expect(view.getByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+
+    // "All categories" goes back to no choice; so does taking the last value away.
+    await fireEvent.press(view.getByRole('button', { name: 'All categories' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8], transactionTypes: ['CARD_PAYMENT', 'FEE'], categoryIds: undefined })
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Daily account' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: undefined, transactionTypes: ['CARD_PAYMENT', 'FEE'], categoryIds: undefined })
+    expect(view.getByRole('button', { name: 'Account, All accounts' })).toBeOnTheScreen()
+  })
+  it('replaces the merchant in the field when the search changes from outside', async () => {
+    const i18n = await initMobileI18n('en')
+    const screen = (filters: TransactionFilters) => <I18nextProvider i18n={i18n}><TransactionsScreen filters={filters} onBack={jest.fn()} onFiltersChange={jest.fn()} onMarkReviewed={jest.fn()} onRefresh={jest.fn()} state={{ status: 'loaded', refreshing: false, transactions: [] }} /></I18nextProvider>
+    const view = await render(screen({ merchantSearch: 'book' }))
+    await openFilters(view)
+    expect(view.getByLabelText('Merchant').props.value).toBe('book')
+    await view.rerender(screen({}))
+    expect(view.getByLabelText('Merchant').props.value).toBe('')
+    await view.rerender(screen({ merchantSearch: 'bakery' }))
+    expect(view.getByLabelText('Merchant').props.value).toBe('bakery')
   })
   it('offers every category, account and type, not only those on the loaded rows', async () => {
     const { view } = await renderLoaded([transactionFixture], {}, {
@@ -948,8 +1017,8 @@ describe('TransactionsScreen', () => {
       typeChoices: ['card_payment', 'credit'],
     })
     await openFilters(view)
-    await fireEvent.press(view.getByRole('button', { name: /^Account,/ }))
-    expect(view.getByRole('radio', { name: 'Savings' })).toBeOnTheScreen()
+    await expand(view, 'Account')
+    expect(view.getByRole('checkbox', { name: 'Savings' })).toBeOnTheScreen()
   })
   it('counts the loaded transactions in plain words', async () => {
     const rows = Array.from({ length: 99 }, (_, index) => ({ ...transactionFixture, transactionKey: index + 1, description: `Row ${index}`, transactionMerchantKey: undefined }))

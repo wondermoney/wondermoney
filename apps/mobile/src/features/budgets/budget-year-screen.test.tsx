@@ -61,6 +61,24 @@ describe('BudgetYearScreen', () => {
     expect(view.getAllByLabelText(/^Annual remaining, /).length).toBeGreaterThan(0)
   })
 
+  it('sets the categories with no plan and no spending aside, until they are asked for', async () => {
+    const idle = { ...full.categories[0]!, id: 99, name: 'Gifts', budgeted: 0, rolledOver: 0, spent: 0, children: [] }
+    const { view } = await renderScreen({ status: 'loaded', year: { ...full, categories: [idle, ...full.categories] }, toDate })
+    const aside = within(view.getByTestId('budget-unplanned'))
+    expect(aside.getByText('Gifts')).toBeOnTheScreen()
+    expect(view.getAllByText('Gifts')).toHaveLength(1)
+    await fireEvent.press(aside.getByRole('button'))
+    expect(aside.queryByText('Gifts')).toBeNull()
+    expect(view.getByText('Gifts')).toBeOnTheScreen()
+  })
+
+  it('shows every category when none has a plan', async () => {
+    const idle = { ...full.categories[0]!, id: 99, name: 'Gifts', budgeted: 0, rolledOver: 0, spent: 0, children: [] }
+    const { view } = await renderScreen({ status: 'loaded', year: { ...full, categories: [idle] }, toDate })
+    expect(view.getByText('Gifts')).toBeOnTheScreen()
+    expect(view.queryByTestId('budget-unplanned')).toBeNull()
+  })
+
   it('switches to the month view from the View by control and links accounts', async () => {
     const i18n = await initMobileI18n('en')
     const onViewMonth = jest.fn()

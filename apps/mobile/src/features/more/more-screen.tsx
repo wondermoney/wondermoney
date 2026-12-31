@@ -42,7 +42,8 @@ export type MoreScreenProps = {
   onOpenRecurring: () => void
   /** Settings opens on Profile, like web's `/settings`; its section select reaches the rest. */
   onOpenSettings: () => void
-  onOpenMarkets: () => void
+  /** Left out on a server without market data, as on web, and the row is not shown. */
+  onOpenMarkets?: () => void
   onOpenLoans: () => void
   /** Expense groups: shared costs, balances and settlements. */
   onOpenGroups: () => void
@@ -155,7 +156,7 @@ export function MoreScreen({
             <MoreRow announcement={inside} icon="receipt-text" label={t('navigation.loans')} onPress={onOpenLoans} />
             <MoreRow announcement={inside} icon="users" label={t('navigation.groups')} onPress={onOpenGroups} />
             <MoreRow announcement={inside} icon="building-2" label={t('navigation.assets')} onPress={onOpenAssets} />
-            <MoreRow announcement={inside} icon="candlestick-chart" label={t('navigation.financialMarkets')} onPress={onOpenMarkets} />
+            {onOpenMarkets ? <MoreRow announcement={inside} icon="candlestick-chart" label={t('navigation.financialMarkets')} onPress={onOpenMarkets} /> : null}
             <MoreRow announcement={inside} icon="target" label={t('navigation.goals')} onPress={onOpenGoals} />
             <MoreRow announcement={inside} icon="chart-column" label={t('navigation.reports')} onPress={onOpenReports} />
             <MoreRow announcement={inside} icon="settings" label={t('navigation.settings')} onPress={onOpenSettings} />

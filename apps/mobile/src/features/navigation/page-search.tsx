@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, TextInput } from 'react-native'
 
-import { PRIMARY_DESTINATIONS, SHELL_SECTIONS } from '@/components/shell/navigation'
+import { isWithin, MARKETS_HREF, PRIMARY_DESTINATIONS, SHELL_SECTIONS } from '@/components/shell/navigation'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { SETTINGS_HREF } from '@/features/more/settings-destinations'
+import { useFeature } from '@/lib/server/use-instance'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -35,6 +36,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   const palette = usePalette()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
+  const marketData = useFeature((features) => features.marketData)
   const terms = normalize(query).split(/\s+/)
   const matches = [
     ...PRIMARY_DESTINATIONS.map(({ id, href }) => ({ href, label: t(`navigation.${id}`) })),
@@ -46,7 +48,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
       href,
       label: `${t('navigation.settings')} · ${t(`settings.sections.${id}`)}`,
     })),
-  ].filter(({ label }) => terms.every((term) => normalize(label).includes(term)))
+  ].filter(({ href }) => marketData || !isWithin(href, MARKETS_HREF)).filter(({ label }) => terms.every((term) => normalize(label).includes(term)))
 
   const visit = (href: string) => {
     onClose()

@@ -85,6 +85,9 @@ installment-plan:
     - label: Edit
       any:
         - Edit
+    - label: Next installment
+      any:
+        - Next installment
 installment-options:
   checks:
     - label: Save

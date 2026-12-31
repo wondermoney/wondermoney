@@ -219,12 +219,12 @@ investments	first-investment	desktop	wizarddesk	After create-portfolio on this p
 investments	first-investment	phone	wizardphone	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment-phone.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved
 investments	native-portfolio	ios	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
 investments	native-portfolio	android	owner		.atlas/modules/investments/flows/native-portfolio.flow.yaml	holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
-markets	markets	desktop	owner		.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
-markets	markets	phone	owner		.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
-markets	markets	ios	owner		.atlas/modules/markets/flows/markets.flow.yaml	markets, watchlist, markets-explorer
-markets	markets	android	owner		.atlas/modules/markets/flows/markets.flow.yaml	markets, watchlist, markets-explorer
-markets	native-history	ios	owner		.atlas/modules/markets/flows/native-history.flow.yaml	wealth-trend, symbol
-markets	native-history	android	owner		.atlas/modules/markets/flows/native-history.flow.yaml	wealth-trend, symbol
+markets	markets	desktop	owner	No market data provider. Web leaves the destination out of its navigation and still opens the address.	.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
+markets	markets	phone	owner	No market data provider. Web leaves the destination out of its navigation and still opens the address.	.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
+markets	native-markets-off	ios	owner	No market data provider	.atlas/modules/markets/flows/native-markets-off.flow.yaml	markets-off
+markets	native-markets-off	android	owner	No market data provider	.atlas/modules/markets/flows/native-markets-off.flow.yaml	markets-off
+markets	native-history	ios	owner		.atlas/modules/markets/flows/native-history.flow.yaml	wealth-trend
+markets	native-history	android	owner		.atlas/modules/markets/flows/native-history.flow.yaml	wealth-trend
 reports	monthly-review	desktop	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review-web.flow.yaml	monthly-review, monthly-cashflow
 reports	monthly-review	phone	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review-web.flow.yaml	monthly-review, monthly-cashflow
 reports	monthly-review	ios	monthly	Two completed household months with different net cash flow	.atlas/modules/reports/flows/monthly-review.flow.yaml	monthly-review, monthly-cashflow
