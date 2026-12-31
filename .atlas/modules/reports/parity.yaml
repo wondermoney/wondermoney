@@ -119,7 +119,7 @@ report-figure-transactions:
       any: [Show all transactions]
   notes:
     - The sum shown must be the figure selected, with no filter, a tag, one account and a category that has subcategories.
-    - Native names the report, lists its filters, and its back control returns to the report as it was. On web the browser's back button does, and the filters show in the list's own controls.
+    - Native names the report and its filters. The merchant, currency, pending and transfer ones are chips removed one by one, since the native list has no other control for them. Its back control returns to the report as it was. On web the browser's back button does, and the filters show in the list's own controls.
 native-flow-entry:
   checks:
     - label: Cash flow
