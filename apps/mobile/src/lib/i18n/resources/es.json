@@ -3394,7 +3394,9 @@
       "general": "No se pudo guardar el cambio de categoría. Se conservaron los valores."
     },
     "scopeForward": "Mes seleccionado y todos los meses siguientes",
-    "confirmMessage": "¿Aplicar tus cambios desde {{start}}, incluidos los años siguientes? Un saldo inicial o un ajuste se queda en este mes. Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán."
+    "confirmMessage": "¿Aplicar este importe y periodicidad desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán.",
+    "confirmChangesMessage": "¿Aplicar tus cambios desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán.",
+    "confirmAdjustmentStays": "El saldo inicial o el ajuste se queda en este mes."
   },
   "budgetIncome": {
     "title": "Ingresos",

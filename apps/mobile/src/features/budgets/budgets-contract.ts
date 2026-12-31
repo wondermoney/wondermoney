@@ -100,7 +100,7 @@ export const budgetMetadataWriteSchema = z.object({
 export type BudgetMetadataWrite = z.input<typeof budgetMetadataWriteSchema>
 
 export const budgetCategoryWriteSchema = z.object({
-  /** Like every field but the scope, sent only when it changed: later months may have plans of their own. */
+  /** For one month, sent only when it changed. The following months get both, or neither to keep their own plans. */
   amount: z.number().finite().positive().optional(),
   recurrency: z.enum(['MONTHLY_14', 'MONTHLY', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']).optional(),
   applyToFollowingMonths: z.boolean(),

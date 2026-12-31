@@ -3394,7 +3394,9 @@
       "general": "Não foi possível guardar a alteração da categoria. Os valores foram mantidos."
     },
     "scopeForward": "Mês selecionado e todos os meses seguintes",
-    "confirmMessage": "Aplicar as tuas alterações a partir de {{start}}, incluindo anos seguintes? Um saldo inicial ou ajuste fica só neste mês. Os meses anteriores, saldos das contas e transações de despesa não serão alterados."
+    "confirmMessage": "Aplicar este montante e recorrência a partir de {{start}}, incluindo anos seguintes? Os meses anteriores, saldos das contas e transações de despesa não serão alterados.",
+    "confirmChangesMessage": "Aplicar as tuas alterações a partir de {{start}}, incluindo anos seguintes? Os meses anteriores, saldos das contas e transações de despesa não serão alterados.",
+    "confirmAdjustmentStays": "O saldo inicial ou ajuste fica só neste mês."
   },
   "budgetIncome": {
     "title": "Rendimento",

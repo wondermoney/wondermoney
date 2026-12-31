@@ -3394,7 +3394,9 @@
       "general": "The category change could not be saved. Your values were retained."
     },
     "scopeForward": "Selected month and all following months",
-    "confirmMessage": "Apply your changes from {{start}} onward, including later years? A starting balance or adjustment stays in this month. Earlier months, account balances, and spending transactions will not change."
+    "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change.",
+    "confirmChangesMessage": "Apply your changes from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change.",
+    "confirmAdjustmentStays": "The starting balance or adjustment stays in this month."
   },
   "budgetIncome": {
     "title": "Income",

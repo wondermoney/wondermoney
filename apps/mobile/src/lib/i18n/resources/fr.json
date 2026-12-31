@@ -3394,7 +3394,9 @@
       "general": "Le changement n’a pas pu être enregistré. Vos valeurs ont été conservées."
     },
     "scopeForward": "Au mois choisi et à tous les suivants",
-    "confirmMessage": "Appliquer vos changements à partir de {{start}}, années suivantes comprises ? Un solde initial ou un ajustement reste dans ce mois. Les mois précédents, les soldes et les transactions ne changeront pas."
+    "confirmMessage": "Appliquer ce montant et cette fréquence à partir de {{start}}, années suivantes comprises ? Les mois précédents, les soldes et les transactions ne changeront pas.",
+    "confirmChangesMessage": "Appliquer vos changements à partir de {{start}}, années suivantes comprises ? Les mois précédents, les soldes et les transactions ne changeront pas.",
+    "confirmAdjustmentStays": "Le solde initial ou l’ajustement reste dans ce mois."
   },
   "budgetIncome": {
     "title": "Revenus",

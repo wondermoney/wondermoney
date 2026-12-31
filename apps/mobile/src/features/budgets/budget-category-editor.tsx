@@ -63,14 +63,22 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   const [failure, setFailure] = useState<BudgetCategoryWriteFailure | null>(null)
   const amount = parseRawBudgetAmount(amountInput, locale)
   const plan = amount === null || recurrence === null ? null : { amount, recurrence }
-  // Only a change is sent, so the following months keep whatever else they have.
-  const changes: Omit<BudgetCategoryWrite, 'applyToFollowingMonths'> = {
-    ...(plan && plan.amount !== opened.rawAmount ? { amount: plan.amount } : {}),
-    ...(plan && plan.recurrence !== opened.recurrence ? { recurrency: plan.recurrence } : {}),
+  const forward = scope === 'following-months'
+  const planChanged = plan !== null && (plan.amount !== opened.rawAmount || plan.recurrence !== opened.recurrence)
+  const others: Pick<BudgetCategoryWrite, 'adjustment' | 'rolloverEnabled'> = {
     ...(rolloverEnabled !== opened.rolloverEnabled ? { rolloverEnabled } : {}),
     ...(rolloverEnabled && adjustment !== null && adjustment !== opened.adjustment ? { adjustment: adjustment || null } : {}),
   }
-  const value: BudgetCategoryWrite = { ...changes, applyToFollowingMonths: scope === 'following-months' }
+  // One month takes only what changed. The following months may have plans of their own, so they get
+  // this one only when it changed or when copying it forward is all the person asked for. It then
+  // goes with its recurrence: an amount alone would be another monthly plan under another recurrence.
+  const copiesPlan = forward && (planChanged || (pickedScope !== null && Object.keys(others).length === 0))
+  const changes: Omit<BudgetCategoryWrite, 'applyToFollowingMonths'> = {
+    ...(plan && (copiesPlan || plan.amount !== opened.rawAmount) ? { amount: plan.amount } : {}),
+    ...(plan && (copiesPlan || plan.recurrence !== opened.recurrence) ? { recurrency: plan.recurrence } : {}),
+    ...others,
+  }
+  const value: BudgetCategoryWrite = { ...changes, applyToFollowingMonths: forward }
   // The confirmation alert can outlive the review when a role or month changes.
   const mounted = useRef(false)
   useEffect(() => {
@@ -95,12 +103,15 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   const save = async () => {
     if (pending || !valid) { setFailure('invalid'); return }
     if (Object.keys(changes).length === 0) { onCancel(); return }
-    if (scope === 'following-months') {
+    if (forward) {
       const formatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
       const start = formatter.format(new Date(Date.UTC(year, month - 1, 15)))
       const confirmed = await confirmChange(
         t('budgetCategory.confirmTitle'),
-        t('budgetCategory.confirmMessage', { start }),
+        [
+          t(copiesPlan ? 'budgetCategory.confirmMessage' : 'budgetCategory.confirmChangesMessage', { start }),
+          ...(changes.adjustment ? [t('budgetCategory.confirmAdjustmentStays')] : []),
+        ].join(' '),
         t('common.cancel'),
         t('budgetCategory.confirmAction'),
       )

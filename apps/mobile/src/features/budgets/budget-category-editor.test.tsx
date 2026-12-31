@@ -195,14 +195,82 @@ describe('budget child-category editor', () => {
     await waitFor(() => expect(props.onSave).toHaveBeenCalledWith({ applyToFollowingMonths: false, rolloverEnabled: true, adjustment: 400 }))
   })
 
-  it('sends nothing when only the scope changed, so later months keep their own plan', async () => {
-    const alert = agree()
-    const { props, view } = await renderEditor()
-    await fireEvent.press(view.getByRole('radio', { name: forwardName }))
-    await fireEvent.press(view.getByRole('button', { name: saveButton }))
-    await waitFor(() => expect(props.onCancel).toHaveBeenCalledTimes(1))
-    expect(props.onSave).not.toHaveBeenCalled()
-    expect(alert).not.toHaveBeenCalled()
+  describe('what a save sends', () => {
+    const planText = 'Apply this amount and recurrence from April 2026 onward'
+    const changesText = 'Apply your changes from April 2026 onward'
+    const staysText = 'The starting balance or adjustment stays in this month.'
+    const setup = async () => {
+      const alert = agree()
+      const { props, view } = await renderEditor({ child: rolling() })
+      return {
+        alert, props,
+        amount: (text: string) => fireEvent.changeText(view.getByLabelText('Amount per occurrence'), text),
+        adjust: (text: string) => fireEvent.changeText(view.getByLabelText('Adjustment this month'), text),
+        press: (name: string) => fireEvent.press(view.getByRole('radio', { name })),
+        rollover: (on: boolean) => fireEvent(view.getByRole('switch', { name: rolloverName }), 'valueChange', on),
+        save: () => fireEvent.press(view.getByRole('button', { name: saveButton })),
+      }
+    }
+
+    it('is only what changed for one month', async () => {
+      const { alert, amount, press, props, save } = await setup()
+      await press('Selected month only')
+      await amount('120')
+      await save()
+      await waitFor(() => expect(props.onSave).toHaveBeenCalledWith({ amount: 120, applyToFollowingMonths: false }))
+      expect(alert).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['amount', { amount: 120, recurrency: 'MONTHLY' }],
+      ['recurrence', { amount: 100, recurrency: 'QUARTERLY' }],
+    ])('is the whole plan for the following months when the %s changed', async (field, plan) => {
+      const { adjust, alert, amount, press, props, save } = await setup()
+      if (field === 'amount') await amount('120')
+      else await press('Quarterly')
+      await adjust('5')
+      await press(forwardName)
+      await save()
+      await waitFor(() => expect(props.onSave).toHaveBeenCalledWith({ ...plan, adjustment: 5, applyToFollowingMonths: true }))
+      expect(alert.mock.calls[0][1]).toContain(planText)
+      expect(alert.mock.calls[0][1]).toContain(staysText)
+    })
+
+    it('is the plan as it is when only the following months were picked', async () => {
+      const { alert, press, props, save } = await setup()
+      await press(forwardName)
+      await save()
+      await waitFor(() => expect(props.onSave).toHaveBeenCalledWith({ amount: 100, recurrency: 'MONTHLY', applyToFollowingMonths: true }))
+      expect(alert.mock.calls[0][1]).toContain(planText)
+      expect(alert.mock.calls[0][1]).not.toContain(staysText)
+    })
+
+    it('is no plan for the following months when only rollover or the adjustment changed', async () => {
+      const first = await setup()
+      await first.press(forwardName)
+      await first.rollover(false)
+      await first.save()
+      await waitFor(() => expect(first.props.onSave).toHaveBeenCalledWith({ applyToFollowingMonths: true, rolloverEnabled: false }))
+      expect(first.alert.mock.calls[0][1]).toContain(changesText)
+      expect(first.alert.mock.calls[0][1]).not.toContain(staysText)
+
+      first.alert.mockClear()
+      const second = await setup()
+      await second.adjust('5')
+      await second.press(forwardName)
+      await second.save()
+      await waitFor(() => expect(second.props.onSave).toHaveBeenCalledWith({ applyToFollowingMonths: true, adjustment: 5 }))
+      expect(second.alert.mock.calls[0][1]).toContain(changesText)
+      expect(second.alert.mock.calls[0][1]).toContain(staysText)
+    })
+
+    it('is nothing when nothing changed and no scope was picked', async () => {
+      const { alert, props, save } = await setup()
+      await save()
+      await waitFor(() => expect(props.onCancel).toHaveBeenCalledTimes(1))
+      expect(props.onSave).not.toHaveBeenCalled()
+      expect(alert).not.toHaveBeenCalled()
+    })
   })
 
   it('requires an explicit recurrence for legacy null rows and exposes every exact recurrence', async () => {
@@ -222,7 +290,7 @@ describe('budget child-category editor', () => {
     await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '125')
     await fireEvent.press(view.getByRole('radio', { name: i18n.t('budgetCategory.scopeForward') }))
     await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ amount: 125, applyToFollowingMonths: true }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ amount: 125, recurrency: 'MONTHLY', applyToFollowingMonths: true }))
     expect(alert.mock.calls[0][1]).toContain('April 2026')
   })
 
