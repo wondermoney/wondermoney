@@ -3392,10 +3392,14 @@
       "network-ambiguous": "A ligação perdeu-se durante a gravação. O resultado é desconhecido e a aplicação não repetirá automaticamente. Atualiza antes de tentares novamente.",
       "invalid-response": "O servidor não confirmou a alteração da categoria de forma segura. Os valores foram mantidos.",
       "invalid": "Introduz um montante positivo e seleciona explicitamente uma recorrência.",
+      "adjustment-over-left": "Não podes retirar mais do que resta nesta categoria este mês.",
+      "adjustment-left-unknown": "Alguns gastos não puderam ser convertidos, por isso não sabemos quanto resta para retirar.",
       "general": "Não foi possível guardar a alteração da categoria. Os valores foram mantidos."
     },
     "scopeForward": "Mês selecionado e todos os meses seguintes",
-    "confirmMessage": "Aplicar este montante e recorrência a partir de {{start}}, incluindo anos seguintes? Os meses anteriores, saldos das contas e transações de despesa não serão alterados."
+    "confirmMessage": "Aplicar este montante e recorrência a partir de {{start}}, incluindo anos seguintes? Os meses anteriores, saldos das contas e transações de despesa não serão alterados.",
+    "confirmChangesMessage": "Aplicar as tuas alterações a partir de {{start}}, incluindo anos seguintes? Os meses anteriores, saldos das contas e transações de despesa não serão alterados.",
+    "confirmAdjustmentStays": "O saldo inicial ou ajuste fica só neste mês."
   },
   "budgetIncome": {
     "title": "Rendimento",
@@ -3616,6 +3620,7 @@
     "chartCaption": "Rendimento previsto face aos gastos esperados por mês. Os gastos esperados são o plano de cada categoria, ou mais quando o já gasto e os pagamentos recorrentes por vir já o ultrapassam.",
     "planned": "Planeado",
     "carried": "Transitado",
+    "adjustments": "Ajustes",
     "spentSoFar": "Gasto até agora",
     "recurringProjected": "Recorrentes (projeção)",
     "expectedSpending": "Gastos esperados",
@@ -7015,6 +7020,22 @@
     "stale": "Os valores mudaram. Confirma os novos montantes antes de tentares novamente.",
     "gone": "Nada foi movido. Os valores mudaram e esta alteração já não é possível.",
     "failed": "Não foi possível confirmar a alteração. Verifica o plano deste mês antes de tentares novamente."
+  },
+  "budgetAdjustment": {
+    "starting": "Saldo inicial",
+    "startingHelp": "O que esta categoria já tem. É somado só a este mês e o teu plano fica igual.",
+    "startingThisMonth": "Se isto se aplicar só a este mês, o saldo não transita para o mês seguinte, a não ser que esse mês já tenha a transição ativa.",
+    "label": "Ajuste deste mês",
+    "help": "Muda o que esta categoria pode gastar este mês. O teu plano fica igual.",
+    "direction": "Somar ou retirar",
+    "add": "Somar",
+    "takeOut": "Retirar",
+    "lineIn": "+{{amount}} de ajuste",
+    "lineOut": "−{{amount}} de ajuste",
+    "invalid": "Introduz um montante positivo com as casas decimais da moeda, ou deixa vazio.",
+    "removeTitle": "Desligar a transição?",
+    "removeBody": "Esta categoria tem um saldo inicial ou um ajuste nos meses que estás a alterar. Se desligares a transição, é removido.",
+    "removeConfirm": "Desligar e remover"
   },
   "budgetReview": {
     "helper": "Introduz o valor por ocorrência. Alterar o plano mantém as despesas registadas.",

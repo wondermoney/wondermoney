@@ -720,9 +720,12 @@ const periodStartDay = z.number().int().min(1).max(28)
 const budgetVisibility = z.enum(BUDGET_VISIBILITIES)
   .describe('`household`: shared with every member of the household. `personal`: the caller\'s own budget, which no other member sees, the household\'s owner and admins included (another member\'s personal budget is never returned).');
 
+const budgetCategoryRows = z.array(z.record(z.string(), z.unknown()))
+  .describe('One row per subcategory, and one per parent category, which adds up its subcategories\' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`.');
+
 export const budgetSchema = open('Budget', {
   budgetKey: id,
-  categories: z.array(z.record(z.string(), z.unknown())).optional(),
+  categories: budgetCategoryRows.optional(),
   countsGoals: z.boolean().optional()
     .describe('Whether the budget counts the household\'s goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`).'),
   countsGoalsAutomatically: z.boolean().optional()
@@ -749,7 +752,7 @@ const goalContributionsSchema = z.object({
 
 export const budgetTemplateSchema = open('BudgetTemplate', {
   budgetKey: id,
-  categories: z.array(z.record(z.string(), z.unknown())),
+  categories: budgetCategoryRows,
   goalContributions: goalContributionsSchema.nullable().optional()
     .describe('Sent for one month only. What the month\'s Left to plan takes off for goals: the budget\'s income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn\'t count goals.'),
   month: z.number().int().nullable(),

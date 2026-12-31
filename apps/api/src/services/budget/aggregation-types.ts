@@ -41,7 +41,7 @@ export interface BudgetAllocationRow {
   accountKey: null | number;
   accountTenantKey: null | number;
   /**
-   * What the month may spend: `amountBudgeted` plus the rollover carried in from last month
+   * What the month may spend: `amountBudgeted` plus the rollover carried in from last month and the month's adjustment
    * (`budget-rollover.service.ts`). Absent when the row has rollover off.
    */
   amountAvailable?: string;
@@ -97,7 +97,7 @@ export type BudgetSuppressionReason =
 
 export interface BudgetThresholdFact {
   actualPercentage: string;
-  /** The month's available amount: its budget, plus last month's rollover when that is on. */
+  /** The month's available amount: its budget, plus last month's rollover and the month's adjustment when rollover is on. */
   amountBudgeted: string;
   amountSpent: string;
   budgetKey: number;

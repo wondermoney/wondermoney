@@ -134,6 +134,31 @@ budget-move-preview:
   notes:
     - Preview only. Confirm both resulting plans, €35 left in the source and €0 left in groceries.
     - The category menu also offers the move. Hide it on incomplete figures, when amounts are hidden or for viewers.
+budget-adjustment-line:
+  checks:
+    - label: Adjustment
+      any: ['+€400.00 adjustment']
+  notes:
+    - A line of its own beside the plan of €50. Total planned and Left to plan stay at the plan.
+    - Viewers see it, and hidden amounts hide it.
+budget-adjustment-edit:
+  checks:
+    - label: Adjustment field
+      any: [Adjustment this month]
+    - label: Add
+      any: [Add]
+    - label: Take out
+      any: [Take out]
+  notes:
+    - Blank removes the adjustment. Taking out more than the category has left is refused under the field on web and in the editor's notice on phones.
+    - Turning rollover off asks before removing it.
+budget-starting-balance:
+  checks:
+    - label: Starting balance field
+      any: [Starting balance]
+  notes:
+    - Shown once rollover is turned on for a category saved without it, with no choice to take out.
+    - Turning it on also selects the following months on every client. Picking this month only says beside the amount that it won't carry into next month.
 budget-plan-preview:
   checks:
     - label: Preview

@@ -3392,10 +3392,14 @@
       "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie, bevor Sie es noch einmal versuchen.",
       "invalid-response": "Der Server hat die Änderung an der Kategorie nicht sicher bestätigt. Ihre Eingaben sind noch da.",
       "invalid": "Geben Sie einen positiven Betrag ein und wählen Sie eine Häufigkeit aus.",
+      "adjustment-over-left": "Sie können nicht mehr entnehmen, als in dieser Kategorie diesen Monat übrig ist.",
+      "adjustment-left-unknown": "Einige Ausgaben konnten nicht umgerechnet werden. Daher ist nicht bekannt, wie viel zum Entnehmen übrig ist.",
       "general": "Die Änderung an der Kategorie konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "scopeForward": "Den ausgewählten und alle folgenden Monate",
-    "confirmMessage": "Diesen Betrag und diese Häufigkeit ab {{start}} anwenden, auch in späteren Jahren? Frühere Monate, Kontosalden und Transaktionen ändern sich nicht."
+    "confirmMessage": "Diesen Betrag und diese Häufigkeit ab {{start}} anwenden, auch in späteren Jahren? Frühere Monate, Kontosalden und Transaktionen ändern sich nicht.",
+    "confirmChangesMessage": "Ihre Änderungen ab {{start}} anwenden, auch in späteren Jahren? Frühere Monate, Kontosalden und Transaktionen ändern sich nicht.",
+    "confirmAdjustmentStays": "Der Anfangssaldo oder die Anpassung bleibt in diesem Monat."
   },
   "budgetIncome": {
     "title": "Einnahmen",
@@ -3616,6 +3620,7 @@
     "chartCaption": "Geplante Einnahmen und erwartete Ausgaben pro Monat. Erwartet wird der Plan jeder Kategorie, oder mehr, wenn die bisherigen Ausgaben und die anstehenden wiederkehrenden Posten ihn schon übersteigen.",
     "planned": "Geplant",
     "carried": "Übertrag",
+    "adjustments": "Anpassungen",
     "spentSoFar": "Bisher ausgegeben",
     "recurringProjected": "Wiederkehrend (Prognose)",
     "expectedSpending": "Erwartete Ausgaben",
@@ -7015,6 +7020,22 @@
     "stale": "Die Beträge haben sich geändert. Prüfen Sie die neuen Beträge und versuchen Sie es erneut.",
     "gone": "Es wurde nichts verschoben. Die Beträge haben sich geändert und diese Verschiebung ist nicht mehr möglich.",
     "failed": "Die Änderung konnte nicht bestätigt werden. Prüfen Sie den Monatsplan und versuchen Sie es erneut."
+  },
+  "budgetAdjustment": {
+    "starting": "Anfangssaldo",
+    "startingHelp": "Was diese Kategorie schon hat. Der Betrag kommt nur in diesem Monat dazu, und Ihr Plan bleibt gleich.",
+    "startingThisMonth": "Wenn dies nur für diesen Monat gilt, wird der Saldo nicht in den nächsten Monat übertragen, es sei denn, der Übertrag ist dort bereits eingeschaltet.",
+    "label": "Anpassung für diesen Monat",
+    "help": "Ändert, was diese Kategorie diesen Monat ausgeben kann. Ihr Plan bleibt gleich.",
+    "direction": "Hinzufügen oder entnehmen",
+    "add": "Hinzufügen",
+    "takeOut": "Entnehmen",
+    "lineIn": "+{{amount}} Anpassung",
+    "lineOut": "−{{amount}} Anpassung",
+    "invalid": "Geben Sie einen positiven Betrag mit den Nachkommastellen der Währung ein oder lassen Sie das Feld leer.",
+    "removeTitle": "Übertrag ausschalten?",
+    "removeBody": "Diese Kategorie hat in den geänderten Monaten einen Anfangssaldo oder eine Anpassung. Wenn Sie den Übertrag ausschalten, wird dieser Betrag entfernt.",
+    "removeConfirm": "Ausschalten und entfernen"
   },
   "budgetReview": {
     "helper": "Geben Sie den Betrag pro Zahlung ein. Bereits erfasste Ausgaben ändern sich durch den Plan nicht.",

@@ -58,6 +58,12 @@ export const API_ERROR_CODE = {
   ASSISTANT_PROPOSAL_FAILED: "assistant_proposal_failed",
   /** Deciding a proposal that was already decided the other way (409). */
   ASSISTANT_PROPOSAL_NOT_PENDING: "assistant_proposal_not_pending",
+  /** A budget adjustment that takes out more than the category has left (400). */
+  BUDGET_ADJUSTMENT_OVER_LEFT: "budget_adjustment_over_left",
+  /** Taking out of a category whose spending or carry could not be converted (409). */
+  BUDGET_ADJUSTMENT_LEFT_UNKNOWN: "budget_adjustment_left_unknown",
+  /** Turning rollover off for months with an adjustment (409): ask, then send `removeAdjustments`. */
+  BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED: "budget_adjustment_removal_unconfirmed",
   BAD_REQUEST: "bad_request",
   BANK_CREDENTIAL_INVALID: "bank_credential_invalid",
   /** Enable Banking does not know this application ID with the generated or pasted key (400). */

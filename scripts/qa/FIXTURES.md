@@ -72,6 +72,8 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `weekly` | One unreviewed booked payment. Private web storage includes a recent visit for this membership, a dismissed setup checklist and no weekly marker. Open Home first. Native still needs a recent visit in SecureStore and a dismissed checklist. |
 | `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |
 | `budget-move` | Grocery plan has two monthly categories. Groceries is €5 over after rollover. The dining category has €40 left. |
+| `budget-adjustment` | Rolling plan has one €50 monthly category that rolls over, with a €400 adjustment this month: €450 available and nothing carried in. Leave the edit unsaved. |
+| `budget-starting-balance` | The same plan with rollover off, so turning it on offers a starting balance. Leave the edit unsaved. |
 | `overrun` | [Grocery plan](../../.atlas/SETUP.md#category-over-budget) starts on the 25th UTC. The previous month carries €20 forward. Spending of €125 exceeds this month’s €100 share of a quarterly €300 plan plus the carry-in by €5. |
 | `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
 | `budget-goals` | Two household budgets and an active €1,200 savings goal of €100 a month. Everyday plan is the one chosen to count goals: €1,800 of income less €300 of groceries and €100 for goals leaves €1,400 to plan. Holiday plan counts none. Leave the setting unsaved. |

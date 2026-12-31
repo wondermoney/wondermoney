@@ -603,7 +603,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: getBudgetForecastRequestSchema,
     response: z.object({
       forecast: z.record(z.string(), z.unknown())
-        .describe('In each of its `months`, `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
+        .describe('In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
     }).passthrough(),
   },
   'GET /v1/budget/:budgetKey/suggestions': {
@@ -684,7 +684,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/budget/:budgetKey/:year/:month/:categoryKey': {
     tag: 'Budgets',
     summary: 'Update a category amount for a month',
-    description: 'Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.',
+    description: 'Changes a category\'s plan, recurrence, rollover or adjustment. The plan, recurrence and rollover also change in the following months unless `applyToFollowingMonths` is false; an adjustment is always this month\'s only. One that takes out more than the category has left answers 400 with the code `budget_adjustment_over_left`. Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.',
     request: updateBudgetCategoryAmountRequestSchema,
     noContent: true,
   },

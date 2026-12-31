@@ -16,6 +16,8 @@ export const BUDGET_FORECAST_CADENCES = ['weekly', 'biweekly', 'monthly', 'quart
 
 /** Every figure is the API's (`services/budget/budget-forecast.ts`), shown as it comes. */
 export const budgetForecastMonthSchema = z.object({
+  /** The adjustments set for the month, net; an older server sends none. */
+  adjustment: money.default(0),
   budgeted: money,
   /** What rollover carries in; in a later month, a projected overspend carried forward. */
   carriedIn: money,

@@ -19,6 +19,15 @@ export class BudgetTemplateCategory {
   })
   accounts = new Collection<Account>(this);
 
+  /**
+   * An amount set for this month on top of the plan and what rollover carries in, in the budget's
+   * currency: a starting balance, or a correction. Negative takes out. Null for none, and always
+   * null with rollover off. It counts in this month only and is never copied to another
+   * (`services/budget/budget-adjustment.ts`).
+   */
+  @Property({ columnType: 'numeric(18, 4)', nullable: true })
+  adjustment?: null | number;
+
   @Property({ columnType: 'numeric(18, 4)', default: 0 })
   amountBudgeted?: number;
 

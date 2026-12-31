@@ -55,7 +55,7 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
   const { loaded, dismissed, dismiss } = useTimedDismissal(scope, 32 * 86_400_000)
   const { review: tracking, onLayout } = usePlanningReview('budget_overrun', loaded && !dismissed && !expired, !!editing)
   const accounts = budget.accounts.map(a => a.id).join(',')
-  useLayoutEffect(() => tracking.cancel, [tracking, accounts, currency, line.rawAmount, line.recurrence, line.rolloverEnabled])
+  useLayoutEffect(() => tracking.cancel, [tracking, accounts, currency, line.rawAmount, line.recurrence, line.rolloverEnabled, line.adjustment])
   if (!loaded || dismissed || expired) return null
 
   if (editing && canEdit) {
@@ -65,7 +65,8 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
       review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, goals: budget.goalContributions?.amount ?? 0, expiresAt }}
       onSave={async value => {
         await onSave(line.id, value)
-        if (value.amount !== line.rawAmount || value.recurrency !== line.recurrence || value.rolloverEnabled !== undefined) {
+        // Copying the plan forward as it is leaves this month's overspend where it was.
+        if ((value.amount ?? line.rawAmount) !== line.rawAmount || (value.recurrency ?? line.recurrence) !== line.recurrence || value.rolloverEnabled !== undefined || value.adjustment !== undefined) {
           editing.saved()
         }
       }}
@@ -86,6 +87,10 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
         {line.rolledOver !== 0 ? (
           <FigurePhrase size="label" over={line.rolledOver < 0} figure={money(Math.abs(line.rolledOver))}
             phrase={amount => t(line.rolledOver < 0 ? 'budgetMonth.rolledOverOverspent' : 'budgetMonth.rolledOverSurplus', { amount })} />
+        ) : null}
+        {line.adjustment !== 0 ? (
+          <FigurePhrase size="label" figure={money(Math.abs(line.adjustment))}
+            phrase={amount => t(line.adjustment < 0 ? 'budgetAdjustment.lineOut' : 'budgetAdjustment.lineIn', { amount })} />
         ) : null}
         {canEdit && move ? <Button label={t('budgetMove.title')} variant="secondary" disabled={pending} onPress={move} /> : null}
         <View style={styles.row}>

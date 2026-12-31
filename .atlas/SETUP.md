@@ -245,6 +245,15 @@ The €40 source should show €35 left and groceries €0 left after a €5 mov
 Stop before saving. To check a save separately, use the action in the category menu.
 The review clears and the total stays at €140.
 
+## Adjust a category that rolls over
+
+Start `pnpm wm env up --fixture budget-adjustment` for the `budget-adjustment` journey.
+Groceries has a €50 plan and a €400 adjustment, so €450 is left while total planned stays at €50.
+Use `--fixture budget-starting-balance` for the other journey: the same plan with rollover off.
+Turn rollover on in the editor to see **Starting balance**. Stop before saving in both.
+To check a save separately, enter 400 and open the next month: it carries in €450.
+Turning rollover off again asks before it removes the amount.
+
 ## First budget from spending
 
 Use a fresh writable English fixture per client, with the spending goal, no previous

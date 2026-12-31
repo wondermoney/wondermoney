@@ -22,6 +22,7 @@ export const parentRow = {
   category_text_color: '#000',
   child_category_name: null,
   parent_category_name: 'Home',
+  category_adjustment: 0,
   category_available: 100,
   category_rolled_over: 0,
   category_rollover_enabled: false,

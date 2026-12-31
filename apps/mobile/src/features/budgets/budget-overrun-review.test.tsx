@@ -79,7 +79,7 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   expect(input().props.value).toBe('1200')
   await fireEvent.changeText(input(), '1440')
   await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCategory.save') }))
-  await waitFor(() => expect(save).toHaveBeenCalledWith(11, { amount: 1440, recurrency: 'ANNUALLY', applyToFollowingMonths: false }))
+  await waitFor(() => expect(save).toHaveBeenCalledWith(11, { amount: 1440, applyToFollowingMonths: false }))
   expect(mockTrack.mock.calls).toEqual([
     ['in_app_nudge_interacted', { nudge: 'budget_overrun', action: 'shown' }],
     ...Array(2).fill(['in_app_nudge_interacted', { nudge: 'budget_overrun', action: 'clicked', choice: 'plan' }]),
@@ -187,11 +187,11 @@ it('does not count an unchanged write, a rejection or a stale draft when the pla
   await fireEvent.changeText(view.getByLabelText(i18n.t('budgetCategory.amount')), '1440')
   save.mockRejectedValueOnce(new Error('failed'))
   await submit()
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
   child.category_budgeted_amount = 1210
   await refresh()
   await submit()
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(3))
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
   expect(actions()).toEqual(['shown', 'clicked', 'clicked'])
 })
 
@@ -224,8 +224,8 @@ it('shows both monthly results, checks the limit and refreshes the draft after a
   await fireEvent.press(submit())
   expect(move).toHaveBeenCalledWith({
     amount: 15, currencyCode: 'EUR', periodStartDay: 25,
-    source: { categoryKey: 12, planned: 100, rolledOver: 0, spent: 65 },
-    target: { categoryKey: 11, planned: 100, rolledOver: 0, spent: 120 },
+    source: { adjustment: 0, categoryKey: 12, planned: 100, rolledOver: 0, spent: 65 },
+    target: { adjustment: 0, categoryKey: 11, planned: 100, rolledOver: 0, spent: 120 },
   })
   await view.rerender(renderMonth(90))
   expect(amount().props.value).toBe('10')

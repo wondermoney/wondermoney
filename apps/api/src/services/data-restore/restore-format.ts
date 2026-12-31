@@ -345,7 +345,10 @@ const budget = z.object({
   rolloverCarriesOverspend: z.boolean().default(true),
 });
 const budgetCategory = z.object({
-  accountIds: z.array(id).max(1000), amount: optionalDecimal, budgetId: id, categoryId: id, month: z.number().int().min(0).max(12), recurrency: z.enum(RECURRENCY).nullable(),
+  accountIds: z.array(id).max(1000),
+  /** The amount set for the month on top of its plan (1.35); null, and in an older export, none. */
+  adjustment: optionalDecimal.default(null),
+  amount: optionalDecimal, budgetId: id, categoryId: id, month: z.number().int().min(0).max(12), recurrency: z.enum(RECURRENCY).nullable(),
   /** Whether the month takes part in rollover (1.8); off otherwise. */
   rolloverEnabled: z.boolean().default(false),
   year: z.number().int().min(1900).max(9999),
