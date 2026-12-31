@@ -1,10 +1,15 @@
+import {
+  isBelowSmallestAmount,
+  roundDownToCurrency,
+  smallestAmount,
+} from "@wondermoney/shared/budget-recurrence";
 import { TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { DateBlock } from "@/components/ui/DateBlock";
 import { Section } from "@/components/ui/RuledSection";
-import type { GoalActivity, GoalActivityType } from "@/lib/api/goals/types";
+import type { GoalActivityType } from "@/lib/api/goals/types";
 import type { GoalActivityPages } from "@/lib/api/goals/useGoalActivity";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { cn } from "@/lib/utils";
@@ -17,20 +22,6 @@ const DIRECTION: Partial<Record<GoalActivityType, "+" | "\u2212">> = {
   spent_from_goal: "\u2212",
   transaction_funding_reversed: "+",
 };
-
-function formatActivityAmount(
-  activity: GoalActivity,
-  locale: string,
-  fallbackCurrencyCode: string | undefined,
-  formatGoalCurrency: ReturnType<typeof useFormatGoalCurrency>,
-) {
-  if (activity.amount == null) return null;
-  return formatGoalCurrency(
-    activity.amount,
-    activity.currencyCode ?? fallbackCurrencyCode,
-    locale,
-  );
-}
 
 /** The goal's activity, newest first; "Load more" reaches the entries past the first page. */
 export default function GoalActivityList({
@@ -71,12 +62,28 @@ export default function GoalActivityList({
         <ul>
           {activities.map((activity) => {
             const date = new Date(activity.occurredAt);
-            const amount = formatActivityAmount(
-              activity,
-              locale,
-              currencyCode,
-              formatGoalCurrency,
+            const currency = activity.currencyCode ?? currencyCode;
+            const isRest = isBelowSmallestAmount(
+              activity.amount ?? 0,
+              currency ?? "",
             );
+            // Rounded down, as when it was confirmed: all of 6.0068 was 6.00.
+            const amount =
+              activity.amount == null
+                ? null
+                : isRest
+                  ? t("goals.less-than-amount", {
+                      amount: formatGoalCurrency(
+                        smallestAmount(currency ?? ""),
+                        currency,
+                        locale,
+                      ),
+                    })
+                  : formatGoalCurrency(
+                      roundDownToCurrency(activity.amount, currency ?? ""),
+                      currency,
+                      locale,
+                    );
             return (
               <li
                 key={activity.goalActivityKey}
@@ -118,7 +125,7 @@ export default function GoalActivityList({
                         : "text-foreground",
                     )}
                   >
-                    {DIRECTION[activity.type]}
+                    {isRest ? null : DIRECTION[activity.type]}
                     {amount}
                   </p>
                 ) : null}

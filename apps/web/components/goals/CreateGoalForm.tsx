@@ -41,6 +41,7 @@ import useCreateGoal from "@/lib/api/goals/useCreateGoal";
 import useLoans from "@/lib/api/loan/useLoans";
 import type { GoalPriority } from "@/lib/goals/form";
 import {
+  formatGoalAmountInput,
   formatGoalDateInput,
   GOAL_PRIORITY_OPTIONS,
   parseGoalDateInput,
@@ -96,7 +97,12 @@ export default function CreateGoalForm({
   }, []);
 
   const locale = useLocale();
-  const money = (value: string) => parseGoalMoney(value, locale);
+  const money = (value: string) => parseGoalMoney(value, locale, currencyCode);
+  const interestRate = (value = "") => parseGoalMoney(value, locale);
+  const amountError = (value?: string) =>
+    value?.trim() && Number.isNaN(money(value))
+      ? t("invalid-amount")
+      : t("goals.amount-must-be-positive");
   const positiveMoney = (value?: string) => !value?.trim() || money(value) > 0;
 
   const schema = z
@@ -124,10 +130,10 @@ export default function CreateGoalForm({
         if (!values.currentBalance || !(money(values.currentBalance) > 0))
           ctx.addIssue({
             code: "custom",
-            message: t("goals.amount-must-be-positive"),
+            message: amountError(values.currentBalance),
             path: ["currentBalance"],
           });
-        const rate = money(values.interestRate ?? "");
+        const rate = interestRate(values.interestRate);
         if (
           !values.interestRate?.trim() ||
           !Number.isFinite(rate) ||
@@ -142,26 +148,26 @@ export default function CreateGoalForm({
         if (!values.minimumPayment || !(money(values.minimumPayment) > 0))
           ctx.addIssue({
             code: "custom",
-            message: t("goals.amount-must-be-positive"),
+            message: amountError(values.minimumPayment),
             path: ["minimumPayment"],
           });
         if (values.extraPayment?.trim() && !(money(values.extraPayment) >= 0))
           ctx.addIssue({
             code: "custom",
-            message: t("goals.amount-must-be-positive"),
+            message: amountError(values.extraPayment),
             path: ["extraPayment"],
           });
       } else {
         if (!values.targetAmount || !(money(values.targetAmount) > 0))
           ctx.addIssue({
             code: "custom",
-            message: t("goals.amount-must-be-positive"),
+            message: amountError(values.targetAmount),
             path: ["targetAmount"],
           });
         if (!positiveMoney(values.monthlyContributionTarget))
           ctx.addIssue({
             code: "custom",
-            message: t("goals.amount-must-be-positive"),
+            message: amountError(values.monthlyContributionTarget),
             path: ["monthlyContributionTarget"],
           });
       }
@@ -216,7 +222,7 @@ export default function CreateGoalForm({
     const sameCurrency =
       currencyCode && facility.currency.code === currencyCode;
     const show = (value: number | null | undefined) =>
-      formatLocaleNumberInput(value, locale);
+      formatGoalAmountInput(value, currencyCode, locale);
     form.setValue(
       "currentBalance",
       sameCurrency ? show(facility.outstandingPrincipal) : "",
@@ -225,7 +231,7 @@ export default function CreateGoalForm({
       "interestRate",
       facility.annualInterestRateBps == null
         ? ""
-        : show(facility.annualInterestRateBps / 100),
+        : formatLocaleNumberInput(facility.annualInterestRateBps / 100, locale),
     );
     form.setValue(
       "minimumPayment",
@@ -240,7 +246,7 @@ export default function CreateGoalForm({
 
     const body: CreateGoalRequest = debt
       ? {
-          annualInterestRatePercent: money(values.interestRate ?? ""),
+          annualInterestRatePercent: interestRate(values.interestRate),
           loanKey: values.loanKey ? Number(values.loanKey) : undefined,
           currentBalance: money(values.currentBalance ?? ""),
           description: values.description || undefined,

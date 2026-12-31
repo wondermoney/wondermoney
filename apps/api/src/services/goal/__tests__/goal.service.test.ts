@@ -279,7 +279,7 @@ describe('GoalService', () => {
   it('returns a goal summary from activities', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 500, occurredAt: new Date('2024-01-05T00:00:00.000Z'), type: GoalActivityType.ASSIGNED },
@@ -288,11 +288,12 @@ describe('GoalService', () => {
 
     const result = await service.getGoal({ appuserKey: 11, goalKey: 1, now: new Date('2024-01-31T00:00:00.000Z'), tenantKey: 22 });
 
-    expect(result.goal).toMatchObject({ currencyCode: undefined, goalKey: 1, name: 'Trip' });
+    expect(result.goal).toMatchObject({ currencyCode: 'EUR', goalKey: 1, name: 'Trip' });
     expect(result.summary).toEqual(buildGoalSummary({
       assignedThisMonth: 500,
       availableAmount: 400,
       contributedThisMonth: 500,
+      currency: 'EUR',
       monthlyContributionTarget: null,
       now: new Date('2024-01-31T00:00:00.000Z'),
       paused: false,
@@ -308,6 +309,7 @@ describe('GoalService', () => {
       assignedThisMonth: 10,
       availableAmount: 200,
       contributedThisMonth: 10,
+      currency: 'EUR',
       monthlyContributionTarget: 75,
       now: new Date('2024-01-31T00:00:00.000Z'),
       paused: false,
@@ -387,7 +389,7 @@ describe('GoalService', () => {
   it('counts spentAmount historically across months and fundedHistorically reflects all-time spend', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 25, occurredAt: new Date('2023-12-31T23:59:59.000Z'), type: GoalActivityType.SPENT_FROM_GOAL },
@@ -404,7 +406,7 @@ describe('GoalService', () => {
   it('needs nothing more once a month\'s assignments add up to the monthly target', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    em.findOne.mockResolvedValue(Object.assign(new Goal(), { goalKey: 1, monthlyContributionTarget: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 }));
+    em.findOne.mockResolvedValue(Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, monthlyContributionTarget: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 }));
     // Added as floats these make 0.9999999999999999.
     em.find.mockResolvedValue([0.7, 0.2, 0.1].map((amount) => ({ amount, occurredAt: new Date('2024-01-10T00:00:00.000Z'), type: GoalActivityType.ASSIGNED })));
 
@@ -416,7 +418,7 @@ describe('GoalService', () => {
   it('derives balance from all goal money activity types', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 100, occurredAt: new Date('2024-01-05T00:00:00.000Z'), type: GoalActivityType.MOVED_IN },
@@ -836,7 +838,7 @@ describe('GoalService', () => {
   it('nets undone spend out of summary spentAmount and restores availableAmount', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED },

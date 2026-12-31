@@ -1,5 +1,6 @@
 "use client";
 
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { Target } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -82,7 +83,13 @@ export default function GoalsBudgetSection() {
                   </div>
                   <div className="shrink-0 text-right font-mono">
                     <span className="text-foreground block">
-                      {money(summary?.availableAmount)}
+                      {money(
+                        summary &&
+                          roundDownToCurrency(
+                            summary.availableAmount,
+                            currency ?? "",
+                          ),
+                      )}
                     </span>
                     {goal.targetAmount == null ? null : (
                       <span className="text-muted-foreground block text-xs">

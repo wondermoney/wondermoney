@@ -21,14 +21,15 @@ jest.mock('expo-router', () => ({
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { read: mockRead } } }),
 }))
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'JPY' } }) }))
 jest.mock('./use-create-goal', () => {
   const actual = jest.requireActual<typeof import('./use-create-goal')>('./use-create-goal')
   return { ...actual, useCreateGoal: () => mockMutation }
 })
 jest.mock('./goal-create-screen', () => ({
-  GoalCreateScreen: (props: { failure: string | null; unknownPayload: GoalCreateWrite | null; confirmedGoalId: number | null; detailState: string; onSubmit: (payload: GoalCreateWrite) => Promise<void>; onRefreshGoals: () => Promise<void>; onRetryDetails: () => Promise<void>; onBack: () => void }) => {
+  GoalCreateScreen: (props: { currencyCode?: string; failure: string | null; unknownPayload: GoalCreateWrite | null; confirmedGoalId: number | null; detailState: string; onSubmit: (payload: GoalCreateWrite) => Promise<void>; onRefreshGoals: () => Promise<void>; onRetryDetails: () => Promise<void>; onBack: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`${props.failure ?? 'none'}:${props.unknownPayload ? 'blocked' : 'open'}:${props.confirmedGoalId ?? 'none'}:${props.detailState}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit goal" onPress={() => void props.onSubmit(payload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Refresh Goals test" onPress={() => void props.onRefreshGoals()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Retry details test" onPress={() => void props.onRetryDetails()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Return Goals test" onPress={props.onBack} /></>
+    return <><Native.Text>{`${props.failure ?? 'none'}:${props.unknownPayload ? 'blocked' : 'open'}:${props.confirmedGoalId ?? 'none'}:${props.detailState}`}</Native.Text><Native.Text>{`currency ${props.currencyCode}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit goal" onPress={() => void props.onSubmit(payload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Refresh Goals test" onPress={() => void props.onRefreshGoals()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Retry details test" onPress={() => void props.onRetryDetails()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Return Goals test" onPress={props.onBack} /></>
   },
 }))
 
@@ -147,5 +148,10 @@ describe('GoalCreateRoute', () => {
     expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1)
     expect(mockRead).toHaveBeenCalledTimes(1)
     client.clear()
+  })
+
+  it('has the goal typed in the person’s own currency, which the accounts name', async () => {
+    const { view } = await renderRoute()
+    expect(view.getByText('currency JPY')).toBeOnTheScreen()
   })
 })

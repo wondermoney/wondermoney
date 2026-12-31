@@ -1,4 +1,4 @@
-import { amountToUse, currencyDecimals, roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
+import { amountToUse, isBelowSmallestAmount, roundDownToCurrency, roundToCurrency, smallestAmount } from '@wondermoney/shared/budget-recurrence'
 import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -196,7 +196,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               labelBelow
               locale={locale}
               status={progressStatus(goal.status, t)}
-              value={goal.availableAmount}
+              value={roundDownToCurrency(goal.availableAmount, goal.currencyCode)}
             />
             <LeadStats>
               <LeadStat label={t('goalDetail.targetAmount')} text={money(goal.targetAmount)} />
@@ -216,7 +216,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
           ) : (
             <Section title={t('goalDetail.monthlyContribution')} variant="open">
               <LeadStats>
-                <LeadStat label={t('goalDetail.assignedThisMonth')} text={money(goal.assignedThisMonth)} />
+                <LeadStat label={t('goalDetail.assignedThisMonth')} text={money(roundDownToCurrency(goal.assignedThisMonth, goal.currencyCode))} />
                 <LeadStat label={t('goalDetail.neededThisMonth')} text={goal.requiredMonthlyContribution === null ? '—' : money(goal.requiredMonthlyContribution)} />
                 <LeadStat label={t('goalDetail.shortBy')} text={goal.monthlyShortfall === null ? '—' : money(goal.monthlyShortfall)} />
                 {/* Mobile-only figures web leaves off this page, kept after web's three. */}
@@ -350,7 +350,10 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
   const { t } = useTranslation()
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
   // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
-  const smallestUnit = formatMoneyForDisplay(10 ** -currencyDecimals(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
+  const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
+  // What a conversion leaves can be too little to show or type, yet a goal is archived only when empty.
+  const rest = action === 'move-out' && !review && isBelowSmallestAmount(goal.availableAmount ?? 0, goal.currencyCode) ? goal.availableAmount! : null
+  const restBelow = formatMoney(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode })
   const alertOpen = useRef(false)
   const active = useRef(false)
   useEffect(() => {
@@ -362,6 +365,10 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
 
   const requestConfirmation = () => {
     if (disabled || confirming || alertOpen.current) return
+    if (rest !== null) {
+      confirmWrite(rest, t('goalDetail.reserve.rest.message', { amount: restBelow, goal: goal.name }), t('goalDetail.reserve.rest.success', { goal: goal.name }))
+      return
+    }
     const typed = parseLocalizedGoalMoney(amountInput, locale)
     if (typed === null) { setFailure('validation'); return }
     const limit = review ? review.amount : action === 'move-out' ? goal.availableAmount ?? 0 : null
@@ -369,15 +376,19 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
     // Without a limit here, the API checks it.
     const amount = amountToUse(typed, limit ?? 0, goal.currencyCode)
     if (amount === null) { setFailure('validation'); return }
+    const named = { amount: formatMoney(roundDownToCurrency(typed, goal.currencyCode), { locale, currency: goal.currencyCode }), goal: goal.name }
+    confirmWrite(amount, t(`goalDetail.reserve.confirm.${action}.message`, named), t(`goalDetail.reserve.success.${action}`, named))
+  }
+
+  const confirmWrite = (amount: number, message: string, announcement: string) => {
     const frozen = { action, amount }
-    const formattedAmount = formatMoney(roundDownToCurrency(typed, goal.currencyCode), { locale, currency: goal.currencyCode })
     alertOpen.current = true
     const cancel = () => { alertOpen.current = false; setConfirming(false) }
     setFailure(null)
     setConfirming(true)
     Alert.alert(
       t(`goalDetail.reserve.confirm.${frozen.action}.title`, { goal: goal.name }),
-      t(`goalDetail.reserve.confirm.${frozen.action}.message`, { goal: goal.name, amount: formattedAmount }),
+      message,
       [
         { text: t('common.cancel'), style: 'cancel', onPress: cancel },
         { text: t(`goalDetail.reserve.${frozen.action}`), onPress: () => {
@@ -387,7 +398,7 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
           void onWrite(frozen.amount).then(() => {
             setAmountInput('')
             setFailure(null)
-            onSuccess(t(`goalDetail.reserve.success.${frozen.action}`, { amount: formattedAmount, goal: goal.name }))
+            onSuccess(announcement)
           }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => setConfirming(false))
         } },
       ],
@@ -400,16 +411,16 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
       {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
       {review ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(review.available, { locale, currency: goal.currencyCode })} /> : null}
-      {action === 'move-out' && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
+      {action === 'move-out' && rest === null && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
       {failure ? <Notice tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
         : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit })} /> : null}
-      <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />
+      {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />}
       <View style={styles.formActions}>
         <Button
           block
-          disabled={disabled || confirming || amountInput.trim() === ''}
-          label={pending ? t('goalDetail.reserve.working') : t(`goalDetail.reserve.${action}`)}
+          disabled={disabled || confirming || (rest === null && amountInput.trim() === '')}
+          label={pending ? t('goalDetail.reserve.working') : t(rest === null ? `goalDetail.reserve.${action}` : 'goalDetail.reserve.rest.action')}
           onPress={requestConfirmation}
         />
         <Button block label={t('common.cancel')} onPress={onCancel} variant="secondary" disabled={confirming} />
@@ -431,14 +442,20 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   const [targetDraft, setTargetDraft] = useState<MetadataDraft<number> | null>(null)
   const [monthlyDraft, setMonthlyDraft] = useState<MetadataDraft<number | null> | null>(null)
   const [failure, setFailure] = useState<GoalWriteFailure | 'validation' | null>(null)
-  const canonicalTarget = formatNumberInput(goal.targetAmount, locale)
-  const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : formatNumberInput(goal.monthlyContributionTarget, locale)
+  const shown = (amount: number) => formatNumberInput(roundToCurrency(amount, goal.currencyCode), locale)
+  const canonicalTarget = shown(goal.targetAmount)
+  const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : shown(goal.monthlyContributionTarget)
+  // An amount left as it is shown stays as it is stored, which can be with more decimals.
+  const read = (text: string, stored: number | null) => (
+    stored !== null && text === shown(stored) ? stored : parseLocalizedGoalMoney(text, locale, goal.currencyCode)
+  )
   const name = draftText(nameDraft, goal.name, goal.name)
   const target = draftText(targetDraft, goal.targetAmount, canonicalTarget)
   const monthly = draftText(monthlyDraft, goal.monthlyContributionTarget, canonicalMonthly)
   const trimmedName = name.trim()
-  const candidateTarget = parseLocalizedGoalMoney(target, locale)
-  const candidateMonthly = monthly.trim() === '' ? null : parseLocalizedGoalMoney(monthly, locale)
+  const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
+  const candidateTarget = read(target, goal.targetAmount)
+  const candidateMonthly = monthly.trim() === '' ? null : read(monthly, goal.monthlyContributionTarget)
   const invalid = trimmedName.length < 1 || trimmedName.length > 100 || candidateTarget === null || (monthly.trim() !== '' && candidateMonthly === null)
   const candidate = invalid ? null : {
     name: trimmedName,
@@ -486,13 +503,13 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     setFailure(null)
   }
   const changeTarget = (value: string) => {
-    setTargetDraft({ value, original: goal.targetAmount, changed: parseLocalizedGoalMoney(value, locale) !== goal.targetAmount })
+    setTargetDraft({ value, original: goal.targetAmount, changed: read(value, goal.targetAmount) !== goal.targetAmount })
     setFailure(null)
   }
   const changeMonthly = (value: string) => {
     const unchanged = value.trim() === ''
       ? goal.monthlyContributionTarget === null
-      : goal.monthlyContributionTarget !== null && parseLocalizedGoalMoney(value, locale) === goal.monthlyContributionTarget
+      : goal.monthlyContributionTarget !== null && read(value, goal.monthlyContributionTarget) === goal.monthlyContributionTarget
     setMonthlyDraft({ value, original: goal.monthlyContributionTarget, changed: !unchanged })
     setFailure(null)
   }
@@ -500,7 +517,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   return (
     <View style={styles.form}>
       <Text tone="muted" variant="meta">{t('goalDetail.editor.helper')}</Text>
-      {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
+      {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
       <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} />
       <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
       <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money />
@@ -668,7 +685,13 @@ function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewMo
   const { t } = useTranslation()
   const palette = usePalette()
   const date = formatGoalDate(activity.occurredAt, locale)
-  const amount = activity.amount === null ? null : formatMoney(activity.amount, { locale, currency: activity.currencyCode })
+  const money = (value: number) => formatMoney(value, { locale, currency: activity.currencyCode })
+  // Rounded down, as when it was confirmed: all of 6.0068 was 6.00.
+  const amount = activity.amount === null
+    ? null
+    : isBelowSmallestAmount(activity.amount, activity.currencyCode)
+      ? t('goalDetail.lessThan', { amount: money(smallestAmount(activity.currencyCode)) })
+      : money(roundDownToCurrency(activity.amount, activity.currencyCode))
   const title = t(`goalDetail.activityType.${activity.type}`)
   // Said in words, not colour alone. There is no reversal action in the app yet, so this only warns.
   const expiredWarning = activity.transactionExpired ? t('goalDetail.transactionExpired') : null

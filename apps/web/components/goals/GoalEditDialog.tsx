@@ -26,6 +26,7 @@ import type { Goal, UpdateGoalRequest } from "@/lib/api/goals/types";
 import useUpdateGoal from "@/lib/api/goals/useUpdateGoal";
 import type { GoalPriority } from "@/lib/goals/form";
 import {
+  formatGoalAmountInput,
   formatGoalDateInput,
   GOAL_PRIORITY_OPTIONS,
   parseGoalDateInput,
@@ -62,16 +63,20 @@ function toDateInputValue(value: Date | null | string | undefined): string {
 
 // Stored figures are shown with the reader's decimal separator, so editing one
 // and reading it back with parseGoalMoney gives the same number.
-function buildDefaults(goal: Goal, locale: string): FormValues {
+function buildDefaults(
+  goal: Goal,
+  currency: string | undefined,
+  locale: string,
+): FormValues {
   const show = (value: number | null | undefined) =>
-    formatLocaleNumberInput(value, locale);
+    formatGoalAmountInput(value, currency, locale);
   return {
     currentBalance: show(goal.currentBalance),
     description: goal.description ?? "",
     extraPayment: show(goal.extraPayment),
     interestRate:
       goal.annualInterestRateBps != null
-        ? show(goal.annualInterestRateBps / 100)
+        ? formatLocaleNumberInput(goal.annualInterestRateBps / 100, locale)
         : "",
     minimumPayment: show(goal.minimumPayment),
     monthlyContributionTarget: show(goal.monthlyContributionTarget),
@@ -89,13 +94,14 @@ export default function GoalEditDialog({
 }: GoalEditDialogProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const money = (value: string) => parseGoalMoney(value, locale);
   const mutation = useUpdateGoal(goal.goalKey);
   const isDebt = goal.type === "debt_paydown";
   const currencyCode =
     goal.currencyCode ??
     (typeof goal.currencyKey === "object" ? goal.currencyKey?.code : undefined);
-  const defaults = buildDefaults(goal, locale);
+  const money = (value: string) => parseGoalMoney(value, locale, currencyCode);
+  const interestRate = (value: string) => parseGoalMoney(value, locale);
+  const defaults = buildDefaults(goal, currencyCode, locale);
   const original = useRef(defaults);
   // A balance typed again is a new statement of what is owed today, even when
   // the number is the same.
@@ -139,7 +145,7 @@ export default function GoalEditDialog({
             message: t("invalid-amount"),
             path: ["currentBalance"],
           });
-        const rate = money(values.interestRate);
+        const rate = interestRate(values.interestRate);
         if (!Number.isFinite(rate) || rate < 0 || rate > 1000)
           ctx.addIssue({
             code: "custom",
@@ -210,8 +216,10 @@ export default function GoalEditDialog({
     if (values.targetDate !== initial.targetDate)
       body.targetDate = values.targetDate || null;
     if (isDebt) {
-      if (money(values.interestRate) !== money(initial.interestRate))
-        body.annualInterestRatePercent = money(values.interestRate);
+      if (
+        interestRate(values.interestRate) !== interestRate(initial.interestRate)
+      )
+        body.annualInterestRatePercent = interestRate(values.interestRate);
       if (balanceEdited.current)
         body.currentBalance = money(values.currentBalance);
       if (money(values.minimumPayment) !== money(initial.minimumPayment))

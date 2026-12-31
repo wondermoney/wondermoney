@@ -111,6 +111,11 @@ export function roundDownDisplay(amount: number, currency: string): number {
   return big(amount).round(displayScale(currency), Big.roundDown).toNumber();
 }
 
+/** An amount of `currency` that must be reached, raised to the currency's smallest amount: a third of 1000 JPY is 334. */
+export function roundUpToCurrency(amount: Numeric, currency: string): number {
+  return big(amount).round(currencyDecimals(currency), Big.roundUp).toNumber();
+}
+
 /** Round to 2dp for presentation. */
 export function roundDisplay(value: Numeric): number {
   return toNumber(value, DISPLAY_SCALE);

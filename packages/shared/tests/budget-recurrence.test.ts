@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence, amountToUse, currencyDecimals, currencyFractionDigits, incomePayment, isOverPlan, leftToPlan, monthlyIncomeAmount, roundDownToCurrency, shareInSmallestAmounts, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
+import { amountPerOccurrence, amountToUse, currencyDecimals, currencyFractionDigits, incomePayment, isBelowSmallestAmount, isOverPlan, leftToPlan, monthlyIncomeAmount, roundDownToCurrency, roundUpToCurrency, shareInSmallestAmounts, smallestAmount, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -64,6 +64,37 @@ describe('roundDownToCurrency', () => {
 
   it('gives back every amount already in the smallest unit', () => {
     for (let cents = 0; cents < 20_000; cents += 1) expect(roundDownToCurrency(cents / 100, 'EUR')).toBe(cents / 100);
+  });
+});
+
+describe('roundUpToCurrency', () => {
+  it.each([
+    ['a third of a yen amount', 1000 / 3, 'JPY', 334],
+    ['a third of a euro amount', 1000 / 3, 'EUR', 333.34],
+    ['a third of a dinar amount', 1000 / 3, 'KWD', 333.334],
+    ['less than a cent', 0.0001, 'EUR', 0.01],
+    ['an amount the next cent carries over', 9.991, 'EUR', 10],
+    ['the last cent of a float subtraction', 1.2 - 1.1, 'EUR', 0.1],
+    ['nothing', 0, 'JPY', 0],
+  ])('takes %s to the next amount there is', (_label, amount, currency, expected) => {
+    expect(roundUpToCurrency(amount, currency)).toBe(expected);
+  });
+
+  it('gives back every amount already in the smallest unit', () => {
+    for (let cents = 0; cents < 20_000; cents += 1) expect(roundUpToCurrency(cents / 100, 'EUR')).toBe(cents / 100);
+  });
+});
+
+describe('isBelowSmallestAmount', () => {
+  it.each([
+    ['JPY', 1, 0.99],
+    ['EUR', 0.01, 0.0068],
+    ['KWD', 0.001, 0.0009],
+  ])('is something, but less than the smallest %s amount', (currency, smallest, less) => {
+    expect(smallestAmount(currency)).toBe(smallest);
+    expect(isBelowSmallestAmount(less, currency)).toBe(true);
+    expect(isBelowSmallestAmount(smallest, currency)).toBe(false);
+    expect(isBelowSmallestAmount(0, currency)).toBe(false);
   });
 });
 

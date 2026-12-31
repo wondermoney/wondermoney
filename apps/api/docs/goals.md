@@ -153,7 +153,7 @@ Non-money/audit types:
 
 ### What a deadline needs each month
 
-`requiredMonthlyContribution` for a goal with a target date and no monthly target is what was missing when the month began, over the months left. `monthlyShortfall` compares it with this month's contributions less what was moved out. On a debt goal, this month's spending is put back when it lowered the debt, or when a balance entered since includes it. It is not when it changed nothing: the payment was deleted or refunded, or the balance already included it (`inBalanceWhenSpent`). Such spending is taken off this month's contributions too, so in the deadline's own month the shortfall is exactly what is still owed.
+`requiredMonthlyContribution` for a goal with a target date and no monthly target is what was missing when the month began, over the months left, rounded up to the smallest amount of the goal's currency (a third of 1000 is 334 JPY, 333.34 EUR or 333.334 KWD), so assigning it is always enough. `monthlyShortfall`, rounded up the same way, compares it with this month's contributions less what was moved out. On a debt goal, this month's spending is put back when it lowered the debt, or when a balance entered since includes it. It is not when it changed nothing: the payment was deleted or refunded, or the balance already included it (`inBalanceWhenSpent`). Such spending is taken off this month's contributions too, so in the deadline's own month the shortfall is exactly what is still owed.
 
 ## Concurrency and locking
 

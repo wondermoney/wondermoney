@@ -7,6 +7,7 @@ import { GoalCreateScreen, type GoalCreateScreenProps } from './goal-create-scre
 import type { GoalCreateWrite } from './goals-contract'
 
 const baseProps: GoalCreateScreenProps = {
+  currencyCode: 'EUR',
   pending: false,
   failure: null,
   unknownPayload: null,
@@ -36,7 +37,7 @@ describe('GoalCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Goal name'), '   ')
     expect(view.getByText('Enter a name up to 100 characters.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Target amount'), '1.2.3')
-    expect(view.getByText('Enter a positive amount with up to 4 decimal places.')).toBeOnTheScreen()
+    expect(view.getByText('Enter an amount above zero. The smallest unit is €0.01.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Goal name'), 'Home reserve')
     expect(view.queryByText('Enter a name up to 100 characters.')).not.toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Review goal' })).toBeDisabled()
@@ -50,7 +51,7 @@ describe('GoalCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Goal name'), 'Home reserve')
     await fireEvent.changeText(view.getByLabelText('Target amount'), '1000')
     await fireEvent.changeText(view.getByLabelText('Monthly contribution target'), 'not a number')
-    expect(view.getByText('Enter a positive amount with up to 4 decimal places.')).toBeOnTheScreen()
+    expect(view.getByText('Enter an amount above zero. The smallest unit is €0.01.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Review goal' })).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
     expect(view.queryByText('Review and confirm')).not.toBeOnTheScreen()
@@ -60,7 +61,7 @@ describe('GoalCreateScreen', () => {
     const submit = jest.fn<Promise<void>, [GoalCreateWrite]>(async () => undefined)
     const view = await renderScreen({ onSubmit: submit })
     await fireEvent.changeText(view.getByLabelText('Goal name'), '  Home reserve  ')
-    await fireEvent.changeText(view.getByLabelText('Target amount'), '1,234.5678')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '1,234.56')
     await fireEvent.changeText(view.getByLabelText('Target date'), '2099-02-28')
     await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
     expect(view.getByText('Review and confirm')).toBeOnTheScreen()
@@ -70,7 +71,7 @@ describe('GoalCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Confirm and create' }))
     expect(submit).toHaveBeenCalledTimes(1)
     const payload = submit.mock.calls[0][0]
-    expect(payload).toEqual({ name: 'Home reserve', targetAmount: 1234.5678, targetDate: '2099-02-28T00:00:00.000Z' })
+    expect(payload).toEqual({ name: 'Home reserve', targetAmount: 1234.56, targetDate: '2099-02-28T00:00:00.000Z' })
     expect(Object.isFrozen(payload)).toBe(true)
     expect(payload).not.toHaveProperty('currencyId')
     expect(payload).not.toHaveProperty('description')
@@ -91,6 +92,22 @@ describe('GoalCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Refresh Goals' }))
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(view.getByRole('button', { name: 'Return to Goals' })).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['JPY', '500.5', '¥1', '500', '500'],
+    ['EUR', '100.1234', '€0.01', '100.12', '100.12'],
+    ['KWD', '100.1234', 'KWD\u00a00.001', '100.123', '100.123'],
+    [undefined, '100.1234', '0.01', '100.12', '100.12'],
+  ])('takes and reviews no more decimals than %s has', async (currencyCode, tooMany, unit, typed, shown) => {
+    const view = await renderScreen({ currencyCode })
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Trip')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), tooMany)
+    expect(view.getByText(`Enter an amount above zero. The smallest unit is ${unit}.`)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Review goal' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Target amount'), typed)
+    await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
+    expect(view.getByLabelText(`Target amount: ${shown}`)).toBeOnTheScreen()
   })
 
   it('closes through the form bar', async () => {

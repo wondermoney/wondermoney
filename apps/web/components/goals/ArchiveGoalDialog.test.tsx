@@ -27,6 +27,20 @@ function ArchiveConfirmation() {
   return <ArchiveGoalDialog availableAmount={0} goalKey={1} isOpen={open} onMoveMoneyOut={() => {}} onOpenChange={setOpen} />;
 }
 
+test.each([
+  [6.0068, "EUR", "Move the remaining €6.00 before archiving this goal."],
+  [0.0068, "EUR", "Less than €0.01 is left in this goal. Move it out before archiving."],
+  [0.67, "JPY", "Less than ¥1 is left in this goal. Move it out before archiving."],
+])("names what %s %s leaves to move out first, as the goal's page does", (availableAmount, currencyCode, text) => {
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <ArchiveGoalDialog availableAmount={availableAmount} currencyCode={currencyCode} goalKey={1} isOpen onMoveMoneyOut={() => {}} onOpenChange={() => {}} />
+    </NextIntlClientProvider>,
+  );
+  assert.ok(screen.getByText(text));
+  assert.equal(screen.queryByRole("button", { name: messages.goals.archive }), null);
+});
+
 test("keeps a failed archive confirmation open so the same goal can be retried", async () => {
   state.archive.mockRejectedValueOnce(new Error("Service unavailable")).mockResolvedValueOnce(undefined);
   render(<NextIntlClientProvider locale="en" messages={messages}><ArchiveConfirmation /></NextIntlClientProvider>);

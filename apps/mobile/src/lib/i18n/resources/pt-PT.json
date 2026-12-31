@@ -3641,8 +3641,8 @@
     },
     "fieldErrors": {
       "name": "Introduz um nome com até 100 carateres.",
-      "target": "Introduz um valor positivo com até 4 casas decimais.",
-      "monthly": "Introduz um valor positivo com até 4 casas decimais.",
+      "target": "Introduz um montante acima de zero. A unidade mínima é {{amount}}.",
+      "monthly": "Introduz um montante acima de zero. A unidade mínima é {{amount}}.",
       "date": "Introduz uma data futura válida (AAAA-MM-DD)."
     }
   },
@@ -3727,10 +3727,16 @@
         "network-ambiguous": "A ligação terminou antes de o resultado ser confirmado. As alterações ficam bloqueadas até uma atualização bem-sucedida",
         "invalid-response": "Não foi possível verificar a resposta da reserva. Atualiza antes de fazeres outra alteração",
         "general": "Não foi possível concluir a alteração à reserva. O montante foi mantido"
+      },
+      "rest": {
+        "left": "Resta menos de {{amount}} neste objetivo",
+        "action": "Retirar tudo o que resta",
+        "message": "Retirar tudo o que resta de {{goal}}, menos de {{amount}}. Esta é apenas uma alocação de planeamento; não será feita qualquer transferência bancária",
+        "success": "Foi retirado tudo o que restava de {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Verifica os detalhes. Os montantes têm de ser positivos e ter no máximo quatro casas decimais",
+      "validation": "Verifica os detalhes. Os montantes têm de ser superiores a zero e a unidade mínima é {{amount}}",
       "demo": "O modo de demonstração é só de leitura. Não foi feita qualquer alteração",
       "read-only": "$t(common.householdReadOnly)",
       "access": "O teu acesso mudou antes de ser possível guardar",
@@ -3803,7 +3809,8 @@
     "never": "Nunca",
     "monthlyPayment": "Pagamento mensal",
     "neverPaysOffHint": "O pagamento mensal não cobre os juros, por isso esta dívida nunca é quitada. Aumenta o pagamento mínimo ou extra.",
-    "targetAmount": "Valor alvo"
+    "targetAmount": "Valor alvo",
+    "lessThan": "Menos de {{amount}}"
   },
   "portfolios": {
     "title": "Portefólios",

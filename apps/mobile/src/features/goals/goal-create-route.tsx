@@ -3,6 +3,7 @@ import { usePreventRemove, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useAccounts } from '@/features/accounts/use-accounts'
 
 import { GoalCreateScreen } from './goal-create-screen'
 import { createGoalDetailEndpoint, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
@@ -13,6 +14,7 @@ export function GoalCreateRoute() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('GoalCreateRoute requires an authenticated runtime')
   const mutation = useCreateGoal()
+  const accounts = useAccounts()
   const queryClient = useQueryClient()
   const router = useRouter()
   const submissionGate = useRef(false)
@@ -101,6 +103,7 @@ export function GoalCreateRoute() {
   }
 
   return <GoalCreateScreen
+    currencyCode={accounts.data?.currencyCode}
     pending={mutation.isPending || detailState === 'loading'}
     failure={failure}
     unknownPayload={mutation.unknownGate?.payload ?? null}

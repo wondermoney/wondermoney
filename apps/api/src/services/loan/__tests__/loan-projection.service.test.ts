@@ -74,6 +74,7 @@ describe('buildLoanProjection', () => {
       assignedThisMonth: 0,
       availableAmount: 0,
       contributedThisMonth: 0,
+      currency: 'EUR',
       debt: {
         annualInterestRateBps: input.annualInterestRateBps,
         currentBalance: input.outstandingPrincipal,

@@ -3641,8 +3641,8 @@
     },
     "fieldErrors": {
       "name": "Enter a name up to 100 characters.",
-      "target": "Enter a positive amount with up to 4 decimal places.",
-      "monthly": "Enter a positive amount with up to 4 decimal places.",
+      "target": "Enter an amount above zero. The smallest unit is {{amount}}.",
+      "monthly": "Enter an amount above zero. The smallest unit is {{amount}}.",
       "date": "Enter a valid date in the future (YYYY-MM-DD)."
     }
   },
@@ -3727,10 +3727,16 @@
         "network-ambiguous": "The connection ended before the result was confirmed. Goal writes are locked until a successful refresh",
         "invalid-response": "The reserve response could not be verified. Refresh before making another change",
         "general": "The reserve change could not be completed. Your amount has been kept"
+      },
+      "rest": {
+        "left": "Less than {{amount}} is left in this goal",
+        "action": "Move out everything left",
+        "message": "Move everything left out of {{goal}}, less than {{amount}}. This is a planning allocation only; no bank transfer will occur",
+        "success": "Moved everything left out of {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Check the highlighted details. Amounts must be positive and use no more than four decimal places",
+      "validation": "Check the highlighted details. Amounts must be above zero, and the smallest unit is {{amount}}",
       "demo": "Demo mode is read-only. No change was made",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your access changed before this could be saved",
@@ -3803,7 +3809,8 @@
     "never": "Never",
     "monthlyPayment": "Monthly payment",
     "neverPaysOffHint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra payment.",
-    "targetAmount": "Target amount"
+    "targetAmount": "Target amount",
+    "lessThan": "Less than {{amount}}"
   },
   "portfolios": {
     "title": "Portfolios",

@@ -77,6 +77,12 @@ describe('goals view semantics', () => {
   })
 })
 
+it('shows no more than can be moved out, and adds the goals up as they are shown', () => {
+  const holding = (availableAmount: number) => mapGoalListItem({ ...goalFixture, summary: { ...goalFixture.summary, availableAmount } })
+  expect([6.0068, 0.0068].map((amount) => holding(amount).availableAmount)).toEqual([6, 0])
+  expect(goalsTotal([holding(6.0068), holding(3.5068)])?.available).toBe(9.5)
+})
+
 describe('goalsTotal', () => {
   const goal = (extra: Partial<typeof goalFixture> = {}, summary: Partial<typeof goalFixture.summary> = {}) => mapGoalListItem({ ...goalFixture, ...extra, summary: { ...goalFixture.summary, ...summary } })
 

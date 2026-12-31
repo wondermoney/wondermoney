@@ -1,3 +1,5 @@
+import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
+
 import type { GoalListItemDto } from './goals-contract'
 
 export type GoalEffectiveStatus =
@@ -15,6 +17,7 @@ export type GoalListItemViewModel = Readonly<{
   name: string
   currencyCode: string
   effectiveStatus: GoalEffectiveStatus
+  /** Rounded down to the currency's decimals: never more than can be moved out. */
   availableAmount: number
   targetAmount: number
   remainingToTarget: number
@@ -69,10 +72,10 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
     name: dto.name,
     currencyCode: dto.currencyCode,
     effectiveStatus,
-    availableAmount: dto.summary.availableAmount,
+    availableAmount: roundDownToCurrency(dto.summary.availableAmount, dto.currencyCode),
     targetAmount: dto.targetAmount,
     remainingToTarget: Math.max(dto.targetAmount - dto.summary.availableAmount, 0),
-    assignedThisMonth: dto.summary.assignedThisMonth,
+    assignedThisMonth: roundDownToCurrency(dto.summary.assignedThisMonth, dto.currencyCode),
     neededThisMonth: dto.summary.requiredMonthlyContribution,
     spentAmount: dto.summary.spentAmount,
     linkedAccounts: dto.accountLinks.map((link) => ({

@@ -119,3 +119,14 @@ test("does not warn on fundings whose transaction still stands, or from a server
   assert.equal(screen.queryByText(warning), null);
   assert.equal(screen.getAllByRole("listitem").length, 2);
 });
+
+test("shows what was moved out as it was confirmed, never a cent more", () => {
+  renderActivities([
+    { ...spent(1), amount: 6.0068, type: "moved_out" },
+    { ...spent(2), amount: 0.0068, type: "moved_out" },
+    { ...spent(3), amount: 666.67, currencyCode: "JPY", type: "assigned" },
+  ]);
+  assert.ok(screen.getByText("\u2212€6.00"));
+  assert.ok(screen.getByText("Less than €0.01"));
+  assert.ok(screen.getByText("+¥666"));
+});

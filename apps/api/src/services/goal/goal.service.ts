@@ -455,6 +455,7 @@ export class GoalService {
       assignedThisMonth: this.sumActivities(thisMonth, [GoalActivityType.ASSIGNED, GoalActivityType.MOVED_IN]),
       availableAmount: this.getBalance(activities).toNumber(),
       contributedThisMonth: this.getBalance(thisMonth.filter(({ type }) => !SPENDING_TYPES.includes(type))).toNumber(),
+      currency: goal.currencyKey.code,
       debt: isDebt
         ? {
             annualInterestRateBps: goal.annualInterestRateBps ?? null,

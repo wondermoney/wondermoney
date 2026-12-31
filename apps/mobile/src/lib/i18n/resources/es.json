@@ -3641,8 +3641,8 @@
     },
     "fieldErrors": {
       "name": "Introduce un nombre de hasta 100 caracteres.",
-      "target": "Introduce un importe positivo con hasta 4 decimales.",
-      "monthly": "Introduce un importe positivo con hasta 4 decimales.",
+      "target": "Introduce un importe mayor que cero. La unidad mínima es {{amount}}.",
+      "monthly": "Introduce un importe mayor que cero. La unidad mínima es {{amount}}.",
       "date": "Introduce una fecha futura válida (AAAA-MM-DD)."
     }
   },
@@ -3727,10 +3727,16 @@
         "network-ambiguous": "La conexión terminó antes de confirmar el resultado. Los cambios quedan bloqueados hasta una actualización correcta",
         "invalid-response": "No se pudo verificar la respuesta de la reserva. Actualiza antes de hacer otro cambio",
         "general": "No se pudo completar el cambio de reserva. Se ha conservado el importe"
+      },
+      "rest": {
+        "left": "Queda menos de {{amount}} en este objetivo",
+        "action": "Retirar todo lo que queda",
+        "message": "Retirar todo lo que queda de {{goal}}, menos de {{amount}}. Es solo una asignación de planificación; no se realizará ninguna transferencia bancaria",
+        "success": "Se retiró todo lo que quedaba de {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Comprueba los detalles. Los importes deben ser positivos y tener como máximo cuatro decimales",
+      "validation": "Comprueba los detalles. Los importes deben ser mayores que cero y la unidad mínima es {{amount}}",
       "demo": "El modo de demostración es de solo lectura. No se realizó ningún cambio",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Tu acceso cambió antes de poder guardar",
@@ -3803,7 +3809,8 @@
     "never": "Nunca",
     "monthlyPayment": "Pago mensual",
     "neverPaysOffHint": "El pago mensual no cubre los intereses, por lo que esta deuda nunca se liquida. Aumenta el pago mínimo o adicional.",
-    "targetAmount": "Importe objetivo"
+    "targetAmount": "Importe objetivo",
+    "lessThan": "Menos de {{amount}}"
   },
   "portfolios": {
     "title": "Carteras",
