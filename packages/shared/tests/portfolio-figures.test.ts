@@ -27,15 +27,14 @@ describe('upcomingDividends', () => {
       { date: '2027-01-15', symbol: 'B' },
     ];
     expect(upcomingDividends(events, now).map(({ symbol }) => symbol)).toEqual(['A', 'B', 'C']);
-    expect(events[0].symbol).toBe('C');
+    expect(events[0]?.symbol).toBe('C');
   });
 
   it('keeps the first ten', () => {
     const events = Array.from({ length: 12 }, (_, index) => ({ date: `2027-01-${String(12 - index).padStart(2, '0')}`, symbol: String(index) }));
-    const kept = upcomingDividends(events, now);
-    expect(kept).toHaveLength(10);
-    expect(kept[0].date).toBe('2027-01-01');
-    expect(kept[9].date).toBe('2027-01-10');
+    expect(upcomingDividends(events, now).map(({ date }) => date)).toEqual(
+      ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'].map((day) => `2027-01-${day}`),
+    );
   });
 
   it('is empty when nothing is scheduled', () => {
