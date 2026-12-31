@@ -20,6 +20,7 @@ import { themeTokens } from '@/theme/tokens'
 
 import { ReserveEditor } from './goal-detail-screen'
 import { availableToAssignEndpoint } from './goals-contract'
+import { HeldInBudget } from './held-in-budget'
 import { availableToAssignKey } from './query-keys'
 import type { useGoalMutations } from './use-goal-mutations'
 import type { useGoals } from './use-goals'
@@ -116,6 +117,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
           </View>
         ))}
       </View>
+      <HeldInBudget held={capacity.data?.heldInBudget} currency={offer.currencyCode} locale={locale} />
       <Text variant="meta" tone="muted">{t('goals.contribution.why')}</Text>
       <View style={styles.row}>
         <Button label={t('goals.contribution.review')} variant="secondary" onPress={() => { setStale(false); setEditor({ offer, assigned: review.open() }) }} />
@@ -127,6 +129,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
             key={locale}
             action="assign"
             review={preview}
+            heldInBudget={capacity.data?.heldInBudget}
             goal={preview}
             locale={locale}
             pending={mutation.isGoalPending(preview.goalKey)}

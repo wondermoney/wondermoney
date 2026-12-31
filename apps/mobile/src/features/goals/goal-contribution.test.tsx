@@ -31,6 +31,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 
 const household = (role: string) => ({ members: [{ appuserKey: 3, emailAddress: 'member@example.test', firstName: 'Alex', role }], viewerAppuserKey: 3 })
 let balance: number
+let held: null | { amount: number; isComplete: boolean }
 let client: QueryClient
 
 beforeEach(() => {
@@ -41,6 +42,7 @@ beforeEach(() => {
   AppState.currentState = 'active'
   mockFocused = true
   balance = 12.35
+  held = null
   mockHidden = false
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { gcTime: 0 } } })
   mockSave.mockResolvedValue(undefined)
@@ -50,7 +52,7 @@ beforeEach(() => {
       '/v1/account': { accounts: [], currencyCode: 'EUR' },
       '/v1/household': household('member'),
       '/v1/user/me/profile': { profile: { demo: false, reviewScope: 'a'.repeat(64) } },
-      '/v1/goals/available-to-assign': { availableToAssign: balance, isComplete: true, unconvertedAccounts: 0 },
+      '/v1/goals/available-to-assign': { availableToAssign: balance, heldInBudget: held, isComplete: true, unconvertedAccounts: 0 },
     }
     return responses[path]
   })
@@ -95,6 +97,14 @@ it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('cancels then confirms a single
   expect(mockWrite.mock.calls[0][1].body).toEqual({ amount: 9.5 })
   expect(view.queryByLabelText(i18n.t('goalDetail.reserve.amount'))).toBeNull()
   expect(view.getByText(/9[,.]50.*Emergency reserve/)).toBeOnTheScreen()
+})
+
+it('says beside the suggestion and in its form what budget categories hold, without lowering it', async () => {
+  held = { amount: 9.5, isComplete: true }
+  const { view, press } = await show()
+  await press('Review contribution')
+  expect(view.getAllByText(/hold €9\.50\..*still included in Available to assign/, { includeHiddenElements: true })).toHaveLength(2)
+  expect(view.getByLabelText('Amount').props.value).toBe('12.35')
 })
 
 it('offers no more than a converted balance holds, and shows it in cents', async () => {

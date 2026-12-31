@@ -165,7 +165,7 @@ It prioritizes goals that need attention and avoids mixed-currency monetary tota
 
 The UI prefers `goal.currencyCode` from the API. If a currency code is unavailable, it formats numeric values without a currency symbol rather than defaulting to EUR. Mixed-currency summaries avoid aggregated monetary totals.
 
-A goal keeps the currency it was created in. The dialogs ask, limit and show amounts in it: `AssignMoneyDialog` reads what is available with `useAvailableToAssign({ currency })`, and says so when an exchange rate into it is missing (`exchangeRateMissing`). Suggested contributions are only for goals in the main currency.
+A goal keeps the currency it was created in. The dialogs ask, limit and show amounts in it: `AssignMoneyDialog` reads what is available with `useAvailableToAssign({ currency })`, and says so when an exchange rate into it is missing (`exchangeRateMissing`). `HeldInBudget` shows what budget categories already hold of that amount (`heldInBudget`), in the dialog and in the suggested contribution. It never changes the amount or its limit. Suggested contributions are only for goals in the main currency.
 
 ## Internationalization
 

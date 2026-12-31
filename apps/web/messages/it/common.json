@@ -2448,6 +2448,10 @@
   "got-it": "Ho capito",
   "demo-mode-restricted": "Alcune azioni sono limitate in questa modalità.",
   "goals": {
+    "held-in-budget": {
+      "line": "Le categorie del tuo budget hanno già da parte <money></money>. Questo denaro è ancora incluso in Disponibile da assegnare.",
+      "incomplete": "Non è stato possibile convertire alcune spese, quindi questo importo non è esatto."
+    },
     "contribution": {
       "review": "Rivedi contributo",
       "dismiss": "Nascondi per questo mese",

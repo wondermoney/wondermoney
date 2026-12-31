@@ -32,6 +32,7 @@ import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
 import { Input } from "../ui/input";
+import { HeldInBudget } from "./HeldInBudget";
 
 type FormValues = { amount: string | number };
 
@@ -210,6 +211,10 @@ export default function AssignMoneyDialog({
                     )}
                   </p>
                 )}
+                <HeldInBudget
+                  held={availableQuery.data?.heldInBudget}
+                  currency={currencyCode}
+                />
                 {availableQuery.data?.exchangeRateMissing && currencyCode && (
                   <p className="text-muted-foreground text-sm">
                     {t("goals.assign-money-no-rate", {

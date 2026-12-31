@@ -50,6 +50,7 @@ const goal = {
   },
 };
 let balance: number;
+let held: null | { amount: number; isComplete: boolean };
 let scope: string;
 let client: QueryClient;
 const household = (role: string) => ({
@@ -67,6 +68,7 @@ beforeEach(() => {
   setAnalyticsCaptureContext("synthetic", "ready");
   scope = "a".repeat(64);
   balance = 12.35;
+  held = null;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   api.get.mockImplementation(async (path: string) => {
     const responses: Record<string, unknown> = {
@@ -74,6 +76,7 @@ beforeEach(() => {
       "/v1/account": { accounts: [], currencyCode: "EUR" },
       "/v1/goals/available-to-assign": {
         availableToAssign: balance,
+        heldInBudget: held,
         isComplete: true,
         unconvertedAccounts: 0,
       },
@@ -118,6 +121,18 @@ const review = () =>
   screen.findByRole("button", { name: en.goals.contribution.review });
 const submit = () =>
   screen.getByRole("button", { name: en.goals["assign-money"] });
+
+it("says beside the suggestion and in its form what budget categories hold, without lowering it", async () => {
+  held = { amount: 9.5, isComplete: true };
+  show();
+  const line = () => document.body.textContent?.match(/hold €9\.50/g)?.length;
+  fireEvent.click(await review());
+  expect(line()).toBe(2);
+  expect(
+    screen.getByRole<HTMLInputElement>("textbox", { name: en.goals.amount })
+      .value,
+  ).toBe("12.35");
+});
 
 it("opens the editable assignment, cancels and sends a single smaller amount only on confirmation", async () => {
   show();

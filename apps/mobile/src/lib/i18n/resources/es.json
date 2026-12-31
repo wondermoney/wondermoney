@@ -3703,6 +3703,10 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Las categorías de tu presupuesto ya guardan {{amount}}. Este dinero sigue incluido en Disponible para asignar.",
+      "incomplete": "Algunos gastos no se pudieron convertir, así que este importe no es exacto."
+    },
     "contribution": {
       "review": "Revisar aportación",
       "dismiss": "Ocultar este mes",

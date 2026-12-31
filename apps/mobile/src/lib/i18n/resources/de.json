@@ -3703,6 +3703,10 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "In Ihren Budgetkategorien liegen bereits {{amount}}. Dieses Geld ist weiterhin in „Für Ziele verfügbar“ enthalten.",
+      "incomplete": "Einige Ausgaben konnten nicht umgerechnet werden. Dieser Betrag ist daher nicht genau."
+    },
     "contribution": {
       "review": "Einzahlung prüfen",
       "dismiss": "Diesen Monat ausblenden",

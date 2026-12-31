@@ -192,6 +192,18 @@ describe('GoalDetailScreen', () => {
     expect(view.getByLabelText(/Available.*€48.21/)).toBeOnTheScreen()
   })
 
+  it('says what budget categories hold beside the available amount, and when that is not exact', async () => {
+    const state = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const assignable = { amount: 48.21, exchangeRateMissing: false }
+    const { view, rerender } = await renderScreen(state, 'en', false, false, { assignable: { ...assignable, heldInBudget: { amount: 30, isComplete: true } } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByText(/hold €30\.00\..*still included in Available to assign\.$/)).toBeOnTheScreen()
+    await rerender(state, { assignable: { ...assignable, heldInBudget: { amount: 30, isComplete: false } } })
+    expect(view.getByText(/hold €30\.00\..*isn’t exact\.$/)).toBeOnTheScreen()
+    await rerender(state, { assignable: { ...assignable, heldInBudget: null } })
+    expect(view.queryByTestId('held-in-budget')).toBeNull()
+  })
+
   it('waits for the available amount, and leaves the limit to the API when it could not be read', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
     const onCheckAvailable = jest.fn()
