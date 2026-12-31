@@ -134,26 +134,35 @@ export function useSettlementSuggestions(groupId: number, query: Readonly<{ from
   })
 }
 
+/** The API may have saved a write it never answered, or answered with something this build can't read. */
+const mayBeSaved = (error: unknown) => error instanceof ApiError && (error.code === 'network' || error.code === 'invalid-response')
+
 /**
  * One mutation shape for every group write, one at a time. A `share` write (an expense shared, a
- * settlement, or either removed) also changes what the household spent or earned; a `group` write
- * (the group itself or its members) only changes the groups, since the API refuses to remove a
- * group or a member with money in it.
+ * settlement, or either removed) also changes what the household spent or earned. A `person` write
+ * (a new name or email) changes no money, but the transactions carry the name of each person who
+ * shares them. A `group` write (the group itself, someone added or removed) only changes the
+ * groups, since the API refuses to remove a group or a member with money in it.
  */
-function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
+function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
   const { runtime, blockAccess } = useRuntime(name)
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
+  const refresh = (epochId: number) => {
+    if (changes === 'share') return refreshAfterTransactionChange(queryClient, epochId, 'group-share')
+    void queryClient.invalidateQueries({ queryKey: expenseGroupsRootKey(epochId) })
+    if (changes === 'person') refreshAfterTransactionChange(queryClient, epochId, 'labels')
+  }
   return useMutation({
     retry: 0,
     mutationFn: async (input: Input) => {
       if (inFlight.current) throw new Error('A group change is already pending.')
       inFlight.current = true
       try {
-        return await run(runtime, input, () => {
-          if (changes === 'share') refreshAfterTransactionChange(queryClient, runtime.epochId, 'group-share')
-          else void queryClient.invalidateQueries({ queryKey: expenseGroupsRootKey(runtime.epochId) })
-        })
+        return await run(runtime, input, () => refresh(runtime.epochId))
+      } catch (error) {
+        if (mayBeSaved(error)) refresh(runtime.epochId)
+        throw error
       } finally {
         inFlight.current = false
       }
@@ -190,7 +199,7 @@ export function useAddGroupMember() {
 }
 
 export function useUpdateGroupMember() {
-  return useGroupWrite('useUpdateGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; memberId: number; person: UpdatePersonPayload }>, commit) => (
+  return useGroupWrite('useUpdateGroupMember', 'person', (runtime, input: Readonly<{ groupId: number; memberId: number; person: UpdatePersonPayload }>, commit) => (
     runtime.apiClient.write(createUpdateGroupMemberEndpoint(input.groupId, input.memberId), { body: input.person, commit })
   ))
 }
