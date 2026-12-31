@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 
 import { parseSafeCategoryColor } from '@/features/categories/categories-view-model'
 import { translateCategoryName } from '@/lib/formatters/category-name'
-import type { BudgetCategoryRowDto, BudgetDto, BudgetPeriodDto, BudgetRecurrence, BudgetVisibility, BudgetYearDto } from './budgets-contract'
+import type { BudgetCategoryRowDto, BudgetDto, BudgetPeriodDto, BudgetRecurrence, BudgetVisibility, BudgetYearDto, GoalContributionsDto } from './budgets-contract'
 
 export type BudgetTotals = Readonly<{
   planned: number
@@ -72,6 +72,8 @@ export type BudgetViewModel = Readonly<{
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
   incomes: readonly BudgetIncomeViewModel[]
+  /** What the month takes off Left to plan for goals; null in a budget that doesn't count them. */
+  goalContributions: GoalContributionsDto | null
   /** The day of the month the budget's months start on (1: the calendar month). */
   periodStartDay: number
   /** The days this month covers; null when the server does not say. */
@@ -209,6 +211,7 @@ export function mapBudget(dto: BudgetDto & { rolloverComplete?: boolean }, t: TF
     categories,
     accounts: mapBudgetAccounts(dto.accounts),
     incomes: dto.incomes.map((income) => ({ id: income.budgetTemplateIncomeKey ?? null, name: income.name, amount: income.amount, recurrence: income.recurrency })),
+    goalContributions: dto.goalContributions ?? null,
     periodStartDay: dto.periodStartDay,
     period: dto.period ?? null,
     rolloverCarriesOverspend: dto.rolloverCarriesOverspend,

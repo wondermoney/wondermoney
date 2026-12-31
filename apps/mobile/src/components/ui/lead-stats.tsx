@@ -6,7 +6,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 /**
- * Up to three supporting figures under a page's main one (web's `LeadStat`s): the label above,
+ * The supporting figures under a page's main one (web's `LeadStat`s): the label above,
  * one size on every page, wrapping when the row is full.
  */
 export function LeadStats({ children, note, testID }: { children: React.ReactNode; /** What they all cover ("Current month"). */ note?: string; testID?: string }) {

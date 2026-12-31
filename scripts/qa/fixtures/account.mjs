@@ -8,6 +8,7 @@ import { AppuserTenant } from '../../../apps/api/src/database/entity/AppuserTena
 import { AppuserTransactionCategory } from '../../../apps/api/src/database/entity/AppuserTransactionCategory.ts'
 import { Budget } from '../../../apps/api/src/database/entity/Budget.ts'
 import { BudgetTemplateCategory } from '../../../apps/api/src/database/entity/BudgetTemplateCategory.ts'
+import { BudgetTemplateIncome } from '../../../apps/api/src/database/entity/BudgetTemplateIncome.ts'
 import { Category } from '../../../apps/api/src/database/entity/Category.ts'
 import {
   EnableBankingConnection,
@@ -149,7 +150,14 @@ async function joinHousehold(em, user, ownerEmail, plan, now, inviteToken) {
   await em.getRepository(AppuserTenant).createAppuserTenant(user, tenant, plan.role)
 }
 
-async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opened, budget, lines }) {
+async function addMoney(
+  em,
+  user,
+  tenant,
+  fixture,
+  plan,
+  { entries, bills, opened, budget, lines, income, otherBudget },
+) {
   const currency = user.currencyKey
   const account = em.create(Account, {
     accountOwnerAppuserKey: user,
@@ -181,7 +189,7 @@ async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opene
   await em.flush()
   if (plan.accountKey && account.accountKey !== plan.accountKey) throw Error('Wrong account key')
   const common = { appuserKey: user, tenantKey: tenant, currencyKey: currency }
-  if (fixture === 'contribution') {
+  if (fixture === 'contribution' || fixture === 'budget-goals') {
     em.create(Goal, {
       ...common,
       name: 'Emergency fund',
@@ -235,14 +243,20 @@ async function addMoney(em, user, tenant, fixture, plan, { entries, bills, opene
     process.send('linking grocery spending to the budget')
     const category = await em.findOneOrFail(Category, { name: 'GROCERIES', isSystemCategory: true })
     const groceryBudget = em.create(Budget, { ...common, ...budget, numAdults: 1, numDependents: 0 })
-    for (const { source, ...line } of lines) {
-      em.create(BudgetTemplateCategory, {
-        ...line,
-        budgetKey: groceryBudget,
-        categoryKey: source ? await em.findOneOrFail(Category, { name: source, isSystemCategory: true }) : category,
-        accounts: [account],
-        rolloverEnabled: true,
-      })
+    const budgets = [groceryBudget]
+    if (otherBudget)
+      budgets.push(em.create(Budget, { ...common, ...otherBudget, numAdults: 1, numDependents: 0 }))
+    if (income) em.create(BudgetTemplateIncome, { ...income, budgetKey: groceryBudget })
+    for (const budgetKey of budgets) {
+      for (const { source, ...line } of lines) {
+        em.create(BudgetTemplateCategory, {
+          ...line,
+          budgetKey,
+          categoryKey: source ? await em.findOneOrFail(Category, { name: source, isSystemCategory: true }) : category,
+          accounts: [account],
+          rolloverEnabled: true,
+        })
+      }
     }
     for (const payment of payments) {
       em.create(AppuserTransactionCategory, {

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
 import { createGoalEndpoint, goalCreateWriteSchema, type GoalCreateWrite } from './goals-contract'
@@ -74,6 +75,8 @@ export function useCreateGoal() {
               // The Goals page lists from this one.
               void queryClient.invalidateQueries({ queryKey: archivedGoalsKey(runtime.epochId), exact: true })
               if (payload.type === 'debt_paydown') void queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true })
+              // One budget takes what goals need off its Left to plan.
+              void queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) })
             },
           })
         } catch (error) {

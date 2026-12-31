@@ -1435,6 +1435,14 @@
               "additionalProperties": {}
             }
           },
+          "countsGoals": {
+            "type": "boolean",
+            "description": "Whether the budget counts the household's goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`)."
+          },
+          "countsGoalsAutomatically": {
+            "type": "boolean",
+            "description": "True when it counts them because it is the household's only household budget, so there is nothing to choose."
+          },
           "currencyKey": {
             "type": "object",
             "properties": {
@@ -1735,6 +1743,35 @@
               "type": "object",
               "additionalProperties": {}
             }
+          },
+          "goalContributions": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "What the active savings goals are planned to receive in the month, in the budget's currency: each one's monthly target or, without one, what its deadline requires, at most what it was missing when the month began."
+              },
+              "unconvertedCurrencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The currencies of the goals left out."
+              },
+              "unconvertedGoals": {
+                "type": "integer",
+                "description": "How many goals are left out of `amount` because no exchange rate reaches the budget's currency."
+              }
+            },
+            "required": [
+              "amount",
+              "unconvertedCurrencies",
+              "unconvertedGoals"
+            ],
+            "description": "Sent for one month only. What the month's Left to plan takes off for goals: the budget's income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn't count goals."
           },
           "month": {
             "type": [
@@ -15398,6 +15435,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "countsGoals": {
+                    "type": "boolean",
+                    "description": "Choose this household budget to count the household's goals: their planned monthly contributions come off its Left to plan. The choice moves from any other budget. `false` stops it. A household's only household budget counts them whatever this says, and `true` on a personal budget answers 400."
+                  },
                   "description": {
                     "type": "string",
                     "maxLength": 500
@@ -15796,7 +15837,8 @@
                   "properties": {
                     "forecast": {
                       "type": "object",
-                      "additionalProperties": {}
+                      "additionalProperties": {},
+                      "description": "In each of its `months`, `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`."
                     }
                   },
                   "required": [

@@ -723,6 +723,10 @@ const budgetVisibility = z.enum(BUDGET_VISIBILITIES)
 export const budgetSchema = open('Budget', {
   budgetKey: id,
   categories: z.array(z.record(z.string(), z.unknown())).optional(),
+  countsGoals: z.boolean().optional()
+    .describe('Whether the budget counts the household\'s goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`).'),
+  countsGoalsAutomatically: z.boolean().optional()
+    .describe('True when it counts them because it is the household\'s only household budget, so there is nothing to choose.'),
   currencyKey: z.object({ code: z.string() }).optional(),
   name: z.string(),
   period: budgetPeriod.optional(),
@@ -736,9 +740,18 @@ export const budgetAccountSchema = open('BudgetAccount', {
   accountName: nullableString,
 });
 
+/** `GoalContributions` in `services/budget/budget-goals.service.ts`. */
+const goalContributionsSchema = z.object({
+  amount: money.describe('What the active savings goals are planned to receive in the month, in the budget\'s currency: each one\'s monthly target or, without one, what its deadline requires, at most what it was missing when the month began.'),
+  unconvertedCurrencies: z.array(z.string()).describe('The currencies of the goals left out.'),
+  unconvertedGoals: z.number().int().describe('How many goals are left out of `amount` because no exchange rate reaches the budget\'s currency.'),
+});
+
 export const budgetTemplateSchema = open('BudgetTemplate', {
   budgetKey: id,
   categories: z.array(z.record(z.string(), z.unknown())),
+  goalContributions: goalContributionsSchema.nullable().optional()
+    .describe('Sent for one month only. What the month\'s Left to plan takes off for goals: the budget\'s income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn\'t count goals.'),
   month: z.number().int().nullable(),
   period: budgetPeriod.optional(),
   periodStartDay: periodStartDay.optional(),

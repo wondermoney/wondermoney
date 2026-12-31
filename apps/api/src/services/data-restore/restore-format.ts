@@ -334,6 +334,8 @@ const recurringSeries = z.object({
 const recurringOccurrence = z.object({ amount: optionalDecimal, currency: currency.nullable(), date: timestamp, matchStatus: z.enum(['manual_added', 'manual_removed', 'matched', 'missed', 'predicted']), seriesId: id, transactionId: ref });
 
 const budget = z.object({
+  /** Whether the household chose it to count its goals; an older export has no choice. */
+  countsGoals: z.boolean().default(false),
   currency, description: text(10_000), id, memberId: ref, name: name(255), numAdults: z.number().int().min(0).max(1000), numDependents: z.number().int().min(0).max(1000),
   /** The member a personal budget belongs to (1.9); null, and in an older export, a household budget. */
   ownerMemberId: ref.default(null),

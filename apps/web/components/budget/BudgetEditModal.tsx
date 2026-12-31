@@ -27,7 +27,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
-import { Budget } from "@/lib/api/budget/useBudgets";
+import type { Budget, GoalCountingSetting } from "@/lib/api/budget/useBudgets";
 import useEditBudget from "@/lib/api/budget/useEditBudget";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
@@ -45,7 +45,7 @@ import {
   SheetTitle,
 } from "../ui/sheet";
 
-interface BudgetEditModalProps {
+interface BudgetEditModalProps extends GoalCountingSetting {
   isOpen: boolean;
   onCloseAutoFocus?: (event: Event) => void;
   onOpenChange: (open: boolean) => void;
@@ -54,6 +54,7 @@ interface BudgetEditModalProps {
   budgetDescription?: Budget["description"] | null;
   /** The budget's current setting; the API's default (on) when unknown. */
   rolloverCarriesOverspend?: boolean;
+  visibility?: Budget["visibility"];
   /** The day its months start on; the API's default (1, the calendar month) when unknown. */
   periodStartDay?: number;
 }
@@ -74,6 +75,7 @@ const createFormSchema = (
       .min(1, dayError)
       .max(28, dayError),
     rolloverCarriesOverspend: z.boolean(),
+    countsGoals: z.boolean(),
   });
 
 type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
@@ -88,6 +90,9 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   budgetDescription,
   rolloverCarriesOverspend = true,
   periodStartDay = 1,
+  visibility,
+  countsGoals,
+  countsGoalsAutomatically,
 }) => {
   const t = useTranslations();
   // Only what the person changed since is sent, whatever is read again meanwhile.
@@ -96,7 +101,14 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
     description: budgetDescription ?? "",
     periodStartDay,
     rolloverCarriesOverspend,
+    countsGoals: countsGoals ?? false,
   });
+  // The only household budget counts goals by itself, and a personal one never does.
+  const [canChooseGoals] = useState(
+    countsGoals !== undefined &&
+      !countsGoalsAutomatically &&
+      visibility !== "personal",
+  );
   const methods = useForm({
     resolver: zodResolver(
       createFormSchema(
@@ -128,6 +140,9 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         : {}),
       ...(data.rolloverCarriesOverspend !== opened.rolloverCarriesOverspend
         ? { rolloverCarriesOverspend: data.rolloverCarriesOverspend }
+        : {}),
+      ...(data.countsGoals !== opened.countsGoals
+        ? { countsGoals: data.countsGoals }
         : {}),
     };
     if (Object.keys(changes).length === 0) {
@@ -248,6 +263,28 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
                 </FormItem>
               )}
             />
+            {canChooseGoals ? (
+              <FormField
+                control={methods.control}
+                name="countsGoals"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <FormLabel>{t("budgetGoals.setting")}</FormLabel>
+                      <FormDescription>
+                        {t("budgetGoals.setting-help")}
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            ) : null}
           </form>
         </Form>
         <SheetFooter className="shrink-0 px-6">

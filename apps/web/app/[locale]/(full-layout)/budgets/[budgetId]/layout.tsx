@@ -255,6 +255,11 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
                 rolloverCarriesOverspend={
                   budgetData.budget.rolloverCarriesOverspend
                 }
+                visibility={budgetData.budget.visibility}
+                countsGoals={budgetData.budget.countsGoals}
+                countsGoalsAutomatically={
+                  budgetData.budget.countsGoalsAutomatically
+                }
               />
             ) : null}
             <AccountAddOfflineModal

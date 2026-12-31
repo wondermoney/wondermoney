@@ -119,6 +119,26 @@ budget-move:
     - apps/mobile/src/features/budgets/use-budget-review.ts
     - apps/mobile/src/features/budgets/budgets-contract.ts
     - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
+budget-goals:
+  title: Count savings goals in what a budget leaves to plan
+  fixture: budget-goals
+  precondition: Two household budgets, one of them chosen to count an active savings goal. Leave the setting unsaved
+  screens:
+    - budget-goals-line
+    - budget-goals-setting
+  flows:
+    web: budget-goals-web
+  sources:
+    - scripts/qa/fixtures/plan.mjs
+    - apps/api/src/services/budget/budget-goals.service.ts
+    - apps/api/src/services/goal/planned-contributions.ts
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetIncomeSection.tsx
+    - apps/web/components/budget/BudgetEditModal.tsx
+    - apps/web/components/budget/BudgetForecast.tsx
+    - apps/mobile/src/features/budgets/budget-income-section.tsx
+    - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+    - packages/shared/lib/budget-recurrence
 native-budget:
   title: Explore native budget controls
   profiles:

@@ -55,6 +55,14 @@ export type BudgetIncome = {
   recurrency: string;
 };
 
+/** What a month takes off Left to plan for goals, in the budget's currency. */
+export interface GoalContributions {
+  amount: number;
+  /** Goals left out of `amount` for want of an exchange rate, and their currencies. */
+  unconvertedGoals: number;
+  unconvertedCurrencies: string[];
+}
+
 export interface TemplateBudget {
   budgetKey: number;
   currencyCode: SupportedCurrencyCodes;
@@ -69,6 +77,8 @@ export interface TemplateBudget {
   }[];
   categories: BudgetCategory[];
   incomes: BudgetIncome[];
+  /** Null in a past month and in a budget that doesn't count goals; absent from older servers. */
+  goalContributions?: GoalContributions | null;
   /** The days this budget month covers, which the start day decides. */
   period?: BudgetPeriod;
   /** The day of the month a budget month starts on, 1 to 28 (1: the calendar month). */

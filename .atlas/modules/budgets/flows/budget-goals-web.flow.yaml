@@ -1,0 +1,22 @@
+name: budget-goals-web
+title: Count savings goals in what a budget leaves to plan
+steps:
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Everyday plan, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Everyday plan
+      - wait: { for: Left to plan, timeout: 30000 }
+      - scroll: { to: Left to plan }
+    screen: budget-goals-line
+    landmarks: [Goals, Left to plan]
+  - on: app
+    do:
+      - tap: { id: page-actions }
+      - tap: Edit
+      - wait: { for: Edit budget }
+      - scroll: { to: Take goals off Left to plan }
+    screen: budget-goals-setting
+    landmarks: [Edit budget, Take goals off Left to plan]

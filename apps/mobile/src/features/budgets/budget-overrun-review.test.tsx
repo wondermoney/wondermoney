@@ -42,7 +42,7 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-async function setup(locale = 'en') {
+async function setup(locale = 'en', goals = 0) {
   const i18n = await initMobileI18n(locale)
   const save = jest.fn().mockResolvedValue(undefined)
   const child = { ...rolloverChildRow(10), category_rollover_incomplete: false, category_budgeted_amount: 1200, category_recurrency: 'ANNUALLY' as const }
@@ -50,6 +50,7 @@ async function setup(locale = 'en') {
     ...budgetFixture, accounts: [4, 5].map(accountKey => ({ accountKey, accountName: null })),
     periodStartDay: 25, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' },
     categories: [parentRow, child], incomes: [{ ...budgetFixture.incomes[0], amount: 105 }],
+    goalContributions: { amount: goals, unconvertedCurrencies: [], unconvertedGoals: 0 },
   }
   const offer = () => (
     <I18nextProvider i18n={i18n}>
@@ -87,6 +88,14 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   child.category_budgeted_amount = 1440
   await refresh()
   expect(view.toJSON()).toBeNull()
+})
+
+it('previews the gap to the income with what the month counts for goals', async () => {
+  const { view, open, i18n } = await setup('en', 40)
+  await open()
+  await fireEvent.changeText(view.getByLabelText(i18n.t('budgetCategory.amount')), '1440')
+  // 105 of income less 120 planned less 40 for goals.
+  expect(view.getByText('€55.00')).toBeOnTheScreen()
 })
 
 it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('discards the amount and future-month scope after cancelling in %s', async locale => {

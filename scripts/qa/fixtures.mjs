@@ -230,6 +230,15 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   }
   if (plan.dividends) await verifyDividends(read)
   if (fixture === 'overrun' || fixture === 'budget-move') await verifyOverrun(read, new Date(), fixture === 'budget-move')
+  if (fixture === 'budget-goals') {
+    const { budgets } = await read('/v1/budget/full')
+    const chosen = budgets?.find((row) => row.name === 'Everyday plan')
+    if (budgets?.length !== 2 || chosen?.countsGoals !== true || chosen.countsGoalsAutomatically !== false)
+      throw Error('Expected two household budgets, with the everyday one chosen to count goals')
+    const { budget } = await read(`/v1/budget/${chosen.budgetKey}/${chosen.year}/${chosen.month}`)
+    if (budget.goalContributions?.amount !== 100 || budget.incomes.length !== 1)
+      throw Error('Expected €100 a month for goals against the income')
+  }
   if (plan.assistant) {
     const { features } = await read('/v1/instance')
     const { consent } = await read('/v1/assistant/consent')

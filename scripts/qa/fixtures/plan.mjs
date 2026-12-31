@@ -49,6 +49,7 @@ export const fixtures = {
   overrun: { balance: 1000 },
   'budget-move': { balance: 1000 },
   contribution: { balance: 1000 },
+  'budget-goals': { balance: 1000 },
   unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
@@ -119,6 +120,18 @@ export function moneyPlan(fixture, now) {
       opened: entries[0].date,
       budget: { name: 'Monthly groceries', periodStartDay: 1 },
       lines: [{ year, month: month + 1, amountBudgeted: 100, recurrency: 'MONTHLY' }],
+    }
+  }
+  if (fixture === 'budget-goals') {
+    // The month budget counts the goal, and the second household budget is what makes it a choice.
+    return {
+      entries,
+      bills,
+      opened: day(0),
+      budget: { name: 'Everyday plan', periodStartDay: 1, countsGoals: true },
+      income: { name: 'Salary', amount: 1800 },
+      lines: [{ year, month: month + 1, amountBudgeted: 300, recurrency: 'MONTHLY' }],
+      otherBudget: { name: 'Holiday plan', periodStartDay: 1 },
     }
   }
   if (fixture === 'monthly') {

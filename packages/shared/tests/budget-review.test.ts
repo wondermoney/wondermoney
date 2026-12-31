@@ -48,12 +48,16 @@ describe('the budget month review', () => {
 });
 
 describe('reviewing a draft monthly equivalent', () => {
-  const plan = { ...line, expiresAt: 0, currency: 'EUR', totalPlanned: 300, incomes: [{ amount: 305 }] };
+  const plan = { ...line, expiresAt: 0, currency: 'EUR', totalPlanned: 300, incomes: [{ amount: 305 }], goals: 0 };
   it('changes only the category plan, keeping spending and carry out of the income comparison', () => {
     expect(previewBudgetEdit(plan, 115, true)).toEqual({ remaining: 10, total: 315, gap: 10 });
     expect(previewBudgetEdit(plan, 115, false)).toEqual({ remaining: -10, total: 315, gap: 10 });
     expect(previewBudgetEdit({ ...plan, incomes: [] }, 105, true)).toEqual({ remaining: 0, total: 305, gap: null });
     expect(previewBudgetEdit({ ...plan, rolloverEnabled: false }, 110, true)?.remaining).toBeNull();
     expect(previewBudgetEdit(plan, 0, true)).toBeNull();
+  });
+  it('compares what the edit leaves with the income after what goals take', () => {
+    expect(previewBudgetEdit({ ...plan, goals: 50 }, 115, true)).toEqual({ remaining: 10, total: 315, gap: 60 });
+    expect(previewBudgetEdit({ ...plan, incomes: [{ amount: 400 }], goals: 50 }, 115, true)?.gap).toBeNull();
   });
 });

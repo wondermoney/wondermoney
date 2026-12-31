@@ -254,6 +254,23 @@ test("opens the actual quarterly amount, previews a month-only draft, cancels an
   assert.equal(document.body.textContent, "");
 });
 
+test("previews the gap to the income with what the month counts for goals", async () => {
+  const { user, data, refresh } = setup();
+  data.budget.goalContributions = {
+    amount: 40,
+    unconvertedCurrencies: [],
+    unconvertedGoals: 0,
+  };
+  refresh();
+  await user.click(review());
+  const amount = screen.getByRole("textbox", { name: common.amount });
+  await user.clear(amount);
+  await user.type(amount, "345");
+
+  // 305 of income less 315 planned less 40 for goals.
+  assert.match(screen.getByRole("status").textContent!, /315\.00.*50\.00/);
+});
+
 test("losing edit access closes the draft and keeps the ledger scoped to category, budget accounts and UTC days", async () => {
   const { user, refresh } = setup();
   await user.click(review());

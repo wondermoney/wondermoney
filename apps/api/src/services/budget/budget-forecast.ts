@@ -43,11 +43,13 @@ export interface ForecastMonth {
    * so far plus the upcoming recurring items exceed it. Never below zero.
    */
   expectedSpend: number;
+  /** What the budget plans to put into goals (`budget-goals.service.ts`): 0 when it doesn't count them. Never spending. */
+  goals: number;
   income: number;
   /** `current` has actual spending so far; `future` is projected only. */
   kind: 'current' | 'future';
   month: number;
-  /** `income - expectedSpend`. */
+  /** `income - expectedSpend - goals`. */
   net: number;
   /** What recurring items are expected to take in the rest of the month. A projection, never actual. */
   projectedSpend: number;
@@ -57,6 +59,10 @@ export interface ForecastMonth {
 }
 
 export interface ForecastMonthInput {
+  /** The month's planned goal contributions. */
+  goals: number;
+  /** False when a goal had no rate into the budget's currency and is left out of `goals`. */
+  goalsComplete: boolean;
   /** The budget's planned income for the month. */
   income: number;
   month: number;
@@ -83,7 +89,7 @@ interface CategoryState {
  *
  * which is never positive (a month is expected to use its whole plan), so only a projected
  * overspend carries, and only when the budget carries overspend. Net is the month's planned income
- * less its expected spending.
+ * less its expected spending and what is planned for goals.
  */
 export function computeForecast(months: readonly ForecastMonthInput[], options: { carryOverspend: boolean }): ForecastMonth[] {
   let previous = new Map<number, CategoryState>();
@@ -96,7 +102,7 @@ export function computeForecast(months: readonly ForecastMonthInput[], options: 
     let expected = big(0);
     let projected = big(0);
     let spent = big(0);
-    let complete = true;
+    let complete = input.goalsComplete;
 
     for (const row of input.rows) {
       let carry = big(0);
@@ -133,10 +139,11 @@ export function computeForecast(months: readonly ForecastMonthInput[], options: 
       carriedIn: toNumber(carriedIn),
       complete,
       expectedSpend: toNumber(expected),
+      goals: toNumber(input.goals),
       income: toNumber(input.income),
       kind: isCurrent ? 'current' : 'future',
       month: input.month,
-      net: toNumber(big(input.income).minus(expected)),
+      net: toNumber(big(input.income).minus(expected).minus(input.goals)),
       projectedSpend: toNumber(projected),
       spent: isCurrent ? toNumber(spent) : null,
       year: input.year,
