@@ -19,10 +19,10 @@ steps:
   - tap: Mark as reviewed
   - scroll: { to: { id: rule-editor-save } }
   - tap: { id: rule-editor-save }
-  - wait: { for: Not now }
+  - wait: { for: 'Apply "Consulting work" to existing transactions?' }
   screen: rule-apply
   landmarks:
-  - Not now
+  - 'Apply "Consulting work" to existing transactions?'
 - on: app
   do:
   - tap: Not now
@@ -36,7 +36,7 @@ steps:
   - tap: Mark as reviewed
   - scroll: { to: { id: rule-editor-save } }
   - tap: { id: rule-editor-save }
-  - wait: { for: Actions for Coffee }
+  - scroll: { to: Actions for Coffee }
   - tap: Actions for Coffee
   - wait: { for: Move up }
   screen: rule-order
