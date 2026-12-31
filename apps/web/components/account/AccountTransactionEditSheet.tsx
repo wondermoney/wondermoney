@@ -271,7 +271,7 @@ export function AccountTransactionEditSheet({
     tagKeys.length !== initialTagKeys.length ||
     tagKeys.some((key) => !initialTagKeys.includes(key));
 
-  const notifyError = (error: unknown) => {
+  const notifyError = (error: unknown, ofTransaction: boolean) => {
     if (notifyIfRateLimited(error)) return;
     if (isDemoReadOnlyError(error)) {
       toast.error(t("demo-read-only-title"), {
@@ -297,7 +297,7 @@ export function AccountTransactionEditSheet({
     }
 
     // Said beside Save, not in a toast: the sheet covers a toast's button, and the way out is here.
-    const refused = transactionEditRefusal(error);
+    const refused = transactionEditRefusal(error, { ofTransaction });
     if (refused) {
       // Opened again, the row is the current one.
       if (refused.key === "changed") void invalidateTransactions(queryClient);
@@ -341,8 +341,11 @@ export function AccountTransactionEditSheet({
       date: false,
     };
     let done = false;
+    // Whether the request under way changes the amount or date: only its 404 means the row is gone.
+    let ofTransaction = false;
     try {
       if (amountChanged) {
+        ofTransaction = true;
         const response = await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
           updatedAmount,
@@ -361,6 +364,7 @@ export function AccountTransactionEditSheet({
           };
         }
         saved.amount = true;
+        ofTransaction = false;
       }
       if (transferChanged) {
         await editTransactionMutation.mutateAsync({
@@ -398,6 +402,7 @@ export function AccountTransactionEditSheet({
         saved.tags = true;
       }
       if (dateChanged) {
+        ofTransaction = true;
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
           // The bank's own day is no date of the person's: the row follows the bank again.
@@ -405,6 +410,7 @@ export function AccountTransactionEditSheet({
             data.transactionDate === bankDay ? null : data.transactionDate,
         });
         saved.date = true;
+        ofTransaction = false;
       }
       if (notesChanged) {
         await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
@@ -412,7 +418,7 @@ export function AccountTransactionEditSheet({
       }
       done = true;
     } catch (error) {
-      notifyError(error);
+      notifyError(error, ofTransaction);
     } finally {
       await refreshAfterTransactionEdit(
         queryClient,

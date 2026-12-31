@@ -53,6 +53,8 @@ import { usePalette } from '@/theme/use-palette'
 
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
 
+import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
+
 import { FormNotice, TextField } from './form-field'
 import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
 import { bankDayOf, dateDraftRefusal, editableDayOf, OWN_DATE_LIMIT_DAYS } from './own-date'
@@ -97,6 +99,8 @@ type FrozenBulkAction =
   | Readonly<{ type: 'delete'; transactionIds: BulkScope; count: number; synced: readonly number[] | null }>
   | Readonly<{ type: 'tag'; transactionIds: BulkScope; count: number }>
 const LARGE_BULK_THRESHOLD = 10
+/** The loans a transaction pays, each once. */
+const loansOf = ({ repayment }: TransactionViewModel): readonly number[] => [...new Set(repayment?.loanKeys)]
 /** How long typing pauses before the merchant text is sent as a filter. */
 const MERCHANT_SEARCH_DELAY_MS = 350
 export type TransactionsViewState =
@@ -843,8 +847,13 @@ function TransactionsContent({
   const refusalOf = (item: TransactionViewModel): string | null => {
     if (rowRefusal?.transactionId !== item.id) return null
     const { result } = rowRefusal
-    if (typeof result === 'object') return t('transactions.reviewResult.above-original', { amount: formatMoneyForDisplay(result.max, { locale, currency: result.currency }, amountsHidden) })
+    if (typeof result === 'object') return t('transactions.reviewResult.above-original', {
+      // Rounded up, it would be refused again.
+      amount: formatMoneyForDisplay(roundDownToCurrency(result.max, result.currency), { locale, currency: result.currency }, amountsHidden),
+    })
     if (result === 'loan-repayment' && item.repayment?.loanNameHidden) return t('transactions.reviewResult.loan-repayment-other')
+    // Of several loans one can be another member's, and which one refused is not said.
+    if (result === 'loan-repayment' && loansOf(item).length > 1) return t('transactions.reviewResult.loan-repayment-several')
     return t(`transactions.reviewResult.${result}`, { days: OWN_DATE_LIMIT_DAYS })
   }
   const canEditTags = Boolean(onSetTags && onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)))
@@ -1769,7 +1778,7 @@ const TransactionRow = memo(function TransactionRow({
               />
               {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
               {onOpenLoan && item.repayment ? (
-                <UiButton icon="receipt-text" label={t('transactions.openLoan', { count: item.repayment.loanKeys.length })} onPress={() => onOpenLoan(item.repayment!.loanKeys)} size="sm" variant="secondary" />
+                <UiButton icon="receipt-text" label={t('transactions.openLoan', { count: loansOf(item).length })} onPress={() => onOpenLoan(loansOf(item))} size="sm" variant="secondary" />
               ) : null}
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />

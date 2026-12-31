@@ -181,6 +181,7 @@
     "above-original": "L’importo può essere al massimo {amount}, l’importo originale.",
     "loan-repayment": "Questa transazione paga un prestito e la modifica non è compatibile con quella rata. Modifica prima la rata nel prestito.",
     "loan-repayment-other": "Questa transazione paga il prestito di un altro membro e la modifica non è compatibile con quella rata. È quella persona a doverla prima modificare nel prestito.",
+    "loan-repayment-several": "Questa transazione paga più prestiti e la modifica non è compatibile con le rate. Modificale prima nei prestiti. Se uno è di un altro membro, solo quella persona può modificarlo.",
     "linked": "A questa transazione è collegato un rimborso, una rata di prestito o una spesa condivisa nella sua valuta. Rimuovi prima il collegamento, poi inserisci l’importo addebitato.",
     "changed": "Questa transazione è stata modificata o eliminata da quando l’hai aperta. Chiudila e riaprila.",
     "open-loan": "{count, plural, one {Apri prestito} other {Apri prestiti}}"

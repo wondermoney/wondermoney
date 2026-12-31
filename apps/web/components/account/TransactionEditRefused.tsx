@@ -1,3 +1,4 @@
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,13 @@ export function TransactionEditRefused({
   const formatCurrency = useFormatCurrency();
   const loan =
     refusal.key === "loan-repayment" ? transaction.loanRepayment : undefined;
-  const loanKeys = loan ? (loan.loanKeys ?? [loan.loanKey]) : [];
+  const loanKeys = [...new Set(loan ? (loan.loanKeys ?? [loan.loanKey]) : [])];
+  // Of several loans one can be another member's, and which one refused is not said.
+  const loanReason = loan?.loanNameHidden
+    ? "loan-repayment-other"
+    : loanKeys.length > 1
+      ? "loan-repayment-several"
+      : "loan-repayment";
 
   return (
     <div
@@ -28,12 +35,16 @@ export function TransactionEditRefused({
       <p className="text-destructive-text">
         {refusal.key === "above-original"
           ? t("above-original", {
+              // Rounded up, it would be refused again.
               amount: formatCurrency(
-                refusal.limit.amount,
+                roundDownToCurrency(
+                  refusal.limit.amount,
+                  refusal.limit.currency,
+                ),
                 refusal.limit.currency,
               ),
             })
-          : t(loan?.loanNameHidden ? "loan-repayment-other" : refusal.key)}
+          : t(refusal.key === "loan-repayment" ? loanReason : refusal.key)}
       </p>
       {/* Another member's loan cannot be opened. */}
       {loanKeys.length > 0 && !loan?.loanNameHidden ? (

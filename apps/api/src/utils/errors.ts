@@ -241,6 +241,12 @@ export const ERROR_CODE = {
   /** Dating a transaction the bank sent on a day that has not come yet (400). */
   TRANSACTION_DATE_IN_FUTURE: 'transaction_date_in_future',
   /**
+   * Dating a transaction that keeps its one date, or going back to a bank's date it does not have (400).
+   * It changed since the client read it (`dateEditable` and `ownDateEditable` say what it takes). Read it
+   * again. Nothing changed.
+   */
+  TRANSACTION_DATE_NOT_EDITABLE: 'transaction_date_not_editable',
+  /**
    * Matching a typed or imported transaction with the bank's copy (409): the two cannot be one. They
    * are on different accounts, in different currencies or directions, one is not from the bank or the
    * other is, the account has no bank connection, or one is gone. Nothing changed.
@@ -321,8 +327,9 @@ export const ERROR_CODE = {
    */
   TRANSACTION_AMOUNT_ABOVE_ORIGINAL: 'transaction_amount_above_original',
   /**
-   * Editing a transaction's amount in a currency that is neither its own nor its account's (400): the
-   * transaction was converted since the client read it. Read it again. Nothing changed.
+   * Editing a transaction's amount in a currency it does not take (400): one that is neither its own nor
+   * its account's or, on a transaction the bank sent, any but its own, its account's included. It was
+   * converted, or matched with the bank's, since the client read it. Read it again. Nothing changed.
    */
   TRANSACTION_CURRENCY_MISMATCH: 'transaction_currency_mismatch',
   /**

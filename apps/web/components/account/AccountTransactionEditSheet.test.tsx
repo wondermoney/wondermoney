@@ -13,13 +13,14 @@ import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), toast: vi.fn() }));
+const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), tags: vi.fn(), toast: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: state.toast } }));
 vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => true }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
   default: () => ({ mutateAsync: state.edit }),
 }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
+vi.mock("@/lib/api/tag/useTags", async (load) => ({ ...(await load<object>()), useSetTransactionTags: () => ({ mutateAsync: state.tags }) }));
 vi.mock("@/lib/api/account/useTransactionSplits", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/account/useTransactionSplits")>()),
   useSetTransactionSplits: () => ({ mutateAsync: state.split }),
@@ -31,7 +32,7 @@ vi.mock("./TransactionSpentByField", () => ({ TransactionSpentByField: () => nul
 vi.mock("./TransactionTransferFields", () => ({ TransactionTransferFields: () => null }));
 vi.mock("@/components/expense-group/TransactionExpenseGroupField", () => ({ TransactionExpenseGroupField: () => null }));
 vi.mock("@/components/CategorySelect", async (load) => ({ ...(await load<object>()), default: () => null, CategorySelect: () => null }));
-vi.mock("@/components/tags/TagPicker", () => ({ TagPicker: () => null }));
+vi.mock("@/components/tags/TagPicker", () => ({ TagPicker: ({ onChange }: { onChange: (keys: number[]) => void }) => <button type="button" onClick={() => onChange([5])}>Pick a tag</button> }));
 
 afterEach(() => {
   cleanup();
@@ -280,12 +281,19 @@ describe("a refused edit", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
+  test("never rounds the most up to an amount that is refused again", async () => {
+    await refuse({ status: 400, data: { code: "transaction_amount_above_original", details: { currency: "USD", max: "12.345" } } });
+    expect(await reason()).toBe("The amount can be $12.34 at most, the original amount.");
+  });
+
   test.each([
-    [[7], "Open loan", "/loans/7"],
-    [[7, 8], "Open loans", "/loans"],
-  ])("offers the loans %j the transaction pays", async (loanKeys, name, href) => {
+    [[7], "Open loan", "/loans/7", refused["loan-repayment"]],
+    [[7, 7], "Open loan", "/loans/7", refused["loan-repayment"]],
+    // The other one may be another member's, and the one that refused.
+    [[7, 8], "Open loans", "/loans", refused["loan-repayment-several"]],
+  ])("offers the loans %j the transaction pays", async (loanKeys, name, href, expected) => {
     await refuse(loanCode, { ...transaction, loanRepayment: { ...repays, loanKeys } });
-    expect(await reason()).toContain(refused["loan-repayment"]);
+    expect(await reason()).toContain(expected);
     expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
   });
 
@@ -298,9 +306,20 @@ describe("a refused edit", () => {
     [409, "transaction_linked_in_own_currency", refused.linked],
     [400, "transaction_currency_mismatch", refused.changed],
     [404, "not_found", refused.changed],
+    [400, "transaction_date_not_editable", refused.changed],
   ])("says why for %s %s, never in the server's words", async (status, code, expected) => {
     await refuse({ status, data: { code, message: "Server words" } });
     expect(await reason()).toBe(expected);
+  });
+
+  test("does not call the transaction gone when a tag is", async () => {
+    state.tags.mockRejectedValueOnce({ response: { status: 404, data: { code: "not_found" } } });
+    renderEditor();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Pick a tag" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(state.toast.mock.calls.map(([message]) => message as string)).toEqual([messages["toast-edit-transaction-error"]]));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test.each([

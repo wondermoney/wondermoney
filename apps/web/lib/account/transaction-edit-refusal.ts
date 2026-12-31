@@ -14,6 +14,8 @@ export type TransactionEditRefusal =
 
 export function transactionEditRefusal(
   error: unknown,
+  /** Whether the request changed the transaction itself: any other can miss a tag, a category or a destination. */
+  { ofTransaction }: { ofTransaction: boolean },
 ): TransactionEditRefusal | null {
   switch (getApiErrorCode(error)) {
     case API_ERROR_CODE.TRANSACTION_AMOUNT_ABOVE_ORIGINAL: {
@@ -24,10 +26,12 @@ export function transactionEditRefusal(
       return { key: "loan-repayment" };
     case API_ERROR_CODE.TRANSACTION_LINKED_IN_OWN_CURRENCY:
       return { key: "linked" };
-    // Converted to its account's currency, or deleted, since the row was loaded.
+    // Converted to its account's currency, matched with the bank's, or deleted since the row was loaded.
     case API_ERROR_CODE.TRANSACTION_CURRENCY_MISMATCH:
-    case API_ERROR_CODE.NOT_FOUND:
+    case API_ERROR_CODE.TRANSACTION_DATE_NOT_EDITABLE:
       return { key: "changed" };
+    case API_ERROR_CODE.NOT_FOUND:
+      return ofTransaction ? { key: "changed" } : null;
     default:
       return null;
   }

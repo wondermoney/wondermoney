@@ -1197,6 +1197,7 @@
       "above-original": "Der Betrag darf höchstens {{amount}} sein. Das ist der ursprüngliche Betrag.",
       "loan-repayment": "Diese Transaktion ist eine Kreditrate, und die Änderung passt nicht dazu. Ändern Sie zuerst die Rate beim Kredit.",
       "loan-repayment-other": "Diese Transaktion ist eine Kreditrate eines anderen Mitglieds, und die Änderung passt nicht dazu. Dieses Mitglied muss die Rate zuerst beim Kredit ändern.",
+      "loan-repayment-several": "Diese Transaktion zahlt mehrere Kredite ab, und die Änderung passt nicht zu den Raten. Ändern Sie zuerst die Raten bei den Krediten. Gehört ein Kredit einem anderen Mitglied, kann nur dieses Mitglied ihn ändern.",
       "linked": "Mit dieser Transaktion ist in ihrer eigenen Währung eine Erstattung, eine Kreditrate oder eine geteilte Ausgabe verknüpft. Lösen Sie zuerst die Verknüpfung und geben Sie dann den belasteten Betrag ein.",
       "changed": "Diese Transaktion wurde geändert oder gelöscht. Aktualisieren Sie die Liste und versuchen Sie es dann erneut.",
       "split-invalid": "Die Aufteilung konnte nicht gespeichert werden: Die Posten müssen zusammen den Betrag der Transaktion ergeben.",

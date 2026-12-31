@@ -411,7 +411,7 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     return;
   }
   if (body.transactionDate !== undefined && !canEditTransactionDate(transaction) && !canChooseOwnDate(transaction)) {
-    throw new BadRequestError('Only transactions you entered or your bank sent can change date');
+    throw new BadRequestError('Only transactions you entered or your bank sent can change date', ERROR_CODE.TRANSACTION_DATE_NOT_EDITABLE);
   }
   if (body.description !== undefined) await assertTransactionWritable(DI.em, transactionId, accountActor(req));
   try {

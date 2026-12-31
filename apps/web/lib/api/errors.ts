@@ -203,8 +203,10 @@ export const API_ERROR_CODE = {
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
   /** An amount above the one the transaction had before any edit (400); see {@link getApiAmountLimit}. */
   TRANSACTION_AMOUNT_ABOVE_ORIGINAL: "transaction_amount_above_original",
-  /** An amount in neither the transaction's currency nor its account's (400): it was converted since it was loaded. */
+  /** An amount in a currency the transaction does not take (400): it was converted, or matched, since it was loaded. */
   TRANSACTION_CURRENCY_MISMATCH: "transaction_currency_mismatch",
+  /** A date the transaction does not take, or no bank's date to go back to (400): it changed since it was loaded. */
+  TRANSACTION_DATE_NOT_EDITABLE: "transaction_date_not_editable",
   /** What the account was charged, while a refund, loan or group counts on the amount in the row's currency (409). */
   TRANSACTION_LINKED_IN_OWN_CURRENCY: "transaction_linked_in_own_currency",
   /** The transaction pays a loan: it cannot be split (409), nor take an amount or date the repayment does not fit (409 or 400). */

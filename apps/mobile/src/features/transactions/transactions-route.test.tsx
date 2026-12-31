@@ -367,6 +367,7 @@ describe('TransactionsRoute', () => {
     [409, { serverCode: 'transaction_linked_in_own_currency' }, 'linked'],
     [400, { serverCode: 'transaction_currency_mismatch' }, 'changed'],
     [404, { serverCode: 'not_found' }, 'changed'],
+    [400, { serverCode: 'transaction_date_not_editable' }, 'changed'],
     [409, { serverCode: 'conflict' }, 'error'],
   ] as const)('says why an edit was refused: %s %o', async (status, options, expected) => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })

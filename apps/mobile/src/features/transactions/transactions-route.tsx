@@ -82,8 +82,9 @@ function classifyEdit(error: unknown, blockAccess: (state: 'mfa-required') => vo
         break
       case 'transaction_has_loan_repayment': return 'loan-repayment'
       case 'transaction_linked_in_own_currency': return 'linked'
-      // Converted to its account's currency, or deleted, since the row was loaded.
+      // Converted to its account's currency, matched with the bank's, or deleted since the row was loaded.
       case 'transaction_currency_mismatch':
+      case 'transaction_date_not_editable':
       case 'not_found': return 'changed'
     }
   }
