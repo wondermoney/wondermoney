@@ -40,6 +40,20 @@ describe('useGoalDetail', () => {
     mockBlockAccess.mockReset()
   })
 
+  it('checks available money only on request, in the goal currency', async () => {
+    mockRead.mockImplementation(async ({ path }: { path: string }) => {
+      if (path === '/v1/goals/3') return detail
+      if (path === '/v1/goals/available-to-assign?currency=EUR') return { availableToAssign: 48.21, currency: 'EUR', exchangeRateMissing: false, isComplete: true, unconvertedAccounts: 0 }
+      return { activities: [], limit: 25, offset: 0, total: 0 }
+    })
+    const { wrapper } = setup()
+    const hook = await renderHook(() => useGoalDetail(3), { wrapper })
+    await waitFor(() => expect(hook.result.current.data?.detail).toEqual(detail))
+    expect(hook.result.current.assignable).toBeUndefined()
+    await act(async () => { await hook.result.current.checkAvailable() })
+    await waitFor(() => expect(hook.result.current.assignable).toEqual({ amount: 48.21, exchangeRateMissing: false }))
+  })
+
   it('loads 25-item offset pages, deduplicates by activity id, and refreshes from zero', async () => {
     mockRead.mockImplementation(({ path }: { path: string }) => {
       if (path === '/v1/goals/3') return Promise.resolve(detail)

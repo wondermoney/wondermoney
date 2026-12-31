@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { DateField } from '@/components/ui/date-field'
 import { DateBlock } from '@/components/ui/date-block'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Icon, type IconName } from '@/components/ui/icon'
@@ -34,7 +35,9 @@ import { usePalette } from '@/theme/use-palette'
 
 import type { GoalActivityViewModel, GoalDetailViewModel } from './goal-detail-view-model'
 import { buildGoalMetadataChanges } from './goal-detail-view-model'
-import { goalMetadataWriteSchema, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
+import { tomorrow } from './goal-date'
+import { GoalPriorityField } from './goal-priority-field'
+import { goalMetadataWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
 import { formatGoalDate, goalStatusTone } from './goals-screen'
 import { classifyGoalWriteFailure, type GoalWriteFailure } from './use-goal-mutations'
 
@@ -84,6 +87,8 @@ export type GoalDetailScreenProps = Readonly<{
   onSaveMetadata: (value: GoalMetadataWrite) => Promise<void>
   onLinkAccount: (accountId: number) => Promise<void>
   onUnlinkAccount: (accountId: number) => Promise<void>
+  assignable?: { amount: number; exchangeRateMissing: boolean } | null
+  onCheckAvailable?: () => void
   onAssign: (amount: number) => Promise<void>
   onMoveOut: (amount: number) => Promise<void>
   onArchive: () => Promise<void>
@@ -115,7 +120,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -205,7 +210,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             <LeadProgress start={labelValue(t('goalDetail.progress'), progressLabel, locale)} testID="goal-detail-progress-fill" value={progress ?? 0} />
             {goal.editable ? (
               <View style={styles.actionRow}>
-                <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => setSheet('assign')} style={styles.flex} />
+                <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => { onCheckAvailable?.(); setSheet('assign') }} style={styles.flex} />
                 <Button disabled={mutationDisabled || goal.availableAmount <= 0} label={t('goalDetail.moveMoneyOut')} onPress={() => setSheet('move-out')} style={styles.flex} variant="secondary" />
               </View>
             ) : null}
@@ -250,6 +255,8 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             {sheet === 'assign' || sheet === 'move-out' ? (
               <ReserveEditor
                 action={sheet}
+                assignable={assignable}
+                onCheckAvailable={onCheckAvailable}
                 goal={goal}
                 locale={locale}
                 pending={mutationPending}
@@ -336,9 +343,11 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
   return classifyGoalWriteFailure(error)
 }
 
-export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review }: {
+export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review }: {
   action: ReserveAction
   goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
+  assignable?: GoalDetailScreenProps['assignable']
+  onCheckAvailable?: () => void
   review?: Contribution
   locale: string
   pending: boolean
@@ -350,6 +359,8 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
 }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
+  const available = review?.available ?? (action === 'assign' ? assignable?.amount : undefined)
+  const checking = action === 'assign' && !review && !!onCheckAvailable && available === undefined
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
   // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
   const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
@@ -366,15 +377,15 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
   const [failure, setFailure] = useState<ReserveFailure | null>(null)
 
   const requestConfirmation = () => {
-    if (disabled || confirming || alertOpen.current) return
+    if (disabled || checking || confirming || alertOpen.current) return
     if (rest !== null) {
       confirmWrite(rest, t('goalDetail.reserve.rest.message', { amount: restBelow, goal: goal.name }), t('goalDetail.reserve.rest.success', { goal: goal.name }))
       return
     }
     const typed = parseLocalizedGoalMoney(amountInput, locale)
     if (typed === null) { setFailure('validation'); return }
-    const limit = review ? review.amount : action === 'move-out' ? goal.availableAmount ?? 0 : null
-    if (limit !== null && typed > limit) { setFailure(review ? 'limit' : 'insufficient-reserve'); return }
+    const limit = review ? review.amount : action === 'move-out' ? goal.availableAmount ?? 0 : available ?? null
+    if (limit !== null && typed > limit) { setFailure(review ? 'limit' : action === 'assign' ? 'not-available' : 'insufficient-reserve'); return }
     // Without a limit here, the API checks it.
     const amount = amountToUse(typed, limit ?? 0, goal.currencyCode)
     if (amount === null) { setFailure('validation'); return }
@@ -412,7 +423,14 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
     <View style={styles.form}>
       {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
-      {review ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(review.available, { locale, currency: goal.currencyCode })} /> : null}
+      {available !== undefined ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(roundDownToCurrency(available, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
+      {action === 'assign' && assignable?.exchangeRateMissing ? <Text tone="muted" variant="meta">{t('goalDetail.reserve.failures.no-rate', { currency: goal.currencyCode })}</Text> : null}
+      {checking && (assignable === null ? (
+        <View>
+          <Text tone="muted">{t('goalCreate.checkFailed')}</Text>
+          <Button label={t('common.retry')} variant="link" onPress={onCheckAvailable} />
+        </View>
+      ) : <Text tone="muted">{t('goalCreate.checking')}</Text>)}
       {action === 'move-out' && rest === null && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
       {failure ? <Notice tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
@@ -421,7 +439,7 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
       <View style={styles.formActions}>
         <Button
           block
-          disabled={disabled || confirming || (rest === null && amountInput.trim() === '')}
+          disabled={disabled || checking || confirming || (rest === null && amountInput.trim() === '')}
           label={pending ? t('goalDetail.reserve.working') : t(rest === null ? `goalDetail.reserve.${action}` : 'goalDetail.reserve.rest.action')}
           onPress={requestConfirmation}
         />
@@ -437,9 +455,16 @@ function draftText<T>(draft: MetadataDraft<T> | null, current: T, formatted: str
   return draft && (draft.changed || draft.original === current) ? draft.value : formatted
 }
 
+const debtFields = ['currentBalance', 'annualInterestRatePercent', 'minimumPayment', 'extraPayment'] as const
+type DebtField = typeof debtFields[number]
+
 function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCancel }: { goal: GoalDetailViewModel; pending: boolean; disabled: boolean; onSave: GoalDetailScreenProps['onSaveMetadata']; onDirtyChange: (dirty: boolean) => void; onCancel: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
+  const [descriptionDraft, setDescriptionDraft] = useState<string>()
+  const [dateDraft, setDateDraft] = useState<string>()
+  const [priorityDraft, setPriorityDraft] = useState<number>()
+  const [debtDraft, setDebtDraft] = useState<Partial<Record<DebtField, string>>>({})
   const [nameDraft, setNameDraft] = useState<MetadataDraft<string> | null>(null)
   const [targetDraft, setTargetDraft] = useState<MetadataDraft<number> | null>(null)
   const [monthlyDraft, setMonthlyDraft] = useState<MetadataDraft<number | null> | null>(null)
@@ -458,19 +483,48 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
   const candidateTarget = read(target, goal.targetAmount)
   const candidateMonthly = monthly.trim() === '' ? null : read(monthly, goal.monthlyContributionTarget)
-  const invalid = trimmedName.length < 1 || trimmedName.length > 100 || candidateTarget === null || (monthly.trim() !== '' && candidateMonthly === null)
-  const candidate = invalid ? null : {
-    name: trimmedName,
-    targetAmount: candidateTarget!,
-    monthlyContributionTarget: candidateMonthly,
+  const description = descriptionDraft ?? goal.description ?? ''
+  const targetDate = dateDraft ?? goal.targetDate?.slice(0, 10) ?? ''
+  const dateChanged = targetDate !== (goal.targetDate?.slice(0, 10) ?? '')
+  const date = dateChanged && targetDate ? parseGoalTargetDate(targetDate) : null
+  const priority = priorityDraft ?? goal.priority
+  const debtValues = {
+    currentBalance: goal.currentBalance,
+    annualInterestRatePercent: goal.annualInterestRateBps === null ? null : goal.annualInterestRateBps / 100,
+    minimumPayment: goal.minimumPayment,
+    extraPayment: goal.extraPayment ?? 0,
   }
-  const changes = candidate ? buildGoalMetadataChanges(goal, candidate) : null
-  const rawChanged = name !== goal.name || target !== canonicalTarget || monthly !== canonicalMonthly
-  const dirty = changes !== null || (rawChanged && invalid)
-  const saveEnabled = !disabled && (changes !== null || (rawChanged && invalid))
+  const changes: GoalMetadataWrite = buildGoalMetadataChanges(goal, {
+    name: trimmedName,
+    targetAmount: goal.isDebt ? goal.targetAmount : candidateTarget ?? goal.targetAmount,
+    monthlyContributionTarget: goal.isDebt ? goal.monthlyContributionTarget : candidateMonthly,
+  }) ?? {}
+  if (description !== (goal.description ?? '')) changes.description = description || null
+  if (priority !== goal.priority) changes.priority = priority
+  if (dateChanged) changes.targetDate = date
+
+  let invalid = trimmedName.length < 1 || trimmedName.length > 100 || (dateChanged && !!targetDate && !date) ||
+    (!goal.isDebt && (candidateTarget === null || (monthly.trim() !== '' && candidateMonthly === null)))
+  if (goal.isDebt) {
+    for (const field of debtFields) {
+      const text = debtDraft[field]
+      if (text === undefined) continue
+      const value = parseDebtInput(field, text, locale, goal.currencyCode)
+      if (value === null) invalid = true
+      else if (value !== debtValues[field]) changes[field] = value
+    }
+  }
+  const rawChanged = name !== goal.name || target !== canonicalTarget || monthly !== canonicalMonthly ||
+    dateChanged || description !== (goal.description ?? '') || priority !== goal.priority || Object.keys(debtDraft).length > 0
+  const dirty = Object.keys(changes).length > 0 || (rawChanged && invalid)
+  const saveEnabled = !disabled && dirty
   useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
 
   const discard = useCallback(() => {
+    setDescriptionDraft(undefined)
+    setDateDraft(undefined)
+    setPriorityDraft(undefined)
+    setDebtDraft({})
     setNameDraft(null)
     setTargetDraft(null)
     setMonthlyDraft(null)
@@ -492,9 +546,8 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   }, [confirmDiscard, dirty, disabled])
 
   const save = async () => {
-    if (disabled || !rawChanged) return
+    if (!saveEnabled) return
     if (invalid) { setFailure('validation'); return }
-    if (!changes) return
     if (!goalMetadataWriteSchema.safeParse(changes).success) { setFailure('validation'); return }
     setFailure(null)
     try { await onSave(changes) } catch (error) { setFailure(classifyGoalWriteFailure(error)) }
@@ -521,8 +574,21 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
       <Text tone="muted" variant="meta">{t('goalDetail.editor.helper')}</Text>
       {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
       <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} />
-      <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
-      <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money />
+      <GoalPriorityField disabled={disabled} value={priority} onChange={value => { setPriorityDraft(value); setFailure(null) }} />
+      {goal.isDebt ? debtFields.map(field => {
+        const value = debtValues[field]
+        return <Field key={field} label={t(`goalCreate.${field}`)} value={debtDraft[field] ?? (value === null ? '' : formatNumberInput(value, locale))} money editable={!disabled} onChange={text => {
+          setDebtDraft(previous => ({ ...previous, [field]: text }))
+          setFailure(null)
+        }} />
+      }) : (
+        <>
+          <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
+          <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money />
+        </>
+      )}
+      <DateField label={t('goalCreate.date')} disabled={disabled} minimumDate={tomorrow()} optional value={targetDate || null} onChange={value => { setDateDraft(value ?? ''); setFailure(null) }} error={dateChanged && targetDate && !date ? t('goalCreate.fieldErrors.date') : undefined} />
+      <Field label={t('goalCreate.description')} value={description} editable={!disabled} maxLength={500} onChange={value => { setDescriptionDraft(value); setFailure(null) }} />
       <View style={styles.formActions}>
         <Button block disabled={!saveEnabled} label={pending ? t('goalDetail.editor.saving') : t('goalDetail.editor.save')} loading={pending} onPress={save} />
         <Button block label={t('common.cancel')} onPress={() => (dirty ? confirmDiscard(onCancel) : onCancel())} variant="secondary" />
@@ -682,6 +748,11 @@ function ActivitySection({ state, locale, onLoadMore, onRetry }: {
   )
 }
 
+// Activity amounts are unsigned. A funding reversal returns money to the goal.
+const activityDirection: Partial<Record<GoalActivityViewModel['type'], string>> = {
+  assigned: '+', moved_in: '+', transaction_funding_reversed: '+', moved_out: '−', spent_from_goal: '−',
+}
+
 function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewModel; first: boolean; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
@@ -689,11 +760,12 @@ function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewMo
   const date = formatGoalDate(activity.occurredAt, locale)
   const money = (value: number) => formatMoney(value, { locale, currency: activity.currencyCode })
   // Rounded down, as when it was confirmed: all of 6.0068 was 6.00.
-  const amount = activity.amount === null
+  const unsigned = activity.amount === null
     ? null
     : isBelowSmallestAmount(activity.amount, activity.currencyCode)
       ? t('goalDetail.lessThan', { amount: money(smallestAmount(activity.currencyCode)) })
       : money(roundDownToCurrency(activity.amount, activity.currencyCode))
+  const amount = unsigned === null ? null : (activityDirection[activity.type] ?? '') + unsigned
   const title = t(`goalDetail.activityType.${activity.type}`)
   // Said in words, not colour alone. There is no reversal action in the app yet, so this only warns.
   const expiredWarning = activity.transactionExpired ? t('goalDetail.transactionExpired') : null

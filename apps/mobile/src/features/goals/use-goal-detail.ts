@@ -5,12 +5,13 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import {
+  availableForGoalEndpoint,
   createGoalActivityEndpoint,
   createGoalDetailEndpoint,
   type GoalActivityDto,
   isValidGoalId,
 } from './goals-contract'
-import { goalActivityKey, goalDetailKey } from './query-keys'
+import { availableToAssignKey, goalActivityKey, goalDetailKey } from './query-keys'
 
 const isApiError = (error: unknown, code: string) => error instanceof ApiError && error.code === code
 const isNotFound = (error: unknown) => error instanceof ApiError && error.code === 'http' && error.status === 404
@@ -44,7 +45,14 @@ export function useGoalDetail(goalId: number | null) {
     },
   })
 
-  const errors = useMemo(() => [detail.error, activity.error].filter(Boolean), [activity.error, detail.error])
+  const currency = detail.data?.goal.currencyCode
+  const available = useQuery({
+    queryKey: [...availableToAssignKey(runtime.epochId), currency],
+    queryFn: () => runtime.apiClient.read(availableForGoalEndpoint(currency!)),
+    enabled: false,
+    retry: false,
+  })
+  const errors = useMemo(() => [detail.error, activity.error, available.error].filter(Boolean), [activity.error, available.error, detail.error])
   const handledAccessError = useRef<unknown>(null)
   useEffect(() => {
     const accessError = errors.find((error) => (
@@ -80,6 +88,11 @@ export function useGoalDetail(goalId: number | null) {
       detail: detail.data,
       activities: activityUnavailable ? [] : activities,
       totalActivities: activity.data?.pages.at(-1)?.total ?? 0,
+    } : undefined,
+    checkAvailable: available.refetch,
+    assignable: available.isFetching ? undefined : available.isError ? null : available.data ? {
+      amount: available.data.availableToAssign,
+      exchangeRateMissing: available.data.exchangeRateMissing,
     } : undefined,
     error: errors[0] ?? null,
     isInvalidId: !validId,

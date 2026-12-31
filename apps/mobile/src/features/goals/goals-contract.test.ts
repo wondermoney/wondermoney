@@ -145,13 +145,23 @@ describe('goals contract', () => {
       { targetAmount: Infinity },
       { targetAmount: 1.23456 },
       { monthlyContributionTarget: -1 },
-      { description: 'not writable' },
+      { description: 'a'.repeat(501) },
       { status: 'archived' },
-      { targetDate: null },
+      { targetDate: '2020-01-01T00:00:00.000Z' },
       { currencyId: 1 },
-      { priority: 1 },
+      { priority: 3 },
       { availableAmount: 10 },
     ]) expect(goalMetadataWriteSchema.safeParse(body).success).toBe(false)
+  })
+
+  it('accepts a zero-interest debt and keeps savings fields out of its payload', () => {
+    const debt = { type: 'debt_paydown', name: 'Card', currentBalance: 123.45, annualInterestRatePercent: 0, minimumPayment: 25, priority: 2 }
+    expect(goalCreateWriteSchema.parse(debt)).toEqual(debt)
+    for (const changes of [{ currentBalance: 0 }, { minimumPayment: 0 }, { annualInterestRatePercent: 1001 }, { extraPayment: -1 }, { targetAmount: 123 }, { monthlyContributionTarget: 1 }]) {
+      expect(goalCreateWriteSchema.safeParse({ ...debt, ...changes }).success).toBe(false)
+    }
+    const edit = { currentBalance: 0, description: null, targetDate: null, priority: 0, extraPayment: 0 }
+    expect(goalMetadataWriteSchema.parse(edit)).toEqual(edit)
   })
 
   it('pins strict create body omission, date, money, and minimal positive identity response', () => {

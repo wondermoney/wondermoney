@@ -108,7 +108,7 @@ describe('GoalDetailScreen', () => {
   it('localizes activity type, date, amount, and loads another offset page explicitly', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true }, 'pt-PT')
     expect(view.getByText('Dinheiro atribuído')).toBeOnTheScreen()
-    expect(view.getAllByText('25,00 €')).toHaveLength(2)
+    expect(view.getByText('+25,00 €')).toBeOnTheScreen()
     expect(view.getByText('Monthly plan')).toBeOnTheScreen()
     const loadMore = view.getByRole('button', { name: 'Carregar mais' })
     expect(StyleSheet.flatten(loadMore.props.style).minHeight).toBeGreaterThanOrEqual(44)
@@ -157,6 +157,32 @@ describe('GoalDetailScreen', () => {
   it('renders nothing while the MFA boundary takes over', async () => {
     const { view } = await renderScreen({ status: 'access-transition' })
     expect(view.toJSON()).toBeNull()
+  })
+
+  it('shows money leaving the goal with a minus sign', async () => {
+    const activities = [{ ...data.activities[0], type: 'moved_out' as const }]
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, activities }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByText('−€25.00')).toBeOnTheScreen()
+  })
+
+  it('shows available funds in the goal currency when assigning from detail', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: { amount: 48.21, exchangeRateMissing: false } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByLabelText(/Available.*€48.21/)).toBeOnTheScreen()
+  })
+
+  it('edits debt figures and clears the target date and description without changing the saved balance', async () => {
+    const debt = mapGoalDetail({ goal: { ...goal, type: 'debt_paydown', description: 'Card', currentBalance: 750, minimumPayment: 30, annualInterestRateBps: 525, extraPayment: 5 }, summary })
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: debt }, activityStatus: 'loaded', hasMore: false })
+    await openEdit(view)
+    expect(view.getByLabelText('Annual interest rate (%)').props.value).toBe('5.25')
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '0')
+    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '40')
+    await fireEvent.changeText(view.getByLabelText('Extra payment'), '')
+    await fireEvent.changeText(view.getByLabelText('Description'), '')
+    await fireEvent.changeText(view.getByLabelText('Target date'), '')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ annualInterestRatePercent: 0, minimumPayment: 40, extraPayment: 0, targetDate: null, description: null })
   })
 
   it('submits only dirty metadata, validates the currency’s decimals, and retains ambiguous input', async () => {
@@ -312,8 +338,8 @@ describe('GoalDetailScreen', () => {
     const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount: 7.4068, assignedThisMonth: 9.0068 }, activities: mapGoalActivities([moved(1, 6.0068), moved(2, 0.0068)], 'EUR') }, activityStatus: 'loaded', hasMore: false })
     expect(view.getByText('€7.40')).toBeOnTheScreen()
     expect(view.getByLabelText('Assigned this month, €9.00')).toBeOnTheScreen()
-    expect(view.getByText('€6.00')).toBeOnTheScreen()
-    expect(view.getByText('Less than €0.01')).toBeOnTheScreen()
+    expect(view.getByText('−€6.00')).toBeOnTheScreen()
+    expect(view.getByText('−Less than €0.01')).toBeOnTheScreen()
   })
 
   it('shows what is still to come rounded up, so that no figure is a cent short of another', async () => {

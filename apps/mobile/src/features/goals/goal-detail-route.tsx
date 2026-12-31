@@ -66,6 +66,8 @@ export function GoalDetailRoute() {
   return (
     <GoalDetailScreen
       state={state}
+      assignable={query.assignable}
+      onCheckAvailable={() => { void query.checkAvailable() }}
       onBack={() => router.replace('/goals')}
       onRefresh={refresh}
       onRetryActivity={async () => { await query.retryActivity() }}

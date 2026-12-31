@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
@@ -67,7 +68,7 @@ export function useCreateGoal() {
       try {
         try {
           return await runtime.apiClient.write(createGoalEndpoint, {
-            body: payload,
+            body: payload.type === 'debt_paydown' ? { ...payload, timezone: deviceTimeZone() } : payload,
             commit: () => {
               void queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true })
               // The Goals page lists from this one.
