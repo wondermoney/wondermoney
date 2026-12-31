@@ -10,13 +10,9 @@ const Slider = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
 >(({ className, ...props }, ref) => (
   <div className={cn("flex flex-col gap-8", className)}>
-    {props.value !== null ? (
-      <Heading variant="h4" className="text-center">
-        {props.value}
-      </Heading>
-    ) : (
-      <Text>Slide to choose</Text>
-    )}
+    <Heading variant="h4" className="text-center">
+      {props.value}
+    </Heading>
     <div className="flex flex-col gap-2">
       <SliderPrimitive.Root
         ref={ref}
