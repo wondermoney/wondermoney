@@ -70,11 +70,13 @@ export function formatCompactCurrency(
  * the rest of the file, different cause.
  */
 export function formatPercent(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    signDisplay: "exceptZero",
-  }).format(value) + percentSignFor(locale);
+  return (
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      signDisplay: "exceptZero",
+    }).format(value) + percentSignFor(locale)
+  );
 }
 
 function toValidDate(value: Date | string | number): Date | null {
@@ -93,7 +95,10 @@ export function formatChartDate(
 ): string {
   const date = toValidDate(value);
   return date
-    ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date)
+    ? new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "short",
+      }).format(date)
     : String(value);
 }
 

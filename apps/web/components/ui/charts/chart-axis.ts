@@ -30,11 +30,7 @@ export const chartGridProps = {
  * from the 1 / 2 / 2.5 / 5 / 10 family and lands every tick on a multiple of
  * it.
  */
-export function niceTicks(
-  min: number,
-  max: number,
-  targetCount = 5,
-): number[] {
+export function niceTicks(min: number, max: number, targetCount = 5): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
   if (targetCount < 2) targetCount = 2;
 
@@ -67,7 +63,15 @@ function niceStep(rawStep: number): number {
   const normalized = rawStep / magnitude;
 
   const multiplier =
-    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+    normalized <= 1
+      ? 1
+      : normalized <= 2
+        ? 2
+        : normalized <= 2.5
+          ? 2.5
+          : normalized <= 5
+            ? 5
+            : 10;
 
   return multiplier * magnitude;
 }
@@ -158,7 +162,10 @@ function differenceInDays(from: string, to: string): number {
   return Math.round((end - start) / 86_400_000);
 }
 
-function firstOfEach(dates: string[], keyOf: (date: string) => string): string[] {
+function firstOfEach(
+  dates: string[],
+  keyOf: (date: string) => string,
+): string[] {
   const seen = new Set<string>();
   return dates.filter((date) => {
     const key = keyOf(date);

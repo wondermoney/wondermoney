@@ -52,6 +52,18 @@ describe('formatCompactMoney', () => {
     expect(ticks.map((tick) => formatCompactMoney(tick, 'EUR', 'en'))).toEqual(['€0', '€340K', '€680K', '€1.02M', '€1.36M'])
   })
 
+  // Accounts, Portfolio and Reports in 1.0.30: "5000 €" and "7000 €" beside "15.000 €" and "28.000 €".
+  it.each([
+    ['de', ['0 €', '7.000 €', '14.000 €', '21.000 €', '28.000 €']],
+    ['es', ['0 €', '7 mil €', '14 mil €', '21 mil €', '28 mil €']],
+    ['pt-PT', ['0 €', '7 mil €', '14 mil €', '21 mil €', '28 mil €']],
+    ['it', ['0 €', '7K €', '14K €', '21K €', '28K €']],
+  ])('writes the lines of one chart alike on both sides of 10,000, in %s', (locale, labels) => {
+    const { ticks } = chartScale([0, 28_000])
+    expect(ticks).toEqual([0, 7_000, 14_000, 21_000, 28_000])
+    expect(ticks.map((tick) => plainSpaces(formatCompactMoney(tick, 'EUR', locale)))).toEqual(labels)
+  })
+
   it('keeps one decimal, or none, where a figure is only read and not compared', () => {
     expect(formatCompactMoney(383_285_000_000, 'USD', 'en', 1)).toBe('$383.3B')
     expect(formatCompactMoney(-1_960_000, 'EUR', 'en', 1)).toBe('-€2M')
