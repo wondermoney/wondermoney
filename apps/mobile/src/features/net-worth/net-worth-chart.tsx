@@ -2,7 +2,7 @@ import { DashPathEffect } from '@shopify/react-native-skia'
 import { StyleSheet, View } from 'react-native'
 import { Area, CartesianChart, Line, Scatter } from 'victory-native'
 
-import { Text } from '@/components/ui/text'
+import { FIGURE_FIT, Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -68,7 +68,8 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
           <Text
             key={index}
             align={position === 0 ? 'left' : position === xLabels.length - 1 ? 'right' : 'center'}
-            // Past twice the size, "04/26" no longer fits its third of a 360 pt screen and breaks inside the year.
+            // A date is never broken inside: one too long for its share of the axis shrinks to it.
+            {...FIGURE_FIT}
             maxFontSizeMultiplier={2}
             style={styles.xLabel}
             tone="muted"

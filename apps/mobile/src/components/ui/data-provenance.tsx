@@ -50,7 +50,7 @@ export function DataProvenance({
     return (
       <View style={[styles.row, style]} testID={testID}>
         {icon ? <Icon color={palette.destructiveText} name="alert-circle" size={14} /> : null}
-        <Text style={styles.strong} tone="destructive" variant={variant}>{errorLabel}</Text>
+        <Text style={[styles.words, styles.strong]} tone="destructive" variant={variant}>{errorLabel}</Text>
       </View>
     )
   }
@@ -59,7 +59,7 @@ export function DataProvenance({
   return (
     <View style={[styles.row, style]} testID={testID}>
       {icon ? <Icon color={isStale ? palette.warningText : palette.mutedForeground} name="refresh-cw" size={14} /> : null}
-      <Text style={isStale ? styles.strong : null} tone={isStale ? 'warning' : 'muted'} variant={variant}>
+      <Text style={[styles.words, isStale && styles.strong]} tone={isStale ? 'warning' : 'muted'} variant={variant}>
         {label ? label(relative) : relative}
       </Text>
     </View>
@@ -69,5 +69,6 @@ export function DataProvenance({
 const styles = StyleSheet.create({
   // Web `inline-flex items-center gap-1.5`.
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  words: { flexShrink: 1 },
   strong: { fontWeight: '500' },
 })

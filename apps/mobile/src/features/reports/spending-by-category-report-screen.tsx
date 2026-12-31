@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
@@ -125,10 +126,7 @@ export function SpendingByCategoryReportBody({ filters, state, currencyCode, cat
             <View key={bar.key} accessible accessibilityLabel={`${name}, ${money(bar.amount)}`} style={styles.barRow}>
               {bar.key === '__other__' ? <EntityMark icon={{ name: 'folder' }} /> : <ReportCategoryMark categoryKey={bar.key} marks={categoryMarks} />}
               <View style={styles.barBody}>
-                <View style={styles.barHeading}>
-                  <Text numberOfLines={2} style={styles.barName} variant="metaStrong">{name}</Text>
-                  <Amount currency={currencyCode} locale={locale} value={bar.amount} />
-                </View>
+                <BarHeading amount={bar.amount} currencyCode={currencyCode} locale={locale} name={name} />
                 <ProgressBar color={palette.chart1} testID={`spending-bar-${bar.key}`} value={bar.widthPercent} />
               </View>
             </View>
@@ -143,6 +141,16 @@ export function SpendingByCategoryReportBody({ filters, state, currencyCode, cat
       {content}
       {state.status === 'loaded' ? <UnconvertedAmountsNote completeness={state.completeness} testID="spending-by-category-report-unconverted" /> : null}
     </ReportSection>
+  )
+}
+
+function BarHeading({ name, amount, currencyCode, locale }: { name: string; amount: number; currencyCode: string | null; locale: string }) {
+  const line = useFigureRow(name, 'metaStrong')
+  return (
+    <View style={[styles.barHeading, line.row]}>
+      <Text numberOfLines={2} style={line.name} variant="metaStrong">{name}</Text>
+      <View style={line.figure}><Amount currency={currencyCode} locale={locale} value={amount} /></View>
+    </View>
   )
 }
 
@@ -161,10 +169,10 @@ export function SpendingByCategoryReportScreen({ state, preset, currencyCode, fi
 }
 
 const styles = StyleSheet.create({
-  figure: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
+  // With large text the total goes under its label instead of off the screen.
+  figure: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'flex-start', columnGap: themeTokens.spacing[2], maxWidth: '100%' },
   list: { gap: themeTokens.spacing[4] },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   barBody: { flex: 1, gap: themeTokens.spacing[2] },
   barHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  barName: { flex: 1 },
 })

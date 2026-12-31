@@ -41,6 +41,8 @@ describe('realized gains', () => {
     const [gain, loss] = view.getAllByTestId('portfolio-sale')
     expect(gain!.props.accessibilityLabel).toBe('AAPL, Apple, Mar 2, 2026, Broker, Quantity 5, Realized gain €100.00, Proceeds €500.00, Cost basis €400.00, Held since Jan 15, 2024')
     expect(within(loss!).getByText('-€25.00')).toBeOnTheScreen()
+    // With large text the date goes under its label instead of off the screen.
+    expect(within(gain!).getByText('Held since').parent).toHaveStyle({ flexWrap: 'wrap', maxWidth: '100%' })
   })
 
   it('offers the years newest first and asks for the one pressed', async () => {
