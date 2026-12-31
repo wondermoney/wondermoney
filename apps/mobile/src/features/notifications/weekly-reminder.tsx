@@ -137,7 +137,7 @@ export function ReminderPanel({
   const router = useRouter()
   const denied = feedback === 'denied'
   return (
-    <View style={styles.stack}>
+    <View style={[styles.stack, settings && styles.inSettings]}>
       <Text variant="metaStrong">{t('weeklyReminder.title')}</Text>
       <Text tone="muted" variant="meta">
         {t('weeklyReminder.when')}
@@ -180,5 +180,7 @@ export function ReminderPanel({
 }
 const styles = StyleSheet.create({
   stack: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[3] },
+  // A settings group runs to the screen edges and leaves the inset to its rows.
+  inSettings: { paddingHorizontal: themeTokens.layout.screenPadding },
   actions: { gap: themeTokens.spacing[2], flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center' },
 })

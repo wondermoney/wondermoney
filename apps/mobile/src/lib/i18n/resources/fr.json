@@ -810,7 +810,7 @@
     "defaultName": "Mon compte",
     "openingBalanceHelper": "Facultatif. Laissez vide pour partir de zéro. Pour une dette, saisissez un solde négatif.",
     "openingBalanceError": "Saisissez un solde dans la limite acceptée.",
-    "balanceHelper": "Saisissez un solde actuel positif. Il fixe le solde du compte manuel, sans créer de vraie transaction ni déplacer d’argent.",
+    "balanceHelper": "Saisissez le solde actuel, en négatif pour une dette. Il fixe le solde du compte manuel, sans créer de vraie transaction ni déplacer d’argent.",
     "review": "Vérifier le compte",
     "reviewTitle": "Vérifiez les détails du compte",
     "manualTitle": "Mise à jour manuelle",
@@ -827,7 +827,7 @@
     "createAnother": "Créer un autre compte",
     "unavailable": "Indisponible",
     "validation": {
-      "fields": "Saisissez un nom de 1 à 100 caractères, choisissez une devise et saisissez un solde positif dans la limite acceptée."
+      "fields": "Saisissez un nom de 1 à 100 caractères, choisissez une devise et saisissez un solde dans la limite acceptée."
     },
     "errors": {
       "validation": "Le serveur n’a pas accepté ces valeurs. Modifiez les détails et vérifiez-les à nouveau.",
@@ -842,8 +842,7 @@
     "institutionMore": "{{count}} de plus : continuez à taper pour affiner",
     "fieldErrors": {
       "name": "Saisissez un nom de 1 à 100 caractères.",
-      "currency": "Choisissez une devise.",
-      "balance": "Saisissez un solde positif dans la limite acceptée."
+      "currency": "Choisissez une devise."
     }
   },
   "accountDetail": {

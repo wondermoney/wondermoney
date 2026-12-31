@@ -116,6 +116,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const aiHidden = useAiHiddenPreference()
   // A statement upload needs the server's file storage; without it no import is offered.
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
+  // Reading a receipt needs a vision model on the server.
+  const scanAvailable = useConfirmedFeature((features) => features.ai.ocr)
   const { t, i18n } = useTranslation()
   const router = useRouter()
   // "Create rule" from a row: the pre-filled form, then the saved rule's apply offer.
@@ -303,7 +305,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onBack={() => perAccount && accountId ? router.replace(`/accounts/${accountId}`) : router.replace('/accounts')}
     onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
-    onScanReceipt={aiHidden || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
+    onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
     onFiltersChange={setFilters}
     onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}

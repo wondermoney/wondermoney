@@ -8,6 +8,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
+import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -23,7 +24,6 @@ import { usePalette } from '@/theme/use-palette'
 import {
   invalidOfflineAccountFields,
   offlineAccountPayloadSchema,
-  parsePositiveDecimal,
   parseOpeningBalance,
   type AccountCurrencyDto,
   type AccountFinancialInstitutionDto,
@@ -101,7 +101,7 @@ export function OfflineAccountCreateScreen({
   const showInstitutionError = !institutionExists
 
   const stageReview = () => {
-    const amount = quickAdd ? parseOpeningBalance(balance, locale) : parsePositiveDecimal(balance, locale)
+    const amount = parseOpeningBalance(balance, locale)
     if (shownInvalid.size > 0 || !institutionExists) return
     const result = offlineAccountPayloadSchema.safeParse({
       name,
@@ -140,7 +140,7 @@ export function OfflineAccountCreateScreen({
   // Errors show for what was entered and is wrong; a field not filled yet only
   // keeps the ✓ disabled.
   const nameError = name.length > 0 && shownInvalid.has('name') ? t('offlineAccount.fieldErrors.name') : null
-  const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t(quickAdd ? 'offlineAccount.openingBalanceError' : 'offlineAccount.fieldErrors.balance') : null
+  const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t('offlineAccount.openingBalanceError') : null
   const currencyError = currencyId !== null && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
   const editing = phase === 'form'
 
@@ -191,7 +191,7 @@ export function OfflineAccountCreateScreen({
                 editable={!pending}
                 error={balanceError}
                 hint={t(quickAdd ? 'offlineAccount.openingBalanceHelper' : 'offlineAccount.balanceHelper')}
-                keyboardType="decimal-pad"
+                {...signedNumberKeyboard}
                 label={t('offlineAccount.balance')}
                 onChangeText={setBalance}
                 placeholder="0"

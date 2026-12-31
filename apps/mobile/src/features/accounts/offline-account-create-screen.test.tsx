@@ -36,19 +36,19 @@ describe('OfflineAccountCreateScreen', () => {
     expect(save()).toBeDisabled()
     await fireEvent.changeText(view.getByLabelText('Account name'), '   ')
     expect(view.getByText('Enter a name of 1-100 characters.')).toBeOnTheScreen()
-    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '-4')
-    expect(view.getByText('Enter a positive balance within the supported limit.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '1.2.3')
+    expect(view.getByText('Enter a balance within the supported limit.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Account name'), 'Cash savings')
     expect(view.queryByText('Enter a name of 1-100 characters.')).not.toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '10')
-    expect(view.queryByText('Enter a positive balance within the supported limit.')).not.toBeOnTheScreen()
+    expect(view.queryByText('Enter a balance within the supported limit.')).not.toBeOnTheScreen()
     expect(save()).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: /^Currency/ }))
     await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
     expect(save()).toBeEnabled()
   })
 
-  it('requires explicit currency, positive balance, bounded trimmed name, and no account type', async () => {
+  it('requires explicit currency, balance, bounded trimmed name, and no account type', async () => {
     const { view, props } = await setup()
     await fireEvent.changeText(view.getByLabelText('Account name'), '  Cash savings  ')
     await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '25,50')
@@ -66,6 +66,18 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
     expect(props.onConfirm).toHaveBeenCalledWith({ name: 'Cash savings', currentBalance: 25.5, currencyId: 152, financialInstitutionId: 8 })
     expect(Object.isFrozen((props.onConfirm as jest.Mock).mock.calls[0][0])).toBe(true)
+  })
+
+  it('adds a debt as a negative balance, whether or not it is the first account', async () => {
+    const { view, props } = await setup()
+    await fireEvent.changeText(view.getByLabelText('Account name'), 'Overdraft')
+    await fireEvent.press(view.getByRole('button', { name: /^Currency/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
+    expect(view.getByRole('button', { name: 'Review account' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '-120.40')
+    await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(props.onConfirm).toHaveBeenCalledWith({ name: 'Overdraft', currentBalance: -120.4, currencyId: 151 })
   })
 
   it('shows honest manual, transaction, and cross-currency context during explicit review', async () => {

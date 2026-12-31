@@ -25,11 +25,12 @@ let mockCapturedProps: Record<string, unknown> = {}
 let mockAiHidden = false
 let mockCanWriteGroups = true
 let mockFileStorage = true
+let mockOcr = true
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: jest.fn(), push: mockPush }) }))
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en', resolvedLanguage: 'en' } }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ blockAccess: mockBlockAccess }) }))
 jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => mockAiHidden }))
-jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { fileStorage: boolean }) => boolean) => select({ fileStorage: mockFileStorage }) }))
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { ai: { ocr: boolean }; fileStorage: boolean }) => boolean) => select({ ai: { ocr: mockOcr }, fileStorage: mockFileStorage }) }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => ({ isLoading: true }) }))
 const mockSetTags = jest.fn()
 jest.mock('@/features/tags/use-tags', () => ({
@@ -68,7 +69,7 @@ jest.mock('@/features/rules/rule-editor-sheet', () => ({ RuleEditorSheet: (props
 jest.mock('./transactions-screen', () => ({ TransactionsScreen: (props: { state: { status: string } }) => { mockCapturedProps = props; const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{props.state.status}</Native.Text> } }))
 
 describe('TransactionsRoute', () => {
-  beforeEach(() => { mockParams = {}; mockCapturedProps = {}; mockAiHidden = false; mockFileStorage = true; mockBlockAccess.mockReset(); mockUseTransactions.mockReset(); mockUseAccounts.mockReset(); mockUseAccounts.mockReturnValue({ data: { accounts: [] } }); mockMutateAsync.mockReset(); mockMutateAmountAsync.mockReset(); mockSetSplitsAsync.mockReset(); mockRemoveSplitsAsync.mockReset(); mockUnlinkAsync.mockReset(); mockPush.mockReset() })
+  beforeEach(() => { mockParams = {}; mockCapturedProps = {}; mockAiHidden = false; mockOcr = true; mockFileStorage = true; mockBlockAccess.mockReset(); mockUseTransactions.mockReset(); mockUseAccounts.mockReset(); mockUseAccounts.mockReturnValue({ data: { accounts: [] } }); mockMutateAsync.mockReset(); mockMutateAmountAsync.mockReset(); mockSetSplitsAsync.mockReset(); mockRemoveSplitsAsync.mockReset(); mockUnlinkAsync.mockReset(); mockPush.mockReset() })
 
   it('navigates to the import screen, carrying the current account id when present', async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
@@ -93,6 +94,12 @@ describe('TransactionsRoute', () => {
     await render(<TransactionsRoute />)
     ;(mockCapturedProps.onScanReceipt as () => void)()
     expect(mockPush).toHaveBeenCalledWith('/accounts/transactions/scan')
+  })
+  it('hides the receipt-scan action on a server that cannot read receipts', async () => {
+    mockOcr = false
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    expect(mockCapturedProps.onScanReceipt).toBeUndefined()
   })
   it('hides the receipt-scan action when the person hid AI', async () => {
     mockAiHidden = true

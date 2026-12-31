@@ -58,13 +58,7 @@ export const createOfflineAccountEndpoint = writeEndpoint({
   successStatuses: [201],
 })
 
-/** The typed balance, read in the app's language; `null` unless it is a positive amount. */
-export function parsePositiveDecimal(value: string, locale: string): number | null {
-  const amount = parseNumberInput(value, locale)
-  return amount !== null && amount > 0 && amount <= OFFLINE_ACCOUNT_BALANCE_MAX ? amount : null
-}
-
-/** An optional opening balance: blank starts at zero; debt may be negative. */
+/** The typed balance, read in the app's language: blank starts at zero; debt may be negative. */
 export function parseOpeningBalance(value: string, locale: string): number | null {
   if (value.trim() === '') return 0
   const amount = parseNumberInput(value, locale)
@@ -85,7 +79,8 @@ export function invalidOfflineAccountFields(
 ): ReadonlySet<OfflineAccountField> {
   const fields = new Set<OfflineAccountField>()
   if (name.trim().length === 0 || name.trim().length > 100) fields.add('name')
-  if ((quickAdd ? parseOpeningBalance(balance, locale) : parsePositiveDecimal(balance, locale)) === null) fields.add('balance')
+  // Only the first account's quick form takes a blank balance.
+  if ((!quickAdd && balance.trim() === '') || parseOpeningBalance(balance, locale) === null) fields.add('balance')
   if (currencyId === null || !currencies.some((item) => item.currencyKey === currencyId)) fields.add('currency')
   return fields
 }

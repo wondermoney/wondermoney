@@ -469,7 +469,11 @@ export default function RecurringClient({
       ) : (
         <>
           {reviewItems.length > 0 ? (
-            <div id="recurring-review" className="scroll-mt-6">
+            // Below lg the top bar and its section tabs stay on screen and cover the first 100px.
+            <div
+              id="recurring-review"
+              className="scroll-mt-[calc(env(safe-area-inset-top)+7.75rem)] lg:scroll-mt-6"
+            >
               <Section
                 id="recurring-review-heading"
                 title={t("needsReview")}

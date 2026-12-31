@@ -810,7 +810,7 @@
     "defaultName": "A minha conta",
     "openingBalanceHelper": "Opcional. Deixa em branco para começar a zero. Usa um saldo negativo para dívidas.",
     "openingBalanceError": "Introduz um saldo dentro do limite suportado.",
-    "balanceHelper": "Introduz um saldo atual positivo. Isto define o saldo da conta manual; não cria uma transação real nem movimenta dinheiro.",
+    "balanceHelper": "Introduz o saldo atual, negativo se for uma dívida. Isto define o saldo da conta manual; não cria uma transação real nem movimenta dinheiro.",
     "review": "Rever conta",
     "reviewTitle": "Rever detalhes da conta",
     "manualTitle": "Manutenção manual",
@@ -827,7 +827,7 @@
     "createAnother": "Criar outra conta",
     "unavailable": "Indisponível",
     "validation": {
-      "fields": "Introduz um nome com 1–100 caracteres, escolhe uma moeda e um saldo positivo dentro do limite suportado."
+      "fields": "Introduz um nome com 1–100 caracteres, escolhe uma moeda e um saldo dentro do limite suportado."
     },
     "errors": {
       "validation": "O servidor não aceitou estes valores. Edita os detalhes e revê-os novamente.",
@@ -842,8 +842,7 @@
     "institutionMore": "Mais {{count}} — continua a escrever para refinar",
     "fieldErrors": {
       "name": "Introduz um nome com 1 a 100 carateres.",
-      "currency": "Escolhe uma moeda.",
-      "balance": "Introduz um saldo positivo dentro do limite suportado."
+      "currency": "Escolhe uma moeda."
     }
   },
   "accountDetail": {
