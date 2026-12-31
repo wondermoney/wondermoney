@@ -41,9 +41,9 @@ export const COPY = {
   },
   fr: {
     subject: "Deux minutes pour faire le point sur le mois",
-    preheader: "Retrouvez le résumé du mois sur la page d’accueil.",
+    preheader: "Votre mois en cours, sur la page d’accueil.",
     heading: "Comment se passe votre mois ?",
-    body: "Consultez le résumé du mois sur la page d’accueil. S’il manque une transaction, vous pouvez sélectionner le compte et l’ajouter.",
+    body: "Consultez votre mois en cours sur la page d’accueil. S’il manque une transaction, vous pouvez sélectionner le compte et l’ajouter.",
     cta: "Aller à l’accueil",
     footer: "Vous recevez cet e-mail car les conseils de prise en main sont activés.",
   },
