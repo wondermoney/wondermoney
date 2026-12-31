@@ -163,10 +163,11 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
     ])
   }
 
+  /** Also how the reader leaves, as on web; they then go back to the groups. */
   const confirmRemoveMember = (member: ExpenseGroupMemberDto) => {
     Alert.alert(t('expenseGroups.detail.removeTitle', { name: member.name }), t('expenseGroups.detail.removeMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('expenseGroups.detail.remove'), style: 'destructive', onPress: () => run(() => removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: member.expenseGroupMemberKey })) },
+      { text: t('expenseGroups.detail.remove'), style: 'destructive', onPress: () => run(() => removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: member.expenseGroupMemberKey }), member.isYou ? onBack : undefined) },
     ])
   }
 
@@ -321,11 +322,15 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                       )}
                       meta={[
                         [paidBy, expense.transaction.accountName].filter(Boolean).join(', '),
-                        expense.shares.map((share) => `${plainName(share.expenseGroupMemberKey)} ${money(Math.abs(share.amount), expense.currencyCode)}`).join(', '),
                       ]}
                       separated={index > 0}
                       title={title}
-                    />
+                    >
+                      {/* Not a meta line: those are cut to one line, and each share has to be readable. */}
+                      <Text style={styles.shares} tone="muted" variant="label">
+                        {expense.shares.map((share) => `${plainName(share.expenseGroupMemberKey)} ${money(Math.abs(share.amount), expense.currencyCode)}`).join(', ')}
+                      </Text>
+                    </ListRow>
                   )
                 })}
               </List>
@@ -401,7 +406,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
           onSelect={(action) => (action === 'edit' ? setPerson({ kind: 'edit', member: person.member }) : confirmRemoveMember(person.member))}
           options={[
             { value: 'edit' as const, label: t('expenseGroups.detail.editPerson') },
-            ...(person.member.isYou ? [] : [{ value: 'remove' as const, label: t('expenseGroups.detail.remove'), destructive: true }]),
+            { value: 'remove' as const, label: t('expenseGroups.detail.remove'), destructive: true },
           ]}
           title={person.member.name}
           visible
@@ -513,5 +518,6 @@ const styles = StyleSheet.create({
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], minHeight: themeTokens.touchTarget.minimum },
   // A quiet button's words line up with the row's own.
   rowAction: { alignSelf: 'flex-start', marginLeft: -themeTokens.spacing[3] },
+  shares: { marginTop: 2 },
   hug: { alignSelf: 'flex-start' },
 })
