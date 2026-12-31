@@ -121,7 +121,7 @@ export default function AssignMoneyDialog({
       }
       if (!active.current) return;
       await mutation.mutateAsync(
-        { amount: values.amount },
+        { amount: values.amount, currency: currencyCode },
         {
           onSuccess: () => {
             review?.onAssigned();
@@ -209,7 +209,7 @@ export default function AssignMoneyDialog({
                     )}
                   </p>
                 )}
-                {availableQuery.data?.isComplete === false && currencyCode && (
+                {availableQuery.data?.exchangeRateMissing && currencyCode && (
                   <p className="text-muted-foreground text-sm">
                     {t("goals.assign-money-no-rate", {
                       currency: currencyCode,

@@ -121,8 +121,8 @@ describe('GoalDetailRoute', () => {
     await render(<GoalDetailRoute />)
     await captured?.onAssign(12.5)
     await captured?.onMoveOut(4)
-    expect(mockMutate).toHaveBeenNthCalledWith(1, { kind: 'assign', goalId: 3, amount: 12.5 })
-    expect(mockMutate).toHaveBeenNthCalledWith(2, { kind: 'move-out', goalId: 3, amount: 4 })
+    expect(mockMutate).toHaveBeenNthCalledWith(1, { kind: 'assign', goalId: 3, amount: 12.5, currency: goal.currencyCode })
+    expect(mockMutate).toHaveBeenNthCalledWith(2, { kind: 'move-out', goalId: 3, amount: 4, currency: goal.currencyCode })
   })
 
   it('archives through the shared goal mutation context then returns to the goals list', async () => {

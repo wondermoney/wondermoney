@@ -8,7 +8,7 @@ import messages from "../../messages/en/common.json";
 import MoveGoalMoneyDialog from "./MoveGoalMoneyDialog";
 
 const { moveOut } = vi.hoisted(() => ({
-  moveOut: vi.fn(async (_body: { amount: number }) => undefined),
+  moveOut: vi.fn(async (_body: { amount: number; currency?: string }) => undefined),
 }));
 vi.mock("@/lib/api/goals/useMoveGoalMoneyOut", () => ({
   default: () => ({ isPending: false, mutateAsync: moveOut }),
@@ -56,7 +56,7 @@ it.each([
       }),
     );
     expect(moveOut.mock.calls.map(([body]) => body)).toEqual([
-      { amount: available },
+      { amount: available, currency },
     ]);
   },
 );
@@ -80,7 +80,7 @@ it("takes all of a goal when the amount it shows is typed", async () => {
   await userEvent.click(screen.getByRole("button", { name: messages.submit }));
   await waitFor(() =>
     expect(moveOut.mock.calls.map(([body]) => body)).toEqual([
-      { amount: 6.0068 },
+      { amount: 6.0068, currency: "EUR" },
     ]),
   );
 });

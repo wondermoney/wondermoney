@@ -125,9 +125,14 @@ export const listGoalsRequestSchema = z.object({
   }),
 });
 
+const currencyCodeSchema = z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes are three capital letters');
+/** Apps released before it send none. */
+const goalAmountCurrencySchema = currencyCodeSchema.optional()
+  .describe('The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in.');
+
 export const availableToAssignRequestSchema = z.object({
   query: z.object({
-    currency: z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes are three capital letters').optional()
+    currency: currencyCodeSchema.optional()
       .describe('Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own.'),
   }),
 });
@@ -135,6 +140,7 @@ export const availableToAssignRequestSchema = z.object({
 export const assignGoalMoneyRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
+    currency: goalAmountCurrencySchema,
   }).strict(),
   params: z.object({
     goalKey: positiveKeySchema,
@@ -144,6 +150,7 @@ export const assignGoalMoneyRequestSchema = z.object({
 export const moveGoalMoneyOutRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
+    currency: goalAmountCurrencySchema,
   }).strict(),
   params: z.object({
     goalKey: positiveKeySchema,

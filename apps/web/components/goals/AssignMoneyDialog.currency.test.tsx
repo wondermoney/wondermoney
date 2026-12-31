@@ -17,7 +17,14 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api/api", () => ({ default: api }));
 
 /** What the household can assign, by the currency asked for; its main currency is USD. */
-let pool: Record<string, { availableToAssign: number; isComplete: boolean }>;
+let pool: Record<
+  string,
+  {
+    availableToAssign: number;
+    exchangeRateMissing?: boolean;
+    isComplete: boolean;
+  }
+>;
 let client: QueryClient;
 
 beforeEach(() => {
@@ -85,9 +92,22 @@ it("offers and takes what is available in the goal's currency, not the main one"
   await userEvent.click(screen.getByRole("button", { name: en.submit }));
   await waitFor(() =>
     expect(api.post.mock.calls).toEqual([
-      ["/v1/goals/3/assign", { amount: 892.85 }],
+      ["/v1/goals/3/assign", { amount: 892.85, currency: "EUR" }],
     ]),
   );
+});
+
+it("does not blame an exchange rate for an account without a balance", async () => {
+  pool = {
+    EUR: {
+      availableToAssign: 1000,
+      exchangeRateMissing: false,
+      isComplete: false,
+    },
+  };
+  open("EUR");
+  await waitFor(() => expect(text()).toContain("€1,000.00"));
+  expect(text()).not.toContain("exchange rate");
 });
 
 it.each([
@@ -100,7 +120,13 @@ it.each([
 ] as const)(
   "says in %s that an exchange rate is missing",
   async (locale, messages) => {
-    pool = { KWD: { availableToAssign: 0, isComplete: false } };
+    pool = {
+      KWD: {
+        availableToAssign: 0,
+        exchangeRateMissing: true,
+        isComplete: false,
+      },
+    };
     open("KWD", locale, messages);
     expect(
       await screen.findByText(

@@ -85,7 +85,7 @@ export default function MoveGoalMoneyDialog({
   const moveOut = async (values: { amount: number }) => {
     try {
       await mutation.mutateAsync(
-        { amount: values.amount },
+        { amount: values.amount, currency: currencyCode },
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {

@@ -374,8 +374,8 @@ describe('GoalDetailScreen', () => {
 
   it.each([
     ['en', 'Assign money', 'Assign to goal', 'goal_amount_not_available', 'This is more than you have available to assign'],
-    ['en', 'Assign money', 'Assign to goal', 'goal_exchange_rate_missing', /no exchange rate to KWD/],
-    ['pt-PT', 'Atribuir dinheiro', 'Atribuir ao objetivo', 'goal_exchange_rate_missing', /não há taxa de câmbio para KWD/],
+    ['en', 'Assign money', 'Assign to goal', 'goal_exchange_rate_missing', /exchange rate from or to KWD is missing/],
+    ['pt-PT', 'Atribuir dinheiro', 'Atribuir ao objetivo', 'goal_exchange_rate_missing', /falta uma taxa de câmbio de ou para KWD/],
   ])('says in %s why a goal in another currency takes no more money (%s, %s, %s)', async (locale, open, submit, serverCode, reason) => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
     const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, currencyCode: 'KWD' } }, activityStatus: 'loaded', hasMore: false }, locale)

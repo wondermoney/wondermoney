@@ -3719,7 +3719,7 @@
         "validation": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}",
         "insufficient-reserve": "L'importo non può superare la riserva disponibile. Aggiorna prima di provare un importo diverso",
         "not-available": "È più di quanto hai disponibile da assegnare",
-        "no-rate": "Una parte del tuo denaro non può ancora essere assegnata a questo obiettivo, perché non c'è un tasso di cambio verso {{currency}}",
+        "no-rate": "Non puoi ancora assegnare tutto il tuo denaro a questo obiettivo, perché manca un tasso di cambio da o verso {{currency}}",
         "demo": "La modalità demo è in sola lettura. La riserva non è stata modificata",
         "read-only": "$t(common.householdReadOnly)",
         "access": "Il tuo accesso è cambiato prima che questa modifica della riserva potesse essere salvata",

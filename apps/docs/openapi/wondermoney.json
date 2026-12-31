@@ -1287,16 +1287,26 @@
             "type": "number",
             "description": "The household’s open account balances less the money its goals hold, in the currency asked for; never below 0."
           },
+          "currency": {
+            "type": "string",
+            "description": "The currency `availableToAssign` is in."
+          },
+          "exchangeRateMissing": {
+            "type": "boolean",
+            "description": "Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned."
+          },
           "isComplete": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "False when an account or a goal is left out: no rate converts it, or the account has no balance yet."
           },
           "unconvertedAccounts": {
             "type": "integer",
-            "description": "Accounts left out because no rate converts them into the currency asked for."
+            "description": "Accounts left out because they have no balance yet, or no rate converts them into the currency asked for."
           }
         },
         "required": [
           "availableToAssign",
+          "currency",
           "isComplete",
           "unconvertedAccounts"
         ],
@@ -19577,6 +19587,11 @@
                         "pattern": "^\\d+(?:\\.\\d{1,4})?$"
                       }
                     ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in."
                   }
                 },
                 "required": [
@@ -19816,6 +19831,11 @@
                         "pattern": "^\\d+(?:\\.\\d{1,4})?$"
                       }
                     ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in."
                   }
                 },
                 "required": [

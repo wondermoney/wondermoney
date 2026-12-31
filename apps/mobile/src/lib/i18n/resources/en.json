@@ -3719,7 +3719,7 @@
         "validation": "Enter an amount above zero. The smallest unit is {{amount}}",
         "insufficient-reserve": "The amount cannot exceed the available reserve. Refresh before trying a different amount",
         "not-available": "This is more than you have available to assign",
-        "no-rate": "Some of your money can't be assigned to this goal yet, because there is no exchange rate to {{currency}} for it",
+        "no-rate": "You can't assign all of your money to this goal yet, because an exchange rate from or to {{currency}} is missing",
         "demo": "Demo mode is read-only. No reserve change was made",
         "read-only": "$t(common.householdReadOnly)",
         "access": "Your access changed before this reserve change could be saved",

@@ -83,7 +83,7 @@ it.each([
   // Moving the limit out empties the goal: 0.0068 left behind would keep it from being archived.
   await waitFor(() =>
     expect(state.save).toHaveBeenCalledWith(
-      { amount: action === "assign" ? 3503.16 : 3503.1668 },
+      { amount: action === "assign" ? 3503.16 : 3503.1668, currency: "EUR" },
       expect.any(Object),
     ),
   );
@@ -107,7 +107,7 @@ it.each([
   fireEvent.change(screen.getByRole("textbox"), { target: { value: typed } });
   fireEvent.click(screen.getByRole("button", { name: messages.submit }));
   await waitFor(() =>
-    expect(state.save).toHaveBeenCalledWith({ amount }, expect.any(Object)),
+    expect(state.save).toHaveBeenCalledWith({ amount, currency: currencyCode }, expect.any(Object)),
   );
 });
 
@@ -142,7 +142,7 @@ it.each(["assign", "move out"])(
     fireEvent.click(submit);
     await waitFor(() =>
       expect(state.save).toHaveBeenCalledWith(
-        { amount: 12.34 },
+        { amount: 12.34, currency: "EUR" },
         expect.any(Object),
       ),
     );

@@ -13,6 +13,11 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: mockEpochId, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 
+let mockFeatures: { goalAmountCurrency?: boolean } = {}
+jest.mock('@/lib/server/use-instance', () => ({
+  useConfirmedFeature: (select: (features: { goalAmountCurrency?: boolean }) => boolean | undefined) => select(mockFeatures) === true,
+}))
+
 const setup = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -31,7 +36,21 @@ const concurrentMutations = [
 const concurrencyCases = concurrentMutations.flatMap((first) => concurrentMutations.map((second) => [first.label, second.label, first.value, second.value] as const))
 
 describe('goal guarded writes', () => {
-  beforeEach(() => { mockEpochId = 8; mockWrite.mockReset(); mockBlockAccess.mockReset() })
+  beforeEach(() => { mockEpochId = 8; mockFeatures = {}; mockWrite.mockReset(); mockBlockAccess.mockReset() })
+
+  it.each(['assign', 'move-out'] as const)('names the currency of an amount (%s) only to a server that takes it', async (kind) => {
+    const { client, wrapper } = setup()
+    mockWrite.mockResolvedValue({ raw: 'entity' })
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    const write = () => act(async () => { await hook.result.current.mutateAsync({ kind, goalId: 3, amount: 10, currency: 'KWD' }) })
+    // An older self-hosted server refuses a body with a field it does not know.
+    await write()
+    mockFeatures = { goalAmountCurrency: true }
+    await hook.rerender(undefined)
+    await write()
+    expect(mockWrite.mock.calls.map(([, options]) => options.body)).toEqual([{ amount: 10 }, { amount: 10, currency: 'KWD' }])
+    await hook.unmount(); client.clear()
+  })
 
   it('marks a cached debt strategy stale when a goal is archived', async () => {
     const { client, wrapper } = setup()

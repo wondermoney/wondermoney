@@ -95,7 +95,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
         setStale(true)
         throw new Error('Contribution changed')
       }
-      await mutation.mutateAsync({ kind: 'assign', goalId: before.goalKey, amount })
+      await mutation.mutateAsync({ kind: 'assign', goalId: before.goalKey, amount, currency: before.currencyCode })
     } finally {
       checking.current = false
     }

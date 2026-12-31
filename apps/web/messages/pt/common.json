@@ -2599,7 +2599,7 @@
     "amount-must-be-positive": "O valor tem de ser superior a 0.",
     "available-to-assign": "Disponível para atribuir",
     "assign-money-insufficient": "Introduz um valor não superior a {amount} disponível para atribuir.",
-    "assign-money-no-rate": "Parte do teu dinheiro ainda não pode ser atribuída a este objetivo, porque não há taxa de câmbio para {currency}.",
+    "assign-money-no-rate": "Ainda não podes atribuir todo o teu dinheiro a este objetivo, porque falta uma taxa de câmbio de ou para {currency}.",
     "move-money-insufficient": "Introduz um valor não superior a {amount}.",
     "move-money-error": "Não foi possível mover dinheiro para fora deste objetivo. Tenta novamente.",
     "confirm-archive-with-balance": "Move os {amount} restantes antes de arquivares este objetivo.",

@@ -84,6 +84,9 @@ const instanceSchema = z.object({
     // data. Absent on an older server, and malformed, it reads as absent: not offered.
     exampleData: z.boolean().optional().catch(undefined),
     fileStorage: z.boolean(),
+    // Whether an amount for a goal can name its currency. Absent on an older server, which refuses
+    // a body with it.
+    goalAmountCurrency: z.boolean().optional().catch(undefined),
     // Optional so an older server that doesn't report it still parses; the app reads a
     // missing value as "not offered" (see use-instance.ts).
     googleSignIn: z.boolean().optional(),

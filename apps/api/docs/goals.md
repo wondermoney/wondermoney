@@ -14,9 +14,9 @@ The source of truth for a goal's available balance and progress is the append-on
 
 ### Assigning money to a goal
 
-`POST /v1/goals/:goalKey/assign` creates an `assigned` activity. `amount` is in the goal's currency, whatever the person's own is.
+`POST /v1/goals/:goalKey/assign` creates an `assigned` activity. `amount` is in the goal's currency, whatever the person's own is. A request may name it in `currency`; any other than the goal's is refused (400). The mobile app sends it only where `GET /v1/instance` reports `features.goalAmountCurrency`, because older servers refuse a body with it.
 
-It cannot exceed the pool: every open account the person can see, less what every goal holds, each converted into the goal's currency at the latest rate (`loadAssignablePool`). More than that answers 400 `goal_amount_not_available`, or `goal_exchange_rate_missing` when a missing rate left some money out of the pool. `GET /v1/goals/available-to-assign?currency=EUR` answers the pool in the goal's currency; without `currency` it is in the reader's.
+It cannot exceed the pool: every open account the person can see, less what every goal holds, each converted into the goal's currency at the latest rate (`loadAssignablePool`). More than that answers 400 `goal_amount_not_available`, or `goal_exchange_rate_missing` when a missing rate left some money out of the pool (`exchangeRateMissing`; `isComplete` is also false for an account that has no balance yet). With no rate from the goal's currency back into the person's, nothing can be assigned: their own pool could not count it. `GET /v1/goals/available-to-assign?currency=EUR` answers the pool in the goal's currency; without `currency` it is in the reader's.
 
 In V1, assigning money means manually reserving budgeted money for the goal. It does not:
 
@@ -222,7 +222,7 @@ The summary includes:
 - Money inputs must be positive finite numbers.
 - Goal create accepts omitted `currencyId` and falls back to the app user currency.
 - If `currencyId` is supplied, it must match the app user currency.
-- Assignment and move-out bodies are strict and accept `amount` only.
+- Assignment and move-out bodies are strict and accept `amount` and, optionally, the goal's `currency`.
 - Transaction funding accepts `amount` and `transactionKey`.
 
 ## Test coverage

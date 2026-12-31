@@ -51,10 +51,10 @@ describe('a goal in another currency than the reader\'s', () => {
     const api = http.as(person);
     return {
       archive: (goalKey: number) => api.delete(`/v1/goals/${goalKey}`),
-      assign: (goalKey: number, amount: number) => api.post(`/v1/goals/${goalKey}/assign`).send({ amount }),
-      available: async (currency?: string) => (await api.get(`/v1/goals/available-to-assign${currency ? `?currency=${currency}` : ''}`).expect(200)).body as { availableToAssign: number; isComplete: boolean },
+      assign: (goalKey: number, amount: number, currency?: string) => api.post(`/v1/goals/${goalKey}/assign`).send({ amount, currency }),
+      available: async (currency?: string) => (await api.get(`/v1/goals/available-to-assign${currency ? `?currency=${currency}` : ''}`).expect(200)).body as { availableToAssign: number; currency: string; exchangeRateMissing: boolean; isComplete: boolean },
       create: async (name = 'Trip') => ((await api.post('/v1/goals').send({ name, targetAmount: 1_000_000 }).expect(201)).body as { goal: { goalKey: number } }).goal.goalKey,
-      moveOut: (goalKey: number, amount: number) => api.post(`/v1/goals/${goalKey}/move-out`).send({ amount }),
+      moveOut: (goalKey: number, amount: number, currency?: string) => api.post(`/v1/goals/${goalKey}/move-out`).send({ amount, currency }),
       read: async (goalKey: number) => (await api.get(`/v1/goals/${goalKey}`).expect(200)).body as { goal: { currencyCode: string; status: string }; summary: { availableAmount: number } },
     };
   }
@@ -141,8 +141,8 @@ describe('a goal in another currency than the reader\'s', () => {
     // The money moved to a dollar account since, and nothing converts dollars into dinars.
     await em.getConnection().execute('update "account" set "currency_key" = ?', [(await currencyFor(em, 'USD')).currencyKey]);
     await changeMainCurrency(appuser, 'USD');
-    await expect(me.available()).resolves.toMatchObject({ availableToAssign: 0, isComplete: false });
-    await expect(me.available('KWD')).resolves.toMatchObject({ availableToAssign: 0, isComplete: false, unconvertedAccounts: 1 });
+    await expect(me.available()).resolves.toMatchObject({ availableToAssign: 0, exchangeRateMissing: true, isComplete: false });
+    await expect(me.available('KWD')).resolves.toMatchObject({ availableToAssign: 0, exchangeRateMissing: true, isComplete: false, unconvertedAccounts: 1 });
 
     const refused = await me.assign(goalKey, 0.001).expect(400);
     expect(refused.body).toMatchObject({ code: 'goal_exchange_rate_missing' });
@@ -151,6 +151,59 @@ describe('a goal in another currency than the reader\'s', () => {
     await me.moveOut(goalKey, 12.345).expect(200);
     await expect(me.available()).resolves.toMatchObject({ availableToAssign: 1000, isComplete: true });
     await me.archive(goalKey).expect(200);
+  });
+
+  it('does not blame an exchange rate for an account that has no balance yet', async () => {
+    const household = await someoneWith('EUR');
+    const em = db.em();
+    const waiting = await addAccount(em, household, { balance: 0, currency: household.currency, name: 'New', owner: household.appuser });
+    await em.getConnection().execute('update "account" set "balance" = null, "appuser_currency_balance" = null where "account_key" = ?', [waiting.accountKey]);
+    const me = as(household.appuser);
+    const goalKey = await me.create();
+    for (const currency of [undefined, 'EUR']) await expect(me.available(currency)).resolves.toMatchObject({ availableToAssign: 1000, currency: 'EUR', exchangeRateMissing: false, isComplete: false, unconvertedAccounts: 1 });
+
+    const refused = await me.assign(goalKey, 1000.01).expect(400);
+    expect(refused.body).toMatchObject({ code: 'goal_amount_not_available' });
+    await me.assign(goalKey, 1000).expect(200);
+  });
+
+  it('takes no money that no exchange rate could count in the main currency', async () => {
+    // Only dollars to dinars, as a household that enters its own rates may have it.
+    await addRate('USD', 'KWD', 0.307123);
+    const { appuser } = await someoneWith('USD');
+    const me = as(appuser);
+    await changeMainCurrency(appuser, 'KWD');
+    const goalKey = await me.create();
+    await changeMainCurrency(appuser, 'USD');
+
+    await expect(me.available('KWD')).resolves.toMatchObject({ availableToAssign: 0, exchangeRateMissing: true });
+    const refused = await me.assign(goalKey, 10).expect(400);
+    expect(refused.body).toMatchObject({ code: 'goal_exchange_rate_missing' });
+    await expect(me.available()).resolves.toMatchObject({ availableToAssign: 1000, currency: 'USD', exchangeRateMissing: false, isComplete: true });
+
+    await addRate('KWD', 'USD', 1 / 0.307123);
+    await expect(me.available('KWD')).resolves.toMatchObject({ availableToAssign: 307.123, currency: 'KWD', exchangeRateMissing: false });
+    await me.assign(goalKey, 10).expect(200);
+  });
+
+  it('takes the currency an amount is in, and refuses any but the goal\'s', async () => {
+    await addRate('EUR', 'USD', 1.25);
+    await addRate('USD', 'EUR', 0.8);
+    const { appuser } = await someoneWith('EUR');
+    const me = as(appuser);
+    const goalKey = await me.create();
+    await changeMainCurrency(appuser, 'USD');
+
+    await me.assign(goalKey, 100, 'EUR').expect(200);
+    for (const currency of ['USD', 'eur', '']) {
+      await me.assign(goalKey, 1, currency).expect(400);
+      await me.moveOut(goalKey, 1, currency).expect(400);
+    }
+    await expect(me.read(goalKey)).resolves.toMatchObject({ summary: { availableAmount: 100 } });
+    // An app that names no currency means the goal's.
+    await me.moveOut(goalKey, 40).expect(200);
+    await me.moveOut(goalKey, 60, 'EUR').expect(200);
+    await expect(me.read(goalKey)).resolves.toMatchObject({ summary: { availableAmount: 0 } });
   });
 
   it('follows the household\'s rules: members move its money, viewers and other households do not', async () => {

@@ -2597,7 +2597,7 @@
     "amount-must-be-positive": "Le montant doit être supérieur à 0.",
     "available-to-assign": "Disponible à affecter",
     "assign-money-insufficient": "Saisissez au maximum {amount}, le montant disponible à affecter.",
-    "assign-money-no-rate": "Une partie de votre argent ne peut pas encore être affectée à cet objectif, car il n’y a pas de taux de change vers {currency}.",
+    "assign-money-no-rate": "Vous ne pouvez pas encore affecter tout votre argent à cet objectif, car il manque un taux de change depuis ou vers {currency}.",
     "move-money-insufficient": "Saisissez au maximum {amount}.",
     "move-money-error": "L’argent n’a pas pu être retiré de cet objectif. Réessayez.",
     "confirm-archive-with-balance": "Retirez les fonds restants ({amount}) avant d’archiver cet objectif.",

@@ -2597,7 +2597,7 @@
     "amount-must-be-positive": "Der Betrag muss über 0 liegen.",
     "available-to-assign": "Für Ziele verfügbar",
     "assign-money-insufficient": "Geben Sie höchstens {amount} ein. So viel ist für Ziele verfügbar.",
-    "assign-money-no-rate": "Ein Teil Ihres Geldes kann diesem Ziel noch nicht zugewiesen werden, weil es dafür keinen Wechselkurs nach {currency} gibt.",
+    "assign-money-no-rate": "Sie können diesem Ziel noch nicht Ihr ganzes Geld zuweisen, weil ein Wechselkurs von oder nach {currency} fehlt.",
     "move-money-insufficient": "Geben Sie höchstens {amount} ein.",
     "move-money-error": "Das Geld konnte nicht aus diesem Ziel entnommen werden. Versuchen Sie es erneut.",
     "confirm-archive-with-balance": "Entnehmen Sie die restlichen {amount}, bevor Sie dieses Ziel archivieren.",
