@@ -1,10 +1,12 @@
 import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared/budget-recurrence'
+import type { TFunction } from 'i18next'
 
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import type { HouseholdResponseDto } from '@/features/household/household-contract'
 import { amountToUnits, decimalToUnits, formatUnitsForInput, smallestAmount, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { ApiError } from '@/lib/api/errors'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 
 import type {
@@ -350,30 +352,39 @@ export function isHouseholdViewer(household: HouseholdResponseDto | null | undef
   return household.members.find((member) => member.appuserKey === household.viewerAppuserKey)?.role === 'viewer'
 }
 
-/** The household's other members, who can be added to a group as themselves. */
+/**
+ * Who of the household can be added as themselves: everyone not in `group` yet, the reader too when
+ * they left it. A new group, without `group`, has the reader in it already.
+ */
 export function householdCandidates(household: HouseholdResponseDto | null | undefined, group?: Pick<ExpenseGroupDto, 'members'>): Readonly<{ appuserKey: number; name: string }>[] {
   if (!household) return []
-  const taken = new Set(group?.members.map((member) => member.appuserKey).filter((key): key is number => key !== null) ?? [])
+  const taken = new Set<number | null>(group ? group.members.map((member) => member.appuserKey) : [household.viewerAppuserKey])
   return household.members
-    .filter((member) => member.appuserKey !== household.viewerAppuserKey && !taken.has(member.appuserKey))
+    .filter((member) => !taken.has(member.appuserKey))
     .map((member) => ({ appuserKey: member.appuserKey, name: member.firstName?.trim() || member.emailAddress }))
+}
+
+/**
+ * The categories the shares can go in, as web offers them: a built-in main category only groups
+ * its own, while one the household made can be chosen too. The transaction's current category is
+ * always among them: a rule, an import or the app's own picker can put it on a built-in main one,
+ * and one deleted since keeps the name the transaction came with.
+ */
+export function categoryChoices(
+  categories: readonly CategoryViewModel[],
+  current: Pick<TransactionViewModel, 'categoryId' | 'category' | 'categoryIsSystem'>,
+  t: TFunction,
+): Readonly<{ id: number; name: string; icon: string | null; color: string | null }>[] {
+  const choices = categories
+    .flatMap((category) => [...(category.system && category.id !== current.categoryId ? [] : [category]), ...category.children])
+    .map(({ id, name, icon, color }) => ({ id, name, icon: icon ?? null, color }))
+  if (current.categoryId === null || !current.category || choices.some((choice) => choice.id === current.categoryId)) return choices
+  return [{ id: current.categoryId, name: translateCategoryName(current.category, t, current.categoryIsSystem), icon: null, color: null }, ...choices]
 }
 
 // ---------------------------------------------------------------------------------------------
 // Failures
 // ---------------------------------------------------------------------------------------------
-
-/**
- * The categories the shares can go in, as web offers them: a built-in main category only groups
- * its own, while one the household made can be chosen too. The transaction's current category is
- * always among them: a rule, an import or the app's own picker can put it on a built-in main one.
- */
-export function categoryChoices(categories: readonly CategoryViewModel[], currentId: number | null): CategoryViewModel[] {
-  return categories.flatMap((category) => [
-    ...(category.system && category.id !== currentId ? [] : [category]),
-    ...category.children,
-  ])
-}
 
 export type ExpenseGroupFailure =
   | 'in-group'

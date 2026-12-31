@@ -2799,6 +2799,7 @@
       "stopSharing": "Stop sharing",
       "category": "Category",
       "categoryHint": "Every share goes in this category. Leave it to keep the current one.",
+      "notFound": "It was not found. It may have been deleted, or be on another member's private account.",
       "replacesSplit": "Its current split is replaced by the shares.",
       "stopSharingHelper": "The transaction becomes whole again, in one category.",
       "stopTitle": "Stop sharing?",

@@ -31,7 +31,7 @@ const loaded: ExpenseGroupDetailState = {
 async function renderScreen(canWrite: boolean, state = loaded) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
-  const onBack = jest.fn()
+  const onLeave = jest.fn()
   const screen = (current: ExpenseGroupDetailState) => (
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
@@ -39,8 +39,8 @@ async function renderScreen(canWrite: boolean, state = loaded) {
           canWrite={canWrite}
           candidates={[]}
           currencies={['EUR', 'USD']}
-          onBack={onBack}
-          onDeleted={jest.fn()}
+          onBack={jest.fn()}
+          onLeave={onLeave}
           onRefresh={jest.fn()}
           state={current}
         />
@@ -48,7 +48,7 @@ async function renderScreen(canWrite: boolean, state = loaded) {
     </QueryClientProvider>
   )
   const view = await render(screen(state))
-  return { view, client, onBack, refresh: (current: ExpenseGroupDetailState) => view.rerender(screen(current)) }
+  return { view, client, onLeave, refresh: (current: ExpenseGroupDetailState) => view.rerender(screen(current)) }
 }
 
 const written = () => mockWrite.mock.calls.map(([endpoint, options]) => ({ method: endpoint.method, path: endpoint.path, body: options.body }))
@@ -198,31 +198,31 @@ describe('Leaving the group', () => {
   const confirm = () => act(async () => { alert.mock.calls[0][2][1].onPress() })
 
   it('asks like web, removes the reader and goes to the groups', async () => {
-    const { view, onBack } = await renderScreen(true)
+    const { view, onLeave } = await renderScreen(true)
     await leave(view)
     expect(alert.mock.calls[0].slice(0, 2)).toEqual(['Remove Ana?', 'They leave the group. Someone with shared expenses or settlements cannot be removed.'])
     expect(written()).toEqual([])
     await confirm()
-    await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
     expect(written()).toEqual([{ method: 'DELETE', path: '/v1/expense-groups/4/members/1', body: undefined }])
   })
 
   it('stays, and says why, when the API refuses someone with shares or settlements', async () => {
     mockWrite.mockRejectedValue(new ApiError('http', 409, { serverCode: 'expense_group_member_in_use' }))
-    const { view, onBack } = await renderScreen(true)
+    const { view, onLeave } = await renderScreen(true)
     await leave(view)
     await confirm()
     expect(await view.findByRole('alert')).toHaveTextContent("This person has shared expenses or settlements, so they can't be removed.")
-    expect(onBack).not.toHaveBeenCalled()
+    expect(onLeave).not.toHaveBeenCalled()
   })
 
   it('stays when someone else is removed', async () => {
-    const { view, onBack } = await renderScreen(true)
+    const { view, onLeave } = await renderScreen(true)
     await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))
     await fireEvent.press(view.getByRole('menuitem', { name: 'Remove' }))
     await confirm()
     await waitFor(() => expect(written()).toHaveLength(1))
-    expect(onBack).not.toHaveBeenCalled()
+    expect(onLeave).not.toHaveBeenCalled()
   })
 })
 

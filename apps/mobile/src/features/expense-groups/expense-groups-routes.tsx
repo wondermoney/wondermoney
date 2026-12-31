@@ -1,4 +1,4 @@
-import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router'
+import { type Href, Redirect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
@@ -15,7 +15,7 @@ import type { CreateGroupDraft } from './expense-groups-contract'
 import { ExpenseGroupCreateScreen } from './expense-group-create-screen'
 import { ExpenseGroupDetailScreen, type ExpenseGroupDetailState } from './expense-group-detail-screen'
 import { ExpenseGroupsScreen, type ExpenseGroupsViewState } from './expense-groups-screen'
-import { classifyGroupFailure } from './expense-groups-view-model'
+import { classifyGroupFailure, householdCandidates } from './expense-groups-view-model'
 import { useGroupAccess } from './use-group-access'
 import {
   useCreateExpenseGroup,
@@ -94,6 +94,7 @@ export function ExpenseGroupDetailRoute() {
   const params = useLocalSearchParams<{ groupId?: string | string[] }>()
   const groupId = parseGroupId(params.groupId)
   const router = useRouter()
+  const navigation = useNavigation()
   const group = useExpenseGroup(groupId)
   const balances = useGroupBalances(groupId)
   const expenses = useGroupExpenses(groupId)
@@ -123,10 +124,10 @@ export function ExpenseGroupDetailRoute() {
     <ExpenseGroupDetailScreen
       canWrite={access.canWrite}
       categories={categories}
-      candidates={state.status === 'loaded' ? access.candidates.filter((candidate) => !state.group.members.some((member) => member.appuserKey === candidate.appuserKey)) : []}
+      candidates={state.status === 'loaded' ? householdCandidates(access.household, state.group) : []}
       currencies={currencies.data?.currencies.map((currency) => currency.code) ?? []}
       onBack={() => router.replace('/groups' as Href)}
-      onDeleted={() => router.replace('/groups' as Href)}
+      onLeave={() => { if (navigation.isFocused()) router.replace('/groups' as Href) }}
       onRefresh={async () => { await Promise.all([group.refetch(), balances.refetch(), expenses.refetch(), settlements.refetch(), access.refetch()]) }}
       state={state}
     />

@@ -2799,6 +2799,7 @@
       "stopSharing": "Dejar de compartir",
       "category": "Categoría",
       "categoryHint": "Todas las partes van a esta categoría. Déjala como está para mantener la actual.",
+      "notFound": "No se encontró. Puede que se haya eliminado o que esté en la cuenta privada de otro miembro.",
       "replacesSplit": "Su división actual se sustituye por las partes.",
       "stopSharingHelper": "La transacción vuelve a estar entera, en una sola categoría.",
       "stopTitle": "¿Dejar de compartir?",

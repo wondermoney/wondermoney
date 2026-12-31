@@ -66,9 +66,9 @@ export function SplitWithGroupScreen(props: SplitWithGroupScreenProps) {
 /**
  * "Split with group": the group, who paid (someone of the household), how it is shared (equally, by
  * amount or by percentage) and between whom, with what is left to assign worked out live by the
- * API's own rules, and the category every share goes in. A transaction already shared shows its current shares first; the form edits
- * them, and "Stop sharing" at the bottom makes it whole again. A household viewer sees the shares
- * only.
+ * API's own rules, and the category every share goes in. A transaction already shared shows its
+ * current shares first; the form edits them, and "Stop sharing" at the bottom makes it whole again.
+ * A household viewer sees the shares only.
  */
 export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGroup, onClose, onSaved = onClose, onPendingChange }: SplitWithGroupFormProps) {
   const { t } = useTranslation()
@@ -103,8 +103,9 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
 
   const total = splitTotalUnits(transaction)
   const currency = transaction.settlementCurrency
-  const categoryId = chosenCategoryId ?? transaction.categoryId
-  const categoryOptions = editing && categories.data ? categoryChoices(mapCategories(categories.data, t, locale), transaction.categoryId) : []
+  const categoryOptions = editing && categories.data && categories.data.categories.length > 0 ? categoryChoices(mapCategories(categories.data, t, locale), transaction, t) : []
+  // One deleted after it was chosen counts no more.
+  const categoryId = categoryOptions.find((option) => option.id === chosenCategoryId)?.id ?? transaction.categoryId
   const ordered = [...(group?.members ?? [])].sort((a, b) => a.position - b.position)
   const lines = draft
     ? ordered.filter((member) => draft.memberIds.includes(member.expenseGroupMemberKey)).map((member) => ({ memberId: member.expenseGroupMemberKey, value: draft.values[member.expenseGroupMemberKey] ?? '' }))
@@ -140,6 +141,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
   const save = async () => {
     if (!canSave || !group || !draft || !preview || payerId === null) return
     setError(null)
+    const newCategoryId = categoryId !== null && categoryId !== transaction.categoryId ? categoryId : null
     try {
       await share.mutateAsync({
         groupId: group.expenseGroupKey,
@@ -148,12 +150,15 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
           paidByMemberId: payerId,
           method: draft.method,
           shares: toShareLines(draft.method, lines, preview),
-          ...(categoryId !== null && categoryId !== transaction.categoryId ? { categoryId } : {}),
+          ...(newCategoryId !== null ? { categoryId: newCategoryId } : {}),
         },
       })
       onSaved()
     } catch (caught) {
-      setError(failure(caught))
+      // The API does not say what it did not find, and the category may be it.
+      const maybeCategory = newCategoryId !== null && classifyGroupFailure(caught) === 'not-found'
+      if (maybeCategory) void categories.refetch()
+      setError(maybeCategory ? t('expenseGroups.split.notFound') : failure(caught))
     }
   }
 

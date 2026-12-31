@@ -359,4 +359,32 @@ describe('the category of the shares', () => {
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
+
+  it('names a category that was deleted, which a save keeps', async () => {
+    serve()
+    const { view, onClose } = await renderScreen({ ...groceries, category: 'Old trips', categoryIsSystem: false, categoryId: 77 })
+    expect(await view.findByRole('button', { name: 'Category, Old trips' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+  })
+
+  it('says a chosen category is gone and goes back to the one of the transaction', async () => {
+    serve()
+    const { view, onClose } = await renderScreen(groceries)
+    await fireEvent.press(await view.findByRole('button', { name: 'Category, Groceries' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Lisbon' }))
+    // Someone deletes it before the shares are saved.
+    const read = mockRead.getMockImplementation()!
+    mockRead.mockImplementation(async (endpoint: { path: string }) => (
+      endpoint.path === '/v1/category' ? { categories: [categories[0], { ...categories[1]!, childCategory: [] }] } : read(endpoint)
+    ))
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    expect(await view.findByText("It was not found. It may have been deleted, or be on another member's private account.")).toBeOnTheScreen()
+    expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('split-with-group-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(writes()[1]!.body).not.toHaveProperty('categoryId')
+  })
 })

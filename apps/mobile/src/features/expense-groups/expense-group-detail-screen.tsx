@@ -71,7 +71,8 @@ type Props = Readonly<{
   /** By key, for the icon of each shared expense. */
   categories?: ReadonlyMap<number, CategoryDto>
   onBack: () => void
-  onDeleted: () => void
+  /** The group was deleted, or the reader left it. */
+  onLeave: () => void
   onRefresh: () => void | Promise<void>
 }>
 
@@ -82,7 +83,7 @@ type Props = Readonly<{
  * scratch), edit the group's name and currency, add, edit and remove people, archive, and delete a
  * group with no history. A viewer sees the same page without any of those.
  */
-export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currencies, categories, onBack, onDeleted, onRefresh }: Props) {
+export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currencies, categories, onBack, onLeave, onRefresh }: Props) {
   const { t } = useTranslation()
   if (state.status === 'loading') return <Loading label={t('expenseGroups.loading')} />
   if (state.status === 'not-found' || state.status === 'error') {
@@ -97,10 +98,10 @@ export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currenci
       />
     )
   }
-  return <LoadedGroup canWrite={canWrite} candidates={candidates} categories={categories} currencies={currencies} onBack={onBack} onDeleted={onDeleted} onRefresh={onRefresh} state={state} />
+  return <LoadedGroup canWrite={canWrite} candidates={candidates} categories={categories} currencies={currencies} onBack={onBack} onLeave={onLeave} onRefresh={onRefresh} state={state} />
 }
 
-function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices, categories, onBack, onDeleted, onRefresh }: Omit<Props, 'state'> & Readonly<{ state: Extract<ExpenseGroupDetailState, { status: 'loaded' }> }>) {
+function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices, categories, onBack, onLeave, onRefresh }: Omit<Props, 'state'> & Readonly<{ state: Extract<ExpenseGroupDetailState, { status: 'loaded' }> }>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const formatMoney = useFormatMoney()
@@ -147,7 +148,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
         style: 'destructive',
         onPress: () => {
           setError(null)
-          remove.mutateAsync(group.expenseGroupKey).then(onDeleted).catch((caught: unknown) => {
+          remove.mutateAsync(group.expenseGroupKey).then(onLeave).catch((caught: unknown) => {
             // A group with history cannot be deleted; archiving hides it from new expenses instead.
             if (classifyGroupFailure(caught) === 'not-empty') {
               Alert.alert(t('expenseGroups.detail.notEmptyTitle'), t('expenseGroups.detail.notEmptyMessage'), [
@@ -167,7 +168,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const confirmRemoveMember = (member: ExpenseGroupMemberDto) => {
     Alert.alert(t('expenseGroups.detail.removeTitle', { name: member.name }), t('expenseGroups.detail.removeMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('expenseGroups.detail.remove'), style: 'destructive', onPress: () => run(() => removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: member.expenseGroupMemberKey }), member.isYou ? onBack : undefined) },
+      { text: t('expenseGroups.detail.remove'), style: 'destructive', onPress: () => run(() => removeMember.mutateAsync({ groupId: group.expenseGroupKey, memberId: member.expenseGroupMemberKey }), member.isYou ? onLeave : undefined) },
     ])
   }
 
