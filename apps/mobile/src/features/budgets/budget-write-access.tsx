@@ -14,6 +14,6 @@ export function BudgetWriteGuard({ children }: { children: ReactNode }) {
   const palette = usePalette()
   const { t } = useTranslation()
   if (household.isPending) return <BudgetLoading label={t('budgets.loading')} palette={palette} />
-  if (!household.data || isHouseholdViewer(household.data)) return <Redirect href="/budgets" />
+  if (household.isError || !household.data || isHouseholdViewer(household.data)) return <Redirect href="/budgets" />
   return children
 }

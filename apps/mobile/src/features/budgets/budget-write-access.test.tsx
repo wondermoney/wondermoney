@@ -29,6 +29,10 @@ it.each([AddCategory, EditBudget, Income, CreateBudget])('guards direct navigati
   expect(mockRedirect).toHaveBeenCalledWith({ href: '/budgets' })
   expect(mockEditor).not.toHaveBeenCalled()
 
+  mockHousehold.mockReturnValue({ ...household('member'), isError: true })
+  await view.rerender(<Route />)
+  expect(mockEditor).not.toHaveBeenCalled()
+
   mockHousehold.mockReturnValue(household('member'))
   await view.rerender(<Route />)
   expect(mockEditor).toHaveBeenCalled()
