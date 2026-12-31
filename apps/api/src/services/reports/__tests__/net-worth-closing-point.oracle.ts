@@ -1,3 +1,31 @@
+/**
+ * This oracle owns which valuation closes each month in the net worth report, and whether the month is
+ * marked complete: the rows of `getNetWorthHistoryReport`.
+ *
+ * ```ts
+ * const closes = async () => (await getNetWorthHistoryReport(input)).data.map((row) => [row.netWorth, row.isComplete])
+ * closes() // → [[20000, false]] when April has `2026-04-03 20000 complete` and `2026-04-30 1750 partial`
+ * closes() // → [[0, true]] when April has `2026-04-03 900 complete` and `2026-04-30 0 complete`
+ * closes() // → [[50, false]] when April has `2026-04-03 900 partial` and `2026-04-20 50 partial`
+ * closes() // → [] when all that is known of April is `2026-04-20 unknown`
+ * ```
+ *
+ * A portfolio added on the 20th and not priced yet leaves the last total of the month short. Closing on
+ * that total shows a drop that never happened; calling the earlier one complete hides that something is
+ * missing.
+ *
+ * The law:
+ *
+ * - Latest complete value, else the latest known. A month with a complete valuation reports the latest
+ *   one, and is complete only when no later valuation in it is partial or missing. A month without one
+ *   reports its latest known total, marked incomplete, and a month in which nothing is known has no
+ *   closing value. Issue #1822, the maintainer's decision there, 2026-12-24: partly known months show the
+ *   known total, marked as incomplete.
+ *
+ * The model looks each month up afresh, newest valuation first. Histories give the points in any order
+ * over five months.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';

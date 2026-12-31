@@ -1,3 +1,33 @@
+/**
+ * This oracle owns the totals of a month in the net worth report: assets, liabilities and net worth in the
+ * rows of `getNetWorthHistoryReport`.
+ *
+ * ```ts
+ * const totals = async () => {
+ *   const [month] = (await getNetWorthHistoryReport(input)).data
+ *   return [month.breakdown.assets, month.breakdown.liabilities, month.netWorth]
+ * }
+ * totals() // → [2.15, 0, 2.15] when it has `accounts 2.01`, `portfolios 0.07` and `manualAssets 0.065`
+ * totals() // → [1, 0.01, 1] when it has `accounts 1.0049` and `loans 0.0051`
+ * totals() // → [null, 5, -5] when it has `accounts unknown` and `loans 5`: the assets are unknown, not zero
+ * totals() // → [0, 0, 0] when it has `accounts unknown` and `manualAssets 0`: one known balance is enough
+ * ```
+ *
+ * As doubles, 2.01, 0.07 and 0.065 add up to a hair less than 2.145, which rounds to 2.14.
+ *
+ * The laws:
+ *
+ * - Add, then round once. Account, portfolio and manual asset balances are added at ledger precision before
+ *   the subtotal rounds to cents, half away from zero. Liabilities and net worth round from their own
+ *   ledger balances, so they can differ by a cent from the rounded parts.
+ * - Unknown is not zero. A total of assets or of liabilities that counts something, none of it with a known
+ *   balance, is unknown; one with nothing to count is zero. Issue #1851, the maintainer's decision there,
+ *   2026-12-26.
+ *
+ * Limits. A kind of asset with no known balance adds nothing to the known ones. A month of which nothing is
+ * known has no row (`net-worth-closing-point.oracle.ts`).
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';

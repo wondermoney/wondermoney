@@ -1,3 +1,33 @@
+/**
+ * This oracle owns the flow from expenses to accounts in the Sankey report: the links and the account and
+ * expense totals of `getSankeyReport`.
+ *
+ * ```ts
+ * const flows = async () => (await getSankeyReport(input)).data.links.map(({ value }) => value)
+ * const accounts = async () =>
+ *   (await getSankeyReport(input)).data.nodes.filter(({ kind }) => kind === 'account').map(({ value }) => value)
+ * flows() // → [0.01] when spending is `food 0.004 from A`, `food 0.004 from B` and `food 0.004 from C`
+ * accounts() // → [0.01, 0, 0] when spending is `food 0.004 from A`, `food 0.004 from B` and `food 0.004 from C`
+ * accounts() // → [0.02] when spending is `food 0.005 from A` and `rent 0.005 from A`: two links of a cent
+ * flows() // → [] when spending is `food 0.004 from A` and `food 0.007`: the cent has no account
+ * ```
+ *
+ * Three accounts that each paid 0.004 of one expense paid the cent it shows. Rounding each link gives
+ * three times nothing, and the cent disappears between the columns.
+ *
+ * The law:
+ *
+ * - Links share the rounded amount. Each expense node shows all of its spending rounded to cents. Its links
+ *   distribute the rounded account-linked portion in proportion to the exact spending from each displayed
+ *   account, and each account node shows the sum of the links it receives. The Sankey README of the web app
+ *   defines a node as its total flow.
+ *
+ * The spare cents go to the largest remainders, as in `Money.allocate`. Past eight accounts or twelve
+ * categories, the rest is grouped under Other before anything is shared out.
+ *
+ * Limits. Posted expenses in the report's currency.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
