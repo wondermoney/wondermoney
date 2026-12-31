@@ -76,6 +76,7 @@ import {
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { serverSeed } from "@/lib/query/server-seed";
 
@@ -176,6 +177,7 @@ export default function AccountClient({
   const importAvailable = useStatementImportAvailable();
   const instanceKnown = useInstanceKnown();
   const householdViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const bankReviewAvailable = useConfirmedFeature(
     (features) =>
       features.bankSync &&
@@ -638,16 +640,20 @@ export default function AccountClient({
               <PageActionsMenu
                 actions={[
                   importAction,
-                  {
-                    icon: Pencil,
-                    label: t("edit"),
-                    onSelect: () => setIsEditOpen(true),
-                  },
-                  {
-                    icon: RefreshCw,
-                    label: t("accountRecalculate.menu-item"),
-                    onSelect: () => setIsRecalculateOpen(true),
-                  },
+                  canWrite
+                    ? {
+                        icon: Pencil,
+                        label: t("edit"),
+                        onSelect: () => setIsEditOpen(true),
+                      }
+                    : null,
+                  canWrite
+                    ? {
+                        icon: RefreshCw,
+                        label: t("accountRecalculate.menu-item"),
+                        onSelect: () => setIsRecalculateOpen(true),
+                      }
+                    : null,
                 ]}
               />
               <AccountTransactionImportModal
@@ -667,14 +673,14 @@ export default function AccountClient({
                   />
                 }
               />
-              {isEditOpen ? (
+              {isEditOpen && canWrite ? (
                 <AccountEditSheet
                   {...accountEditSheetProps(transactionAccount)}
                   isOpen
                   onOpenChange={setIsEditOpen}
                 />
               ) : null}
-              {isRecalculateOpen ? (
+              {isRecalculateOpen && canWrite ? (
                 <AccountRecalculateDialog
                   accountKey={transactionAccount.accountKey}
                   accountName={accountName}

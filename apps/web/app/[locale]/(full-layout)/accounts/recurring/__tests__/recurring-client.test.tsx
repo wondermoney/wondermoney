@@ -38,6 +38,7 @@ const h = vi.hoisted(() => ({
   retryCalendar: vi.fn(),
   editing: null as null | string,
   isViewer: false,
+  householdLoading: false,
   offline: null as null | {
     isOpen: boolean;
     onSuccess?: (account: Created) => void | Promise<void>;
@@ -46,8 +47,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/analytics/useInspectionScope", () => ({ useInspectionScope: () => "reader" }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.isViewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.isViewer,
+    canWrite: !h.isViewer && !h.householdLoading,
+  }),
 }));
 vi.mock("@/components/recurring/RecurringEditSheet", () => ({
   RecurringEditSheet: ({ item }: { item: RecurringItem }) => {
@@ -149,6 +153,7 @@ afterEach(() => {
   h.retryCalendar.mockClear();
   h.editing = null;
   h.isViewer = false;
+  h.householdLoading = false;
   h.push.mockReset();
   h.track.mockReset();
   h.confirm.mockReset();
@@ -530,8 +535,11 @@ test("a payment of an account shared to view only offers nothing to change", () 
   assert.ok(screen.getAllByRole("button", { name: "Edit Gym" }).length > 0);
 });
 
-test("a household viewer is offered no change to any payment", () => {
-  h.isViewer = true;
+test.each([
+  ["a household viewer", { isViewer: true }],
+  ["anyone while the household loads", { householdLoading: true }],
+])("%s is offered no change to any payment", (_who, access) => {
+  Object.assign(h, access);
   h.items = [
     series({}),
     series({

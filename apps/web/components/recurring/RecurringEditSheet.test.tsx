@@ -122,6 +122,19 @@ test("saving without a change asks the API for nothing", async () => {
   assert.equal(h.update.mock.calls.length, 0);
 });
 
+test("an amount with three decimals opens as it is, and is not sent when only the name changes", async () => {
+  open({ ...rent, expectedAmount: 1.234, currency: { currencyKey: 9, code: "KWD" } });
+  assert.equal(field("Expected amount").value, "1.234");
+  await retype("Name", "Rent");
+  await save();
+
+  await waitFor(() =>
+    assert.deepEqual(h.update.mock.calls, [
+      [{ recurringSeriesKey: 7, displayName: "Rent" }],
+    ]),
+  );
+});
+
 test("a payment made variable has a range and no fixed amount, and a fixed one the reverse", async () => {
   open();
   await choose("Amount", "Variable range");

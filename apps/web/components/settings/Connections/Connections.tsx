@@ -19,7 +19,7 @@ import useBankConnections, {
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useRequisitions from "@/lib/api/user/useRequisitions";
 import { useUser } from "@/lib/auth/user-context";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import { Heading, Text } from "../../ui/Typography";
 import ConnectionsTable from "./ConnectionsTable";
@@ -33,7 +33,7 @@ export default function Connections() {
   const t = useTranslations();
   const user = useUser();
   // A viewer adds no account and links no bank; the API refuses both.
-  const isViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   // Off when the server offers only SimpleFIN, which has its own button (as in the Add account dialog).
   const enableBankingAvailable = useFeature(
     (features) =>
@@ -76,7 +76,7 @@ export default function Connections() {
     requisitions.length === 0 && simplefin.length === 0;
   // With nothing connected yet, the empty state has its own button.
   const canConnectAnotherBank =
-    !isViewer &&
+    canWrite &&
     enableBankingAvailable &&
     (requisitions.length > 0 || simplefin.length > 0);
 
@@ -119,17 +119,17 @@ export default function Connections() {
               <Text variant="mutedText" className="mt-1 text-sm">
                 {t("no-connections")}
               </Text>
-              {isViewer ? null : (
+              {canWrite ? (
                 <Button onClick={() => setIsAddAccountModalOpen(true)}>
                   <Plus className="size-4" aria-hidden="true" />
                   {t("add-account")}
                 </Button>
-              )}
+              ) : null}
             </div>
           ) : (
             <>
               {requisitions.length > 0 ? (
-                <ConnectionsTable data={requisitions} readOnly={isViewer} />
+                <ConnectionsTable data={requisitions} readOnly={!canWrite} />
               ) : null}
               {simplefin.length > 0 ? (
                 <section
@@ -145,11 +145,11 @@ export default function Connections() {
                   </Heading>
                   <SimplefinConnectionsTable
                     connections={simplefin}
-                    readOnly={isViewer}
+                    readOnly={!canWrite}
                   />
                 </section>
               ) : null}
-              {simplefinAvailable && !isViewer ? (
+              {simplefinAvailable && canWrite ? (
                 <div>
                   <SimplefinConnectButton />
                 </div>

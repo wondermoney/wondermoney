@@ -39,6 +39,7 @@ const h = vi.hoisted(() => ({
   simplefinOpen: false,
   bankSyncProviders: ["enable_banking"] as string[],
   householdViewer: false,
+  householdLoading: false,
   canReview: true,
   accountError: null as null | { response: { status: number } },
   listed: true,
@@ -75,6 +76,12 @@ const account = () => ({
 
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
   useIsHouseholdViewer: () => h.householdViewer,
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.householdViewer,
+    canWrite: !h.householdViewer && !h.householdLoading,
+  }),
 }));
 vi.mock("@/lib/analytics/useInspectionScope", () => ({ useInspectionScope: () => "reader" }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
@@ -271,6 +278,7 @@ afterEach(() => {
   h.simplefinOpen = false;
   h.bankSyncProviders = ["enable_banking"];
   h.householdViewer = false;
+  h.householdLoading = false;
   h.canReview = true;
   h.listed = true;
   h.accountError = null;
@@ -655,7 +663,21 @@ test("the account's own menu edits it and recalculates its balances, like its ro
 });
 
 test("an account shared to view only, or read by a household viewer, offers no menu to change it", () => {
+  h.importAvailable = false;
   h.myAccess = "read";
+  renderPage();
+  assert.equal(screen.queryByRole("button", { name: "Actions" }), null);
+  cleanup();
+
+  h.myAccess = "owner";
+  h.householdViewer = true;
+  renderPage();
+  assert.equal(screen.queryByRole("button", { name: "Actions" }), null);
+});
+
+test("nothing to change is offered until the household has loaded", () => {
+  h.importAvailable = false;
+  h.householdLoading = true;
   renderPage();
 
   assert.equal(screen.queryByRole("button", { name: "Actions" }), null);

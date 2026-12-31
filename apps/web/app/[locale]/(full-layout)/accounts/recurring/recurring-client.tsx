@@ -40,7 +40,7 @@ import {
 import useRecurringOccurrences from "@/lib/api/recurring/useRecurringOccurrences";
 import type { GetRecurringSummaryResponse } from "@/lib/api/recurring/useRecurringSummary";
 import useRecurringSummary from "@/lib/api/recurring/useRecurringSummary";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { serverSeed } from "@/lib/query/server-seed";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
@@ -167,10 +167,10 @@ export default function RecurringClient({
   const accounts = accountsData?.accounts ?? [];
   const noAccounts = accounts.length === 0;
   // A payment follows its account: someone who can only view the account changes nothing on it.
-  const isViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const readOnlyKeys = readOnlyAccountKeys(accounts);
   const canEditItem = (item: RecurringItem) =>
-    !isViewer &&
+    canWrite &&
     !(item.accountKey && readOnlyKeys.has(item.accountKey.accountKey));
   const recurringItems = itemsQuery.data?.items ?? [];
   const reviewItems = recurringItems.filter(needsRecurringReview);

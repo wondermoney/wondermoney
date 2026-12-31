@@ -34,6 +34,7 @@ const server = vi.hoisted(() => ({
   search: "",
   syncOpen: false,
   viewer: false,
+  householdLoading: false,
   post: vi.fn(),
   toastSuccess: vi.fn(),
   push: vi.fn(),
@@ -78,8 +79,11 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/settings",
   useRouter: () => ({ push: server.push, refresh: () => {}, replace: () => {} }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => server.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: server.viewer,
+    canWrite: !server.viewer && !server.householdLoading,
+  }),
 }));
 // The Enable Banking dialog has its own tests, so only whether it opens is read here; the
 // manual-account one is read for where it leads once the account exists.
@@ -122,6 +126,7 @@ afterEach(() => {
   server.search = "";
   server.syncOpen = false;
   server.viewer = false;
+  server.householdLoading = false;
   server.post.mockReset();
   server.toastSuccess.mockReset();
   server.push.mockReset();
@@ -317,6 +322,17 @@ test.each([
     screen.queryByRole("button", { name: enCommon["add-account"] }),
     null,
   );
+  assert.equal(screen.queryByRole("button", { name: m.disconnect }), null);
+});
+
+test("while the household loads, its connections show without anything to change", async () => {
+  server.householdLoading = true;
+  server.connections = [simplefin()];
+  renderSettings();
+  await screen.findByText("Example Credit Union");
+
+  assert.equal(connectBank(), null);
+  assert.equal(screen.queryByRole("button", { name: m.connect }), null);
   assert.equal(screen.queryByRole("button", { name: m.disconnect }), null);
 });
 
