@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { OfflineAccountCreateScreen, type OfflineAccountCreateScreenProps } from './offline-account-create-screen'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { touchHeight } from '@/test/touch-target'
 
 const currencies = [
@@ -12,8 +13,8 @@ const currencies = [
 ]
 const institutions = [{ accountFinancialInstitutionKey: 8, displayName: 'Bank One', logoUrl: null }]
 
-async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}) {
-  const i18n = await initMobileI18n('en')
+async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}, language = 'en') {
+  const i18n = await initMobileI18n(language)
   const props: OfflineAccountCreateScreenProps = {
     currencies,
     institutions,
@@ -46,6 +47,15 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: /^Currency/ }))
     await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
     expect(save()).toBeEnabled()
+  })
+
+  it("names currencies in the reader's language, in the list and in the review", async () => {
+    const { view } = await setup({ currencies: serverCurrencies }, 'pt-PT')
+    await fireEvent.changeText(view.getByLabelText('Nome da conta'), 'Poupança')
+    await fireEvent.changeText(view.getByLabelText('Saldo inicial/atual'), '10')
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    await fireEvent.press(view.getByRole('button', { name: 'Rever conta' }))
+    expect(view.getByLabelText(`Moeda: ${name}`)).toBeOnTheScreen()
   })
 
   it('requires explicit currency, balance, bounded trimmed name, and no account type', async () => {

@@ -158,6 +158,9 @@ test('files that another package reads run that check', (t) => {
   result = scope()
   assert.deepEqual(on(result), ['web', 'lint_rest', 'test_rest', 'journeys'])
   assert.deepEqual([filtered(result.filters), filtered(result.test_filters)], [['web'], ['docs', 'web']])
+  commit('apps/api/src/database/seeders/CurrencySeeder.ts')
+  result = scope()
+  assert.deepEqual([result.api, result.mobile, ...filtered(result.filters)], ['true', 'true', 'api', 'mobile'])
 })
 
 test('Markdown that is content counts, a guide does not', (t) => {

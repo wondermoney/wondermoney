@@ -5,18 +5,16 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { FormRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
-import { Sheet } from '@/components/ui/sheet'
+import { SEARCH_FROM, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { TextField } from '@/features/transactions/form-field'
+import { matchesSearch } from '@/lib/formatters/search-text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { ListField } from './rules-view-model'
 import { RuleListFailure } from './rule-list-failure'
 import { missingLabel, PENDING_NAME, type RuleOption, type RuleOptionList } from './use-rule-lookups'
-
-/** A list longer than this gets a search field. */
-const SEARCH_FROM = 9
 
 /**
  * A form row holding several values of a rule: the accounts, categories, types or currencies of a
@@ -51,9 +49,8 @@ export function RuleValuesRow({ field, label, title, list, selected, withheld, e
   const missing: readonly RuleOption[] = [...kept]
     .filter((value) => !known.has(value))
     .map((value) => ({ value, label: labelOf(value) }))
-  const text = search.trim().toLocaleLowerCase()
   const shown = [...missing, ...list.options.filter((option) => !withheld?.has(option.value) || kept.has(option.value))]
-    .filter((option) => option.label.toLocaleLowerCase().includes(text))
+    .filter((option) => matchesSearch(search, [option.label, ...(option.keywords ?? [])]))
   const toggle = (value: string) => onChange(selected.includes(value) ? selected.filter((candidate) => candidate !== value) : [...selected, value])
 
   return (
@@ -107,7 +104,7 @@ export function RuleValuesRow({ field, label, title, list, selected, withheld, e
           {!list.loaded ? (
             list.onRetry ? <RuleListFailure onRetry={list.onRetry} /> : <ActivityIndicator accessibilityLabel={t('loading')} color={palette.mutedForeground} />
           ) : shown.length === 0 ? (
-            <Text tone="muted" variant="meta">{(text ? null : emptyHint) ?? t('rules.editor.noValues')}</Text>
+            <Text tone="muted" variant="meta">{(search.trim() ? null : emptyHint) ?? t('rules.editor.noValues')}</Text>
           ) : null}
         </View>
       </Sheet>

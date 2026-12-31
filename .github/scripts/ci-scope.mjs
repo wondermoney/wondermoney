@@ -50,6 +50,7 @@ const RULES = [
   [/^apps\/landing\/public\/robots\.txt$/, { packages: ['landing'], tests: ['docs'] }],
   [/^apps\/web\/app\/.*page\.tsx$/, { packages: ['web'], tests: ['docs'] }],
   [/^apps\/web\/docker\/entrypoint\.sh$/, { packages: ['web'], jobs: ['api_extras'] }],
+  [/^apps\/api\/src\/database\/seeders\/CurrencySeeder\.ts$/, { packages: ['api', 'mobile'] }],
 
   // Guides for people and agents. Other Markdown under apps/ is content (the site's glossary).
   [/^[^/]+\.md$|^(docs|research|\.claude|\.github|charts|deploy|integrations)\/.*\.md$/, {}],

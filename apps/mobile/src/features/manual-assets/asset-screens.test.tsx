@@ -5,6 +5,7 @@ import { Alert } from 'react-native'
 import { plotScale } from '@/features/net-worth/chart-frame'
 import { chartScale } from '@/features/net-worth/home-model'
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { AssetCreateScreen } from './asset-create-screen'
@@ -255,6 +256,12 @@ describe('Add asset', () => {
     const view = await renderScreen(<AssetCreateScreen currencies={[]} userCurrency={null} loading={false} metadataError pending={false} outcome={null} onBack={jest.fn()} onRetryMetadata={onRetryMetadata} onCreate={jest.fn()} />)
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
     expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
+
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const view = await renderScreen(<AssetCreateScreen currencies={serverCurrencies} userCurrency={null} loading={false} metadataError={false} pending={false} outcome={null} onBack={jest.fn()} onCreate={jest.fn()} />, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    expect(view.getByRole('button', { name: `Moeda, ${name}` })).toBeOnTheScreen()
   })
 
   it('requires a new currency if the selected one disappears during refresh', async () => {

@@ -17,6 +17,7 @@ export function SelectField<T extends string | number>({
   onChange,
   placeholder,
   disabled = false,
+  searchable,
   testID,
 }: {
   label: string
@@ -25,6 +26,8 @@ export function SelectField<T extends string | number>({
   onChange: (value: T) => void
   placeholder: string
   disabled?: boolean
+  /** A long list gets a search field. */
+  searchable?: boolean
   testID?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -46,6 +49,7 @@ export function SelectField<T extends string | number>({
         onClose={() => setOpen(false)}
         onSelect={onChange}
         options={options}
+        searchable={searchable}
         title={label}
         value={value}
         visible={open}

@@ -10,13 +10,13 @@ import { IconButton } from '@/components/ui/icon-button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { SETTINGS_HREF } from '@/features/more/settings-destinations'
+import { matchesSearch } from '@/lib/formatters/search-text'
 import { useFeature } from '@/lib/server/use-instance'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
 const MORE_PAGES = ['loans', 'groups', 'assets', 'markets', 'goals', 'reports'] as const
-const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim()
 
 /** Search signed-in destinations locally without fetching records or exposing amounts. */
 export function PageSearch() {
@@ -37,7 +37,6 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const marketData = useFeature((features) => features.marketData)
-  const terms = normalize(query).split(/\s+/)
   const matches = [
     ...PRIMARY_DESTINATIONS.map(({ id, href }) => ({ href, label: t(`navigation.${id}`) })),
     ...SHELL_SECTIONS.flatMap((section) => section.pages
@@ -48,7 +47,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
       href,
       label: `${t('navigation.settings')} · ${t(`settings.sections.${id}`)}`,
     })),
-  ].filter(({ href }) => marketData || !isWithin(href, MARKETS_HREF)).filter(({ label }) => terms.every((term) => normalize(label).includes(term)))
+  ].filter(({ href }) => marketData || !isWithin(href, MARKETS_HREF)).filter(({ label }) => matchesSearch(query, [label]))
 
   const visit = (href: string) => {
     onClose()
