@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -7,7 +7,7 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { RuleEditorSheet } from './rule-editor-sheet'
 import { ruleSchema } from './rules-contract'
-import { seedRuleFromTransaction } from './rules-view-model'
+import { ruleToEditorForm, seedRuleFromTransaction } from './rules-view-model'
 import { rulesKey } from './use-rules'
 
 const mockWrite = jest.fn()
@@ -149,6 +149,51 @@ describe('RuleEditorSheet', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRule))
     // Only what changed: sending the actions would make this person the rule's owner.
     expect(bodyOf('/v1/rule/4')).toEqual({ stopProcessing: true })
+  })
+
+  it('sends one request for two quick taps on Save', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    mockWrite.mockImplementation((endpoint: { path: string }) => endpoint.path === '/v1/rule/preview'
+      ? Promise.resolve({ matchCount: 0, changeCount: 0, transactions: [] })
+      : new Promise((resolve) => { answer = resolve }))
+    const { view } = await renderSheet({ rule: savedRule })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Bread and cakes')
+    const save = view.getByTestId('rule-editor-save')
+    await act(async () => { await fireEvent.press(save); await fireEvent.press(save) })
+    expect(mockWrite.mock.calls.filter(([endpoint]) => endpoint.path === '/v1/rule/11')).toHaveLength(1)
+    await act(async () => answer({ rule: savedRule }))
+  })
+
+  it.each([
+    ['the connection was lost', new ApiError('network')],
+    ['the answer could not be read', new ApiError('invalid-response')],
+    ['the server failed', new ApiError('http', 502)],
+  ])('says that a new rule may have been saved, and reads the rules again, when %s', async (_name, error) => {
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw error
+    })
+    const { view, client } = await renderSheet({ seed: ruleToEditorForm(savedRule, 'en') })
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(await view.findByText('The answer from the server was lost, so the rule may have been saved. Check your rules before saving it again.')).toBeOnTheScreen()
+    expect(view.queryByText(/could not be saved/)).toBeNull()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['rules', 'read', 4], exact: true })
+  })
+
+  it('offers to load the categories again when they could not be loaded', async () => {
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path.startsWith('/v1/category')) throw new ApiError('network')
+      return LISTS[endpoint.path.split('?')[0]]
+    })
+    const { view } = await renderSheet({ rule: savedRule })
+    const retry = await view.findByRole('button', { name: 'Retry' })
+    expect(view.queryByText('(deleted)')).toBeNull()
+    mockRead.mockImplementation(async (endpoint: { path: string }) => LISTS[endpoint.path.split('?')[0]])
+    await fireEvent.press(retry)
+    expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Retry' })).toBeNull()
   })
 
   it('sends nothing for a rule saved as it was', async () => {

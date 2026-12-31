@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api/errors'
 import { themeTokens } from '@/theme/tokens'
 
 import { RulePreviewPanel } from './rule-preview-panel'
+import { RuleListFailure } from './rule-list-failure'
 import { RuleValuesRow } from './rule-values-row'
 import {
   MAX_RULE_CONDITIONS,
@@ -48,8 +49,8 @@ import {
   type RuleNotFound,
   type RuleRowProblem,
 } from './rules-view-model'
-import { useRuleLookups, useRuleOptions } from './use-rule-lookups'
-import { useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
+import { PENDING_NAME, useRuleLookups, useRuleOptions } from './use-rule-lookups'
+import { mayHaveBeenSaved, useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
 
 /** How long the editor waits after the last edit before asking for a new preview. */
 const PREVIEW_DEBOUNCE_MS = 400
@@ -115,7 +116,7 @@ function RuleEditorBody({
   const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
   /** The last save that failed: what to do about it, and whether something it names was not found. */
-  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean }> | null>(null)
+  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean; uncertain: boolean }> | null>(null)
   /**
    * What the last preview or save did not find, and in which draft. It stays until its own row
    * changes or a preview answers for another draft.
@@ -167,7 +168,9 @@ function RuleEditorBody({
 
   const hasProblems = problems.name !== undefined || Object.keys(problems.conditions).length > 0 || Object.keys(problems.actions).length > 0
 
+  const saving = useRef(false)
   const submit = async () => {
+    if (saving.current) return
     const conversion = formToRuleInput(form, locale)
     if (!conversion.ok) {
       setProblems(conversion.problems)
@@ -175,6 +178,7 @@ function RuleEditorBody({
     }
     setProblems(EMPTY_PROBLEMS)
     setSaveFailure(null)
+    saving.current = true
     try {
       if (!rule) {
         onSaved(await create.mutateAsync(conversion.input))
@@ -199,7 +203,10 @@ function RuleEditorBody({
               ? t('rules.editor.ruleDeleted')
               : null,
         notFound: missing !== null,
+        uncertain: !rule && mayHaveBeenSaved(error),
       })
+    } finally {
+      saving.current = false
     }
   }
 
@@ -334,7 +341,10 @@ function RuleEditorBody({
       {problems.duplicateActions ? <Notice message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
       {hasProblems ? <Notice message={t('rules.editor.checkFields')} tone="destructive" /> : null}
       {saveFailure ? (
-        <Notice message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')} tone="destructive" />
+        <Notice
+          message={saveFailure.uncertain ? t('rules.editor.mayBeSaved') : [t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')}
+          tone="destructive"
+        />
       ) : null}
 
       <Button
@@ -504,7 +514,7 @@ function ActionEditor({ action, index, problem, options, types, canRemove, disab
             label={t('rules.editor.category')}
             onChange={(categoryId) => onChange({ ...action, categoryId })}
             options={category.options.filter((option) => option.value !== UNCATEGORIZED)}
-            placeholder={categoryGone ? t('rules.summary.unknown') : t('rules.editor.choose')}
+            placeholder={categoryGone ? t('rules.summary.unknown') : action.categoryId !== '' && !category.loaded ? PENDING_NAME : t('rules.editor.choose')}
             value={action.categoryId || null}
           />
         ) : null}
@@ -548,6 +558,7 @@ function ActionEditor({ action, index, problem, options, types, canRemove, disab
           />
         ) : null}
       </FormGroup>
+      {action.type === 'set_category' && category.onRetry ? <RuleListFailure onRetry={category.onRetry} /> : null}
       {canRemove ? <RemoveRow disabled={disabled} label={t('rules.editor.removeAction', { index: position })} onPress={onRemove} /> : null}
     </View>
   )

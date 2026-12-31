@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -26,18 +26,26 @@ export type RuleOptionList = Readonly<{ loaded: boolean; options: readonly RuleO
 export type RuleOptions = Readonly<Record<ListField | 'tags', RuleOptionList>>
 
 /** What a name reads as while its list has not loaded: only a loaded list can tell that it is gone. */
-const PENDING = '…'
+export const PENDING_NAME = '…'
 
-const nameFrom = (names: ReadonlyMap<number, string>, loaded: boolean) => (key: number) => names.get(key) ?? (loaded ? undefined : PENDING)
+type LoadState = Readonly<{ data: unknown; isError: boolean; isFetching: boolean }>
+/** A list kept from before a failed or unfinished read may miss what was added since. */
+const isLoaded = (query: LoadState) => query.data !== undefined && !query.isError && !query.isFetching
+
+const nameFrom = (names: ReadonlyMap<number, string>, loaded: boolean) => (key: number) => names.get(key) ?? (loaded ? undefined : PENDING_NAME)
 
 /** The names of what the rules refer to by key, from lists other screens already keep. */
 export function useRuleLookups(): RuleSummaryLookups {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const formatMoney = useFormatMoney()
-  const { data: categories } = useCategories()
-  const { data: accounts } = useAccounts()
-  const { data: tags } = useTags()
+  const categoriesQuery = useCategories()
+  const accountsQuery = useAccounts()
+  const tagsQuery = useTags()
+  const { data: categories } = categoriesQuery
+  const { data: accounts } = accountsQuery
+  const { data: tags } = tagsQuery
+  const loaded = { category: isLoaded(categoriesQuery), account: isLoaded(accountsQuery), tag: isLoaded(tagsQuery) }
   return useMemo(() => {
     const categoryNames = new Map((categories ? mapCategories(categories, t, locale) : [])
       .flatMap((category) => [category, ...category.children])
@@ -45,21 +53,31 @@ export function useRuleLookups(): RuleSummaryLookups {
     const accountNames = new Map((accounts?.accounts ?? []).map((account) => [account.accountKey, account.accountName ?? t('accounts.unnamed')]))
     const tagNames = new Map((tags?.tags ?? []).map((tag) => [tag.tagKey, tag.name]))
     return {
-      category: nameFrom(categoryNames, categories !== undefined),
-      account: nameFrom(accountNames, accounts !== undefined),
-      tag: nameFrom(tagNames, tags !== undefined),
+      category: nameFrom(categoryNames, loaded.category),
+      account: nameFrom(accountNames, loaded.account),
+      tag: nameFrom(tagNames, loaded.tag),
       transactionType: (name) => formatManualTransactionType(t, name),
       amount: (value) => formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 4 }),
     }
-  }, [accounts, categories, formatMoney, locale, t, tags])
+  }, [accounts, categories, formatMoney, loaded.account, loaded.category, loaded.tag, locale, t, tags])
 }
 
-type ListQuery = Readonly<{ isFetching: boolean; refetch: () => Promise<unknown> }>
+/** Reads the names again. The rules and the names go stale together: a rule can name a tag made since. */
+export function useRefetchRuleNames(): () => Promise<void> {
+  const { refetch: refetchCategories } = useCategories()
+  const { refetch: refetchAccounts } = useAccounts()
+  const { refetch: refetchTags } = useTags()
+  return useCallback(async () => {
+    await Promise.all([refetchCategories(), refetchAccounts(), refetchTags()])
+  }, [refetchAccounts, refetchCategories, refetchTags])
+}
+
+type ListQuery = LoadState & Readonly<{ refetch: () => Promise<unknown> }>
 
 const optionList = <Item>(query: ListQuery, items: readonly Item[] | undefined, toOption: (item: Item) => RuleOption): RuleOptionList => ({
-  loaded: items !== undefined,
+  loaded: isLoaded(query),
   options: items?.map(toOption) ?? [],
-  ...(items === undefined && !query.isFetching ? { onRetry: () => { void query.refetch() } } : {}),
+  ...(!isLoaded(query) && !query.isFetching ? { onRetry: () => { void query.refetch() } } : {}),
 })
 
 /** What the editor offers for a condition's list and for tags. `readOnlyAccounts` are left out unless a rule has them. */
@@ -79,7 +97,7 @@ export function useRuleOptions(): RuleOptions & Readonly<{ readOnlyAccounts: Rea
   const category = optionList(categories, categoryItems, (item) => ({ value: String(item.id), label: item.label }))
   return {
     account: optionList(accounts, accounts.data?.accounts, (item) => ({ value: String(item.accountKey), label: item.accountName ?? t('accounts.unnamed') })),
-    category: category.loaded ? { ...category, options: [{ value: UNCATEGORIZED, label: t('rules.uncategorized') }, ...category.options] } : category,
+    category: categoryItems ? { ...category, options: [{ value: UNCATEGORIZED, label: t('rules.uncategorized') }, ...category.options] } : category,
     transactionType: optionList(types, types.data?.transactionTypes, (item) => ({ value: item.name.toUpperCase(), label: formatManualTransactionType(t, item.name) })),
     currency: optionList(currencies, currencies.data?.currencies, (item) => ({ value: item.code, label: item.description ? `${item.code} (${item.description})` : item.code })),
     tags: optionList(tags, tags.data?.tags, (item) => ({ value: String(item.tagKey), label: item.name })),

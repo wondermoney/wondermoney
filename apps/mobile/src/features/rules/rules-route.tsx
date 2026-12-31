@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Alert } from 'react-native'
 
@@ -11,23 +11,28 @@ import { RuleApplySheet } from './rule-apply-offer'
 import { RuleEditorSheet } from './rule-editor-sheet'
 import { RulePresetOffer } from './rule-preset-offer'
 import { RulesScreen, type RulesViewState } from './rules-screen'
-import { mapRules, moveRule, type RuleListItem } from './rules-view-model'
-import { useRuleLookups } from './use-rule-lookups'
+import { mapRules, moveRule, ruleNotFound, ruleToEditorForm, type RuleListItem } from './rules-view-model'
+import { useRefetchRuleNames, useRuleLookups } from './use-rule-lookups'
 import { useDeleteRule, useReorderRules, useRules, useUpdateRule } from './use-rules'
 
 type Applying = Readonly<{ target: RuleApplyTarget; ruleName?: string; offer: boolean }>
 
+type Editing = Readonly<{ rule: RuleDto | null }>
+
 export function RulesRoute() {
   const query = useRules()
   const lookups = useRuleLookups()
+  const refetchNames = useRefetchRuleNames()
   const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const update = useUpdateRule()
   const reorder = useReorderRules()
   const remove = useDeleteRule()
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   /** The rule in the editor, `null` for a new one. */
-  const [editing, setEditing] = useState<{ rule: RuleDto | null } | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  /** The open editor as it is now, for a save that ends after its own editor was closed. */
+  const openEditor = useRef<Editing | null>(null)
   const [applying, setApplying] = useState<Applying | null>(null)
 
   let state: RulesViewState
@@ -54,29 +59,51 @@ export function RulesRoute() {
     })
   }
 
+  const onToggleActive = (ruleId: number, active: boolean) => update.mutate({ ruleId, changes: { active } }, {
+    onError: (error) => {
+      const title = t('rules.toggleFailedTitle')
+      const rule = query.data?.rules.find((candidate) => candidate.ruleKey === ruleId)
+      const form = rule ? ruleToEditorForm(rule, i18n.resolvedLanguage ?? i18n.language) : null
+      const missing = ruleNotFound(error, form ?? { actions: [], conditions: [] })
+      if (missing) {
+        Alert.alert(title, missing.problem === 'notFound'
+          ? t('rules.editor.notFound')
+          : `${t('rules.missingReference')} ${t(`rules.editor.${missing.problem}`)}`)
+      } else if (error instanceof ApiError && error.serverCode === 'not_found') Alert.alert(title, t('rules.gone'))
+      else reportWriteFailure(title, t('rules.toggleFailedMessage'))(error)
+    },
+  })
+
+  const showEditor = (next: Editing | null) => {
+    openEditor.current = next
+    setEditing(next)
+  }
+
   return (
     <>
       <RulesScreen
         offer={<RulePresetOffer onInstalled={() => setApplying({ target: 'all', offer: true })} />}
         onApplyAll={() => setApplying({ target: 'all', offer: false })}
         onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }}
-        onCreate={() => setEditing({ rule: null })}
+        onCreate={() => showEditor({ rule: null })}
         onDelete={(ruleId) => remove.mutate(ruleId, { onError: reportWriteFailure(t('rules.deleteFailedTitle'), t('rules.deleteFailedMessage')) })}
         onMove={onMove}
         onOpenRule={({ id }) => {
           const rule = query.data?.rules.find((candidate) => candidate.ruleKey === id)
-          if (rule) setEditing({ rule })
+          if (rule) showEditor({ rule })
         }}
-        onRetry={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
-        onToggleActive={(ruleId, active) => update.mutate({ ruleId, changes: { active } }, { onError: reportWriteFailure(t('rules.toggleFailedTitle'), t('rules.toggleFailedMessage')) })}
+        onRetry={async () => { await Promise.all([query.refetch(), refetchNames(), refetchAccess()]) }}
+        onToggleActive={onToggleActive}
         pending={update.isPending || remove.isPending || reorder.isPending}
         readOnly={access !== 'allowed'}
         state={state}
       />
       <RuleEditorSheet
-        onClose={() => setEditing(null)}
+        onClose={() => showEditor(null)}
         onSaved={(rule) => {
-          setEditing(null)
+          // `editing` is the editor that sent the save: another one opened since stays as it is.
+          if (openEditor.current !== null && openEditor.current !== editing) return
+          showEditor(null)
           if (rule.active) setApplying({ target: rule.ruleKey, ruleName: rule.name, offer: true })
         }}
         rule={editing?.rule ?? null}

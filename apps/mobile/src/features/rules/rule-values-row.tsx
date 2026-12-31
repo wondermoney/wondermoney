@@ -12,7 +12,8 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { ListField } from './rules-view-model'
-import { missingLabel, type RuleOption, type RuleOptionList } from './use-rule-lookups'
+import { RuleListFailure } from './rule-list-failure'
+import { missingLabel, PENDING_NAME, type RuleOption, type RuleOptionList } from './use-rule-lookups'
 
 /** A list longer than this gets a search field. */
 const SEARCH_FROM = 9
@@ -45,7 +46,7 @@ export function RuleValuesRow({ field, label, title, list, selected, withheld, e
   const [atOpen, setAtOpen] = useState(selected)
 
   const known = new Map(list.options.map((option) => [option.value, option.label]))
-  const labelOf = (value: string) => known.get(value) ?? (list.loaded ? missingLabel(field, value, t) : '…')
+  const labelOf = (value: string) => known.get(value) ?? (list.loaded ? missingLabel(field, value, t) : PENDING_NAME)
   const kept = new Set([...atOpen, ...selected])
   const missing: readonly RuleOption[] = [...kept]
     .filter((value) => !known.has(value))
@@ -104,12 +105,7 @@ export function RuleValuesRow({ field, label, title, list, selected, withheld, e
             )
           })}
           {!list.loaded ? (
-            list.onRetry ? (
-              <View style={styles.failed}>
-                <Text accessibilityRole="alert" tone="muted" variant="meta">{t('common.unavailable')}</Text>
-                <Button label={t('common.retry')} onPress={list.onRetry} size="sm" variant="outline" />
-              </View>
-            ) : <ActivityIndicator accessibilityLabel={t('loading')} color={palette.mutedForeground} />
+            list.onRetry ? <RuleListFailure onRetry={list.onRetry} /> : <ActivityIndicator accessibilityLabel={t('loading')} color={palette.mutedForeground} />
           ) : shown.length === 0 ? (
             <Text tone="muted" variant="meta">{(text ? null : emptyHint) ?? t('rules.editor.noValues')}</Text>
           ) : null}
@@ -124,5 +120,4 @@ const styles = StyleSheet.create({
   option: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
   box: { width: 20, height: 20, borderWidth: 1.5, borderRadius: themeTokens.radius.sm, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1 },
-  failed: { alignItems: 'flex-start', gap: themeTokens.spacing[2] },
 })

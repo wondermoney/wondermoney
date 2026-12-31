@@ -14,7 +14,7 @@ const mockWrite = jest.fn()
 const mockRead = jest.fn()
 let mockAccess = 'allowed'
 let mockApply: { target: unknown; offer?: boolean } | null = null
-let mockEditor: { visible: boolean; onSaved: (rule: unknown) => void } | null = null
+let mockEditor: { visible: boolean; onClose: () => void; onSaved: (rule: unknown) => void } | null = null
 jest.mock('expo-router', () => ({ useRouter: () => ({}) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
@@ -117,6 +117,56 @@ describe('RulesRoute', () => {
     await fireEvent.press(await view.findByRole('button', { name: 'Apply to existing transactions' }))
     expect(mockApply).toMatchObject({ target: 'all', offer: false })
     expect(mockWrite).not.toHaveBeenCalled()
+  })
+
+  it('reads the names again with the rules, on retry', async () => {
+    let online = false
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      if (!online) throw new ApiError('network')
+      if (endpoint.path === '/v1/rule') return { rules }
+      if (endpoint.path.startsWith('/v1/tag')) return { tags: [{ tagKey: 7, name: 'Holiday', color: '#94a3b8' }] }
+      if (endpoint.path.startsWith('/v1/account')) return { accounts: [] }
+      return { categories: [] }
+    })
+    rules = [makeRule(1, 'Trips', { actions: [{ type: 'add_tags', tagIds: [7] }] })]
+    const view = await renderRoute()
+    const retry = await view.findByRole('button', { name: 'Retry' })
+    online = true
+    await fireEvent.press(retry)
+    expect(await view.findByText(/Holiday/)).toBeOnTheScreen()
+  })
+
+  it('counts a rule someone else already deleted as deleted', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.())
+    mockWrite.mockImplementation(async () => { rules = rules.slice(0, 2); throw new ApiError('http', 404, { serverCode: 'not_found' }) })
+    const view = await renderRoute()
+    await choose(view, 'Salary', 'Delete')
+    await waitFor(() => expect(order(view)).toEqual(['rule-row-1', 'rule-row-2']))
+    expect(alert).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why a rule could not be switched on', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    rules = [makeRule(1, 'Trips', { active: false, actions: [{ type: 'add_tags', tagIds: [7] }] })]
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'rule_reference_not_found', requestPath: 'body.actions[0].tagIds' }))
+    const view = await renderRoute()
+    await fireEvent(await view.findByRole('switch'), 'valueChange', true)
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't update the rule", "Something this rule uses can't be found. Choose another tag, or change the action."))
+
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
+    await fireEvent(view.getByRole('switch'), 'valueChange', true)
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith("Couldn't update the rule", 'This rule no longer exists. The list is up to date now.'))
+  })
+
+  it("keeps another rule's editor open when an earlier save finishes late", async () => {
+    const view = await renderRoute()
+    await choose(view, 'Rent', 'Edit')
+    const late = mockEditor?.onSaved
+    await act(async () => mockEditor?.onClose())
+    await choose(view, 'Coffee', 'Edit')
+    await act(async () => late?.(makeRule(1, 'Rent')))
+    expect(mockEditor).toMatchObject({ visible: true, rule: { ruleKey: 2 } })
+    expect(mockApply).toBeNull()
   })
 
   it.each(['refused', 'checking'])('offers no change while the API would refuse it or that is not known (%s)', async (access) => {

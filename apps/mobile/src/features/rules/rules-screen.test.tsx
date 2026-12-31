@@ -123,6 +123,12 @@ describe('RulesScreen', () => {
     expect(view.getByText('No rules match the search.')).toBeOnTheScreen()
   })
 
+  it('shows a long name in full: the names are what tells the rules apart', async () => {
+    const name = 'Supermarket and grocery payments on the shared household card abroad'
+    const view = await renderScreen({ state: { status: 'loaded', rules: [rule({ name })] } })
+    expect(view.getByText(name).props.numberOfLines).toBeUndefined()
+  })
+
   it('creates a rule from the page, also from an empty list', async () => {
     const create = jest.fn()
     const view = await renderScreen({ onCreate: create, state: { status: 'loaded', rules: [] } })

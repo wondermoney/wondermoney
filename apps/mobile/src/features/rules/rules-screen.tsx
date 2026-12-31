@@ -101,6 +101,7 @@ export function RulesScreen({
       <View key={rule.id} style={styles.row} testID={`rule-row-${rule.id}`}>
         <ListRow
           accessibilityLabel={[rule.name, rule.summary, ...notes].join(', ')}
+          fullTitle
           leading={<Text tone="muted" variant="amount">{rules.indexOf(rule) + 1}</Text>}
           onPress={readOnly ? undefined : () => openRule(rule)}
           style={styles.summary}
