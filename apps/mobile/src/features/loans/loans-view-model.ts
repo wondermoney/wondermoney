@@ -36,9 +36,9 @@ export type LoanViewModel = Readonly<{
 export type LoanProjectionViewModel = Readonly<{
   paysOff: boolean
   payoffDate: string | null
-  /** Whole months sooner than the contract maturity; 0 when on schedule or behind. */
+  /** Months the extra payment saves over the regular payment alone; 0 without an extra payment. */
   monthsSaved: number
-  /** Interest the contract would still charge minus the projected interest; 0 when not lower. */
+  /** Interest the extra payment saves over the regular payment alone; 0 without an extra payment. */
   interestSaved: number
 }>
 
@@ -93,15 +93,14 @@ export const mapLoan = (dto: LoanDto, projection: LoanProjectionState = 'loading
 export const mapLoans = (response: { loans: LoanDto[] }): LoanViewModel[] => response.loans.map((dto) => mapLoan(dto))
 
 /**
- * Mobile has no extra-payment input, so the two savings figures compare the projection
- * with the contract: months sooner than maturity, and interest the contract would still
- * charge minus the projected interest. Both are 0 when the loan is on schedule or behind.
+ * The savings are the API's, as on web: the payoff with the extra payment against the payoff with
+ * the regular payment alone. How the loan stands against its contract is `loanTerm`'s to say.
  */
 export const mapLoanProjection = (dto: LoanProjectionDto): LoanProjectionViewModel => ({
   paysOff: dto.paysOff,
   payoffDate: dto.payoffDate,
-  monthsSaved: dto.paysOff ? Math.max(0, dto.aheadOrBehindMonths ?? 0) : 0,
-  interestSaved: dto.paysOff ? Math.max(0, +(dto.contractInterest - dto.totalInterest).toFixed(2)) : 0,
+  monthsSaved: dto.monthsSaved,
+  interestSaved: dto.interestSaved,
 })
 
 export const mapRepayments = (response: { repayments: LoanRepaymentDto[] }): LoanRepaymentViewModel[] => (

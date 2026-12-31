@@ -6,6 +6,8 @@ import { invalidateRetypedTransactions } from "@/lib/utils/queryInvalidation";
 import api from "../api";
 
 export interface TransactionEditRequest extends TransferEdit {
+  transferIncoming?: { amount?: number };
+  pairedEntry?: "keep" | "delete";
   transactionKey: number;
   categoryKey?: string;
   notes?: string | null;
@@ -38,6 +40,8 @@ const useEditTransaction = () => {
       updatedAmount,
       transactionType,
       transferDestination,
+      transferIncoming,
+      pairedEntry,
     }: TransactionEditRequest) =>
       api.patch<EditedTransactionResponse>(`/v1/account/transaction/${transactionKey}`, {
         categoryKey,
@@ -47,6 +51,8 @@ const useEditTransaction = () => {
         updatedAmount,
         transactionType,
         transferDestination,
+        ...(transferIncoming && { transferIncoming }),
+        ...(pairedEntry && { pairedEntry }),
       }),
   });
 };

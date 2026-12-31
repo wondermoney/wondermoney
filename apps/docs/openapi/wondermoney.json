@@ -11850,6 +11850,29 @@
                       "DEPOSIT"
                     ]
                   },
+                  "transferIncoming": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "pairedEntry": {
+                    "type": "string",
+                    "enum": [
+                      "keep",
+                      "delete"
+                    ]
+                  },
                   "transferDestination": {
                     "type": [
                       "object",
@@ -12903,6 +12926,160 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TagList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/transaction/{transactionId}/transfer-preview": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check whether an outgoing transfer can add a manual entry and suggest the amount received",
+        "tags": [
+          "Transactions"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "transactionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "accountKey",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "transactionDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                }
+              ]
+            },
+            "required": false,
+            "name": "updatedAmount",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "differentCurrency": {
+                      "type": "boolean"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "manual",
+                        "bank",
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
                 }
               }
             }

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import React from "react";
 import { toast } from "sonner";
 
+import { usePairedEntryChoice } from "@/components/account/usePairedEntryChoice";
 import { Text } from "@/components/ui/Typography";
 import { useDeleteTransaction } from "@/lib/api/account/useDeleteTransactions";
 import useEditTransactions from "@/lib/api/account/useEditTransactions";
@@ -45,6 +46,7 @@ const AccountTransactionDeleteModal: React.FC<
   const tb = useTranslations("transactionBulk");
   const qc = useQueryClient();
   const deleteTransaction = useDeleteTransaction();
+  const paired = usePairedEntryChoice();
   const editTransactions = useEditTransactions();
   const bankSynced = transaction.bankSynced === true;
   const pending = deleteTransaction.isPending || editTransactions.isPending;
@@ -62,7 +64,10 @@ const AccountTransactionDeleteModal: React.FC<
   const onDelete = async () => {
     try {
       // The hook refreshes every list and total the row was in.
-      await deleteTransaction.mutateAsync(transaction.transactionKey);
+      const result = await paired.run((pairedEntry) => deleteTransaction.mutateAsync(
+        pairedEntry ? { pairedEntry, transactionKey: transaction.transactionKey } : transaction.transactionKey,
+      ));
+      if (result === null) return;
       toast.success(tb("deleted-toast", { count: 1 }));
       closeModal();
     } catch (error) {
@@ -70,7 +75,8 @@ const AccountTransactionDeleteModal: React.FC<
         toast.error(tb("delete-only-synced", { count: 1 }));
         return;
       }
-      showError(error, tb("delete-error"));
+      const busy = getApiErrorCode(error) === API_ERROR_CODE.TRANSFER_MATCHING_BUSY;
+      showError(error, busy ? t("toast-edit-transaction-error") : tb("delete-error"));
     }
   };
 
@@ -90,6 +96,7 @@ const AccountTransactionDeleteModal: React.FC<
 
   return (
     <AlertDialog open={isOpen} onOpenChange={closeModal}>
+      {paired.dialog}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>

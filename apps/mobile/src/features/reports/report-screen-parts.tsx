@@ -14,6 +14,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { Icon, IconIllustration, type IconName } from '@/components/ui/icon'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import { LinkedFigure, ReportFigureLink } from './report-figure-link'
 import type { ReportCategoryMarks } from './report-filter-options'
@@ -179,7 +180,7 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
   // U+2212, the real minus, so signed figures align in Geist Mono.
   const signed = percentage === undefined || percentage === null
     ? undefined
-    : `${flat ? '' : rising ? '+' : '−'}${new Intl.NumberFormat(locale, { maximumFractionDigits: 2, style: 'percent' }).format(Math.abs(percentage) / 100)}`
+    : `${flat ? '' : rising ? '+' : '−'}${formatNumber(Math.abs(percentage) / 100, locale, { style: 'percent', maximumFractionDigits: 2 })}`
   return (
     <View accessible accessibilityLabel={`${text} ${signed ?? ''}`.trim()} style={styles.trend}>
       <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />

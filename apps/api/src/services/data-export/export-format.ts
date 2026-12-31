@@ -144,6 +144,8 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * did, else null. A restored account has no bank connection to wait for, so a restore makes an unanswered
  * entry one of its account's balance, as removing the connection does.
  *
+ * 1.33 adds `manualTransferRole` to `data/transactions.json` for explicitly paired transfers.
+ *
  * 1.32 adds personal weekly decisions to preferences, without live references or financial data.
  *
  * 1.31 adds the exporting member's optional Home progress to `data/preferences.json`.
@@ -155,7 +157,7 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.32';
+export const EXPORT_FORMAT_VERSION = '1.33';
 
 export interface ExportManifest {
   appVersion: string;

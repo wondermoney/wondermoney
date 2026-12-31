@@ -23,34 +23,21 @@ describe('loan view models', () => {
     expect(value).toMatchObject({ principal: 645, interest: 300, fee: 5, total: 950, transaction: { id: 81, merchantName: 'Example lender', settlementAmount: -950 } })
   })
 
-  it('compares the payoff projection with the contract and never reports negative savings', () => {
+  it("reports the API's savings, which compare the extra payment with the regular one, not with the contract", () => {
+    // 10,000 at 0% over 100 months, paid 125 a month (80 months): 125 more clears it in 40.
     expect(mapLoanProjection({
-      aheadOrBehindMonths: 4,
+      aheadOrBehindMonths: 60,
       contractInterest: 100,
-      contractMonths: 12,
-      interestSaved: 0,
-      months: 8,
-      monthsSaved: 0,
-      payoffDate: '2027-05-15',
+      contractMonths: 100,
+      interestSaved: 15.5,
+      months: 40,
+      monthsSaved: 40,
+      payoffDate: '2030-04-15',
       paysOff: true,
       reason: null,
       series: [],
       totalInterest: 60,
-    })).toEqual({ paysOff: true, payoffDate: '2027-05-15', monthsSaved: 4, interestSaved: 40 })
-
-    expect(mapLoanProjection({
-      aheadOrBehindMonths: -2,
-      contractInterest: 100,
-      contractMonths: 12,
-      interestSaved: 0,
-      months: 14,
-      monthsSaved: 0,
-      payoffDate: '2027-11-15',
-      paysOff: true,
-      reason: null,
-      series: [],
-      totalInterest: 120,
-    })).toEqual({ paysOff: true, payoffDate: '2027-11-15', monthsSaved: 0, interestSaved: 0 })
+    })).toEqual({ paysOff: true, payoffDate: '2030-04-15', monthsSaved: 40, interestSaved: 15.5 })
   })
 
   it('does not report interest savings for a loan that never pays off', () => {

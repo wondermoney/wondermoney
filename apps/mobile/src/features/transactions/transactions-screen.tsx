@@ -52,7 +52,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
-
+import { formatNumber } from '@/lib/formatters/number-format'
 import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
 
 import { FormNotice, TextField } from './form-field'
@@ -64,7 +64,8 @@ import { TransactionAttachmentsSection } from './transaction-attachments-section
 import { TransactionDateField } from './transaction-date-field'
 import { countSheetFilters, TransactionFiltersSheet } from './transaction-filters-sheet'
 import { TransactionSplitScreen } from './transaction-split-screen'
-import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
+import { TransferEntrySheet } from './transfer-entry-sheet'
+import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { REVIEW_FILTERS } from './transactions-link'
 import { ReviewCategoryPicker } from './review-category-picker'
@@ -75,7 +76,7 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | 'error'
 /** What an edit of a transaction came to; for an amount above the original one, the most it can be. */
 export type EditAmountResult = ReviewResult | Readonly<{ max: number; currency: string }>
 export type TransactionCategoryState =
@@ -87,9 +88,11 @@ export type TransactionCategoryState =
  */
 export type BulkScope = readonly number[] | 'matching'
 /** What a bulk delete came to: how many rows went, and the bank rows it skipped (to offer hiding them). */
-export type BulkDeleteOutcome = Readonly<{ result: ReviewResult; deletedCount?: number; skippedIds?: readonly number[] }>
+export type BulkDeleteOutcome = Readonly<{ result: ReviewResult | 'dismissed'; deletedCount?: number; skippedIds?: readonly number[] }>
 /** A single delete; `bank-synced` when the bank sent the row, which is never deleted. */
-export type DeleteOneResult = ReviewResult | 'bank-synced'
+export type DeleteOneResult = ReviewResult | 'bank-synced' | 'dismissed'
+/** `dismissed`: asked whether to keep the entry added with a transfer, the person chose neither. */
+export type TransferEditResult = ReviewResult | 'dismissed'
 /** Removing one reimbursement link: done, or why not (`transactions.reimbursement.errors.*`). */
 export type UnlinkReimbursementResult = 'success' | ReimbursementFailure
 type FrozenBulkAction =
@@ -172,7 +175,8 @@ type Props = Readonly<{
   onSetTags?: (transactionId: number, tagIds: readonly number[]) => Promise<ReviewResult>
   onCreateTag?: (name: string) => Promise<CreateTagOutcome>
   /** Mark a row as a transfer (or not). Omitted, the actions are not offered. */
-  onSetTransfer?: (draft: TransferEditDraft) => Promise<ReviewResult>
+  onPreviewTransfer?: (id: number, key: number) => Promise<TransferPreview>
+  onSetTransfer?: (draft: TransferEditDraft) => Promise<TransferEditResult>
   transferDestinations?: TransferDestinationOptions
   /** Pre-fill a new rule from a row ("always do this"). Omitted, the action is not offered. */
   onCreateRule?: (transaction: TransactionViewModel) => void
@@ -336,6 +340,7 @@ function TransactionsContent({
   onSetTags,
   onCreateTag,
   onSetTransfer,
+  onPreviewTransfer,
   transferDestinations = { accounts: [], portfolios: [], goals: [] },
   onCreateRule,
   onOpenInstallmentPlan,
@@ -407,6 +412,7 @@ function TransactionsContent({
   const [tagSaving, setTagSaving] = useState(false)
   const [tagNotice, setTagNotice] = useState<string | null>(null)
   const [destinationId, setDestinationId] = useState<number | null>(null)
+  const [entry, setEntry] = useState<{ draft: TransferEditDraft; preview: TransferPreview | { kind: 'note' } } | null>(null)
   const [transferPending, setTransferPending] = useState(false)
   const [spentById, setSpentById] = useState<number | null>(null)
   const [spentByPending, setSpentByPending] = useState(false)
@@ -583,11 +589,12 @@ function TransactionsContent({
   const allSelectedVisible = matchingSelected || (selectedRows.length > 0 && selectedRows.every((row) => !row.hidden))
   const allSelectedHidden = matchingSelected ? filters.includeHidden === true : selectedRows.length > 0 && selectedRows.every((row) => row.hidden)
   const selectedSynced = selectedRows.filter((row) => row.bankSynced).map((row) => row.id)
-  const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult>) => {
+  const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult | 'dismissed'>) => {
     setReviewResult(null)
     setSubmittedAction(submitted)
     try {
       const result = await action()
+      if (result === 'dismissed') return
       setReviewResult(result)
       if (result === 'success') {
         setSelectedIds(new Set())
@@ -717,8 +724,9 @@ function TransactionsContent({
     setRowRefusal(null)
     try {
       const result = await onSetTransfer(draft)
-      setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
-      if (result === 'success') setDestinationId(null)
+      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: draft.transactionId, result })
+      setEntry(null)
+      setDestinationId(null)
     } finally {
       setTransferPending(false)
     }
@@ -740,7 +748,23 @@ function TransactionsContent({
     if (!destinationRow) return
     const [type, key] = value.split(':')
     const destination = value === 'none' ? null : { type: type as TransferDestinationType, key: Number(key) }
-    void runTransferEdit({ transactionId: destinationRow.id, direction: 'debit', transfer: true, destination })
+    const draft: TransferEditDraft = { transactionId: destinationRow.id, direction: 'debit', transfer: true, destination }
+    if (!destination || !onPreviewTransfer) {
+      void runTransferEdit(draft)
+      return
+    }
+    setDestinationId(null)
+    if (destination.type !== 'account') {
+      setEntry({ draft, preview: { kind: 'note' } })
+      return
+    }
+    setTransferPending(true)
+    void onPreviewTransfer(destinationRow.id, destination.key).then((preview) => {
+      if (preview.kind === 'unavailable') return runTransferEdit(draft)
+      setEntry({ draft, preview })
+    }).catch(() => {
+      Alert.alert(t('transactions.transfer.previewError'))
+    }).finally(() => setTransferPending(false))
   }
 
   // "Spent by": a member, Shared, or back to the account's default. Read-only viewers aren't offered it.
@@ -918,6 +942,7 @@ function TransactionsContent({
     try {
       const result = await onDeleteOne(deleteRow.id)
       if (result === 'success') setDeleteRowId(null)
+      else if (result === 'dismissed') return
       else setDeleteRowError(result === 'bank-synced' ? t('transactions.bulk.deleteOnlySynced', { count: 1 }) : t(`transactions.reviewResult.${result}`))
     } finally {
       setDeleteRowPending(false)
@@ -1128,6 +1153,13 @@ function TransactionsContent({
         visible={menuRow !== null}
       />
 
+      {entry ? <TransferEntrySheet
+        draft={entry.draft}
+        preview={entry.preview}
+        pending={transferPending}
+        onClose={() => { if (!transferPending) setEntry(null) }}
+        onSubmit={(draft) => void runTransferEdit(draft)}
+      /> : null}
       <OptionSheet
         groups={destinationGroups}
         onClose={() => { if (!transferPending) setDestinationId(null) }}
@@ -1879,7 +1911,7 @@ function formatAvailableMoney(
   if (value === null && currency === null) return t('transactions.amountAndCurrencyUnavailable')
   if (value === null) return t('transactions.amountUnavailable')
   if (currency === null) {
-    const number = amountsHidden ? PRIVACY_MASK : new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+    const number = amountsHidden ? PRIVACY_MASK : formatNumber(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return `${number} · ${t('transactions.currencyUnavailable')}`
   }
   return formatMoneyForDisplay(value, { locale, currency }, amountsHidden)

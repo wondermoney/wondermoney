@@ -3,13 +3,13 @@ import { type EntityManager, type FilterQuery, LockMode, raw } from '@mikro-orm/
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { lockTransactionRows } from '@service/transaction/transaction-lock';
-import { BadRequestError, ConflictError } from '@utils/errors';
+import { BadRequestError, ConflictError, type ErrorCode } from '@utils/errors';
 
 import { loadLoanLedger } from './loan-balance';
 import { exceedsRepaymentLimit } from './loan-calculation.service';
 import { liveLoanLinkSql, liveLoanLinkWhere } from './loan-link';
 
-export const principalExceeded = () => new BadRequestError('principalAmount exceeds outstanding principal');
+export const principalExceeded = (code?: ErrorCode) => new BadRequestError('principalAmount exceeds outstanding principal', code);
 
 /** How often a write starts over because its row was linked to a loan while it waited for a lock. */
 const MAX_RESTARTS = 3;
@@ -56,10 +56,11 @@ function repaidByWhere(tenantKey: number, transactionKeys: number[]): FilterQuer
  * The caller holds the lock on every loan, inside the transaction the refusal rolls back. The
  * series holds repayments the member cannot see, so the refusal names no row and no amount.
  * `timeZone` is the member's; a change that names none is checked on UTC days, as the balances are shown without one.
+ * `code` is the refusal's, where it has one of its own.
  */
-export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>, timeZone?: string): Promise<T> {
+export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>, timeZone?: string, code?: ErrorCode): Promise<T> {
   const { overpaid, result } = await changeBalances(em, loans, change, timeZone);
-  if (overpaid.length > 0) throw principalExceeded();
+  if (overpaid.length > 0) throw principalExceeded(code);
   return result;
 }
 

@@ -104,3 +104,51 @@ test("explains that a bank transaction cannot be deleted and hides it instead", 
   );
   assert.equal(state.remove.mock.calls.length, 0);
 });
+
+const refusal = (code: string) =>
+  Object.assign(new Error("409"), {
+    isAxiosError: true,
+    response: { status: 409, data: { code } },
+  });
+
+test.each(["Keep", "Delete"])(
+  "asks what to do with the entry added with a transfer, and deletes with the answer (%s)",
+  async (answer) => {
+    const user = userEvent.setup();
+    state.remove
+      .mockRejectedValueOnce(refusal("transfer_decision_required"))
+      .mockResolvedValueOnce(undefined);
+    const { closeModal } = renderModal();
+
+    await user.click(
+      screen.getByRole("button", { name: "Delete 1 transaction" }),
+    );
+    assert.ok(await screen.findByText(enCommon.transferEdit.pairTitle));
+    assert.equal(closeModal.mock.calls.length, 0);
+    await user.click(screen.getByRole("button", { name: answer }));
+
+    await waitFor(() => assert.equal(closeModal.mock.calls.length, 1));
+    assert.deepEqual(state.remove.mock.calls, [
+      [31],
+      [{ pairedEntry: answer.toLowerCase(), transactionKey: 31 }],
+    ]);
+  },
+);
+
+test("says to try again when transfers are being matched", async () => {
+  const user = userEvent.setup();
+  state.remove.mockRejectedValue(refusal("transfer_matching_busy"));
+  const { closeModal } = renderModal();
+
+  await user.click(
+    screen.getByRole("button", { name: "Delete 1 transaction" }),
+  );
+
+  await waitFor(() =>
+    assert.equal(
+      state.toastError.mock.calls[0]?.[0],
+      enCommon["toast-edit-transaction-error"],
+    ),
+  );
+  assert.equal(closeModal.mock.calls.length, 0);
+});

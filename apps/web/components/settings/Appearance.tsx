@@ -118,7 +118,7 @@ export default function Appearance() {
                   disabled={isPending}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a language" />
+                    <SelectValue placeholder={t("select-language")} />
                   </SelectTrigger>
                   <SelectContent>
                     {routing.locales.map((cur) => (

@@ -15,7 +15,7 @@ import {
 import type { AllowanceSchedule } from "@/lib/calculators/payroll";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import { SelectField } from "@/components/ui/selectField";
 
@@ -135,7 +135,7 @@ function UnemploymentBenefitCalculator() {
                   label: t(k("result.duration")),
                   value: t(k("result.durationValue"), {
                     days: String(result.duration.totalDays),
-                    months: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(result.duration.totalDays / 30),
+                    months: numberFormatter(locale, { maximumFractionDigits: 1 }).format(result.duration.totalDays / 30),
                   }),
                   text: true,
                 },

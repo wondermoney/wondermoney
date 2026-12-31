@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -38,11 +39,11 @@ export function SpendingVsNormal({ query, categoryMarks, transactionsOf }: Spend
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // Hermes handles signDisplay differently on iOS and Android. Sign the rounded
   // percentage explicitly so a small change never appears as +0% or -0%.
-  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
+  const percent = (value: number) => formatNumber(value, locale, { style: 'percent' })
   const formatChange = (ratio: number) => {
     const delta = ratio - 1
-    if (Math.abs(delta) < 0.005) return percent.format(0)
-    return (delta > 0 ? '+' : '') + percent.format(delta)
+    if (Math.abs(delta) < 0.005) return percent(0)
+    return (delta > 0 ? '+' : '') + percent(delta)
   }
   const { data, month, setMonth } = query
   const currency = reportCurrencyCode(data)

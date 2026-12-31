@@ -118,6 +118,8 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `recurring-correct`<br>Correct a recurring payment's details | `recurring-list` → `recurring-edit` | [Desktop + Phone web](modules/transactions/flows/recurring-correct-web.flow.yaml) · [iOS + Android](modules/transactions/flows/recurring-correct.flow.yaml) |
 | `merchant-filter`<br>Filter transactions by merchant and share the address | `merchant-results` | [Desktop + Phone web](modules/transactions/flows/merchant-filter.flow.yaml) |
 | `recurring-change`<br>Inspect a changed recurring charge | `recurring-change` → `recurring-series` | [Desktop + Phone web](modules/transactions/flows/recurring-change-web.flow.yaml) · [iOS + Android](modules/transactions/flows/recurring-change.flow.yaml) |
+| `manual-transfer`<br>Offer the incoming side of a transfer to a manual account | `manual-transfer-choice` | [Desktop + Phone web](modules/transactions/flows/manual-transfer-web.flow.yaml) · [iOS + Android](modules/transactions/flows/manual-transfer.flow.yaml) |
+| `manual-transfer-undo`<br>Decide about the entry added with a transfer when undoing it | `manual-transfer-decision` | [Desktop + Phone web](modules/transactions/flows/manual-transfer-undo-web.flow.yaml) · [iOS + Android](modules/transactions/flows/manual-transfer-undo.flow.yaml) |
 
 ## Budgets
 
@@ -147,6 +149,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | Journey | Screen states in order | Trazo flows |
 | --- | --- | --- |
 | `debt`<br>Review outstanding debt and start a loan | `loans` → `loan-detail` → `loan-entry` → `loan-create` | [Desktop + Phone web](modules/loans/flows/debt-web.flow.yaml) · [iOS + Android](modules/loans/flows/debt.flow.yaml) |
+| `loan-tools`<br>Review loan terms and record a lender balance on mobile | `loan-terms` → `loan-preview` → `loan-adjustment` → `loan-schedule` → `loan-rates` | [iOS + Android](modules/loans/flows/loan-tools.flow.yaml) |
 
 ## Assets
 

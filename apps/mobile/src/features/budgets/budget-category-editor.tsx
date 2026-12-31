@@ -10,6 +10,7 @@ import { FormSwitchRow } from '@/components/ui/form-row'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -33,7 +34,7 @@ const confirmForwardScope = (title: string, message: string, cancel: string, pro
 export function BudgetCategoryEditor({ child, currency, year, month, locale, pending, palette, suggestion, review, onSave, onCancel }: { child: BudgetCategoryChildViewModel; currency: string; year: number; month: number; locale: string; pending: boolean; palette: Palette; review?: BudgetEditPlan; suggestion?: BudgetSuggestionDto | null; onSave: (value: BudgetCategoryWrite) => Promise<void>; onCancel: () => void }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
-  const initialAmount = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(child.rawAmount)
+  const initialAmount = formatNumber(child.rawAmount, locale, { useGrouping: false, maximumFractionDigits: 20 })
   const [amountInput, setAmountInput] = useState(initialAmount)
   const readingNote = useReadingNote({ value: amountInput, keyboardType: 'decimal-pad' })
   const [recurrence, setRecurrence] = useState<BudgetRecurrence | null>(child.recurrence)
@@ -118,7 +119,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     {suggested !== null ? (
       <View style={[styles.suggestion, { borderColor: palette.border, backgroundColor: palette.background }]}>
         <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionLabel', { amount: suggestionText(suggested) })}</Text>
-        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} busy={false} onPress={() => { if (suggestedAmount !== null) setAmountInput(new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(suggestedAmount)) }} palette={palette} />
+        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} busy={false} onPress={() => { if (suggestedAmount !== null) setAmountInput(formatNumber(suggestedAmount, locale, { useGrouping: false, maximumFractionDigits: 20 })) }} palette={palette} />
       </View>
     ) : suggestion ? (
       <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionNotEnoughData')}</Text>

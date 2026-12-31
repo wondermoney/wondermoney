@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -77,7 +78,7 @@ function AssetEditForm({ asset, pending, outcome, onBack, onSave }: Readonly<{
   const invalid: ReadonlySet<string> = result.success ? new Set() : result.invalidFields
   const errorFor = (field: string, key: string) => (invalid.has(field) ? t(key) : null)
   const purchasePriceError = invalid.has('purchasePrice') && Number(purchasePrice) > MAX_MANUAL_ASSET_VALUE
-    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: formatNumber(MAX_MANUAL_ASSET_VALUE, locale) })
     : errorFor('purchasePrice', 'manualAssetCreate.fieldErrors.amount')
   const canSave = result.success && result.payload !== null && !pending
   const today = localToday()

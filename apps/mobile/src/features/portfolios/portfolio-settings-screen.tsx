@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -275,7 +276,7 @@ export function PortfolioSettingsScreen({
                     />
                   ))}
                 </FormGroup>
-                <Text tone="muted" variant="meta">{t('portfolioSettings.allocation.total', { total: allocationTotal })}</Text>
+                <Text tone="muted" variant="meta">{t('portfolioSettings.allocation.total', { total: formatNumber(allocationTotal, locale) })}</Text>
               </View>
 
               {failureMessage ? <Notice message={failureMessage} tone="destructive" /> : null}
@@ -295,7 +296,8 @@ export function PortfolioSettingsScreen({
 }
 
 function ReviewChanges({ payload, accounts, linkedAccountName }: { payload: Readonly<PortfolioSettingsWrite>; accounts: readonly LinkableAccount[]; linkedAccountName?: string | null }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   return (
     <PortfolioReviewList>
       {payload.name !== undefined ? <PortfolioReviewRow key="name" label={t('portfolioSettings.name')} value={payload.name} /> : null}
@@ -312,7 +314,7 @@ function ReviewChanges({ payload, accounts, linkedAccountName }: { payload: Read
               <PortfolioReviewRow
                 key={key}
                 label={t(`portfolioSettings.allocation.classes.${PORTFOLIO_TARGET_ASSET_CLASS_I18N_KEYS[key]}`)}
-                value={t('portfolioSettings.allocation.percent', { value: payload.targetAllocation![key] })}
+                value={t('portfolioSettings.allocation.percent', { value: formatNumber(payload.targetAllocation![key]!, locale, { maximumFractionDigits: 20 }) })}
               />
             ))
       ) : null}

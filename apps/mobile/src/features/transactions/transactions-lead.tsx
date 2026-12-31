@@ -5,6 +5,7 @@ import { Amount } from '@/components/ui/amount'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -33,7 +34,7 @@ export function TransactionsLead({
   const currency = flows.status === 'loaded' ? flows.value.currency : null
   const moneyIn = flows.status === 'loaded' ? flows.value.moneyIn : null
   const count = data.reviewCount.status === 'loaded' ? data.reviewCount.value : 0
-  const format = (value: number) => new Intl.NumberFormat(locale).format(value)
+  const format = (value: number) => formatNumber(value, locale)
   return (
     <View style={styles.lead} testID="transactions-lead">
       <LeadStats>

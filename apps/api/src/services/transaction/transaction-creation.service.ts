@@ -92,8 +92,10 @@ class TransactionCreationService {
   /**
    * Main entry point - creates a transaction with balance recalculation
    */
-  async createTransaction(data: TransactionData): Promise<Transaction> {
+  async createTransaction(data: TransactionData, pairing?: EntityManager): Promise<Transaction> {
     try {
+      // A paired entry shares the edit's transaction, including balance maintenance and audit.
+      if (pairing && (!pairing.isInTransaction() || DI.em.getContext() !== pairing)) throw new Error('A paired entry requires its edit transaction');
       logger.info({ accountId: data.accountId }, 'Creating transaction');
 
       // Phase 1: Validate and prepare all entities
@@ -106,7 +108,8 @@ class TransactionCreationService {
       await this.setCurrencyAndAmounts(prepared.transaction, data, prepared);
 
       // Phase 4: Handle merchant
-      await this.setMerchant(prepared.transaction, data, prepared.appUserTenant);
+      // A generated incoming transfer has no merchant. Never copy the sending account's identity.
+      if (!pairing) await this.setMerchant(prepared.transaction, data, prepared.appUserTenant);
 
       // Phase 5: Resolve the category if provided. Only *resolve* it here — writing the
       // AppuserTransactionCategory link cascade-persists the still-unbalanced transaction, so the
@@ -124,12 +127,14 @@ class TransactionCreationService {
       // build on balances that miss the other.
       await DI.em.transactional(async (em) => {
         // Read again under the lock: another entry may have moved the balance, or closed the account.
-        const account = await em.refresh(prepared.account, { lockMode: LockMode.PESSIMISTIC_WRITE });
+        const account = await em.refresh(prepared.account, pairing ? {} : { lockMode: LockMode.PESSIMISTIC_WRITE });
         if (!account) throw new NotFoundError(`Account not found: ${data.accountId}`);
         if (account.closed) throw new ConflictError('This account is closed');
         // The bank sends its own copy of what a person types here, and its balance may not have it yet:
         // the entry has no running balance and moves none until that is known.
+        if (pairing && isBankLinkedAccount(account)) throw new ConflictError('A bank-connected account supplies its own transfer');
         if (data.enteredByHand && await isConnectedToBank(em, account.accountKey)) {
+          if (pairing) throw new ConflictError('A bank-connected account supplies its own transfer');
           prepared.transaction.bankWait = BankWait.UNANSWERED;
           await em.persist(prepared.transaction).flush();
           return;
@@ -168,6 +173,9 @@ class TransactionCreationService {
         tenantKey: getTenantKeyValue(prepared.transaction.tenantKey),
         transactionKey: prepared.transaction.transactionKey,
       });
+
+      // The caller pairs both rows before matching. Never queue work for an uncommitted entry.
+      if (pairing) return prepared.transaction;
 
       // The household's rules, after the person's own choices (a category they picked is theirs, and
       // so are the description and merchant they typed). Never fails the create.

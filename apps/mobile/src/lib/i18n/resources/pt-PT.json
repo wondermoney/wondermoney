@@ -1184,6 +1184,7 @@
       "message": "Volta a Contas e escolhe uma conta"
     },
     "reviewResult": {
+      "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
       "demo": "Os perfis de demonstração são apenas de leitura. As transações selecionadas não foram alteradas",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1398,6 +1399,17 @@
       "unmark": "Não é uma transferência",
       "chooseDestination": "Para onde foi",
       "destinationTitle": "Para onde foi este dinheiro?",
+      "addIncoming": "Adicionar a transação de entrada",
+      "received": "Montante recebido",
+      "noRate": "Não há taxa para esta data. Introduz o montante recebido.",
+      "bankNote": "O banco envia a outra parte. A aplicação associa-a quando chegar.",
+      "noteOnly": "Guarda apenas uma nota. Não movimenta dinheiro.",
+      "pairTitle": "Manter a transação de entrada?",
+      "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
+      "keep": "Manter",
+      "remove": "Eliminar",
+      "previewError": "Não foi possível verificar o destino. Tenta novamente.",
+      "continue": "Continuar",
       "noDestination": "Não indicado",
       "destinationGroups": {
         "account": "Contas",
@@ -2602,6 +2614,7 @@
       "network-ambiguous": "A ligação perdeu-se durante a gravação. O resultado é desconhecido e a aplicação não repetirá automaticamente. Atualiza o empréstimo antes de tentares novamente.",
       "invalid": "Introduz um nome e verifica os montantes, datas e limites de caracteres.",
       "invalid-response": "Não foi possível verificar a resposta do servidor. O formulário não foi limpo.",
+      "below-zero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Aumenta o saldo inicial do capital ou verifica a data de início.",
       "general": "Não foi possível guardar a alteração. O formulário não foi limpo."
     },
     "states": {
@@ -2615,7 +2628,82 @@
       "invalid-routeMessage": "Volta a Empréstimos e escolhe um empréstimo disponível."
     }
   },
+  "loanTools": {
+    "extraLabel": "Pagamento mensal extra",
+    "extraHelper": "Somado à prestação contratual. Deixa vazio para ver apenas a quitação contratual.",
+    "closed": "Este empréstimo está encerrado ou pago. Reabre-o para fazeres alterações.",
+    "adjustment": {
+      "type": "Tipo de ajuste",
+      "date": "Data de efeito",
+      "amount": "Montante",
+      "balanceAmount": "Saldo nesta data",
+      "reason": "Motivo (opcional)",
+      "history": "Ajustes de saldo",
+      "loadError": "Não foi possível carregar os ajustes.",
+      "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Verifica o valor e a data.",
+      "empty": "Sem ajustes de saldo",
+      "add": "Adicionar ajuste",
+      "save": "Guardar ajuste",
+      "invalidAmount": "Introduz um montante válido.",
+      "amountPositive": "Introduz um montante superior a zero.",
+      "types": {
+        "BALANCE_CORRECTION": "Corrigir saldo",
+        "FEE": "Comissão",
+        "CAPITALIZED_INTEREST": "Juros capitalizados",
+        "PRINCIPAL_INCREASE": "Aumento de capital",
+        "PRINCIPAL_DECREASE": "Redução de capital",
+        "WRITE_OFF": "Anulação"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Define o saldo para o valor do credor nesta data. Zero é permitido.",
+        "FEE": "Soma ao saldo uma comissão cobrada no empréstimo.",
+        "CAPITALIZED_INTEREST": "Soma ao saldo juros não pagos.",
+        "PRINCIPAL_INCREASE": "Soma ao saldo dinheiro emprestado.",
+        "PRINCIPAL_DECREASE": "Reduz o saldo fora de um pagamento associado.",
+        "WRITE_OFF": "Reduz o saldo num montante perdoado pelo credor."
+      }
+    },
+    "rates": {
+      "title": "Histórico de taxas",
+      "effectiveDate": "Data de efeito",
+      "apr": "Taxa de juro anual (TAN)",
+      "loadError": "Não foi possível carregar o histórico de taxas.",
+      "dateTaken": "Já existe uma taxa para esta data. Escolhe outra data.",
+      "empty": "Ainda não há alterações de taxa.",
+      "add": "Adicionar alteração de taxa",
+      "save": "Guardar alteração de taxa",
+      "maxRate": "A taxa deve estar entre 0 e 100%."
+    },
+    "schedule": {
+      "title": "Plano de amortização",
+      "unavailable": "O plano de amortização está indisponível neste momento.",
+      "missingInputs": "Adiciona a taxa de juro e o prazo para ver o plano contratual.",
+      "empty": "Não há linhas de amortização para mostrar.",
+      "totalInterest": "Juros totais",
+      "totalPaid": "Total pago",
+      "principal": "Capital",
+      "interest": "Juros",
+      "balance": "Saldo",
+      "paid": "Pago",
+      "scheduled": "Previsto",
+      "showAll": "Mostrar os {{count}} pagamentos",
+      "showLess": "Mostrar menos"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Valor original do empréstimo",
+    "amortizationMethod": "Método de amortização",
+    "rateType": "Tipo de taxa",
+    "originalPrincipalTooLow": "O valor original do empréstimo deve ser, no mínimo, igual ao capital.",
+    "methods": {
+      "french": "Francês (prestação constante)",
+      "constantPrincipal": "Capital constante (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fixa",
+      "VARIABLE": "Variável",
+      "UNKNOWN": "Não sei"
+    },
     "paymentDay": "Dia de pagamento",
     "paymentDayPlaceholder": "Opcional (1–31)",
     "paymentDayOptional": "Dia de pagamento (opcional)",
@@ -4952,22 +5040,7 @@
         "skip": "Saltar por agora"
       }
     },
-    "heading": "Bem-vindo ao WonderMoney",
-    "helper": "Uma visão geral do que a tua conta faz e como os teus dados são tratados. Podes concluir este percurso sem ligar um banco.",
     "loading": "A carregar o percurso de início",
-    "cardIndex": "Passo {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Passo de início",
-        "body": "Este passo faz parte do percurso de início."
-      }
-    },
-    "actions": {
-      "connectBank": "Ligar um banco para continuar",
-      "createAccount": "Criar a tua primeira conta",
-      "skip": "Continuar sem ligar um banco"
-    },
-    "footnote": "Ligar um banco é opcional. Podes continuar a usar o WonderMoney com contas manuais e voltar a este passo mais tarde.",
     "error": {
       "title": "Não foi possível carregar o percurso de início",
       "message": "Verifica a tua ligação e tenta novamente. Os teus dados estão intactos."

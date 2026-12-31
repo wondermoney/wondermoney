@@ -1,0 +1,29 @@
+name: manual-transfer-undo-web
+title: Undo a transfer and decide about the entry added with it
+steps:
+  - on: app
+    open: /en/accounts/transactions
+    do:
+      - wait: { for: { id: transaction-menu-331 }, timeout: 30000 }
+      - wait: { ms: 1400 }
+      - tap: { id: transaction-menu-331 }
+      - tap: { id: transaction-edit }
+      - tap: Mark as transfer
+      - tap: Not specified
+      - tap: Emergency Fund
+      - wait: { for: Add the incoming transaction }
+      - tap: Save
+      # Saving shows no message, and the phone list has no transfer label to wait for.
+      - wait: { ms: 5000 }
+      - tap: { id: transaction-menu-331 }
+      - tap: { id: transaction-edit }
+      - tap: Mark as transfer
+      - tap: Save
+      - wait: { for: Keep the incoming transaction? }
+    screen: manual-transfer-decision
+    landmarks: [Keep the incoming transaction?, Keep, Delete]
+  # Leaves the payment as it was for the next profile.
+  - on: app
+    do:
+      - tap: Delete
+      - wait: { ms: 1400 }

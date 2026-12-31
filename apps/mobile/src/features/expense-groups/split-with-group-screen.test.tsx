@@ -65,15 +65,15 @@ function serve(groups: ExpenseGroupDto[] = [groupFixture, { ...groupFixture, exp
   })
 }
 
-async function renderScreen(transaction = dinner, canWrite = true, hidden = false) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(transaction = dinner, canWrite = true, hidden = false, locale = 'en') {
+  const i18n = await initMobileI18n(locale)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onClose = jest.fn()
   const view = await render(
     <QueryClientProvider client={client}>
       <PrivacyModeProvider hidden={hidden}>
         <I18nextProvider i18n={i18n}>
-          <SplitWithGroupScreen canWrite={canWrite} locale="en" onClose={onClose} transaction={transaction} />
+          <SplitWithGroupScreen canWrite={canWrite} locale={locale} onClose={onClose} transaction={transaction} />
         </I18nextProvider>
       </PrivacyModeProvider>
     </QueryClientProvider>,
@@ -180,6 +180,21 @@ describe('Split with group', () => {
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(mockWrite).toHaveBeenCalled())
     expect(writes()[0]?.body).toEqual({ transactionId: 41, paidByMemberId: 1, method: 'amounts', shares: [{ memberId: 1, amount: 25 }, { memberId: 3, amount: 35 }] })
+    client.clear()
+  })
+
+  it('writes the percentage left, and the one over, in the app language', async () => {
+    serve()
+    const { view, client } = await renderScreen(dinner, true, false, 'de')
+    const i18n = await initMobileI18n('de')
+    const label = (key: string, name?: string) => i18n.t(`expenseGroups.split.${key}`, { name })
+    await fireEvent.press(await view.findByRole('tab', { name: label('methods.percentages') }))
+    await fireEvent.changeText(view.getByLabelText(label('percentOf', 'Ana')), '50')
+    await fireEvent.changeText(view.getByLabelText(label('percentOf', 'Rui')), '25')
+    await fireEvent.changeText(view.getByLabelText(label('percentOf', 'Sam')), '12,5')
+    expect(view.getByText('Noch 12,5\u00a0% zuzuweisen')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText(label('percentOf', 'Sam')), '37,25')
+    expect(view.getByText('12,25\u00a0% über 100\u00a0%')).toBeOnTheScreen()
     client.clear()
   })
 

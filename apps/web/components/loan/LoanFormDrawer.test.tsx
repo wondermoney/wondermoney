@@ -11,8 +11,13 @@ import type { LoanDetail } from "@/lib/api/loan/types";
 import type { ManualAsset } from "@/lib/api/manual-asset/types";
 import { manualAsset } from "@/lib/manual-assets/asset-fixture";
 
+import deLoans from "../../messages/de/loans.json";
 import enCommon from "../../messages/en/common.json";
 import enLoans from "../../messages/en/loans.json";
+import esLoans from "../../messages/es/loans.json";
+import frLoans from "../../messages/fr/loans.json";
+import itLoans from "../../messages/it/loans.json";
+import ptLoans from "../../messages/pt/loans.json";
 import LoanFormDrawer from "./LoanFormDrawer";
 
 const state = vi.hoisted(() => ({
@@ -20,6 +25,7 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   onOpenChange: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api/account/useCurrencies", () => ({
@@ -44,7 +50,7 @@ vi.mock("@/lib/api/loan/useCreateLoan", () => ({
 vi.mock("@/lib/api/loan/useUpdateLoan", () => ({
   default: () => ({ mutateAsync: state.update, isPending: false }),
 }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: state.toastError } }));
 vi.mock("@/components/ui/dialog-responsive", () => ({
   DrawerDialog: ({
     children,
@@ -74,7 +80,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   state.assets = [];
-  for (const mock of [state.create, state.update, state.onOpenChange])
+  for (const mock of [state.create, state.update, state.onOpenChange, state.toastError])
     mock.mockReset();
 });
 
@@ -109,9 +115,9 @@ const mortgage: LoanDetail = {
   type: "MORTGAGE",
 };
 
-function renderForm(loan?: LoanDetail) {
+function renderForm(loan?: LoanDetail, locale = "en", loans: typeof enLoans = enLoans) {
   render(
-    <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enLoans }}>
+    <NextIntlClientProvider locale={locale} messages={{ ...enCommon, ...loans }}>
       <LoanFormDrawer open onOpenChange={state.onOpenChange} loan={loan} />
     </NextIntlClientProvider>,
   );
@@ -131,6 +137,7 @@ test("a new loan can be secured against an asset still held, and sends its key",
   renderForm();
 
   await user.type(screen.getByLabelText(m.fields.name), "Home loan");
+  await user.type(screen.getByLabelText(m.fields.lender), "Test Bank");
   // An archived asset is not offered for a new link.
   assert.deepEqual(await optionsOf(user), [
     m.fields.securedAssetNone,
@@ -141,6 +148,7 @@ test("a new loan can be secured against an asset still held, and sends its key",
   await user.click(screen.getByRole("button", { name: m.actions.add }));
 
   await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
+  assert.equal(state.create.mock.calls[0][0].providerName, "Test Bank");
   assert.equal(state.create.mock.calls[0][0].securedAssetKey, 7);
   assert.equal(state.create.mock.calls[0][0].currencyKey, 151);
 });
@@ -201,6 +209,7 @@ test("renaming a loan preserves its recorded maturity and payment schedule", asy
   state.update.mockResolvedValue({});
   const user = userEvent.setup();
   renderForm({ ...mortgage, termMonths: 120, maturityDate: "2035-09-10", paymentDayOfMonth: 23 });
+  assert.ok(screen.getByText(`${m.fields.maturity} Sep 10, 2035`));
 
   const name = screen.getByLabelText(m.fields.name);
   await user.clear(name);
@@ -270,10 +279,21 @@ test("a one-month term from January 31 matures on the last day of February", asy
   const user = userEvent.setup();
   renderForm({ ...mortgage, openingBalanceDate: "2028-01-31" });
   await user.type(screen.getByLabelText(m.fields.termMonths), "1");
+  assert.ok(screen.getByText(`${m.fields.maturity} Feb 29, 2028`));
   await user.click(screen.getByRole("button", { name: m.actions.save }));
 
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.equal(state.update.mock.calls[0][0].payload.maturityDate, "2028-02-29");
+});
+
+test("erasing a lender clears only the provider", async () => {
+  const user = userEvent.setup();
+  renderForm({ ...mortgage, providerName: "Example Bank" });
+  await user.clear(screen.getByLabelText(m.fields.lender));
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+
+  await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
+  assert.deepEqual(state.update.mock.calls[0][0].payload, { providerName: "" });
 });
 
 test("erasing loan notes sends an explicit clear in the edit", async () => {
@@ -339,4 +359,38 @@ test("a saved payment day must stay a whole day from 1 to 31", async () => {
     await screen.findByText("Enter a whole number from 1 to 31.");
     assert.equal(state.update.mock.calls.length, 0);
   }
+});
+
+const LOCALES: [string, typeof enLoans][] = [
+  ["en", enLoans],
+  ["pt", ptLoans],
+  ["es", esLoans],
+  ["fr", frLoans],
+  ["de", deLoans],
+  ["it", itLoans],
+];
+
+test.each(LOCALES)("says in %s why a principal below what was repaid is refused, and keeps the form", async (locale, localized) => {
+  const { actions, errors, fields } = localized.loans;
+  state.update.mockRejectedValue(
+    Object.assign(new Error("400"), {
+      response: {
+        status: 400,
+        data: {
+          code: "loan_balance_below_zero",
+          message: "principalAmount exceeds outstanding principal",
+        },
+      },
+    }),
+  );
+  const user = userEvent.setup();
+  renderForm(mortgage, locale, localized);
+  const principal = screen.getByLabelText<HTMLInputElement>(fields.principal);
+  await user.clear(principal);
+  await user.type(principal, "100");
+  await user.click(screen.getByRole("button", { name: actions.save }));
+
+  await waitFor(() => assert.deepEqual(state.toastError.mock.calls, [[errors.belowZero]]));
+  assert.equal(principal.value, "100");
+  assert.equal(state.onOpenChange.mock.calls.length, 0);
 });

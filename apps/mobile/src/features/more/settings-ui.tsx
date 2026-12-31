@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next'
 import {
   Pressable,
   StyleSheet,
-  TextInput,
   View,
   type RefreshControlProps,
   type TextInputProps,
 } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { BackControl } from '@/components/ui/back-control'
@@ -284,7 +284,7 @@ export function SettingsInput({ invalid = false, readOnly = false, style, onFocu
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   return (
-    <TextInput
+    <BoxedInput
       allowFontScaling
       editable={readOnly ? false : rest.editable}
       onBlur={(event) => { setFocused(false); onBlur?.(event) }}

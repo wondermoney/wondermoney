@@ -12,6 +12,7 @@ import type { EnableBankingCredential } from '@/features/banking/enable-banking-
 
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import type { NetWorthRowDto } from './net-worth-contract'
 
@@ -382,7 +383,7 @@ export function formatPercentagePoints(points: number, locale: string): string {
   const magnitude = Math.abs(points)
   let formatted: string
   try {
-    formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(magnitude)
+    formatted = formatNumber(magnitude, locale, { maximumFractionDigits: 1 })
   } catch {
     formatted = magnitude.toFixed(1)
   }
@@ -395,7 +396,7 @@ export function formatPercentagePoints(points: number, locale: string): string {
 export function formatSavingsRate(rate: number | null, locale: string): string {
   if (rate === null) return '—'
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(rate)
+    return formatNumber(rate, locale, { style: 'percent' })
   } catch {
     return `${Math.round(rate * 100)}%`
   }

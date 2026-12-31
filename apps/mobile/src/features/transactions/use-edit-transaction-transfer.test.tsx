@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { Alert } from 'react-native'
 
-import { freezeTransferEdit } from './transactions-contract'
+import { ApiError } from '@/lib/api/errors'
+
+import { freezeTransferEdit, transferPreviewEndpoint } from './transactions-contract'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 
 const mockWrite = jest.fn()
@@ -13,6 +16,13 @@ describe('freezeTransferEdit', () => {
   it('types money out as an outgoing transfer, with its destination', () => {
     expect(freezeTransferEdit({ transactionId: 4, direction: 'debit', transfer: true, destination: { type: 'portfolio', key: 9 } }).payload)
       .toEqual({ transactionType: 'TRANSFER_OUT', transferDestination: { type: 'portfolio', key: 9 } })
+  })
+
+  it('sends an explicit received amount only to an account', () => {
+    const draft = { transactionId: 4, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: { amount: 20.25 } } as const
+    expect(freezeTransferEdit(draft).payload).toMatchObject({ transferIncoming: { amount: 20.25 } })
+    expect(() => freezeTransferEdit({ ...draft, destination: { type: 'goal', key: 9 } })).toThrow()
+    expect(() => freezeTransferEdit({ ...draft, incoming: { amount: 0 } })).toThrow()
   })
 
   it('types money in as an incoming transfer, which has no destination', () => {
@@ -28,6 +38,12 @@ describe('freezeTransferEdit', () => {
   it('sends an explicit null to clear a destination', () => {
     expect(freezeTransferEdit({ transactionId: 4, direction: 'debit', transfer: true, destination: null }).payload)
       .toEqual({ transactionType: 'TRANSFER_OUT', transferDestination: null })
+  })
+})
+
+describe('transferPreviewEndpoint', () => {
+  it.each(['bank', 'review', 'unavailable'])('reads the answer that nothing is offered (%s)', (kind) => {
+    expect(transferPreviewEndpoint(41, 8).schema.parse({ kind })).toEqual({ kind })
   })
 })
 
@@ -53,6 +69,24 @@ describe('useEditTransactionTransfer', () => {
       expect.objectContaining({ body: { transactionType: 'TRANSFER_OUT', transferDestination: { type: 'account', key: 3 } } }),
     )
     expect(invalidated).toEqual(keys.slice(0, 4))
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('moves the added side to another account once the person has said what to do with the first', async () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } })
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_decision_required' }))
+    mockWrite.mockImplementationOnce(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    const refreshed = jest.spyOn(client, 'invalidateQueries')
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find((button) => button.style === 'destructive')?.onPress?.() })
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const hook = await renderHook(() => useEditTransactionTransfer(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ transactionId: 42, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: {} }) })
+    const body = { transactionType: 'TRANSFER_OUT', transferDestination: { type: 'account', key: 9 }, transferIncoming: {} }
+    expect(mockWrite.mock.calls.map(([, options]) => options.body)).toEqual([body, { ...body, pairedEntry: 'delete' }])
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(refreshed).toHaveBeenCalled()
+    alert.mockRestore()
     await hook.unmount()
     client.clear()
   })

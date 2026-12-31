@@ -13,6 +13,7 @@
       "save": "Salva modifiche"
     },
     "fields": {
+      "maturity": "Data di scadenza",
       "name": "Nome del prestito",
       "currency": "Valuta",
       "includeInNetWorth": "Includi nel patrimonio netto",
@@ -81,6 +82,7 @@
       "loadFailed": "Impossibile caricare i prestiti.",
       "loadFailedBody": "Non siamo riusciti a caricare il prestito selezionato. Riprova.",
       "saveFailed": "Impossibile salvare il prestito.",
+      "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale o controlla la data di inizio.",
       "deleteFailed": "Impossibile eliminare il prestito."
     },
     "empty": {
@@ -251,6 +253,8 @@
         "history": "Rettifiche del saldo",
         "loadError": "Impossibile caricare le rettifiche.",
         "saveError": "Impossibile salvare questa modifica.",
+        "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Controlla l’importo e la data.",
+        "deleteBelowZero": "Senza questa rettifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Modifica prima i rimborsi.",
         "empty": "Nessuna rettifica del saldo",
         "emptyBody": "Se il saldo indicato dal finanziatore è diverso da quello mostrato qui, registra la sua cifra. Sostituisce il saldo calcolato a partire da quella data, e i rimborsi successivi lo riducono da lì.",
         "add": "Aggiungi rettifica",
@@ -288,6 +292,7 @@
         "apr": "Tasso di interesse annuo (TAN)",
         "loadError": "Impossibile caricare lo storico dei tassi.",
         "saveError": "Impossibile salvare questo tasso.",
+        "dateTaken": "Esiste già un tasso per questa data. Scegli un’altra data.",
         "empty": "Ancora nessuna variazione del tasso.",
         "emptyWithRate": "Ancora nessuna variazione del tasso: {rate} vale per tutta la durata.",
         "from": "Dal {date}: <rate></rate>",

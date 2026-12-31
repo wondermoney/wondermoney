@@ -1184,6 +1184,7 @@
       "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "reviewResult": {
+      "ambiguous": "Eine Gutschrift auf diesem Konto könnte die andere Seite sein. Sie ist aber ausgeblendet, unter „Einnahmen“ eingeordnet oder als Erstattung verknüpft, oder es gibt mehrere. Ändern Sie sie dort oder fügen Sie die eingehende Transaktion selbst hinzu.",
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1398,6 +1399,17 @@
       "unmark": "Keine Umbuchung",
       "chooseDestination": "Wohin es ging",
       "destinationTitle": "Wohin ging dieses Geld?",
+      "addIncoming": "Eingehende Transaktion hinzufügen",
+      "received": "Erhaltener Betrag",
+      "noRate": "Für dieses Datum ist kein Kurs verfügbar. Geben Sie den erhaltenen Betrag ein.",
+      "bankNote": "Die Bank sendet die andere Seite. Die App verknüpft sie, sobald sie eintrifft.",
+      "noteOnly": "Nur eine Notiz wird gespeichert. Es wird kein Geld bewegt.",
+      "pairTitle": "Eingehende Transaktion behalten?",
+      "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll. Eingänge, die Sie behalten, zählen als Einnahmen.",
+      "keep": "Behalten",
+      "remove": "Löschen",
+      "previewError": "Das Ziel konnte nicht geprüft werden. Versuchen Sie es erneut.",
+      "continue": "Weiter",
       "noDestination": "Nicht angegeben",
       "destinationGroups": {
         "account": "Konten",
@@ -2602,6 +2614,7 @@
       "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie den Kredit, bevor Sie es noch einmal versuchen.",
       "invalid": "Geben Sie einen Namen ein und prüfen Sie Beträge, Daten und Zeichenbegrenzungen.",
       "invalid-response": "Die Antwort des Servers konnte nicht geprüft werden. Ihre Eingaben sind noch da.",
+      "below-zero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Erhöhen Sie die anfängliche Restschuld oder prüfen Sie das Datum des Beginns.",
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "states": {
@@ -2615,7 +2628,82 @@
       "invalid-routeMessage": "Kehren Sie zu den Krediten zurück und wählen Sie einen verfügbaren Kredit."
     }
   },
+  "loanTools": {
+    "extraLabel": "Zusätzlich pro Monat",
+    "extraHelper": "Kommt zur vereinbarten Rate hinzu. Ohne Angabe wird nur mit der vereinbarten Rate gerechnet.",
+    "closed": "Dieser Kredit ist geschlossen oder abbezahlt. Öffnen Sie ihn wieder, um etwas zu ändern.",
+    "adjustment": {
+      "type": "Art der Korrektur",
+      "date": "Gültig ab",
+      "amount": "Betrag",
+      "balanceAmount": "Restschuld an diesem Tag",
+      "reason": "Grund (optional)",
+      "history": "Korrekturen der Restschuld",
+      "loadError": "Korrekturen konnten nicht geladen werden.",
+      "belowZero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Prüfen Sie Betrag und Datum.",
+      "empty": "Keine Korrekturen der Restschuld",
+      "add": "Korrektur hinzufügen",
+      "save": "Korrektur speichern",
+      "invalidAmount": "Geben Sie einen gültigen Betrag ein.",
+      "amountPositive": "Geben Sie einen Betrag über null ein.",
+      "types": {
+        "BALANCE_CORRECTION": "Restschuld korrigieren",
+        "FEE": "Gebühr",
+        "CAPITALIZED_INTEREST": "Kapitalisierte Zinsen",
+        "PRINCIPAL_INCREASE": "Kredit erhöht",
+        "PRINCIPAL_DECREASE": "Kredit verringert",
+        "WRITE_OFF": "Schuldenerlass"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Setzt die Restschuld an diesem Tag auf den Betrag Ihrer Bank. Null ist erlaubt.",
+        "FEE": "Rechnet eine Gebühr für den Kredit zur Restschuld hinzu.",
+        "CAPITALIZED_INTEREST": "Rechnet offene Zinsen zur Restschuld hinzu.",
+        "PRINCIPAL_INCREASE": "Rechnet zusätzlich geliehenes Geld zur Restschuld hinzu.",
+        "PRINCIPAL_DECREASE": "Verringert die Restschuld ohne verknüpfte Kreditrate.",
+        "WRITE_OFF": "Verringert die Restschuld um einen Betrag, den die Bank erlassen hat."
+      }
+    },
+    "rates": {
+      "title": "Verlauf des Zinssatzes",
+      "effectiveDate": "Gültig ab",
+      "apr": "Sollzins pro Jahr",
+      "loadError": "Der Verlauf des Zinssatzes konnte nicht geladen werden.",
+      "dateTaken": "Für dieses Datum gibt es schon einen Zinssatz. Wählen Sie ein anderes Datum.",
+      "empty": "Noch keine Zinsänderungen.",
+      "add": "Zinsänderung hinzufügen",
+      "save": "Zinsänderung speichern",
+      "maxRate": "Der Zinssatz muss zwischen 0 und 100 % liegen."
+    },
+    "schedule": {
+      "title": "Tilgungsplan",
+      "unavailable": "Der Tilgungsplan ist gerade nicht verfügbar.",
+      "missingInputs": "Tragen Sie Zinssatz und Laufzeit ein, um den Tilgungsplan zu sehen.",
+      "empty": "Keine Zeilen vorhanden.",
+      "totalInterest": "Zinsen insgesamt",
+      "totalPaid": "Insgesamt gezahlt",
+      "principal": "Tilgung",
+      "interest": "Zinsen",
+      "balance": "Restschuld",
+      "paid": "Bezahlt",
+      "scheduled": "Geplant",
+      "showAll": "Alle {{count}} Raten anzeigen",
+      "showLess": "Weniger anzeigen"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Ursprünglicher Kreditbetrag",
+    "amortizationMethod": "Tilgungsart",
+    "rateType": "Zinsart",
+    "originalPrincipalTooLow": "Der ursprüngliche Kreditbetrag muss mindestens so hoch sein wie der Kreditbetrag.",
+    "methods": {
+      "french": "Annuität (gleichbleibende Rate)",
+      "constantPrincipal": "Gleichbleibende Tilgung"
+    },
+    "rateTypes": {
+      "FIXED": "Fest",
+      "VARIABLE": "Variabel",
+      "UNKNOWN": "Nicht bekannt"
+    },
     "paymentDay": "Zahlungstag",
     "paymentDayPlaceholder": "Optional (1–31)",
     "paymentDayOptional": "Zahlungstag (optional)",
@@ -4952,22 +5040,7 @@
         "skip": "Erst einmal überspringen"
       }
     },
-    "heading": "Willkommen bei WonderMoney",
-    "helper": "Ein kurzer Überblick darüber, was WonderMoney für Sie tut und wie mit Ihren Daten umgegangen wird. Sie können das auch ohne Bankanbindung abschließen.",
     "loading": "Einführung wird geladen",
-    "cardIndex": "Schritt {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Schritt der Einführung",
-        "body": "Dieser Schritt gehört zur Einführung."
-      }
-    },
-    "actions": {
-      "connectBank": "Bank verbinden, um fortzufahren",
-      "createAccount": "Erstes Konto erstellen",
-      "skip": "Ohne Bankanbindung fortfahren"
-    },
-    "footnote": "Die Bankanbindung ist optional. Sie können WonderMoney mit manuellen Konten nutzen und später darauf zurückkommen.",
     "error": {
       "title": "Einführung konnte nicht geladen werden",
       "message": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. Ihre Daten sind unverändert."

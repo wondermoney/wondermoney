@@ -20,6 +20,7 @@ import {
   useSplitDraft,
 } from "@/components/account/TransactionSplitField";
 import { TransactionTransferFields } from "@/components/account/TransactionTransferFields";
+import { usePairedEntryChoice } from "@/components/account/usePairedEntryChoice";
 import { TransactionExpenseGroupField } from "@/components/expense-group/TransactionExpenseGroupField";
 import { ApplyRulesDialog } from "@/components/rules/ApplyRulesDialog";
 import { RuleEditorDialog } from "@/components/rules/RuleEditorDialog";
@@ -34,6 +35,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Colon } from "@/components/ui/Marks";
+import { Switch } from "@/components/ui/switch";
 import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import {
   bankDayOf,
@@ -56,6 +58,7 @@ import {
   amountToUnits,
   rescaleSplitRequest,
   toSplitRequest,
+  unitsToNumber,
 } from "@/lib/account/transaction-split";
 import {
   buildTransferEdit,
@@ -65,6 +68,7 @@ import {
 import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
 import { useSetTransactionSplits } from "@/lib/api/account/useTransactionSplits";
+import { useTransferPreview } from "@/lib/api/account/useTransferPreview";
 import type { Category } from "@/lib/api/category/useCategories";
 import {
   API_ERROR_CODE,
@@ -80,6 +84,7 @@ import {
   amountExpressionResult,
   formatLocaleNumberInput,
   parseAmountInput,
+  parseLocaleNumber,
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
@@ -267,6 +272,23 @@ export function AccountTransactionEditSheet({
     { transfer: isTransfer, destination: transferDestination },
   );
   const transferChanged = Object.keys(transferEdit).length > 0;
+  const paired = usePairedEntryChoice();
+  const accountTarget = transferEdit.transferDestination?.type === "account"
+    ? transferEdit.transferDestination.key : undefined;
+  const draftDate = useWatch({ control: form.control, name: "transactionDate" });
+  const preview = useTransferPreview(transaction.transactionKey, accountTarget, {
+    transactionDate: draftDate && draftDate !== savedDate ? draftDate : undefined,
+    updatedAmount: amountFieldChanged ? unitsToNumber(splitTotalUnits) : undefined,
+  });
+  const [addIncoming, setAddIncoming] = useState(true);
+  const [receivedDraft, setReceivedDraft] = useState<string | null>(null);
+  const manual = preview.data?.kind === "manual" ? preview.data : null;
+  const received = receivedDraft ?? formatLocaleNumberInput(manual?.amount, locale);
+  const amountReceived = parseLocaleNumber(received, locale) ?? 0;
+  const incomingBlocked = accountTarget !== undefined && (
+    preview.isPending || preview.isError ||
+    (manual?.differentCurrency && addIncoming && (!Number.isFinite(amountReceived) || amountReceived <= 0))
+  );
   const tagsChanged =
     tagKeys.length !== initialTagKeys.length ||
     tagKeys.some((key) => !initialTagKeys.includes(key));
@@ -283,6 +305,16 @@ export function AccountTransactionEditSheet({
 
     // The bank changed its date since the row was loaded, or it is still yesterday for the server.
     const code = getApiErrorCode(error);
+    if (code === API_ERROR_CODE.TRANSFER_MATCH_REVIEW) {
+      toast.error(t("transferEdit.ambiguous"));
+      // The deposit arrived, or changed, since the offer was shown.
+      void preview.refetch();
+      return;
+    }
+    if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
+      toast.error(t("toast-edit-transaction-error"));
+      return;
+    }
     const refusal =
       code === API_ERROR_CODE.TRANSACTION_DATE_TOO_FAR
         ? "too-far"
@@ -319,6 +351,7 @@ export function AccountTransactionEditSheet({
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
+    if (incomingBlocked) return;
     setRefusal(null);
     // Only what changed is sent: an unchanged amount or tag list is no request.
     const charged = data.chargedAmount
@@ -341,37 +374,43 @@ export function AccountTransactionEditSheet({
       date: false,
     };
     let done = false;
-    // Whether the request under way changes the amount or date: only its 404 means the row is gone.
+    // Whether a 404 of the request under way means the row is gone: one that changes it, and names no
+    // destination that could be what is missing.
     let ofTransaction = false;
     try {
-      if (amountChanged) {
-        ofTransaction = true;
-        const response = await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          updatedAmount,
-          ...(foreign
-            ? {
-                settlementCurrency:
-                  charged === undefined ? rowCurrency : accountCurrency,
-              }
-            : {}),
+      if (amountChanged || transferChanged) {
+        ofTransaction = !transferEdit.transferDestination;
+        let deletedEntry = false;
+        const response = await paired.run((pairedEntry) => {
+          deletedEntry = pairedEntry === "delete";
+          return editTransactionMutation.mutateAsync({
+            transactionKey: transaction.transactionKey,
+            ...(amountChanged && { updatedAmount }),
+            ...(amountChanged && foreign && {
+              settlementCurrency: charged === undefined ? rowCurrency : accountCurrency,
+            }),
+            ...transferEdit,
+            ...(manual && addIncoming && {
+              transferIncoming: manual.differentCurrency && receivedDraft !== null ? { amount: amountReceived } : {},
+            }),
+            ...(transferChanged && dateChanged && {
+              transactionDate: data.transactionDate === bankDay ? null : data.transactionDate,
+            }),
+            ...(pairedEntry && { pairedEntry }),
+          });
         });
+        if (response === null) return;
         const row = response?.data.transaction;
-        if (row) {
+        if (row && amountChanged) {
           savedSettlement = {
             amount: row.settlementAmount,
             currency: row.settlementCurrencyKey.code,
           };
         }
-        saved.amount = true;
+        saved.amount = amountChanged || Boolean(manual && addIncoming) || deletedEntry;
+        saved.date = transferChanged && dateChanged;
+        saved.transfer = transferChanged;
         ofTransaction = false;
-      }
-      if (transferChanged) {
-        await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          ...transferEdit,
-        });
-        saved.transfer = true;
       }
       if (split.changed) {
         try {
@@ -401,7 +440,7 @@ export function AccountTransactionEditSheet({
         });
         saved.tags = true;
       }
-      if (dateChanged) {
+      if (dateChanged && !saved.date) {
         ofTransaction = true;
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
@@ -433,6 +472,7 @@ export function AccountTransactionEditSheet({
 
   return (
     <EditSheet open={isOpen} onOpenChange={changeOpen}>
+      {paired.dialog}
       <EditContent
         className={
           isDesktop
@@ -609,12 +649,45 @@ export function AccountTransactionEditSheet({
                 destination={transferDestination}
                 disabled={isSubmitting}
                 isTransfer={isTransfer}
-                onDestinationChange={setTransferDestination}
+                onDestinationChange={(destination) => {
+                  setTransferDestination(destination);
+                  setAddIncoming(true);
+                  setReceivedDraft(null);
+                }}
                 onTransferChange={(transfer) => {
                   setIsTransfer(transfer);
                   if (!transfer) setTransferDestination(null);
                 }}
               />
+              {transferEdit.transferDestination && (
+                <div className="space-y-3">
+                  {transferEdit.transferDestination.type !== "account" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.noteOnly")}</p>
+                  ) : preview.isError ? (
+                    <Button type="button" variant="outline" onClick={() => void preview.refetch()}>{t("transferEdit.previewError")}</Button>
+                  ) : preview.isPending ? (
+                    <p role="status">{t("loading")}</p>
+                  ) : preview.data?.kind === "bank" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.bankNote")}</p>
+                  ) : preview.data?.kind === "review" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.ambiguous")}</p>
+                  ) : manual ? (
+                    <>
+                      <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                        {t("transferEdit.addIncoming")}
+                        <Switch checked={addIncoming} disabled={isSubmitting} onCheckedChange={setAddIncoming} />
+                      </label>
+                      {addIncoming && manual.differentCurrency && (
+                        <label className="grid gap-2 text-sm">
+                          {t("transferEdit.received")} ({manual.currency})
+                          <Input inputMode="decimal" disabled={isSubmitting} value={received} onChange={(event) => setReceivedDraft(event.target.value)} />
+                          {manual.amount === null && <span className="text-muted-foreground">{t("transferEdit.noRate")}</span>}
+                        </label>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              )}
               {/* Receipts, invoices and warranties kept with the purchase. */}
               <TransactionAttachments
                 disabled={isSubmitting}
@@ -720,7 +793,7 @@ export function AccountTransactionEditSheet({
             type="submit"
             loading={isSubmitting}
             // Lines that do not add up to the amount cannot be saved.
-            disabled={isSubmitting || split.blocked}
+            disabled={isSubmitting || split.blocked || incomingBlocked}
             form="edit-account-transaction-form"
           >
             {t("save")}

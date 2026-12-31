@@ -12,7 +12,11 @@ import {
   Section,
   SectionEmpty,
 } from "@/components/ui/RuledSection";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isLoanBalanceBelowZeroError,
+} from "@/lib/api/errors";
 import type {
   LoanAdjustment,
   LoanAdjustmentType,
@@ -62,7 +66,9 @@ export default function LoanAdjustmentHistory({
       toast.error(
         isDemoReadOnlyError(error)
           ? tCommon("demo-read-only-title")
-          : (getApiErrorMessage(error) ?? t("saveError")),
+          : isLoanBalanceBelowZeroError(error)
+            ? t("deleteBelowZero")
+            : (getApiErrorMessage(error) ?? t("saveError")),
       );
     }
   };

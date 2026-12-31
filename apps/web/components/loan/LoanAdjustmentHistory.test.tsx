@@ -18,6 +18,7 @@ import LoanAdjustmentHistory from "./LoanAdjustmentHistory";
 const mock = vi.hoisted(() => ({
   remove: vi.fn(),
   refetch: vi.fn(),
+  toastError: vi.fn(),
   state: {
     adjustments: [] as LoanAdjustment[],
     isError: false,
@@ -34,7 +35,7 @@ vi.mock("@/lib/api/loan/useLoanHistory", () => ({
     remove: { mutateAsync: mock.remove, isPending: false },
   }),
 }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: mock.toastError } }));
 
 const loan: LoanDetail = {
   currency: { code: "EUR", currencyKey: 1 },
@@ -124,6 +125,29 @@ it("opens an adjustment for editing and deletes one only after confirmation", as
   vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
   fireEvent.click(screen.getByRole("button", { name: "Delete adjustment" }));
   await waitFor(() => expect(mock.remove).toHaveBeenCalledWith(3));
+});
+
+it("says why an adjustment the balance needs cannot be deleted", async () => {
+  mock.state.adjustments = [fee];
+  mock.remove.mockRejectedValue(
+    Object.assign(new Error("400"), {
+      response: {
+        status: 400,
+        data: {
+          code: "loan_balance_below_zero",
+          message: "principalAmount exceeds outstanding principal",
+        },
+      },
+    }),
+  );
+  renderHistory();
+  vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+  fireEvent.click(screen.getByRole("button", { name: "Delete adjustment" }));
+  await waitFor(() =>
+    expect(mock.toastError).toHaveBeenCalledWith(
+      "Without this adjustment, the balance would fall below zero once repayments are counted. Change the repayments first.",
+    ),
+  );
 });
 
 it("invites the first adjustment when there is none", () => {

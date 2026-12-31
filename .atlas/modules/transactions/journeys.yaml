@@ -206,3 +206,38 @@ recurring-change:
     - apps/mobile/src/features/recurring
     - packages/shared/lib/recurring-review
     - apps/api/src/services/recurring/recurring-charge-changes.ts
+manual-transfer:
+  title: Offer the incoming side of a transfer to a manual account
+  fixture: owner
+  precondition: Open the mortgage payment and choose Emergency Fund. Stop before saving.
+  screens:
+    - manual-transfer-choice
+  flows:
+    web: manual-transfer-web
+  sources:
+    - apps/api/src/services/transaction/manual-transfer.service.ts
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/components/account/TransactionTransferFields.tsx
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/lib/api/account/useTransferPreview.ts
+    - apps/mobile/src/features/transactions/transactions-screen.tsx
+    - apps/mobile/src/features/transactions/transfer-entry-sheet.tsx
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+manual-transfer-undo:
+  title: Decide about the entry added with a transfer when undoing it
+  fixture: owner
+  precondition: Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.
+  screens:
+    - manual-transfer-decision
+  flows:
+    web: manual-transfer-undo-web
+  sources:
+    - apps/api/src/services/transaction/manual-transfer-unlink.service.ts
+    - apps/api/src/services/transaction/transaction-deletion.service.ts
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/components/account/AccountTransactionDeleteModal.tsx
+    - apps/web/components/account/TransactionReviewControl.tsx
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+    - apps/mobile/src/features/transactions/use-delete-transactions.ts
+    - apps/mobile/src/features/transactions/use-edit-transaction-transfer.ts

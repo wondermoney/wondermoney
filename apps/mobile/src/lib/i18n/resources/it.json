@@ -1184,6 +1184,7 @@
       "message": "Torna a Conti e scegli un conto"
     },
     "reviewResult": {
+      "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1398,6 +1399,17 @@
       "unmark": "Non è un trasferimento",
       "chooseDestination": "Destinazione",
       "destinationTitle": "Dove sono andati questi soldi?",
+      "addIncoming": "Aggiungi il movimento in entrata",
+      "received": "Importo ricevuto",
+      "noRate": "Non è disponibile un tasso per questa data. Inserisci l’importo ricevuto.",
+      "bankNote": "La banca invia l’altro movimento. L’app lo collega quando arriva.",
+      "noteOnly": "Viene salvata solo una nota. Non viene spostato denaro.",
+      "pairTitle": "Mantenere il movimento in entrata?",
+      "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
+      "keep": "Mantieni",
+      "remove": "Elimina",
+      "previewError": "Non è stato possibile verificare la destinazione. Riprova.",
+      "continue": "Continua",
       "noDestination": "Non specificata",
       "destinationGroups": {
         "account": "Conti",
@@ -2602,6 +2614,7 @@
       "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà in automatico. Aggiorna il prestito prima di riprovare.",
       "invalid": "Inserisci un nome e controlla importi, date e limiti di caratteri.",
       "invalid-response": "Non è stato possibile verificare la risposta del server. Il modulo non è stato svuotato.",
+      "below-zero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale iniziale o controlla la data di inizio.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
     "states": {
@@ -2615,7 +2628,82 @@
       "invalid-routeMessage": "Torna a Prestiti e scegli un prestito disponibile."
     }
   },
+  "loanTools": {
+    "extraLabel": "Versamento extra mensile",
+    "extraHelper": "Si somma alla rata del contratto. Lascia vuoto per vedere l'estinzione con la sola rata del contratto.",
+    "closed": "Questo prestito è chiuso o estinto. Riaprilo per fare modifiche.",
+    "adjustment": {
+      "type": "Tipo di rettifica",
+      "date": "Data di efficacia",
+      "amount": "Importo",
+      "balanceAmount": "Saldo a questa data",
+      "reason": "Motivo (facoltativo)",
+      "history": "Rettifiche del saldo",
+      "loadError": "Impossibile caricare le rettifiche.",
+      "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Controlla l'importo e la data.",
+      "empty": "Nessuna rettifica del saldo",
+      "add": "Aggiungi rettifica",
+      "save": "Salva rettifica",
+      "invalidAmount": "Inserisci un importo valido.",
+      "amountPositive": "Inserisci un importo maggiore di zero.",
+      "types": {
+        "BALANCE_CORRECTION": "Correzione del saldo",
+        "FEE": "Commissione",
+        "CAPITALIZED_INTEREST": "Interessi capitalizzati",
+        "PRINCIPAL_INCREASE": "Aumento del capitale",
+        "PRINCIPAL_DECREASE": "Riduzione del capitale",
+        "WRITE_OFF": "Remissione del debito"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Imposta il saldo alla cifra del finanziatore in questa data. È ammesso lo zero.",
+        "FEE": "Aggiunge al saldo una commissione addebitata sul prestito.",
+        "CAPITALIZED_INTEREST": "Aggiunge al saldo gli interessi non pagati.",
+        "PRINCIPAL_INCREASE": "Aggiunge al saldo altro denaro preso in prestito.",
+        "PRINCIPAL_DECREASE": "Riduce il saldo al di fuori di un rimborso collegato.",
+        "WRITE_OFF": "Riduce il saldo di un importo condonato dal finanziatore."
+      }
+    },
+    "rates": {
+      "title": "Storico dei tassi",
+      "effectiveDate": "Data di efficacia",
+      "apr": "Tasso di interesse annuo (TAN)",
+      "loadError": "Impossibile caricare lo storico dei tassi.",
+      "dateTaken": "Esiste già un tasso per questa data. Scegli un'altra data.",
+      "empty": "Ancora nessuna variazione del tasso.",
+      "add": "Aggiungi variazione del tasso",
+      "save": "Salva variazione del tasso",
+      "maxRate": "Il tasso deve essere compreso tra 0 e 100%."
+    },
+    "schedule": {
+      "title": "Piano di ammortamento",
+      "unavailable": "Il piano di ammortamento non è disponibile al momento.",
+      "missingInputs": "Aggiungi il tasso di interesse e la durata per vedere il piano previsto dal contratto.",
+      "empty": "Nessuna rata da mostrare.",
+      "totalInterest": "Interessi totali",
+      "totalPaid": "Totale pagato",
+      "principal": "Capitale",
+      "interest": "Interessi",
+      "balance": "Debito residuo",
+      "paid": "Pagata",
+      "scheduled": "Prevista",
+      "showAll": "Mostra tutti i {{count}} pagamenti",
+      "showLess": "Mostra meno"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Importo originario del prestito",
+    "amortizationMethod": "Metodo di ammortamento",
+    "rateType": "Tipo di tasso",
+    "originalPrincipalTooLow": "L'importo originario del prestito deve essere almeno pari al capitale.",
+    "methods": {
+      "french": "Alla francese (rata costante)",
+      "constantPrincipal": "All'italiana (quota capitale costante)"
+    },
+    "rateTypes": {
+      "FIXED": "Fisso",
+      "VARIABLE": "Variabile",
+      "UNKNOWN": "Non so"
+    },
     "paymentDay": "Giorno di pagamento",
     "paymentDayPlaceholder": "Facoltativo (1–31)",
     "paymentDayOptional": "Giorno di pagamento (facoltativo)",
@@ -4952,22 +5040,7 @@
         "skip": "Salta per ora"
       }
     },
-    "heading": "Ti diamo il benvenuto in WonderMoney",
-    "helper": "Una breve panoramica di cosa fa il tuo account e di come vengono trattati i tuoi dati. Puoi completarla senza collegare una banca.",
     "loading": "Caricamento del percorso iniziale",
-    "cardIndex": "Passaggio {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Passaggio della configurazione",
-        "body": "Questo passaggio fa parte del percorso iniziale."
-      }
-    },
-    "actions": {
-      "connectBank": "Collega una banca per continuare",
-      "createAccount": "Crea il tuo primo conto",
-      "skip": "Continua senza collegare una banca"
-    },
-    "footnote": "Collegare una banca è facoltativo. Puoi continuare a usare WonderMoney con conti manuali e tornare qui più tardi.",
     "error": {
       "title": "Impossibile caricare il percorso iniziale",
       "message": "Controlla la connessione e riprova. I tuoi dati sono intatti."

@@ -4,6 +4,7 @@ import { StyleSheet, View, type TextStyle } from 'react-native'
 
 import { FIGURE_FIT, Text } from '@/components/ui/text'
 import { maskMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -196,7 +197,7 @@ function splitFraction(parts: readonly Part[], locale: string): RenderedPart[] {
 
 function decimalSeparator(locale: string): string {
   try {
-    return new Intl.NumberFormat(locale, { minimumFractionDigits: 1 }).format(1.5).replace(/\d/g, '') || '.'
+    return formatNumber(1.5, locale).replace(/\d/g, '') || '.'
   } catch {
     return '.'
   }
@@ -216,13 +217,13 @@ function formatParts(value: number, locale: string, currency: string | null | un
   const magnitude = Math.abs(value)
 
   if (!currency) {
-    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, currencyFractionDigits(null, { maximumFractionDigits })).format(magnitude)}` }]
+    return [{ kind: 'value', value: `${sign}${formatNumber(magnitude, locale, currencyFractionDigits(null, { maximumFractionDigits }))}` }]
   }
 
   try {
     const digits = currencyFractionDigits(currency, { maximumFractionDigits })
-    const full = new Intl.NumberFormat(locale, { style: 'currency', currency, ...digits }).format(magnitude)
-    const number = new Intl.NumberFormat(locale, digits).format(magnitude)
+    const full = formatNumber(magnitude, locale, { style: 'currency', currency, ...digits })
+    const number = formatNumber(magnitude, locale, digits)
     const at = full.indexOf(number)
     if (at < 0) return [{ kind: 'value', value: `${sign}${full}` }]
     // The space beside the symbol belongs to the muted half, so the gap doesn't
@@ -236,7 +237,7 @@ function formatParts(value: number, locale: string, currency: string | null | un
   } catch {
     // An unknown or malformed currency code must not take the screen down with
     // it — render the number and let the code sit beside it as plain text.
-    const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(magnitude)
+    const number = formatNumber(magnitude, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return [{ kind: 'value', value: `${sign}${number} ` }, { kind: 'currency', value: currency }]
   }
 }

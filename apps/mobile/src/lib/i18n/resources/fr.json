@@ -1184,6 +1184,7 @@
       "message": "Revenez aux comptes et choisissez-en un"
     },
     "reviewResult": {
+      "ambiguous": "Un versement sur ce compte est peut-être la contrepartie, mais il est masqué, classé dans Revenus, associé comme remboursement, ou il y en a plusieurs. Modifiez-le sur ce compte ou ajoutez vous-même la transaction entrante.",
       "demo": "La démo est en lecture seule. Les transactions sélectionnées n’ont pas changé",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1398,6 +1399,17 @@
       "unmark": "Ce n’est pas un virement",
       "chooseDestination": "Destination",
       "destinationTitle": "Où est allé cet argent ?",
+      "addIncoming": "Ajouter la transaction entrante",
+      "received": "Montant reçu",
+      "noRate": "Aucun taux disponible à cette date. Saisissez le montant reçu.",
+      "bankNote": "La banque envoie la contrepartie. L’application la relie dès réception.",
+      "noteOnly": "Seule une note est enregistrée. Aucun argent ne change de compte.",
+      "pairTitle": "Conserver la transaction entrante ?",
+      "pairDescription": "Choisissez le sort des entrées ajoutées pour ces virements. Celles que vous conservez comptent comme des revenus.",
+      "keep": "Conserver",
+      "remove": "Supprimer",
+      "previewError": "Impossible de vérifier la destination. Réessayez.",
+      "continue": "Continuer",
       "noDestination": "Non précisée",
       "destinationGroups": {
         "account": "Comptes",
@@ -2602,6 +2614,7 @@
       "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez le prêt avant de réessayer.",
       "invalid": "Saisissez un nom et vérifiez les montants, les dates et le nombre de caractères.",
       "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Votre formulaire n’a pas été effacé.",
+      "below-zero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Augmentez le capital à la date de début ou vérifiez cette date.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },
     "states": {
@@ -2615,7 +2628,82 @@
       "invalid-routeMessage": "Revenez aux prêts et choisissez un prêt disponible."
     }
   },
+  "loanTools": {
+    "extraLabel": "Paiement mensuel supplémentaire",
+    "extraHelper": "S’ajoute à la mensualité du contrat. Laissez vide pour voir la fin prévue par le contrat.",
+    "closed": "Ce prêt est clôturé ou remboursé. Rouvrez-le pour le modifier.",
+    "adjustment": {
+      "type": "Type d’ajustement",
+      "date": "Date d’effet",
+      "amount": "Montant",
+      "balanceAmount": "Capital restant dû à cette date",
+      "reason": "Raison (facultatif)",
+      "history": "Ajustements du solde",
+      "loadError": "Les ajustements n’ont pas pu être chargés.",
+      "belowZero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Vérifiez le montant et la date.",
+      "empty": "Aucun ajustement du solde",
+      "add": "Ajouter un ajustement",
+      "save": "Enregistrer l’ajustement",
+      "invalidAmount": "Saisissez un montant valide.",
+      "amountPositive": "Saisissez un montant supérieur à zéro.",
+      "types": {
+        "BALANCE_CORRECTION": "Corriger le solde",
+        "FEE": "Frais",
+        "CAPITALIZED_INTEREST": "Intérêts capitalisés",
+        "PRINCIPAL_INCREASE": "Augmentation du capital",
+        "PRINCIPAL_DECREASE": "Réduction du capital",
+        "WRITE_OFF": "Abandon de créance"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Fixe le solde au montant de votre prêteur à cette date. Zéro est accepté.",
+        "FEE": "Les frais facturés sur le prêt s’ajoutent au solde.",
+        "CAPITALIZED_INTEREST": "Les intérêts impayés s’ajoutent au solde.",
+        "PRINCIPAL_INCREASE": "L’argent emprunté s’ajoute au solde.",
+        "PRINCIPAL_DECREASE": "Réduit le solde en dehors d’un remboursement associé.",
+        "WRITE_OFF": "Réduit le solde d’un montant annulé par le prêteur."
+      }
+    },
+    "rates": {
+      "title": "Historique du taux",
+      "effectiveDate": "Date d’effet",
+      "apr": "Taux nominal annuel",
+      "loadError": "L’historique du taux n’a pas pu être chargé.",
+      "dateTaken": "Un taux existe déjà pour cette date. Choisissez une autre date.",
+      "empty": "Aucun changement de taux pour l’instant.",
+      "add": "Ajouter un changement de taux",
+      "save": "Enregistrer le changement de taux",
+      "maxRate": "Le taux doit être compris entre 0 et 100 %."
+    },
+    "schedule": {
+      "title": "Tableau d’amortissement",
+      "unavailable": "Le tableau d’amortissement est indisponible pour le moment.",
+      "missingInputs": "Ajoutez le taux d’intérêt et la durée pour voir l’échéancier du contrat.",
+      "empty": "Aucune ligne à afficher.",
+      "totalInterest": "Total des intérêts",
+      "totalPaid": "Total payé",
+      "principal": "Capital",
+      "interest": "Intérêts",
+      "balance": "Capital restant dû",
+      "paid": "Payée",
+      "scheduled": "Prévue",
+      "showAll": "Afficher les {{count}} échéances",
+      "showLess": "Afficher moins"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Montant initial du prêt",
+    "amortizationMethod": "Méthode d’amortissement",
+    "rateType": "Type de taux",
+    "originalPrincipalTooLow": "Le montant initial du prêt doit être au moins égal au capital.",
+    "methods": {
+      "french": "Mensualités constantes",
+      "constantPrincipal": "Capital constant (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fixe",
+      "VARIABLE": "Variable",
+      "UNKNOWN": "Je ne sais pas"
+    },
     "paymentDay": "Jour de paiement",
     "paymentDayPlaceholder": "Facultatif (1–31)",
     "paymentDayOptional": "Jour de paiement (facultatif)",
@@ -4952,22 +5040,7 @@
         "skip": "Passer pour l’instant"
       }
     },
-    "heading": "Bienvenue sur WonderMoney",
-    "helper": "Un court aperçu de ce que fait votre compte et de l’usage de vos données. Vous pouvez terminer sans connecter de banque.",
     "loading": "Chargement de la présentation",
-    "cardIndex": "Étape {{index}}",
-    "cards": {
-      "fallback": {
-        "title": "Étape de la présentation",
-        "body": "Cette étape fait partie de la présentation."
-      }
-    },
-    "actions": {
-      "connectBank": "Connecter une banque pour continuer",
-      "createAccount": "Créer votre premier compte",
-      "skip": "Continuer sans connecter de banque"
-    },
-    "footnote": "Connecter une banque est facultatif. Vous pouvez utiliser WonderMoney avec des comptes manuels et y revenir plus tard.",
     "error": {
       "title": "La présentation n’a pas pu être chargée",
       "message": "Vérifiez votre connexion internet et réessayez. Vos données sont intactes."

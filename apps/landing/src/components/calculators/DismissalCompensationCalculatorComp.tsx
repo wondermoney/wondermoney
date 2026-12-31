@@ -19,7 +19,7 @@ import {
 } from "@/lib/calculators/dismissalCompensation";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import { DateField } from "@/components/ui/dateField";
 import { Select } from "@/components/ui/select";
@@ -63,7 +63,7 @@ function DismissalCompensationCalculator() {
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
   const update = <K extends keyof DismissalCompensationInput>(key: K, value: DismissalCompensationInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }));
-  const count = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const count = (value: number) => numberFormatter(locale).format(value);
   const err = (field: DismissalField) => {
     if (!errors[field]) return undefined;
     if (field === "renewals" || field === "initialMonths" || field === "earlierMonths") {
@@ -76,8 +76,8 @@ function DismissalCompensationCalculator() {
     });
   };
   const monthsLabel = (value: number) =>
-    new Intl.NumberFormat(locale, { style: "unit", unit: "month", unitDisplay: "long" }).format(value);
-  const years = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+    numberFormatter(locale, { style: "unit", unit: "month", unitDisplay: "long" }).format(value);
+  const years = (value: number) => numberFormatter(locale, { maximumFractionDigits: 2 }).format(value);
   const longDate = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const overLimit = result?.durationLimit?.exceeded ? result.durationLimit : null;

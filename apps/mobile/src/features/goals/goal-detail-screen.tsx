@@ -30,6 +30,7 @@ import { labelValue } from '@/lib/formatters/label-value'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -303,7 +304,7 @@ function progressStatus(status: GoalDetailViewModel['status'], t: (key: string) 
 }
 
 function formatPercent(value: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value / 100)
+  return formatNumber(value / 100, locale, { style: 'percent' })
 }
 
 function formatMonths(months: number, t: TFunction) {
@@ -321,7 +322,7 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
   const projection = goal.debtProjection!
   const apr = goal.annualInterestRateBps === null
     ? undefined
-    : `${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(goal.annualInterestRateBps / 10000)} ${t('goalDetail.apr')}`
+    : `${formatNumber(goal.annualInterestRateBps / 10000, locale, { style: 'percent', maximumFractionDigits: 2 })} ${t('goalDetail.apr')}`
   return (
     <Section aside={apr} title={t('goalDetail.payoffPlan')} variant="open">
       {!projection.paysOff ? <Notice tone="destructive" title={t('goalDetail.neverPaysOffHint')} /> : null}
