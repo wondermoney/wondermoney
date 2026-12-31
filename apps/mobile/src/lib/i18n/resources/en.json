@@ -4871,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Read-only bank access",
         "body": "If you connect a bank, we only read your balances and transactions. We never move money and you can disconnect at any time."
-      },
-      "privacy": {
-        "title": "Your data stays yours",
-        "body": "Account data is tied to your login, not the device. You can export or permanently delete everything from the Security destination under More."
       }
     },
     "cards": {

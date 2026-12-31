@@ -4871,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Acesso bancário apenas de leitura",
         "body": "Se ligares um banco, só lemos os teus saldos e transações. Nunca movemos dinheiro e podes desligar a qualquer momento."
-      },
-      "privacy": {
-        "title": "Os teus dados continuam a ser teus",
-        "body": "Os dados da conta estão associados ao teu início de sessão, não ao dispositivo. Podes exportar ou eliminar tudo permanentemente a partir da área Segurança em Mais."
       }
     },
     "cards": {

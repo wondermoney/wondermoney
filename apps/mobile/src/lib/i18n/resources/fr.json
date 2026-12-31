@@ -4871,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Accès bancaire en lecture seule",
         "body": "Si vous connectez une banque, nous lisons seulement vos soldes et vos transactions. Nous ne déplaçons jamais d’argent et vous pouvez la déconnecter à tout moment."
-      },
-      "privacy": {
-        "title": "Vos données restent les vôtres",
-        "body": "Les données sont liées à votre compte, pas à l’appareil. Vous pouvez tout exporter ou supprimer définitivement depuis « Sécurité », dans « Plus »."
       }
     },
     "cards": {

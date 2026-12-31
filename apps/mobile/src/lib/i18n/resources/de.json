@@ -4871,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Nur Lesezugriff auf Ihre Bank",
         "body": "Wenn Sie eine Bank verbinden, liest WonderMoney nur Salden und Transaktionen. Geld wird nie bewegt, und Sie können die Bank jederzeit trennen."
-      },
-      "privacy": {
-        "title": "Ihre Daten gehören Ihnen",
-        "body": "Ihre Daten gehören zu Ihrem WonderMoney-Konto, nicht zum Gerät. Unter Mehr → Sicherheit können Sie alles exportieren oder endgültig löschen."
       }
     },
     "cards": {

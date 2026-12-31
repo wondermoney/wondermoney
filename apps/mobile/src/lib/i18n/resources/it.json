@@ -4871,10 +4871,6 @@
       "readOnlyBankAccess": {
         "title": "Accesso bancario in sola lettura",
         "body": "Se colleghi una banca, leggiamo solo i tuoi saldi e le tue transazioni. Non spostiamo mai denaro e puoi scollegarla in qualsiasi momento."
-      },
-      "privacy": {
-        "title": "I tuoi dati restano tuoi",
-        "body": "I dati dell'account sono legati al tuo accesso, non al dispositivo. Puoi esportare o eliminare definitivamente tutto dalla sezione Sicurezza in Altro."
       }
     },
     "cards": {
