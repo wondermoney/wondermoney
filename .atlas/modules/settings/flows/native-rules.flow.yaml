@@ -16,7 +16,7 @@ steps:
   - type: { into: { id: rule-editor-value-1 }, text: Acme }
   - scroll: { to: "Action 1, Set category" }
   - tap: "Action 1, Set category"
-  - tap: Mark as reviewed
+  - tap: Hide transaction
   - scroll: { to: { id: rule-editor-save } }
   - tap: { id: rule-editor-save }
   - wait: { for: 'Apply "Consulting work" to existing transactions?' }
