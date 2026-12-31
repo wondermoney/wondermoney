@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { verifyDatabase } from './database.mjs'
 import { host, runtimeEnv } from './runtime.mjs'
 import { checkFixtureWorker, fixtureStorage, fixtureRuntimeEnv } from './fixtures.mjs'
+import { fixtures } from './fixtures/plan.mjs'
+import { startAssistantModel } from './fixtures/assistant-model.mjs'
 import { checkEnrollmentTarget, enrollMfa } from './fixtures/mfa.mjs'
 
 export function checkWeb(mode = 'development') {
@@ -145,8 +147,11 @@ export async function launch(options) {
   const { db, env, api, web, worker, apiOnly, built, dir, account, services, unexpectedExit } = options
   checkFixtureWorker(account?.fixture, worker)
   await verifyDatabase(db)
+  // Kept across resets, like the web server.
+  if (fixtures[account?.fixture]?.assistant) services.model ??= await startAssistantModel()
   const app = {
     ...env,
+    ...services.model?.env,
     ...fixtureRuntimeEnv(account?.fixture, api.url),
     DB_DATABASE: 'wm_work',
     PGBOSS_MIGRATE: 'true',

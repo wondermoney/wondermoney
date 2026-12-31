@@ -87,6 +87,8 @@ const FLOW_ROUTES = [
   /^\/assets\/[^/]+\/value\/?$/,
   /^\/assets\/crypto-wallet\/?$/,
   /^\/settings\/household\/join\/?$/,
+  // The chat needs the whole height above the keyboard.
+  /^\/more\/assistant\/?$/,
 ]
 
 export function showsTopBar(pathname: string): boolean {

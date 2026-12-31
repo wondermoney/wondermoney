@@ -145,3 +145,29 @@ reminder-off:
       any: [Get weekly reminders, "To turn reminders on, open Settings → Appearance → Preview features on your phone."]
     - label: Email preferences
       any: [Manage email]
+assistant-consent:
+  checks:
+    - label: Turn on assistant
+      any:
+        - Turn on assistant
+assistant-empty:
+  checks:
+    - label: Suggested questions
+      any:
+        - Suggested questions
+    - label: Send
+      any:
+        - Send
+assistant-reply:
+  checks:
+    - label: The scripted reply
+      any:
+        - You spent €30.00 this month
+assistant-proposal:
+  checks:
+    - label: Apply
+      any:
+        - "Apply: Mark 1 transaction as reviewed"
+    - label: Dismiss
+      any:
+        - "Dismiss: Mark 1 transaction as reviewed"

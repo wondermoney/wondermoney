@@ -119,7 +119,7 @@ it.each([false, true])('a household rejoin owns Home even after dismissal (late 
       <I18nextProvider i18n={i18n}>
         <AppSessionProvider session={{ user: { id: 'synthetic' } } as never}>
           <ProductRuntimeProvider auth={{} as never} transport={{} as never}
-            createRuntime={({ epochId, principalId }) => ({ epochId, principalId, apiClient: { read, readRaw: jest.fn(), write: jest.fn() } })}>
+            createRuntime={({ epochId, principalId }) => ({ epochId, principalId, apiClient: { read, readRaw: jest.fn(), stream: jest.fn(), write: jest.fn() } })}>
             <AuthenticatedRouteBoundary>
               <OnboardingGate>
                 <ReturnVisitProvider><Home blocked={false} /></ReturnVisitProvider>

@@ -1,0 +1,40 @@
+name: native-assistant
+title: Turn on the assistant and ask a question
+steps:
+- on: app
+  open: /more/assistant
+  screen: assistant-consent
+  landmarks:
+  - What is sent
+  - Turn on assistant
+- on: app
+  do:
+  - tap: Turn on assistant
+  - wait:
+      for: Suggested questions
+  screen: assistant-empty
+  landmarks:
+  - Suggested questions
+  - Summarize this month's spending
+- on: app
+  do:
+  - tap: Summarize this month's spending
+  - wait:
+      for: propose marking it as reviewed
+      timeout: 20000
+  screen: assistant-reply
+  landmarks:
+  - propose marking it as reviewed
+- on: app
+  do:
+  - type:
+      into:
+        id: assistant-input
+      text: Mark it as reviewed
+  - tap: Send
+  - wait:
+      for: Mark 1 transaction as reviewed
+      timeout: 20000
+  screen: assistant-proposal
+  landmarks:
+  - Mark 1 transaction as reviewed

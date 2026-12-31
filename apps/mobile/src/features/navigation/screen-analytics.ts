@@ -90,6 +90,7 @@ const routePatterns: readonly RoutePattern[] = [
   [['more', 'banking', 'simplefin', 'connect'], 'bank_connect_simplefin'],
   [['more', 'banking', 'history'], 'bank_sync_history'],
   [['more', 'pending-changes'], 'pending_changes'],
+  [['more', 'assistant'], 'assistant'],
 
   [['net-worth', 'history'], 'net_worth_history'],
 

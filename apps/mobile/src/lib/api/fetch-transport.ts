@@ -115,6 +115,22 @@ const parseResponseBody = async (
   }
 }
 
+/** Hands a body to `onChunk` as it arrives. A character split between two chunks is held until it is whole. */
+const readChunks = async (response: Response, onChunk: (text: string) => void): Promise<void> => {
+  const reader = response.body?.getReader()
+  if (!reader) {
+    onChunk(await response.text())
+    return
+  }
+  const decoder = new TextDecoder()
+  for (;;) {
+    const { done, value } = await reader.read()
+    const text = done ? decoder.decode() : decoder.decode(value, { stream: true })
+    if (text.length > 0) onChunk(text)
+    if (done) return
+  }
+}
+
 export const createFetchTransport = ({
   baseUrl,
   fetchImpl = globalThis.fetch,
@@ -148,6 +164,11 @@ export const createFetchTransport = ({
         credentials: 'omit',
         redirect: 'error',
       })
+
+      if (request.onChunk && response.status >= 200 && response.status < 300) {
+        await readChunks(response, request.onChunk)
+        return { status: response.status, body: undefined }
+      }
 
       return {
         status: response.status,

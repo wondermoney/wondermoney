@@ -18,7 +18,7 @@ const setup = async (read: jest.Mock) => {
   const runtime: ProductRuntime = {
     epochId: 1 as AuthEpochId,
     principalId: 'synthetic',
-    apiClient: { read, readRaw: jest.fn(), write: jest.fn() },
+    apiClient: { read, readRaw: jest.fn(), stream: jest.fn(), write: jest.fn() },
   }
   const follow = jest.fn()
   const dismiss = jest.fn()

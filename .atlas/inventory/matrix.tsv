@@ -287,6 +287,8 @@ settings	weekly-reminder	desktop	review-enrolled	Spending preview, finished revi
 settings	weekly-reminder	phone	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder-web.flow.yaml	reminder-on, reminder-off
 settings	weekly-reminder	ios	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
 settings	weekly-reminder	android	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
+settings	native-assistant	ios	assistant	Signed in, the assistant offered by the server and not turned on by this member	.atlas/modules/settings/flows/native-assistant.flow.yaml	assistant-consent, assistant-empty, assistant-reply, assistant-proposal
+settings	native-assistant	android	assistant	Signed in, the assistant offered by the server and not turned on by this member	.atlas/modules/settings/flows/native-assistant.flow.yaml	assistant-consent, assistant-empty, assistant-reply, assistant-proposal
 administration	instance-admin	desktop	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
 administration	instance-admin	phone	admin		.atlas/modules/administration/flows/instance-admin.flow.yaml	bank-health
 administration	instance-admin-retry	desktop	admin	Three visits within the 15-minute window on a disposable instance	.atlas/modules/administration/flows/instance-admin-retry.flow.yaml	bank-health-wait

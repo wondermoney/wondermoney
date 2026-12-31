@@ -101,6 +101,7 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="settings/profile/edit" />
           <Stack.Screen name="more/banking" />
           <Stack.Screen name="more/pending-changes" />
+          <Stack.Screen name="more/assistant" />
           <Stack.Screen name="settings/preferences" />
           <Stack.Screen name="settings/privacy" />
           <Stack.Screen name="settings/categories" />

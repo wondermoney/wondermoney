@@ -67,6 +67,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | Fixture | What is ready |
 |---|---|
 | `spend` | Spending selected in onboarding. A single booked, uncategorized €30 Corner shop expense today against a €1,000 opening balance. |
+| `assistant` | One unreviewed €30 Corner shop payment today, and an assistant that is offered but not turned on. A scripted model on loopback answers any question with fixed text. A question containing “reviewed” searches transactions and proposes marking the first one as reviewed. No provider or key is involved. |
 | `returning` | One unreviewed payment. The authenticated web context starts with a 31-day-old visit for this membership and the checklist dismissed. [Prepare the visit separately on native](../../.atlas/SETUP.md#return-review). |
 | `weekly` | One unreviewed booked payment. Private web storage includes a recent visit for this membership, a dismissed setup checklist and no weekly marker. Open Home first. Native still needs a recent visit in SecureStore and a dismissed checklist. |
 | `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |

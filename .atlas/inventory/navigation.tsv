@@ -118,6 +118,8 @@ apps/mobile/src/features/more/more-route.tsx	/assets	native-empty-planning / sta
 apps/mobile/src/features/more/more-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/more/more-route.tsx	/reports	native-empty-planning / start-reports, report-filters / reports, monthly-review / monthly-review, monthly-review / monthly-cashflow
 apps/mobile/src/features/more/more-route.tsx	/more/pending-changes	native-ledger / pending-changes
+apps/mobile/src/features/more/more-route.tsx	/more/assistant	native-assistant / assistant-consent
+apps/mobile/src/features/preferences/ai-hidden-section.tsx	/more/assistant	native-assistant / assistant-consent
 apps/mobile/src/features/navigation/page-search.tsx	/${id}	resolve at runtime or external
 apps/mobile/src/features/navigation/shell-top-bar.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
 apps/mobile/src/features/net-worth/net-worth-history-route.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
