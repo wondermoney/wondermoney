@@ -6,12 +6,13 @@ import type { BudgetVisibility } from "@/lib/budget/visibility";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
+import type { GoalCountingSetting } from "./useBudgets";
 import type {
   BudgetCategory,
   BudgetIncome,
 } from "./useBudgetTemplateByYearAndMonth";
 
-export interface BudgetFull {
+export interface BudgetFull extends GoalCountingSetting {
   budgetKey: number;
   currencyCode: SupportedCurrencyCodes;
   name: string;

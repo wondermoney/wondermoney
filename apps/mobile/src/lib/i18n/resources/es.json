@@ -3398,6 +3398,10 @@
     "title": "Ingresos",
     "empty": "Añade tus ingresos para ver cuánto te queda por planificar.",
     "over": "Has planificado {{amount}} al mes más de lo que ingresas.",
+    "overWithGoals": "Tus categorías y objetivos necesitan {{amount}} al mes más de lo que ingresas.",
+    "goals": "Objetivos",
+    "goalsUnconverted_one": "{{count}} objetivo en {{currencies}} queda fuera hasta que haya un tipo de cambio.",
+    "goalsUnconverted_other": "{{count}} objetivos en {{currencies}} quedan fuera hasta que haya un tipo de cambio.",
     "aMonth": "{{amount}} al mes",
     "monthly": "Ingresos al mes",
     "left": "Por planificar",
@@ -3640,6 +3644,8 @@
     "description": "Descripción",
     "carryOverspend": "Traspasar el gasto de más al mes siguiente",
     "carryOverspendHint": "Lo que gastes por encima del importe de una categoría se descuenta del mes siguiente. Desactivado, solo se traspasa el dinero sin gastar.",
+    "countGoals": "Descontar los objetivos de lo que queda por planificar",
+    "countGoalsHint": "Lo que tus objetivos de ahorro necesitan cada mes solo cuenta en un presupuesto del hogar. Si activas esta opción aquí, se desactiva en los demás.",
     "periodStartDay": "El mes empieza el",
     "periodStartDayHint": "El día 1 sigue el calendario. Un día posterior, como el día de cobro, pasa a ser el inicio de cada mes del presupuesto: con 25, noviembre va del 25 de octubre al 24 de noviembre.",
     "periodStartDayOption": "Día {{day}}",
@@ -6296,7 +6302,16 @@
       "costBasis": "Coste de adquisición",
       "sales": "Ventas",
       "heldSince": "En cartera desde",
-      "emptyYear": "No hay ventas en este año."
+      "emptyYear": "No hay ventas en este año.",
+      "exportError": "No se pudieron exportar estas ventas. Inténtalo de nuevo.",
+      "columns": {
+        "date": "Fecha",
+        "portfolio": "Cartera",
+        "asset": "Activo",
+        "name": "Nombre",
+        "quantity": "Cantidad",
+        "currency": "Moneda"
+      }
     },
     "closed": {
       "title": "Posiciones cerradas",

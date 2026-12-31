@@ -65,6 +65,7 @@ export function BudgetOverrunReview({
         totalPlanned,
         currency: budget.currencyCode,
         incomes: budget.incomes,
+        goals: budget.goalContributions?.amount ?? 0,
         expiresAt,
       }}
     />

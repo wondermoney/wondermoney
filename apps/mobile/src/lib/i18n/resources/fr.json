@@ -3398,6 +3398,10 @@
     "title": "Revenus",
     "empty": "Ajoutez vos revenus pour voir ce qu’il vous reste à prévoir.",
     "over": "Vous avez prévu {{amount}} par mois de plus que vos revenus.",
+    "overWithGoals": "Vos catégories et vos objectifs demandent {{amount}} par mois de plus que vos revenus.",
+    "goals": "Objectifs",
+    "goalsUnconverted_one": "{{count}} objectif en {{currencies}} n’est pas compté tant qu’il n’y a pas de taux de change.",
+    "goalsUnconverted_other": "{{count}} objectifs en {{currencies}} ne sont pas comptés tant qu’il n’y a pas de taux de change.",
     "aMonth": "{{amount}} par mois",
     "monthly": "Revenus par mois",
     "left": "Reste à prévoir",
@@ -3640,6 +3644,8 @@
     "description": "Description",
     "carryOverspend": "Reporter le dépassement au mois suivant",
     "carryOverspendHint": "Ce qui est dépensé au-delà du montant d’une catégorie est retiré du mois suivant. Si l’option est désactivée, seul l’argent non dépensé est reporté.",
+    "countGoals": "Déduire les objectifs du reste à prévoir",
+    "countGoalsHint": "Ce que vos objectifs d’épargne demandent chaque mois ne compte que dans un budget du foyer. Activer cette option ici la désactive dans les autres.",
     "periodStartDay": "Le mois commence le",
     "periodStartDayHint": "Le jour 1 suit le calendrier. Si vous choisissez un jour plus tardif, comme celui de la paie, chaque mois de budget commence ce jour-là : avec 25, novembre va du 25 octobre au 24 novembre.",
     "periodStartDayOption": "Jour {{day}}",
@@ -6296,7 +6302,16 @@
       "costBasis": "Prix de revient",
       "sales": "Ventes",
       "heldSince": "Détenu depuis",
-      "emptyYear": "Aucune vente cette année-là."
+      "emptyYear": "Aucune vente cette année-là.",
+      "exportError": "Ces ventes n’ont pas pu être exportées. Réessayez.",
+      "columns": {
+        "date": "Date",
+        "portfolio": "Portefeuille",
+        "asset": "Actif",
+        "name": "Nom",
+        "quantity": "Quantité",
+        "currency": "Devise"
+      }
     },
     "closed": {
       "title": "Positions clôturées",

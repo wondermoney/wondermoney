@@ -73,13 +73,14 @@ describe('goal guarded writes', () => {
     [{ kind: 'move-out', goalId: 3, amount: 10.25 }, 'POST', '/v1/goals/3/move-out', { amount: 10.25 }],
     [{ kind: 'archive', goalId: 3 }, 'DELETE', '/v1/goals/3', undefined],
     [{ kind: 'restore', goalId: 3 }, 'POST', '/v1/goals/3/restore', undefined],
-  ] as const)('uses the exact one-shot contract and only invalidates current goal reads after commit', async (mutation, method, path, body) => {
+  ] as const)('uses the exact one-shot contract and only invalidates current goal and budget reads after commit', async (mutation, method, path, body) => {
     const { client, wrapper } = setup()
     client.setQueryData(['goals', 8], { canonical: 'list' })
     client.setQueryData(['goals', 'archived', 8], { canonical: 'archived-list' })
     client.setQueryData(['goal', 8, 3], { canonical: 'detail' })
     client.setQueryData(['goal-activity', 8, 3], { canonical: 'activity' })
     client.setQueryData(['accounts', 8], { canonical: 'accounts' })
+    client.setQueryData(['budgets', 'month', 8, 2, 2026, 11], { canonical: 'budget-month' })
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const raw = method === 'DELETE' ? undefined : { raw: 'entity' }
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(raw); return raw })
@@ -88,14 +89,17 @@ describe('goal guarded writes', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method, path })
     expect(mockWrite.mock.calls[0][1].body).toEqual(body)
-    expect(invalidate).toHaveBeenCalledTimes(5)
+    expect(invalidate).toHaveBeenCalledTimes(6)
     expect(invalidate.mock.calls.map(([filters]) => filters)).toEqual([
       { queryKey: ['goals', 8], exact: true },
       { queryKey: ['goals', 'archived', 8], exact: true },
       { queryKey: ['goal', 8, 3], exact: true },
       { queryKey: ['goal-activity', 8, 3], exact: true },
       { queryKey: ['goals', 'debt-strategy', 8], exact: true },
+      { predicate: expect.any(Function) },
     ])
+    expect(client.getQueryState(['budgets', 'month', 8, 2, 2026, 11])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['accounts', 8])?.isInvalidated).toBe(false)
     expect(client.getQueryData(['accounts', 8])).toEqual({ canonical: 'accounts' })
     expect(client.getQueryData(['goal', 8, 3])).not.toEqual(raw)
     expect(client.getMutationCache().getAll()[0].options).toMatchObject({ retry: false, networkMode: 'always' })

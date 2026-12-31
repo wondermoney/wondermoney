@@ -13,7 +13,10 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
-import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import type {
+  BudgetIncome,
+  GoalContributions,
+} from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 
 import budgetMessages from "../../messages/en/budget.json";
 import commonMessages from "../../messages/en/common.json";
@@ -73,7 +76,11 @@ const allowance: BudgetIncome = {
   recurrency: "ANNUALLY",
 };
 
-function renderIncome(incomes: BudgetIncome[], planned = 1500) {
+function renderIncome(
+  incomes: BudgetIncome[],
+  planned = 1500,
+  goals?: GoalContributions | null,
+) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider
@@ -83,12 +90,14 @@ function renderIncome(incomes: BudgetIncome[], planned = 1500) {
         <OverIncomeWarning
           incomes={incomes}
           planned={planned}
+          goals={goals}
           currency="EUR"
         />
         <BudgetIncomeSection
           budgetKey={9}
           incomes={incomes}
           planned={planned}
+          goals={goals}
           currency="EUR"
         />
       </NextIntlClientProvider>
@@ -115,6 +124,46 @@ test("warns by how much a plan passes the income", () => {
     screen.getByRole("note").textContent ?? "",
     /€150\.00 a month more than your income/,
   );
+});
+
+const goalsOf = (amount: number, unconvertedCurrencies: string[] = []) => ({
+  amount,
+  unconvertedCurrencies,
+  unconvertedGoals: unconvertedCurrencies.length,
+});
+
+test("takes what the budget counts for goals off what is left to plan, on its own line", () => {
+  renderIncome([salary], 1500, goalsOf(300));
+
+  assert.match(
+    screen.getByRole("region", { name: "Income" }).textContent ?? "",
+    /Planned€1,500\.00Goals€300\.00Left to plan€200\.00/,
+  );
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("warns when categories and goals together pass the income", () => {
+  renderIncome([salary], 1800, goalsOf(350));
+
+  assert.match(screen.getByRole("note").textContent ?? "", /goals.*€150\.00/);
+});
+
+test("says which goals no exchange rate reaches", () => {
+  renderIncome([salary], 1500, goalsOf(0, ["CHF"]));
+
+  assert.match(screen.getByRole("note").textContent ?? "", /1 goal in CHF/);
+  assert.match(
+    screen.getByRole("region", { name: "Income" }).textContent ?? "",
+    /Goals€0\.00Left to plan€500\.00/,
+  );
+});
+
+test("has no goals line in a budget that counts none", () => {
+  for (const goals of [null, goalsOf(0)]) {
+    renderIncome([salary], 1500, goals);
+    assert.equal(screen.queryByText("Goals"), null);
+    cleanup();
+  }
 });
 
 test("does not warn when there is no income to compare with", () => {

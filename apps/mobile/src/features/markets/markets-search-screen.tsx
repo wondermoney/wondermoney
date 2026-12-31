@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { Button } from '@/components/ui/button'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -67,7 +68,7 @@ export function MarketsSearchScreen({ state, query, onQueryChange, onRetry, onSe
             title={t('navigation.explorer')}
           />
 
-          <TextInput
+          <BoxedInput
             accessibilityLabel={t('marketsSearch.searchLabel')}
             allowFontScaling
             autoCapitalize="none"

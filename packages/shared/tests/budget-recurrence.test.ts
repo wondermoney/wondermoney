@@ -231,6 +231,9 @@ describe('leftToPlan', () => {
   it('is what the plan leaves of the income, negative when it asks for more', () => {
     expect(leftToPlan([{ amount: 2000 }, { amount: 300 }], 1800, 'EUR')).toBe(500);
     expect(leftToPlan([{ amount: 2000 }], 2150, 'EUR')).toBe(-150);
+    expect(leftToPlan([{ amount: 2000 }], 1800, 'EUR', 150)).toBe(50);
+    expect(leftToPlan([{ amount: 2000 }], 1800, 'EUR', 250)).toBe(-50);
+    expect(leftToPlan([], 0, 'EUR', 250)).toBeNull();
   });
 
   it('says nothing without an income', () => {

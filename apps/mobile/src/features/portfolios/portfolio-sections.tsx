@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DataProvenance } from '@/components/ui/data-provenance'
 import { assetMark, EntityMark, portfolioMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
@@ -185,13 +186,14 @@ export function SectionStatus({ state, onRetry, children }: { state: PortfolioRe
 
 /** One figure: what it says in plain words, its definition under it, and the value. */
 function ReturnRow({ label, hint, testID, children }: { label: string; hint?: string; testID?: string; children: React.ReactNode }) {
+  const line = useFigureRow(`${label} ${hint ?? ''}`, 'body')
   return (
-    <View accessible style={styles.returnRow} testID={testID}>
-      <View style={styles.returnLabel}>
+    <View accessible style={[styles.returnRow, line.row]} testID={testID}>
+      <View style={[styles.returnLabel, line.row && line.name]}>
         <Text variant="body">{label}</Text>
         {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
       </View>
-      <View style={styles.returnValue}>{children}</View>
+      <View style={[styles.returnValue, line.row && line.figure]}>{children}</View>
     </View>
   )
 }

@@ -45,6 +45,6 @@ export function LinkedFigure({ children }: { children: React.ReactNode }) {
 const styles = StyleSheet.create({
   link: { minHeight: themeTokens.touchTarget.minimum, justifyContent: 'center' },
   pressed: { opacity: 0.72 },
-  figure: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  figure: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], flexShrink: 1 },
   underline: { flexShrink: 1, borderBottomWidth: 1 },
 })

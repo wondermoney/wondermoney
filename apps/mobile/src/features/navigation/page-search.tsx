@@ -1,20 +1,25 @@
 import { useRouter, type Href } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, TextInput } from 'react-native'
+import { Platform, Pressable, StyleSheet, type TextInputInstance } from 'react-native'
 
 import { isWithin, MARKETS_HREF, PRIMARY_DESTINATIONS, SHELL_SECTIONS } from '@/components/shell/navigation'
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
 import { SETTINGS_HREF } from '@/features/more/settings-destinations'
 import { matchesSearch } from '@/lib/formatters/search-text'
 import { useFeature } from '@/lib/server/use-instance'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
+
+/** About as long as the sheet takes to slide in. */
+const KEYBOARD_DELAY_MS = 300
 
 const MORE_PAGES = ['loans', 'groups', 'assets', 'markets', 'goals', 'reports'] as const
 
@@ -36,6 +41,16 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   const palette = usePalette()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
+  const input = useRef<TextInputInstance>(null)
+  // Android ignores a request for the keyboard until the sheet's window has the input focus, a moment
+  // after it shows and with no event for it. `autoFocus` and `onShow` are both too early.
+  const focusLate = Platform.OS === 'android'
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!focusLate || !shown) return
+    const timer = setTimeout(() => input.current?.focus(), KEYBOARD_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [focusLate, shown])
   const marketData = useFeature((features) => features.marketData)
   const matches = [
     ...PRIMARY_DESTINATIONS.map(({ id, href }) => ({ href, label: t(`navigation.${id}`) })),
@@ -48,6 +63,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
       label: `${t('navigation.settings')} · ${t(`settings.sections.${id}`)}`,
     })),
   ].filter(({ href }) => marketData || !isWithin(href, MARKETS_HREF)).filter(({ label }) => matchesSearch(query, [label]))
+  useIosAnnouncement(matches.length === 0 ? t('navigation.noMatches') : null)
 
   const visit = (href: string) => {
     onClose()
@@ -55,12 +71,13 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet closeLabel={t('common.close')} onClose={onClose} title={t('navigation.search')} visible>
-      <TextInput
+    <Sheet closeLabel={t('common.close')} onClose={onClose} onShow={() => setShown(true)} title={t('navigation.search')} visible>
+      <BoxedInput
+        ref={input}
         accessibilityLabel={t('navigation.findPage')}
         autoCapitalize="none"
         autoCorrect={false}
-        autoFocus
+        autoFocus={!focusLate}
         onBlur={() => setFocused(false)}
         onChangeText={setQuery}
         onFocus={() => setFocused(true)}

@@ -85,6 +85,7 @@
     "monthly": "Ingresos al mes",
     "left": "Por planificar",
     "over": "Has planificado <money></money> al mes más de lo que ingresas.",
+    "over-with-goals": "Tus categorías y objetivos necesitan <money></money> al mes más de lo que ingresas.",
     "review": "Revisar los ingresos",
     "empty": "Añade tus ingresos para ver cuánto te queda por planificar.",
     "payment": "<money></money>, {times}",
@@ -94,6 +95,12 @@
     "delete-description": "Los importes de las categorías y tus transacciones no cambian.",
     "saved": "Ingresos guardados",
     "deleted": "Ingresos eliminados"
+  },
+  "budgetGoals": {
+    "line": "Objetivos",
+    "unconverted": "{count, plural, one {# objetivo en {currencies} queda fuera hasta que haya un tipo de cambio.} other {# objetivos en {currencies} quedan fuera hasta que haya un tipo de cambio.}}",
+    "setting": "Descontar los objetivos de lo que queda por planificar",
+    "setting-help": "Lo que tus objetivos de ahorro necesitan cada mes solo cuenta en un presupuesto del hogar. Si activas esta opción aquí, se desactiva en los demás."
   },
   "budgetForecast": {
     "title": "Previsión",

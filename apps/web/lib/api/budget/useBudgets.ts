@@ -1,6 +1,13 @@
 import type { BudgetVisibility } from "@/lib/budget/visibility";
 
-export interface Budget {
+export interface GoalCountingSetting {
+  /** Its Left to plan takes off the household's goals. Absent from older servers. */
+  countsGoals?: boolean;
+  /** It is the only household budget, so there is nothing to choose. */
+  countsGoalsAutomatically?: boolean;
+}
+
+export interface Budget extends GoalCountingSetting {
   budgetKey: number;
   name: string;
   description?: string;

@@ -128,6 +128,39 @@ test('the overrun fixture checks the current budget and its actual spending and 
   }
 })
 
+test('the budget goals fixture checks the chosen budget and what it counts for goals', async () => {
+  const chosen = {
+    name: 'Everyday plan',
+    budgetKey: 4,
+    year: 2027,
+    month: 1,
+    countsGoals: true,
+    countsGoalsAutomatically: false,
+  }
+  const month = { goalContributions: { amount: 100 }, incomes: [{ amount: 1800 }] }
+  const verify = () =>
+    fixtureStorage('budget-goals', {
+      cookies: [],
+      read: async (path) => {
+        if (path === '/v1/account') return { accounts: [{ accountKey: 1, myAccess: 'owner' }] }
+        if (path === '/v1/budget/full') return { budgets: [{ name: 'Holiday plan' }, chosen] }
+        assert.equal(path, '/v1/budget/4/2027/1')
+        return { budget: month }
+      },
+    })
+  assert.deepEqual(await verify(), { cookies: [], origins: [] })
+  for (const [object, key, wrong] of [
+    [chosen, 'countsGoals', false],
+    [chosen, 'countsGoalsAutomatically', true],
+    [month, 'goalContributions', null],
+  ]) {
+    const expected = object[key]
+    object[key] = wrong
+    await assert.rejects(verify(), /count goals|for goals/)
+    object[key] = expected
+  }
+})
+
 test('reserved keys match the actual web deep links, including both first-save sequences', () => {
   const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
   const checked = new Set()

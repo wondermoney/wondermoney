@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 
 import { parseDecimalNumber } from "@wondermoney/shared/decimal";
-import { describe, test } from "vitest";
-
-import type { RealizedDisposal } from "@/lib/api/portfolio/useRealizedGains";
-
 import {
   realizedGainsCsvColumns,
   type RealizedGainsCsvLabels,
   realizedGainsCsvRows,
-} from "./realized-gains-csv";
+} from "@wondermoney/shared/realized-gains-csv";
+import { describe, test } from "vitest";
+
+import type { RealizedDisposal } from "@/lib/api/portfolio/useRealizedGains";
 
 const labels: RealizedGainsCsvLabels = {
   asset: "Asset",

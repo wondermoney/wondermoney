@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Pressable,
@@ -23,11 +23,13 @@ const WIDE_BREAKPOINT = 1024
 const RAIL_WIDTH = 248
 
 /**
- * Floor for `adjustsFontSizeToFit` on narrow bottom-bar labels: keeps long
- * single-word translations (e.g. Spanish "Presupuestos", Portuguese "Orçamentos")
- * on one line without breaking mid-word or shrinking past legibility.
+ * Floor for `adjustsFontSizeToFit` on the bottom labels' first frame, before they are
+ * measured: keeps long single-word translations (e.g. Spanish "Presupuestos", Portuguese
+ * "Orçamentos") on one line without breaking mid-word or shrinking past legibility.
  */
 const BOTTOM_LABEL_MIN_FONT_SCALE = 0.7
+/** Beside each bottom label: 4pt between neighbours, which leaves 68pt per tab on a 360pt phone. */
+const BOTTOM_LABEL_PADDING = themeTokens.spacing[1] / 2
 
 /**
  * Mount the bar outside the stack so detail screens retain the same five
@@ -59,9 +61,18 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
   const palette = usePalette()
   const active = activeDestination(pathname)
   const mainNavigationLabel = t('navigation.mainNavigation')
-  const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }) => {
+  // The longest label sets the size of all five: each fitted on its own, they came out different.
+  const [barWidth, setBarWidth] = useState(0)
+  const [labelWidths, setLabelWidths] = useState<Readonly<Record<string, number>>>({})
+  const labels = PRIMARY_DESTINATIONS.map(({ id }) => t(`navigation.${id}`))
+  const widest = Math.max(...labels.map((label) => labelWidths[label] ?? 0))
+  const room = barWidth / labels.length - BOTTOM_LABEL_PADDING * 2
+  const measured = barWidth > 0 && labels.every((label) => label in labelWidths)
+  const labelScale = measured && widest > room ? Math.floor((room / widest) * 100) / 100 : 1
+  const labelSize = { fontSize: textStyles.label.fontSize * labelScale, lineHeight: textStyles.label.lineHeight * labelScale }
+  const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }, index) => {
     const selected = id === active
-    const label = t(`navigation.${id}`)
+    const label = labels[index]!
 
     return (
       <Pressable
@@ -88,13 +99,14 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
         <Text
           allowFontScaling
           {...(!wide && {
-            adjustsFontSizeToFit: true,
+            // Only until they are measured: Android would shrink a label that fits already once more.
+            adjustsFontSizeToFit: !measured,
             minimumFontScale: BOTTOM_LABEL_MIN_FONT_SCALE,
             numberOfLines: 1,
           })}
           style={[
             styles.label,
-            wide ? styles.railLabel : styles.bottomLabel,
+            wide ? styles.railLabel : [styles.bottomLabel, labelSize],
             {
               color: wide ? (selected ? palette.primary : palette.foreground) : selected ? palette.foreground : palette.mutedForeground,
               fontWeight: selected ? '500' : '400',
@@ -125,7 +137,23 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
           {targets}
         </ScrollView>
       ) : (
-        <View testID="product-bottom-bar" accessibilityLabel={mainNavigationLabel} accessibilityRole="tablist" style={styles.bottomBar}>
+        <View testID="product-bottom-bar" accessibilityLabel={mainNavigationLabel} accessibilityRole="tablist" onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)} style={styles.bottomBar}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={styles.measure} testID="product-bottom-measure">
+            {labels.map((label) => (
+              <Text
+                key={label}
+                allowFontScaling
+                numberOfLines={1}
+                onLayout={({ nativeEvent }) => {
+                  const { width } = nativeEvent.layout
+                  setLabelWidths((known) => known[label] === width ? known : { ...known, [label]: width })
+                }}
+                style={[styles.label, styles.measuredLabel]}
+              >
+                {label}
+              </Text>
+            ))}
+          </View>
           {targets}
           <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
         </View>
@@ -173,9 +201,7 @@ const styles = StyleSheet.create({
   bottomTarget: {
     flex: 1,
     minHeight: themeTokens.size.bottomBar,
-    // 2dp each side = 4dp between adjacent labels, leaving 68dp per tab on a
-    // 360dp phone so long words ("Presupuestos", "Orçamentos") need minimal shrink.
-    paddingHorizontal: themeTokens.spacing[1] / 2,
+    paddingHorizontal: BOTTOM_LABEL_PADDING,
     paddingVertical: themeTokens.spacing[2],
     gap: 2,
     borderRadius: 0,
@@ -185,5 +211,8 @@ const styles = StyleSheet.create({
     fontFamily: themeTokens.typography.roles.interface.fontFamily,
   },
   railLabel: { ...textStyles.meta, flexShrink: 1 },
+  // The labels at their full size in their heavier weight, drawn nowhere: each as wide as its own text.
+  measure: { position: 'absolute', top: 0, left: 0, width: 1000, opacity: 0, alignItems: 'flex-start' },
+  measuredLabel: { ...textStyles.label, fontWeight: '500' },
   bottomLabel: { ...textStyles.label, alignSelf: 'stretch', textAlign: 'center' },
 })

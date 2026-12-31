@@ -50,6 +50,10 @@ updates:
       # (`@mikro-orm/decorators/legacy` became `.../legacy/index.js`), which breaks the built API.
       - dependency-name: tsc-alias
         versions: ['1.9.8']
+      # Vitest up to 5.1.2 cannot read a file made by jsdom 31.3.0, so every web test that picks a file
+      # fails (vitest-dev/vitest#12288). A later jsdom needs a Vitest release with that fix.
+      - dependency-name: jsdom
+        versions: ['31.3.0']
       # kysely is pinned by @mikro-orm/sql; the API's copy must be the same version, so it moves
       # by hand together with a MikroORM update.
       - dependency-name: kysely

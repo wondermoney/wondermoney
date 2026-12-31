@@ -14,6 +14,8 @@ const row = (overrides: Partial<ForecastRowInput> = {}): ForecastRowInput => ({
 });
 
 const current = (overrides: Partial<ForecastMonthInput> = {}): ForecastMonthInput => ({
+  goals: 0,
+  goalsComplete: true,
   income: 0,
   month: 11,
   rows: [row({ carriedIn: 0, carriedInComplete: true, spent: 0, spentComplete: true })],
@@ -22,6 +24,8 @@ const current = (overrides: Partial<ForecastMonthInput> = {}): ForecastMonthInpu
 });
 
 const future = (year: number, month: number, overrides: Partial<ForecastMonthInput> = {}): ForecastMonthInput => ({
+  goals: 0,
+  goalsComplete: true,
   income: 0,
   month,
   rows: [row()],

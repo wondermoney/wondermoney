@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { seededLeftToPlan } from '@app/__tests__/__helpers__/left-to-plan';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { demoPersona } from '@app/database/seeders/demo/demo-fixtures';
 import { ReferenceDataSeeder } from '@app/database/seeders/ReferenceDataSeeder';
@@ -163,6 +164,11 @@ describe('seeding the demo account and household', () => {
     );
     expect(await check.count(Account, { tenantKey: regular.tenant })).toBe(1);
     expect(await check.count(AppuserTenant, { tenantKey: regular.tenant })).toBe(1);
+
+    // The demo opens on a plan its income covers, goals included.
+    const plan = await seededLeftToPlan(check.fork(), first.tenantKey, AS_OF);
+    expect(plan.goals).toBeGreaterThan(0);
+    expect(plan.left).toBeGreaterThan(100);
 
     const goalLink = await check.findOneOrFail(
       GoalAccountLink,

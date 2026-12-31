@@ -5,6 +5,7 @@ import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { ExpenseGroupDetailScreen, type ExpenseGroupDetailState } from './expense-group-detail-screen'
 import { expenseFixture, groupFixture, settlementFixture } from './test-fixtures'
@@ -28,8 +29,8 @@ const loaded: ExpenseGroupDetailState = {
   refreshing: false,
 }
 
-async function renderScreen(canWrite: boolean, state = loaded) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(canWrite: boolean, state = loaded, language = 'en') {
+  const i18n = await initMobileI18n(language)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onLeave = jest.fn()
   const screen = (current: ExpenseGroupDetailState) => (
@@ -38,7 +39,7 @@ async function renderScreen(canWrite: boolean, state = loaded) {
         <ExpenseGroupDetailScreen
           canWrite={canWrite}
           candidates={[]}
-          currencies={['EUR', 'USD']}
+          currencies={serverCurrencies}
           onBack={jest.fn()}
           onLeave={onLeave}
           onRefresh={jest.fn()}
@@ -280,13 +281,26 @@ describe('Edit group', () => {
     expect(view.getByText('New settlements default to it. Shared expenses and settlements already recorded keep their own currency, and balances stay per currency.')).toBeOnTheScreen()
 
     await fireEvent.changeText(view.getByLabelText('Name'), '  Porto trip ')
-    await fireEvent.press(view.getByRole('button', { name: 'Currency, EUR' }))
-    await fireEvent.press(view.getByRole('radio', { name: 'USD' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Currency, EUR · Euro' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
     await fireEvent.press(view.getByTestId('expense-group-edit-save'))
 
     await waitFor(() => expect(written()).toEqual([{ method: 'PATCH', path: '/v1/expense-groups/4', body: { name: 'Porto trip', currencyCode: 'USD' } }]))
     await waitFor(() => expect(view.queryByRole('header', { name: 'Edit group' })).toBeNull())
     expect(invalidate).toHaveBeenCalled()
+  })
+
+  it("names the currencies of the group and of a settlement in the reader's language, and finds one by its name", async () => {
+    const { view } = await renderScreen(true, loaded, 'pt-PT')
+    await fireEvent.press(view.getByRole('button', { name: 'Editar grupo' }))
+    await chooseSwissFranc(view, /^Moeda, EUR · Euro$/)
+    await fireEvent.press(view.getByTestId('expense-group-edit-save'))
+    await waitFor(() => expect(written()).toEqual([expect.objectContaining({ body: { currencyCode: 'CHF' } })]))
+    await waitFor(() => expect(view.queryByRole('header', { name: 'Editar grupo' })).toBeNull())
+
+    await fireEvent.press(view.getByRole('button', { name: 'Registar acerto' }))
+    const name = await chooseSwissFranc(view, /^Moeda, EUR · Euro$/)
+    expect(view.getByRole('button', { name: `Moeda, ${name}` })).toBeOnTheScreen()
   })
 
   it('sends a rename alone, and closes without a request when nothing changed', async () => {
