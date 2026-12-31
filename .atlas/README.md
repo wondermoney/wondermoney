@@ -53,13 +53,21 @@ node .atlas/catalog.mjs --atlas
 atlas doctor --json
 ```
 
+`node .atlas/catalog.mjs --summary` prints the number of journeys, screen states, flows and
+targets for each module and in total. It checks nothing. The generated files hold no counts,
+so that two branches changing different modules merge without a conflict and the merged files
+are still current. In the matrix, a row of dashes opens each module for the same reason.
+
 ## What CI checks
 
 After `pnpm install --frozen-lockfile`, run `node .atlas/catalog.mjs` for the same static
 check as CI. It runs in `pnpm verify:changed` for affected paths. The required CI gate
 blocks broken module, profile, fixture, screen, flow and parity references, stale route or
-source references, and a stale `COVERAGE.md` or `inventory/matrix.tsv`. Resolve conflicts
-in the YAML and source inventories first, then regenerate those two files with `--write`.
+source references, and a stale `COVERAGE.md` or `inventory/matrix.tsv`.
+
+Two branches still conflict when they change the same place in one module, such as adding a
+journey after the same one, or when both register a new module. Resolve conflicts in the YAML
+and source inventories first, then regenerate those two files with `--write`.
 
 On same-repository PRs, GitHub Actions updates a single **App Atlas** comment with
 catalog totals, changed files, added and removed journeys, errors and warnings.
