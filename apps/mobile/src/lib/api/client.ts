@@ -90,6 +90,11 @@ export type WriteOptions<Value> = Readonly<{
    * (`requireSensitiveSession`), sent as `x-totp-code`, never in the URL or body.
    */
   totpCode?: string
+  /**
+   * Asked right before the request goes out, with the token it goes out with: false withholds it,
+   * and the call rejects with `cancelled`. For a write that belongs to one session only.
+   */
+  canSend?: (accessToken: string) => boolean
 }>
 
 export type ApiClient = Readonly<{
@@ -352,7 +357,7 @@ export const createApiClient = ({
 
   const write = async <Value>(
     endpoint: WriteEndpoint<Value>,
-    { body, commit, totpCode }: WriteOptions<Value>,
+    { body, canSend, commit, totpCode }: WriteOptions<Value>,
   ): Promise<Value> => {
     let dispatchState: WriteDispatchState = 'pre-dispatch'
     try {
@@ -368,6 +373,7 @@ export const createApiClient = ({
           }
           if (signal.aborted) throw new SessionOperationCancelledError()
           if (initial.status === 'unavailable') return throwTrustedAuthError(authRecovery)
+          if (canSend && !canSend(initial.snapshot.accessToken)) throw new SessionOperationCancelledError()
 
           let response: HttpResponse
           try {

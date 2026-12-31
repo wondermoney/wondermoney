@@ -140,8 +140,13 @@ menu), it gets a tag if the site's analytics is on at that moment, and loses it 
      `landing_source`; there is no event of its own.
 
   Password, passkey, demo and paired sign-ins, and a start with a stored session (the first one
-  after an update included), never ask. With analytics off on the device, the app sends the plain
-  callback and never asks Google Play; turned off while Play answers, the answer is dropped.
+  after an update included), never ask, with one exception: after a sign-up whose account check got
+  no answer, the same person's next try, by password or passkey too, still finishes that sign-up
+  while the app stays open, and so runs these steps. A check the person gave up on (a new sign-in,
+  or the Google sheet opened again) asks and creates nothing if its answer comes late, and the
+  account is only created with the session the API answered about. With analytics off on the device,
+  the app sends the plain callback and never asks Google Play; turned off while Play answers, the
+  answer is dropped.
 - **What counts as our tag.** The referrer is percent-decoded once. `utm_source` must be there exactly
   once and be one of `STORE_PAGE_IDS` (checked against the site's routes in `storeLinks.test.ts`),
   and `utm_campaign` exactly once and be one of the three positions. Other parameters are ignored.
@@ -152,7 +157,8 @@ menu), it gets a tag if the site's analytics is on at that moment, and loses it 
   the referrer or sends it, or the position, to the API.
 - **Undercount.** An app closed between the sign-up and its account check starts with a stored
   session, and an account that must confirm its email first is created by a password sign-in:
-  neither has a page.
+  neither has a page. `STORE_PAGE_IDS` is compiled into the app, so a version built before a page
+  was added to the website drops that page's id: its sign-ups count only from the next app release.
 
 ## One person from the first visit
 

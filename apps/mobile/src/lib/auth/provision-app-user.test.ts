@@ -13,8 +13,8 @@ describe('provisionAppUser', () => {
   })
 
   describe('with an install source', () => {
-    const source = (page?: string, mayCreate = true) => ({
-      close: jest.fn(), mayCreate: jest.fn(() => mayCreate), read: jest.fn(async () => page),
+    const source = (page?: string, isWanted = true) => ({
+      claim: jest.fn(() => isWanted), close: jest.fn(), isWanted: () => isWanted, read: jest.fn(async () => page),
     })
     const bodies = (write: jest.Mock) => write.mock.calls.map(([, options]) => options.body)
 
@@ -46,11 +46,12 @@ describe('provisionAppUser', () => {
       expect(install.close).not.toHaveBeenCalled()
     })
 
-    it('creates nothing once a newer account check has taken over', async () => {
+    it('asks Play nothing and creates nothing once the check is no longer wanted', async () => {
       const write = jest.fn().mockResolvedValue({ outcome: 'new' })
       const install = source('pageHome', false)
       await expect(provisionAppUser(clientWith(write), 'en', undefined, undefined, install)).resolves.toBe('unavailable')
       expect(write).toHaveBeenCalledTimes(1)
+      expect(install.read).not.toHaveBeenCalled()
       expect(install.close).not.toHaveBeenCalled()
     })
   })

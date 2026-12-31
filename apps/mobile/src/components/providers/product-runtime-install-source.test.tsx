@@ -6,8 +6,9 @@ import { useEffect } from 'react'
 import { Platform } from 'react-native'
 
 import type { HttpRequest } from '@/lib/api/client'
+import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
-import { playInstallSource } from '@/lib/telemetry/install-source'
+import { INSTALL_SOURCE_USED_KEY, playInstallSource } from '@/lib/telemetry/install-source'
 import { ANALYTICS_PREFERENCE_KEY, resetTelemetryPreferencesCache } from '@/lib/telemetry/telemetry-preference'
 
 import { AppSessionProvider } from './app-session-context'
@@ -101,6 +102,7 @@ async function openApp(api: ReturnType<typeof fakeApi>, start: Session | null = 
       queryClient.clear()
     },
     setSession,
+    store: (next: Session) => { current = next },
     signIn: async (how: keyof typeof attempts, as: Session, status = 'authenticated') => {
       await act(async () => { await attempts[how]() })
       await setSession(as)
@@ -213,5 +215,54 @@ describe('the page an Android install came from', () => {
     expect(sent).toEqual(kept)
     expect(api.signups).toHaveLength(1)
     await app.close()
+  })
+
+  describe('when the API says "new" only after the person gave up on the check', () => {
+    /** Signs in to the wrong Google account and waits until the app says it did not work. */
+    const giveUpOnTheWrongAccount = async () => {
+      const api = fakeApi()
+      let answer!: () => void
+      api.faults.push(new Promise<void>((resolve) => { answer = resolve }))
+      const app = await openApp(api)
+      jest.useFakeTimers()
+      try {
+        await act(async () => { await app.current().signInWithIdToken('google', 'id-token', 'nonce') })
+        await app.setSession(session('wrong'))
+        await act(async () => { await jest.advanceTimersByTimeAsync(SERVER_ANSWER_DEADLINE_MS) })
+      } finally {
+        jest.useRealTimers()
+      }
+      expect(app.current().routeState.status).toBe('signed-out')
+      return { answer: () => act(async () => { answer(); await new Promise((resolve) => setTimeout(resolve, 20)) }), api, app }
+    }
+
+    it.each<[string, (app: Awaited<ReturnType<typeof openApp>>) => void]>([
+      ['the Google sheet opens again', (app) => app.current().dropOverdueCheck()],
+      ['a new sign-in starts', (app) => { void app.current().signInWithPassword('person@example.test', 'pw12345678') }],
+    ])('asks Play nothing and creates nothing once %s', async (_case, giveUp) => {
+      const { answer, api, app } = await giveUpOnTheWrongAccount()
+      await act(async () => { giveUp(app) })
+      await answer()
+      expect(getInstallReferrerAsync).not.toHaveBeenCalled()
+      expect(api.requests).toHaveLength(1)
+      expect(stored.has(INSTALL_SOURCE_USED_KEY)).toBe(false)
+      await app.close()
+    })
+
+    it('leaves the source and the invite to the account the person then creates', async () => {
+      const { answer, api, app } = await giveUpOnTheWrongAccount()
+      await act(async () => { app.current().dropOverdueCheck() })
+      setPendingInviteToken('invite-right')
+      await act(async () => { await app.current().signInWithIdToken('google', 'id-token', 'nonce') })
+      // The new session is stored before the providers hear of it.
+      app.store(session('right'))
+      await answer()
+      expect(api.signups).toEqual([])
+      await app.setSession(session('right'))
+      await app.becomes('authenticated')
+      expect(api.signups).toEqual([expect.objectContaining({ inviteToken: 'invite-right', landingSource: 'toolMortgage' })])
+      expect(String(api.requests.at(-1)?.headers.Authorization)).toContain('token-right')
+      await app.close()
+    })
   })
 })

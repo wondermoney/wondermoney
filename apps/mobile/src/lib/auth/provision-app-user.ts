@@ -38,10 +38,15 @@ const isTransient = (error: unknown): boolean => (
 export type ProvisionOutcome = 'provisioned' | 'failed' | 'unavailable' | { joinScope: string }
 
 /**
- * Where the install came from, for a sign-in that may create an account. `mayCreate` is asked once,
- * right before the account is created: false when a newer account check has taken over.
+ * Where the install came from, for a sign-in that may create an account. `isWanted` is false once
+ * the person gave up on this account check or a newer one took over: it must then ask Play nothing
+ * and create nothing. `claim` is `isWanted` for the request that creates the account, asked as that
+ * request goes out.
  */
-export type SignupInstallSource = Pick<InstallSource, 'close' | 'read'> & Readonly<{ mayCreate: () => boolean }>
+export type SignupInstallSource = Pick<InstallSource, 'close' | 'read'> & Readonly<{
+  claim: () => boolean
+  isWanted: () => boolean
+}>
 
 /**
  * With `install`, the API is asked first whether this creates an account, and only then is Google
@@ -55,21 +60,34 @@ export async function provisionAppUser(
   fromDemo?: boolean,
   install?: SignupInstallSource,
 ): Promise<ProvisionOutcome> {
+  // Not sent, so nothing is known about the account, and the session may be someone else's by now.
+  let withheld = false
+  const sendIf = (allowed: boolean) => {
+    withheld = !allowed
+    return allowed
+  }
   try {
     const signup = { ...(fromDemo ? { fromDemo: true } : {}), ...(inviteToken ? { inviteToken } : {}), locale }
-    let result = await postCallback(apiClient, { ...signup, ...(install ? { askBeforeCreating: true } : {}) })
-    if (install && result?.outcome === 'new') {
+    if (!install) return outcomeOf(await postCallback(apiClient, signup), inviteToken)
+    let askedWith: string | undefined
+    let result = await postCallback(apiClient, { ...signup, askBeforeCreating: true }, (accessToken) => {
+      askedWith = accessToken
+      return sendIf(install.isWanted())
+    })
+    if (result?.outcome === 'new') {
+      if (!install.isWanted()) return 'unavailable'
       const landingSource = await install.read()
-      if (!install.mayCreate()) return 'unavailable'
-      result = await postCallback(apiClient, { ...signup, ...(landingSource ? { landingSource } : {}) })
+      // The API said "new" about the session it was asked with. Never create another one's account.
+      result = await postCallback(
+        apiClient,
+        { ...signup, ...(landingSource ? { landingSource } : {}) },
+        (accessToken) => sendIf(accessToken === askedWith && install.claim()),
+      )
       install.close()
     }
-    // Sign-in can succeed with an unused invite. Only a committed join returns a scope.
-    if (inviteToken && typeof result?.joinScope === 'string' && /^[a-f0-9]{64}$/.test(result.joinScope)) {
-      return { joinScope: result.joinScope }
-    }
-    return 'provisioned'
+    return outcomeOf(result, inviteToken)
   } catch (error) {
+    if (withheld) return 'unavailable'
     if (NEWER_LOCALES.has(locale) && isValidationRefusal(error)) return provisionAppUser(apiClient, 'en', inviteToken, fromDemo, install)
     return isTransient(error) ? 'unavailable' : 'failed'
   }
@@ -87,6 +105,14 @@ export async function provisionAppUser(
  */
 const NEWER_LOCALES: ReadonlySet<SignupLocale> = new Set(['it', 'fr', 'de'])
 
-function postCallback(apiClient: ApiClient, body: Record<string, unknown>) {
-  return apiClient.write(authCallbackEndpoint, { body, commit: () => undefined })
+/** Sign-in can succeed with an unused invite. Only a committed join returns a scope. */
+function outcomeOf(result: AuthCallbackResult, inviteToken?: string): ProvisionOutcome {
+  if (inviteToken && typeof result?.joinScope === 'string' && /^[a-f0-9]{64}$/.test(result.joinScope)) {
+    return { joinScope: result.joinScope }
+  }
+  return 'provisioned'
+}
+
+function postCallback(apiClient: ApiClient, body: Record<string, unknown>, canSend?: (accessToken: string) => boolean) {
+  return apiClient.write(authCallbackEndpoint, { body, commit: () => undefined, ...(canSend ? { canSend } : {}) })
 }
