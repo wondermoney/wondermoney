@@ -99,14 +99,14 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
   // These navigate, so they mount with the navigator.
   useRecoveryDeepLink()
   useInviteDeepLink()
-  useEarlyLink()
+  const signedOut = status === 'signed-out'
+  useEarlyLink(signedOut)
   useEmailLinkAnalytics()
   // Mounted here, above every guard, so the signed-out and
   // authenticated trees share one screen-view observer. The gates below
   // `(app)` render null while they resolve, which would silently drop views
   // for any observer placed under them.
   useFeatureScreenAnalytics()
-  const signedOut = status === 'signed-out'
   const signedOutStart = useSignedOutStart(signedOut)
   const financial = status === 'authenticated' || status === 'deactivating'
   const access = status === 'mfa-required'

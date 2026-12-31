@@ -1,8 +1,8 @@
 import { useSegments } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { SIGNED_OUT_SCREENS } from '@/lib/navigation/early-link'
 
-const SIGNED_OUT = ['welcome', 'sign-in', 'connect-server', 'sign-up', 'forgot-password', 'reset-password']
 const SIGNED_IN = ['(app)', 'onboarding']
 
 /**
@@ -18,6 +18,6 @@ export function useLeavingGuardedScreen(): boolean {
   // the guards send it on to Home or the signed-out screens.
   if (screen === 'access') return true
   if (status === 'signed-out') return SIGNED_IN.includes(screen)
-  if (status === 'authenticated') return SIGNED_OUT.includes(screen)
+  if (status === 'authenticated') return SIGNED_OUT_SCREENS.includes(screen)
   return false
 }

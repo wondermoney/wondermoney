@@ -5,6 +5,7 @@
  * their hooks read the phone's last link themselves.
  */
 let navigatorMounted = false
+let signedOut = false
 let pending: string | null = null
 let startLink: string | null = null
 let heardLink: string | null = null
@@ -16,6 +17,18 @@ export function setNavigatorMounted(mounted: boolean): void {
 
 export function isNavigatorMounted(): boolean {
   return navigatorMounted
+}
+
+/** The screens someone signed out can open, by their first path segment (`features/root/root-router.tsx`). */
+export const SIGNED_OUT_SCREENS: readonly string[] = ['welcome', 'sign-in', 'connect-server', 'sign-up', 'forgot-password', 'reset-password']
+
+/** Whether the guards show the signed-out screens, for `+native-intent`, which runs outside React. */
+export function setSignedOut(value: boolean): void {
+  signedOut = value
+}
+
+export function isSignedOut(): boolean {
+  return signedOut
 }
 
 /** The address Expo Router starts the app on. */
@@ -53,6 +66,7 @@ export function wasMissedAtStart(latest: string | null): latest is string {
 /** For tests: a new run of the app. */
 export function resetEarlyLinks(): void {
   navigatorMounted = false
+  signedOut = false
   pending = null
   startLink = null
   heardLink = null
