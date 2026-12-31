@@ -191,6 +191,8 @@ const pageFacts = {
   /** The matching rows' sums in the reader's currency, on the first page only; an older server sends none. */
   moneyIn: z.number().finite().nullable().optional(),
   moneyOut: z.number().finite().nullable().optional(),
+  /** What the matching rows add up to in the reader's currency, summed as a report sums them; the first page only. */
+  totalAmount: z.number().finite().nullable().optional(),
   completeness: amountsCompletenessSchema.nullable().optional().catch(undefined),
 }
 export const aggregateTransactionsResponseSchema = z.object({
@@ -230,6 +232,10 @@ export type TransactionFilters = Readonly<{
   accountIds?: readonly number[]
   /** `TransactionType.name` values; the server returns rows of any of them. */
   transactionTypes?: readonly string[]
+  /** Merchant keys; the server returns rows of any of them. */
+  merchantIds?: readonly number[]
+  /** Rows stored in this member currency (a report's currency filter). */
+  memberCurrency?: string
   /** Part of a merchant's name, matched by the server over every row (no case, no accents). */
   merchantSearch?: string
   /** Money in or money out only. */
@@ -268,6 +274,8 @@ export const transactionFilterParams = (filters: TransactionFilters, timeZone: s
   else if (filters.categoryIds && filters.categoryIds.length > 0) values.categoryKeys = filters.categoryIds.join(',')
   if (filters.accountIds && filters.accountIds.length > 0) values.accountKeys = filters.accountIds.join(',')
   if (filters.transactionTypes && filters.transactionTypes.length > 0) values.transactionTypes = filters.transactionTypes.join(',')
+  if (filters.merchantIds && filters.merchantIds.length > 0) values.merchantKeys = filters.merchantIds.join(',')
+  if (filters.memberCurrency) values.memberCurrency = filters.memberCurrency
   if (filters.merchantSearch?.trim()) values.merchantSearch = filters.merchantSearch.trim()
   if (filters.direction) values.direction = filters.direction
   if (filters.excludeTransfers) values.excludeTransfers = 'true'

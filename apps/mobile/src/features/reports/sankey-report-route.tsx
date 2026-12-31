@@ -12,8 +12,8 @@ import { useSankeyReport } from './use-sankey-report'
 
 export function SankeyReportRoute() {
   const router = useRouter()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
   const query = useSankeyReport(filterState.filters)
   const currencyCode = reportCurrencyCode(query.data)
   const { state: exportState, exportCsv } = useReportExport('sankey', filterState.filters)

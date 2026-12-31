@@ -5746,6 +5746,7 @@
       "spent": "Spent",
       "normal": "Normal",
       "change": "Change vs normal",
+      "aboveNormal": "Above normal",
       "noBaseline": "No baseline",
       "baselineTooSmall": "Too small to compare",
       "noData": {
@@ -5785,10 +5786,14 @@
       "accounts": "Accounts",
       "categories": "Categories",
       "merchants": "Merchants",
+      "tags": "Tags",
       "currency": "Currency",
       "currencyAny": "Any currency",
       "includePending": "Include pending transactions",
       "includeTransfers": "Include transfers",
+      "withPending": "Pending transactions included",
+      "withTransfers": "Transfers included",
+      "remove": "Remove {{name}} filter",
       "reset": "Reset filters",
       "clearAll": "Clear all",
       "close": "Close filters",
@@ -5805,6 +5810,12 @@
       "customRangeInvalid": "Enter a valid date range.",
       "customRangeOrder": "The start date must not be after the end date.",
       "customRangeTooLong": "A range can be at most {{years}} years long."
+    },
+    "transactions": {
+      "view": "See the transactions behind this amount",
+      "from": "From the {{report}} report",
+      "description": "The transactions this report counted, with its filters.",
+      "sum": "They add up to"
     },
     "budgetVsActual": {
       "title": "Budget vs actual",

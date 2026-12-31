@@ -5746,6 +5746,7 @@
       "spent": "Speso",
       "normal": "Norma",
       "change": "Variazione rispetto alla norma",
+      "aboveNormal": "Sopra la norma",
       "noBaseline": "Nessun riferimento",
       "baselineTooSmall": "Troppo piccola per un confronto",
       "noData": {
@@ -5785,10 +5786,14 @@
       "accounts": "Conti",
       "categories": "Categorie",
       "merchants": "Commercianti",
+      "tags": "Tag",
       "currency": "Valuta",
       "currencyAny": "Qualsiasi valuta",
       "includePending": "Includi le transazioni in sospeso",
       "includeTransfers": "Includi i trasferimenti",
+      "withPending": "Transazioni in sospeso incluse",
+      "withTransfers": "Trasferimenti inclusi",
+      "remove": "Rimuovi il filtro {{name}}",
       "reset": "Reimposta filtri",
       "clearAll": "Cancella tutto",
       "close": "Chiudi filtri",
@@ -5805,6 +5810,12 @@
       "customRangeInvalid": "Inserisci un intervallo di date valido.",
       "customRangeOrder": "La data di inizio non può essere successiva alla data di fine.",
       "customRangeTooLong": "Un intervallo può durare al massimo {{years}} anni."
+    },
+    "transactions": {
+      "view": "Vedi le transazioni che compongono questo importo",
+      "from": "Dal report {{report}}",
+      "description": "Le transazioni conteggiate da questo report, con i suoi filtri.",
+      "sum": "Il totale è"
     },
     "budgetVsActual": {
       "title": "Budget e consuntivo",

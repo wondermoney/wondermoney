@@ -15,6 +15,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { Icon, IconIllustration, type IconName } from '@/components/ui/icon'
 
+import { LinkedFigure, ReportFigureLink } from './report-figure-link'
 import type { ReportCategoryMarks } from './report-filter-options'
 
 export type Palette = (typeof themeTokens.colors)[keyof typeof themeTokens.colors]
@@ -227,7 +228,7 @@ export function ReportTable({ columns, rows, testID }: { columns: readonly Repor
   )
 }
 
-export type ReportCardField = Readonly<{ key: string; label: string; value: React.ReactNode; /** Takes the whole width, above the pairs. */ wide?: boolean }>
+export type ReportCardField = Readonly<{ key: string; label: string; value: React.ReactNode; /** Takes the whole width, above the pairs. */ wide?: boolean; /** Opens the transactions behind the figure, which `linkLabel` then names. */ onPress?: (() => void) | null; linkLabel?: string }>
 export type ReportCardRow = Readonly<{
   key: string
   accessibilityLabel: string
@@ -239,11 +240,15 @@ export type ReportCardRow = Readonly<{
   /** Muted lines under the title. */
   caveats?: readonly string[]
   fields: readonly ReportCardField[]
+  /** A part of the row above it: a subcategory. */
+  nested?: boolean
 }>
 
 /**
  * A table too wide for a phone, web's `mobileCards`: each row is its name, then its figures under
  * their own labels, two to a line. Nothing scrolls sideways out of sight.
+ *
+ * A row reads as one element, unless a figure of it opens something: each part is then its own.
  */
 export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[]; testID?: string }) {
   const palette = usePalette()
@@ -252,9 +257,9 @@ export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[
       {rows.map((row, index) => (
         <View
           key={row.key}
-          accessible
+          accessible={!row.fields.some((field) => field.onPress)}
           accessibilityLabel={row.accessibilityLabel}
-          style={[styles.card, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
+          style={[styles.card, row.nested && styles.nestedCard, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
         >
           <View style={styles.cardTitle}>
             {row.mark}
@@ -263,12 +268,20 @@ export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[
           </View>
           {(row.caveats ?? []).map((caveat) => <Text key={caveat} tone="muted" variant="label">{caveat}</Text>)}
           <View style={styles.cardFields}>
-            {row.fields.map((field) => (
-              <View key={field.key} style={field.wide ? styles.wideField : styles.halfField}>
-                <Text tone="muted" variant="label">{field.label}</Text>
-                {field.value}
-              </View>
-            ))}
+            {row.fields.map((field) => {
+              const cell = field.wide ? styles.wideField : styles.halfField
+              return field.onPress ? (
+                <ReportFigureLink key={field.key} label={field.linkLabel ?? field.label} onPress={field.onPress} style={cell} testID={`report-figure-${row.key}-${field.key}`}>
+                  <Text tone="muted" variant="label">{field.label}</Text>
+                  <LinkedFigure>{field.value}</LinkedFigure>
+                </ReportFigureLink>
+              ) : (
+                <View key={field.key} accessible={row.fields.some((other) => other.onPress)} style={cell}>
+                  <Text tone="muted" variant="label">{field.label}</Text>
+                  {field.value}
+                </View>
+              )
+            })}
           </View>
         </View>
       ))}
@@ -347,6 +360,7 @@ export const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   card: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[4] },
   firstCard: { paddingTop: 0 },
+  nestedCard: { marginLeft: themeTokens.spacing[4] },
   cardTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
   cardFields: { flexDirection: 'row', flexWrap: 'wrap', rowGap: themeTokens.spacing[3] },
   wideField: { width: '100%', gap: 2 },

@@ -6,6 +6,7 @@ const filtersTuple = (filters: ReportFilters) => [
   filters.accountKeys?.join(',') ?? null,
   filters.categoryKeys?.join(',') ?? null,
   filters.merchantKeys?.join(',') ?? null,
+  filters.tagKeys?.join(',') ?? null,
   filters.currencyKey ?? null,
   filters.includePending ?? false,
   filters.includeTransfers ?? false,

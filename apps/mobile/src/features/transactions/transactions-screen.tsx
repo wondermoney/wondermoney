@@ -68,6 +68,7 @@ import { REVIEW_FILTERS } from './transactions-link'
 import { ReviewCategoryPicker } from './review-category-picker'
 import { FirstSpendingInsight } from './first-spending-insight'
 import { TransactionsLead } from './transactions-lead'
+import { TransactionsReportPanel, type TransactionsReportSource } from './transactions-report-panel'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
@@ -135,6 +136,8 @@ type Props = Readonly<{
   accountName?: string | null
   /** One account's ledger (`/accounts/[id]/transactions`): a back link, the account under the title, no lead figures. */
   perAccount?: boolean
+  /** Set when a report's figure opened the ledger: the back link names Reports, and the rows' origin is shown. */
+  reportSource?: TransactionsReportSource | null
   /** The figures above the all-accounts ledger. Omitted, the lead is not drawn. */
   lead?: TransactionsLeadData
   freshness?: TransactionsFreshness
@@ -214,7 +217,7 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 export function TransactionsScreen(props: Props) {
   const { filters } = props
   // The merchant text is left out: remounting while someone types would drop the keyboard.
-  const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
+  const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${(filters.merchantIds ?? []).join(',')}|${filters.memberCurrency ?? ''}|${filters.direction ?? ''}|${(filters.statuses ?? []).join(',')}|${filters.excludeTransfers ?? false}|${filters.excludeNonSpending ?? false}|${filters.limit ?? 100}`
   // The filters are drawn beside the keyed content, not in it: every choice remounts that content,
   // and the sheet has to stay as it is, open and scrolled, while someone ticks several.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -301,9 +304,11 @@ function TransactionsContent({
   hasAnyTransactions,
   accountName,
   perAccount = false,
+  reportSource = null,
   lead,
   freshness = null,
   onBack,
+  accountChoices,
   onCreate,
   onImport,
   onScanReceipt,
@@ -512,8 +517,11 @@ function TransactionsContent({
   const openTagEditor = useCallback((id: number) => { setTagNotice(null); setTagEditId(id) }, [])
   const openSpentBy = useCallback((id: number) => setSpentById(id), [])
 
+  const backLink = perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} />
+    : reportSource ? <BackControl disabled={mutationPending} fallback="/reports" onPress={onBack} /> : null
+
   if (state.status === 'access-transition') return null
-  if (state.status === 'loading') return <Loading palette={palette} label={t('transactions.loading')} onBack={onBack} perAccount={perAccount} accountName={accountName} />
+  if (state.status === 'loading') return <Loading palette={palette} label={t('transactions.loading')} backLink={backLink} />
   if (!('transactions' in state)) {
     const key = state.status === 'invalid-response' ? 'invalid'
       : state.status === 'not-found' ? 'notFound'
@@ -522,7 +530,7 @@ function TransactionsContent({
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <View style={styles.failure}>
           {spendingReview ? <UiButton label={t('transactions.insight.showAll')} variant="link" onPress={exitReview} /> : null}
-          {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : null}
+          {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : backLink}
           <Text accessibilityRole="header" variant="section">{t(`transactions.${key}.title`)}</Text>
           <Text tone="muted" variant="meta">{t(`transactions.${key}.message`)}</Text>
           {state.status === 'error' || state.status === 'invalid-response'
@@ -953,7 +961,7 @@ function TransactionsContent({
   const header = (
     <View style={styles.headerGroup}>
       <View style={styles.titleBlock}>
-        {perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} /> : null}
+        {backLink}
         <PageHeader
           primaryAction={showCreate && onCreate ? <UiButton icon="plus" label={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" /> : null}
           action={secondaryActions.length > 0 ? (
@@ -970,6 +978,20 @@ function TransactionsContent({
         title={t('transactions.importOrScan')}
         visible={actionsOpen}
       />
+
+      {reportSource && filters.excludeNonSpending ? (
+        <TransactionsReportPanel
+          accountChoices={accountChoices}
+          categories={categories}
+          disabled={scopeLocked || selecting}
+          filters={filters}
+          locale={locale}
+          members={members}
+          onShowAll={exitReview}
+          source={reportSource}
+          tags={tags}
+        />
+      ) : null}
 
       {lead && !perAccount ? (
         <TransactionsLead
@@ -1855,11 +1877,11 @@ function Detail({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
-function Loading({ palette, label, onBack, perAccount, accountName }: { palette: Palette; label: string; onBack: () => void; perAccount: boolean; accountName?: string | null }) {
+function Loading({ palette, label, backLink }: { palette: Palette; label: string; backLink: React.ReactNode }) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <View style={styles.loading}>
-        {perAccount ? <BackControl destination={accountName ?? undefined} fallback="/accounts" onPress={onBack} /> : null}
+        {backLink}
         <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.loadingBars}>
           {[160, 358, 240, 320, 320].map((width, index) => <View key={index} style={[styles.skeleton, { width, backgroundColor: palette.muted }, index === 1 && styles.skeletonButton]} />)}
         </View>

@@ -2,9 +2,12 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
+import type { CategoriesResponse } from '@/features/categories/categories-contract'
 import { useCategories } from '@/features/categories/use-categories'
 import type { HouseholdMembersModel } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import type { TagDto } from '@/features/tags/tags-contract'
+import { useTags } from '@/features/tags/use-tags'
 
 import { deriveAvailableCurrencies, mapAccountFilterOptions, mapCategoryFilterOptions, mapCategoryMarks, mapMerchantFilterOptions, type ReportCategoryMarks, type ReportFilterOption } from './report-filter-options'
 import { useReportMerchants } from './use-report-merchants'
@@ -17,10 +20,14 @@ export type ReportFilterOptions = Readonly<{
   categories: readonly ReportFilterOption[]
   /** The icons the reports' own rows show; absent until the categories load. */
   categoryMarks?: ReportCategoryMarks
+  /** The household's categories with their subcategories; absent until they load. */
+  categoryTree?: CategoriesResponse['categories']
   accountsLoad?: ReportPickerStatus
   categoriesLoad?: ReportPickerStatus
   merchants: readonly ReportFilterOption[]
   merchantSearch?: ReportPickerSearch
+  /** The household's tags; absent until they load, or on a server too old to have any. */
+  tags?: readonly TagDto[]
   currencies: readonly string[]
   /** The household, for the member filter; absent reads as one member (no filter shown). */
   members?: HouseholdMembersModel
@@ -35,6 +42,7 @@ export function useReportFilterOptions(): ReportFilterOptions {
   // reopening can still show and remove a merchant outside the currently returned page.
   const [selectedMerchants, setSelectedMerchants] = useState<readonly ReportFilterOption[]>([])
   const merchantsQuery = useReportMerchants(merchantTerm)
+  const tagsQuery = useTags()
   // The member filter shows only in a household of more than one.
   const members = useHouseholdMembers()
 
@@ -58,6 +66,8 @@ export function useReportFilterOptions(): ReportFilterOptions {
 
   return {
     accounts, categories, categoryMarks, merchants, currencies, members,
+    categoryTree: categoriesQuery.data?.categories,
+    tags: tagsQuery.isSuccess ? tagsQuery.data?.tags : undefined,
     accountsLoad: {
       isLoading: !accountsQuery.data && (accountsQuery.isPending || accountsQuery.isFetching),
       isError: !accountsQuery.data && accountsQuery.isError,

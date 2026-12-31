@@ -5746,6 +5746,7 @@
       "spent": "Dépensé",
       "normal": "Habituel",
       "change": "Écart avec l’habituel",
+      "aboveNormal": "Au-dessus de l’habituel",
       "noBaseline": "Pas de référence",
       "baselineTooSmall": "Trop faible pour comparer",
       "noData": {
@@ -5785,10 +5786,14 @@
       "accounts": "Comptes",
       "categories": "Catégories",
       "merchants": "Commerçants",
+      "tags": "Étiquettes",
       "currency": "Devise",
       "currencyAny": "Toutes les devises",
       "includePending": "Inclure les transactions en attente",
       "includeTransfers": "Inclure les virements",
+      "withPending": "Transactions en attente incluses",
+      "withTransfers": "Virements inclus",
+      "remove": "Retirer le filtre {{name}}",
       "reset": "Réinitialiser les filtres",
       "clearAll": "Tout effacer",
       "close": "Fermer les filtres",
@@ -5805,6 +5810,12 @@
       "customRangeInvalid": "Saisissez une période valide.",
       "customRangeOrder": "La date de début ne peut pas suivre la date de fin.",
       "customRangeTooLong": "Une période peut durer au plus {{years}} ans."
+    },
+    "transactions": {
+      "view": "Voir les transactions comptées dans ce montant",
+      "from": "Du rapport « {{report}} »",
+      "description": "Les transactions comptées dans ce rapport, avec ses filtres.",
+      "sum": "Leur somme est de"
     },
     "budgetVsActual": {
       "title": "Budget et dépenses réelles",

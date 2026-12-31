@@ -8,6 +8,8 @@ import { useReportFilterOptions } from './use-report-filter-options'
 const mockUseAccounts = jest.fn()
 const mockUseCategories = jest.fn()
 const mockUseReportMerchants = jest.fn()
+let mockTags: unknown
+jest.mock('@/features/tags/use-tags', () => ({ useTags: () => ({ isSuccess: mockTags !== undefined, data: mockTags }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => mockUseCategories() }))
 jest.mock('./use-report-merchants', () => ({ useReportMerchants: () => mockUseReportMerchants() }))
@@ -24,6 +26,7 @@ async function renderWithI18n() {
 
 describe('useReportFilterOptions', () => {
   beforeEach(() => {
+    mockTags = { tags: [{ tagKey: 5, name: 'Trip', color: '#ef4444' }] }
     mockUseAccounts.mockReturnValue({ data: { accounts: [account(1, 'Checking', 'EUR'), account(2, null, 'USD')] } })
     mockUseCategories.mockReturnValue({ data: { categories: [{ categoryKey: 1, name: 'Groceries', textColor: '#000', bgColor: '#fff', icon: null, isSystemCategory: false, childCategory: [] }] } })
     mockUseReportMerchants.mockReturnValue({ data: { transactionMerchants: [{ transactionMerchantKey: 5, name: 'Amazon' }] } })
@@ -35,14 +38,20 @@ describe('useReportFilterOptions', () => {
     expect(hook.result.current.categories).toEqual([{ id: '1', label: 'Groceries' }])
     expect(hook.result.current.merchants).toEqual([{ id: '5', label: 'Amazon' }])
     expect(hook.result.current.currencies).toEqual(['EUR', 'USD'])
+    expect(hook.result.current.tags).toEqual([{ tagKey: 5, name: 'Trip', color: '#ef4444' }])
+    expect(hook.result.current.categoryTree?.map((category) => category.categoryKey)).toEqual([1])
   })
 
   it('renders empty option lists rather than throwing while any source is still loading', async () => {
+    mockTags = undefined
     mockUseAccounts.mockReturnValue({ data: undefined })
     mockUseCategories.mockReturnValue({ data: undefined })
     mockUseReportMerchants.mockReturnValue({ data: undefined })
     const hook = await renderWithI18n()
     expect(hook.result.current).toMatchObject({ accounts: [], categories: [], merchants: [], currencies: [] })
+    // Not empty: a filter by tag or a figure's subcategories must wait for the real lists.
+    expect(hook.result.current.tags).toBeUndefined()
+    expect(hook.result.current.categoryTree).toBeUndefined()
     // While the household loads it reads as one member: no member filter.
     expect(hook.result.current.members?.multiMember).toBe(false)
   })

@@ -15,6 +15,7 @@ import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
 import type { ReportCategoryMarks } from './report-filter-options'
 import {
+  type ReportCardField,
   type ReportCardRow,
   ReportCardRows,
   ReportCategoryMark,
@@ -27,6 +28,7 @@ import {
   useReportCategoryName,
 } from './report-screen-parts'
 import type { ReportExportState } from './use-report-export'
+import type { OpenTransactions } from './use-report-transactions'
 import type { useReportFilterOptions } from './use-report-filter-options'
 import type { useReportFilters } from './use-report-filters'
 
@@ -52,6 +54,8 @@ export type MonthComparisonReportBodyProps = {
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>
+  /** What a category's amount in one month opens. */
+  transactionsOf?: (categoryKey: string, month: string) => OpenTransactions
 }
 
 export type MonthComparisonReportScreenProps = MonthComparisonReportBodyProps & {
@@ -65,9 +69,9 @@ export type MonthComparisonReportScreenProps = MonthComparisonReportBodyProps & 
 /**
  * Web's `MonthComparisonReport` at phone width: two month pickers, the totals for both months,
  * then one row per category, largest change first. Each row is the change, then the two months
- * it is between.
+ * it is between; a month's amount opens the transactions behind it.
  */
-export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, months, exportState, onExport, onRefresh }: MonthComparisonReportBodyProps) {
+export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, months, exportState, onExport, onRefresh, transactionsOf }: MonthComparisonReportBodyProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const categoryName = useReportCategoryName()
@@ -135,9 +139,16 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
           {row.deltaPct === null ? null : <Text tone="muted" variant="label">{rate(row.deltaPct / 100)}</Text>}
         </View>
       )
+      const monthField = (key: string, month: string, label: string, value: number): ReportCardField => ({
+        key, label, value: amount(value), linkLabel: `${title}, ${label}, ${money(value)}`, onPress: transactionsOf?.(row.key, month),
+      })
       return {
         accessibilityLabel: `${title}, ${baseLabel} ${money(row.base)}, ${compareLabel} ${money(row.compare)}, ${t('reports.monthComparison.change')} ${money(row.delta)}`,
-        fields: fields(change, amount(row.base), amount(row.compare)),
+        fields: [
+          { key: 'change', label: t('reports.monthComparison.change'), value: change, wide: true },
+          monthField('base', report.base.month, baseLabel, row.base),
+          monthField('compare', report.compare.month, compareLabel, row.compare),
+        ],
         key: row.key,
         mark: <ReportCategoryMark categoryKey={row.key} marks={categoryMarks} size="sm" />,
         title,
@@ -162,7 +173,7 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
   )
 }
 
-export function MonthComparisonReportScreen({ state, preset, currencyCode, months, filterState, filterOptions, exportState, onSelectPreset, onExport, onRefresh, onBack }: MonthComparisonReportScreenProps) {
+export function MonthComparisonReportScreen({ state, preset, currencyCode, months, filterState, filterOptions, exportState, onSelectPreset, onExport, onRefresh, onBack, transactionsOf }: MonthComparisonReportScreenProps) {
   if (state.status === 'access-transition') return null
   return (
     <ReportStandalonePage
@@ -171,7 +182,7 @@ export function MonthComparisonReportScreen({ state, preset, currencyCode, month
       onRefresh={onRefresh}
       refreshing={Boolean(state.status === 'loaded' && state.refreshing)}
     >
-      <MonthComparisonReportBody categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} months={months} onExport={onExport} onRefresh={onRefresh} state={state} />
+      <MonthComparisonReportBody categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} months={months} onExport={onExport} onRefresh={onRefresh} state={state} transactionsOf={transactionsOf} />
     </ReportStandalonePage>
   )
 }

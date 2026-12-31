@@ -5746,6 +5746,7 @@
       "spent": "Ausgegeben",
       "normal": "Üblich",
       "change": "Abweichung vom Üblichen",
+      "aboveNormal": "Mehr als üblich",
       "noBaseline": "Kein Vergleichswert",
       "baselineTooSmall": "Zu klein für einen Vergleich",
       "noData": {
@@ -5785,10 +5786,14 @@
       "accounts": "Konten",
       "categories": "Kategorien",
       "merchants": "Händler",
+      "tags": "Schlagwörter",
       "currency": "Währung",
       "currencyAny": "Alle Währungen",
       "includePending": "Vorgemerkte Transaktionen einschließen",
       "includeTransfers": "Umbuchungen einschließen",
+      "withPending": "Vorgemerkte Transaktionen eingeschlossen",
+      "withTransfers": "Umbuchungen eingeschlossen",
+      "remove": "Filter entfernen: {{name}}",
       "reset": "Filter zurücksetzen",
       "clearAll": "Alle zurücksetzen",
       "close": "Filter schließen",
@@ -5805,6 +5810,12 @@
       "customRangeInvalid": "Geben Sie einen gültigen Zeitraum ein.",
       "customRangeOrder": "Das Startdatum darf nicht nach dem Enddatum liegen.",
       "customRangeTooLong": "Ein Zeitraum darf höchstens {{years}} Jahre lang sein."
+    },
+    "transactions": {
+      "view": "Transaktionen hinter diesem Betrag ansehen",
+      "from": "Aus dem Bericht „{{report}}“",
+      "description": "Die Transaktionen, die dieser Bericht gezählt hat, mit seinen Filtern.",
+      "sum": "Summe"
     },
     "budgetVsActual": {
       "title": "Budget und Ausgaben",

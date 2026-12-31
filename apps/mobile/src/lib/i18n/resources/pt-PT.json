@@ -5746,6 +5746,7 @@
       "spent": "Gasto",
       "normal": "Normal",
       "change": "Variação vs normal",
+      "aboveNormal": "Acima do normal",
       "noBaseline": "Sem base de comparação",
       "baselineTooSmall": "Demasiado pequeno para comparar",
       "noData": {
@@ -5785,10 +5786,14 @@
       "accounts": "Contas",
       "categories": "Categorias",
       "merchants": "Comerciantes",
+      "tags": "Etiquetas",
       "currency": "Moeda",
       "currencyAny": "Qualquer moeda",
       "includePending": "Incluir transações pendentes",
       "includeTransfers": "Incluir transferências",
+      "withPending": "Transações pendentes incluídas",
+      "withTransfers": "Transferências incluídas",
+      "remove": "Remover filtro de {{name}}",
       "reset": "Repor filtros",
       "clearAll": "Limpar tudo",
       "close": "Fechar filtros",
@@ -5805,6 +5810,12 @@
       "customRangeInvalid": "Introduz um intervalo de datas válido.",
       "customRangeOrder": "A data de início não pode ser posterior à data de fim.",
       "customRangeTooLong": "Um intervalo pode ter no máximo {{years}} anos."
+    },
+    "transactions": {
+      "view": "Ver as transações por trás deste valor",
+      "from": "Do relatório {{report}}",
+      "description": "As transações que este relatório contou, com os filtros dele.",
+      "sum": "Somam"
     },
     "budgetVsActual": {
       "title": "Orçamento vs real",
