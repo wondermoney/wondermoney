@@ -85,7 +85,7 @@ native-rules:
     - ios
     - android
   fixture: owner
-  precondition: No rules yet. The flow leaves two rules and applies none of them. Reset the fixture before running it again
+  precondition: The fixture has one rule. The flow adds two more and applies none of them. Reset the fixture before running it again
   screens:
     - rule-new
     - rule-apply
