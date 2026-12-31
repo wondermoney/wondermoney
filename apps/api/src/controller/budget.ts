@@ -17,7 +17,7 @@ import type { Currency } from '@entity/Currency';
 import { authedContext } from '@middleware/authed-context';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { recordBudgetCreated, requestPlatform } from '@service/analytics/service-events.service';
-import { applyAdjustment, assertAdjustmentCovered } from '@service/budget/budget-adjustment';
+import { applyAdjustment, assertAdjustmentCovered, ownFigures } from '@service/budget/budget-adjustment';
 import { getBudgetForecast as forecastBudget } from '@service/budget/budget-forecast.service';
 import { chooseGoalCounting, goalCountingOf, loadGoalContributions, loadGoalCounting } from '@service/budget/budget-goals.service';
 import { addIncomesToBudget, deleteBudgetIncome, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
@@ -998,6 +998,7 @@ export async function updateBudgetCategory(req: Request, res: Response) {
     const edited = rows.find((row) => row.year === year && row.month === month);
     if (!edited) throw new NotFoundError('Budget template category not found');
 
+    const before = ownFigures(edited);
     for (const row of rows) {
       if (amount !== undefined) row.amountBudgeted = amount;
       if (recurrency !== undefined) row.recurrency = recurrency;
@@ -1009,7 +1010,7 @@ export async function updateBudgetCategory(req: Request, res: Response) {
 
     if (!adjustment || adjustment > 0) return;
     await em.populate(budget, ['budgetTemplatesCategory.accounts']);
-    await assertAdjustmentCovered(em, budget, edited, { tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey });
+    await assertAdjustmentCovered(em, budget, edited, before, { tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey });
   });
 
   return res.sendStatus(StatusCodes.OK);

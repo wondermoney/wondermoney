@@ -4,10 +4,10 @@ import { zeroIfUnshown } from '@wondermoney/shared';
 import type { Budget } from '@entity/Budget';
 import type { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
-import { big, displayScale, subtractMoney, toNumber } from '@utils/money';
+import { displayScale, subtractMoney, toNumber } from '@utils/money';
 
 import { monthIndex } from './budget-rollover';
-import { getMonthRollover, rolloverRowsOf } from './budget-rollover.service';
+import { getMonthRollover, monthlyPlan, rolloverRowsOf } from './budget-rollover.service';
 import { getBudgetRowSpending } from './spending';
 
 /** What a save asks of the adjustments of one category. */
@@ -44,12 +44,19 @@ export function applyAdjustment(budget: Budget, row: BudgetTemplateCategory, row
   for (const candidate of lost) candidate.adjustment = null;
 }
 
+/** What a month's own figures give its category: its monthly plan and its adjustment, 0 for none. */
+export const ownFigures = (row: BudgetTemplateCategory) => ({ adjustment: row.adjustment ?? 0, plan: monthlyPlan(row.amountBudgeted ?? 0, row.recurrency) });
+
 /**
  * Refuse a negative adjustment that takes out more than the category has left, measured as the
  * budget month shows it to the member saving it: the month's plan, what rollover carries in and the
  * adjustment, less what is spent. An amount that adds is never refused, whatever is spent. With
  * spending or a carry that could not be converted, what is left is not known, so taking out is
  * refused (409).
+ *
+ * `before` is the row's `ownFigures` from before the save. Putting back part of what was taken out,
+ * without lowering the plan, takes nothing more out, so it is allowed even in a category that has
+ * been overspent since.
  *
  * `budget` has its currency and every row, with their accounts, populated, and the save's changes
  * are already on `row`.
@@ -58,9 +65,11 @@ export async function assertAdjustmentCovered(
   em: EntityManager,
   budget: Budget,
   row: BudgetTemplateCategory,
+  before: ReturnType<typeof ownFigures>,
   scope: { tenantKey: number; viewerAppuserKey: number },
 ): Promise<void> {
-  if (big(row.adjustment).gte(0)) return;
+  const after = ownFigures(row);
+  if (after.adjustment >= 0 || (after.adjustment >= before.adjustment && after.plan >= before.plan)) return;
   const rows = rolloverRowsOf(budget.budgetTemplatesCategory.getItems());
   const measure = { ...scope, currency: budget.currencyKey, periodStartDay: budget.periodStartDay };
   const target = monthIndex(row);

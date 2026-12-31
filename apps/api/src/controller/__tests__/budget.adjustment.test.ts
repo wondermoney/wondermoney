@@ -72,6 +72,17 @@ describe('a budget category\'s adjustment', () => {
     expect((await read(8)).child).toMatchObject({ category_adjustment: 0, category_available: 500, category_budgeted_amount: 50, category_rolled_over: 450 });
   });
 
+  it('carries what the editors save by default when they turn rollover on, and keeps later plans', async () => {
+    const { read, save } = await setup({ lines: [{ months: [7, 8], rolloverEnabled: false }, { amount: 80, months: [9], rolloverEnabled: false }] });
+
+    // The exact body the web and mobile editors send for a 400 starting balance: no plan amount.
+    await save({ adjustment: 400, applyToFollowingMonths: true, rolloverEnabled: true }).expect(200);
+
+    expect((await read(7)).child).toMatchObject({ category_available: 450 });
+    expect((await read(8)).child).toMatchObject({ category_budgeted_amount: 50, category_rolled_over: 450 });
+    expect((await read(9)).child).toMatchObject({ category_budgeted_amount: 80, category_rolled_over: 500 });
+  });
+
   it('changes and removes it later, and an edit that does not name it keeps it', async () => {
     const { save, stored } = await setup({ line: { adjustment: 400, months: [7] } });
 
@@ -118,6 +129,20 @@ describe('a budget category\'s adjustment', () => {
     expect((await read(7)).child).toMatchObject({ category_available: 60 });
     // Lowering an amount that adds is a correction, whatever is spent by now.
     await save({ adjustment: 5 }).expect(200);
+    await save({ adjustment: null }).expect(200);
+  });
+
+  it('puts back part of what was taken out, even when the category is overspent since', async () => {
+    const { read, save, spend } = await setup({ line: { adjustment: -30, months: [7] } });
+    await spend(40);
+
+    // Taking out more, or lowering the plan in the same save, is still measured against what is left.
+    await save({ adjustment: -31 }).expect(400);
+    await save({ adjustment: -15, amount: 49 }).expect(400);
+    await save({ adjustment: -15, recurrency: 'QUARTERLY' }).expect(400);
+    await save({ adjustment: -15 }).expect(200);
+    expect((await read(7)).child).toMatchObject({ category_adjustment: -15, category_available: 35 });
+    await save({ adjustment: -14, amount: 51 }).expect(200);
     await save({ adjustment: null }).expect(200);
   });
 
