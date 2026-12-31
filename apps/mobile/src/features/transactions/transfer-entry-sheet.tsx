@@ -12,6 +12,14 @@ import { themeTokens } from '@/theme/tokens'
 import { TextField } from './form-field'
 import type { TransferEditDraft, TransferPreview } from './transactions-contract'
 
+/** Why no incoming transaction is offered. */
+const NOTES = {
+  bank: 'transactions.transfer.bankNote',
+  note: 'transactions.transfer.noteOnly',
+  review: 'transactions.reviewResult.ambiguous',
+  unavailable: 'transactions.transfer.noteOnly',
+} as const
+
 export function TransferEntrySheet({ draft, preview, pending, onClose, onSubmit }: {
   draft: TransferEditDraft
   preview: TransferPreview | { kind: 'note' }
@@ -32,7 +40,7 @@ export function TransferEntrySheet({ draft, preview, pending, onClose, onSubmit 
         {manual ? (
           <FormSwitchRow label={t('transactions.transfer.addIncoming')} value={add} onValueChange={setAdd} disabled={pending} />
         ) : (
-          <Text tone="muted">{t(preview.kind === 'bank' ? 'transactions.transfer.bankNote' : 'transactions.transfer.noteOnly')}</Text>
+          <Text tone="muted">{t(NOTES[preview.kind])}</Text>
         )}
         {needsAmount ? (
           <TextField

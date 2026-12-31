@@ -441,6 +441,8 @@ export const isTransferType = (type: string | null | undefined): boolean => type
 const transferPreviewSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('manual'), currency: currency.shape.code, amount: money.nullable(), differentCurrency: z.boolean() }),
   z.object({ kind: z.literal('bank') }),
+  // A deposit there may be the other side, and is for the person to look at.
+  z.object({ kind: z.literal('review') }),
   z.object({ kind: z.literal('unavailable') }),
 ])
 export type TransferPreview = z.infer<typeof transferPreviewSchema>

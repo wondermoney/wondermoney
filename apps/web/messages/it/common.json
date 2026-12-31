@@ -3317,7 +3317,7 @@
     "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
     "keep": "Mantieni",
     "remove": "Elimina",
-    "ambiguous": "Controlla gli accrediti corrispondenti nel conto di destinazione, compresi quelli nascosti.",
+    "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
     "previewError": "Non è stato possibile verificare la destinazione. Riprova.",
     "continue": "Continua",
     "destination-none": "Non specificata",

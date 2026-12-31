@@ -3317,7 +3317,7 @@
     "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
     "keep": "Keep",
     "remove": "Delete",
-    "ambiguous": "Check the destination account for matching deposits, including hidden ones.",
+    "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
     "previewError": "Could not check the destination. Try again.",
     "continue": "Continue",
     "destination-none": "Not specified",

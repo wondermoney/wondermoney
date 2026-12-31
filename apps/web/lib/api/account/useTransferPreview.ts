@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import api from "../api";
 
+/** `review`: a deposit there may be the other side, and is for the person to look at. */
 type TransferPreview =
-  | { kind: "bank" | "unavailable" }
+  | { kind: "bank" | "review" | "unavailable" }
   | { amount: number | null; currency: string; differentCurrency: boolean; kind: "manual" };
 
 export function useTransferPreview(transactionKey: number, accountKey?: number, draft?: { transactionDate?: string; updatedAmount?: number }) {

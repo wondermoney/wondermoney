@@ -3317,7 +3317,7 @@
     "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
     "keep": "Manter",
     "remove": "Eliminar",
-    "ambiguous": "Verifica os depósitos correspondentes na conta de destino, incluindo os ocultos.",
+    "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
     "previewError": "Não foi possível verificar o destino. Tenta novamente.",
     "continue": "Continuar",
     "destination-none": "Não indicado",

@@ -1182,7 +1182,7 @@
       "message": "Return to Accounts and choose an account"
     },
     "reviewResult": {
-      "ambiguous": "Check the destination account for matching deposits, including hidden ones.",
+      "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

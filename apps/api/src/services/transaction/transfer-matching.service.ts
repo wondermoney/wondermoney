@@ -709,6 +709,16 @@ export function incomeCategoryOf(inIncomeTree: boolean, categorizationReason: nu
   return chosen ? 'chosen' : 'guessed';
 }
 
+/**
+ * Of these transactions of the tenant, the ones a person or a rule put in the Income tree. Such a
+ * deposit is never a transfer's other half, whoever pairs it: matching ({@link heldAsIncome}) or a
+ * person adding the incoming side (`manual-transfer.service.ts`), who named the payment, not it.
+ */
+export async function loadChosenAsIncome(em: EntityManager, tenantKey: number, rows: readonly Pick<Transaction, 'categorizationReason' | 'transactionKey'>[]): Promise<Set<number>> {
+  const inIncome = await loadIncomeCategorized(em, tenantKey, rows.map((row) => row.transactionKey));
+  return new Set(rows.filter((row) => incomeCategoryOf(inIncome.has(row.transactionKey), row.categorizationReason) === 'chosen').map((row) => row.transactionKey));
+}
+
 /** A synced row still carrying the sync's type for its direction, which no user changed: pairing re-types it. */
 function isRetypeable(row: TransferRow): boolean {
   if (!row.synced || row.userTyped) return false;

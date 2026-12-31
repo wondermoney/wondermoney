@@ -5,7 +5,7 @@ import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 
-import { freezeTransferEdit } from './transactions-contract'
+import { freezeTransferEdit, transferPreviewEndpoint } from './transactions-contract'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 
 const mockWrite = jest.fn()
@@ -38,6 +38,12 @@ describe('freezeTransferEdit', () => {
   it('sends an explicit null to clear a destination', () => {
     expect(freezeTransferEdit({ transactionId: 4, direction: 'debit', transfer: true, destination: null }).payload)
       .toEqual({ transactionType: 'TRANSFER_OUT', transferDestination: null })
+  })
+})
+
+describe('transferPreviewEndpoint', () => {
+  it.each(['bank', 'review', 'unavailable'])('reads the answer that nothing is offered (%s)', (kind) => {
+    expect(transferPreviewEndpoint(41, 8).schema.parse({ kind })).toEqual({ kind })
   })
 })
 

@@ -13,6 +13,12 @@ import { TransactionAuditService } from './transaction-audit.service';
 export type PairedEntryChoice = 'delete' | 'keep';
 
 /** Clear these rows' links as stored, whoever can see them, and on the loaded entities. */
+/** The row whose link points at this one, whoever can see it. */
+async function partnerOf(em: EntityManager, tenantKey: number, row: Transaction): Promise<null | Transaction> {
+  return em.findOne(Transaction, { tenantKey: { tenantKey }, transferCounterpartKey: { transactionKey: row.transactionKey } }, { filters: false, populate: ['accountKey', 'transactionTypeKey'], refresh: true });
+}
+
+/** Clear what is left of the row's pair before it gets another: the link's column is unique. */
 export async function changeIncomingType(em: EntityManager, actor: AccountActor, row: Transaction, name: 'DEPOSIT' | 'TRANSFER_IN') {
   const previous = row.transactionTypeKey?.name;
   if (previous === name) return;
@@ -30,6 +36,11 @@ export async function changeIncomingType(em: EntityManager, actor: AccountActor,
   }, { flush: false });
 }
 
+export async function clearPair(em: EntityManager, tenantKey: number, row: Transaction): Promise<void> {
+  const partner = await partnerOf(em, tenantKey, row);
+  if (partner) await clearLinks(em, tenantKey, [row, partner]);
+}
+
 async function clearLinks(em: EntityManager, tenantKey: number, rows: Transaction[]): Promise<void> {
   const none = { manualTransferRole: null, transferCounterpartKey: null, transferExchangeRate: null };
   await em.nativeUpdate(Transaction, { tenantKey: { tenantKey }, transactionKey: { $in: rows.map((row) => row.transactionKey) } }, none, { filters: false });
@@ -39,9 +50,7 @@ async function clearLinks(em: EntityManager, tenantKey: number, rows: Transactio
 /** Return only an added entry the caller explicitly asked to delete and has permission to remove. */
 export async function detachManualPair(em: EntityManager, actor: AccountActor, source: Transaction, choice: PairedEntryChoice | undefined, deleting = new Set<number>()) {
   if (!source.manualTransferRole) return null;
-  const partner = await em.findOne(Transaction, {
-    tenantKey: { tenantKey: actor.tenantKey }, transferCounterpartKey: { transactionKey: source.transactionKey },
-  }, { filters: false, populate: ['accountKey', 'transactionTypeKey'], refresh: true });
+  const partner = await partnerOf(em, actor.tenantKey, source);
   let remove: null | Transaction = null;
   if (partner && !partner.deletedAt) {
     const account = partner.accountKey;

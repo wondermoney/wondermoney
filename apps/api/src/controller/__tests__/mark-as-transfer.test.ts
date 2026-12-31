@@ -174,7 +174,7 @@ describe('marking a transaction as a transfer', () => {
       expect((await stored(payment.transactionKey)).transferDestinationGoalKey?.goalKey).toBe(goal.goalKey);
     });
 
-    it('previews a revealed payment but never duplicates or silently retypes a hidden deposit', async () => {
+    it('says so before saving, and never duplicates or silently retypes a hidden deposit', async () => {
       const { owner, savings, types } = await households();
       const em = db.em();
       const payment = await addTransaction(em, owner, { amount: -42, date: JULY_10, status: 'BOOKED', type: types.PAYMENT });
@@ -182,8 +182,7 @@ describe('marking a transaction as a transfer', () => {
       payment.hidden = true;
       deposit.hidden = true;
       await em.flush();
-      const response = await preview(owner.appuser, payment, savings).expect(200);
-      expect(response.body.kind).toBe('manual');
+      await preview(owner.appuser, payment, savings).expect(200, { kind: 'review' });
       await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409);
       expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
       expect(await incoming(savings)).toHaveLength(1);
@@ -194,6 +193,7 @@ describe('marking a transaction as a transfer', () => {
       const { owner, savings, types } = await households();
       const payment = await manual(owner, types.PAYMENT);
       for (let i = 0; i < 2; i += 1) await addTransaction(db.em(), owner, { account: savings, amount: 42, date: JULY_10, status: 'BOOKED', type: types.DEPOSIT });
+      await preview(owner.appuser, payment, savings).expect(200, { kind: 'review' });
       await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409);
       expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
       expect(await incoming(savings)).toHaveLength(2);
@@ -318,16 +318,53 @@ describe('marking a transaction as a transfer', () => {
         expect(await balance(hidden)).toBe(52.5);
       });
 
-      it('offers and adds no second side, and says nothing about the first', async () => {
-        const { added, partner, payment, savings } = await pairedWithPrivate();
-        const before = await link(payment);
-        await preview(partner, payment, savings).expect(200, { kind: 'unavailable' });
-        const refused = await patch(partner, payment.transactionKey, { ...pair(savings.accountKey), pairedEntry: 'keep' }).expect(409);
-        expect(JSON.stringify(refused.body)).not.toMatch(/private|USD|52/i);
-        expect(await incoming(savings)).toHaveLength(0);
-        expect(await link(payment)).toEqual(before);
-        expect(await link(added)).toMatchObject({ rate: 1.25, role: 'created', to: payment.transactionKey });
-        expect((await stored(payment.transactionKey)).transferDestinationAccountKey?.accountKey).not.toBe(savings.accountKey);
+      it('answers that member as for a payment with no link, and frees the private entry', async () => {
+        const { added, hidden, owner, partner, payment, savings, types } = await pairedWithPrivate();
+        const plain = await addTransaction(db.em(), owner, { amount: -42, date: JULY_10, status: 'BOOKED', type: types.TRANSFER_OUT });
+        const next = await addAccount(db.em(), owner, { name: 'Next' });
+        const answers = async (row: Transaction, account: Account) => {
+          const shown = await preview(partner, row, account).expect(200);
+          const saved = await patch(partner, row.transactionKey, pair(account.accountKey));
+          const { settlementAmount, transferDestination, transferDirection, type } = saved.body;
+          return { saved: { settlementAmount, status: saved.status, transferDestination: transferDestination?.type, transferDirection, type }, shown: shown.body };
+        };
+
+        const linked = await answers(payment, savings);
+
+        expect(linked).toEqual(await answers(plain, next));
+        expect(linked).toMatchObject({ saved: { status: 200 }, shown: { amount: 42, currency: 'EUR', kind: 'manual' } });
+        const [second] = await incoming(savings);
+        expect(await link(payment)).toEqual({ rate: null, role: 'outgoing', to: second?.transactionKey });
+        expect(await link(added)).toEqual(UNLINKED);
+        expect(await balance(hidden)).toBe(52.5);
+      });
+
+      it('answers a member who may only read the other side the same way', async () => {
+        const { added, hidden, owner, partner, payment, savings } = await pairedWithPrivate();
+        await addShare(db.em(), owner, hidden, partner);
+        await preview(partner, payment, savings).expect(200, { amount: 42, currency: 'EUR', differentCurrency: false, kind: 'manual' });
+        await patch(partner, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        expect(await link(added)).toEqual(UNLINKED);
+        expect(await incoming(hidden)).toHaveLength(1);
+      });
+
+      it('redirects a pair matching found, when they may only read its other side, and frees that side', async () => {
+        const { owner, partner, savings, types } = await households();
+        const em = db.em();
+        const from = await addAccount(em, owner, { isPrivate: true, name: 'Shared to change' });
+        const to = await addAccount(em, owner, { isPrivate: true, name: 'Shared to read' });
+        await addShare(em, owner, from, partner, 'write');
+        await addShare(em, owner, to, partner);
+        const [sent, received] = [await synced(owner, { account: from, amount: -42 }, types), await synced(owner, { account: to, amount: 42 }, types)];
+        await reconcile(owner.tenant.tenantKey);
+        expect((await link(sent)).to).toBe(received.transactionKey);
+
+        await preview(partner, sent, savings).expect(200, { amount: 42, currency: 'EUR', differentCurrency: false, kind: 'manual' });
+        await patch(partner, sent.transactionKey, pair(savings.accountKey)).expect(200);
+
+        expect((await link(sent)).to).toBe((await incoming(savings))[0]?.transactionKey);
+        expect(await link(received)).toEqual(UNLINKED);
+        expect((await stored(received.transactionKey)).transactionTypeKey?.name).toBe('DEPOSIT');
       });
 
       it('never takes a deposit that is already the other side of a transfer they cannot see', async () => {
@@ -358,6 +395,119 @@ describe('marking a transaction as a transfer', () => {
         expect(await Promise.all(others.map((other) => link(other)))).toEqual(others.map(() => UNLINKED));
         // The rest of the household's rows still match.
         expect((await link(sent)).to).toBe(received.transactionKey);
+      });
+    });
+
+    it('pairs again in one step once the account it went to is deleted', async () => {
+      const { owner, savings, types } = await households();
+      const next = await addAccount(db.em(), owner, { name: 'Next' });
+      const payment = await manual(owner, types.PAYMENT);
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      const [old] = await incoming(savings);
+      await http.as(owner.appuser).delete(`/v1/account/${savings.accountKey}`).expect(200);
+
+      await preview(owner.appuser, payment, next).expect(200, { amount: 42, currency: 'EUR', differentCurrency: false, kind: 'manual' });
+      await patch(owner.appuser, payment.transactionKey, pair(next.accountKey)).expect(200);
+
+      expect(await link(payment)).toMatchObject({ role: 'outgoing', to: (await incoming(next))[0]?.transactionKey });
+      expect(await link(old)).toEqual(UNLINKED);
+    });
+
+    it.each(['PENDING', 'EXPIRED'] as const)('offers nothing for a payment that is %s, and still marks it', async (status) => {
+      const { owner, savings, types } = await households();
+      const payment = await addTransaction(db.em(), owner, { amount: -42, date: JULY_10, enableBankingTransactionId: 'pending-1', status, type: types.PAYMENT });
+      await preview(owner.appuser, payment, savings).expect(200, { kind: 'unavailable' });
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(400);
+      expect(await incoming(savings)).toHaveLength(0);
+      expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+
+      const { transferIncoming: _none, ...mark } = pair(savings.accountKey);
+      await patch(owner.appuser, payment.transactionKey, mark).expect(200);
+      expect(await stored(payment.transactionKey)).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestinationAccountKey: { accountKey: savings.accountKey } });
+    });
+
+    describe('with a deposit there that is something else', () => {
+      /** The built-in Income category, or a household's own under it: `reason` says who put the deposit there. */
+      async function income(owner: Household, row: Transaction, reason: string) {
+        const em = db.em();
+        const root = (await em.findOne(Category, { isSystemCategory: true, name: 'INCOME' }, { filters: false }))
+          ?? em.create(Category, { bgColor: '#000', isSystemCategory: true, name: 'INCOME', textColor: '#fff' }, { partial: true });
+        const salary = await addCategory(em, owner, 'Salary', root);
+        em.create(AppuserTransactionCategory, { appuserKey: owner.appuser, categoryKey: salary, source: Source.USER, transactionKey: row }, { partial: true });
+        await em.flush();
+        await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { categorizationReason: reason }, { filters: false });
+        return salary;
+      }
+
+      const untouched = async (payment: Transaction, row: Transaction, savings: Account) => {
+        expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+        expect(await stored(row.transactionKey)).toMatchObject({ transactionTypeKey: { name: 'DEPOSIT' } });
+        expect([await link(payment), await link(row)]).toEqual([UNLINKED, UNLINKED]);
+        expect(await incoming(savings)).toHaveLength(1);
+      };
+
+      it.each(['user_edit', 'rule:7'])('leaves income alone when it was chosen (%s), and says so before saving', async (reason) => {
+        const { groceries, owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        const salary = await deposit(owner, savings, types.DEPOSIT, '2026-07-08');
+        await income(owner, salary, reason);
+
+        await preview(owner.appuser, payment, savings).expect(200, { kind: 'review' });
+        expect((await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409)).body).toMatchObject({ code: 'transfer_match_review' });
+        await untouched(payment, salary, savings);
+
+        // Out of Income it is an ordinary deposit, and becomes the other side.
+        await patch(owner.appuser, salary.transactionKey, { categoryKey: String(groceries.categoryKey) }).expect(200);
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        expect((await link(salary)).to).toBe(payment.transactionKey);
+      });
+
+      it('leaves a deposit with an Income line in its split alone', async () => {
+        const { groceries, owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        const row = await deposit(owner, savings, types.DEPOSIT, '2026-07-10');
+        const salary = await income(owner, row, 'user_edit');
+        await http.as(owner.appuser).put(`/v1/account/transaction/${row.transactionKey}/splits`)
+          .send([{ amount: 30, categoryId: salary.categoryKey }, { amount: 12, categoryId: groceries.categoryKey }]).expect(200);
+
+        await preview(owner.appuser, payment, savings).expect(200, { kind: 'review' });
+        expect((await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409)).body).toMatchObject({ code: 'transfer_match_review' });
+        await untouched(payment, row, savings);
+      });
+
+      it('takes a deposit only guessed to be income, as matching does', async () => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        const row = await deposit(owner, savings, types.DEPOSIT, '2026-07-10');
+        await income(owner, row, 'ai_suggested');
+        await preview(owner.appuser, payment, savings).expect(200, { amount: 42, currency: 'EUR', differentCurrency: false, kind: 'manual' });
+        await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+        expect((await link(row)).to).toBe(payment.transactionKey);
+      });
+
+      it('leaves a deposit linked as a refund alone', async () => {
+        const { owner, savings, types } = await households();
+        const expense = await manual(owner, types.PAYMENT);
+        const payment = await manual(owner, types.PAYMENT);
+        const refund = await deposit(owner, savings, types.DEPOSIT, '2026-07-10');
+        await http.as(owner.appuser).post(`/v1/account/transaction/${refund.transactionKey}/reimbursements`).send({ amount: 42, expenseTransactionId: expense.transactionKey }).expect(201);
+
+        await preview(owner.appuser, payment, savings).expect(200, { kind: 'review' });
+        expect((await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(409)).body).toMatchObject({ code: 'transfer_match_review' });
+        await untouched(payment, refund, savings);
+      });
+
+      it('still pairs with an entry the person adds themselves', async () => {
+        const { owner, savings, types } = await households();
+        const payment = await manual(owner, types.PAYMENT);
+        const salary = await deposit(owner, savings, types.DEPOSIT, '2026-07-10');
+        await income(owner, salary, 'user_edit');
+        const { transferIncoming: _none, ...mark } = pair(savings.accountKey);
+        await patch(owner.appuser, payment.transactionKey, mark).expect(200);
+        const added = await deposit(owner, savings, types.TRANSFER_IN, '2026-07-10');
+        await reconcile(owner.tenant.tenantKey);
+        expect((await link(payment)).to).toBe(added.transactionKey);
+        expect(await link(salary)).toEqual(UNLINKED);
       });
     });
 

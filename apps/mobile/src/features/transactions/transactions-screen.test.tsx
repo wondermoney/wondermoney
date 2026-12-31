@@ -1271,6 +1271,19 @@ describe('TransactionsScreen', () => {
       expect(view.queryByText(/reviewResult|cancelled/)).not.toBeOnTheScreen()
     })
 
+    it('says before saving that a deposit there needs a look, and still marks the transfer', async () => {
+      const setTransfer = jest.fn().mockResolvedValue('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'review' })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Savings pot' }))
+      expect(view.getByText(/Income category.*reimbursement.*add the incoming transaction yourself/)).toBeOnTheScreen()
+      expect(view.queryByRole('switch', { name: 'Add the incoming transaction' })).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 } })
+    })
+
     it('marks money going out as a transfer to the portfolio it was sent to', async () => {
       const setTransfer = jest.fn().mockResolvedValue('success')
       const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, transferDestinations: destinations })

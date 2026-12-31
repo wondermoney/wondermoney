@@ -5,6 +5,7 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import type { Currency } from '@entity/Currency';
 import { ManualTransferRole, Transaction } from '@entity/Transaction';
+import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionType } from '@entity/TransactionType';
 import { type AccountActor, assertAccountWritable, visibleAccountWhere, writableAccountKeys } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
@@ -12,10 +13,10 @@ import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@util
 import { big, toNumber } from '@utils/money';
 
 import { isBankLinkedAccount } from './balance-chain.service';
-import { changeIncomingType } from './manual-transfer-unlink.service';
+import { changeIncomingType, clearPair } from './manual-transfer-unlink.service';
 import { transactionCreationService } from './transaction-creation.service';
 import { lockAccounts, lockTransactionRows } from './transaction-lock';
-import { dayOf, TRANSFER_MATCH_WINDOW_DAYS, withinFxTolerance } from './transfer-matching.service';
+import { dayOf, loadChosenAsIncome, TRANSFER_MATCH_WINDOW_DAYS, withinFxTolerance } from './transfer-matching.service';
 
 interface PreviewChanges {
   transactionDate?: Date;
@@ -50,21 +51,27 @@ async function storedLink(em: EntityManager, tenantKey: number, transactionKey: 
   return row?.partner == null ? null : { accountKey: row.account, role: row.role };
 }
 
-/** Whether a pair a person made can give way to one with another account: they can change both its sides, so they are asked about the entry it leaves. */
-async function canRedirect(em: EntityManager, actor: AccountActor, link: StoredLink, accountKey: number): Promise<boolean> {
-  return link.role === ManualTransferRole.OUTGOING && link.accountKey !== null && link.accountKey !== accountKey
-    && (await writableAccountKeys(em, [link.accountKey], actor)).has(link.accountKey);
+/**
+ * The row's pair, when the actor can change its other side. A pair with a side they cannot see or only
+ * read, or on a deleted account, gives way like no pair at all, here as when it is undone
+ * (`detachManualPair`): an answer of its own would tell them there is one.
+ */
+async function changeableLink(em: EntityManager, actor: AccountActor, transactionKey: number): Promise<null | StoredLink> {
+  const link = await storedLink(em, actor.tenantKey, transactionKey);
+  if (link?.accountKey == null) return null;
+  return (await writableAccountKeys(em, [link.accountKey], actor)).has(link.accountKey) ? link : null;
 }
+
+/** Whether the pair keeps the transfer from having its other side on this account: it is there already, or matching found the pair. A pair a person made with another account gives way, once they answer for the entry it leaves. */
+const isTaken = (link: null | StoredLink, accountKey: number) => link !== null && (link.role !== ManualTransferRole.OUTGOING || link.accountKey === accountKey);
+const isPairedWith = (link: null | StoredLink, accountKey: number) => link?.role === ManualTransferRole.OUTGOING && link.accountKey === accountKey;
+const alreadyLinked = () => new ConflictError('This transfer is already linked');
 
 /** Refuse to add the other side of a transfer that has one, before anything of the request is written. */
 export async function assertCanPairIncoming(em: EntityManager, actor: AccountActor, transactionKey: number, accountKey: number): Promise<void> {
-  const link = await storedLink(em, actor.tenantKey, transactionKey);
-  if (!link || isPairedWith(link, accountKey) || await canRedirect(em, actor, link, accountKey)) return;
-  throw alreadyLinked();
+  const link = await changeableLink(em, actor, transactionKey);
+  if (isTaken(link, accountKey) && !isPairedWith(link, accountKey)) throw alreadyLinked();
 }
-
-const alreadyLinked = () => new ConflictError('This transfer is already linked');
-const isPairedWith = (link: StoredLink, accountKey: number) => link.role === ManualTransferRole.OUTGOING && link.accountKey === accountKey;
 
 async function suggestedAmount(em: EntityManager, sent: { amount: number; currency: Currency; date: Date }, account: Account, tenantKey: number) {
   if (account.currencyKey.currencyKey === sent.currency.currencyKey) return { amount: sent.amount, differentCurrency: false };
@@ -73,24 +80,25 @@ async function suggestedAmount(em: EntityManager, sent: { amount: number; curren
   return { amount: converted, differentCurrency: true };
 }
 
-/** What left, once it can have an incoming side: a dated amount going out, in a known currency. */
+/** What left, once it can have an incoming side: a booked, dated amount going out, in a known currency. A pending payment may still expire or change. */
 function sentBy(row: Transaction, draft?: PreviewChanges) {
   const date = draft?.transactionDate ?? row.transactionDate;
-  if (!date || !row.accountKey || !row.settlementCurrencyKey || !(Number(row.settlementAmount) < 0)) return null;
+  if (row.transactionStatusKey?.name !== 'BOOKED' || !date || !row.accountKey || !row.settlementCurrencyKey || !(Number(row.settlementAmount) < 0)) return null;
   return { amount: Math.abs(draft?.updatedAmount ?? Number(row.settlementAmount)), currency: row.settlementCurrencyKey, date };
 }
 
 /** A read never reserves an account or a rate. Recheck both under lock when saving. */
 export async function transferPreview(em: EntityManager, actor: AccountActor, transactionKey: number, accountKey: number, draft?: PreviewChanges) {
-  const row = await em.findOne(Transaction, { deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey'] });
+  const row = await em.findOne(Transaction, { deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionStatusKey'] });
   if (!row) throw new NotFoundError('Transaction not found');
   const account = await destinationAccount(em, actor, accountKey);
-  const link = await storedLink(em, actor.tenantKey, transactionKey);
-  if (accountKey === row.accountKey?.accountKey || (link && !(await canRedirect(em, actor, link, accountKey)))) return { kind: 'unavailable' };
+  if (accountKey === row.accountKey?.accountKey || isTaken(await changeableLink(em, actor, transactionKey), accountKey)) return { kind: 'unavailable' };
   if (isBankLinkedAccount(account)) return { kind: 'bank' };
   const sent = sentBy(row, draft);
   if (!sent || account.closed || !(await writableAccountKeys(em, [accountKey], actor)).has(accountKey)) return { kind: 'unavailable' };
-  return { ...await suggestedAmount(em, sent, account, actor.tenantKey), currency: account.currencyKey.code, kind: 'manual' };
+  const { amount, differentCurrency } = await suggestedAmount(em, sent, account, actor.tenantKey);
+  if (amount !== null && await incomingAlreadyThere(em, actor.tenantKey, account, { amount, date: sent.date, differentCurrency }) === 'review') return { kind: 'review' };
+  return { amount, currency: account.currencyKey.code, differentCurrency, kind: 'manual' };
 }
 
 /** The matching lock serializes explicit links with inferred pairs. Take all account locks before any row. */
@@ -104,10 +112,11 @@ export async function lockPairAccounts(em: EntityManager, tenantKey: number, sou
 /**
  * The booked, unlinked row already on the account that is the other side, by the rule matching pairs
  * rows by (`transfer-matching.service.ts`): within its window of days, of the amount to the cent, or
- * within its tolerance across currencies, and the only closest one. Several as close, or a hidden one,
- * which is never re-typed silently, are for the person to look at.
+ * within its tolerance across currencies, and the only closest one. `review` when that is for the
+ * person to look at: several are as close, or the closest is hidden or something else already, income
+ * or a refund, so it is never linked or re-typed silently.
  */
-async function incomingAlreadyThere(em: EntityManager, tenantKey: number, account: Account, expected: { amount: number; date: Date; differentCurrency: boolean }): Promise<null | Transaction> {
+async function incomingAlreadyThere(em: EntityManager, tenantKey: number, account: Account, expected: { amount: number; date: Date; differentCurrency: boolean }): Promise<'review' | null | Transaction> {
   const day = dayOf(expected.date);
   const inWindow = await em.find(Transaction, {
     accountKey: account, deletedAt: null, settlementAmount: { $gt: 0 }, settlementCurrencyKey: account.currencyKey, tenantKey: { tenantKey },
@@ -121,8 +130,15 @@ async function incomingAlreadyThere(em: EntityManager, tenantKey: number, accoun
   });
   const best = Math.min(...candidates.map((candidate) => candidate.distance));
   const [closest, ...others] = candidates.filter((candidate) => candidate.distance === best);
-  if (others.length > 0 || closest?.row.hidden) throw new ConflictError('Check the destination for matching deposits', ERROR_CODE.TRANSFER_MATCH_REVIEW);
-  return closest?.row ?? null;
+  if (!closest) return null;
+  return others.length > 0 || closest.row.hidden || await isSomethingElse(em, tenantKey, closest.row) ? 'review' : closest.row;
+}
+
+/** Whether the row already says what it is: a deposit put in Income, or money linked as a refund of an expense. */
+async function isSomethingElse(em: EntityManager, tenantKey: number, row: Transaction): Promise<boolean> {
+  // Typed as a transfer, it is one whatever its category, as in matching.
+  if (row.transactionTypeKey?.name === 'DEPOSIT' && (await loadChosenAsIncome(em, tenantKey, [row])).size > 0) return true;
+  return await em.count(TransactionReimbursement, { deletedAt: null, reimbursementTransactionKey: row, tenantKey: { tenantKey } }, { filters: false }) > 0;
 }
 
 const dayStart = (day: number) => new Date(day * 24 * 60 * 60 * 1000);
@@ -132,16 +148,15 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
   const account = await destinationAccount(em, actor, accountKey);
   await assertAccountWritable(em, account, actor);
   if (account.closed || isBankLinkedAccount(account)) throw new BadRequestError('Choose an open manual account');
+  await em.populate(source, ['transactionStatusKey']);
   const sent = sentBy(source);
   if (source.transactionTypeKey?.name !== 'TRANSFER_OUT' || !sent || source.accountKey?.accountKey === accountKey) {
-    throw new BadRequestError('Only a dated outgoing transfer can add an incoming transaction to another account');
+    throw new BadRequestError('Only a booked, dated outgoing transfer can add an incoming transaction to another account');
   }
   const tenantKey = actor.tenantKey;
-  const link = await storedLink(em, tenantKey, source.transactionKey);
-  if (link) {
-    if (isPairedWith(link, accountKey)) return;
-    throw alreadyLinked();
-  }
+  const link = await changeableLink(em, actor, source.transactionKey);
+  if (isPairedWith(link, accountKey)) return;
+  if (link) throw alreadyLinked();
   const estimate = await suggestedAmount(em, sent, account, tenantKey);
   const amount = received ?? estimate.amount;
   if (amount === null || amount <= 0 || (!estimate.differentCurrency && amount !== estimate.amount)) throw new BadRequestError('Enter the amount received');
@@ -149,6 +164,8 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
     throw new BadRequestError('Enter an amount in the destination currency');
   }
   const match = await incomingAlreadyThere(em, tenantKey, account, { amount, date: sent.date, differentCurrency: estimate.differentCurrency });
+  if (match === 'review') throw new ConflictError('Check the destination for matching deposits', ERROR_CODE.TRANSFER_MATCH_REVIEW);
+  await clearPair(em, tenantKey, source);
   let incoming: Transaction;
   let role = ManualTransferRole.CREATED;
   if (match) {

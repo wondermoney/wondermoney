@@ -300,6 +300,7 @@ manual-transfer-choice:
       any: [Add the incoming transaction]
   notes:
     - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.
+    - When a deposit there is hidden, income, a reimbursement or one of several, both show the same note instead of the switch. The owner fixture has no such deposit, so component tests cover it.
 manual-transfer-decision:
   checks:
     - label: Keep

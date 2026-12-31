@@ -3317,7 +3317,7 @@
     "pairDescription": "Elige qué hacer con las entradas añadidas para estas transferencias. Las que conserves cuentan como ingresos.",
     "keep": "Conservar",
     "remove": "Eliminar",
-    "ambiguous": "Revisa los ingresos que coinciden en la cuenta de destino, incluidos los ocultos.",
+    "ambiguous": "Un ingreso de esa cuenta puede ser el otro lado, pero está oculto, en una categoría de Ingresos, vinculado como reembolso, o hay más de uno. Cámbialo en esa cuenta o añade tú la transacción de entrada.",
     "previewError": "No se pudo comprobar el destino. Inténtalo de nuevo.",
     "continue": "Continuar",
     "destination-none": "Sin indicar",

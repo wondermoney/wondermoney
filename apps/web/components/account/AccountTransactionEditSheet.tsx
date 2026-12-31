@@ -297,6 +297,8 @@ export function AccountTransactionEditSheet({
     const code = getApiErrorCode(error);
     if (code === API_ERROR_CODE.TRANSFER_MATCH_REVIEW) {
       toast.error(t("transferEdit.ambiguous"));
+      // The deposit arrived, or changed, since the offer was shown.
+      void preview.refetch();
       return;
     }
     if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
@@ -635,6 +637,8 @@ export function AccountTransactionEditSheet({
                     <p role="status">{t("loading")}</p>
                   ) : preview.data?.kind === "bank" ? (
                     <p className="text-muted-foreground text-sm">{t("transferEdit.bankNote")}</p>
+                  ) : preview.data?.kind === "review" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.ambiguous")}</p>
                   ) : manual ? (
                     <>
                       <label className="flex items-center justify-between gap-3 text-sm font-medium">

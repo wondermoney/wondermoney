@@ -431,9 +431,10 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
       ? await applyLockedTransactionUpdate(transaction, body, context)
       : await applyTransactionUpdate(transaction, body, context);
     let updated = applied.transaction;
-    if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
-      // A new amount or date can make or break a transfer pair: match again over the row's old and
-      // new days, once the edit has committed. Best-effort: a failure is logged and the edit stands.
+    if (body.updatedAmount !== undefined || body.transactionDate !== undefined || body.transferIncoming !== undefined) {
+      // A new amount or date can make or break a transfer pair, and adding a transfer's other side
+      // frees the row matching had paired it with: match again over the row's old and new days, once
+      // the edit has committed. Best-effort: a failure is logged and the edit stands.
       // A date a person moved ends the row's pair once its sides are more than the window apart; the
       // same date sent again moves nothing.
       const dateMoved = body.transactionDate !== undefined && previousDate?.getTime() !== updated.transactionDate?.getTime();

@@ -1182,7 +1182,7 @@
       "message": "Torna a Conti e scegli un conto"
     },
     "reviewResult": {
-      "ambiguous": "Controlla gli accrediti corrispondenti nel conto di destinazione, compresi quelli nascosti.",
+      "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
