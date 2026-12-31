@@ -30,18 +30,19 @@ type ChartProps = {
 }
 
 /** What the chart drew, by series: the canvas height of each point, and where fills and bars start. */
-let drawn: { series: Record<string, (number | null)[]>; areaBase: number | null; zero: number }
+let drawn: { series: Record<string, (number | null)[]>; areaBase: number | null; zero: number; dashed: boolean[] }
 
 // The Skia canvas can't draw here, so the chart's stand-in works out its positions with the
 // library's own scale code and keeps them.
 jest.mock('victory-native', () => {
   const Area = () => null
+  const Line = () => null
   const Bars = Object.assign(() => null, { Bar: () => null })
   const { transformInputData } = jest.requireActual('../../../../../node_modules/victory-native/src/cartesian/utils/transformInputData')
   return {
     Area,
     BarGroup: Bars,
-    Line: () => null,
+    Line,
     Scatter: () => null,
     CartesianChart: ({ data, xKey, yKeys, domain, yAxis, children }: ChartProps) => {
       const result = transformInputData({
@@ -54,7 +55,8 @@ jest.mock('victory-native', () => {
       const series = Object.fromEntries(yKeys.map((key) => [key, result.y[key].o]))
       const tree = children({ points: series, yScale, chartBounds: { left: 0, right: 300, top: 0, bottom: 160 } })
       const area = [tree.props.children].flat().find((child) => (child as ReactElement | null)?.type === Area) as ReactElement<{ y0: number }> | undefined
-      drawn = { series, areaBase: area?.props.y0 ?? null, zero: yScale(0) }
+      const dashed = [tree.props.children].flat().filter((child) => (child as ReactElement | null)?.type === Line).map((child) => Boolean((child as ReactElement<{ children?: unknown }>).props.children))
+      drawn = { dashed, series, areaBase: area?.props.y0 ?? null, zero: yScale(0) }
       return null
     },
   }
@@ -98,6 +100,45 @@ describe('money charts plot on the scale their labels name', () => {
   it('marks a day on the line itself', async () => {
     await render(<NetWorthChart {...frame} markedDates={new Set(['2026-02-28'])} points={[{ date: '2026-01-28', value: 92_000 }, { date: '2026-02-28', value: 103_070 }]} />)
     expect(drawn.series.marked).toEqual([null, drawn.series.value![1]])
+  })
+
+  describe('a projection after the last point', () => {
+    const timeAxis = { curve: 'linear' as const, formatLabel: (date: string) => date }
+    const past = [{ date: '2026-03-01', value: 40 }, { date: '2026-03-03', value: 35 }]
+    const projection = { startLabel: 'Today', points: [{ date: '2026-03-03', value: 25 }, { date: '2026-03-04', value: -15 }] }
+
+    it('is a series of its own on the same scale, from the last point on, and the recorded line ends there', async () => {
+      await render(<NetWorthChart {...frame} points={past} projection={projection} timeAxis={timeAxis} />)
+      const { ticks } = chartScale([40, 35, 25, -15])
+      const lines = gridlines(screen.getByTestId('net-worth-chart'))
+      expect(drawn.series.value).toEqual([expect.any(Number), expect.any(Number), null])
+      expect(drawn.series.projected![0]).toBeNull()
+      ;[25, -15].forEach((value, index) => expect(drawn.series.projected![index + 1]).toBeCloseTo(labelledHeight(value, ticks, lines)))
+      // The fill stays on the zero line, above the lowest expected balance.
+      expect(drawn.areaBase).toBeCloseTo(lines[ticks.indexOf(0)]!)
+    })
+
+    it('is dashed, with today marked and named where it starts', async () => {
+      await render(<NetWorthChart {...frame} points={past} projection={projection} timeAxis={timeAxis} />)
+      expect(drawn.dashed).toEqual([false, true])
+      expect(StyleSheet.flatten(screen.getByTestId('chart-today').props.style).left).toBe(`${(2 / 3) * 100}%`)
+      for (const label of ['2026-03-01', 'Today', '2026-03-04']) expect(screen.getByText(label)).toBeOnTheScreen()
+    })
+
+    it('keeps today and the last day named when the past is short', async () => {
+      const points = [{ date: '2026-03-02', value: 40 }, { date: '2026-03-03', value: 35 }]
+      await render(<NetWorthChart {...frame} points={points} projection={{ ...projection, points: [...projection.points, { date: '2026-04-01', value: -15 }] }} timeAxis={timeAxis} />)
+      expect(screen.queryByText('2026-03-02')).toBeNull()
+      expect(screen.getByText('Today')).toBeOnTheScreen()
+      expect(screen.getByText('2026-04-01')).toBeOnTheScreen()
+    })
+
+    it('leaves a chart without one as it was', async () => {
+      await render(<NetWorthChart {...frame} points={past} timeAxis={timeAxis} />)
+      expect(Object.keys(drawn.series)).toEqual(['value'])
+      expect(drawn.dashed).toEqual([false])
+      expect(screen.queryByTestId('chart-today')).toBeNull()
+    })
   })
 
   it.each([

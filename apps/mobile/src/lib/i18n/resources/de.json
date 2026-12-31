@@ -901,7 +901,12 @@
     "unavailable": "Für eine Prognose dieses Kontos gibt es noch zu wenig Daten.",
     "next": "Nächste erwartete Zahlungen",
     "notCounted": "Zählt nicht in Berichten",
-    "nextInstallments": "Nächste Raten"
+    "nextInstallments": "Nächste Raten",
+    "today": "Heute",
+    "balance": "Saldo",
+    "projectedBalance": "Voraussichtlicher Saldo",
+    "showAll": "Alle anzeigen ({{total}})",
+    "showFewer": "Weniger anzeigen"
   },
   "openingBalance": {
     "bankHint": "Aus dem Saldo berechnet, den Ihre Bank meldet, damit dieser Wert und Ihre Transaktionen zusammen den Saldo ergeben. Er ändert sich, wenn Sie ältere Transaktionen importieren. Er zählt weder als Einnahme noch als Ausgabe, Sie müssen ihn also nicht als Transaktion eintragen.",

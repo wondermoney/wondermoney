@@ -901,7 +901,12 @@
     "unavailable": "Ainda não há dados suficientes para prever esta conta.",
     "next": "Próximos pagamentos previstos",
     "notCounted": "Não conta nos relatórios",
-    "nextInstallments": "Próximas prestações"
+    "nextInstallments": "Próximas prestações",
+    "today": "Hoje",
+    "balance": "Saldo",
+    "projectedBalance": "Saldo previsto",
+    "showAll": "Mostrar tudo ({{total}})",
+    "showFewer": "Mostrar menos"
   },
   "openingBalance": {
     "bankHint": "É calculado a partir do saldo que o teu banco indica, para que este valor e as tuas transações somem esse saldo. Muda quando importas transações mais antigas. Não conta como receita nem como despesa, por isso não precisas de o adicionar como transação.",

@@ -901,7 +901,12 @@
     "unavailable": "Pas encore assez de données pour une prévision de ce compte.",
     "next": "Prochains paiements prévus",
     "notCounted": "Non comptées dans les rapports",
-    "nextInstallments": "Prochaines échéances"
+    "nextInstallments": "Prochaines échéances",
+    "today": "Aujourd’hui",
+    "balance": "Solde",
+    "projectedBalance": "Solde prévu",
+    "showAll": "Tout afficher ({{total}})",
+    "showFewer": "Afficher moins"
   },
   "openingBalance": {
     "bankHint": "Calculé à partir du solde communiqué par votre banque, pour que ce montant et vos transactions donnent bien ce solde. Il change quand vous importez des transactions plus anciennes. Il ne compte ni comme un revenu ni comme une dépense : inutile de l’ajouter comme transaction.",

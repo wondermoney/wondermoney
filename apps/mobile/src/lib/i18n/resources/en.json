@@ -901,7 +901,12 @@
     "unavailable": "Not enough data to project this account yet.",
     "next": "Next expected payments",
     "notCounted": "Not counted in reports",
-    "nextInstallments": "Next installments"
+    "nextInstallments": "Next installments",
+    "today": "Today",
+    "balance": "Balance",
+    "projectedBalance": "Projected balance",
+    "showAll": "Show all ({{total}})",
+    "showFewer": "Show fewer"
   },
   "openingBalance": {
     "bankHint": "Worked out from the balance your bank reports, so that this figure and your transactions add up to it. It changes when you import older transactions. It isn't counted as income or spending, so there's no need to add it as a transaction.",

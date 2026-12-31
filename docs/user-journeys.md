@@ -1699,7 +1699,7 @@ accounts.
 | Timing and frequency | On account detail beside the forecast. Dismiss hides only this warning for the current visit. A change to the opening, first shortfall or contributing payments updates it. It disappears when the shortfall clears, the data expires or access ends |
 | Never when | Amounts are hidden, the opening is negative, the projection only reaches zero, the account type is unknown or a card, the balance is unavailable, derived or stale, conversion data is missing or provisional, or a required read failed |
 | Consent | In the app only. Measurement follows usage analytics. Dismissal stays in memory for this visit |
-| Action | Review payments opens the scheduled items through that day, including those beyond the preview. It records no transactions and leaves the ordinary forecast in place |
+| Action | Review payments opens the scheduled items through that day, including those beyond the preview. The mobile page also lists that day's payments and opens the rest in place. It records no transactions and leaves the ordinary forecast in place |
 | Languages | All six |
 | How we know it works | [Inspection outcomes](analytics/inspection-outcomes.md) uses `in_app_nudge_interacted` with `forecast_shortfall`. Count the visible offer (`shown`), request (`clicked`), visible contributing payments through the first shortfall (`completed`) and warning dismissal (`dismissed`). Inspection says nothing about a payment or resolution |
 | Code | `packages/shared/lib/account-shortfall`, `apps/web/components/account/ForecastShortfall.tsx`, `apps/mobile/src/features/accounts/forecast-card.tsx` |

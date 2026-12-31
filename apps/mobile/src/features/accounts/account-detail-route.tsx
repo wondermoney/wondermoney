@@ -109,9 +109,10 @@ export function AccountDetailRoute() {
       balance: balanceSeries.data
         ? { status: 'loaded', data: toBalancePoints(balanceSeries.data.points) }
         : balanceSeries.isLoading ? { status: 'loading' } : { status: 'error' },
+      balanceCurrencyCode: balanceSeries.data?.currencyCode,
       balanceCompleteness: balanceSeries.data?.completeness,
       forecast: forecastSeries
-        ? { status: 'loaded', series: forecastSeries, shortfall }
+        ? { status: 'loaded', series: forecastSeries, shortfall, stale: forecast.isRefreshFailure }
         : forecast.isLoading ? { status: 'loading' } : forecast.data ? { status: 'unavailable' } : { status: 'error' },
       creditCardStatement: creditCardStatementState(creditCard, statements),
       installmentPlans: creditCard ? {

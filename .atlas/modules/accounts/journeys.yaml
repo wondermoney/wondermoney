@@ -126,6 +126,9 @@ forecast-shortfall:
     - apps/web/components/account/ProjectedTransactions.tsx
     - apps/mobile/src/features/accounts/account-detail-route.tsx
     - apps/mobile/src/features/accounts/forecast-card.tsx
+    - apps/mobile/src/features/account-insights/balance-growth.ts
+    - apps/mobile/src/features/account-insights/balance-growth-chart.tsx
+    - apps/web/lib/account/account-forecast-chart-data.ts
     - packages/shared/lib/account-shortfall
 native-funding:
   title: Inspect bank and wallet entry points
