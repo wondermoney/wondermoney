@@ -4,7 +4,6 @@ import {
   type DashboardSectionId,
   mergeDashboardLayout,
 } from "@wondermoney/shared/dashboard-layout";
-import { offersFirstAnswer } from "@wondermoney/shared/first-answer";
 import { normalizeOnboardingGoals, setupChecklist } from "@wondermoney/shared/onboarding-goals";
 import { canPromoteReview } from "@wondermoney/shared/return-visit";
 import { Plus, SlidersHorizontal } from "lucide-react";
@@ -88,7 +87,7 @@ function FirstInvestment({ portfolioKey }: { portfolioKey: number }) {
 }
 
 /** Leave the next action to the bank or import recovery banner while it is needed. */
-function SpendingActivation({ children, latestVisible }: { children: ReactNode; latestVisible: boolean }) {
+function SpendingActivation({ onShown, latestVisible }: { onShown: (shown: boolean) => void; latestVisible: boolean }) {
   const household = useHousehold({ enabled: false });
   const accounts = useAccounts({ enabled: false });
   const role = household.data && findMe(household.data, null)?.role;
@@ -98,7 +97,7 @@ function SpendingActivation({ children, latestVisible }: { children: ReactNode; 
   if (waiting || alerts.isError || alerts.data?.alerts.length || unfinished.data) return null;
   return (
     <WeeklySummary homeBlocked={!latestVisible || !canPromoteReview(role, accounts.data?.accounts)}>
-      {children && <FirstAnswer>{children}</FirstAnswer>}
+      <FirstAnswer onShown={onShown} />
     </WeeklySummary>
   );
 }
@@ -106,6 +105,8 @@ function SpendingActivation({ children, latestVisible }: { children: ReactNode; 
 /**
  * The ways in for a household with no accounts, then the activation checklist. While the card
  * offers them, the checklist leaves its own account row out, so the empty Home asks once.
+ * With preview features on, the spending card stands above the checklist, each with its own way
+ * to be put away, and the checklist leaves out the steps the card already shows.
  */
 function HomeActivation({
   spending,
@@ -139,6 +140,7 @@ function HomeActivation({
     },
   );
   const { isDismissed } = useDismissibleActivation("setup-checklist");
+  const [spendingShown, setSpendingShown] = useState(false);
   const accountCount = accountsData?.accounts?.length ?? 0;
   const portfolioCount = portfoliosData?.portfolios?.length ?? 0;
   const completed = {
@@ -154,6 +156,7 @@ function HomeActivation({
     <SetupChecklistCard
       hasAccount={completed.account}
       hideAccountStep={noAccountsCard}
+      hideStartSteps={spendingShown}
       hasTransactions={hasTransactions}
       onboardingGoals={onboardingGoals}
       hasCard={completed.card}
@@ -163,15 +166,17 @@ function HomeActivation({
     />
   ) : null;
   const pending = setupChecklist(onboardingGoals, completed).steps.some((step) => !completed[step]);
-  if (spending) {
-    if (readOnly || isDismissed || member !== null || !accountCount || returning) return null;
-    return <SpendingActivation latestVisible={latestVisible}>{pending ? checklist : null}</SpendingActivation>;
-  }
 
   return (
     <>
+      {spending && !readOnly && member === null && accountCount > 0 && !returning && (
+        // A card of its own: 16px from the figures above it and the checklist below.
+        <div className="my-2 empty:hidden">
+          <SpendingActivation latestVisible={latestVisible} onShown={setSpendingShown} />
+        </div>
+      )}
       {checklist}
-      {weekly && (
+      {weekly && !spending && (
         <WeeklyReview
           {...weekly}
           setupPending={!isDismissed && pending}
@@ -333,7 +338,7 @@ export function HomeOverview({ stores }: { stores?: MobileStoreLinks | null }) {
         )}
         {hydrated && !catchingUp && !noBalances && !(noAccounts && hasPortfolio) ? (
           <HomeActivation
-            spending={offersFirstAnswer(!!preferences.data?.previewFeatures, preferences.data?.onboardingGoals)}
+            spending={!!preferences.data?.previewFeatures}
             returning={!!returning?.offeredAt}
             onboardingGoals={preferences.data?.onboardingGoals}
             member={member}

@@ -20,7 +20,7 @@ The [Atlas baseline](../research/wondermoney-gamification.md#what-the-atlas-walk
 
 ## Try the Phase 1 preview
 
-Apply the API migration before starting the updated clients. In a regular household, sign in as a writable member with unfinished setup and **Spending** among the saved goals. Enable **Preview features** under **Settings → Appearance**. Keep the Home member filter on **Everyone** and show amounts.
+Apply the API migration before starting the updated clients. In a regular household, sign in as a writable member. Any saved goals will do, and setup may be finished or hidden. Enable **Preview features** under **Settings → Appearance**. Keep the Home member filter on **Everyone** and show amounts.
 
 1. Add an account. A balance on its own earns one step. Add or import a posted payment and wait for sync to finish.
 2. Select **See my spending** on Home. The third step appears after the breakdown renders. For a statement more than a year old, select its full month in Reports and scroll to Spending by category.
@@ -80,9 +80,9 @@ Build one API projection on [spending by category](../apps/api/src/services/repo
 
 ### 1B. Add shared rules and personal progress
 
-Keep [firstAction and startingPoints](../packages/shared/lib/onboarding-goals/index.ts) in charge of signup. Spending can already start with an import or a manual account. Preserve the order of earlier multi-goal selections. Offer First answer when `spending` is present in either position. Start the pilot with new writable members and explicit test fixtures. Leave completed and previously dismissed journeys alone.
+Keep [firstAction and startingPoints](../packages/shared/lib/onboarding-goals/index.ts) in charge of signup. Spending can already start with an import or a manual account. Preserve the order of earlier multi-goal selections. Offer First answer to every writable member with Preview features on, whatever their goals and whether or not setup is finished or hidden.
 
-Add pure TypeScript state selectors to `packages/shared`, export the client subpath and the API build entry, and test the same input table on both clients. Keep the existing checklist as the fallback for other goals. Scope any suppression of the [first-plan email](../apps/api/src/services/email/goal-first-plan.service.ts) to conflicting spending-to-budget prompts during the pilot. Preserve other plan links and email choices.
+Add pure TypeScript state selectors to `packages/shared`, export the client subpath and the API build entry, and test the same input table on both clients. Keep the existing checklist beside First answer with its own dismissal, without the account and transaction steps while the card shows them. Scope any suppression of the [first-plan email](../apps/api/src/services/email/goal-first-plan.service.ts) to conflicting spending-to-budget prompts during the pilot. Preserve other plan links and email choices.
 
 | State | Home behavior | What changes progress |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Add pure TypeScript state selectors to `packages/shared`, export the client subp
 | Account only | Explain that a balance can show net worth. Offer to add or import a payment. | One eligible payment earns step two. Recent Home transactions alone cannot establish eligibility. |
 | Ready · 2 of 3 | “Where did my money go?” with **See my spending** and **Later**. | A foreground, populated breakdown earns step three. Ignore prefetch, loading, failures and background renders. A matching view reached via Reports also counts. |
 | Answered · 3 of 3 | Reveal the actual bars and a short success message. Offer a category detail and **Done**. | **Done** clears the prompt. Closing detail returns to the answer. Preserve the original view date. |
-| Paused or off | **Later** leaves a compact resume link for 14 days. Settings can hide the experience indefinitely. | Resume restores the current step. Switching off also disables weekly reminders. Re-enabling requires a fresh push choice. |
+| Paused or off | **Later** leaves a compact resume link for 14 days. Settings can hide the experience on Home indefinitely. | Resume restores the current step. Seeing the report in Reports also ends the pause. The Home switch leaves the current week in Reports and phone reminders alone. Turning off Preview features ends reminders, and re-enabling requires a fresh push choice. |
 
 ### 1C. Integrate both clients
 
@@ -109,14 +109,14 @@ The [current check-in](user-journeys.md#weekly-home-check-in) moves one waiting 
 | --- | --- |
 | Member outside the pilot | Keep the current weekly transaction check-in, its device-local limit and its dismissal behavior. |
 | Pilot member with a weekly summary | Use the same Home position. Keep the ordinary inbox row in Latest transactions. Finishing the summary leaves the inbox count unchanged. Reviewing a payment leaves the weekly count unchanged. |
-| Pilot member has skipped, finished, paused or turned off the summary, or has no eligible activity | Leave the ordinary inbox row available. Avoid a second weekly invitation. History stays in Reports. |
+| Pilot member has skipped or finished the summary, hides it on Home, or has no eligible activity | Leave the ordinary inbox row available. Avoid a second weekly invitation. History stays in Reports. |
 | Member is returning after 30 days or has an urgent issue | Preserve the existing return or recovery action. Allow voluntary access to the summary from Reports. |
 
 Make the selection once before mounting [web WeeklyReview](../apps/web/components/home-overview/WeeklyReview.tsx) or [native catchUp](../apps/mobile/src/features/net-worth/net-worth-route.tsx). Preserve access, recovery, visibility and navigation guards. On web replace the old `setupPending` calculation for this cohort so an optional portfolio cannot block a completed First answer. Mirror that rule in native Home. The new summary reads server progress independently of `ReturnVisit.claimWeekly()`, the latest few payments and the editable inbox count. Keep the existing local marker intact for the original journey.
 
 ### Compute the week and record progress
 
-1. **Pick the period on the server.** Use the [existing Lisbon calendar](../apps/api/src/services/budget/aggregation-periods.ts). Start the first full week at the next Monday midnight after the first answer was seen. Offer it the following Monday. A Sunday answer waits eight calendar days, a Monday daytime answer waits fourteen. The weekly invitation replaces an uncleared success card once eligible. Snooze and off still apply.
+1. **Pick the period on the server.** Use the [existing Lisbon calendar](../apps/api/src/services/budget/aggregation-periods.ts). Start the first full week at the next Monday midnight after the first answer was seen. Offer it the following Monday. A Sunday answer waits eight calendar days, a Monday daytime answer waits fourteen. The weekly invitation replaces an uncleared success card once eligible. The Home switch hides it on Home only.
 2. **Read the last complete week.** Use Monday inclusive to next Monday exclusive. Adapt the upper bound to the last instant of Sunday for the [inclusive report filter](../apps/api/src/services/transaction/transaction-date-range.ts). Test daylight saving changes, date-only bookings and New Year. The [weekly email calculation](../apps/api/src/services/budget/tenant-financial-aggregation.service.ts) includes pending activity, so reuse its calendar and use the phase 1 report for the figures.
 3. **Offer one review.** Compute availability on read, independent of email delivery and push setup. No qualifying activity means no card, reminder or missed-week marker. A late sync may make the current review available. Once the next Monday arrives, offer only the newest eligible period. Older reports remain accessible.
 4. **Compare like periods.** The first review stands alone. From the second eligible period, compare the immediately preceding calendar week even if skipped. Suppress the difference for missing activity, incomplete coverage or mismatched account scope or currency. Show “more”, “less” or “the same” with dates. Avoid a score or good/bad color.
@@ -129,7 +129,7 @@ Make the selection once before mounting [web WeeklyReview](../apps/web/component
 
 1. **Permission and enrollment.** Gate the offer on confirmed push support. Only after the tap, request OS permission if needed, [register the phone](../apps/mobile/src/features/notifications/push-registration.ts) and enable that registration for this household. Show success only after server confirmation. Dismissal, denial or failed registration leaves it off. Offer Settings for later changes without repeating the permission prompt.
 2. **Target one registration.** Today the [sender](../apps/api/src/services/push/push-sender.ts) can reach every active device for a user. Add a device-specific delivery path. Verify the [device](../apps/api/src/database/entity/PushDevice.ts), session and membership together. Preserve consent on verified token refresh in that session. Clear it on sign-out, reassignment, revocation or household removal. Test weekly-only registration when other categories are off and the reverse.
-3. **Schedule and recheck.** Use Monday at 09:00 Lisbon time for the pilot, disclosed before opt-in. Run a bounded pg-boss producer independently of financial email configuration. Use the existing [push queue](../apps/api/src/jobs/push-send.queue.ts), strict payload validation and receipt handling. Queue internal references only. Recheck access, registration, consent, week, activity, completeness, snooze, skip and finish before enqueue and immediately before sending. Drop stale jobs after Monday.
+3. **Schedule and recheck.** Use Monday at 09:00 Lisbon time for the pilot, disclosed before opt-in. Run a bounded pg-boss producer independently of financial email configuration. Use the existing [push queue](../apps/api/src/jobs/push-send.queue.ts), strict payload validation and receipt handling. Queue internal references only. Recheck access, registration, consent, week, activity, completeness, skip and finish before enqueue and immediately before sending. Drop stale jobs after Monday.
 4. **Deduplicate.** Extend the [claim](../apps/api/src/database/entity/PushNotificationClaim.ts) with a dedupe key covering membership, registration and week. Claim atomically before dispatch. Retry known pre-send failures safely. Avoid a second send on ambiguous provider acknowledgement. Completion prevents future sends, but a notification already accepted by the provider may arrive later.
 5. **Handle a tap.** Use “Your weekly review is ready.” Keep names, merchants, amounts and scores off the lock screen. Add an exact [mobile route allowlist](../apps/mobile/src/features/notifications/push-deep-link.ts) for an opaque review reference. Resolve it after authentication against the active membership. Open a pending review or completed summary. A skipped week stays skipped. Stale, malformed, unauthorized or wrong-household links safely return Home without changing households or counts.
 

@@ -100,11 +100,19 @@ export async function listWeeks(actor: Actor, now: Date, before?: string): Promi
     { limit: pageSize + 1, orderBy: { weekStart: 'DESC' }, refresh: true },
   );
   const history = rows.slice(0, pageSize).map((row) => entryFor(member, row.weekStart, row));
-  const result: WeekOverview = { completed, history, month, started: !!week, ...(rows.length > pageSize ? { before: history.at(-1)?.from } : {}) };
+  // Released apps show `current` on Home, so a member who turned reviews off there gets it apart.
+  const offHome = !!member.homeProgress.disabled;
+  const result: WeekOverview = {
+    completed,
+    history,
+    month,
+    started: !!week && !offHome,
+    ...(rows.length > pageSize ? { before: history.at(-1)?.from } : {}),
+  };
   if (!week || before) return result;
   const row = await decision(DI.em, member, week.from);
   const current = await project(actor, member, week.from, row, now, false);
-  if (current.summary) result.current = current.entry;
+  if (current.summary) result[offHome ? 'reportsCurrent' : 'current'] = current.entry;
   return result;
 }
 
@@ -161,6 +169,6 @@ function status(row: null | WeeklySpendingReview): WeekStatus {
 
 function windowFor(member: AppuserTenant, now: Date) {
   const progress = member.homeProgress;
-  if (!progress?.seen || progress.disabled || (progress.snoozeUntil && progress.snoozeUntil > now.toISOString())) return null;
+  if (!progress?.seen) return null;
   return availableWeek(progress.seen.at, now);
 }

@@ -99,11 +99,11 @@ const createPaths = {
   budget: '/budgets/create', portfolio: '/portfolio/create', goal: '/goals/create', card: '/accounts/create?then=card',
 }
 
-export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = false }: { steps: SetupSteps; onDismiss: () => void; onNavigate: Navigate; /** Left out while Home's no-accounts card asks for it. */ hideAccount?: boolean }) {
+export function SetupChecklist({ steps, onDismiss, onNavigate, hideStart = false }: { steps: SetupSteps; onDismiss: () => void; onNavigate: Navigate; /** Leaves out the account and transactions steps while the spending card shows them. */ hideStart?: boolean }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [expanded, setExpanded] = useState(false)
-  const { steps: keys, choices, next } = setupChecklist(steps.onboardingGoals, steps, hideAccount)
+  const { steps: keys, choices, next } = setupChecklist(steps.onboardingGoals, steps, hideStart, hideStart)
   const visibleSteps = keys.map((key) => ({
     key,
     href: key !== 'account' && key !== 'transactions' && choices.includes(key) && steps[key] === false ? createPaths[key] : destinations[key],
