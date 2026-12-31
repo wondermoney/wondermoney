@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Modal, StyleSheet, View } from 'react-native'
 
@@ -40,30 +40,51 @@ export type SplitWithGroupScreenProps = Readonly<{
   onClose: () => void
 }>
 
+type SplitWithGroupFormProps = SplitWithGroupScreenProps & Readonly<{
+  /** The group to share in, when the person came from its page; otherwise they pick one. */
+  group?: ExpenseGroupDto
+  /** After the shares are saved; `onClose` when not given. */
+  onSaved?: () => void
+  /** Told while a change is being saved, when the screen around the form must stay open. */
+  onPendingChange: (pending: boolean) => void
+}>
+
+/** "Split with group" full screen, from a transaction's detail. */
+export function SplitWithGroupScreen(props: SplitWithGroupScreenProps) {
+  const [pending, setPending] = useState(false)
+  return (
+    <Modal animationType="slide" onRequestClose={() => { if (!pending) props.onClose() }} presentationStyle="fullScreen" visible>
+      <SplitWithGroupForm {...props} onPendingChange={setPending} />
+    </Modal>
+  )
+}
+
 /**
- * "Split with group", full screen from a transaction's detail: the group, who paid (someone of the
- * household), how it is shared (equally, by amount or by percentage) and between whom, with what
- * is left to assign worked out live by the API's own rules. A transaction already shared shows its
- * current shares first; the form edits them, and "Stop sharing" at the bottom makes it whole
- * again. A household viewer sees the shares only.
+ * "Split with group": the group, who paid (someone of the household), how it is shared (equally, by
+ * amount or by percentage) and between whom, with what is left to assign worked out live by the
+ * API's own rules. A transaction already shared shows its current shares first; the form edits
+ * them, and "Stop sharing" at the bottom makes it whole again. A household viewer sees the shares
+ * only.
  */
-export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }: SplitWithGroupScreenProps) {
+export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGroup, onClose, onSaved = onClose, onPendingChange }: SplitWithGroupFormProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { hidden: amountsHidden } = usePrivacyMode()
   const shared = groupShareOf(transaction)
-  const groups = useExpenseGroups()
+  const groups = useExpenseGroups({ enabled: !ownGroup })
   const share = useShareExpense()
   const unshare = useUnshareExpense()
   // The group someone picked; until then a shared transaction's own, or the only one on offer.
   const [chosenGroupId, setChosenGroupId] = useState<number | null>(null)
   const existing = useGroupExpense(shared?.expenseGroupKey ?? null, transaction.id)
   const editing = canWrite
+  // The shares take the place of a split by category, and "Stop sharing" doesn't bring it back.
+  const replacesSplit = editing && !shared && transaction.isSplit
   // What the person changed; until then the draft is the existing share's, or the group's default.
   const [editedDraft, setEditedDraft] = useState<ShareDraft | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const allGroups = groups.data?.groups ?? []
+  const allGroups = ownGroup ? [ownGroup] : groups.data?.groups ?? []
   // A shared transaction stays in its group; a new share is offered only groups still in use.
   const choices = shared ? allGroups.filter((group) => group.expenseGroupKey === shared.expenseGroupKey) : allGroups.filter((group) => !group.archived)
   const groupId = shared?.expenseGroupKey ?? chosenGroupId ?? (choices.length === 1 ? choices[0]!.expenseGroupKey : null)
@@ -83,6 +104,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   const payers = payerOptions(ordered)
   const payerId = payers.find((member) => member.expenseGroupMemberKey === draft?.paidByMemberId)?.expenseGroupMemberKey ?? null
   const pending = share.isPending || unshare.isPending
+  useEffect(() => onPendingChange(pending), [onPendingChange, pending])
   const canSave = editing && canWrite && group !== null && draft !== null && payerId !== null && preview !== null && preview.problem === null && !pending
 
   const money = (units: bigint) => formatTransactionMoney(unitsToNumber(units), locale, currency, amountsHidden)
@@ -114,7 +136,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
         groupId: group.expenseGroupKey,
         share: { transactionId: transaction.id, paidByMemberId: payerId, method: draft.method, shares: toShareLines(draft.method, lines, preview) },
       })
-      onClose()
+      onSaved()
     } catch (caught) {
       setError(failure(caught))
     }
@@ -163,155 +185,154 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   }
 
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
-      <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-        <FormBar
-          closeDisabled={pending}
-          closeLabel={t('expenseGroups.split.close')}
-          onClose={onClose}
-          onSave={editing && canWrite ? () => void save() : undefined}
-          saveDisabled={!canSave}
-          saveLabel={t('expenseGroups.split.save')}
-          saving={share.isPending}
-          testID="split-with-group"
-          title={t('expenseGroups.split.title')}
-        />
-        <FormScrollView contentContainerStyle={styles.content}>
-          <View style={styles.summary}>
-            <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
-            <Amount currency={currency} locale={locale} size="amountLarge" value={total === null ? null : unitsToNumber(total)} />
-          </View>
+    <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FormBar
+        closeDisabled={pending}
+        closeLabel={t('expenseGroups.split.close')}
+        onClose={onClose}
+        onSave={editing && canWrite ? () => void save() : undefined}
+        saveDisabled={!canSave}
+        saveLabel={t('expenseGroups.split.save')}
+        saving={share.isPending}
+        testID="split-with-group"
+        title={t('expenseGroups.split.title')}
+      />
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.summary}>
+          <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
+          <Amount currency={currency} locale={locale} size="amountLarge" value={total === null ? null : unitsToNumber(total)} />
+          {replacesSplit ? <Text tone="muted" variant="meta">{t('expenseGroups.split.replacesSplit')}</Text> : null}
+        </View>
 
-          {shared ? (
-            <View style={styles.section} testID="split-with-group-current">
-              <Text accessibilityRole="header" variant="metaStrong">{t('expenseGroups.split.current')}</Text>
-              <View style={[styles.group, { borderColor: palette.border }]}>
-                {shared.shares.map((line, index) => (
-                  <View key={line.memberKey} style={[styles.line, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
-                    <View style={styles.flex}>
-                      <Text variant="meta">{line.name}</Text>
-                      {!line.isHouseholdMember ? <Text tone="muted" variant="label">{t('expenseGroups.outsideHousehold')}</Text> : null}
-                    </View>
-                    <Amount currency={currency} locale={locale} size="amount" value={line.amount} />
+        {shared ? (
+          <View style={styles.section} testID="split-with-group-current">
+            <Text accessibilityRole="header" variant="metaStrong">{t('expenseGroups.split.current')}</Text>
+            <View style={[styles.group, { borderColor: palette.border }]}>
+              {shared.shares.map((line, index) => (
+                <View key={line.memberKey} style={[styles.line, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
+                  <View style={styles.flex}>
+                    <Text variant="meta">{line.name}</Text>
+                    {!line.isHouseholdMember ? <Text tone="muted" variant="label">{t('expenseGroups.outsideHousehold')}</Text> : null}
                   </View>
-                ))}
-              </View>
-              {existing.data && group ? (
-                <Text tone="muted" variant="meta">
-                  {t('expenseGroups.split.paidByInGroup', { name: ordered.find((member) => member.expenseGroupMemberKey === existing.data.expense.paidByMemberKey)?.name ?? t('expenseGroups.someone'), group: group.name })}
-                </Text>
-              ) : null}
+                  <Amount currency={currency} locale={locale} size="amount" value={line.amount} />
+                </View>
+              ))}
             </View>
-          ) : null}
+            {existing.data && group ? (
+              <Text tone="muted" variant="meta">
+                {t('expenseGroups.split.paidByInGroup', { name: ordered.find((member) => member.expenseGroupMemberKey === existing.data.expense.paidByMemberKey)?.name ?? t('expenseGroups.someone'), group: group.name })}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
-          {editing ? (
-            groups.isLoading ? (
-              <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('expenseGroups.loading')}</Text>
-            ) : groups.isError && !groups.data ? (
-              <View accessibilityRole="alert" style={styles.inline}>
-                <Text tone="muted" variant="meta">{t('expenseGroups.split.groupsError')}</Text>
-                <Button label={t('common.retry')} onPress={() => void groups.refetch()} size="sm" variant="outline" />
-              </View>
-            ) : choices.length === 0 ? (
-              <Text tone="muted" variant="meta">{t('expenseGroups.split.noGroups')}</Text>
-            ) : (
-              <>
-                <FormGroup>
+        {editing ? (
+          groups.isLoading ? (
+            <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('expenseGroups.loading')}</Text>
+          ) : groups.isError && !groups.data ? (
+            <View accessibilityRole="alert" style={styles.inline}>
+              <Text tone="muted" variant="meta">{t('expenseGroups.split.groupsError')}</Text>
+              <Button label={t('common.retry')} onPress={() => void groups.refetch()} size="sm" variant="outline" />
+            </View>
+          ) : choices.length === 0 ? (
+            <Text tone="muted" variant="meta">{t('expenseGroups.split.noGroups')}</Text>
+          ) : (
+            <>
+              <FormGroup>
+                <FormSelectRow
+                  disabled={pending || shared !== null || ownGroup !== undefined}
+                  label={t('expenseGroups.split.group')}
+                  onChange={chooseGroup}
+                  options={choices.map((item) => ({ value: item.expenseGroupKey, label: item.name }))}
+                  placeholder={t('expenseGroups.split.choose')}
+                  value={group?.expenseGroupKey ?? null}
+                />
+                {group && draft ? (
                   <FormSelectRow
-                    disabled={pending || shared !== null}
-                    label={t('expenseGroups.split.group')}
-                    onChange={chooseGroup}
-                    options={choices.map((item) => ({ value: item.expenseGroupKey, label: item.name }))}
+                    disabled={pending}
+                    label={t('expenseGroups.split.paidBy')}
+                    onChange={(value) => update({ paidByMemberId: value })}
+                    options={payers.map((member) => ({ value: member.expenseGroupMemberKey, label: member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name }))}
                     placeholder={t('expenseGroups.split.choose')}
-                    value={group?.expenseGroupKey ?? null}
+                    value={payerId}
                   />
-                  {group && draft ? (
-                    <FormSelectRow
-                      disabled={pending}
-                      label={t('expenseGroups.split.paidBy')}
-                      onChange={(value) => update({ paidByMemberId: value })}
-                      options={payers.map((member) => ({ value: member.expenseGroupMemberKey, label: member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name }))}
-                      placeholder={t('expenseGroups.split.choose')}
-                      value={payerId}
-                    />
-                  ) : null}
-                </FormGroup>
+                ) : null}
+              </FormGroup>
 
-                {shared && !draft && existing.isPending ? (
-                  <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
-                ) : null}
-                {shared && !draft && existing.isError ? (
-                  <View accessibilityRole="alert" style={styles.inline}>
-                    <Text tone="muted" variant="meta">{t('expenseGroups.split.shareLoadError')}</Text>
-                    <Button disabled={existing.isFetching} label={t('common.retry')} onPress={() => void existing.refetch()} size="sm" variant="outline" />
-                  </View>
-                ) : null}
-                {group && draft && preview ? (
-                  <View style={styles.section}>
-                    <SegmentedControl
-                      accessibilityLabel={t('expenseGroups.split.method')}
-                      fill
-                      onChange={(method) => update({ method })}
-                      options={SPLIT_METHODS.map((method) => ({ value: method, label: methodLabels[method] }))}
-                      value={draft.method}
-                    />
-                    <FormGroup testID="split-with-group-people">
-                      {ordered.map((member, index) => {
-                        const included = draft.memberIds.includes(member.expenseGroupMemberKey)
-                        const lineIndex = lines.findIndex((line) => line.memberId === member.expenseGroupMemberKey)
-                        const result = lineIndex >= 0 ? preview.lines[lineIndex] : undefined
-                        const name = member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name
-                        const shareText = result?.units != null && (draft.method !== 'amounts') ? money(result.units) : null
-                        return (
-                          <View key={member.expenseGroupMemberKey}>
-                            <FormSwitchRow
-                              accessibilityLabel={t('expenseGroups.split.include', { name: member.name })}
-                              disabled={pending}
-                              hint={[member.isHouseholdMember ? null : t('expenseGroups.outsideHousehold'), included ? shareText : null].filter(Boolean).join(' · ') || undefined}
-                              label={name}
-                              onValueChange={(value) => toggle(member.expenseGroupMemberKey, value)}
-                              testID={`split-with-group-include-${index}`}
-                              value={included}
+              {shared && !draft && existing.isPending ? (
+                <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
+              ) : null}
+              {shared && !draft && existing.isError ? (
+                <View accessibilityRole="alert" style={styles.inline}>
+                  <Text tone="muted" variant="meta">{t('expenseGroups.split.shareLoadError')}</Text>
+                  <Button disabled={existing.isFetching} label={t('common.retry')} onPress={() => void existing.refetch()} size="sm" variant="outline" />
+                </View>
+              ) : null}
+              {group && draft && preview ? (
+                <View style={styles.section}>
+                  <SegmentedControl
+                    accessibilityLabel={t('expenseGroups.split.method')}
+                    fill
+                    onChange={(method) => update({ method })}
+                    options={SPLIT_METHODS.map((method) => ({ value: method, label: methodLabels[method] }))}
+                    value={draft.method}
+                  />
+                  <FormGroup testID="split-with-group-people">
+                    {ordered.map((member, index) => {
+                      const included = draft.memberIds.includes(member.expenseGroupMemberKey)
+                      const lineIndex = lines.findIndex((line) => line.memberId === member.expenseGroupMemberKey)
+                      const result = lineIndex >= 0 ? preview.lines[lineIndex] : undefined
+                      const name = member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name
+                      const shareText = result?.units != null && (draft.method !== 'amounts') ? money(result.units) : null
+                      return (
+                        <View key={member.expenseGroupMemberKey}>
+                          <FormSwitchRow
+                            accessibilityLabel={t('expenseGroups.split.include', { name: member.name })}
+                            disabled={pending}
+                            hint={[member.isHouseholdMember ? null : t('expenseGroups.outsideHousehold'), included ? shareText : null].filter(Boolean).join(' · ') || undefined}
+                            label={name}
+                            onValueChange={(value) => toggle(member.expenseGroupMemberKey, value)}
+                            testID={`split-with-group-include-${index}`}
+                            value={included}
+                          />
+                          {included && draft.method !== 'equal' ? (
+                            <FormTextRow
+                              accessibilityLabel={t(draft.method === 'amounts' ? 'expenseGroups.split.amountOf' : 'expenseGroups.split.percentOf', { name: member.name })}
+                              editable={!pending}
+                              error={result?.error ? t(`expenseGroups.split.lineErrors.${result.error}`) : null}
+                              keyboardType="decimal-pad"
+                              label={draft.method === 'amounts' ? t('expenseGroups.split.amount') : t('expenseGroups.split.percent')}
+                              onChangeText={(value) => update({ values: { ...draft.values, [member.expenseGroupMemberKey]: value } })}
+                              placeholder="0"
+                              value={draft.values[member.expenseGroupMemberKey] ?? ''}
                             />
-                            {included && draft.method !== 'equal' ? (
-                              <FormTextRow
-                                accessibilityLabel={t(draft.method === 'amounts' ? 'expenseGroups.split.amountOf' : 'expenseGroups.split.percentOf', { name: member.name })}
-                                editable={!pending}
-                                error={result?.error ? t(`expenseGroups.split.lineErrors.${result.error}`) : null}
-                                keyboardType="decimal-pad"
-                                label={draft.method === 'amounts' ? t('expenseGroups.split.amount') : t('expenseGroups.split.percent')}
-                                onChangeText={(value) => update({ values: { ...draft.values, [member.expenseGroupMemberKey]: value } })}
-                                placeholder="0"
-                                value={draft.values[member.expenseGroupMemberKey] ?? ''}
-                              />
-                            ) : null}
-                          </View>
-                        )
-                      })}
-                    </FormGroup>
-                    {remainingCopy ? (
-                      <Text accessibilityLiveRegion="polite" testID="split-with-group-remaining" tone={preview.remaining === 0n ? 'muted' : 'warning'} variant="meta">{remainingCopy}</Text>
-                    ) : null}
-                    {problemCopy ? <Text accessibilityRole="alert" tone="warning" variant="meta">{problemCopy}</Text> : null}
-                    {ordered.some((member) => !member.isHouseholdMember && draft.memberIds.includes(member.expenseGroupMemberKey)) ? (
-                      <Text tone="muted" variant="label">{t('expenseGroups.split.outsiderHint')}</Text>
-                    ) : null}
-                    {shared && canWrite ? (
-                      <View style={styles.danger}>
-                        <Button disabled={pending} icon="x" label={t('expenseGroups.split.stopSharing')} loading={unshare.isPending} onPress={confirmStop} variant="destructive-quiet" />
-                        <Text tone="muted" variant="meta">{t('expenseGroups.split.stopSharingHelper')}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null}
-              </>
-            )
-          ) : null}
+                          ) : null}
+                        </View>
+                      )
+                    })}
+                  </FormGroup>
+                  {remainingCopy ? (
+                    <Text accessibilityLiveRegion="polite" testID="split-with-group-remaining" tone={preview.remaining === 0n ? 'muted' : 'warning'} variant="meta">{remainingCopy}</Text>
+                  ) : null}
+                  {problemCopy ? <Text accessibilityRole="alert" tone="warning" variant="meta">{problemCopy}</Text> : null}
+                  {ordered.some((member) => !member.isHouseholdMember && draft.memberIds.includes(member.expenseGroupMemberKey)) ? (
+                    <Text tone="muted" variant="label">{t('expenseGroups.split.outsiderHint')}</Text>
+                  ) : null}
+                  {shared && canWrite ? (
+                    <View style={styles.danger}>
+                      <Button disabled={pending} icon="x" label={t('expenseGroups.split.stopSharing')} loading={unshare.isPending} onPress={confirmStop} variant="destructive-quiet" />
+                      <Text tone="muted" variant="meta">{t('expenseGroups.split.stopSharingHelper')}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          )
+        ) : null}
 
-          {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
-        </FormScrollView>
-      </FullScreenSafeAreaView>
-    </Modal>
+        {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
+      </FormScrollView>
+    </FullScreenSafeAreaView>
   )
 }
 

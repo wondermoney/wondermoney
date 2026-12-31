@@ -2685,12 +2685,14 @@
       "record": "Enregistrer",
       "recordPayment": "Enregistrer le règlement : {{sentence}}",
       "people": "Personnes",
+      "editPerson": "Modifier la personne",
+      "personNameRequired": "Donnez un nom à cette personne.",
+      "personEmailHint": "Seulement pour vous repérer : WonderMoney n’écrit jamais à cette adresse.",
       "remove": "Retirer",
-      "removeNamed": "Retirer {{name}}",
       "removeTitle": "Retirer {{name}} ?",
       "removeMessage": "Cette personne quitte le groupe. Une personne qui a des dépenses partagées ou des règlements ne peut pas être retirée.",
       "sharedExpenses": "Dépenses partagées",
-      "noExpenses": "Aucune dépense partagée pour l’instant. Ouvrez une transaction et choisissez « Partager avec un groupe ».",
+      "noExpenses": "Aucune dépense partagée pour l’instant.",
       "paidBy": "Payé par {{name}}",
       "settlements": "Règlements",
       "noSettlements": "Aucun règlement pour l’instant.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "Un groupe qui a des dépenses partagées ou des règlements ne peut pas être supprimé. Archivez-le plutôt pour qu’il ne soit plus proposé.",
       "isOwedLabel": "À recevoir",
       "owesLabel": "À payer"
+    },
+    "addExpense": {
+      "action": "Ajouter une dépense partagée",
+      "title": "Choisissez une transaction",
+      "description": "Choisissez une dépense comptabilisée, puis indiquez qui a payé et comment la partager.",
+      "empty": "Aucune dépense possible sur cette page. Essayez de charger des transactions plus anciennes.",
+      "none": "Aucune dépense à partager.",
+      "more": "Charger des transactions plus anciennes"
     },
     "settlement": {
       "title": "Enregistrer un règlement",
@@ -2787,6 +2797,7 @@
       "sharedIn": "Partagée dans un groupe",
       "editShares": "Modifier les parts",
       "stopSharing": "Arrêter le partage",
+      "replacesSplit": "Les parts remplacent sa division actuelle.",
       "stopSharingHelper": "La transaction redevient entière, dans une seule catégorie.",
       "stopTitle": "Arrêter le partage ?",
       "stopMessage": "Les parts sont retirées du groupe et la transaction redevient entière, dans une seule catégorie."
@@ -3371,6 +3382,7 @@
       "label": "Qui peut voir ce budget",
       "household": "Foyer",
       "personal": "Personnel",
+      "onceHint": "Ce choix se fait une seule fois : un budget ne peut pas passer du foyer au personnel, ni l’inverse.",
       "householdDescription": "Toutes les personnes de votre foyer peuvent voir ce budget.",
       "personalDescription": "Ce budget n’est visible que par vous. Les autres membres du foyer ne le voient pas, y compris son propriétaire et ses administrateurs."
     }
@@ -4311,6 +4323,7 @@
     "stale": "Vous voyez le dernier état connu du foyer. Tirez pour actualiser.",
     "members": {
       "heading": "Membres",
+      "seats": "{{used}} places prises sur {{max}}, invitations en attente comprises",
       "you": "Vous",
       "roleOwner": "Propriétaire",
       "roleMember": "Membre",
@@ -4348,7 +4361,7 @@
     },
     "invite": {
       "heading": "Inviter quelqu’un",
-      "description": "Cette personne recevra un e-mail avec un lien pour rejoindre le foyer. Si elle a déjà un compte WonderMoney, elle le rejoint depuis WonderMoney.",
+      "description": "Cette personne aura ses propres identifiants et verra vos finances partagées. Les comptes que vous rendez privés restent privés. Si elle a déjà un compte WonderMoney, elle accepte depuis le lien d’invitation.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "nom@example.com",
       "invalidEmail": "Saisissez une adresse e-mail valide",

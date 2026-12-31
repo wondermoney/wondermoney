@@ -5,6 +5,7 @@ import {
   canManageInvite,
   grantableRoles,
   householdMemberActions,
+  isHouseholdManager,
   type HouseholdMemberActions,
 } from './household-permissions'
 
@@ -26,14 +27,22 @@ export type HouseholdViewModel = Readonly<{
   canInvite: boolean
   canLeave: boolean
   maxMembers: number
+  /** Places taken, a pending invite holding one; null for someone who can't invite anyway. */
+  seatsUsed: number | null
 }>
 
 /**
  * Mirrors web's Household page: "me" is the member the API names as the viewer
  * (`viewerAppuserKey`), or, from an older API that doesn't send it, the member with the
- * viewer's email address. Every action comes from `household-permissions`.
+ * viewer's email address. Every action comes from `household-permissions`. With `readOnly` nothing
+ * can be changed whatever the role, as for the demo account, an owner whose changes the API
+ * refuses; leaving is not a change to the household, so a viewer still can.
  */
-export function computeHouseholdViewModel(household: HouseholdResponseDto, viewerEmail: string | null | undefined): HouseholdViewModel {
+export function computeHouseholdViewModel(
+  household: HouseholdResponseDto,
+  viewerEmail: string | null | undefined,
+  { readOnly = false }: Readonly<{ readOnly?: boolean }> = {},
+): HouseholdViewModel {
   const normalizedViewerEmail = viewerEmail?.trim().toLowerCase() ?? ''
   const me = (household.viewerAppuserKey !== null
     ? household.members.find((member) => member.appuserKey === household.viewerAppuserKey)
@@ -41,22 +50,25 @@ export function computeHouseholdViewModel(household: HouseholdResponseDto, viewe
     ?? (normalizedViewerEmail ? household.members.find((member) => member.emailAddress.toLowerCase() === normalizedViewerEmail) : undefined)
     ?? null
   const myRole = me?.role ?? null
-  const canInvite = canInviteToHousehold(myRole, household.members.length, household.pendingInvites.length, household.maxMembers)
+  // Who acts: nobody when nothing can be changed.
+  const actor = readOnly ? null : me
+  const canInvite = canInviteToHousehold(actor?.role, household.members.length, household.pendingInvites.length, household.maxMembers)
 
   return {
     members: household.members.map((member) => ({
       ...member,
       isMe: member.appuserKey === me?.appuserKey,
-      actions: householdMemberActions(me, member),
+      actions: householdMemberActions(actor, member),
     })),
-    pendingInvites: household.pendingInvites.map((invite) => ({ ...invite, canManage: canManageInvite(myRole, invite.role) })),
+    pendingInvites: household.pendingInvites.map((invite) => ({ ...invite, canManage: canManageInvite(actor?.role, invite.role) })),
     me,
     myRole,
     isOwner: myRole === 'owner',
-    inviteRoles: canInvite ? grantableRoles(myRole) : [],
+    inviteRoles: canInvite ? grantableRoles(actor?.role) : [],
     canInvite,
     canLeave: canLeaveHousehold(myRole),
     maxMembers: household.maxMembers,
+    seatsUsed: isHouseholdManager(actor?.role) ? Math.min(household.members.length + household.pendingInvites.length, household.maxMembers) : null,
   }
 }
 

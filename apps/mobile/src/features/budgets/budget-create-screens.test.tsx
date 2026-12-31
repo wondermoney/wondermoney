@@ -43,7 +43,10 @@ describe('budget creation screens', () => {
     const personal = view.getByRole('tab', { name: i18n.t('budgetCreate.visibility.personal') })
     expect(household.props.accessibilityState.selected).toBe(true)
     expect(view.getByText(i18n.t('budgetCreate.visibility.householdDescription'))).toBeOnTheScreen()
+    // Chosen once: said before the budget exists, whichever is selected.
+    expect(view.getByText("You choose this once: a budget can't switch between household and personal later.")).toBeOnTheScreen()
     await act(async () => { fireEvent.press(personal) })
+    expect(view.getByText(i18n.t('budgetCreate.visibility.onceHint'))).toBeOnTheScreen()
     expect(view.getByRole('tab', { name: i18n.t('budgetCreate.visibility.personal') }).props.accessibilityState.selected).toBe(true)
     // The personal explanation names who is left out: everyone else, the household's owner and admins too.
     expect(view.getByText(i18n.t('budgetCreate.visibility.personalDescription'))).toBeOnTheScreen()

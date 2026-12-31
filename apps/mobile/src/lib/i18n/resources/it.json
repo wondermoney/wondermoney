@@ -2685,12 +2685,14 @@
       "record": "Registra",
       "recordPayment": "Registra rimborso: {{sentence}}",
       "people": "Persone",
+      "editPerson": "Modifica persona",
+      "personNameRequired": "Dai un nome a questa persona.",
+      "personEmailHint": "Solo come tuo riferimento: WonderMoney non scrive mai a questo indirizzo.",
       "remove": "Rimuovi",
-      "removeNamed": "Rimuovi {{name}}",
       "removeTitle": "Rimuovere {{name}}?",
       "removeMessage": "La persona lascia il gruppo. Non puoi rimuovere chi ha spese condivise o rimborsi.",
       "sharedExpenses": "Spese condivise",
-      "noExpenses": "Ancora nessuna spesa condivisa. Condividine una da una transazione con Dividi con un gruppo.",
+      "noExpenses": "Ancora nessuna spesa condivisa.",
       "paidBy": "Pagato da {{name}}",
       "settlements": "Rimborsi",
       "noSettlements": "Ancora nessun rimborso.",
@@ -2709,6 +2711,14 @@
       "notEmptyMessage": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece, così non viene proposto per le nuove spese.",
       "isOwedLabel": "Deve ricevere",
       "owesLabel": "Deve dare"
+    },
+    "addExpense": {
+      "action": "Aggiungi spesa condivisa",
+      "title": "Scegli una transazione",
+      "description": "Scegli una spesa contabilizzata, poi decidi chi ha pagato e come dividerla.",
+      "empty": "Nessuna spesa idonea in questa pagina. Prova a caricare transazioni meno recenti.",
+      "none": "Nessuna spesa da condividere.",
+      "more": "Carica transazioni meno recenti"
     },
     "settlement": {
       "title": "Registra rimborso",
@@ -2787,6 +2797,7 @@
       "sharedIn": "Condivisa in un gruppo",
       "editShares": "Modifica quote",
       "stopSharing": "Interrompi condivisione",
+      "replacesSplit": "La suddivisione attuale viene sostituita dalle quote.",
       "stopSharingHelper": "La transazione torna intera, in un'unica categoria.",
       "stopTitle": "Interrompere la condivisione?",
       "stopMessage": "Le quote vengono rimosse dal gruppo e la transazione torna intera, in un'unica categoria."
@@ -3371,6 +3382,7 @@
       "label": "Chi può vedere questo budget",
       "household": "Famiglia",
       "personal": "Personale",
+      "onceHint": "Lo scegli una volta sola: in seguito un budget non può passare da familiare a personale o viceversa.",
       "householdDescription": "Tutti i membri della tua famiglia possono vedere questo budget.",
       "personalDescription": "Solo tu puoi vedere questo budget. Gli altri membri della famiglia, compresi il proprietario e gli amministratori, non possono vederlo."
     }
@@ -4311,6 +4323,7 @@
     "stale": "Viene mostrata l'ultima versione nota della famiglia. Trascina verso il basso per aggiornare.",
     "members": {
       "heading": "Membri",
+      "seats": "{{used}} posti occupati su {{max}}, inviti in sospeso inclusi",
       "you": "Tu",
       "roleOwner": "Proprietario",
       "roleMember": "Membro",
@@ -4348,7 +4361,7 @@
     },
     "invite": {
       "heading": "Invita qualcuno",
-      "description": "Riceverà un'email con un link per unirsi. Chi ha già un account si unisce dall'app.",
+      "description": "Avrà un accesso personale e vedrà le tue finanze condivise. I conti che segni come privati restano privati. Chi ha già un account accetta dal link dell'invito.",
       "emailLabel": "Email",
       "emailPlaceholder": "nome@example.com",
       "invalidEmail": "Inserisci un indirizzo email valido",
