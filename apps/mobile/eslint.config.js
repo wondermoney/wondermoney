@@ -102,7 +102,7 @@ const DESIGN_RULES = [
     // `useMoneyLabel` or `formatMoneyForDisplay`, which mask it when the mode is on. A raw
     // currency formatter in UI code is a figure that stays readable with the mode on.
     selector:
-      "ImportDeclaration[source.value=/formatters\\/financial$/] > ImportSpecifier[imported.name='formatCurrency'], NewExpression[callee.object.name='Intl'][callee.property.name='NumberFormat'] > ObjectExpression > Property[key.name='style'][value.value='currency']",
+      "ImportDeclaration[source.value=/formatters\\/financial$/] > ImportSpecifier[imported.name='formatCurrency'], CallExpression[callee.name='formatNumber'] > ObjectExpression > Property[key.name='style'][value.value='currency']",
     message:
       "Format money through Amount, useFormatMoney/useMoneyLabel or formatMoneyForDisplay (src/lib/formatters/money-display.ts) so privacy mode can mask it.",
     except: [
@@ -111,6 +111,17 @@ const DESIGN_RULES = [
       'src/components/ui/amount.tsx', // masks in privacy mode
       'src/components/ui/amount-entry.tsx', // reads the currency symbol for an input, no amount
       'src/features/net-worth/home-model.ts', // compact axis labels; NetWorthChart masks them
+    ],
+  },
+  {
+    // Hermes on iOS rounds an exact half to the even digit (12.5% is "12%") and ignores
+    // `roundingMode`; formatNumber rounds as web does. It also keeps the formatters it makes.
+    selector:
+      "Identifier[name='NumberFormat'], Literal[value='NumberFormat'], CallExpression[callee.property.name='toLocaleString']:not([callee.object.type='NewExpression'][callee.object.callee.name='Date'])",
+    message: "Format numbers with formatNumber (src/lib/formatters/number-format.ts), so iPhones round as web does.",
+    except: [
+      'src/lib/formatters/number-format.ts', // the shared formatter itself
+      'src/features/manual-assets/crypto-wallet-forms-model.ts', // reads a language's separators, rounds nothing
     ],
   },
 ];

@@ -13,6 +13,7 @@
       "save": "Änderungen speichern"
     },
     "fields": {
+      "maturity": "Ende der Laufzeit",
       "name": "Name des Kredits",
       "currency": "Währung",
       "includeInNetWorth": "Im Nettovermögen berücksichtigen",

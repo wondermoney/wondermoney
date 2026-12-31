@@ -13,6 +13,7 @@ import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useIsDemoAccount } from '@/features/navigation/demo-banner'
 import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
@@ -95,7 +96,6 @@ function ReviewSheet({
   const money = (value: number) => formatMoney(value, { currency, locale })
   const { hidden, toggle } = usePrivacyMode()
   const decimals = currencyDecimals(currency)
-  const decimal = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: decimals })
   const [selected, setSelected] = useState(() => new Set<number>())
   const [edits, setEdits] = useState<Record<number, string>>({})
   const [saved, setSaved] = useState(() => new Set<number>())
@@ -103,7 +103,7 @@ function ReviewSheet({
   const [pending, setPending] = useState(false)
   const flight = useRef(false)
   const rows = offers.map((offer) => {
-    const input = edits[offer.id] ?? decimal.format(offer.suggested)
+    const input = edits[offer.id] ?? formatNumber(offer.suggested, locale, { useGrouping: false, maximumFractionDigits: decimals })
     const parsed = parseExactNumberInput(input, locale, decimals)
     const amount = parsed !== null && parsed > 0 ? parsed : null
     return { ...offer, input, amount, checked: selected.has(offer.id) }

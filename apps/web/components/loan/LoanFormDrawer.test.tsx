@@ -131,6 +131,7 @@ test("a new loan can be secured against an asset still held, and sends its key",
   renderForm();
 
   await user.type(screen.getByLabelText(m.fields.name), "Home loan");
+  await user.type(screen.getByLabelText(m.fields.lender), "Test Bank");
   // An archived asset is not offered for a new link.
   assert.deepEqual(await optionsOf(user), [
     m.fields.securedAssetNone,
@@ -141,6 +142,7 @@ test("a new loan can be secured against an asset still held, and sends its key",
   await user.click(screen.getByRole("button", { name: m.actions.add }));
 
   await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
+  assert.equal(state.create.mock.calls[0][0].providerName, "Test Bank");
   assert.equal(state.create.mock.calls[0][0].securedAssetKey, 7);
   assert.equal(state.create.mock.calls[0][0].currencyKey, 151);
 });
@@ -201,6 +203,7 @@ test("renaming a loan preserves its recorded maturity and payment schedule", asy
   state.update.mockResolvedValue({});
   const user = userEvent.setup();
   renderForm({ ...mortgage, termMonths: 120, maturityDate: "2035-09-10", paymentDayOfMonth: 23 });
+  assert.ok(screen.getByText(`${m.fields.maturity} Sep 10, 2035`));
 
   const name = screen.getByLabelText(m.fields.name);
   await user.clear(name);
@@ -270,10 +273,21 @@ test("a one-month term from January 31 matures on the last day of February", asy
   const user = userEvent.setup();
   renderForm({ ...mortgage, openingBalanceDate: "2028-01-31" });
   await user.type(screen.getByLabelText(m.fields.termMonths), "1");
+  assert.ok(screen.getByText(`${m.fields.maturity} Feb 29, 2028`));
   await user.click(screen.getByRole("button", { name: m.actions.save }));
 
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.equal(state.update.mock.calls[0][0].payload.maturityDate, "2028-02-29");
+});
+
+test("erasing a lender clears only the provider", async () => {
+  const user = userEvent.setup();
+  renderForm({ ...mortgage, providerName: "Example Bank" });
+  await user.clear(screen.getByLabelText(m.fields.lender));
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+
+  await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
+  assert.deepEqual(state.update.mock.calls[0][0].payload, { providerName: "" });
 });
 
 test("erasing loan notes sends an explicit clear in the edit", async () => {

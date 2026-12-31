@@ -7,13 +7,13 @@ import { loanProjectionKey } from './query-keys'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { deviceCalendarKey, onDeviceCalendar } from '@/lib/dates/transaction-date'
 
-export function useLoanProjection(loanId: number | null) {
+export function useLoanProjection(loanId: number | null, extra = 0) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useLoanProjection requires an authenticated runtime')
   const valid = loanId !== null && isValidLoanId(loanId)
   return { ...useGuardedQuery(useQuery({
-    queryKey: deviceCalendarKey(loanProjectionKey(runtime.epochId, loanId ?? 0)),
-    queryFn: () => runtime.apiClient.read(onDeviceCalendar(createLoanProjectionEndpoint(loanId!))),
+    queryKey: deviceCalendarKey([...loanProjectionKey(runtime.epochId, loanId ?? 0), extra]),
+    queryFn: () => runtime.apiClient.read(onDeviceCalendar(createLoanProjectionEndpoint(loanId!, extra))),
     enabled: valid,
     retry: false,
     refetchOnReconnect: false,

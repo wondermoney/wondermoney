@@ -1,3 +1,5 @@
+import { formatNumber, roundHalfUp } from './number-format'
+
 /**
  * Each language's short thousands up to trillions, largest first, as the web app's
  * `notation: 'compact'` writes them. German writes thousands out ("96.000 €") and Spanish counts
@@ -24,7 +26,7 @@ const COMPACT_UNITS: Readonly<Record<string, readonly (readonly [size: number, s
  */
 export function formatCompactMoney(value: number, currency: string | null, locale: string, maximumFractionDigits = 2): string {
   const units = COMPACT_UNITS[locale.split('-')[0]!] ?? COMPACT_UNITS.en!
-  const scaledBy = (size: number) => Number((value / size).toFixed(maximumFractionDigits))
+  const scaledBy = (size: number) => roundHalfUp(value / size, maximumFractionDigits)
   // Judged as rounded: 999.96 billion is a trillion, not "1,000B".
   const [divisor, suffix] = units.find(([size], at) => {
     const below = units[at + 1]?.[0] ?? 1
@@ -35,8 +37,8 @@ export function formatCompactMoney(value: number, currency: string | null, local
     // Exactly the digits it needs: Hermes pads to its own minimum when only a maximum is given.
     const digits = String(scaled).split('.')[1]?.length ?? 0
     const options = { minimumFractionDigits: digits, maximumFractionDigits: digits }
-    const full = new Intl.NumberFormat(locale, { ...(currency ? { style: 'currency', currency } : {}), ...options }).format(scaled)
-    const number = new Intl.NumberFormat(locale, options).format(Math.abs(scaled))
+    const full = formatNumber(scaled, locale, currency ? { style: 'currency', currency, ...options } : options)
+    const number = formatNumber(Math.abs(scaled), locale, options)
     const at = full.indexOf(number)
     return at < 0 ? `${full}${suffix}` : `${full.slice(0, at + number.length)}${suffix}${full.slice(at + number.length)}`
   } catch {

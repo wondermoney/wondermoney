@@ -15,7 +15,7 @@ const linkAccounts = [
 ]
 const storedLink = { accountKey: 21, accountName: 'Brokerage cash', mode: 'includes_holdings' as const }
 const commonSettings = { model: settingsModel, pending: false, failure: null, unknownPayload: null, reconciling: false, reconciliation: null, onBack: jest.fn(), onReconcile: jest.fn(), onAcknowledgeReconciliation: jest.fn(), onDismissApplied: jest.fn() }
-async function provider(node: React.ReactNode, locale: 'en' | 'pt-PT' | 'es' = 'en') { const i18n = await initMobileI18n(locale); return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>) }
+async function provider(node: React.ReactNode, locale: 'en' | 'de' | 'pt-PT' | 'es' = 'en') { const i18n = await initMobileI18n(locale); return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>) }
 
 describe('portfolio forms', () => {
   it('stages and confirms the trimmed create payload with the validated default currency', async () => {
@@ -118,6 +118,15 @@ describe('portfolio forms', () => {
     await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioSettings.review') }))
     await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioSettings.confirm') }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ targetAllocation: { 'Equities': 87.5, 'Cash & Equivalents': 12.5 } }))
+  })
+  it('writes target percentages in the app language, in the total and in the review', async () => {
+    const i18n = await initMobileI18n('de')
+    const view = await provider(<PortfolioSettingsScreen {...commonSettings} onSave={jest.fn()} />, 'de')
+    const equities = i18n.t('portfolioSettings.allocation.classes.equities')
+    await fireEvent.changeText(view.getByLabelText(equities), '12,5')
+    expect(view.getByText('Summe: 12,5\u00a0%')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioSettings.review') }))
+    expect(view.getByLabelText(`${equities}: 12,5\u00a0%`)).toBeOnTheScreen()
   })
   it('flags an empty settings name under its row and closes through the form bar', async () => {
     const back = jest.fn(); const view = await provider(<PortfolioSettingsScreen {...commonSettings} onBack={back} onSave={jest.fn()} />)

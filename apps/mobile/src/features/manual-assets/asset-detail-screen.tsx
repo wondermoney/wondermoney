@@ -21,6 +21,7 @@ import { Alert, Failure, Header, Loading } from '@/features/loans/loans-screen'
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -109,7 +110,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
   const noRate = !asset.archived && foreign && asset.value !== null && asset.valueInUserCurrency === null
   const change = changeSincePurchase(asset)
   // The plus by hand: some phones' `Intl` ignores `signDisplay`.
-  const percent = (ratio: number) => `${ratio > 0 ? '+' : ''}${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)}`
+  const percent = (ratio: number) => `${ratio > 0 ? '+' : ''}${formatNumber(ratio, locale, { style: 'percent', maximumFractionDigits: 1 })}`
   const points = [...history].sort((a, b) => a.date.localeCompare(b.date))
   const status = asset.archivedAt
     ? { label: t('manualAssetDetail.archivedOn', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(asset.archivedAt)) }) }

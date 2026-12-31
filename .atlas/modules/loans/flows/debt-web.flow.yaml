@@ -34,6 +34,7 @@ steps:
 - on: app
   do:
   - tap: Add loan
+  - wait: { for: Lender }
   - wait:
       for: Rate type
   - wait:

@@ -14,6 +14,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -83,7 +84,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   const invalid: ReadonlySet<string> = result.success ? new Set() : result.invalidFields
   const errorFor = (field: string, entered: string, key: string) => (entered.trim() !== '' && invalid.has(field) ? t(`manualAssetCreate.fieldErrors.${key}`) : null)
   const amountError = (field: 'value' | 'purchasePrice', entered: string) => Number(decimal(entered)) > MAX_MANUAL_ASSET_VALUE
-    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: formatNumber(MAX_MANUAL_ASSET_VALUE, locale) })
     : errorFor(field, entered, field === 'value' ? 'value' : 'amount')
   const today = localToday()
 

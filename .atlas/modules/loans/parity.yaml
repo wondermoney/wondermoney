@@ -34,3 +34,38 @@ loan-create:
       any:
         - Rate type
         - Add loan
+  notes:
+    - Both forms start with a personal loan, the household currency, a fixed rate and level payments. Lender on web is Provider on mobile.
+    - Maturity follows the start date and term on both clients. Neither overrides a saved maturity on unrelated edits.
+loan-terms:
+  checks:
+    - label: Original loan amount
+      any: [Original loan amount]
+    - label: Rate type
+      any: [Rate type]
+loan-preview:
+  checks:
+    - label: Extra monthly payment
+      any: [Extra monthly payment]
+  notes:
+    - Mobile recalculates on Preview. Without savings, it omits the corresponding savings rows.
+loan-adjustment:
+  checks:
+    - label: Lender balance
+      any: [Balance on this date]
+    - label: Effective date
+      any: [Effective date]
+  notes:
+    - Both clients record adjustments and rate changes. Editing or deleting existing history records remains on web.
+loan-schedule:
+  checks:
+    - label: Amortization schedule
+      any: [Amortization schedule]
+    - label: Total interest
+      any: [Total interest]
+loan-rates:
+  checks:
+    - label: Rate history
+      any: [Rate history]
+    - label: Add rate change
+      any: [Add rate change]

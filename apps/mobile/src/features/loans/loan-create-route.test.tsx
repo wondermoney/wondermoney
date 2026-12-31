@@ -9,6 +9,7 @@ const mockUseLoanCurrencies = jest.fn()
 const mockUseManualAssets = jest.fn()
 const mockMutation = { isPending: false, mutateAsync: jest.fn() }
 
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'EUR' } }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-loan-currencies', () => ({ useLoanCurrencies: () => mockUseLoanCurrencies() }))
 jest.mock('@/features/manual-assets/use-manual-assets', () => ({ useManualAssets: () => mockUseManualAssets() }))

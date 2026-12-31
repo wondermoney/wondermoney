@@ -8,6 +8,9 @@ export type LoanCreateDraft = Readonly<{
   currencyId: number | null
   openingPrincipalBalance: string
   openingBalanceDate: string
+  amortizationMethod?: LoanCreateWrite['amortizationMethod']
+  rateType?: LoanCreateWrite['rateType']
+  originalPrincipal?: string
   providerName?: string
   regularPaymentAmount?: string
   paymentDayOfMonth?: string
@@ -21,7 +24,7 @@ export type LoanCreateDraft = Readonly<{
 
 /** UI field names, used to key per-field error state — not the same set as
  * the zod schema's keys (`type`/`currencyId` here vs. `currencyKey` there). */
-export type LoanCreateField = 'name' | 'type' | 'currencyId' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'annualInterestRateBps' | 'paymentDayOfMonth'
+export type LoanCreateField = 'name' | 'type' | 'currencyId' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'annualInterestRateBps' | 'paymentDayOfMonth' | 'originalPrincipal'
 
 export type LoanCreateResult =
   | { success: true; payload: LoanCreateWrite }
@@ -33,6 +36,7 @@ const ZOD_FIELD_TO_UI_FIELD: Record<string, LoanCreateField> = {
   name: 'name',
   openingBalanceDate: 'openingBalanceDate',
   openingPrincipalBalance: 'openingPrincipalBalance',
+  originalPrincipal: 'originalPrincipal',
   type: 'type',
 }
 
@@ -56,6 +60,9 @@ export function buildLoanCreatePayload(draft: LoanCreateDraft): LoanCreateResult
     includeInNetWorth: draft.includeInNetWorth,
   }
 
+  if (draft.originalPrincipal?.trim()) payload.originalPrincipal = Number(draft.originalPrincipal)
+  if (draft.amortizationMethod) payload.amortizationMethod = draft.amortizationMethod
+  if (draft.rateType) payload.rateType = draft.rateType
   const providerName = draft.providerName?.trim()
   if (providerName) payload.providerName = providerName
   const regularPaymentAmount = draft.regularPaymentAmount?.trim()

@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Amount } from '@/components/ui/amount'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { FIGURE_FIT, Text } from '@/components/ui/text'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -247,7 +248,7 @@ export function StatColumns({ children, style, testID }: { children: React.React
 
 function formatPercent(value: number, locale: string) {
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value)
+    return formatNumber(value, locale, { style: 'percent' })
   } catch {
     return `${Math.round(value * 100)}%`
   }

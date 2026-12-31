@@ -29,6 +29,8 @@ import { hasRunningBalance } from '@service/transaction/bank-wait';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { canBeRaised, isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
+import { detachManualPair } from '@service/transaction/manual-transfer-unlink.service';
+import { assertCanPairIncoming, lockPairAccounts, pairIncoming, transferPreview } from '@service/transaction/manual-transfer.service';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
@@ -47,7 +49,7 @@ import { dashboardScope } from '@service/transaction/transaction-scope';
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -62,6 +64,7 @@ import {
   getTransactionHistoryRequestSchema,
   getTransactionMerchantsRequestSchema,
   getTransactionsRequestSchema,
+  transferPreviewRequestSchema,
   updateTransactionRequestSchema,
   updateTransactionsRequestSchema,
 } from '@validators/account';
@@ -362,6 +365,11 @@ export async function getTransactions(req: Request, res: Response) {
   return res.json(page);
 }
 
+export async function getTransferPreview(req: Request, res: Response) {
+  const { params, query } = await zParse(transferPreviewRequestSchema, req);
+  return res.json(await transferPreview(DI.em, accountActor(req), params.transactionId, query.accountKey, query));
+}
+
 /** The home's review status: the review inbox's count and the amount at stake. */
 export async function getTransactionReviewSummary(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
@@ -416,13 +424,17 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   try {
     const previousDate = transaction.transactionDate;
     // An amount or date the loan it repays cannot take must also roll back any other fields in the request.
-    const applied = body.updatedAmount !== undefined || body.transactionDate !== undefined
+    // So must a transfer whose other side can't be added. A row on no account has none to lock.
+    const editPair = body.transferIncoming !== undefined
+      || (transaction.accountKey != null && (body.transactionType !== undefined || body.transferDestination !== undefined));
+    const applied = editPair || body.updatedAmount !== undefined || body.transactionDate !== undefined
       ? await applyLockedTransactionUpdate(transaction, body, context)
       : await applyTransactionUpdate(transaction, body, context);
     let updated = applied.transaction;
-    if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
-      // A new amount or date can make or break a transfer pair: match again over the row's old and
-      // new days, once the edit has committed. Best-effort: a failure is logged and the edit stands.
+    if (body.updatedAmount !== undefined || body.transactionDate !== undefined || body.transferIncoming !== undefined) {
+      // A new amount or date can make or break a transfer pair, and adding a transfer's other side
+      // frees the row matching had paired it with: match again over the row's old and new days, once
+      // the edit has committed. Best-effort: a failure is logged and the edit stands.
       // A date a person moved ends the row's pair once its sides are more than the window apart; the
       // same date sent again moves nothing.
       const dateMoved = body.transactionDate !== undefined && previousDate?.getTime() !== updated.transactionDate?.getTime();
@@ -469,16 +481,25 @@ async function applyLockedTransactionUpdate(transaction: Transaction, body: Para
 
 async function applyTransactionUpdate(
   initialTransaction: Transaction,
-  { attributedAppuserKey, categoryKey, description, notes, settlementCurrency, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
+  { attributedAppuserKey, categoryKey, description, notes, pairedEntry, settlementCurrency, statementDateOverride, transactionDate, transactionType, transferDestination, transferIncoming, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
   { tenant, tenantKey, user }: AuthedContext,
   amountEditEm?: EntityManager,
 ) {
   const em = amountEditEm ?? DI.em;
   // A new type, destination or category runs transfer matching inside the amount edit's transaction: wait for a
   // run in progress before locking and writing the row it may be about to write.
-  if (amountEditEm && (transactionType !== undefined || transferDestination !== undefined || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
-  const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
+  // Matching can't be put off when the edit itself writes a pair's links.
+  const actor = { appuserKey: user.appuserKey, tenantKey };
+  const retypes = transactionType !== undefined || transferDestination !== undefined;
+  const pairs = transferIncoming !== undefined || (retypes && initialTransaction.manualTransferRole != null);
+  if (transferIncoming && transferDestination?.type !== 'account') throw new BadRequestError('Choose a manual account');
+  if (amountEditEm && pairs) await lockTransferMatchingForPairing(em, tenantKey);
+  else if (amountEditEm && (retypes || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
+  const target = transferDestination?.type === 'account' ? transferDestination.key : undefined;
+  const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant, retypes ? { target } : undefined) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
+  if (retypes && !pairs && transaction.manualTransferRole) throw transferMatchingBusy();
+  if (transferIncoming && target !== undefined) await assertCanPairIncoming(em, actor, transaction.transactionKey, target);
   let updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
   let estimated: boolean | undefined;
   let raisesOriginal = false;
@@ -492,15 +513,20 @@ async function applyTransactionUpdate(
     // hidden destination writes the row directly, and must not stand without the type and audit entry.
     const retype = async (tx: EntityManager) => {
       const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
+      if (transaction.manualTransferRole && (outcome.typeChanged || outcome.destinationChanged)) {
+        const remove = await detachManualPair(tx, actor, transaction, pairedEntry);
+        // Matching waits for the rest of the edit: the payment, unlinked for now, could pair elsewhere.
+        if (remove) await deleteTransactionRows(tx, actor, [remove], undefined, { rematch: false });
+      }
       await tx.flush();
       return outcome;
     };
     const { destinationChanged, typeChanged } = amountEditEm ? await retype(em) : await em.transactional(retype);
     // Let transfer matching look at the row again now: a row marked as a transfer may pair with its
     // other half, and one marked as not a transfer leaves its pair (its partner gets its type back).
-    if (typeChanged) {
+    if (!transferIncoming && typeChanged) {
       await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
-    } else if (destinationChanged) {
+    } else if (!transferIncoming && destinationChanged) {
       // A portfolio or a goal named as where the money went can end a pair with a guessed salary:
       // match again over the row's day. Best-effort, like matching after any other edit.
       const matched = await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
@@ -536,8 +562,9 @@ async function applyTransactionUpdate(
     }
     // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
     // match again now, so the pair ends or forms with this edit rather than at the next sync.
-    // Best-effort: a failure is logged, and the saved category still stands.
-    const matched = await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
+    // Best-effort: a failure is logged, and the saved category still stands. Not before the other side
+    // of a transfer is added below: a pair a person makes is theirs, whatever the category.
+    const matched = transferIncoming ? null : await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
     // Matching ran on its own unit of work: read the row again so the response shows its new type.
     if (matched && matched.rowsChanged > 0) await em.refresh(transaction, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE });
   }
@@ -677,16 +704,20 @@ async function applyTransactionUpdate(
     await em.flush();
   }
 
+  if (transferIncoming && target !== undefined) {
+    await pairIncoming(em, actor, transaction, target, transferIncoming.amount);
+  }
   return { ruleSuggestion, transaction };
 }
 
-async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
+async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant'], pairing?: { target?: number }) {
   const accountKey = transaction.accountKey?.accountKey;
   if (accountKey == null) throw new NotFoundError('Account not found');
   // A loan this row repays comes first, as the loan's own routes lock it before the transaction.
   const loans = await lockLoansRepaidBy(em, tenant.tenantKey, transaction.transactionKey);
+  if (pairing) await lockPairAccounts(em, tenant.tenantKey, transaction, pairing.target);
   // Hold the account lock before locking its row, as balance maintenance does.
-  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: pairing ? undefined : LockMode.PESSIMISTIC_WRITE, refresh: true });
   if (!account) throw new NotFoundError('Account not found');
   const lockedTransaction = await em.findOne(Transaction, {
     accountKey: account,
@@ -875,7 +906,7 @@ export async function deleteTransactions(req: Request, res: Response) {
   const { appuserKey, tenant } = authedContext(req);
   const selection = body.filter ? { filter: body.filter } : { transactionIds: body.transactionIds ?? [] };
   const transactions = await writableSelection(req, await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, selection, { populate: ['accountKey'] }), Boolean(body.filter));
-  const result = await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions);
+  const result = await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions, body.pairedEntry);
   return res.json(result);
 }
 
@@ -883,10 +914,11 @@ export async function deleteTransactions(req: Request, res: Response) {
 export async function deleteTransaction(req: Request, res: Response) {
   const {
     params: { transactionId },
+    query: { pairedEntry },
   } = await zParse(deleteTransactionRequestSchema, req);
   const { appuserKey, tenant } = authedContext(req);
   const transactions = await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, { transactionIds: [transactionId] }, { populate: ['accountKey'] });
-  await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions);
+  await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions, pairedEntry);
   return res.sendStatus(204);
 }
 

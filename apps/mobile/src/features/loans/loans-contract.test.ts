@@ -90,8 +90,10 @@ describe('loan contracts', () => {
     expect(loanWriteSchema.parse({ includeInNetWorth: false })).toEqual({ includeInNetWorth: false })
     expect(loanWriteSchema.parse({ includeInNetWorth: true })).toEqual({ includeInNetWorth: true })
     expect(loanWriteSchema.parse({ providerName: '', notes: '' })).toEqual({ providerName: '', notes: '' })
+    const terms = { originalPrincipal: 100, rateType: 'FIXED', amortizationMethod: 'FRENCH' }
+    expect(loanWriteSchema.parse(terms)).toEqual(terms)
     expect(loanWriteSchema.parse({ name: 'N'.repeat(255) })).toEqual({ name: 'N'.repeat(255) })
-    for (const value of [{}, { includeInNetWorth: 'false' }, { includeInNetWorth: null }, { providerName: null }, { notes: null }, { name: null }, { name: '' }, { name: 'N'.repeat(256) }, { providerName: 'P'.repeat(256) }, { notes: 'N'.repeat(10_001) }, { currency: 'EUR' }, { outstandingPrincipal: 1 }, { status: 'CLOSED' }, { currencyKey: 1 }, { maturityDate: '2030-02-29' }, { paymentDayOfMonth: 0 }, { paymentDayOfMonth: 32 }, { paymentDayOfMonth: 1.5 }, { originalPrincipal: 100 }, { rateType: 'FIXED' }, { paymentFrequency: 'MONTHLY' }]) {
+    for (const value of [{}, { includeInNetWorth: 'false' }, { includeInNetWorth: null }, { providerName: null }, { notes: null }, { name: null }, { name: '' }, { name: 'N'.repeat(256) }, { providerName: 'P'.repeat(256) }, { notes: 'N'.repeat(10_001) }, { currency: 'EUR' }, { outstandingPrincipal: 1 }, { status: 'CLOSED' }, { currencyKey: 1 }, { maturityDate: '2030-02-29' }, { paymentDayOfMonth: 0 }, { paymentDayOfMonth: 32 }, { paymentDayOfMonth: 1.5 }, { originalPrincipal: -1 }, { originalPrincipal: 100, openingPrincipalBalance: 150 }, { rateType: 'UNKNOWN_TYPE' }, { amortizationMethod: 'UNSUPPORTED' }, { paymentFrequency: 'MONTHLY' }]) {
       expect(loanWriteSchema.safeParse(value).success).toBe(false)
     }
   })

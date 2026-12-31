@@ -31,6 +31,19 @@ const renderEditor = async (overrides: Partial<React.ComponentProps<typeof LoanE
 describe('loan metadata editor', () => {
   afterEach(() => jest.restoreAllMocks())
 
+  it('edits the original amount, rate type and repayment method without resending unrelated fields', async () => {
+    const { props, view } = await renderEditor({ state: { status: 'loaded', model: { ...model, originalPrincipal: 270000, rateType: 'VARIABLE', amortizationMethod: 'CONSTANT_PRINCIPAL' } } })
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '249999')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '300000')
+    await fireEvent.press(view.getByRole('button', { name: 'Rate type, Variable' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Fixed' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Amortization method, Constant principal (SAC)' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'French (level payment)' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(props.onSaveLoan).toHaveBeenCalledWith({ originalPrincipal: 300000, rateType: 'FIXED', amortizationMethod: 'FRENCH' }))
+  })
+
   it('explains why an impossible opening date cannot be saved', async () => {
     const { props, view } = await renderEditor()
     await fireEvent.changeText(view.getByLabelText('Start date'), '2026-02-29')

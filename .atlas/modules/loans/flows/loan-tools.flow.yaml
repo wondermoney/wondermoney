@@ -1,0 +1,41 @@
+name: loan-tools
+title: Review loan terms and record a lender balance on mobile
+steps:
+  - on: app
+    open: /loans/7/edit
+    do:
+      - wait: { for: Save details, timeout: 30000 }
+      - scroll: { to: Rate type }
+    screen: loan-terms
+    landmarks: [Original loan amount, Rate type]
+  - on: app
+    open: /loans/7
+    do:
+      - wait: { for: Home mortgage, timeout: 30000 }
+      - scroll: { to: Balance adjustments }
+    screen: loan-preview
+    landmarks: [Extra monthly payment, Preview]
+  - on: app
+    do:
+      - tap: Balance adjustments
+      - scroll: { to: Add adjustment }
+      - tap: Add adjustment
+      - scroll: { to: Save adjustment }
+    screen: loan-adjustment
+    landmarks: [Effective date, Balance on this date]
+  - on: app
+    do:
+      - tap: Cancel
+      - scroll: { to: Amortization schedule }
+      - tap: Amortization schedule
+      - scroll: { to: Total interest }
+    screen: loan-schedule
+    landmarks: [Amortization schedule, Total interest]
+  - on: app
+    do:
+      - tap: Amortization schedule
+      - scroll: { to: Rate history }
+      - tap: Rate history
+      - scroll: { to: Add rate change }
+    screen: loan-rates
+    landmarks: [Rate history, Add rate change]

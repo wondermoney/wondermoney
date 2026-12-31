@@ -4,16 +4,7 @@ export function validPaymentDay(value: string) {
   return /^(0?[1-9]|[12]\d|3[01])$/.test(value.trim())
 }
 
-/** Web adds whole months to the opening date, clamping to the target month's last day. */
-export function loanMaturityDate(openingBalanceDate: string, termMonths: number | null | undefined) {
-  if (!termMonths || !Number.isInteger(termMonths) || termMonths < 1 || termMonths > MAX_LOAN_TERM_MONTHS) return undefined
-  const date = new Date(openingBalanceDate)
-  if (Number.isNaN(date.getTime())) return undefined
-  const day = date.getUTCDate()
-  date.setUTCMonth(date.getUTCMonth() + termMonths + 1, 0)
-  date.setUTCDate(Math.min(day, date.getUTCDate()))
-  return date.toISOString().slice(0, 10)
-}
+export { loanMaturityDate } from '@wondermoney/shared/loan-term'
 
 const positiveNumber = (raw: string) => { const value = Number(raw); return raw !== '' && Number.isFinite(value) && value > 0 }
 

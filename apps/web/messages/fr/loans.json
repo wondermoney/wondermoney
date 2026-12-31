@@ -13,6 +13,7 @@
       "save": "Enregistrer les modifications"
     },
     "fields": {
+      "maturity": "Date de fin",
       "name": "Nom du prêt",
       "currency": "Devise",
       "includeInNetWorth": "Inclure dans le patrimoine net",

@@ -2,7 +2,7 @@ export type LoanTermInput = {
   status: string;
   /** The day the opening balance was owed, as an ISO date: the term counts from it. */
   openingBalanceDate?: string | null;
-  /** The contract's end, as an ISO date. A loan created on the phone has none. */
+  /** The contract's end, as an ISO date. Older loans may have no date. */
   maturityDate?: string | null;
   /** The whole loan's length in months. */
   termMonths?: number | null;
@@ -51,15 +51,15 @@ export function monthsUntil(maturityDate: string, now: Date): number | null {
   return Math.max(0, months);
 }
 
-/** The end of the contract: the stored maturity date, or the term counted from the opening date. */
-function contractEnd({ maturityDate, openingBalanceDate, termMonths }: LoanTermInput): string | null {
-  if (maturityDate) return maturityDate;
-  const opening = new Date(openingBalanceDate ?? Number.NaN);
-  if (!termMonths || Number.isNaN(opening.getTime())) return null;
+/** Both loan forms and the remaining-term calculation count from the opening day, clamped to the last day of the target month. */
+export function loanMaturityDate(openingBalanceDate: string | null | undefined, termMonths: number | null | undefined): string | undefined {
+  if (!openingBalanceDate || !termMonths || !Number.isInteger(termMonths) || termMonths < 1 || termMonths > 1200) return undefined;
+  const opening = new Date(openingBalanceDate);
+  if (Number.isNaN(opening.getTime()) || opening.toISOString().slice(0, 10) !== openingBalanceDate.slice(0, 10)) return undefined;
   const year = opening.getUTCFullYear();
   const month = opening.getUTCMonth() + termMonths;
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month, Math.min(opening.getUTCDate(), lastDay))).toISOString();
+  return new Date(Date.UTC(year, month, Math.min(opening.getUTCDate(), lastDay))).toISOString().slice(0, 10);
 }
 
 /**
@@ -72,8 +72,8 @@ export function loanTerm(loan: LoanTermInput, projection: LoanProjectionState, n
   if (loan.status === 'PAID_OFF') return { remainingTerm: { months: 0, basis: 'estimate' }, ...quiet };
 
   const estimate = loan.remainingTermMonthsEstimated ?? null;
-  const end = contractEnd(loan);
-  const contractMonths = end === null ? null : monthsUntil(end, now);
+  const end = loan.maturityDate || loanMaturityDate(loan.openingBalanceDate, loan.termMonths);
+  const contractMonths = end ? monthsUntil(end, now) : null;
   const remainingTerm: LoanTerm['remainingTerm'] =
     contractMonths !== null ? { months: contractMonths, basis: 'contract' } : estimate !== null ? { months: estimate, basis: 'estimate' } : null;
 

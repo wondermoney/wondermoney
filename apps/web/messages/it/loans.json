@@ -13,6 +13,7 @@
       "save": "Salva modifiche"
     },
     "fields": {
+      "maturity": "Data di scadenza",
       "name": "Nome del prestito",
       "currency": "Valuta",
       "includeInNetWorth": "Includi nel patrimonio netto",

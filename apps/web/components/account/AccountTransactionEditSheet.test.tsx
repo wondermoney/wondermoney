@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -12,7 +12,7 @@ import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn() }));
+const state = vi.hoisted(() => ({ preview: vi.fn(), refetch: vi.fn(), edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn() }));
 vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => true }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
   default: () => ({ mutateAsync: state.edit }),
@@ -26,13 +26,27 @@ vi.mock("./TransactionActivity", () => ({ default: () => null }));
 vi.mock("./TransactionAttachments", () => ({ TransactionAttachments: () => null }));
 vi.mock("./TransactionReimbursementField", () => ({ TransactionReimbursementField: () => null }));
 vi.mock("./TransactionSpentByField", () => ({ TransactionSpentByField: () => null }));
-vi.mock("./TransactionTransferFields", () => ({ TransactionTransferFields: () => null }));
+vi.mock("@/lib/api/account/useTransferPreview", () => ({
+  useTransferPreview: (_id: number, account?: number) => ({ data: account ? state.preview() : undefined, refetch: state.refetch }),
+}));
+vi.mock("./TransactionTransferFields", () => ({
+  TransactionTransferFields: ({ onDestinationChange, onTransferChange }: {
+    onDestinationChange: (choice: { type: "account"; key: number }) => void;
+    onTransferChange: (mark: boolean) => void;
+  }) => (
+    <button type="button" onClick={() => {
+      onTransferChange(true);
+      onDestinationChange({ type: "account", key: 9 });
+    }}>Savings pot</button>
+  ),
+}));
 vi.mock("@/components/expense-group/TransactionExpenseGroupField", () => ({ TransactionExpenseGroupField: () => null }));
 vi.mock("@/components/CategorySelect", async (load) => ({ ...(await load<object>()), default: () => null, CategorySelect: () => null }));
 vi.mock("@/components/tags/TagPicker", () => ({ TagPicker: () => null }));
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
@@ -54,15 +68,115 @@ const transaction: Transaction = {
   settlementCurrencyKey: { code: "USD" },
 };
 
-function renderEditor(row = transaction) {
+function renderEditor(row = transaction, locale = "en") {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <NextIntlClientProvider locale="en" messages={{ ...messages, ...rules, ...transactions }}>
+      <NextIntlClientProvider locale={locale} messages={{ ...messages, ...rules, ...transactions }}>
         <AccountTransactionEditSheet categories={[]} transaction={row} isOpen onFundGoal={state.fund} onOpenChange={state.close} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
 }
+
+test("prefills the incoming amount and saves the edited value with the transfer", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "manual", amount: 82.1, currency: "EUR", differentCurrency: true });
+  renderEditor(transaction, "pt-PT");
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  const amount = screen.getByRole("textbox", { name: "Amount received (EUR)" });
+  expect(amount).toHaveProperty("value", "82,1");
+  await user.clear(amount);
+  await user.type(amount, "1.500");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.edit).toHaveBeenCalledWith({
+    transactionKey: 3, transactionType: "TRANSFER_OUT", transferDestination: { type: "account", key: 9 }, transferIncoming: { amount: 1500 },
+  }));
+});
+
+test("saves amount and day in the same transfer request without overriding the rate", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "manual", amount: 82, currency: "EUR", differentCurrency: true });
+  renderEditor({ ...transaction, dateEditable: true });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, "50");
+  fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-07-10" } });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.edit.mock.calls).toEqual([[{
+    transactionKey: 3, transactionType: "TRANSFER_OUT", transferDestination: { type: "account", key: 9 }, transferIncoming: {},
+    updatedAmount: -50, transactionDate: "2026-07-10",
+  }]]));
+});
+
+test.each([
+  ["Keep", "keep"],
+  ["Delete", "delete"],
+] as const)("asks about the entry of the old destination, and %s adds the new one's in the same request", async (button, pairedEntry) => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "USD", differentCurrency: false });
+  state.edit.mockRejectedValueOnce(Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: { code: "transfer_decision_required" } } }));
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } } as Transaction);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  expect(screen.getByRole("switch", { name: messages.transferEdit.addIncoming })).toHaveProperty("ariaChecked", "true");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(messages.transferEdit.pairTitle)).toBeTruthy();
+  expect(screen.getByText(messages.transferEdit.pairDescription).textContent).toMatch(/count as income/);
+  expect(state.edit).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole("button", { name: button }));
+  const request = { transactionKey: 3, transferDestination: { type: "account", key: 9 }, transferIncoming: {} };
+  await waitFor(() => expect(state.edit.mock.calls).toEqual([[request], [{ ...request, pairedEntry }]]));
+});
+
+test("saves nothing when the question about the added entry is cancelled", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "unavailable" });
+  state.edit.mockRejectedValueOnce(Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: { code: "transfer_decision_required" } } }));
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" } });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const question = await screen.findByRole("alertdialog");
+  await user.click(within(question).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(state.edit).toHaveBeenCalledTimes(1);
+  expect(state.close).not.toHaveBeenCalled();
+});
+
+test("a bank destination explains matching and has no option to create an entry", async () => {
+  state.preview.mockReturnValue({ kind: "bank" });
+  renderEditor();
+  await userEvent.click(screen.getByRole("button", { name: "Savings pot" }));
+  expect(screen.getByText(messages.transferEdit.bankNote)).toBeTruthy();
+  expect(screen.queryByText(messages.transferEdit.addIncoming)).toBeNull();
+});
+
+test("says before saving that a deposit there needs a look, and still marks the transfer", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "review" });
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" } });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  expect(screen.getByText(messages.transferEdit.ambiguous).textContent).toMatch(/Income.*reimbursement.*yourself/);
+  expect(screen.queryByText(messages.transferEdit.addIncoming)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, transferDestination: { type: "account", key: 9 } }));
+});
+
+test("looks at the destination again when a deposit there turns up while saving", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "USD", differentCurrency: false });
+  state.edit.mockRejectedValueOnce(Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: { code: "transfer_match_review" } } }));
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" } });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.refetch).toHaveBeenCalled());
+  expect(state.close).not.toHaveBeenCalled();
+});
 
 test("saves the transaction note independently of the bank description", async () => {
   renderEditor();

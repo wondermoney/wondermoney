@@ -14,6 +14,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -75,7 +76,7 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
     : date > today && !(start?.kind === 'correction' && date === start.date) ? t('manualAssetValuation.futureDate') : undefined
   const valueError = value.trim() !== '' && !result.success && result.invalidFields.has('value')
     ? Number(wireValue) > MAX_MANUAL_ASSET_VALUE
-      ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+      ? t('manualAssetCreate.fieldErrors.amountLimit', { max: formatNumber(MAX_MANUAL_ASSET_VALUE, locale) })
       : t('manualAssetCreate.fieldErrors.value')
     : null
   const saveDisabled = !result.success || Boolean(dateError) || pending || assetName === null || (correcting && start === null)

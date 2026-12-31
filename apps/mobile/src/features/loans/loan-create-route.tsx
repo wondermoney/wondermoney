@@ -1,6 +1,7 @@
 import { type Href, useRouter } from 'expo-router'
 import { useState } from 'react'
 
+import { useAccounts } from '@/features/accounts/use-accounts'
 import { useManualAssets } from '@/features/manual-assets/use-manual-assets'
 
 import { LoanCreateScreen } from './loan-create-screen'
@@ -11,6 +12,7 @@ import { classifyLoanCreateFailure, useCreateLoan, type LoanCreateFailure } from
 
 export function LoanCreateRoute() {
   const router = useRouter()
+  const accounts = useAccounts()
   const currencies = useLoanCurrencies()
   const mutation = useCreateLoan()
   // Optional: the form leaves "Secured against" out until the assets load, and never waits for them.
@@ -20,6 +22,7 @@ export function LoanCreateRoute() {
   const back = () => router.replace('/loans' as Href)
 
   return <LoanCreateScreen
+    defaultCurrency={accounts.data?.currencyCode}
     currencies={currencies.data?.currencies ?? []}
     loading={currencies.isLoading}
     metadataError={!currencies.isLoading && !currencies.data}

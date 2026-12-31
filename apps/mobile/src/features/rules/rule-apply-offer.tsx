@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 
 import type { RuleApplyTarget, RuleDto } from './rules-contract'
@@ -24,8 +25,7 @@ function applyMessage(state: Exclude<RuleApplyState, { phase: 'idle' }>, locale:
   switch (state.phase) {
     case 'running': {
       if (!state.progress) return t('rules.apply.queued')
-      const format = new Intl.NumberFormat(locale)
-      return t('rules.apply.progress', { processed: format.format(state.progress.processed), total: format.format(state.progress.total) })
+      return t('rules.apply.progress', { processed: formatNumber(state.progress.processed, locale), total: formatNumber(state.progress.total, locale) })
     }
     case 'background':
       return t('rules.apply.continues')
