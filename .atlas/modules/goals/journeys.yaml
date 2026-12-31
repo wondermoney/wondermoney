@@ -20,7 +20,7 @@ savings:
 goal-contribution:
   title: Review a savings goal contribution
   fixture: contribution
-  precondition: Eligible savings goal with an editable monthly suggestion and available funds
+  precondition: Eligible savings goal with an editable monthly suggestion and available funds, some of them held by a budget category
   screens:
     - goal-contribution
     - goal-assignment
@@ -33,6 +33,11 @@ goal-contribution:
     - apps/web/app/[locale]/(full-layout)/goals
     - apps/web/components/goals/GoalContribution.tsx
     - apps/web/components/goals/AssignMoneyDialog.tsx
+    - apps/web/components/goals/HeldInBudget.tsx
+    - apps/api/src/controller/goal.ts
+    - apps/api/src/services/budget/budget-held.ts
+    - apps/api/src/services/budget/budget-held.service.ts
+    - scripts/qa/fixtures/plan.mjs
     - apps/mobile/src/features/goals
     - packages/shared/lib/goal-contribution
 allocations:
@@ -69,6 +74,7 @@ goal-tools:
     - apps/mobile/src/features/goals/goal-detail-view-model.ts
     - apps/mobile/src/features/goals/goal-priority-field.tsx
     - apps/mobile/src/features/goals/goals-contract.ts
+    - apps/mobile/src/features/goals/held-in-budget.tsx
     - apps/mobile/src/features/goals/use-create-goal.ts
     - apps/mobile/src/features/goals/use-goal-detail.ts
     - apps/mobile/src/features/goals/use-goal-mutations.ts

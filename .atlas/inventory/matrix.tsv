@@ -233,10 +233,10 @@ goals	savings	desktop	owner		.atlas/modules/goals/flows/savings-web.flow.yaml	go
 goals	savings	phone	owner		.atlas/modules/goals/flows/savings-web.flow.yaml	goals, goal-detail, goal-create, goal-form
 goals	savings	ios	owner		.atlas/modules/goals/flows/savings.flow.yaml	goals, goal-detail, goal-create, goal-form
 goals	savings	android	owner		.atlas/modules/goals/flows/savings.flow.yaml	goals, goal-detail, goal-create, goal-form
-goals	goal-contribution	desktop	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution-web.flow.yaml	goal-contribution, goal-assignment
-goals	goal-contribution	phone	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution-web.flow.yaml	goal-contribution, goal-assignment
-goals	goal-contribution	ios	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
-goals	goal-contribution	android	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	desktop	contribution	Eligible savings goal with an editable monthly suggestion and available funds, some of them held by a budget category	.atlas/modules/goals/flows/goal-contribution-web.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	phone	contribution	Eligible savings goal with an editable monthly suggestion and available funds, some of them held by a budget category	.atlas/modules/goals/flows/goal-contribution-web.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	ios	contribution	Eligible savings goal with an editable monthly suggestion and available funds, some of them held by a budget category	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
+goals	goal-contribution	android	contribution	Eligible savings goal with an editable monthly suggestion and available funds, some of them held by a budget category	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
 goals	allocations	desktop	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
 goals	allocations	phone	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
 goals	goal-tools	ios	owner	A writable Emergency fund goal with visible amounts. Leave without saving.	.atlas/modules/goals/flows/goal-tools.flow.yaml	goal-assignment-entry, goal-assignment, goal-edit, goal-debt
