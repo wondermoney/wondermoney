@@ -83,10 +83,17 @@ function failureHint(error) {
     }
   }
   for (const [pattern, hint] of [
+    [/simctl list/, 'simulator discovery'],
+    [/simctl create/, 'simulator creation'],
+    [/simctl shutdown|simctl delete/, 'simulator teardown'],
+    [/QA simulator is not booted/, 'simulator state'],
     [/simctl boot/, 'simulator boot'],
     [/simctl (install|get_app_container)/, 'simulator app installation'],
     [/simctl|QA simulator/, 'simulator control'],
     [/EADDRINUSE/, 'port in use'],
+    [/Supervisor exited|Startup interrupted/, 'supervisor stopped'],
+    [/api exited before startup|api timed out/, 'API startup'],
+    [/psql|createdb|dropdb|QA template/, 'database preparation'],
     [/disposable database|initdb|pg_ctl|native Postgres/i, 'database setup'],
     [/"maestro"\s*:\s*false/, 'Maestro version probe'],
     [/Device discovery failed/, 'device discovery'],
@@ -152,12 +159,13 @@ export async function nativeCI(
           maxBuffer: 8 * 1024 * 1024,
         })
       ).stdout
+    const timeouts = { up: profile === 'ios' ? 960000 : 720000, capture: profile === 'ios' ? 720000 : 420000 }
     const qa = async (action, ...args) =>
       JSON.parse(
         await command(
           process.execPath,
           ['scripts/qa/cli.mjs', 'env', action, ...args],
-          action === 'up' || (action === 'capture' && profile === 'ios') ? 720000 : 420000,
+          timeouts[action] ?? 420000,
           action === 'down',
         ),
       )

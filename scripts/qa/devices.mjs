@@ -43,7 +43,9 @@ async function run(command, args, env = runtimeEnv(), timeout = 30000, input) {
   return (await result).stdout.trim()
 }
 
-const simctl = (...args) => run('xcrun', ['simctl', ...args])
+// During a cold boot even discovery and shutdown can take longer than the
+// default command budget. Keep the same limit as simulator app installation.
+const simctl = (...args) => run('xcrun', ['simctl', ...args], runtimeEnv(), 120000)
 
 async function simulator(device) {
   const name = deviceName(device)
