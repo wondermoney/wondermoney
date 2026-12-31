@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -24,11 +25,12 @@ export function PairingConfirm({ pairing }: Props) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { pending } = pairing
+  const shown = useFieldBlurred(pending !== null)
 
   if (!pending) return null
 
   return (
-    <Modal animationType="slide" onRequestClose={pairing.cancel} visible>
+    <Modal animationType="slide" onRequestClose={pairing.cancel} visible={shown}>
       <View style={[styles.container, { backgroundColor: palette.background }]}>
         <Text accessibilityRole="header" variant="section">{t('auth.pairing.confirmTitle')}</Text>
         <View style={[styles.origin, { borderColor: palette.border }]}>

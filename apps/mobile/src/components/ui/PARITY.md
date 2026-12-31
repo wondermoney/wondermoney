@@ -406,9 +406,10 @@ the keyboard. A sheet opened from a focused field rests on the bottom edge on bo
 the keyboard when a Modal opens, and on iOS the sheet first takes the focus from the field and shows
 once the keyboard starts to hide, or after 250ms when none does. Otherwise iOS would give the field
 its focus back, and bring the keyboard up again, when the sheet closes. A floating keyboard lifts
-nothing on either. A hand-built sheet uses `SheetModal` for the scrim and `useSheetPanelStyle` for its
-panel, as the scrim's direct child: a wrapper sized to the panel turns its `maxHeight` percentage into
-a gap under it.
+nothing on either. A `Modal` that isn't a sheet and can open while a field has focus (the person menu,
+a page's help, pairing) waits the same way: `visible={useFieldBlurred(open)}` (`field-focus`). A
+hand-built sheet uses `SheetModal` for the scrim and `useSheetPanelStyle` for its panel, as the
+scrim's direct child: a wrapper sized to the panel turns its `maxHeight` percentage into a gap under it.
 
 #### `pageColumn`, `paddedPageColumn`, `useSheetPanelStyle` (`content-column`): web's capped content column
 The one content width, `layout.contentMaxWidth` (760pt inside the 16pt screen padding;
@@ -430,6 +431,7 @@ Decorative; print the figure beside it. `testID` lands on the fill.
 
 #### `DateField` (`date-field`)
 14/500 label and a 44pt control, like the other fields (`features/transactions/form-field.tsx`).
+Opening the calendar closes the keyboard, which would cover it on iOS; a focused field keeps what was typed.
 
 #### `Icon` (`icon`)
 Use web's Lucide paths on iOS and Android. Import each glyph directly from
