@@ -48,6 +48,7 @@ goal-assignment:
         - Assign money to goal
   notes:
     - For the contribution suggestion, check the prefilled amount and reservation explanation. A manual assignment starts without that suggestion. Stop before submitting. Native asks for a final confirmation in an alert.
+    - Amounts are in the goal's currency, which can differ from the main one. Desktop and phone web also show what is available in it; native names the currency under the amount.
 goal-assignment-entry:
   checks:
     - label: Assign money

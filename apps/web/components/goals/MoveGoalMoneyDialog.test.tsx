@@ -61,6 +61,19 @@ it.each([
   },
 );
 
+it.each([
+  ["EUR", 300, "€300.00"],
+  ["JPY", 666.67, "¥666"],
+  ["KWD", 12.3459, "KWD 12.345"],
+])(
+  "shows what a goal in %s holds in its own currency",
+  (currency, available, shown) => {
+    open(available, currency);
+    const label = screen.getByText(new RegExp(`^${messages.goals.available}`));
+    expect(label.textContent?.replace(/\s+/g, " ")).toContain(shown);
+  },
+);
+
 it("takes all of a goal when the amount it shows is typed", async () => {
   open(6.0068, "EUR");
   await userEvent.type(screen.getByRole("textbox"), "6");

@@ -56,7 +56,11 @@ export default function AssignMoneyDialog({
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
   const mutation = useAssignGoalMoney(goalKey);
-  const availableQuery = useAvailableToAssign({ enabled: isOpen && !review });
+  // A suggestion is always for a goal in the main currency, and was made from that figure.
+  const availableQuery = useAvailableToAssign({
+    currency: review ? undefined : currencyCode,
+    enabled: isOpen && !review,
+  });
   const submitting = useRef(false);
   const active = useRef(false);
   const initialAmount = formatLocaleNumberInput(review?.offer.amount, locale);
@@ -203,6 +207,13 @@ export default function AssignMoneyDialog({
                     ) : (
                       "—"
                     )}
+                  </p>
+                )}
+                {availableQuery.data?.isComplete === false && currencyCode && (
+                  <p className="text-muted-foreground text-sm">
+                    {t("goals.assign-money-no-rate", {
+                      currency: currencyCode,
+                    })}
                   </p>
                 )}
                 <FormMessage />

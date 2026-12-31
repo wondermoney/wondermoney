@@ -104,7 +104,7 @@ export function GoalDetailScreen(props: GoalDetailScreenProps) {
 }
 
 type ReserveAction = 'assign' | 'move-out'
-type ReserveFailure = 'limit' | GoalWriteFailure | 'validation' | 'insufficient-reserve'
+type ReserveFailure = 'limit' | GoalWriteFailure | 'validation' | 'insufficient-reserve' | 'not-available' | 'no-rate'
 type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
 
 /**
@@ -329,6 +329,8 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
 
 function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveFailure {
   if (error instanceof ApiError && error.code === 'http' && error.status === 400) {
+    if (error.serverCode === 'goal_amount_not_available') return 'not-available'
+    if (error.serverCode === 'goal_exchange_rate_missing') return 'no-rate'
     return action === 'move-out' ? 'insufficient-reserve' : 'validation'
   }
   return classifyGoalWriteFailure(error)
@@ -414,8 +416,8 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
       {action === 'move-out' && rest === null && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
       {failure ? <Notice tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
-        : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit })} /> : null}
-      {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />}
+        : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit, currency: goal.currencyCode })} /> : null}
+      {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit' || failure === 'not-available'} />}
       <View style={styles.formActions}>
         <Button
           block

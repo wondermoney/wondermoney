@@ -220,6 +220,14 @@ export const ERROR_CODE = {
    * `details` has both currency codes: `accountCurrency` and `transactionCurrency`.
    */
   ACCOUNT_AMOUNT_REQUIRED: 'account_amount_required',
+  /** Assigning more to a goal than is available, in the goal's currency (400). Nothing changed. */
+  GOAL_AMOUNT_NOT_AVAILABLE: 'goal_amount_not_available',
+  /**
+   * Assigning more to a goal than could be counted (400): with no exchange rate into the goal's
+   * currency, some or all of the household's money is left out. Nothing changed. Money still moves
+   * out of the goal.
+   */
+  GOAL_EXCHANGE_RATE_MISSING: 'goal_exchange_rate_missing',
   /** The transaction is EXPIRED (the bank retracted it): no money moved, so it cannot be funded. */
   TRANSACTION_EXPIRED: 'transaction_expired',
   /**

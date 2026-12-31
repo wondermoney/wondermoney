@@ -1285,14 +1285,14 @@
         "properties": {
           "availableToAssign": {
             "type": "number",
-            "description": "The household’s open account balances less the money its goals hold, in the reader’s currency; never below 0."
+            "description": "The household’s open account balances less the money its goals hold, in the currency asked for; never below 0."
           },
           "isComplete": {
             "type": "boolean"
           },
           "unconvertedAccounts": {
             "type": "integer",
-            "description": "Accounts left out because no rate converts them into the reader’s currency."
+            "description": "Accounts left out because no rate converts them into the currency asked for."
           }
         },
         "required": [
@@ -18819,7 +18819,7 @@
     },
     "/v1/goals/available-to-assign": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nIn the reader’s currency, or in `currency`: ask for a goal’s own before assigning money to it.",
         "security": [
           {
             "bearerAuth": []
@@ -18832,6 +18832,19 @@
         "x-required-scopes": [
           "read",
           "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own."
+            },
+            "required": false,
+            "description": "Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own.",
+            "name": "currency",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -19516,7 +19529,7 @@
     },
     "/v1/goals/{goalKey}/assign": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAnswers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
+        "description": "**Required scope:** `write`.\n\n`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
         "security": [
           {
             "bearerAuth": []
@@ -19755,7 +19768,7 @@
     },
     "/v1/goals/{goalKey}/move-out": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAnswers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
+        "description": "**Required scope:** `write`.\n\n`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.",
         "security": [
           {
             "bearerAuth": []

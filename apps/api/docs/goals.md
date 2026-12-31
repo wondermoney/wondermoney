@@ -4,7 +4,7 @@
 
 Goals are budget-backed reserves. They track what money is for, not where money is held. Account balances remain the source of truth for where money lives; goal activity records are the source of truth for goal progress.
 
-V1 supports save-up goals and spending from goals. It intentionally does not support account-balance-only goals, debt payoff strategies, investment projections, or cross-currency goal funding.
+V1 supports save-up goals and spending from goals. It intentionally does not support account-balance-only goals, debt payoff strategies, investment projections, or funding a transaction in another currency than the goal's.
 
 ## How money is linked to goals
 
@@ -14,7 +14,9 @@ The source of truth for a goal's available balance and progress is the append-on
 
 ### Assigning money to a goal
 
-`POST /v1/goals/:goalKey/assign` creates an `assigned` activity for the goal currency.
+`POST /v1/goals/:goalKey/assign` creates an `assigned` activity. `amount` is in the goal's currency, whatever the person's own is.
+
+It cannot exceed the pool: every open account the person can see, less what every goal holds, each converted into the goal's currency at the latest rate (`loadAssignablePool`). More than that answers 400 `goal_amount_not_available`, or `goal_exchange_rate_missing` when a missing rate left some money out of the pool. `GET /v1/goals/available-to-assign?currency=EUR` answers the pool in the goal's currency; without `currency` it is in the reader's.
 
 In V1, assigning money means manually reserving budgeted money for the goal. It does not:
 
@@ -28,7 +30,7 @@ The assigned amount increases the goal's derived available balance and funded pr
 
 ### Moving money out of a goal
 
-`POST /v1/goals/:goalKey/move-out` creates a `moved_out` activity.
+`POST /v1/goals/:goalKey/move-out` creates a `moved_out` activity. `amount` is in the goal's currency and no rate is needed, so a goal can always be emptied and archived.
 
 Moving money out releases reserved money from the goal. It reduces the goal's derived available balance, but it does not transfer funds between accounts or create a bank transaction.
 
@@ -126,8 +128,9 @@ Non-money/audit types:
 ## Accounting rules
 
 - Goal progress is derived from goal activity, not account balances.
-- Goal activities must use the goal currency.
-- V1 goals must use the app user currency.
+- Goal activities use the goal currency, whoever makes them.
+- A goal is created in the currency of the app user and keeps it: when theirs changes, or for a member with another one, amounts still go in and out in the goal's.
+- No converted amount is stored. What a goal holds is valued at the latest rate each time the pool is read, like an account in another currency, so emptying it leaves the pool as if the money had never been assigned.
 - Transfers between bank accounts do not automatically fund goals.
 - Funding a transaction from a goal does not change the transaction category.
 - A transaction funding amount cannot exceed either:
@@ -256,6 +259,6 @@ yarn migrate:dev:check
 - No account-balance-only goals.
 - No debt payoff strategies.
 - No investment/retirement projections.
-- No cross-currency funding.
+- No funding of a transaction in another currency than the goal's.
 - No automatic transaction rules.
 - No reciprocal goal-to-goal/category movement accounting.

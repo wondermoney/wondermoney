@@ -11,6 +11,7 @@ import { getRef } from '@utils/em-helpers';
 import { BadRequestError } from '@utils/errors';
 import {
   assignGoalMoneyRequestSchema,
+  availableToAssignRequestSchema,
   createGoalRequestSchema,
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
@@ -38,7 +39,7 @@ export const deleteGoal = archiveGoal;
 export async function assignGoalMoney(req: Request, res: Response) {
   const { body, params } = await zParse(assignGoalMoneyRequestSchema, req);
   const context = await getGoalContext(req);
-  await getGoalService().assignMoneyToGoal({ ...context, amount: body.amount, currencyKey: getUserCurrencyKey(req), goalKey: params.goalKey });
+  await getGoalService().assignMoneyToGoal({ ...context, amount: body.amount, goalKey: params.goalKey });
   return res.json(await getGoalService().getGoal({ ...context, goalKey: params.goalKey }));
 }
 
@@ -80,7 +81,8 @@ export async function fundGoalTransaction(req: Request, res: Response) {
 }
 
 export async function getAvailableToAssign(req: Request, res: Response) {
-  return res.json(await getGoalService().getAvailableToAssignSummary(await getGoalContext(req)));
+  const { query } = await zParse(availableToAssignRequestSchema, req);
+  return res.json(await getGoalService().getAvailableToAssignSummary({ ...(await getGoalContext(req)), currency: query.currency }));
 }
 
 export async function getGoal(req: Request, res: Response) {
@@ -115,7 +117,7 @@ export async function listGoals(req: Request, res: Response) {
 export async function moveGoalMoneyOut(req: Request, res: Response) {
   const { body, params } = await zParse(moveGoalMoneyOutRequestSchema, req);
   const context = await getGoalContext(req);
-  await getGoalService().moveMoneyOutOfGoal({ ...context, amount: body.amount, currencyKey: getUserCurrencyKey(req), goalKey: params.goalKey });
+  await getGoalService().moveMoneyOutOfGoal({ ...context, amount: body.amount, goalKey: params.goalKey });
   return res.json(await getGoalService().getGoal({ ...context, goalKey: params.goalKey }));
 }
 
@@ -181,10 +183,6 @@ async function getGoalContext(req: Request) {
 
 function getGoalService() {
   return new GoalService(DI.em);
-}
-
-function getUserCurrencyKey(req: Request) {
-  return (req as GoalRequest).user.currencyKey.currencyKey;
 }
 
 function percentToBps(percent?: number): number | undefined {

@@ -157,8 +157,8 @@ describe('goal controller scenarios', () => {
     expect(mocked.zParse).toHaveBeenNthCalledWith(5, fundGoalTransactionRequestSchema, expect.anything());
     expect(mocked.zParse).toHaveBeenNthCalledWith(6, undoGoalTransactionFundingRequestSchema, expect.anything());
     expect(mocked.goalService.updateGoal).toHaveBeenCalledWith(expect.objectContaining({ appuserKey: 11, currencyKey: 2, goalKey: 7, tenantKey: 22 }));
-    expect(mocked.goalService.assignMoneyToGoal).toHaveBeenCalledWith(expect.objectContaining({ amount: 10, currencyKey: 55, goalKey: 7 }));
-    expect(mocked.goalService.moveMoneyOutOfGoal).toHaveBeenCalledWith(expect.objectContaining({ amount: 5, currencyKey: 55, goalKey: 7 }));
+    expect(mocked.goalService.assignMoneyToGoal).toHaveBeenCalledWith(expect.objectContaining({ amount: 10, goalKey: 7 }));
+    expect(mocked.goalService.moveMoneyOutOfGoal).toHaveBeenCalledWith(expect.objectContaining({ amount: 5, goalKey: 7 }));
     expect(mocked.goalService.fundTransactionFromGoal).toHaveBeenCalledWith(expect.objectContaining({ amount: 8, goalKey: 7, transactionKey: 99 }));
     expect(mocked.goalService.undoTransactionFunding).toHaveBeenCalledWith(expect.objectContaining({ goalKey: 7, goalTransactionFundingKey: 44 }));
     expect(assignRes.json).toHaveBeenCalledWith({ goal: { goalKey: 7 }, summary: { availableAmount: 5 } });
@@ -216,14 +216,15 @@ describe('goal controller scenarios', () => {
     expect(res.json).toHaveBeenCalledWith({ activities: [] });
   });
 
-  it('gets available-to-assign for the current appuser/tenant', async () => {
+  it('gets available-to-assign for the current appuser/tenant, in the currency asked for', async () => {
     mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValueOnce({ tenantKey: { tenantKey: 22 } });
+    mocked.zParse.mockResolvedValueOnce({ query: { currency: 'USD' } });
     mocked.goalService.getAvailableToAssignSummary.mockResolvedValueOnce({ availableToAssign: 350, isComplete: true, unconvertedAccounts: 0 });
 
     const res = mockRes({ json: vi.fn() });
     await getAvailableToAssign(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
 
-    expect(mocked.goalService.getAvailableToAssignSummary).toHaveBeenCalledWith({ appuserKey: 11, tenantKey: 22 });
+    expect(mocked.goalService.getAvailableToAssignSummary).toHaveBeenCalledWith({ appuserKey: 11, currency: 'USD', tenantKey: 22 });
     expect(res.json).toHaveBeenCalledWith({ availableToAssign: 350, isComplete: true, unconvertedAccounts: 0 });
   });
 });

@@ -125,6 +125,13 @@ export const listGoalsRequestSchema = z.object({
   }),
 });
 
+export const availableToAssignRequestSchema = z.object({
+  query: z.object({
+    currency: z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes are three capital letters').optional()
+      .describe('Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own.'),
+  }),
+});
+
 export const assignGoalMoneyRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
