@@ -590,9 +590,15 @@ class HouseholdExport {
 
   // --- transactions and what hangs off them ---
 
+  /**
+   * `source` says who set the category. The transaction's reason, which stays behind, decides where
+   * it names a person (their edit, or their merchant mapping) or a rule: a person who corrects a
+   * guess moves its row and leaves the guesser as its source.
+   */
   private async* transactionCategories() {
     const rows = paged(this.db, (after) => sql`
-      select atc.appuser_transaction_category_key as k, atc.transaction_key, atc.appuser_key, atc.category_key, atc.source
+      select atc.appuser_transaction_category_key as k, atc.transaction_key, atc.appuser_key, atc.category_key,
+        case when t.categorization_reason in ('user_edit', 'user_mapping') then 'user' when t.categorization_reason like 'rule:%' then 'rule' else atc.source end as source
       from appuser_transaction_category atc join "transaction" t on t.transaction_key = atc.transaction_key
       where atc.deleted_at is null and ${this.visibleTransaction('t')} ${limit(after, 'atc.appuser_transaction_category_key')}`);
     for await (const row of rows) {

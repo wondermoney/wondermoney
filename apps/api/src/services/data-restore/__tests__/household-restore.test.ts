@@ -948,6 +948,38 @@ describe('household restore', () => {
       ]);
     });
 
+    it('keeps who set a category, though the reason itself stays behind', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const category = em.create(Category, { bgColor: '#000', name: 'Pay', tenantKey: owner.tenant, textColor: '#fff' }, { partial: true });
+      await em.flush();
+      // A person's choice moves a guess's row to another category, so the source can still name the guesser.
+      const cases = [
+        { reason: 'user_edit', restored: 'user', source: Source.DETERMINISTIC },
+        { reason: 'user_mapping', restored: 'user', source: Source.DETERMINISTIC },
+        { reason: 'rule:7', restored: 'rule', source: Source.RULE },
+        { reason: 'user_edit', restored: 'user', source: Source.OPENAI },
+        { reason: 'stats_top_count', restored: 'deterministic', source: Source.DETERMINISTIC },
+        { reason: 'ai_suggested', restored: 'openai', source: Source.OPENAI },
+        { reason: null, restored: 'user', source: Source.USER },
+        { reason: null, restored: 'deterministic', source: Source.DETERMINISTIC },
+      ];
+      for (const [index, { reason, source }] of cases.entries()) {
+        const row = await addTransaction(em, owner, { amount: 5, date: new Date(Date.UTC(2026, 1, index + 1)), status: 'BOOKED' });
+        row.categorizationReason = reason ?? undefined;
+        em.create(AppuserTransactionCategory, { appuserKey: owner.appuser, categoryKey: category, source, transactionKey: row }, { partial: true });
+      }
+      await em.flush();
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      const rows = await db.em().getConnection().execute<{ reason: null | string; source: string }[]>(
+        `select atc.source, t.categorization_reason as reason from appuser_transaction_category atc
+         join "transaction" t using (transaction_key) where t.tenant_key = ? order by t.transaction_date`, [target.tenant.tenantKey]);
+      expect(rows).toEqual(cases.map(({ restored }) => ({ reason: null, source: restored })));
+    });
+
     it('applies the exported preferences to the restoring member', async () => {
       const { owner } = await richHousehold(db.em());
       const target = await emptyHousehold(db.em(), { currency: 'USD' });

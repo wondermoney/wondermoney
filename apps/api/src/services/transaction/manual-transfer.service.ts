@@ -5,7 +5,6 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import type { Currency } from '@entity/Currency';
 import { ManualTransferRole, Transaction } from '@entity/Transaction';
-import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionType } from '@entity/TransactionType';
 import { type AccountActor, assertAccountWritable, visibleAccountWhere, writableAccountKeys } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
@@ -14,6 +13,7 @@ import { big, toNumber } from '@utils/money';
 
 import { isBankLinkedAccount } from './balance-chain.service';
 import { changeIncomingType, clearPair } from './manual-transfer-unlink.service';
+import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { transactionCreationService } from './transaction-creation.service';
 import { lockAccounts, lockTransactionRows } from './transaction-lock';
 import { dayOf, loadChosenAsIncome, TRANSFER_MATCH_WINDOW_DAYS, withinFxTolerance } from './transfer-matching.service';
@@ -138,7 +138,10 @@ async function incomingAlreadyThere(em: EntityManager, tenantKey: number, accoun
 async function isSomethingElse(em: EntityManager, tenantKey: number, row: Transaction): Promise<boolean> {
   // Typed as a transfer, it is one whatever its category, as in matching.
   if (row.transactionTypeKey?.name === 'DEPOSIT' && (await loadChosenAsIncome(em, tenantKey, [row])).size > 0) return true;
-  return await em.count(TransactionReimbursement, { deletedAt: null, reimbursementTransactionKey: row, tenantKey: { tenantKey } }, { filters: false }) > 0;
+  // Only a link that counts in totals: another one would hint at an expense the actor cannot see.
+  const links = appliedReimbursementLinksForSql('link.reimbursement_transaction_key = ? and link.tenant_key = ?');
+  const [found] = await em.getConnection().execute<{ linked: boolean }[]>(`select exists (${links}) as linked`, [row.transactionKey, tenantKey], 'all', em.getTransactionContext());
+  return found?.linked === true;
 }
 
 const dayStart = (day: number) => new Date(day * 24 * 60 * 60 * 1000);
@@ -165,7 +168,7 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
   }
   const match = await incomingAlreadyThere(em, tenantKey, account, { amount, date: sent.date, differentCurrency: estimate.differentCurrency });
   if (match === 'review') throw new ConflictError('Check the destination for matching deposits', ERROR_CODE.TRANSFER_MATCH_REVIEW);
-  await clearPair(em, tenantKey, source);
+  await clearPair(em, actor, source);
   let incoming: Transaction;
   let role = ManualTransferRole.CREATED;
   if (match) {

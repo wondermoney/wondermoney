@@ -35,9 +35,12 @@ async function partnerOf(em: EntityManager, tenantKey: number, row: Transaction)
 }
 
 /** Clear what is left of the row's pair before it gets another: the link's column is unique. */
-export async function clearPair(em: EntityManager, tenantKey: number, row: Transaction): Promise<void> {
-  const partner = await partnerOf(em, tenantKey, row);
-  if (partner) await clearLinks(em, tenantKey, [row, partner]);
+export async function clearPair(em: EntityManager, actor: AccountActor, row: Transaction): Promise<void> {
+  const partner = await partnerOf(em, actor.tenantKey, row);
+  if (!partner) return;
+  if (!partner.deletedAt && partner.manualTransferRole === ManualTransferRole.MATCHED) await changeIncomingType(em, actor, partner, 'DEPOSIT');
+  await em.flush();
+  await clearLinks(em, actor.tenantKey, [row, partner]);
 }
 
 /** Clear these rows' links as stored, whoever can see them, and on the loaded entities. */
@@ -52,20 +55,22 @@ export async function detachManualPair(em: EntityManager, actor: AccountActor, s
   if (!source.manualTransferRole) return null;
   const partner = await partnerOf(em, actor.tenantKey, source);
   let remove: null | Transaction = null;
-  if (partner && !partner.deletedAt) {
+  if (partner && !partner.deletedAt && !deleting.has(partner.transactionKey)) {
     const account = partner.accountKey;
     const writable = account && (await writableAccountKeys(em, [account.accountKey], actor)).has(account.accountKey);
-    if (writable && !deleting.has(partner.transactionKey)) {
-      if (partner.manualTransferRole === ManualTransferRole.CREATED) {
-        if (!choice) throw new ConflictError('Keep or delete the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED);
-        if (choice === 'delete') remove = partner;
-      }
-      if (!remove && (partner.manualTransferRole === ManualTransferRole.CREATED || partner.manualTransferRole === ManualTransferRole.MATCHED)) await changeIncomingType(em, actor, partner, 'DEPOSIT');
+    if (partner.manualTransferRole === ManualTransferRole.MATCHED) {
+      // It was a deposit before the pair, so it is one again, whoever ends the pair. Its account's
+      // people see that in its history; nobody else is told.
+      await changeIncomingType(em, actor, partner, 'DEPOSIT');
+    } else if (writable && partner.manualTransferRole === ManualTransferRole.CREATED) {
+      if (!choice) throw new ConflictError('Keep or delete the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED);
+      if (choice === 'delete') remove = partner;
+      else await changeIncomingType(em, actor, partner, 'DEPOSIT');
     }
   }
   await em.flush();
   // Both sides, even when the actor cannot see the other account: the link's column is unique, deleted
-  // rows included. As in matching, such a row is never named, returned, retyped or deleted.
+  // rows included. Such a row is never named, returned or deleted.
   await clearLinks(em, actor.tenantKey, partner ? [source, partner] : [source]);
   return remove;
 }
