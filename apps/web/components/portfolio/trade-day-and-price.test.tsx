@@ -218,8 +218,12 @@ test("under the asset, a phone reads the type, the quantity and which of several
   // "EX" is the mark that stands in for a logo.
   const typeAndQuantity = "EXEXMPLDividend, Quantity 2";
   assert.equal(asset({ portfolioChoices }), `${typeAndQuantity}Main`);
-  // One portfolio's own page, a household with one, or a filter down to one: nothing to tell apart.
+  // Named too when the filter is down to one of them, as on the phone.
+  assert.equal(
+    asset({ portfolioChoices, portfolioFilter: ["5"] }),
+    `${typeAndQuantity}Main`,
+  );
+  // One portfolio's own page, or a household with one: nothing to tell apart.
   assert.equal(asset({ withPortfolioFilter: false, portfolioChoices }), typeAndQuantity);
   assert.equal(asset({}), typeAndQuantity);
-  assert.equal(asset({ portfolioChoices, portfolioFilter: ["5"] }), typeAndQuantity);
 });

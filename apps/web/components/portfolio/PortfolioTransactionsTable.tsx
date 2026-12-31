@@ -201,11 +201,9 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
           ],
         [portfolioChoices, transactions],
       );
-      // Rows of several portfolios are mixed, so each names its own.
+      // With several portfolios each row names its own, also when the filter is down to one.
       const namesPortfolio =
-        withPortfolioFilter &&
-        transactionPortfolios.length > 1 &&
-        transactionPortfolioFilter.length !== 1;
+        withPortfolioFilter && transactionPortfolios.length > 1;
       const paginationResetKey = JSON.stringify({
         transactionTypeFilter,
         transactionTickerFilter,
