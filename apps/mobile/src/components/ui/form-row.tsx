@@ -190,6 +190,8 @@ export function FormTextRow({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !editable }}
       editable={editable}
+      // Without it iOS drops the words that do not fit, with no sign of them. Android's field can't show dots.
+      lineBreakModeIOS={multiline ? undefined : 'tail'}
       multiline={multiline}
       placeholderTextColor={palette.mutedForeground}
       secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}

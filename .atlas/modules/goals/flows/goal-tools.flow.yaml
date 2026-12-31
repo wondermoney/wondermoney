@@ -27,6 +27,6 @@ steps:
     do:
       - tap: { id: goal-create-type }
       - tap: Pay off debt
-      - wait: { for: Minimum payment }
+      - wait: { for: Minimum monthly payment }
     screen: goal-debt
-    landmarks: [Current balance, Minimum payment, Extra payment]
+    landmarks: [Current balance, Minimum monthly payment, Extra monthly payment]

@@ -2483,7 +2483,7 @@
     "debt-payoff-by": "Fin de remboursement :",
     "debt-payoff-timeline": "Calendrier de remboursement",
     "debt-never-pays-off": "Paiement trop faible",
-    "debt-never-pays-off-hint": "Le paiement mensuel ne couvre pas les intérêts : cette dette ne sera jamais remboursée. Augmentez le paiement minimum ou supplémentaire.",
+    "debt-never-pays-off-hint": "Le paiement mensuel ne couvre pas les intérêts : cette dette ne sera jamais remboursée. Augmentez le paiement mensuel minimum ou supplémentaire.",
     "debt-payoff-plan": "Plan de remboursement",
     "debt-apr": "taux nominal",
     "debt-payoff-date": "Date de fin de remboursement",

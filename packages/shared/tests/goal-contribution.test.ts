@@ -54,6 +54,8 @@ describe('monthly contribution', () => {
     for (const patch of [{ type: 'debt_paydown' }, { type: undefined }, { priority: undefined }, { currencyCode: 'USD' }, { summary: undefined }]) {
       expect(goalContribution([{ ...goal, ...patch }], capacity, 'EUR')).toBeNull();
     }
+    // A debt its payment never pays off is behind with nothing missing this month.
+    expect(goalContribution([{ ...goal, type: 'debt_paydown', summary: { ...summary, monthlyShortfall: null, requiredMonthlyContribution: null } }], capacity, 'EUR')).toBeNull();
     for (const patch of [{ status: 'funded' }, { monthlyShortfall: null }, { requiredMonthlyContribution: null },
       { assignedThisMonth: NaN }, { progressPercentage: 100 }, { monthlyShortfall: 0 }, { remainingToTarget: 0 }]) {
       expect(goalContribution([{ ...goal, summary: { ...summary, ...patch } }], capacity, 'EUR')).toBeNull();

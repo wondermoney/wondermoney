@@ -92,9 +92,9 @@ goal-edit:
     - Check priority, date and description. Activity uses a plus for money in and a minus for money out.
 goal-debt:
   checks:
-    - label: Minimum payment
-      any: [Minimum payment]
-    - label: Extra payment
-      any: [Extra payment]
+    - label: Minimum monthly payment
+      any: [Minimum monthly payment]
+    - label: Extra monthly payment
+      any: [Extra monthly payment]
   notes:
     - Verify the current balance, annual rate, minimum and extra payment. Loan selection remains available on web.

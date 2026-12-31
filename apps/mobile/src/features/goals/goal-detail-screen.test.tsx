@@ -105,6 +105,17 @@ describe('GoalDetailScreen', () => {
     expect(view.getByLabelText('Total interest, —')).toBeOnTheScreen()
   })
 
+  it('says the payment is too low, not that all is well, when it never pays off the debt', async () => {
+    const debtGoal = mapGoalDetail({
+      goal: { ...goal, type: 'debt_paydown', annualInterestRateBps: 2400 },
+      summary: { ...summary, status: 'behind', monthlyShortfall: null, debtProjection: { currentBalance: 900, monthlyPayment: 8, months: null, payoffDate: null, paysOff: false, progressPercentage: 10, totalInterest: 0 } },
+    })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: debtGoal }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByText('Payment too low')).toBeOnTheScreen()
+    expect(view.queryByText('On track')).toBeNull()
+    expect(view.queryByText('Behind')).toBeNull()
+  })
+
   it('localizes activity type, date, amount, and loads another offset page explicitly', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true }, 'pt-PT')
     expect(view.getByText('Dinheiro atribuído')).toBeOnTheScreen()
@@ -237,8 +248,8 @@ describe('GoalDetailScreen', () => {
     await openEdit(view)
     expect(view.getByLabelText('Annual interest rate (%)').props.value).toBe('5.25')
     await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '0')
-    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '40')
-    await fireEvent.changeText(view.getByLabelText('Extra payment'), '')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '40')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '')
     await fireEvent.changeText(view.getByLabelText('Description'), '')
     await fireEvent.changeText(view.getByLabelText('Target date'), '')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
@@ -269,7 +280,7 @@ describe('GoalDetailScreen', () => {
       await fireEvent.changeText(view.getByLabelText(label), original)
     }
     await retype('Annual interest rate (%)', '6', '5.25')
-    await retype('Minimum payment', '40', '30')
+    await retype('Minimum monthly payment', '40', '30')
     await retype('Description', 'Other', 'Card')
     await retype('Target date', '2099-01-01', '2027-07-18')
     for (const level of ['High', 'Medium']) {
@@ -277,15 +288,15 @@ describe('GoalDetailScreen', () => {
       await fireEvent.press(view.getByRole('radio', { name: level }))
     }
     expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
-    await fireEvent.changeText(view.getByLabelText('Extra payment'), '10')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '10')
 
     await rerender(debtState({ priority: 0, annualInterestRateBps: 700, minimumPayment: 50, extraPayment: 8, description: 'New card', targetDate: '2028-02-03T00:00:00.000Z' }))
     expect(view.getByLabelText('Annual interest rate (%)')).toHaveDisplayValue('7')
-    expect(view.getByLabelText('Minimum payment')).toHaveDisplayValue('50')
+    expect(view.getByLabelText('Minimum monthly payment')).toHaveDisplayValue('50')
     expect(view.getByLabelText('Description')).toHaveDisplayValue('New card')
     expect(view.getByLabelText('Target date')).toHaveDisplayValue('2028-02-03')
     expect(view.getByRole('button', { name: /^Priority,.*Low/ })).toBeOnTheScreen()
-    expect(view.getByLabelText('Extra payment')).toHaveDisplayValue('10')
+    expect(view.getByLabelText('Extra monthly payment')).toHaveDisplayValue('10')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(handlers.save).toHaveBeenCalledWith({ extraPayment: 10 })
   })
@@ -293,9 +304,9 @@ describe('GoalDetailScreen', () => {
   it.each([
     ['Current balance', '-1', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
     ['Current balance', '', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
-    ['Extra payment', '1.234', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Extra monthly payment', '1.234', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
     ['Annual interest rate (%)', '1000.001', 'Enter a rate between 0 and 1,000%.'],
-    ['Minimum payment', '0', 'Enter an amount above zero. The smallest unit is €0.01.'],
+    ['Minimum monthly payment', '0', 'Enter an amount above zero. The smallest unit is €0.01.'],
     ['Name', ' ', 'Enter a name up to 100 characters.'],
   ])('says what is wrong with a debt’s %s of "%s"', async (label, typed, error) => {
     const { view, handlers } = await renderScreen(debtState())
@@ -314,7 +325,7 @@ describe('GoalDetailScreen', () => {
   it('takes zero for a debt’s balance, rate and extra payment', async () => {
     const { view, handlers } = await renderScreen(debtState())
     await openEdit(view)
-    for (const label of ['Current balance', 'Annual interest rate (%)', 'Extra payment']) await fireEvent.changeText(view.getByLabelText(label), '0')
+    for (const label of ['Current balance', 'Annual interest rate (%)', 'Extra monthly payment']) await fireEvent.changeText(view.getByLabelText(label), '0')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(handlers.save).toHaveBeenCalledWith({ currentBalance: 0, annualInterestRatePercent: 0, extraPayment: 0 })
   })
@@ -334,11 +345,11 @@ describe('GoalDetailScreen', () => {
     const { view, handlers } = await renderScreen(debtState({ currencyCode: 'JPY', currentBalance: 100.5, minimumPayment: 10.4, extraPayment: 2.5 }))
     await openEdit(view)
     expect(view.getByLabelText('Current balance')).toHaveDisplayValue('101')
-    expect(view.getByLabelText('Minimum payment')).toHaveDisplayValue('10')
-    expect(view.getByLabelText('Extra payment')).toHaveDisplayValue('3')
-    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '1')
-    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '10')
-    await fireEvent.changeText(view.getByLabelText('Extra payment'), '4')
+    expect(view.getByLabelText('Minimum monthly payment')).toHaveDisplayValue('10')
+    expect(view.getByLabelText('Extra monthly payment')).toHaveDisplayValue('3')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '1')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '10')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '4')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(handlers.save).toHaveBeenCalledWith({ extraPayment: 4 })
   })

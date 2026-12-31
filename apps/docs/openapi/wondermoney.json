@@ -4126,7 +4126,8 @@
               "funded",
               "on_track",
               "paused"
-            ]
+            ],
+            "description": "`behind` when something is missing this month, or when a debt’s monthly payment never pays it off (`debtProjection.paysOff` is false)."
           }
         },
         "required": [
