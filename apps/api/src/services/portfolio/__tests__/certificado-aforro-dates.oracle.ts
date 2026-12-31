@@ -1,10 +1,33 @@
 /**
+ * This oracle owns the days a savings certificate credits its interest: the quarters and the current
+ * quarter that `computeCertificateLotValue` returns.
+ *
+ * ```ts
+ * const lot = { logger: console, maturityDate: new Date(2039, 0, 31), premiumBrackets: [], principal: 1000,
+ *   ratePeriods: [{ baseRateBps: 250, effectiveMonth: new Date(2024, 0, 1) }], subscriptionDate: new Date(2024, 0, 31),
+ *   taxExempt: true }
+ * computeCertificateLotValue({ ...lot, asOfDate: new Date(2024, 3, 30) }).quarters.length // → 0: April has no 31st
+ * computeCertificateLotValue({ ...lot, asOfDate: new Date(2024, 4, 1) }).quarters[0].quarterEnd // → 2024-05-01
+ * computeCertificateLotValue({ ...lot, asOfDate: new Date(2024, 4, 1) }).currentQuarter.quarterEnd // → 2024-07-31
+ * computeCertificateLotValue({ ...lot, asOfDate: new Date(2039, 0, 31) }).currentQuarter // → null: it matured
+ * ```
+ *
  * Savings certificate interest capitalizes on the subscription day every three months, or the
  * first day of the following month if the due month has no such day. IGCP specifies this in the
  * term sheets for Series C, D, E and F. A later quarter returns to the original subscription day.
  *
+ * The law:
+ *
+ * - The contractual day. For every valid subscription and valuation date in this scenario, only quarters
+ *   due by the valuation date and maturity are credited. Each is due on the original subscription day, every
+ *   three months, or on the first of the next month when that day is missing. The current quarter runs
+ *   from the last credited date, or the subscription, to the next due date, and there is none at maturity.
+ *
  * The model lays out the contractual calendar from the subscription and compares the credited
  * dates and next capitalization date in the real accrual result.
+ *
+ * Limits. Local calendar dates, a positive rate and a supplied maturity date. How interest rounds is in
+ * `certificado-aforro-value.oracle.ts`.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';

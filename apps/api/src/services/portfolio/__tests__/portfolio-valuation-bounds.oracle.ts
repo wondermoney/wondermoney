@@ -1,11 +1,36 @@
 /**
+ * This oracle owns when a household has a return for a period: `periodReturnsOf` needs an opening and a
+ * closing value for each of its portfolios.
+ *
+ * ```ts
+ * const portfolio = (open, close, flows = []) =>
+ *   ({ flows, snapshots: [{ day: '2026-03-01', value: open }, { day: '2026-03-02', value: close }] })
+ * const soldAll = [{ amount: 500, date: new Date('2026-03-02'), kind: 'SELL' }]
+ * periodReturnsOf([portfolio(1000, 1000), portfolio(1000, 0, soldAll)])
+ * // → { missingSnapshotDates: [], moneyWeighted: -25, moneyWeightedAnnualized: false, timeWeighted: -25 }
+ * periodReturnsOf([portfolio(1000, 1000), portfolio(1000, null, soldAll)])
+ * // → { missingSnapshotDates: [], moneyWeighted: null, moneyWeightedAnnualized: false, timeWeighted: null }
+ * periodReturnsOf([portfolio(1000, 1000), portfolio(null, 1000)]).timeWeighted // → null
+ * periodReturnsOf([portfolio(1000, 1000), { flows: soldAll, snapshots: [] }]).timeWeighted // → null: no snapshots at all
+ * ```
+ *
  * Household period returns require a usable opening and closing valuation for
  * each portfolio. The oracle observes the public period returns for two
  * portfolios with a closing-day trade and a gap in their daily snapshots.
  *
  * A numeric zero is a complete valuation. A missing valuation can coexist with
- * a reported sale or purchase and gives no basis for a household return.
+ * a reported sale or purchase and gives no basis for a household return: reading it as zero would show
+ * the same 25% loss as a portfolio that really was sold off.
+ *
+ * The law:
+ *
+ * - Complete at both ends. For every household period in this scenario, both returns are unavailable if
+ *   any portfolio lacks an opening or closing valuation, and a numeric zero permits a measured return.
+ *   "Portfolio metrics explained", Missing days, and `periodReturnsOf` state it.
+ *
+ * Limits. Two portfolios whose only cash flow is at the close, so both returns are the same figure.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

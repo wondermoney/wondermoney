@@ -1,9 +1,30 @@
 /**
+ * This oracle owns the row a portfolio gets for a period: the opening and closing value, contributions,
+ * dividends and gain from `measurePortfolioPeriod`, and the household's gain from
+ * `combinePeriodMeasures`.
+ *
+ * ```ts
+ * const period = (open, bought, close) => ({ end: { day: '2026-03-04', kind: 'snapshot', value: close },
+ *   flows: [{ amount: bought, date: new Date('2026-03-02T12:00:00Z'), kind: 'BUY' }],
+ *   fromDate: new Date('2026-03-02'), startSnapshot: { day: '2026-03-01', value: open } })
+ * measurePortfolioPeriod(period(1.0049, -0.01, 1.0051)).change // → 0: 1.01 less 1.00 less 0.01, as displayed
+ * measurePortfolioPeriod(period(1000, null, 1100)).change // → null: a purchase with no known amount
+ * measurePortfolioPeriod({ ...period(0, -100, 100), startSnapshot: null }).change // → 0: it held nothing before
+ * ```
+ *
  * The performance report defines gain as closing value minus opening value and
  * net contributions. The disclosed amounts use cents, so their difference
- * must reproduce the disclosed gain. The household summary also reduces to the
+ * must reproduce the disclosed gain: rounding the exact figures last would show a loss of 0.01 beside
+ * amounts that add up to none. The household summary also reduces to the
  * same result when it contains one portfolio.
+ *
+ * The law:
+ *
+ * - The displayed amounts add up. For every measured period, the displayed amounts determine the gain and
+ *   its percentage, also for a household with one portfolio. An unknown valuation or contribution makes
+ *   the gain unknown. `PortfolioPerformanceRow` defines the gain, and amounts round half to even.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

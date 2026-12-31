@@ -1,3 +1,38 @@
+/**
+ * This oracle owns what a holding is worth now: the price, value and unrealized gain that
+ * `resolveHoldingCurrentMetrics` returns.
+ *
+ * ```ts
+ * const shares = { assetType: 'Stock', averageBuyPrice: 1, conversionRate: 1, quantity: 1000, rawCurrentPrice: 1.0049 }
+ * resolveHoldingCurrentMetrics(shares).currentValue // → 1004.9: not 1000 shares at 1.00
+ * resolveHoldingCurrentMetrics(shares).unrealizedGainsPercentage // → 0.49
+ * resolveHoldingCurrentMetrics({ ...shares, quantity: 2, rawCurrentPrice: 1.0025 }).currentValue // → 2: 2.005 is a tie
+ * resolveHoldingCurrentMetrics({ ...shares, conversionRate: 0.943217, rawCurrentPrice: 0.000012 }).currentPrice
+ * // → 0.000011318604: a coin keeps every decimal
+ * const cash = { ...shares, assetType: 'Cash', rawCurrentPrice: null }
+ * resolveHoldingCurrentMetrics({ ...cash, conversionRate: 0.006 }).currentValue // → 6: a unit is worth 1, or 0.006 here
+ * resolveHoldingCurrentMetrics({ ...shares, conversionRate: null }).currentValue // → null: no rate, no value
+ * ```
+ *
+ * Rounding the price of one unit first loses 4.90 on a thousand shares, and shows a coin worth less than
+ * a cent as worth nothing.
+ *
+ * The law:
+ *
+ * - Round only the total. For every valued holding, the quoted price, conversion rate and quantity are
+ *   multiplied before the market value rounds to cents, half to even. A unit of cash is worth one in its
+ *   own currency, and a missing quote or rate leaves the converted figures unavailable. "Portfolio
+ *   metrics explained" defines the value.
+ * - The current price is not rounded. It is the quoted price times the conversion rate. Decision by nip10
+ *   (GitHub nip10), 2026-12-24 (#1832): a price keeps the decimals the market quotes.
+ *
+ * The model multiplies integers. Histories reach ties, prices far below a cent, cash worth less than a
+ * cent a unit, and missing quotes and rates.
+ *
+ * Limits. Nonnegative holdings. The gain is the rounded value less the cost, and a zero cost has no
+ * percentage.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 
