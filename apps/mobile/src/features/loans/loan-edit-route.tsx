@@ -26,6 +26,10 @@ export function LoanEditRoute() {
     notes: loan.notes ?? null,
     includeInNetWorth: loan.includeInNetWorth,
     type: loan.type,
+    amortizationMethod: loan.amortizationMethod,
+    originalPrincipal: loan.originalPrincipal,
+    rateType: loan.rateType,
+    maturityDate: loan.maturityDate?.slice(0, 10),
     openingPrincipalBalance: loan.openingPrincipalBalance,
     // The API may send the date as an ISO datetime; the form edits a date
     // (YYYY-MM-DD), read in UTC as the detail screen shows it.

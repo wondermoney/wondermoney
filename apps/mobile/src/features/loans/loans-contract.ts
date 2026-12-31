@@ -35,7 +35,13 @@ export const loanSecuredAssetSchema = z.object({
   value: finiteMoney.nullable(),
 })
 
+const amortizationSchema = z.enum(['FRENCH', 'CONSTANT_PRINCIPAL'])
+const rateTypeSchema = z.enum(['FIXED', 'VARIABLE', 'UNKNOWN'])
+export type AmortizationMethod = z.infer<typeof amortizationSchema>
+export type LoanRateType = z.infer<typeof rateTypeSchema>
+
 export const loanSchema = z.object({
+  amortizationMethod: amortizationSchema.optional().catch(undefined),
   annualInterestRateBps: z.number().int().min(0).max(10_000).nullable().optional(),
   initialAnnualInterestRateBps: z.number().int().min(0).max(10_000).nullable().optional(),
   loanKey: positiveSafeId,
@@ -75,6 +81,9 @@ export const MAX_LOAN_TERM_MONTHS = 1200
 // Keep currency out of PATCH. Changing the currency of a loan with recorded
 // history is not a safe relabel. Maturity is derived from the opening date and term.
 const loanEditableFieldsSchema = z.object({
+  amortizationMethod: amortizationSchema.optional(),
+  originalPrincipal: finiteMoney.positive().optional(),
+  rateType: rateTypeSchema.optional(),
   // Basis points, matching `loanSchema` above — the previous 0..100 bound
   // silently described a percentage and disagreed with what the API returns.
   annualInterestRateBps: z.number().int().min(0).max(10_000).optional(),
@@ -94,10 +103,14 @@ const loanEditableFieldsSchema = z.object({
   type: loanTypeSchema.optional(),
 })
 
+const validOriginal = ({ originalPrincipal, openingPrincipalBalance }: { originalPrincipal?: number; openingPrincipalBalance?: number }) =>
+  originalPrincipal == null || openingPrincipalBalance == null || originalPrincipal >= openingPrincipalBalance
+
 export const loanWriteSchema = loanEditableFieldsSchema
   // Reopening a closed or paid-off loan is the one status change either app offers.
   .extend({ status: z.literal('ACTIVE').optional() })
   .strict()
+  .refine(validOriginal, { path: ['originalPrincipal'] })
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one writable loan field is required.' })
 
 export type LoanWrite = z.input<typeof loanWriteSchema>
@@ -112,6 +125,7 @@ export const loanCreateWriteSchema = loanEditableFieldsSchema
     type: loanTypeSchema,
   })
   .strict()
+  .refine(validOriginal, { path: ['originalPrincipal'] })
 
 export type LoanCreateWrite = z.input<typeof loanCreateWriteSchema>
 

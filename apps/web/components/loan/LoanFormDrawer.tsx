@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { addMonths } from "date-fns";
+import { loanMaturityDate } from "@wondermoney/shared/loan-term";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -57,6 +57,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 /** The loan's own rate (before any rate change); older payloads only carry today's. */
 function initialRateBps(
@@ -89,23 +90,6 @@ function securedAssetOptions(
 }
 
 /**
- * Derive a `yyyy-mm-dd` maturity date by adding `termMonths` whole months to
- * `openingBalanceDate`. The backend has no server-side derivation of its own
- * (maturityDate is purely optional there) and rejects an empty string, so
- * when we can compute a sensible value from the term we send it; otherwise
- * we omit the field entirely rather than send `""`.
- */
-function computeMaturityDate(
-  openingBalanceDate: string,
-  termMonths: number | undefined,
-): string | undefined {
-  if (!termMonths) return undefined;
-  const start = parseDateInputValue(openingBalanceDate);
-  if (!start) return undefined;
-  return formatDateInputValue(addMonths(start, termMonths));
-}
-
-/**
  * Amounts and the rate are typed in the reader's locale ("1.234,56" for pt and
  * es); unreadable input is `invalidAmount`, never another number.
  */
@@ -128,7 +112,7 @@ function buildBaseSchema(
       "OTHER",
     ]),
     amortizationMethod: z.enum(["FRENCH", "CONSTANT_PRINCIPAL"]),
-    providerName: z.string().optional(),
+    providerName: z.string().max(255).optional(),
     currencyKey: z.coerce
       .number<number | "">({ error: t("validation.currencyRequired") })
       .int(t("validation.currencyRequired"))
@@ -187,6 +171,7 @@ export default function LoanFormDrawer({
   const t = useTranslations("loans");
   const tCommon = useTranslations();
   const locale = useLocale();
+  const formatShortDate = useFormatShortDate();
   const createMutation = useCreateLoan();
   const updateMutation = useUpdateLoan();
   const { data: currenciesData } = useCurrencies({ enabled: open });
@@ -274,6 +259,12 @@ export default function LoanFormDrawer({
     }
   }, [open, loan, baseCurrencyKey, form]);
   const currencyKey = useWatch({ control: form.control, name: "currencyKey" });
+  const openingDate = useWatch({ control: form.control, name: "openingBalanceDate" });
+  const term = Number(useWatch({ control: form.control, name: "termMonths" }));
+  const maturity = loan?.maturityDate && !dirtyFields.openingBalanceDate && !dirtyFields.termMonths
+    ? loan.maturityDate.slice(0, 10)
+    : loanMaturityDate(openingDate, term);
+  const maturityDay = parseDateInputValue(maturity);
   const currencyCode = currencies.find(
     (currency) => currency.currencyKey === Number(currencyKey),
   )?.code;
@@ -293,7 +284,7 @@ export default function LoanFormDrawer({
       name: values.name,
       type: values.type,
       amortizationMethod: values.amortizationMethod,
-      providerName: values.providerName || undefined,
+      providerName: values.providerName?.trim() || (loan ? "" : undefined),
       currencyKey: values.currencyKey,
       openingPrincipalBalance: values.openingPrincipalBalance,
       openingBalanceDate: values.openingBalanceDate,
@@ -309,17 +300,9 @@ export default function LoanFormDrawer({
           : undefined,
       rateType: values.rateType,
       termMonths: values.termMonths ?? undefined,
-      // No maturityDate input exists in this form yet; derive it from the
-      // term when possible instead of ever sending "" (see
-      // `computeMaturityDate`'s comment for why the empty string breaks
-      // the backend's date parser).
+      // Preserve a previously recorded maturity until its inputs change.
       ...(scheduleChanged
-        ? {
-            maturityDate: computeMaturityDate(
-              values.openingBalanceDate,
-              values.termMonths,
-            ),
-          }
+        ? { maturityDate: loanMaturityDate(values.openingBalanceDate, values.termMonths) }
         : {}),
       includeInNetWorth: values.includeInNetWorth,
       notes: loan ? values.notes : values.notes || undefined,
@@ -384,6 +367,19 @@ export default function LoanFormDrawer({
                 <FormLabel>{t("fields.name")}</FormLabel>
                 <FormControl>
                   <Input {...field} placeholder={t("fields.namePlaceholder")} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="providerName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("fields.lender")}</FormLabel>
+                <FormControl>
+                  <Input {...field} maxLength={255} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -616,6 +612,12 @@ export default function LoanFormDrawer({
                     }
                   />
                 </FormControl>
+                {maturityDay && (
+                  <FormDescription>
+                    {t("fields.maturity")}{" "}
+                    {formatShortDate(maturityDay, { alwaysShowYear: true })}
+                  </FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}

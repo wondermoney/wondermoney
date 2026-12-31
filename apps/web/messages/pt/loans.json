@@ -13,6 +13,7 @@
       "save": "Guardar alterações"
     },
     "fields": {
+      "maturity": "Data de vencimento",
       "name": "Nome do empréstimo",
       "currency": "Moeda",
       "includeInNetWorth": "Incluir no património líquido",

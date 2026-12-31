@@ -2605,7 +2605,82 @@
       "invalid-routeMessage": "Revenez aux prêts et choisissez un prêt disponible."
     }
   },
+  "loanTools": {
+    "extraLabel": "Paiement mensuel supplémentaire",
+    "extraHelper": "S’ajoute à la mensualité du contrat. Laissez vide pour voir la fin prévue par le contrat.",
+    "closed": "Ce prêt est clôturé ou remboursé. Rouvrez-le pour le modifier.",
+    "adjustment": {
+      "type": "Type d’ajustement",
+      "date": "Date d’effet",
+      "amount": "Montant",
+      "balanceAmount": "Capital restant dû à cette date",
+      "reason": "Raison (facultatif)",
+      "history": "Ajustements du solde",
+      "loadError": "Les ajustements n’ont pas pu être chargés.",
+      "belowZero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Vérifiez le montant et la date.",
+      "empty": "Aucun ajustement du solde",
+      "add": "Ajouter un ajustement",
+      "save": "Enregistrer l’ajustement",
+      "invalidAmount": "Saisissez un montant valide.",
+      "amountPositive": "Saisissez un montant supérieur à zéro.",
+      "types": {
+        "BALANCE_CORRECTION": "Corriger le solde",
+        "FEE": "Frais",
+        "CAPITALIZED_INTEREST": "Intérêts capitalisés",
+        "PRINCIPAL_INCREASE": "Augmentation du capital",
+        "PRINCIPAL_DECREASE": "Réduction du capital",
+        "WRITE_OFF": "Abandon de créance"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Fixe le solde au montant de votre prêteur à cette date. Zéro est accepté.",
+        "FEE": "Les frais facturés sur le prêt s’ajoutent au solde.",
+        "CAPITALIZED_INTEREST": "Les intérêts impayés s’ajoutent au solde.",
+        "PRINCIPAL_INCREASE": "L’argent emprunté s’ajoute au solde.",
+        "PRINCIPAL_DECREASE": "Réduit le solde en dehors d’un remboursement associé.",
+        "WRITE_OFF": "Réduit le solde d’un montant annulé par le prêteur."
+      }
+    },
+    "rates": {
+      "title": "Historique du taux",
+      "effectiveDate": "Date d’effet",
+      "apr": "Taux nominal annuel",
+      "loadError": "L’historique du taux n’a pas pu être chargé.",
+      "dateTaken": "Un taux existe déjà pour cette date. Choisissez une autre date.",
+      "empty": "Aucun changement de taux pour l’instant.",
+      "add": "Ajouter un changement de taux",
+      "save": "Enregistrer le changement de taux",
+      "maxRate": "Le taux doit être compris entre 0 et 100 %."
+    },
+    "schedule": {
+      "title": "Tableau d’amortissement",
+      "unavailable": "Le tableau d’amortissement est indisponible pour le moment.",
+      "missingInputs": "Ajoutez le taux d’intérêt et la durée pour voir l’échéancier du contrat.",
+      "empty": "Aucune ligne à afficher.",
+      "totalInterest": "Total des intérêts",
+      "totalPaid": "Total payé",
+      "principal": "Capital",
+      "interest": "Intérêts",
+      "balance": "Capital restant dû",
+      "paid": "Payée",
+      "scheduled": "Prévue",
+      "showAll": "Afficher les {{count}} échéances",
+      "showLess": "Afficher moins"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Montant initial du prêt",
+    "amortizationMethod": "Méthode d’amortissement",
+    "rateType": "Type de taux",
+    "originalPrincipalTooLow": "Le montant initial du prêt doit être au moins égal au capital.",
+    "methods": {
+      "french": "Mensualités constantes",
+      "constantPrincipal": "Capital constant (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fixe",
+      "VARIABLE": "Variable",
+      "UNKNOWN": "Je ne sais pas"
+    },
     "paymentDay": "Jour de paiement",
     "paymentDayPlaceholder": "Facultatif (1–31)",
     "paymentDayOptional": "Jour de paiement (facultatif)",

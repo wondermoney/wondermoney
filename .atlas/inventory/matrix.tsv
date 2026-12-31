@@ -226,6 +226,8 @@ loans	debt	desktop	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, l
 loans	debt	phone	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create
 loans	debt	ios	owner		.atlas/modules/loans/flows/debt.flow.yaml	loans, loan-detail, loan-entry, loan-create
 loans	debt	android	owner		.atlas/modules/loans/flows/debt.flow.yaml	loans, loan-detail, loan-entry, loan-create
+loans	loan-tools	ios	owner		.atlas/modules/loans/flows/loan-tools.flow.yaml	loan-terms, loan-preview, loan-adjustment, loan-schedule, loan-rates
+loans	loan-tools	android	owner		.atlas/modules/loans/flows/loan-tools.flow.yaml	loan-terms, loan-preview, loan-adjustment, loan-schedule, loan-rates
 assets	—	—	—	—	—	—
 assets	property	desktop	owner		.atlas/modules/assets/flows/property-web.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create
 assets	property	phone	owner		.atlas/modules/assets/flows/property-web.flow.yaml	assets, asset-detail, asset-valuation, asset-entry, asset-create

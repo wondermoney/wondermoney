@@ -2605,7 +2605,82 @@
       "invalid-routeMessage": "Volta a Empréstimos e escolhe um empréstimo disponível."
     }
   },
+  "loanTools": {
+    "extraLabel": "Pagamento mensal extra",
+    "extraHelper": "Somado à prestação contratual. Deixa vazio para ver apenas a quitação contratual.",
+    "closed": "Este empréstimo está encerrado ou pago. Reabre-o para fazeres alterações.",
+    "adjustment": {
+      "type": "Tipo de ajuste",
+      "date": "Data de efeito",
+      "amount": "Montante",
+      "balanceAmount": "Saldo nesta data",
+      "reason": "Motivo (opcional)",
+      "history": "Ajustes de saldo",
+      "loadError": "Não foi possível carregar os ajustes.",
+      "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Verifica o valor e a data.",
+      "empty": "Sem ajustes de saldo",
+      "add": "Adicionar ajuste",
+      "save": "Guardar ajuste",
+      "invalidAmount": "Introduz um montante válido.",
+      "amountPositive": "Introduz um montante superior a zero.",
+      "types": {
+        "BALANCE_CORRECTION": "Corrigir saldo",
+        "FEE": "Comissão",
+        "CAPITALIZED_INTEREST": "Juros capitalizados",
+        "PRINCIPAL_INCREASE": "Aumento de capital",
+        "PRINCIPAL_DECREASE": "Redução de capital",
+        "WRITE_OFF": "Anulação"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Define o saldo para o valor do credor nesta data. Zero é permitido.",
+        "FEE": "Soma ao saldo uma comissão cobrada no empréstimo.",
+        "CAPITALIZED_INTEREST": "Soma ao saldo juros não pagos.",
+        "PRINCIPAL_INCREASE": "Soma ao saldo dinheiro emprestado.",
+        "PRINCIPAL_DECREASE": "Reduz o saldo fora de um pagamento associado.",
+        "WRITE_OFF": "Reduz o saldo num montante perdoado pelo credor."
+      }
+    },
+    "rates": {
+      "title": "Histórico de taxas",
+      "effectiveDate": "Data de efeito",
+      "apr": "Taxa de juro anual (TAN)",
+      "loadError": "Não foi possível carregar o histórico de taxas.",
+      "dateTaken": "Já existe uma taxa para esta data. Escolhe outra data.",
+      "empty": "Ainda não há alterações de taxa.",
+      "add": "Adicionar alteração de taxa",
+      "save": "Guardar alteração de taxa",
+      "maxRate": "A taxa deve estar entre 0 e 100%."
+    },
+    "schedule": {
+      "title": "Plano de amortização",
+      "unavailable": "O plano de amortização está indisponível neste momento.",
+      "missingInputs": "Adiciona a taxa de juro e o prazo para ver o plano contratual.",
+      "empty": "Não há linhas de amortização para mostrar.",
+      "totalInterest": "Juros totais",
+      "totalPaid": "Total pago",
+      "principal": "Capital",
+      "interest": "Juros",
+      "balance": "Saldo",
+      "paid": "Pago",
+      "scheduled": "Previsto",
+      "showAll": "Mostrar os {{count}} pagamentos",
+      "showLess": "Mostrar menos"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Valor original do empréstimo",
+    "amortizationMethod": "Método de amortização",
+    "rateType": "Tipo de taxa",
+    "originalPrincipalTooLow": "O valor original do empréstimo deve ser, no mínimo, igual ao capital.",
+    "methods": {
+      "french": "Francês (prestação constante)",
+      "constantPrincipal": "Capital constante (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fixa",
+      "VARIABLE": "Variável",
+      "UNKNOWN": "Não sei"
+    },
     "paymentDay": "Dia de pagamento",
     "paymentDayPlaceholder": "Opcional (1–31)",
     "paymentDayOptional": "Dia de pagamento (opcional)",

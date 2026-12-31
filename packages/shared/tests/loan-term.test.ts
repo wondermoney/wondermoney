@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { loanTerm, type LoanProjectionState, type LoanTermInput, monthsUntil } from '../lib/loan-term';
+import { loanMaturityDate, loanTerm, type LoanProjectionState, type LoanTermInput, monthsUntil } from '../lib/loan-term';
 
 const now = new Date('2026-11-05T10:00:00.000Z');
 // EUR 742.18 a month at 3.6% takes 382 months to clear EUR 168,382.33, but the contract
 // matures on 2052-01-01, 302 months away.
 const mortgage = { status: 'ACTIVE', openingBalanceDate: '2022-01-01', maturityDate: '2052-01-01T00:00:00.000Z', termMonths: 360, remainingTermMonthsEstimated: 382, outstandingPrincipal: 168_382.33, regularPaymentAmount: 742.18, annualInterestRateBps: 360 };
+
+describe('loanMaturityDate', () => {
+  it('counts whole months from the start and clamps to the last calendar day', () => {
+    expect(loanMaturityDate('2028-01-31', 1)).toBe('2028-02-29');
+    expect(loanMaturityDate('2026-01-31T00:00:00.000Z', 1)).toBe('2026-02-28');
+    expect(loanMaturityDate('2026-11-15', 3)).toBe('2027-02-15');
+  });
+
+  it('omits a maturity while the opening date or term is incomplete', () => {
+    for (const term of [undefined, null, 0, -1, 1.5, 1201]) expect(loanMaturityDate('2026-02-28', term)).toBeUndefined();
+    for (const date of ['', '2026-02-29', '2026-02', 'soon']) expect(loanMaturityDate(date, 1)).toBeUndefined();
+  });
+});
 
 describe('monthsUntil', () => {
   it('counts the payments left to maturity, never fewer than none', () => {
