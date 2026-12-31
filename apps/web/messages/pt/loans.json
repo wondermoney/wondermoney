@@ -27,6 +27,8 @@
       "balance": "Saldo",
       "interestRate": "Taxa de juro",
       "installment": "Prestação mensal",
+      "paymentDay": "Dia de pagamento",
+      "paymentDayPlaceholder": "Opcional (1–31)",
       "termMonths": "Prazo (meses)",
       "amortizationMethod": "Método de amortização",
       "amortizationMethodHint": "O francês mantém a prestação constante; o de capital constante paga o mesmo capital todos os meses, por isso a prestação desce.",
@@ -69,6 +71,7 @@
     "validation": {
       "required": "Este campo é obrigatório.",
       "positiveAmount": "Introduz um valor positivo.",
+      "validPaymentDay": "Introduz um número inteiro de 1 a 31.",
       "validTerm": "Introduz um número inteiro de meses superior a 0.",
       "validRate": "Introduz uma taxa de juro válida.",
       "originalPrincipalTooLow": "O valor original do empréstimo deve ser, no mínimo, igual ao capital.",

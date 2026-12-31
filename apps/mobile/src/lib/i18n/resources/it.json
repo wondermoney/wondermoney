@@ -2573,6 +2573,10 @@
     }
   },
   "loanForm": {
+    "paymentDay": "Giorno di pagamento",
+    "paymentDayPlaceholder": "Facoltativo (1–31)",
+    "paymentDayOptional": "Giorno di pagamento (facoltativo)",
+    "invalidPaymentDay": "Inserisci un numero intero da 1 a 31.",
     "securedAsset": "Garantito da",
     "securedAssetNone": "Nessuno",
     "securedAssetHint": "Facoltativo. Il bene a garanzia di questo prestito, come la casa acquistata con un mutuo. La sua pagina mostra poi il valore netto: quanto vale meno quanto resta da pagare."

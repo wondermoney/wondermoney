@@ -17,7 +17,7 @@ import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/int
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { loanNumberErrors } from './loan-form-rows'
+import { loanMaturityDate, loanNumberErrors, validPaymentDay } from './loan-form-rows'
 import { NO_SECURED_ASSET, type SecuredAssetOption } from './loan-secured-asset'
 import { loanWriteSchema, type LoanType, type LoanWrite } from './loans-contract'
 import { classifyLoanWriteFailure, type LoanWriteFailure } from './use-loan-metadata-mutation'
@@ -34,6 +34,7 @@ export type LoanEditModel = Readonly<{
   openingPrincipalBalance: number
   openingBalanceDate: string
   regularPaymentAmount: number | null
+  paymentDayOfMonth?: number | null
   annualInterestRateBps: number | null
   termMonths: number | null
   /** The loan's currency (ISO code), shown on the principal; it can't be changed here. */
@@ -61,8 +62,8 @@ type Props = Readonly<{
 
 
 export function createLoanMetadataChanges(
-  original: Pick<LoanEditModel, 'name' | 'providerName' | 'notes' | 'type' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'regularPaymentAmount' | 'annualInterestRateBps' | 'termMonths' | 'securedAssetKey'>,
-  current: { name: string; providerName: string; notes: string; type: LoanType; openingPrincipalBalance: string; openingBalanceDate: string; regularPaymentAmount: string; annualInterestRateBps: string; termMonths: string; securedAssetKey?: number | null },
+  original: Pick<LoanEditModel, 'name' | 'providerName' | 'notes' | 'type' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'regularPaymentAmount' | 'paymentDayOfMonth' | 'annualInterestRateBps' | 'termMonths' | 'securedAssetKey'>,
+  current: { name: string; providerName: string; notes: string; type: LoanType; openingPrincipalBalance: string; openingBalanceDate: string; regularPaymentAmount: string; paymentDayOfMonth?: string; annualInterestRateBps: string; termMonths: string; securedAssetKey?: number | null },
 ): LoanWrite | null {
   const changes: LoanWrite = {}
   if (current.name !== original.name) changes.name = current.name
@@ -91,6 +92,12 @@ export function createLoanMetadataChanges(
   const term = Number(current.termMonths)
   if (current.termMonths.trim() !== '' && term !== original.termMonths) {
     changes.termMonths = term
+  }
+  const day = current.paymentDayOfMonth?.trim()
+  if (day && Number(day) !== original.paymentDayOfMonth) changes.paymentDayOfMonth = Number(day)
+  if (changes.termMonths !== undefined || changes.openingBalanceDate !== undefined) {
+    const maturity = loanMaturityDate(current.openingBalanceDate, changes.termMonths ?? original.termMonths)
+    if (maturity) changes.maturityDate = maturity
   }
   // Unlike the numbers, the link can be cleared: PATCH takes null to unlink.
   if (current.securedAssetKey !== undefined && current.securedAssetKey !== (original.securedAssetKey ?? null)) {
@@ -143,6 +150,7 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
   const [openingBalanceDate, setOpeningBalanceDate] = useState(model.openingBalanceDate)
   const formatOptional = (value: number | null) => value === null ? '' : formatNumberInput(value, locale)
   const formatRate = (bps: number | null) => formatOptional(bps === null ? null : basisPointsToPercent(bps))
+  const [paymentDayOfMonth, setPaymentDay] = useState(String(model.paymentDayOfMonth ?? ''))
   const [regularPaymentAmount, setRegularPaymentAmount] = useState(() => formatOptional(model.regularPaymentAmount))
   const [annualInterestRateBps, setAnnualInterestRateBps] = useState(() => formatRate(model.annualInterestRateBps))
   const [termMonths, setTermMonths] = useState(model.termMonths === null ? '' : String(model.termMonths))
@@ -152,19 +160,21 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
   const [refreshingAuthoritative, setRefreshingAuthoritative] = useState(false)
   const [failure, setFailure] = useState<LoanWriteFailure | null>(null)
   const typed = { openingPrincipalBalance: decimal(openingPrincipalBalance), regularPaymentAmount: decimal(regularPaymentAmount), annualInterestRateBps: decimal(annualInterestRateBps), termMonths }
-  const changes = createLoanMetadataChanges(saved, { name, providerName, notes, type, openingBalanceDate, securedAssetKey, ...typed })
+  const changes = createLoanMetadataChanges(saved, { name, providerName, notes, type, openingBalanceDate, paymentDayOfMonth, securedAssetKey, ...typed })
   const inclusionDirty = includeInNetWorth !== saved.includeInNetWorth
   // Opening principal is required. A blank field is omitted from a sparse
   // patch, which would otherwise let another edit silently keep the old value.
   const missingPrincipal = openingPrincipalBalance.trim() === ''
-  const dirty = changes !== null || inclusionDirty || missingPrincipal
+  const hasPaymentDay = saved.paymentDayOfMonth != null
+  const invalidPaymentDay = (hasPaymentDay || paymentDayOfMonth.trim() !== '') && !validPaymentDay(paymentDayOfMonth)
+  const dirty = changes !== null || inclusionDirty || missingPrincipal || invalidPaymentDay
   const locked = pending || refreshingAuthoritative
   const inclusionLocked = locked || refreshRequired || stale
   const fieldsLocked = locked || refreshRequired
   const numbers = loanNumberErrors(typed)
   const nameError = name === '' ? t('loanCreate.fieldErrors.name') : null
   const dateError = parseIsoDate(openingBalanceDate) ? undefined : t('loanCreate.fieldErrors.startDate')
-  const valid = changes !== null && !missingPrincipal && !dateError && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
+  const valid = changes !== null && !missingPrincipal && !invalidPaymentDay && !dateError && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
 
   const requestExit = async () => {
     if (locked) return
@@ -235,6 +245,7 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
       if (changes?.openingBalanceDate === undefined) setOpeningBalanceDate(authoritative.openingBalanceDate)
       if (changes?.regularPaymentAmount === undefined) setRegularPaymentAmount(formatOptional(authoritative.regularPaymentAmount))
       if (changes?.annualInterestRateBps === undefined) setAnnualInterestRateBps(formatRate(authoritative.annualInterestRateBps))
+      if (changes?.paymentDayOfMonth === undefined && !invalidPaymentDay) setPaymentDay(String(authoritative.paymentDayOfMonth ?? ''))
       if (changes?.termMonths === undefined) setTermMonths(authoritative.termMonths === null ? '' : String(authoritative.termMonths))
       if (changes?.securedAssetKey === undefined) setSecuredAssetKey(authoritative.securedAssetKey ?? null)
       setSaved(authoritative)
@@ -299,6 +310,17 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
               ) : null}
               <DateField key="date" appearance="row" disabled={fieldsLocked} error={dateError} label={t('loanEdit.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
               <FormTextRow key="installment" accessibilityLabel={t('loanEdit.installmentOptional')} editable={!fieldsLocked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
+              <FormTextRow
+                key="payment-day"
+                accessibilityLabel={hasPaymentDay ? t('loanForm.paymentDay') : t('loanForm.paymentDayOptional')}
+                editable={!fieldsLocked}
+                error={invalidPaymentDay ? t('loanForm.invalidPaymentDay') : null}
+                keyboardType="number-pad"
+                label={t('loanForm.paymentDay')}
+                onChangeText={setPaymentDay}
+                placeholder={hasPaymentDay ? undefined : t('loanForm.paymentDayPlaceholder')}
+                value={paymentDayOfMonth}
+              />
               <FormTextRow key="rate" accessibilityLabel={t('loanEdit.interestRateOptional')} editable={!fieldsLocked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
               <FormTextRow key="term" accessibilityLabel={t('loanEdit.termMonthsOptional')} editable={!fieldsLocked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
               <FormTextRow key="notes" accessibilityHint={t('loanEdit.notesHint')} editable={!fieldsLocked} label={t('loanEdit.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('loanCreate.optional')} value={notes} />

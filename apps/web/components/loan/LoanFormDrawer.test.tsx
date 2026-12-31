@@ -156,6 +156,7 @@ test("a new loan secured against nothing does not send the field", async () => {
 
   await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
   assert.equal("securedAssetKey" in state.create.mock.calls[0][0], false);
+  assert.equal("paymentDayOfMonth" in state.create.mock.calls[0][0], false);
 });
 
 test("clearing the asset on an edit unlinks it with null", async () => {
@@ -199,7 +200,7 @@ test("keeps a loan rename through refresh without reverting the refreshed balanc
 test("renaming a loan preserves its recorded maturity and payment schedule", async () => {
   state.update.mockResolvedValue({});
   const user = userEvent.setup();
-  renderForm({ ...mortgage, termMonths: 120, maturityDate: "2035-09-10" });
+  renderForm({ ...mortgage, termMonths: 120, maturityDate: "2035-09-10", paymentDayOfMonth: 23 });
 
   const name = screen.getByLabelText(m.fields.name);
   await user.clear(name);
@@ -303,4 +304,39 @@ test("a rate out of range is named in the app's own words", async () => {
 
   await screen.findByText(m.validation.validRate);
   assert.equal(state.update.mock.calls.length, 0);
+});
+
+test("sends the monthly payment day separately from the loan term", async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await user.type(screen.getByLabelText(m.fields.name), "Car loan");
+  await user.type(screen.getByLabelText("Payment day"), "31");
+  await user.click(screen.getByRole("button", { name: m.actions.add }));
+  await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
+  assert.equal(state.create.mock.calls[0][0].paymentDayOfMonth, 31);
+  assert.equal(state.create.mock.calls[0][0].firstPaymentDate, undefined);
+});
+
+test("adds a day to an existing loan without changing its first payment or maturity", async () => {
+  const user = userEvent.setup();
+  renderForm({ ...mortgage, firstPaymentDate: "2026-03-01", termMonths: 120 });
+  await user.type(screen.getByLabelText("Payment day"), "29");
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+  await waitFor(() => assert.deepEqual(state.update.mock.calls, [
+    [{ loanId: 5, payload: { paymentDayOfMonth: 29 } }],
+  ]));
+});
+
+test("a saved payment day must stay a whole day from 1 to 31", async () => {
+  const user = userEvent.setup();
+  renderForm({ ...mortgage, paymentDayOfMonth: 30 });
+  const input = screen.getByLabelText<HTMLInputElement>("Payment day");
+  assert.equal(input.value, "30");
+  for (const value of ["", "0", "32", "1.5", "1e1"]) {
+    await user.clear(input);
+    if (value) await user.type(input, value);
+    await user.click(screen.getByRole("button", { name: m.actions.save }));
+    await screen.findByText("Enter a whole number from 1 to 31.");
+    assert.equal(state.update.mock.calls.length, 0);
+  }
 });

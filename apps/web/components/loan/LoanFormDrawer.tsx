@@ -113,6 +113,7 @@ function buildBaseSchema(
   t: (key: string) => string,
   locale: string,
   invalidAmount: string,
+  hasPaymentDay: boolean,
 ) {
   const invalidTerm = t("validation.validTerm");
   const amount = () => zLocaleNumber(locale, invalidAmount);
@@ -141,6 +142,11 @@ function buildBaseSchema(
     // balance as of openingBalanceDate). See the cross-field check below.
     originalPrincipal: optionalAmount().pipe(
       z.number().min(0, invalidAmount).optional(),
+    ),
+    paymentDayOfMonth: z.string().trim().refine(
+      // PATCH cannot clear a saved day. An empty field is valid until a day is set.
+      (day) => day === "" ? !hasPaymentDay : /^(0?[1-9]|[12]\d|3[01])$/.test(day),
+      t("validation.validPaymentDay"),
     ),
     regularPaymentAmount: optionalAmount().pipe(
       z.number().positive(t("validation.positiveAmount")).optional(),
@@ -213,6 +219,7 @@ export default function LoanFormDrawer({
       // optional (see the schema comment above).
       originalPrincipal: loan?.originalPrincipal ?? undefined,
       regularPaymentAmount: loan?.regularPaymentAmount ?? undefined,
+      paymentDayOfMonth: String(loan?.paymentDayOfMonth ?? ""),
       // annualInterestRateBps is stored server-side as basis points; the
       // form field is a percentage, so convert on the way in (divide by
       // 100) and back on the way out (multiply by 100, see `submit()`).
@@ -229,9 +236,10 @@ export default function LoanFormDrawer({
       notes: loan?.notes ?? "",
     };
   }, [loan]);
+  const hasPaymentDay = loan?.paymentDayOfMonth != null;
   const schema = useMemo(
     () =>
-      buildBaseSchema(t, locale, tCommon("invalid-amount")).superRefine(
+      buildBaseSchema(t, locale, tCommon("invalid-amount"), hasPaymentDay).superRefine(
         (data, ctx) => {
           if (
             data.originalPrincipal != null &&
@@ -245,7 +253,7 @@ export default function LoanFormDrawer({
           }
         },
       ),
-    [t, tCommon, locale],
+    [t, tCommon, locale, hasPaymentDay],
   );
   const form = useForm<FormInput, undefined, FormValues>({
     resolver: zodResolver(schema),
@@ -276,6 +284,7 @@ export default function LoanFormDrawer({
   const optionalNumber = (value: string) => (value === "" ? undefined : value);
   const submit = async (values: FormValues) => {
     const scheduleChanged = !loan || dirtyFields.openingBalanceDate || dirtyFields.termMonths;
+    const paymentDay = values.paymentDayOfMonth ? Number(values.paymentDayOfMonth) : undefined;
     const securedAssetKey =
       values.securedAssetKey === NO_SECURED_ASSET
         ? null
@@ -290,6 +299,9 @@ export default function LoanFormDrawer({
       openingBalanceDate: values.openingBalanceDate,
       originalPrincipal: values.originalPrincipal ?? undefined,
       regularPaymentAmount: values.regularPaymentAmount ?? undefined,
+      ...(paymentDay !== undefined && paymentDay !== loan?.paymentDayOfMonth
+        ? { paymentDayOfMonth: paymentDay }
+        : {}),
       // Percent -> basis points; the API stores an integer number of bps.
       annualInterestRateBps:
         values.interestRatePercent != null
@@ -508,6 +520,24 @@ export default function LoanFormDrawer({
                     {...field}
                     currency={currencyCode}
                     value={field.value ?? ""}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="paymentDayOfMonth"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("fields.paymentDay")}</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    inputMode="numeric"
+                    placeholder={hasPaymentDay ? undefined : t("fields.paymentDayPlaceholder")}
+                    className="font-mono"
                   />
                 </FormControl>
                 <FormMessage />

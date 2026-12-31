@@ -27,6 +27,8 @@
       "balance": "Restschuld",
       "interestRate": "Sollzins",
       "installment": "Monatsrate",
+      "paymentDay": "Zahlungstag",
+      "paymentDayPlaceholder": "Optional (1–31)",
       "termMonths": "Laufzeit (Monate)",
       "amortizationMethod": "Tilgungsart",
       "amortizationMethodHint": "Bei der Annuität bleibt die Rate gleich. Bei gleichbleibender Tilgung zahlen Sie jeden Monat dieselbe Tilgung, sodass die Rate sinkt.",
@@ -69,6 +71,7 @@
     "validation": {
       "required": "Dieses Feld ist erforderlich.",
       "positiveAmount": "Geben Sie einen positiven Betrag ein.",
+      "validPaymentDay": "Geben Sie eine ganze Zahl von 1 bis 31 ein.",
       "validTerm": "Geben Sie eine ganze Zahl von Monaten über 0 ein.",
       "validRate": "Geben Sie einen gültigen Zinssatz ein.",
       "originalPrincipalTooLow": "Der ursprüngliche Kreditbetrag muss mindestens so hoch sein wie der Kreditbetrag.",

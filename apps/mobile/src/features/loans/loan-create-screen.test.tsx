@@ -74,12 +74,17 @@ describe('LoanCreateScreen', () => {
     await fillRequiredFields(view)
     await fireEvent.changeText(view.getByLabelText('Provider (optional)'), 'Wonder Bank')
     await fireEvent.changeText(view.getByLabelText('Monthly installment (optional)'), '1200')
+    const paymentDay = view.getByLabelText('Payment day (optional)')
+    await fireEvent.changeText(paymentDay, '32')
+    expect(view.getByText('Enter a whole number from 1 to 31.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Add loan' })).toBeDisabled()
+    await fireEvent.changeText(paymentDay, '31')
     await fireEvent.changeText(view.getByLabelText('Annual interest rate, % (optional)'), '4.5')
     await fireEvent.changeText(view.getByLabelText('Term, months (optional)'), '360')
     await fireEvent.changeText(view.getByLabelText('Notes (optional)'), 'Fixed rate')
     await fireEvent.press(view.getByRole('button', { name: 'Add loan' }))
     await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-      providerName: 'Wonder Bank', regularPaymentAmount: 1200, annualInterestRateBps: 450, termMonths: 360, notes: 'Fixed rate',
+      providerName: 'Wonder Bank', regularPaymentAmount: 1200, paymentDayOfMonth: 31, annualInterestRateBps: 450, termMonths: 360, maturityDate: '2056-01-01', notes: 'Fixed rate',
     })))
   })
 

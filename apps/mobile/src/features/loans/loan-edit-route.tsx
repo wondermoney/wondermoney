@@ -32,6 +32,7 @@ export function LoanEditRoute() {
     openingBalanceDate: loan.openingBalanceDate.slice(0, 10),
     currencyCode: loan.currency.code,
     regularPaymentAmount: loan.regularPaymentAmount ?? null,
+    paymentDayOfMonth: loan.paymentDayOfMonth ?? null,
     annualInterestRateBps: loan.initialAnnualInterestRateBps !== undefined ? loan.initialAnnualInterestRateBps : loan.annualInterestRateBps ?? null,
     termMonths: loan.termMonths ?? null,
     securedAssetKey: loan.securedAsset?.key ?? null,

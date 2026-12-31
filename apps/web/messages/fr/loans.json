@@ -27,6 +27,8 @@
       "balance": "Capital restant dû",
       "interestRate": "Taux d’intérêt",
       "installment": "Mensualité",
+      "paymentDay": "Jour de paiement",
+      "paymentDayPlaceholder": "Facultatif (1–31)",
       "termMonths": "Durée (mois)",
       "amortizationMethod": "Méthode d’amortissement",
       "amortizationMethodHint": "Avec les mensualités constantes, le paiement ne change pas ; avec le capital constant, la même part de capital est payée chaque mois et la mensualité diminue.",
@@ -69,6 +71,7 @@
     "validation": {
       "required": "Ce champ est obligatoire.",
       "positiveAmount": "Saisissez un montant positif.",
+      "validPaymentDay": "Saisissez un nombre entier de 1 à 31.",
       "validTerm": "Saisissez un nombre entier de mois supérieur à 0.",
       "validRate": "Saisissez un taux d’intérêt valide.",
       "originalPrincipalTooLow": "Le montant initial du prêt doit être au moins égal au capital.",

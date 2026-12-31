@@ -38,6 +38,8 @@ steps:
       for: Rate type
   - wait:
       ms: 1400
+  - scroll: { to: Payment day }
   screen: loan-create
   landmarks:
+  - Payment day
   - Rate type

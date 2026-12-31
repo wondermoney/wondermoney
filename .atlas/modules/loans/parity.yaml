@@ -16,6 +16,8 @@ loan-entry:
         - Add loan
 loan-create:
   checks:
+    - label: Payment day
+      any: [Payment day, Payment day (optional)]
     - label: Rate type
       any:
         - Rate type

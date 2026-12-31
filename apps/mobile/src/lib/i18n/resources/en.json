@@ -2573,6 +2573,10 @@
     }
   },
   "loanForm": {
+    "paymentDay": "Payment day",
+    "paymentDayPlaceholder": "Optional (1–31)",
+    "paymentDayOptional": "Payment day (optional)",
+    "invalidPaymentDay": "Enter a whole number from 1 to 31.",
     "securedAsset": "Secured against",
     "securedAssetNone": "None",
     "securedAssetHint": "Optional. The asset this loan is secured against, such as the home bought with a mortgage. Its page then shows the equity: what it is worth less what is still owed."
