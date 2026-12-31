@@ -2107,7 +2107,8 @@
       "fr": "Français",
       "de": "Deutsch"
     },
-    "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
+    "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English.",
+    "languageRestart": "“Continue with Apple” changes after you restart the app."
   },
   "categories": {
     "title": "Categories",

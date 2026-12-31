@@ -20,7 +20,10 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   cross-platform gaps code comments cite.
 - Copy lives in `src/lib/i18n/resources/` (en, es, pt-PT, it, fr, de). The texts iOS shows in its
   own permission prompts are in `src/lib/i18n/native/`, one file per language; `app.config.ts`
-  declares those languages to iOS, and changing either needs a new native build. pt-PT addresses the reader as
+  declares those languages to iOS and Android, and changing either needs a new native build. The
+  language choice is the phone's own setting for the app (`src/lib/i18n/app-language.ts`, native part
+  in `modules/app-language`); the country for banks and ready-made rules comes from `phoneRegion()`,
+  never from `getLocales()`. pt-PT addresses the reader as
   **tu** ("Toca para atualizar", "a tua conta"), never "você" or the formal third person;
   labels stay infinitive. `CONTRIBUTING.md` has the rule and examples, and
   `src/lib/i18n/pt-form-of-address.test.ts` enforces it. Italian uses the informal **tu**

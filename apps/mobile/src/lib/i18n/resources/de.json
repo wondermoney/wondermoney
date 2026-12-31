@@ -2107,7 +2107,8 @@
       "fr": "Français",
       "de": "Deutsch"
     },
-    "languageScope": "Die Sprache gilt für die App auf diesem Gerät und für Ihre E-Mails. Noch nicht übersetzte E-Mails kommen auf Englisch."
+    "languageScope": "Die Sprache gilt für die App auf diesem Gerät und für Ihre E-Mails. Noch nicht übersetzte E-Mails kommen auf Englisch.",
+    "languageRestart": "„Mit Apple fortfahren“ ändert sich nach einem Neustart der App."
   },
   "categories": {
     "title": "Kategorien",

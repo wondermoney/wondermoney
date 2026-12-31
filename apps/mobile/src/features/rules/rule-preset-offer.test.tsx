@@ -13,7 +13,8 @@ const mockRead = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
 }))
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'pt-PT', regionCode: 'PT' }] }))
+let mockRegion = 'PT'
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'fr-FR', regionCode: mockRegion }] }))
 
 const summary = (code: string, ruleCount: number, installedCount = 0) => ({
   code, countries: ['PT'], language: 'pt', revision: 1, ruleCount, installedCount, installed: installedCount === ruleCount,
@@ -40,8 +41,8 @@ const preview: RulePresetPreview = {
 
 let list: { presets: ReturnType<typeof summary>[]; suggested: string | null }
 
-const renderOffer = async () => {
-  const i18n = await initMobileI18n('en')
+const renderOffer = async (locale = 'en') => {
+  const i18n = await initMobileI18n(locale)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } } })
   return render(
     <QueryClientProvider client={client}>
@@ -55,6 +56,7 @@ const renderOffer = async () => {
 describe('RulePresetOffer', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockRegion = 'PT'
     list = { presets: [summary('pt-PT', 2), summary('es-ES', 2)], suggested: 'pt-PT' }
     mockRead.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path.startsWith('/v1/rule/presets?') || endpoint.path === '/v1/rule/presets') return list
@@ -64,12 +66,20 @@ describe('RulePresetOffer', () => {
     mockWrite.mockResolvedValue({ created: ['EDP Comercial'], skipped: ['Continente'] })
   })
 
-  it('offers the preset for the app language and device region, without installing it', async () => {
+  it('offers the preset for the app language and the phone’s region, without installing it', async () => {
     const view = await renderOffer()
 
     await waitFor(() => expect(view.getByText('Start with rules for Portugal')).toBeOnTheScreen())
     expect(mockRead.mock.calls[0]?.[0].path).toBe('/v1/rule/presets?language=en&region=PT')
     expect(mockWrite).not.toHaveBeenCalled()
+  })
+
+  it('sends the language without its own region, which the API would take for the country', async () => {
+    mockRegion = 'FR'
+    await renderOffer('pt-PT')
+
+    await waitFor(() => expect(mockRead).toHaveBeenCalled())
+    expect(mockRead.mock.calls[0]?.[0].path).toBe('/v1/rule/presets?language=pt&region=FR')
   })
 
   it('previews every rule with what it sets, then adds only the new ones on confirm', async () => {

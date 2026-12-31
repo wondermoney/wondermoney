@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config'
 
 import { foundationResources } from './index'
 
-/** app.config.ts tells iOS the app's languages and the texts of its permission prompts. */
+/** app.config.ts tells both systems the app's languages, and iOS the texts of its permission prompts. */
 const languages = Object.keys(foundationResources).sort()
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const config = (require('../../../app.config') as { default: ExpoConfig }).default
@@ -14,14 +14,8 @@ const plugins = new Map(
 )
 
 describe('native languages', () => {
-  it('declares every language the app offers, to iOS only', () => {
-    const { ios, ...others } = plugins.get('expo-localization')?.supportedLocales as Record<string, string[]>
-
-    expect([...ios].sort()).toEqual(languages)
-    // On Android a language chosen for the app in the phone's settings brings its own region
-    // ("pt-PT" in France), and the bank list and the ready-made rules read the region from the
-    // first locale. Read the phone's own region there before declaring the languages to Android.
-    expect(others).toEqual({})
+  it('declares every language the app offers to both systems', () => {
+    expect([...(plugins.get('expo-localization')?.supportedLocales as string[])].sort()).toEqual(languages)
   })
 
   it('has every permission text in every language', () => {

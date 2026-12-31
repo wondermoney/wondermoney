@@ -1,7 +1,8 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Appearance, type ColorSchemeName, useColorScheme } from 'react-native'
 
 import { type PreferenceStorage, secureStorePreferenceStorage } from '@/features/preferences/preference-storage'
+import { type AppLanguage, appLanguage, supportedLocale } from '@/lib/i18n/app-language'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 export type LanguagePreference = 'device' | 'en' | 'pt-PT' | 'es' | 'it' | 'fr' | 'de'
@@ -12,8 +13,6 @@ type SessionPreferences = Readonly<{
   languagePreference: LanguagePreference
   resolvedTheme: 'light' | 'dark'
   resolvedLocale: SupportedLocale
-  /** The device's own locale tag, which the "Device language" choice follows. */
-  deviceLocale: string
   /** Amounts are masked on this device (`usePrivacyMode`). */
   privacyMode: boolean
   setThemePreference: (value: ThemePreference) => void
@@ -25,16 +24,8 @@ const SessionPreferencesContext = createContext<SessionPreferences | null>(null)
 // React Native exports the override type only as setColorScheme's parameter.
 export const SYSTEM_COLOR_SCHEME: Parameters<typeof Appearance.setColorScheme>[0] = 'unspecified'
 
-export const resolveLocale = (preference: LanguagePreference, deviceLocale: string): SupportedLocale => {
-  if (preference !== 'device') return preference
-  const base = deviceLocale.trim().replace(/_/g, '-').toLowerCase().split('-')[0]
-  if (base === 'pt') return 'pt-PT'
-  if (base === 'es') return 'es'
-  if (base === 'it') return 'it'
-  if (base === 'fr') return 'fr'
-  if (base === 'de') return 'de'
-  return 'en'
-}
+export const resolveLocale = (preference: LanguagePreference, deviceLocale: string): SupportedLocale =>
+  preference === 'device' ? supportedLocale(deviceLocale) ?? 'en' : preference
 
 export const resolveTheme = (
   preference: ThemePreference,
@@ -47,16 +38,20 @@ export function SessionPreferencesProvider({
   appearance = Appearance,
   deviceTheme,
   storage = secureStorePreferenceStorage,
+  language = appLanguage,
 }: {
   children: ReactNode
+  /** The device's own language, which the "Device language" choice follows. */
   deviceLocale: string
   appearance?: Pick<typeof Appearance, 'setColorScheme'>
   deviceTheme?: ColorSchemeName | null
   /** Where the device remembers the choices across restarts. */
   storage?: PreferenceStorage
+  /** The language chosen for the app, kept in the phone's own setting where there is one. */
+  language?: Pick<AppLanguage, 'subscribe' | 'preference' | 'choose'>
 }) {
   const systemDeviceTheme = useColorScheme()
-  return <SessionPreferencesValueProvider deviceLocale={deviceLocale} deviceTheme={deviceTheme ?? systemDeviceTheme} appearance={appearance} storage={storage}>{children}</SessionPreferencesValueProvider>
+  return <SessionPreferencesValueProvider deviceLocale={deviceLocale} deviceTheme={deviceTheme ?? systemDeviceTheme} appearance={appearance} storage={storage} language={language}>{children}</SessionPreferencesValueProvider>
 }
 
 function SessionPreferencesValueProvider({
@@ -65,18 +60,20 @@ function SessionPreferencesValueProvider({
   deviceTheme,
   appearance,
   storage,
+  language,
 }: {
   children: ReactNode
   deviceLocale: string
   deviceTheme: ColorSchemeName | null
   appearance: Pick<typeof Appearance, 'setColorScheme'>
   storage: PreferenceStorage
+  language: Pick<AppLanguage, 'subscribe' | 'preference' | 'choose'>
 }) {
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system')
-  const [languagePreference, setLanguagePreferenceState] = useState<LanguagePreference>('device')
+  const languagePreference = useSyncExternalStore(language.subscribe, language.preference, language.preference)
   const [privacyMode, setPrivacyModeState] = useState(false)
   // A choice made before the stored values arrive wins over them.
-  const chosen = useRef({ theme: false, language: false, privacy: false })
+  const chosen = useRef({ theme: false, privacy: false })
 
   const applyTheme = useCallback((value: ThemePreference) => {
     // React Native uses "unspecified" to remove an app override. Apply the native
@@ -90,7 +87,6 @@ function SessionPreferencesValueProvider({
     storage.load().then((stored) => {
       if (!active) return
       if (stored.theme && !chosen.current.theme) applyTheme(stored.theme)
-      if (stored.language && !chosen.current.language) setLanguagePreferenceState(stored.language)
       if (typeof stored.privacyMode === 'boolean' && !chosen.current.privacy) setPrivacyModeState(stored.privacyMode)
     }, () => undefined)
     return () => { active = false }
@@ -101,12 +97,6 @@ function SessionPreferencesValueProvider({
     applyTheme(value)
     void storage.saveTheme(value)
   }, [applyTheme, storage])
-
-  const setLanguagePreference = useCallback((value: LanguagePreference) => {
-    chosen.current.language = true
-    setLanguagePreferenceState(value)
-    void storage.saveLanguage(value)
-  }, [storage])
 
   const setPrivacyMode = useCallback((value: boolean) => {
     chosen.current.privacy = true
@@ -119,12 +109,11 @@ function SessionPreferencesValueProvider({
     languagePreference,
     resolvedTheme: resolveTheme(themePreference, deviceTheme),
     resolvedLocale: resolveLocale(languagePreference, deviceLocale),
-    deviceLocale,
     privacyMode,
     setThemePreference,
-    setLanguagePreference,
+    setLanguagePreference: language.choose,
     setPrivacyMode,
-  }), [deviceLocale, deviceTheme, languagePreference, privacyMode, setLanguagePreference, setPrivacyMode, setThemePreference, themePreference])
+  }), [deviceLocale, deviceTheme, language, languagePreference, privacyMode, setPrivacyMode, setThemePreference, themePreference])
 
   return <SessionPreferencesContext.Provider value={value}>{children}</SessionPreferencesContext.Provider>
 }

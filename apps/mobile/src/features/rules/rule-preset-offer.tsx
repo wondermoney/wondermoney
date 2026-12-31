@@ -1,4 +1,3 @@
-import { getLocales } from 'expo-localization'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, StyleSheet, View } from 'react-native'
@@ -9,6 +8,7 @@ import { Text } from '@/components/ui/text'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
 import { SettingsNotice } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
+import { phoneRegion } from '@/lib/i18n/phone-language'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -17,24 +17,17 @@ import { usePalette } from '@/theme/use-palette'
 import { presetRuleLine } from './rule-presets-contract'
 import { useInstallRulePreset, useRulePresetPreview, useRulePresets } from './use-rule-presets'
 
-function deviceRegion(): string | null {
-  try {
-    return getLocales()[0]?.regionCode ?? null
-  } catch {
-    return null
-  }
-}
-
 /**
  * Settings › Rules: offers the locale rule preset that matches the app's language and the
- * device's region (web `RulePresetOffer`), with a preview of every rule it adds. It never
+ * phone's region (web `RulePresetOffer`), with a preview of every rule it adds. It never
  * installs on its own: only the sheet's confirm button adds rules. Hidden once any of the preset
  * is in the household's rules, and for the rest of the session after "Not now".
  */
 export function RulePresetOffer({ disabled = false }: { disabled?: boolean }) {
   const { t, i18n } = useTranslation()
-  const language = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const query = useRulePresets({ language, region: deviceRegion() })
+  // The language alone: the API takes the region of `pt-PT` for a country, ahead of the phone's own.
+  const language = (i18n.resolvedLanguage ?? i18n.language ?? 'en').split('-')[0]
+  const query = useRulePresets({ language, region: phoneRegion() })
   const [dismissed, setDismissed] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const suggested = query.data?.presets.find((preset) => preset.code === query.data?.suggested) ?? null
