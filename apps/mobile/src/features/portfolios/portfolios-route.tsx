@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { effectiveMemberFilter, type MemberFilter, memberKeysParam } from '@/features/household/member-attribution'
-import { useCanWrite } from '@/features/household/use-can-write'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 
 import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
@@ -43,7 +43,7 @@ export function PortfoliosRoute() {
   const query = usePortfolios(period, member)
   const { signOut } = useProductRuntime()
   const router = useRouter()
-  const canWrite = useCanWrite()
+  const canWrite = useHouseholdWriteAccess().access === 'allowed'
   const dividendsAvailable = useDividendsAvailable()
   const hasPortfolios = (query.data?.portfolios.portfolios.length ?? 0) > 0
 

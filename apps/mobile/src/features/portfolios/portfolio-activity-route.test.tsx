@@ -13,7 +13,7 @@ let mockCanWrite = true
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
-jest.mock('@/features/household/use-can-write', () => ({ useCanWrite: () => mockCanWrite }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockCanWrite ? 'allowed' : 'refused' }) }))
 jest.mock('./use-portfolio-resource', () => ({ usePortfolioResource: () => ({ state: { status: 'loading' }, isAccessTransition: false, refetch: jest.fn() }) }))
 jest.mock('./use-portfolio-activity', () => ({ usePortfolioActivity: (...args: unknown[]) => mockUseActivity(...args) }))
 jest.mock('./use-delete-portfolio-transaction', () => ({ useDeletePortfolioTransaction: () => ({ mutateAsync: mockDeleteMutateAsync }) }))

@@ -2,7 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { useCanWrite } from '@/features/household/use-can-write'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { DEFAULT_RANGE_DAYS, presetRange } from '@/features/transactions/transactions-date-range'
 
 import { PortfolioActivityScreen, type PortfolioActivityViewState } from './portfolio-activity-screen'
@@ -30,7 +30,7 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
   const deleteMutation = useDeletePortfolioTransaction()
   const editMutation = useEditPortfolioTransaction()
   // Someone who can only read is offered no add, edit or delete, as the API refuses them.
-  const canWrite = useCanWrite() && portfolioId !== null
+  const canWrite = useHouseholdWriteAccess().access === 'allowed' && portfolioId !== null
   const router = useRouter()
   const { signOut } = useProductRuntime()
   // The aggregate page's "Add transaction" asks which portfolio, as web's add modal does.

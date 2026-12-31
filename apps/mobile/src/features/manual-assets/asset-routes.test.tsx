@@ -9,7 +9,7 @@ const mockPush = jest.fn()
 const mockReplace = jest.fn()
 let mockParams: { assetId?: string | string[]; valuationId?: string } = {}
 let mockCanWrite = true
-jest.mock('@/features/household/use-can-write', () => ({ useCanWrite: () => mockCanWrite }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockCanWrite ? 'allowed' : 'refused' }) }))
 const mockCorrect = jest.fn()
 const mockRemoveValuation = jest.fn()
 const mockUseAssets = jest.fn()

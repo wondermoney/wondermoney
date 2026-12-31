@@ -1,7 +1,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
-import { useCanWrite } from '@/features/household/use-can-write'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { ApiError } from '@/lib/api/errors'
 import { useCryptoWalletChains } from '@/lib/server/use-instance'
@@ -46,7 +46,7 @@ export function AssetsRoute() {
   const query = useManualAssets()
   const router = useRouter()
   const walletChains = useCryptoWalletChains()
-  const canWrite = useCanWrite()
+  const canWrite = useHouseholdWriteAccess().access === 'allowed'
   let state: AssetsViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
@@ -68,7 +68,7 @@ export function AssetDetailRoute() {
   const assetId = parseManualAssetId(params.assetId)
   const query = useManualAsset(assetId)
   const router = useRouter()
-  const canWrite = useCanWrite()
+  const canWrite = useHouseholdWriteAccess().access === 'allowed'
   const openValue = (params: Record<string, string>) => router.push({ pathname: '/assets/[assetId]/value', params } as Href)
   const valuationActions = useValuationActions(assetId, (id, valuationId) => openValue({ assetId: String(id), valuationId: String(valuationId) }))
   const wallet = useCryptoWalletActions(assetId, () => router.replace('/assets' as Href))

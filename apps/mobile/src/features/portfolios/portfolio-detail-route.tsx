@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { useCanWrite } from '@/features/household/use-can-write'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
 import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
 import { PortfolioDetailScreen, type PortfolioDetailViewState, type PortfolioDividendIncomeSectionState } from './portfolio-detail-screen'
@@ -27,7 +27,7 @@ export function PortfolioDetailRoute() {
   const dividendIncomeQuery = usePortfolioDividendIncome(portfolioId)
   const allocation = usePortfolioResource((epoch) => portfolioAllocationKey(epoch, portfolioId ?? 0), () => createPortfolioAllocationEndpoint(portfolioId!), portfolioId !== null)
   const gains = useRealizedGains(portfolioId, { enabled: portfolioId !== null })
-  const canWrite = useCanWrite() && portfolioId !== null
+  const canWrite = useHouseholdWriteAccess().access === 'allowed' && portfolioId !== null
   const router = useRouter()
   const { signOut } = useProductRuntime()
   let state: PortfolioDetailViewState
