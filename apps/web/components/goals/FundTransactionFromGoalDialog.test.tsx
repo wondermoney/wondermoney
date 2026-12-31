@@ -113,13 +113,14 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
   expect(await screen.findByText(messages["invalid-amount"])).toBeTruthy();
   expect(state.fund).not.toHaveBeenCalled();
 
-  // The limit as it is shown spends all there is, so nothing too small to see stays in the goal.
+  // The dialog doesn't know what other goals already paid: with €4.00 of the €10.00 funded, 6 is all
+  // the API takes, so what was typed is sent and not the 6.0068 the goal holds.
   await user.clear(input);
   await user.type(input, "6");
   await user.click(submit);
   await waitFor(() =>
     expect(state.fund).toHaveBeenCalledWith(
-      { amount: 6.0068, transactionKey: 3 },
+      { amount: 6, transactionKey: 3 },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     ),
   );
@@ -130,7 +131,7 @@ function dialog() {
     <NextIntlClientProvider locale="en" messages={messages}>
       <FundTransactionFromGoalDialog
         transactionKey={3}
-        maxAmount={20}
+        maxAmount={10}
         currencyCode="EUR"
         isOpen
         onOpenChange={vi.fn()}

@@ -1,10 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  amountToUse,
-  roundDownToCurrency,
-} from "@wondermoney/shared/budget-recurrence";
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -127,7 +124,9 @@ export default function FundTransactionFromGoalDialog({
                 amount: formatLimit(limit),
               }),
             });
-          } else if (amountToUse(amount, limit, currencyCode ?? "") === null) {
+          } else if (
+            amount !== roundDownToCurrency(amount, currencyCode ?? "")
+          ) {
             ctx.addIssue({
               code: "custom",
               path: ["amount"],
@@ -164,16 +163,10 @@ export default function FundTransactionFromGoalDialog({
 
   const onSubmit = async (values: FormValues) => {
     if (isError || !selectedGoalKey) return;
-    const amount = amountToUse(
-      parseLocaleNumber(values.amount, locale) ?? Number.NaN,
-      fundingLimit(values.goalKey),
-      currencyCode ?? "",
-    );
-    if (amount === null) return;
     try {
       await mutation.mutateAsync(
         {
-          amount,
+          amount: parseLocaleNumber(values.amount, locale) ?? Number.NaN,
           transactionKey,
         },
         { onSuccess: () => onOpenChange(false) },
