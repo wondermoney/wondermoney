@@ -201,7 +201,7 @@ function translated(strings: UiStrings): Partial<Translations> {
 const translations = i18n
   .translations()
   .extend(uiTranslations())
-  .add('ui', {
+  .add({
     en: { displayName: 'English' },
     pt: translated(uiStrings.pt),
     es: translated(uiStrings.es),

@@ -1,8 +1,8 @@
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 
-// You can customize Zod schemas for frontmatter and `meta.json` here
-// see https://fumadocs.dev/docs/mdx/collections
+// The bundler replaces this call with imports of the content files, so `dir`, `files` and `async`
+// must be literals. See https://fumadocs.dev/docs/mdx/collections
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
@@ -10,17 +10,9 @@ export const docs = defineDocs({
     // `AGENTS.md` is a contributor guide, not docs content; the default
     // `**/*.{md,mdx}` glob would otherwise treat it as a docs page.
     files: ['**/*.{md,mdx}', '!**/AGENTS.md'],
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
+    async: false,
   },
   meta: {
     schema: metaSchema,
-  },
-});
-
-export default defineConfig({
-  mdxOptions: {
-    // MDX options
   },
 });

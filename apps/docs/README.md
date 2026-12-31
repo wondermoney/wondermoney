@@ -1,6 +1,6 @@
 # WonderMoney documentation site
 
-Next.js 16 and Fumadocs 16 documentation site using React 19 and MDX, part of the
+Next.js 16 and Fumadocs 17 documentation site using React 19 and MDX, part of the
 pnpm workspace (Node 26, see the root `.nvmrc`). The public site is
 `https://docs.wonder.money`.
 
@@ -20,7 +20,7 @@ pnpm lint
 pnpm build
 ```
 
-`pnpm type-check` regenerates MDX and Next.js types before running TypeScript.
+`pnpm type-check` regenerates the Next.js types before running TypeScript.
 There is no test suite. Set `NEXT_PUBLIC_SITE_URL` when validating canonical,
 sitemap, Open Graph, and JSON-LD URLs.
 
