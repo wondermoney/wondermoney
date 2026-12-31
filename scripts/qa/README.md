@@ -3,10 +3,11 @@
 Run from the root of a trusted local checkout on macOS or Linux. Use the root
 Node version, pnpm and the project's installed dependencies. The default database
 provider needs Docker with a local Unix socket. A native PostgreSQL 18 provider is
-available for hosts such as macOS runners without Docker. On a clean checkout, `pnpm wm env warm --install` runs the
-frozen install with the local package cache preferred, builds shared libraries
-and prepares the database template. Skip `--install` if dependencies are ready.
-The first launch needs the `postgres:18-alpine` image. Web startup requires
+available for hosts such as macOS runners without Docker. On a clean checkout,
+`pnpm wm env warm --install` runs a frozen install using the local package cache
+when possible, builds shared libraries and prepares the database template.
+Skip `--install` if dependencies are ready.
+The first Docker launch needs the `postgres:18-alpine` image. Web startup requires
 a clean `apps/web` without Next environment overrides. Use a separate worktree
 if you already run Next there.
 
@@ -115,8 +116,9 @@ atlas compare --shared --module budgets --json
 atlas sync --shared --json
 ```
 
-The published file is public. Only CI publishes, from managed fixtures. Native captures stay on
-the computer that made them. Share a clean, merged one there with `atlas baseline --run ID`.
+The published file is public. Only CI publishes, from managed web fixtures.
+[Native CI](DEVICES.md#native-ci) discards its evidence. Native captures made locally
+stay on the computer that made them. Share a clean, merged one there with `atlas baseline --run ID`.
 
 To reproduce a failed job, copy its journey, fixture and profiles and run this in a free,
 committed checkout. It starts and removes its own stack for each fixture.

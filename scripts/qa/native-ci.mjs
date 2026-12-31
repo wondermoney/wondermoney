@@ -12,7 +12,7 @@ const signedOut = {
   'sign-up': [
     ['sign-up-welcome', 'Get started', 'I already have an account'],
     ['sign-up-goals', 'See everything in one place', 'Decide later'],
-    ['sign-up-registration', 'How we protect your data', 'Continue with email', 'Already a member? Sign in'],
+    ['sign-up-registration', 'Continue with email', 'How we protect your data', 'Already a member? Sign in'],
     ['sign-up-security', 'Read-only Open Banking', 'Got it'],
     ['sign-up', 'Join now'],
   ],
@@ -76,6 +76,12 @@ const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8')
 // Only report fixed categories. Never interpolate a match or the command.
 function failureHint(error) {
   const output = String(error?.stderr ?? '') + '\n' + String(error?.stdout ?? '')
+  const missing = /Landed on the wrong screen: "([^"]+)" is missing/.exec(output)
+  if (missing) {
+    for (const [screen, landmark] of Object.values(signedOut).flat()) {
+      if (missing[1] === landmark) return ' (missing ' + screen + ' landmark)'
+    }
+  }
   for (const [pattern, hint] of [
     [/simctl boot/, 'simulator boot'],
     [/simctl (install|get_app_container)/, 'simulator app installation'],
@@ -84,7 +90,7 @@ function failureHint(error) {
     [/disposable database|initdb|pg_ctl|native Postgres/i, 'database setup'],
     [/atlas doctor/, 'live doctor'],
     [/wrong screen|landmark|visible element|assertion.*failed/i, 'screen assertion'],
-    [/maestro.*(driver|connect|start)|XCTest/i, 'device driver'],
+    [/maestro.*(driver|connect|start|did not)|XCTest/i, 'device driver'],
     [/timed? out|timeout/i, 'timeout'],
     [/Trazo run failed/, 'Trazo flow'],
   ]) {

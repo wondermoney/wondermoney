@@ -268,6 +268,11 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
   for (const [action, detail, failure] of [
     ['up', 'Command failed: xcrun simctl bootstatus', 'startup (simulator boot)'],
     ['capture', 'Trazo run failed. No visible element', 'sign-in capture (screen assertion)'],
+    [
+      'capture',
+      'Landed on the wrong screen: "Continue" is missing.',
+      'sign-in capture (missing sign-in landmark)',
+    ],
     ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
     ['capture', 'unknown', 'sign-in capture'],
   ]) {
