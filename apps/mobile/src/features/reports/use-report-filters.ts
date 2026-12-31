@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 
-import type { MemberFilter } from '@/features/household/member-attribution'
+import { effectiveMemberFilter, type HouseholdMembersModel, type MemberFilter } from '@/features/household/member-attribution'
 import { useToday } from '@/features/net-worth/use-today'
+import type { TagDto } from '@/features/tags/tags-contract'
+import { effectiveTagFilter } from '@/features/tags/use-tags'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 
 import { DEFAULT_REPORT_DATE_PRESET, type ReportDatePreset, reportPresetDateRange } from './report-date-presets'
@@ -11,6 +13,7 @@ export type ReportFilterFields = Readonly<{
   accountKeys: readonly string[]
   categoryKeys: readonly string[]
   merchantKeys: readonly string[]
+  tagKeys: readonly string[]
   currencyKey: string | undefined
   includePending: boolean
   includeTransfers: boolean
@@ -19,17 +22,29 @@ export type ReportFilterFields = Readonly<{
 }>
 
 const EMPTY_FIELDS: ReportFilterFields = {
-  accountKeys: [], categoryKeys: [], merchantKeys: [], currencyKey: undefined, includePending: false, includeTransfers: false, member: null,
+  accountKeys: [], categoryKeys: [], merchantKeys: [], tagKeys: [], currencyKey: undefined, includePending: false, includeTransfers: false, member: null,
 }
 
 /**
  * Mobile-local equivalent of web's URL-persisted useReportFilters — mobile routes
  * aren't a shareable/bookmarkable surface the same way, so filter state lives in the screen
  * instead of the URL.
+ *
+ * `known` is the household as last loaded. A member who left or a tag that was deleted since it was
+ * chosen filters nothing, as in the transaction list a figure opens.
  */
-export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPORT_DATE_PRESET) {
+export function useReportFilters(
+  known: Readonly<{ members?: HouseholdMembersModel; tags?: readonly TagDto[] }> = {},
+  initialPreset: ReportDatePreset = DEFAULT_REPORT_DATE_PRESET,
+) {
   const [preset, setPreset] = useState<ReportDatePreset>(initialPreset)
-  const [fields, setFields] = useState<ReportFilterFields>(EMPTY_FIELDS)
+  const [chosen, setFields] = useState<ReportFilterFields>(EMPTY_FIELDS)
+  const { members, tags } = known
+  const fields = useMemo<ReportFilterFields>(() => ({
+    ...chosen,
+    member: members ? effectiveMemberFilter(chosen.member, members) : chosen.member,
+    tagKeys: effectiveTagFilter(chosen.tagKeys.map(Number), tags)?.map(String) ?? [],
+  }), [chosen, members, tags])
   const { today, refreshToday } = useToday()
 
   const filters = useMemo<ReportFilters>(() => {
@@ -40,6 +55,7 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
       accountKeys: fields.accountKeys,
       categoryKeys: fields.categoryKeys,
       merchantKeys: fields.merchantKeys,
+      tagKeys: fields.tagKeys,
       currencyKey: fields.currencyKey,
       includePending: fields.includePending,
       includeTransfers: fields.includeTransfers,
@@ -53,6 +69,7 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
     (fields.accountKeys.length > 0 ? 1 : 0)
     + (fields.categoryKeys.length > 0 ? 1 : 0)
     + (fields.merchantKeys.length > 0 ? 1 : 0)
+    + (fields.tagKeys.length > 0 ? 1 : 0)
     + (fields.currencyKey ? 1 : 0)
     + (fields.includePending ? 1 : 0)
     + (fields.includeTransfers ? 1 : 0)
@@ -66,6 +83,7 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
   const setAccountKeys = useCallback((accountKeys: readonly string[]) => setFields((prev) => ({ ...prev, accountKeys })), [])
   const setCategoryKeys = useCallback((categoryKeys: readonly string[]) => setFields((prev) => ({ ...prev, categoryKeys })), [])
   const setMerchantKeys = useCallback((merchantKeys: readonly string[]) => setFields((prev) => ({ ...prev, merchantKeys })), [])
+  const setTagKeys = useCallback((tagKeys: readonly string[]) => setFields((prev) => ({ ...prev, tagKeys })), [])
   const setCurrencyKey = useCallback((currencyKey: string | undefined) => setFields((prev) => ({ ...prev, currencyKey })), [])
   const setIncludePending = useCallback((includePending: boolean) => setFields((prev) => ({ ...prev, includePending })), [])
   const setIncludeTransfers = useCallback((includeTransfers: boolean) => setFields((prev) => ({ ...prev, includeTransfers })), [])
@@ -74,7 +92,7 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
 
   return {
     preset, filters, fields, activeFilterCount,
-    selectPreset, setAccountKeys, setCategoryKeys, setMerchantKeys, setCurrencyKey, setIncludePending, setIncludeTransfers, setMember, resetFields,
+    selectPreset, setAccountKeys, setCategoryKeys, setMerchantKeys, setTagKeys, setCurrencyKey, setIncludePending, setIncludeTransfers, setMember, resetFields,
     refreshDate: typeof preset === 'string' ? refreshToday : undefined,
   }
 }

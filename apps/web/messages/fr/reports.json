@@ -185,7 +185,7 @@
         "aboveNormal": "au-dessus de l’habituel",
         "belowNormal": "en dessous de l’habituel",
         "nearNormal": "proche de l’habituel",
-        "hoverHint": "Pointez une case, ou consultez le tableau, pour voir ses dépenses, son niveau habituel et l’écart.",
+        "hoverHint": "Sélectionnez une case pour voir les transactions qu’elle compte. Le tableau ci-dessous indique ses dépenses, son niveau habituel et l’écart.",
         "tableCaption": "Dépenses par catégorie en {month}, comparées aux mêmes jours des trois mois précédents.",
         "subcategoryOf": "Sous-catégorie de : {parent}",
         "viewTransactions": "Voir les transactions comptées dans ce montant",

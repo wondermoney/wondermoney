@@ -1,17 +1,27 @@
 import type { ReportFilters } from './reports-contract'
 
+/** Where a report's key holds its tag filter, after `['reports', epochId, name]`. */
+const TAG_FILTER_INDEX = 3 + 5
+
 const filtersTuple = (filters: ReportFilters) => [
   filters.fromDate,
   filters.toDate,
   filters.accountKeys?.join(',') ?? null,
   filters.categoryKeys?.join(',') ?? null,
   filters.merchantKeys?.join(',') ?? null,
+  filters.tagKeys?.join(',') ?? null,
   filters.currencyKey ?? null,
   filters.includePending ?? false,
   filters.includeTransfers ?? false,
   filters.memberKeys?.join(',') ?? null,
   filters.timezone ?? null,
 ] as const
+
+/** A report counted for some tags only, which a change of a transaction's tags moves. */
+export const isTagFilteredReportQueryForEpoch = (queryKey: readonly unknown[], epochId: number) => (
+  queryKey[0] === 'reports' && queryKey[1] === epochId && TAGGED_REPORTS.has(queryKey[2]) && Boolean(queryKey[TAG_FILTER_INDEX])
+)
+const TAGGED_REPORTS: ReadonlySet<unknown> = new Set(['cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual'])
 
 const budgetVsActualReportRootKey = (epochId: number) => ['reports', epochId, 'budget-vs-actual'] as const
 

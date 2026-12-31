@@ -29,8 +29,10 @@ async function renderWithI18n(overrides: Partial<ReportsHubScreenProps> = {}) {
     cashflow: loading,
     spendingByCategory: { ...loading, state: { status: 'loading' } },
     normal: {
-      month: '2026-08', setMonth: jest.fn(), refetch: jest.fn(), data: undefined,
-      isFetching: true, isLoading: true, isAccessTransition: false, invalid: false,
+      query: {
+        month: '2026-08', setMonth: jest.fn(), refetch: jest.fn(), data: undefined,
+        isFetching: true, isLoading: true, isAccessTransition: false, invalid: false,
+      },
     },
     monthComparison: { ...loading, months: { base: '2026-08', compare: '2026-07', setBase: jest.fn(), setCompare: jest.fn() } },
     netWorthHistory: loading,

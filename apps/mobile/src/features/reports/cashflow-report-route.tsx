@@ -12,8 +12,8 @@ import { useReportFilters } from './use-report-filters'
 
 export function CashflowReportRoute() {
   const router = useRouter()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
   const query = useCashflowReport(filterState.filters)
   const currencyCode = reportCurrencyCode(query.data)
   const { state: exportState, exportCsv } = useReportExport('cashflow', filterState.filters)

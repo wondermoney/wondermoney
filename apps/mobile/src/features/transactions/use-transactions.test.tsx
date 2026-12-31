@@ -22,7 +22,7 @@ describe('useTransactions', () => {
     mockRead.mockResolvedValue({ transactions: [] })
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactions({ needsReview: true }, 7), { wrapper })
-    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [], total: null, hasMore: false }))
+    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [], total: null, totalAmount: null, completeness: null, hasMore: false }))
     expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/account/7/transaction?unreviewedOnly=true&timezone=Asia%2FTokyo&accountId=7' }))
     expect(client.getQueryCache().findAll({ queryKey: ['transactions', 9] })).toHaveLength(1)
     await hook.unmount(); client.clear()
@@ -46,6 +46,7 @@ describe('useTransactions', () => {
       return {
         transactions: Array.from({ length: end - start }, (_, index) => ({ transactionKey: start + index + 1 })),
         total: cursor ? null : 230,
+        ...(cursor ? {} : { totalAmount: -12.5, completeness: { currencyCode: 'EUR', isComplete: true } }),
         nextCursor: end < 230 ? String(end) : null,
       }
     })
@@ -58,6 +59,7 @@ describe('useTransactions', () => {
     await waitFor(() => expect(hook.result.current.data?.transactions).toHaveLength(200))
     await hook.result.current.fetchNextPage()
     await waitFor(() => expect(hook.result.current.data?.hasMore).toBe(false))
+    expect(hook.result.current.data).toMatchObject({ total: 230, totalAmount: -12.5, completeness: { currencyCode: 'EUR' } })
 
     expect(hook.result.current.data?.transactions.map((row) => row.transactionKey)).toEqual(Array.from({ length: 230 }, (_, index) => index + 1))
     expect(hook.result.current.data?.total).toBe(230)
@@ -75,7 +77,7 @@ describe('useTransactions', () => {
     const { client, wrapper } = setup()
     client.setQueryData(transactionsKey(9, { needsReview: true }), { transactions: [{ transactionKey: 7 }], total: 1 })
     const hook = await renderHook(() => useTransactions({ needsReview: true, limit: 100 }), { wrapper })
-    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [{ transactionKey: 7 }], total: 1, hasMore: false }))
+    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [{ transactionKey: 7 }], total: 1, totalAmount: null, completeness: null, hasMore: false }))
     expect(client.getQueryData(transactionsKey(9, { needsReview: true }))).toEqual({ transactions: [{ transactionKey: 7 }], total: 1 })
     await hook.unmount(); client.clear()
   })

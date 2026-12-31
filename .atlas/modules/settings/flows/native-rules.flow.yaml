@@ -1,0 +1,53 @@
+name: native-rules
+title: Create, find, order and apply rules
+steps:
+- on: app
+  open: /settings/rules
+  do:
+  - tap: { id: rules-create }
+  - wait: { for: { id: rule-editor-name } }
+  screen: rule-new
+  landmarks:
+  - { id: rule-editor-name }
+- on: app
+  do:
+  - type: { into: { id: rule-editor-name }, text: Consulting work }
+  - type: { into: { id: rule-editor-value-1 }, text: Acme }
+  - scroll: { to: "Action 1, Set category" }
+  - tap: "Action 1, Set category"
+  - tap: Mark as reviewed
+  - scroll: { to: { id: rule-editor-save } }
+  - tap: { id: rule-editor-save }
+  - wait: { for: Not now }
+  screen: rule-apply
+  landmarks:
+  - Not now
+- on: app
+  do:
+  - tap: Not now
+  - tap: { id: rules-create }
+  - wait: { for: { id: rule-editor-name } }
+  - type: { into: { id: rule-editor-name }, text: Coffee }
+  - type: { into: { id: rule-editor-value-1 }, text: No such payment }
+  - scroll: { to: "Action 1, Set category" }
+  - tap: "Action 1, Set category"
+  - tap: Mark as reviewed
+  - scroll: { to: { id: rule-editor-save } }
+  - tap: { id: rule-editor-save }
+  - wait: { for: Actions for Coffee }
+  - tap: Actions for Coffee
+  - wait: { for: Move up }
+  screen: rule-order
+  landmarks:
+  - Move up
+- on: app
+  do:
+  - tap: Move up
+  - wait: { for: { id: rules-search } }
+  - type: { into: { id: rules-search }, text: Coffee }
+  - wait: { for: Clear the search to change the order. }
+  screen: rule-search
+  landmarks:
+  - Clear the search to change the order.
+  expect:
+  - notVisible: Actions for Consulting work

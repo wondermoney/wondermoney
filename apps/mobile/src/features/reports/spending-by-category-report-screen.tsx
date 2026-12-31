@@ -14,6 +14,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { ReportAnswer } from './report-answer'
+import { LinkedFigure, ReportFigureLink } from './report-figure-link'
 import type { ReportFilters } from './reports-contract'
 import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
@@ -30,6 +31,7 @@ import {
   useReportCategoryName,
 } from './report-screen-parts'
 import type { ReportExportState } from './use-report-export'
+import type { OpenTransactions } from './use-report-transactions'
 import type { useReportFilterOptions } from './use-report-filter-options'
 import type { useReportFilters } from './use-report-filters'
 import type { SpendingByCategoryReportViewModel } from './spending-by-category-report-view-model'
@@ -49,6 +51,8 @@ export type SpendingByCategoryReportBodyProps = {
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>
+  /** What the total opens. */
+  onOpenTransactions?: OpenTransactions
 }
 
 export type SpendingByCategoryReportScreenProps = SpendingByCategoryReportBodyProps & {
@@ -61,10 +65,10 @@ export type SpendingByCategoryReportScreenProps = SpendingByCategoryReportBodyPr
 
 /**
  * Web's `SpendingByCategoryReport`: "Total spent" and its trend vs. the prior period (spending
- * less is the good direction), then the top 12 categories with their icons, each bar drawn to the
+ * less is the good direction; the total opens the transactions behind it), then the top 12 categories with their icons, each bar drawn to the
  * largest one's scale, the rest folded into "Other".
  */
-export function SpendingByCategoryReportBody({ filters, state, currencyCode, categoryMarks, exportState, onExport, onRefresh }: SpendingByCategoryReportBodyProps) {
+export function SpendingByCategoryReportBody({ filters, state, currencyCode, categoryMarks, exportState, onExport, onRefresh, onOpenTransactions }: SpendingByCategoryReportBodyProps) {
   const list = useRef<ComponentRef<typeof View>>(null)
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
@@ -86,12 +90,20 @@ export function SpendingByCategoryReportBody({ filters, state, currencyCode, cat
   } else {
     const { report } = state
     const answer = filters && !state.refreshing && answerReport(filters, report.total, currencyCode, state.completeness?.isComplete)
+    const totalLabel = `${t('reports.spendingByCategory.total')}, ${money(report.total)}`
     summary = (
       <>
-        <View accessible accessibilityLabel={`${t('reports.spendingByCategory.total')}, ${money(report.total)}`} style={styles.figure}>
-          <Text tone="muted" variant="label">{t('reports.spendingByCategory.total')}</Text>
-          <Amount currency={currencyCode} locale={locale} value={report.total} />
-        </View>
+        {onOpenTransactions ? (
+          <ReportFigureLink label={totalLabel} onPress={onOpenTransactions} style={styles.figure} testID="spending-by-category-total">
+            <Text tone="muted" variant="label">{t('reports.spendingByCategory.total')}</Text>
+            <LinkedFigure><Amount currency={currencyCode} locale={locale} value={report.total} /></LinkedFigure>
+          </ReportFigureLink>
+        ) : (
+          <View accessible accessibilityLabel={totalLabel} style={styles.figure}>
+            <Text tone="muted" variant="label">{t('reports.spendingByCategory.total')}</Text>
+            <Amount currency={currencyCode} locale={locale} value={report.total} />
+          </View>
+        )}
         {report.trend ? (
           <ReportTrend
             direction="positive-is-down"
@@ -134,7 +146,7 @@ export function SpendingByCategoryReportBody({ filters, state, currencyCode, cat
   )
 }
 
-export function SpendingByCategoryReportScreen({ state, preset, currencyCode, filterState, filterOptions, exportState, onSelectPreset, onExport, onRefresh, onBack }: SpendingByCategoryReportScreenProps) {
+export function SpendingByCategoryReportScreen({ state, preset, currencyCode, filterState, filterOptions, exportState, onSelectPreset, onExport, onRefresh, onBack, onOpenTransactions }: SpendingByCategoryReportScreenProps) {
   if (state.status === 'access-transition') return null
   return (
     <ReportStandalonePage
@@ -143,7 +155,7 @@ export function SpendingByCategoryReportScreen({ state, preset, currencyCode, fi
       onRefresh={onRefresh}
       refreshing={Boolean(state.status === 'loaded' && state.refreshing)}
     >
-      <SpendingByCategoryReportBody filters={filterState.filters} categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} onExport={onExport} onRefresh={onRefresh} state={state} />
+      <SpendingByCategoryReportBody filters={filterState.filters} categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} onExport={onExport} onOpenTransactions={onOpenTransactions} onRefresh={onRefresh} state={state} />
     </ReportStandalonePage>
   )
 }

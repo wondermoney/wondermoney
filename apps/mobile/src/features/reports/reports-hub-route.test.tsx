@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
+import { themeTokens } from '@/theme/tokens'
 
 import { createCashflowEndpoint, type ReportFilters } from './reports-contract'
 import { ReportsHubRoute } from './reports-hub-route'
@@ -35,10 +36,13 @@ const mockTrack = jest.fn()
 const initialAppState = AppState.currentState
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
 const mockReplace = jest.fn()
-jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ replace: mockReplace }) }))
+const mockPush = jest.fn()
+let mockCategoryTree: unknown
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ replace: mockReplace, push: mockPush }) }))
 jest.mock('./use-report-filter-options', () => ({
   useReportFilterOptions: () => ({
-    accounts: [], categories: [], merchants: [], currencies: [],
+    accounts: [], categories: [], merchants: [], currencies: [], categoryTree: mockCategoryTree,
+    tags: [{ tagKey: 5, name: 'Trip', color: '#ef4444' }],
     members: { multiMember: true, members: mockMembers.map((member) => ({ ...member, name: String(member.appuserKey) })) },
   }),
 }))
@@ -92,6 +96,8 @@ async function renderRoute(locale = 'en') {
 describe('ReportsHubRoute', () => {
   beforeEach(() => {
     mockReplace.mockReset()
+    mockPush.mockReset()
+    mockCategoryTree = [{ categoryKey: 8, childCategory: [{ categoryKey: 9 }, { categoryKey: 10 }, { categoryKey: 11 }, { categoryKey: 12 }] }]
     mockSankeyQuery = idleQuery()
     mockCashflowQuery = idleQuery()
     mockNormalQuery = idleQuery()
@@ -119,6 +125,79 @@ describe('ReportsHubRoute', () => {
     expect(view.getByText('-35%')).toBeOnTheScreen()
     expect(view.getByText('No baseline')).toBeOnTheScreen()
     expect(view.getByText('Train')).toBeOnTheScreen()
+  })
+
+  const normalReport = (): MockQuery => ({
+    ...idleQuery(), isLoading: false,
+    data: { generatedAt: '2026-12-10T09:00:00.000Z', completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, data: { month: '2026-12', rows: [
+      { categoryKey: '8', name: 'Trips', total: 125, normal: 100, ratio: 1.25, parentKey: null },
+      { categoryKey: '10', name: 'Bus', total: 40, normal: 40, ratio: 1, parentKey: '8' },
+    ] } },
+  })
+
+  it('says in words which categories ran over their usual amount', async () => {
+    mockNormalQuery = normalReport()
+    const view = await renderRoute()
+    expect(view.getAllByText('Above normal')).toHaveLength(1)
+    // Amounts stay in ink; the change beside the words is the one in red.
+    expect(view.getByText('+25%')).toHaveStyle({ color: themeTokens.colors.light.destructiveText })
+    expect(view.getByText('0%')).toHaveStyle({ color: themeTokens.colors.light.foreground })
+  })
+
+  it('opens what a category spent, with every subcategory in it, up to the moment it was read', async () => {
+    mockNormalQuery = normalReport()
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('link', { name: 'Trips, Spent, €125.00. See the transactions behind this amount' }))
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/accounts/transactions',
+      params: expect.objectContaining({ categoryKeys: '8,10,9,11,12', excludeNonSpending: 'true', excludeTransfers: 'true', report: 'spending-vs-normal', toDate: '2026-12-10T09:00:00.000Z' }),
+    })
+    expect(mockPush.mock.calls[0][0].params).not.toHaveProperty('direction')
+  })
+
+  it('opens nothing from spending vs normal until the subcategories are known', async () => {
+    mockCategoryTree = undefined
+    mockNormalQuery = normalReport()
+    const view = await renderRoute()
+    expect(view.queryByRole('link')).toBeNull()
+    expect(view.getByLabelText('Trips, Above normal, Spent, €125.00, Normal, €100.00, Change vs normal, +25%')).toBeTruthy()
+  })
+
+  it('opens the total spent and each month compared with the filters in force', async () => {
+    mockSpendingQuery = {
+      ...idleQuery(), isLoading: false, priorData: undefined,
+      data: { completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, data: [{ categoryKey: '8', parentKey: null, name: 'Trips', color: '#111111', totalAmount: 125, transactionCount: 2, percentOfTotal: 100 }], filters: {}, generatedAt: today.toISOString() },
+    }
+    const totals = (month: string) => ({ month, income: 0, expenses: 125, net: -125, savingsRate: null })
+    mockComparisonQuery = {
+      ...idleQuery(), isLoading: false,
+      data: { completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, filters: {}, generatedAt: today.toISOString(), data: { base: totals('2026-08'), compare: totals('2026-07'), categories: [
+        { categoryKey: '8', name: 'Trips', color: '#111111', base: 125, compare: 100, delta: 25, deltaPct: 25 },
+        { categoryKey: '-1', name: 'Uncategorized', color: '#111111', base: 9, compare: 8, delta: 1, deltaPct: 12.5 },
+      ] } },
+    }
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
+    await fireEvent.press(view.getByRole('button', { name: /^Tags, Any/ }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Trip' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Close filters' }))
+
+    await fireEvent.press(view.getByRole('link', { name: 'Total spent, €125.00. See the transactions behind this amount' }))
+    expect(mockPush.mock.calls.at(-1)[0].params).toMatchObject({ direction: 'out', report: 'spending-by-category', statuses: 'BOOKED', tagKeys: '5' })
+    for (const [month, label, amount] of [['2026-08', 'August 2026', '125'], ['2026-07', 'July 2026', '100']]) {
+      await fireEvent.press(view.getByRole('link', { name: `Trips, ${label}, €${amount}.00. See the transactions behind this amount` }))
+      const { params } = mockPush.mock.calls.at(-1)[0]
+      expect(params).toMatchObject({ categoryKeys: '8', direction: 'out', report: 'month-comparison', tagKeys: '5' })
+      expect(new Date(Date.parse(params.fromDate) + 43_200_000).toISOString().slice(0, 7)).toBe(month)
+    }
+    // Spending without a category has no key to ask the list for.
+    expect(view.queryByRole('link', { name: /^Uncategorized/ })).toBeNull()
+  })
+
+  it('shows the reports in web\'s order', async () => {
+    const view = await renderRoute()
+    const order = ['cashflow-report', 'spending-by-category-report', 'sankey-report', 'month-comparison-report', 'spending-vs-normal-report', 'net-worth-history-report', 'budget-vs-actual-report', 'portfolio-performance-report']
+    expect(view.getAllByTestId(/-report$/).map((node) => node.props.testID).filter((id) => order.includes(id))).toEqual(order)
   })
 
   it('shows a loading state per section while every report is still loading', async () => {

@@ -12,6 +12,7 @@ import { usePalette } from '@/theme/use-palette'
 import { NO_HOUSEHOLD_MEMBERS } from '@/features/household/member-attribution'
 import { MemberFilterField } from '@/features/household/member-filter-control'
 
+import { mapTagFilterOptions } from './report-filter-options'
 import { ReportCurrencyPicker } from './report-currency-picker'
 import { Icon } from '@/components/ui/icon'
 import { ReportMultiSelectPicker } from './report-multi-select-picker'
@@ -33,7 +34,7 @@ export type ReportFilterPanelProps = Readonly<{
 
 /**
  * Web's "Filters" outline button and the sheet it opens (`ReportFiltersBar`):
- * one labelled control per row — accounts, categories, merchants, currency —
+ * one labelled control per row — accounts, categories, merchants, tags, currency —
  * then the pending/transfers checkboxes (unless `statusToggles` is off). The
  * reset lives on the bar, beside the trigger, as on web.
  */
@@ -41,9 +42,12 @@ export function ReportFilterPanel({ filterState, filterOptions, statusToggles = 
   const { t } = useTranslation()
   const palette = usePalette()
   const [open, setOpen] = useState(false)
-  const { fields, activeFilterCount, setAccountKeys, setCategoryKeys, setMerchantKeys, setCurrencyKey, setIncludePending, setIncludeTransfers, setMember } = filterState
+  const { fields, activeFilterCount, setAccountKeys, setCategoryKeys, setMerchantKeys, setTagKeys, setCurrencyKey, setIncludePending, setIncludeTransfers, setMember } = filterState
   // Older callers and test doubles may not carry the household; it then reads as one member.
   const members = filterOptions.members ?? NO_HOUSEHOLD_MEMBERS
+
+  // No tags, or a server too old to have any: no control.
+  const tagOptions = mapTagFilterOptions(filterOptions.tags ?? [])
 
   const triggerLabel = t('reports.filters.openLabel', { suffix: activeFilterCount > 0 ? t('reports.filters.activeCount', { count: activeFilterCount }) : '' })
   const title = t('reports.filters.title')
@@ -70,6 +74,9 @@ export function ReportFilterPanel({ filterState, filterOptions, statusToggles = 
               <ReportMultiSelectPicker label={t('reports.filters.accounts')} options={filterOptions.accounts} selected={fields.accountKeys} onChange={setAccountKeys} palette={palette} loadStatus={filterOptions.accountsLoad} />
               <ReportMultiSelectPicker label={t('reports.filters.categories')} options={filterOptions.categories} selected={fields.categoryKeys} onChange={setCategoryKeys} palette={palette} loadStatus={filterOptions.categoriesLoad} />
               <ReportMultiSelectPicker label={t('reports.filters.merchants')} options={filterOptions.merchants} selected={fields.merchantKeys} onChange={setMerchantKeys} palette={palette} remoteSearch={filterOptions.merchantSearch} />
+              {tagOptions.length > 0 ? (
+                <ReportMultiSelectPicker label={t('reports.filters.tags')} options={tagOptions} selected={fields.tagKeys} onChange={setTagKeys} palette={palette} />
+              ) : null}
               <ReportCurrencyPicker currencies={filterOptions.currencies} selected={fields.currencyKey} onChange={setCurrencyKey} palette={palette} />
             </View>
             {statusToggles ? (

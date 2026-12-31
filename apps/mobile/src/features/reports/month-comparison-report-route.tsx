@@ -9,11 +9,13 @@ import { useMonthComparisonMonths, useMonthComparisonReport } from './use-month-
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
+import { useReportTransactions } from './use-report-transactions'
 
 export function MonthComparisonReportRoute() {
   const router = useRouter()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
+  const transactions = useReportTransactions(filterState.filters)
   const months = useMonthComparisonMonths()
   const query = useMonthComparisonReport(filterState.filters, months)
   const currencyCode = reportCurrencyCode(query.data)
@@ -42,6 +44,7 @@ export function MonthComparisonReportRoute() {
       onSelectPreset={filterState.selectPreset}
       onExport={exportCsv}
       onRefresh={async () => { if (!filterState.refreshDate?.()) await query.refetch() }}
+      transactionsOf={transactions.monthComparison}
       onBack={() => router.replace('/reports' as unknown as Href)}
     />
   )
