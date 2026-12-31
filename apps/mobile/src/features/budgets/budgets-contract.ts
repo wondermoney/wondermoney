@@ -90,8 +90,10 @@ export const budgetMetadataWriteSchema = z.object({
   description: z.string().max(500).optional(),
   periodStartDay: budgetPeriodStartDaySchema.optional(),
   rolloverCarriesOverspend: z.boolean().optional(),
+  /** Makes it the one household budget that counts goals, or stops it. */
+  countsGoals: z.boolean().optional(),
 }).strict().refine(
-  (value) => value.name !== undefined || value.description !== undefined || value.periodStartDay !== undefined || value.rolloverCarriesOverspend !== undefined,
+  (value) => value.name !== undefined || value.description !== undefined || value.periodStartDay !== undefined || value.rolloverCarriesOverspend !== undefined || value.countsGoals !== undefined,
   { path: ['name'] },
 )
 
@@ -136,6 +138,10 @@ const budgetDetailSchema = z.object({
   periodStartDay: budgetPeriodStartDaySchema.optional(),
   /** Absent from servers without rollover: the setting is then not offered. */
   rolloverCarriesOverspend: z.boolean().optional(),
+  /** Its Left to plan takes off the household's goals. Absent from servers that don't count them: not offered. */
+  countsGoals: z.boolean().optional(),
+  /** It is the only household budget, so there is nothing to choose. */
+  countsGoalsAutomatically: z.boolean().optional(),
   visibility: budgetVisibilityResponseSchema,
 })
 
@@ -214,12 +220,23 @@ const budgetIncomeSchema = z.object({
   recurrency: budgetRecurrenceResponseSchema,
 }).passthrough()
 
+/** What a month takes off Left to plan for goals, in the budget's currency. */
+const goalContributionsSchema = z.object({
+  amount: moneySchema,
+  unconvertedCurrencies: z.array(z.string()),
+  unconvertedGoals: z.number().int().nonnegative(),
+})
+
+export type GoalContributionsDto = z.infer<typeof goalContributionsSchema>
+
 export const budgetSchema = z.object({
   accounts: z.array(budgetAccountSchema),
   budgetKey: positiveSafeIdSchema,
   categories: z.array(budgetCategoryRowSchema),
   currencyCode: currencyCodeSchema,
   description: z.string().nullable().optional(),
+  /** Month endpoint only. Null in a past month and in a budget that doesn't count goals. */
+  goalContributions: goalContributionsSchema.nullable().optional(),
   incomes: z.array(budgetIncomeSchema),
   month: monthSchema,
   name: z.string(),

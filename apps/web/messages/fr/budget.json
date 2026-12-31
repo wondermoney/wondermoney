@@ -85,6 +85,7 @@
     "monthly": "Revenus par mois",
     "left": "Reste à prévoir",
     "over": "Vous avez prévu <money></money> par mois de plus que vos revenus.",
+    "over-with-goals": "Vos catégories et vos objectifs demandent <money></money> par mois de plus que vos revenus.",
     "review": "Vérifier les revenus",
     "empty": "Ajoutez vos revenus pour voir ce qu’il vous reste à prévoir.",
     "payment": "<money></money>, {times}",
@@ -94,6 +95,12 @@
     "delete-description": "Les montants des catégories et vos transactions ne changent pas.",
     "saved": "Revenu enregistré",
     "deleted": "Revenu supprimé"
+  },
+  "budgetGoals": {
+    "line": "Objectifs",
+    "unconverted": "{count, plural, one {# objectif en {currencies} n’est pas compté tant qu’il n’y a pas de taux de change.} other {# objectifs en {currencies} ne sont pas comptés tant qu’il n’y a pas de taux de change.}}",
+    "setting": "Déduire les objectifs du reste à prévoir",
+    "setting-help": "Ce que vos objectifs d’épargne demandent chaque mois ne compte que dans un budget du foyer. Activer cette option ici la désactive dans les autres."
   },
   "budgetForecast": {
     "title": "Prévision",

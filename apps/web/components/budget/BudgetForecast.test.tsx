@@ -84,3 +84,16 @@ test("flags a forecast whose amounts could not all be converted", () => {
   assert.ok(screen.getByRole("note").textContent?.includes("GBP"));
   assert.ok(screen.getByText(/incomplete/));
 });
+
+test("shows what goals take only for the budget that counts them", () => {
+  renderView(forecast([month({ goals: 450, kind: "current", month: 11, net: 1250, spent: 120 }), month({ goals: 0 })]));
+
+  const [header, november, december] = screen.getAllByRole("row");
+  assert.ok(within(header!).getByRole("columnheader", { name: "Goals" }));
+  assert.match(november!.textContent ?? "", /450\.00.*1,250\.00/);
+  assert.match(december!.textContent ?? "", /€0\.00.*1,700\.00/);
+  cleanup();
+
+  renderView(forecast([month({ goals: 0 })]));
+  assert.equal(screen.queryByRole("columnheader", { name: "Goals" }), null);
+});

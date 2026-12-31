@@ -490,6 +490,9 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           budgetDescription={dialog.budget.description}
           rolloverCarriesOverspend={dialog.budget.rolloverCarriesOverspend}
           periodStartDay={dialog.budget.periodStartDay}
+          visibility={dialog.budget.visibility}
+          countsGoals={dialog.budget.countsGoals}
+          countsGoalsAutomatically={dialog.budget.countsGoalsAutomatically}
         />
       )}
       {canWrite && dialog?.action === "delete" && (

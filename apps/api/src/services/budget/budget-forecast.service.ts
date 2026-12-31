@@ -14,6 +14,7 @@ import { loadCategorySpendingFlags } from '@service/transaction/category-spendin
 import { convertMoney, sumMoney } from '@utils/money';
 
 import { computeForecast, type ForecastMonth, type ForecastMonthInput, type ForecastRowInput, projectOccurrences } from './budget-forecast';
+import { loadGoalContributions } from './budget-goals.service';
 import { budgetMonthOf, budgetPeriodRange, shiftBudgetMonth } from './budget-period';
 import { monthIndex } from './budget-rollover';
 import { getMonthRollover, monthlyPlan, rolloverRowsOf } from './budget-rollover.service';
@@ -65,7 +66,8 @@ export interface ForecastOccurrence {
  * has a row there and its account is one the month counts, and the category counts as spending.
  * A cycle already matched to a visible payment through today is not projected again.
  * An item in another currency is converted at the latest rate known today; with no rate it is left
- * out and the months it falls in are marked incomplete. Income is the budget's planned income.
+ * out and the months it falls in are marked incomplete, and a goal's planned contribution the same way.
+ * Income is the budget's planned income.
  *
  * The number of queries does not depend on `months`: rows come from the populated budget, and the
  * spending, rollover, recurring items and their payments, flags and rates are each read once.
@@ -96,7 +98,7 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
   const windowRows = window.flatMap((month) => rowsByMonth.get(monthIndex(month)) ?? []);
   const currentRows = rowsByMonth.get(monthIndex(current)) ?? [];
 
-  const [spending, rollover, series, flags] = await Promise.all([
+  const [spending, rollover, series, flags, goals] = await Promise.all([
     currentRows.length === 0
       ? null
       : getBudgetSpending({
@@ -112,6 +114,7 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
     getMonthRollover({ carryOverspend: budget.rolloverCarriesOverspend, currency, month: current.month, periodStartDay: budget.periodStartDay, rows: rolloverRowsOf(allRows), tenantKey, viewerAppuserKey, year: current.year }),
     windowRows.length === 0 ? [] : loadSeries(em, tenantKey, windowRows, accountsOf(windowRows), windowEnd),
     loadCategorySpendingFlags(em, tenantKey),
+    loadGoalContributions(em, { budget, months: window, now: input.now, tenantKey }),
   ]);
 
   // The items that can be projected, on an open account, with an amount.
@@ -176,6 +179,8 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
     occurrencesByMonth.push(occurrences);
 
     return {
+      goals: goals[index]?.amount ?? 0,
+      goalsComplete: !goals[index]?.unconvertedGoals,
       income: sumMoney(input.incomes.map((income) => income.amount)),
       month: month.month,
       rows: rows.map((row): ForecastRowInput => {
@@ -202,6 +207,8 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
   const months = computeForecast(inputs, { carryOverspend: budget.rolloverCarriesOverspend }).map((month, index) => ({ ...month, recurring: occurrencesByMonth[index] ?? [] }));
   const unconvertedCurrencies = new Set(spending?.completeness.unconvertedCurrencies ?? []);
   for (const { currencyCode, item } of valued) if (unconverted.has(item.recurringSeriesKey) && currencyCode) unconvertedCurrencies.add(currencyCode);
+  for (const month of goals) for (const currencyCode of month?.unconvertedCurrencies ?? []) unconvertedCurrencies.add(currencyCode);
+  const goalsComplete = goals.every((month) => !month?.unconvertedGoals);
   const rolloverComplete = [...rollover.values()].every((category) => !category.rolledOverIncomplete);
 
   return {
@@ -215,7 +222,7 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
     budgetKey: budget.budgetKey,
     completeness: {
       currencyCode: currency.code,
-      isComplete: spendingComplete && rolloverComplete && unconverted.size === 0,
+      isComplete: spendingComplete && rolloverComplete && goalsComplete && unconverted.size === 0,
       unconvertedCurrencies: [...unconvertedCurrencies].sort(),
       unconvertedRecurringItems: unconverted.size,
       unconvertedTransactions: spending?.completeness.unconvertedTransactions ?? 0,

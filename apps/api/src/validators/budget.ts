@@ -18,13 +18,15 @@ const budgetYear = z.coerce.number().int().positive();
 
 export const updateBudgetRequestSchema = z.object({
   body: z.object({
+    countsGoals: z.boolean().optional()
+      .describe('Choose this household budget to count the household\'s goals: their planned monthly contributions come off its Left to plan. The choice moves from any other budget. `false` stops it. A household\'s only household budget counts them whatever this says, and `true` on a personal budget answers 400.'),
     description: z.string().max(500).optional(),
     name: z.string().trim().min(1).max(100).optional(),
     /** The day of the month a budget month starts on: 1 (the calendar month) to 28, a day every month has. */
     periodStartDay: z.number().int().min(BUDGET_PERIOD_START_DAY_MIN).max(BUDGET_PERIOD_START_DAY_MAX).optional(),
     rolloverCarriesOverspend: z.boolean().optional(),
   }).refine(
-    (body) => body.name !== undefined || body.description !== undefined || body.periodStartDay !== undefined || body.rolloverCarriesOverspend !== undefined,
+    (body) => body.countsGoals !== undefined || body.name !== undefined || body.description !== undefined || body.periodStartDay !== undefined || body.rolloverCarriesOverspend !== undefined,
     { error: 'Nothing to update' },
   ),
   params: z.object({

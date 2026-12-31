@@ -85,6 +85,7 @@
     "monthly": "Entrate al mese",
     "left": "Da pianificare",
     "over": "Hai pianificato <money></money> al mese in più delle tue entrate.",
+    "over-with-goals": "Le tue categorie e i tuoi obiettivi richiedono <money></money> al mese in più delle tue entrate.",
     "review": "Controlla le entrate",
     "empty": "Aggiungi le tue entrate per vedere quanto resta da pianificare.",
     "payment": "<money></money>, {times}",
@@ -94,6 +95,12 @@
     "delete-description": "Gli importi delle categorie e le tue transazioni non cambiano.",
     "saved": "Entrata salvata",
     "deleted": "Entrata eliminata"
+  },
+  "budgetGoals": {
+    "line": "Obiettivi",
+    "unconverted": "{count, plural, one {# obiettivo in {currencies} resta escluso finché non c’è un tasso di cambio.} other {# obiettivi in {currencies} restano esclusi finché non c’è un tasso di cambio.}}",
+    "setting": "Sottrai gli obiettivi da quanto resta da pianificare",
+    "setting-help": "Quello che serve ogni mese ai tuoi obiettivi di risparmio conta in un solo budget della famiglia. Se attivi questa opzione qui, si disattiva negli altri."
   },
   "budgetForecast": {
     "title": "Previsione",

@@ -85,6 +85,7 @@
     "monthly": "Einnahmen pro Monat",
     "left": "Noch nicht verplant",
     "over": "Sie haben pro Monat <money></money> mehr verplant, als Sie einnehmen.",
+    "over-with-goals": "Ihre Kategorien und Ziele brauchen pro Monat <money></money> mehr, als Sie einnehmen.",
     "review": "Einnahmen prüfen",
     "empty": "Fügen Sie Ihre Einnahmen hinzu, um zu sehen, wie viel davon noch nicht verplant ist.",
     "payment": "<money></money>, {times}",
@@ -94,6 +95,12 @@
     "delete-description": "Ihre Kategoriebeträge und Transaktionen bleiben, wie sie sind.",
     "saved": "Einnahme gespeichert",
     "deleted": "Einnahme gelöscht"
+  },
+  "budgetGoals": {
+    "line": "Ziele",
+    "unconverted": "{count, plural, one {# Ziel in {currencies} fehlt hier, bis es einen Wechselkurs gibt.} other {# Ziele in {currencies} fehlen hier, bis es einen Wechselkurs gibt.}}",
+    "setting": "Ziele vom noch nicht verplanten Geld abziehen",
+    "setting-help": "Was Ihre Sparziele pro Monat brauchen, zählt nur in einem Budget des Haushalts. Wenn Sie die Option hier einschalten, wird sie in den anderen ausgeschaltet."
   },
   "budgetForecast": {
     "title": "Prognose",
@@ -109,7 +116,7 @@
     "recurring-projected": "Wiederkehrend (Prognose)",
     "expected-spending": "Erwartete Ausgaben",
     "planned-income": "Geplante Einnahmen",
-    "net": "Nach Ausgaben übrig",
+    "net": "Übrig",
     "kind-current": "Bisher tatsächlich, danach Prognose",
     "kind-future": "Prognose",
     "month-incomplete": "unvollständig",
