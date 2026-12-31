@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { PortfolioCreateScreen } from './portfolio-create-screen'
 import { PortfolioSettingsScreen } from './portfolio-settings-screen'
@@ -27,6 +28,13 @@ describe('portfolio forms', () => {
     await fireEvent.changeText(view.getByLabelText('Portfolio name'), 'Future'); expect(view.getByRole('button', { name: 'Review portfolio' })).toBeDisabled(); expect(view.queryByText(/broker/i)).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: /^Portfolio currency,/ })); await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
     expect(view.getByRole('button', { name: 'Review portfolio' })).toBeEnabled(); await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' })); expect(view.getByLabelText('Portfolio currency: USD · US Dollar')).toBeOnTheScreen(); expect(submit).not.toHaveBeenCalled()
+  })
+  it("names currencies in the reader's language, in the list and in the review", async () => {
+    const view = await provider(<PortfolioCreateScreen {...commonCreate} currencies={serverCurrencies} defaultCurrencyId={null} onSubmit={jest.fn()} />, 'pt-PT')
+    await fireEvent.changeText(view.getByLabelText('Nome do portefólio'), 'Futuro')
+    const name = await chooseSwissFranc(view, /^Moeda do portefólio,/)
+    await fireEvent.press(view.getByRole('button', { name: 'Rever portefólio' }))
+    expect(view.getByLabelText(`Moeda do portefólio: ${name}`)).toBeOnTheScreen()
   })
   it('freezes a sparse settings review and requires explicit confirmation for description clearing', async () => {
     const save = jest.fn().mockResolvedValue(undefined); const view = await provider(<PortfolioSettingsScreen {...commonSettings} onSave={save} />)

@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import type { AccountSummaryViewModel } from '@/features/accounts/accounts-view-model'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatNumberInput, parseDecimalInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -240,7 +241,7 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
       {date !== '' && !dateValid ? <FormNotice tone="destructive">{t('transactionCreate.errors.date')}</FormNotice> : null}
       <TextField label={t('transactionOcr.amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!busy} invalid={amountError !== null} />
       {amountError ? <FormNotice tone="destructive">{amountError}</FormNotice> : null}
-      <SelectField label={t('transactionOcr.currency')} placeholder={t('transactionCreate.choose')} options={currencies.map((currency) => ({ value: currency.currencyKey, label: currency.code }))} value={currencyId} onChange={setCurrencyId} disabled={busy} />
+      <SelectField label={t('transactionOcr.currency')} placeholder={t('transactionCreate.choose')} options={currencyOptions(currencies, locale)} searchable value={currencyId} onChange={setCurrencyId} disabled={busy} />
       {matches ? <TextField label={t('transactionCreate.chargedAmount', { currency: accountCurrency?.code })} value={charged} onChangeText={setCharged} keyboardType="decimal-pad" editable={!busy} invalid={chargedError !== null} /> : null}
       {chargedError ? <FormNotice tone="destructive">{chargedError}</FormNotice> : null}
       <TextField label={t('transactionOcr.merchant')} value={merchantName} onChangeText={setMerchantName} maxLength={200} editable={!busy} />
