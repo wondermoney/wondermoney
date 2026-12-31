@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { FormGroup, FormRowNote, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 
 import type { AmortizationMethod, LoanRateType } from './loans-contract'
+import { formatDate } from './loans-screen'
 
 type Props = {
   disabled: boolean
@@ -17,7 +18,7 @@ type Props = {
 }
 
 export function LoanTerms({ disabled, original, invalidOriginal, onOriginal, method, onMethod, rateType, onRateType, maturity }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (
     <FormGroup>
       <FormTextRow
@@ -48,7 +49,7 @@ export function LoanTerms({ disabled, original, invalidOriginal, onOriginal, met
         placeholder={t('loanCreate.choose')}
         value={rateType}
       />
-      {maturity ? <FormRowNote>{`${t('loanDetail.maturity')} ${maturity}`}</FormRowNote> : null}
+      {maturity ? <FormRowNote>{`${t('loanDetail.maturity')} ${formatDate(maturity, i18n.resolvedLanguage ?? i18n.language)}`}</FormRowNote> : null}
     </FormGroup>
   )
 }

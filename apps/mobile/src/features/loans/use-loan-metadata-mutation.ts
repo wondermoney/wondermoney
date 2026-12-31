@@ -31,6 +31,20 @@ export type HistoryWrite =
   | { kind: 'adjustment'; value: LoanAdjustmentWrite }
   | { kind: 'rate'; value: LoanRateWrite }
 
+/** Why an adjustment or a rate change was refused: a write failure, or one of the reasons only these have. */
+export type HistoryWriteFailure = LoanWriteFailure | 'closed' | 'rate-exists' | 'below-zero'
+
+export function classifyHistoryWriteFailure(kind: HistoryWrite['kind'], error: unknown): HistoryWriteFailure {
+  if (error instanceof ApiError && error.code === 'http') {
+    if (error.status === 409 && error.serverCode === 'loan_closed') return 'closed'
+    if (error.status === 409 && kind === 'rate') return 'rate-exists'
+    // The app has already checked the type, amount and date, so a balance below zero on some date
+    // is the one 400 left (`keepLoanBalancesCovered` in the API), which has no code of its own.
+    if (error.status === 400 && kind === 'adjustment') return 'below-zero'
+  }
+  return classifyLoanWriteFailure(error)
+}
+
 type Mutation = { loanId: number } & (HistoryWrite | { kind?: 'metadata'; value: LoanWrite })
 
 export function useLoanMetadataMutation() {

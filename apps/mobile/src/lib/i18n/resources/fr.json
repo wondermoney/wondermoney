@@ -2613,9 +2613,8 @@
   "loanTools": {
     "extraLabel": "Paiement mensuel supplémentaire",
     "extraHelper": "S’ajoute à la mensualité du contrat. Laissez vide pour voir la fin prévue par le contrat.",
+    "closed": "Ce prêt est clôturé ou remboursé. Rouvrez-le pour le modifier.",
     "adjustment": {
-      "title": "Ajuster le solde",
-      "description": "Enregistrez le solde de votre prêteur ou un autre changement du prêt. Le solde, l’échéancier et la projection de remboursement en tiennent compte à partir de sa date.",
       "type": "Type d’ajustement",
       "date": "Date d’effet",
       "amount": "Montant",
@@ -2623,7 +2622,7 @@
       "reason": "Raison (facultatif)",
       "history": "Ajustements du solde",
       "loadError": "Les ajustements n’ont pas pu être chargés.",
-      "saveError": "Cette modification n’a pas pu être enregistrée.",
+      "belowZero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Vérifiez le montant et la date.",
       "empty": "Aucun ajustement du solde",
       "add": "Ajouter un ajustement",
       "save": "Enregistrer l’ajustement",
@@ -2639,9 +2638,9 @@
       },
       "typeHelp": {
         "BALANCE_CORRECTION": "Fixe le solde au montant de votre prêteur à cette date. Zéro est accepté.",
-        "FEE": "Ajoute au solde des frais facturés sur le prêt.",
-        "CAPITALIZED_INTEREST": "Ajoute au solde des intérêts impayés.",
-        "PRINCIPAL_INCREASE": "Ajoute au solde de l’argent emprunté.",
+        "FEE": "Les frais facturés sur le prêt s’ajoutent au solde.",
+        "CAPITALIZED_INTEREST": "Les intérêts impayés s’ajoutent au solde.",
+        "PRINCIPAL_INCREASE": "L’argent emprunté s’ajoute au solde.",
         "PRINCIPAL_DECREASE": "Réduit le solde en dehors d’un remboursement associé.",
         "WRITE_OFF": "Réduit le solde d’un montant annulé par le prêteur."
       }
@@ -2651,7 +2650,7 @@
       "effectiveDate": "Date d’effet",
       "apr": "Taux nominal annuel",
       "loadError": "L’historique du taux n’a pas pu être chargé.",
-      "saveError": "Ce taux n’a pas pu être enregistré.",
+      "dateTaken": "Un taux existe déjà pour cette date. Choisissez une autre date.",
       "empty": "Aucun changement de taux pour l’instant.",
       "add": "Ajouter un changement de taux",
       "save": "Enregistrer le changement de taux",

@@ -2613,9 +2613,8 @@
   "loanTools": {
     "extraLabel": "Pagamento mensal extra",
     "extraHelper": "Somado à prestação contratual. Deixa vazio para ver apenas a quitação contratual.",
+    "closed": "Este empréstimo está encerrado ou pago. Reabre-o para fazeres alterações.",
     "adjustment": {
-      "title": "Ajustar saldo",
-      "description": "Regista o saldo indicado pelo credor ou outra alteração do empréstimo. O saldo, o plano e a projeção de liquidação seguem-no a partir da sua data.",
       "type": "Tipo de ajuste",
       "date": "Data de efeito",
       "amount": "Montante",
@@ -2623,7 +2622,7 @@
       "reason": "Motivo (opcional)",
       "history": "Ajustes de saldo",
       "loadError": "Não foi possível carregar os ajustes.",
-      "saveError": "Não foi possível guardar esta alteração.",
+      "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Verifica o valor e a data.",
       "empty": "Sem ajustes de saldo",
       "add": "Adicionar ajuste",
       "save": "Guardar ajuste",
@@ -2651,7 +2650,7 @@
       "effectiveDate": "Data de efeito",
       "apr": "Taxa de juro anual (TAN)",
       "loadError": "Não foi possível carregar o histórico de taxas.",
-      "saveError": "Não foi possível guardar esta taxa.",
+      "dateTaken": "Já existe uma taxa para esta data. Escolhe outra data.",
       "empty": "Ainda não há alterações de taxa.",
       "add": "Adicionar alteração de taxa",
       "save": "Guardar alteração de taxa",

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useState } from 'react'
 
@@ -9,6 +10,7 @@ import { LoanDetailScreen, type LoanDetailViewState, type ProjectionState } from
 import { LoanHistory } from './loan-history'
 import { parseLoanId } from './loans-contract'
 import { mapLoan, mapLoanProjection, mapRepayments } from './loans-view-model'
+import { loanHistoryKey } from './query-keys'
 import { useLoan } from './use-loan'
 import { useLoanProjection } from './use-loan-projection'
 import { useLoanRepayments } from './use-loan-repayments'
@@ -26,6 +28,8 @@ export function LoanDetailRoute() {
 
 function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
   const { access } = useHouseholdWriteAccess()
+  const { runtime } = useProductRuntime()
+  const queryClient = useQueryClient()
   const loanQuery = useLoan(loanId)
   const repaymentsQuery = useLoanRepayments(loanId)
   const [extra, setExtra] = useState(0)
@@ -81,6 +85,10 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
     const result = await loanQuery.refetch()
     if (result.isSuccess && loanId !== null) loanMutation.markAuthoritativeRefresh(loanId)
   }
+  // The open panel is read again now, a closed one when it opens.
+  const refreshHistory = async () => {
+    if (runtime && loanId !== null) await queryClient.invalidateQueries({ queryKey: loanHistoryKey(runtime.epochId, loanId) })
+  }
   return (
     <LoanDetailScreen
       state={state}
@@ -97,7 +105,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
       /> : null}
       onBack={() => router.replace('/loans')}
       onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
-      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch()]) }}
+      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
       onReopen={async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) }}
       onRetryProjection={async () => { await projectionQuery.refetch() }}

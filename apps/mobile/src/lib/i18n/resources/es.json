@@ -2613,9 +2613,8 @@
   "loanTools": {
     "extraLabel": "Pago mensual extra",
     "extraHelper": "Se suma a la cuota contractual. Déjalo vacío para ver solo la liquidación contractual.",
+    "closed": "Este préstamo está cerrado o pagado. Reábrelo para hacer cambios.",
     "adjustment": {
-      "title": "Ajustar saldo",
-      "description": "Registra el saldo que indica tu prestamista u otro cambio del préstamo. El saldo, el calendario y la proyección de pago lo siguen desde su fecha.",
       "type": "Tipo de ajuste",
       "date": "Fecha de efecto",
       "amount": "Importe",
@@ -2623,7 +2622,7 @@
       "reason": "Motivo (opcional)",
       "history": "Ajustes de saldo",
       "loadError": "No se pudieron cargar los ajustes.",
-      "saveError": "No se pudo guardar este cambio.",
+      "belowZero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Revisa el importe y la fecha.",
       "empty": "Sin ajustes de saldo",
       "add": "Añadir ajuste",
       "save": "Guardar ajuste",
@@ -2651,7 +2650,7 @@
       "effectiveDate": "Fecha de efecto",
       "apr": "Tasa de interés anual (TIN)",
       "loadError": "No se pudo cargar el historial de tasas.",
-      "saveError": "No se pudo guardar esta tasa.",
+      "dateTaken": "Ya hay una tasa para esta fecha. Elige otra fecha.",
       "empty": "Aún no hay cambios de tasa.",
       "add": "Añadir cambio de tasa",
       "save": "Guardar cambio de tasa",

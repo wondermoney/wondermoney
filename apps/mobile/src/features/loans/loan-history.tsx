@@ -6,22 +6,22 @@ import { StyleSheet, View } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { Button } from '@/components/ui/button'
-import { DateField } from '@/components/ui/date-field'
+import { DateField, formatIsoDate } from '@/components/ui/date-field'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { Text } from '@/components/ui/text'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { deviceCalendarKey, onDeviceCalendar } from '@/lib/dates/transaction-date'
-import { formatNumberInput, parseExactNumberInput } from '@/lib/formatters/decimal-input'
+import { formatNumberInput, parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 
 import { adjustmentTypes, loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite } from './loan-history-contract'
 import { formatDate } from './loans-screen'
-import { loanKey } from './query-keys'
-import { classifyLoanWriteFailure, type HistoryWrite, type LoanWriteFailure } from './use-loan-metadata-mutation'
+import { loanHistoryKey } from './query-keys'
+import { classifyHistoryWriteFailure, type HistoryWrite, type HistoryWriteFailure } from './use-loan-metadata-mutation'
 
 type Panel = 'schedule' | 'adjustments' | 'rates'
 type Props = {
@@ -34,13 +34,12 @@ type Props = {
   onWrite: (change: HistoryWrite) => Promise<void>
 }
 
-/** Keep these under the detail key so editing or repaying a loan also refreshes its open panel. */
 function useHistory(loanId: number, panel: Panel | null) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('LoanHistory requires an authenticated runtime')
   const endpoints = loanHistoryEndpoints(loanId)
   const options = (key: Panel) => ({
-    queryKey: deviceCalendarKey([...loanKey(runtime.epochId, loanId), key]),
+    queryKey: deviceCalendarKey([...loanHistoryKey(runtime.epochId, loanId), key]),
     enabled: panel === key,
     retry: false,
     refetchOnWindowFocus: false,
@@ -65,6 +64,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
   const [panel, setPanel] = useState<Panel | null>(null)
   const [adding, setAdding] = useState(false)
   const [all, setAll] = useState(false)
+  const [foundClosed, setFoundClosed] = useState(false)
   const queries = useHistory(loanId, panel)
   const query = panel ? queries[panel] : null
   const schedule = queries.schedule.data?.schedule
@@ -90,7 +90,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
       {(['adjustments', 'schedule', 'rates'] as const).map((key) => (
         <View key={key} style={styles.group}>
           <Button
-            disabled={pending || refreshRequired || (adding && editable && !query?.isError)}
+            disabled={pending || refreshRequired || (adding && editable && query?.data !== undefined)}
             label={titles[key]}
             onPress={() => { setAdding(false); setPanel(panel === key ? null : key); setAll(false) }}
             variant={panel === key ? 'secondary' : 'outline'}
@@ -99,13 +99,16 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
             <Text accessibilityRole="progressbar" tone="muted">{t('loanDetail.loading')}</Text>
           ) : noTerms ? (
             <Notice message={t('loanTools.schedule.missingInputs')} />
-          ) : query?.isError || refreshRequired ? (
+          ) : (query?.isError && query.data === undefined) || refreshRequired ? (
             <Notice
               action={<Button label={t('common.retry')} loading={query?.isFetching} onPress={retry} size="sm" />}
               message={refreshRequired ? t('loanEdit.refreshRequired') : loadError}
             />
           ) : (
             <>
+              {query?.isRefreshFailure ? (
+                <Notice action={<Button label={t('common.retry')} loading={query.isFetching} onPress={retry} size="sm" />} message={loadError} />
+              ) : null}
               {key === 'schedule' && schedule ? (
                 <>
                   <Text>{t('loanTools.schedule.totalPaid')} {money(schedule.totalPaid)}</Text>
@@ -146,11 +149,20 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
                   ))}
                 </>
               ) : null}
+              {foundClosed && !editable ? <Notice message={t('loanTools.closed')} tone="destructive" /> : null}
               {key !== 'schedule' && editable && query?.data ? adding ? (
-                <ChangeForm currency={currency} pending={pending} rate={key === 'rates'} onCancel={() => setAdding(false)} onWrite={onWrite} />
+                <ChangeForm
+                  currency={currency}
+                  pending={pending}
+                  rate={key === 'rates'}
+                  onCancel={() => setAdding(false)}
+                  // Read again, the screen offers to reopen the loan.
+                  onClosed={() => { setAdding(false); setFoundClosed(true); void onRefresh() }}
+                  onWrite={onWrite}
+                />
               ) : (
                 <Button
-                  disabled={pending || query.isFetching}
+                  disabled={pending || query.isFetching || query.isError}
                   label={key === 'rates' ? t('loanTools.rates.add') : t('loanTools.adjustment.add')}
                   onPress={() => setAdding(true)}
                   variant="secondary"
@@ -164,15 +176,16 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
   )
 }
 
-function ChangeForm({ currency, pending, rate, onCancel, onWrite }: Pick<Props, 'currency' | 'pending' | 'onWrite'> & { rate: boolean; onCancel: () => void }) {
+function ChangeForm({ currency, pending, rate, onCancel, onClosed, onWrite }: Pick<Props, 'currency' | 'pending' | 'onWrite'> & { rate: boolean; onCancel: () => void; onClosed: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
   const [type, setType] = useState<LoanAdjustmentWrite['type']>('BALANCE_CORRECTION')
-  const [effectiveDate, setDate] = useState<string | null>(null)
+  const [effectiveDate, setDate] = useState<string | null>(() => rate ? null : formatIsoDate(new Date()))
   const [draft, setDraft] = useState('')
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<LoanWriteFailure | null>(null)
-  const amount = parseExactNumberInput(draft, locale, rate ? 2 : currencyDecimals(currency))
+  const [error, setError] = useState<Exclude<HistoryWriteFailure, 'closed'> | null>(null)
+  // A rate is rounded to basis points, as in the loan's own form.
+  const amount = rate ? parseNumberInput(draft, locale) : parseExactNumberInput(draft, locale, currencyDecimals(currency))
   const valid = amount !== null && (rate ? amount >= 0 && amount <= 100 : type === 'BALANCE_CORRECTION' ? amount >= 0 : amount > 0)
   const inputError = rate ? t('loanTools.rates.maxRate') : type === 'BALANCE_CORRECTION' ? t('loanTools.adjustment.invalidAmount') : t('loanTools.adjustment.amountPositive')
   const save = async () => {
@@ -184,9 +197,14 @@ function ChangeForm({ currency, pending, rate, onCancel, onWrite }: Pick<Props, 
         : { kind: 'adjustment', value: loanAdjustmentWriteSchema.parse({ type, amount, effectiveDate, ...(reason.trim() ? { reason: reason.trim() } : {}) }) })
       onCancel()
     } catch (failure) {
-      setError(classifyLoanWriteFailure(failure))
+      const refusal = classifyHistoryWriteFailure(rate ? 'rate' : 'adjustment', failure)
+      if (refusal === 'closed') onClosed()
+      else setError(refusal)
     }
   }
+  const errorMessage = error === 'rate-exists' ? t('loanTools.rates.dateTaken')
+    : error === 'below-zero' ? t('loanTools.adjustment.belowZero')
+      : error ? t(`loanEdit.failures.${error}`) : null
   return (
     <View style={styles.group}>
       <FormGroup>
@@ -213,7 +231,7 @@ function ChangeForm({ currency, pending, rate, onCancel, onWrite }: Pick<Props, 
         />
         {!rate ? <FormTextRow editable={!pending} label={t('loanTools.adjustment.reason')} maxLength={1000} onChangeText={setReason} value={reason} /> : null}
       </FormGroup>
-      {error ? <Notice message={t(`loanEdit.failures.${error}`)} tone="destructive" /> : null}
+      {errorMessage ? <Notice message={errorMessage} tone="destructive" /> : null}
       <Button disabled={!valid || !effectiveDate || pending} label={rate ? t('loanTools.rates.save') : t('loanTools.adjustment.save')} loading={pending} onPress={save} />
       <Button disabled={pending} label={t('common.cancel')} onPress={onCancel} variant="secondary" />
     </View>

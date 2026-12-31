@@ -2613,9 +2613,8 @@
   "loanTools": {
     "extraLabel": "Zusätzlich pro Monat",
     "extraHelper": "Kommt zur vereinbarten Rate hinzu. Ohne Angabe wird nur mit der vereinbarten Rate gerechnet.",
+    "closed": "Dieser Kredit ist geschlossen oder abbezahlt. Öffnen Sie ihn wieder, um etwas zu ändern.",
     "adjustment": {
-      "title": "Restschuld korrigieren",
-      "description": "Erfassen Sie die Restschuld laut Ihrer Bank oder eine andere Änderung am Kredit. Restschuld, Tilgungsplan und Prognose richten sich ab diesem Datum danach.",
       "type": "Art der Korrektur",
       "date": "Gültig ab",
       "amount": "Betrag",
@@ -2623,7 +2622,7 @@
       "reason": "Grund (optional)",
       "history": "Korrekturen der Restschuld",
       "loadError": "Korrekturen konnten nicht geladen werden.",
-      "saveError": "Diese Änderung konnte nicht gespeichert werden.",
+      "belowZero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Prüfen Sie Betrag und Datum.",
       "empty": "Keine Korrekturen der Restschuld",
       "add": "Korrektur hinzufügen",
       "save": "Korrektur speichern",
@@ -2651,7 +2650,7 @@
       "effectiveDate": "Gültig ab",
       "apr": "Sollzins pro Jahr",
       "loadError": "Der Verlauf des Zinssatzes konnte nicht geladen werden.",
-      "saveError": "Dieser Zinssatz konnte nicht gespeichert werden.",
+      "dateTaken": "Für dieses Datum gibt es schon einen Zinssatz. Wählen Sie ein anderes Datum.",
       "empty": "Noch keine Zinsänderungen.",
       "add": "Zinsänderung hinzufügen",
       "save": "Zinsänderung speichern",

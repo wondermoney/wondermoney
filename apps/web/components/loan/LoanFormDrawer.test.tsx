@@ -203,7 +203,7 @@ test("renaming a loan preserves its recorded maturity and payment schedule", asy
   state.update.mockResolvedValue({});
   const user = userEvent.setup();
   renderForm({ ...mortgage, termMonths: 120, maturityDate: "2035-09-10", paymentDayOfMonth: 23 });
-  assert.ok(screen.getByText(`${m.fields.maturity} 2035-09-10`));
+  assert.ok(screen.getByText(`${m.fields.maturity} Sep 10, 2035`));
 
   const name = screen.getByLabelText(m.fields.name);
   await user.clear(name);
@@ -273,7 +273,7 @@ test("a one-month term from January 31 matures on the last day of February", asy
   const user = userEvent.setup();
   renderForm({ ...mortgage, openingBalanceDate: "2028-01-31" });
   await user.type(screen.getByLabelText(m.fields.termMonths), "1");
-  assert.ok(screen.getByText(`${m.fields.maturity} 2028-02-29`));
+  assert.ok(screen.getByText(`${m.fields.maturity} Feb 29, 2028`));
   await user.click(screen.getByRole("button", { name: m.actions.save }));
 
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));

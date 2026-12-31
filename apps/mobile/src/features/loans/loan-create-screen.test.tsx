@@ -34,7 +34,7 @@ describe('LoanCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '1000')
     await fireEvent.changeText(view.getByLabelText('Start date'), '2026-01-31')
     await fireEvent.changeText(view.getByLabelText('Term, months (optional)'), '1')
-    expect(view.getByText(/2026-02-28/)).toBeOnTheScreen()
+    expect(view.getByText('Maturity date Feb 28, 2026')).toBeOnTheScreen()
     await choose(view, 'Rate type', 'Variable')
     await choose(view, 'Amortization method', 'Constant principal (SAC)')
     await fireEvent.changeText(view.getByLabelText('Original loan amount'), '900')
@@ -45,6 +45,13 @@ describe('LoanCreateScreen', () => {
       type: 'PERSONAL_LOAN', currencyKey: 2, originalPrincipal: 1500, rateType: 'VARIABLE',
       amortizationMethod: 'CONSTANT_PRINCIPAL', maturityDate: '2026-02-28',
     })))
+  })
+
+  it("shows the maturity in the reader's language", async () => {
+    const { view } = await renderScreen({}, 'de')
+    await fireEvent.changeText(view.getByLabelText('Beginn'), '2026-01-31')
+    await fireEvent.changeText(view.getByLabelText('Laufzeit in Monaten (optional)'), '1')
+    expect(view.getByText(/28\.02\.2026/)).toBeOnTheScreen()
   })
 
   it('lets the user retry a failed currency lookup', async () => {

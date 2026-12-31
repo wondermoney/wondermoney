@@ -2613,9 +2613,8 @@
   "loanTools": {
     "extraLabel": "Versamento extra mensile",
     "extraHelper": "Si somma alla rata del contratto. Lascia vuoto per vedere l'estinzione con la sola rata del contratto.",
+    "closed": "Questo prestito è chiuso o estinto. Riaprilo per fare modifiche.",
     "adjustment": {
-      "title": "Rettifica il saldo",
-      "description": "Registra il saldo indicato dal finanziatore o un'altra variazione del prestito. Saldo, piano e previsione di estinzione ne tengono conto dalla sua data.",
       "type": "Tipo di rettifica",
       "date": "Data di efficacia",
       "amount": "Importo",
@@ -2623,7 +2622,7 @@
       "reason": "Motivo (facoltativo)",
       "history": "Rettifiche del saldo",
       "loadError": "Impossibile caricare le rettifiche.",
-      "saveError": "Impossibile salvare questa modifica.",
+      "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Controlla l'importo e la data.",
       "empty": "Nessuna rettifica del saldo",
       "add": "Aggiungi rettifica",
       "save": "Salva rettifica",
@@ -2651,7 +2650,7 @@
       "effectiveDate": "Data di efficacia",
       "apr": "Tasso di interesse annuo (TAN)",
       "loadError": "Impossibile caricare lo storico dei tassi.",
-      "saveError": "Impossibile salvare questo tasso.",
+      "dateTaken": "Esiste già un tasso per questa data. Scegli un'altra data.",
       "empty": "Ancora nessuna variazione del tasso.",
       "add": "Aggiungi variazione del tasso",
       "save": "Salva variazione del tasso",

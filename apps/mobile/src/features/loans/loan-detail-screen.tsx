@@ -213,7 +213,7 @@ function DetailRow({ label, value, figure = false, first = false }: { label: str
   )
 }
 
-/** Web `LoanPayoffSection` at phone width: the projected payoff and what it saves against the contract. */
+/** Web `LoanPayoffSection` at phone width: the projected payoff, and what an extra payment saves. Savings rows show only with a saving. */
 function PayoffSection({ state, preview, currency, locale, onRetry, refreshing }: { state: ProjectionState; preview?: Preview; currency: string; locale: string; onRetry: () => void | Promise<void>; refreshing?: boolean }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()

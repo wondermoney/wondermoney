@@ -57,6 +57,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 /** The loan's own rate (before any rate change); older payloads only carry today's. */
 function initialRateBps(
@@ -170,6 +171,7 @@ export default function LoanFormDrawer({
   const t = useTranslations("loans");
   const tCommon = useTranslations();
   const locale = useLocale();
+  const formatShortDate = useFormatShortDate();
   const createMutation = useCreateLoan();
   const updateMutation = useUpdateLoan();
   const { data: currenciesData } = useCurrencies({ enabled: open });
@@ -262,6 +264,7 @@ export default function LoanFormDrawer({
   const maturity = loan?.maturityDate && !dirtyFields.openingBalanceDate && !dirtyFields.termMonths
     ? loan.maturityDate.slice(0, 10)
     : loanMaturityDate(openingDate, term);
+  const maturityDay = parseDateInputValue(maturity);
   const currencyCode = currencies.find(
     (currency) => currency.currencyKey === Number(currencyKey),
   )?.code;
@@ -609,9 +612,10 @@ export default function LoanFormDrawer({
                     }
                   />
                 </FormControl>
-                {maturity && (
+                {maturityDay && (
                   <FormDescription>
-                    {t("fields.maturity")} {maturity}
+                    {t("fields.maturity")}{" "}
+                    {formatShortDate(maturityDay, { alwaysShowYear: true })}
                   </FormDescription>
                 )}
                 <FormMessage />

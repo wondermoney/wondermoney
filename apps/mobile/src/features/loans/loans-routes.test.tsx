@@ -1,9 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
 
 import { LoanDetailRoute } from './loan-detail-route'
 import { LoansRoute } from './loans-route'
 import { loanFixture, repaymentFixture } from './test-fixtures'
 
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
 let mockParams: { loanId?: string | string[] } = {}
@@ -51,7 +54,7 @@ describe('loan routes', () => {
     mockParams = { loanId: ['7'] }
     mockUseLoan.mockReturnValue({ isInvalidId: true, refetch: jest.fn() })
     mockUseRepayments.mockReturnValue({ refetch: jest.fn() })
-    const view = await render(<LoanDetailRoute />)
+    const view = await render(<LoanDetailRoute />, { wrapper })
     expect(mockUseLoan).toHaveBeenCalledWith(null)
     expect(mockUseRepayments).toHaveBeenCalledWith(null)
     expect(view.getByText('invalid-id:-')).toBeOnTheScreen()
@@ -61,7 +64,7 @@ describe('loan routes', () => {
     mockParams = { loanId: '7' }
     mockUseLoan.mockReturnValue({ isInvalidId: false, isAccessTransition: false, isLoading: false, data: { loan: loanFixture }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
     mockUseRepayments.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { repayments: [repaymentFixture, { ...repaymentFixture, loanRepaymentLinkKey: 22, paymentDate: '2026-08-05' }] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
-    const view = await render(<LoanDetailRoute />)
+    const view = await render(<LoanDetailRoute />, { wrapper })
     expect(view.getByText('loaded:22,21')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Edit' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/loans/[loanId]/edit', params: { loanId: '7' } })
@@ -74,7 +77,7 @@ describe('loan routes', () => {
     mockUseLoan.mockReturnValue({ data: { loan: loanFixture } })
     mockUseRepayments.mockReturnValue({ data: { repayments: [] } })
     mockUseProjection.mockReturnValue({ data: { projection: { paysOff: true } }, isRefreshFailure: true })
-    const view = await render(<LoanDetailRoute />)
+    const view = await render(<LoanDetailRoute />, { wrapper })
     expect(view.getByText('loaded:')).toBeOnTheScreen()
     expect(view.getByText('projection:refresh-error')).toBeOnTheScreen()
   })
@@ -86,7 +89,7 @@ describe('loan routes', () => {
     mockUseLoan.mockReturnValue({ isInvalidId: false, isAccessTransition: false, isLoading: false, data: { loan: loanFixture }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
     mockUseRepayments.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { repayments: [] }, isRefreshFailure: false, isRefreshing: false, refetch: historyRefetch })
     mockUseCandidates.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { candidates: [] }, isRefreshFailure: false, refetch: candidateRefetch })
-    const view = await render(<LoanDetailRoute />)
+    const view = await render(<LoanDetailRoute />, { wrapper })
     await fireEvent.press(view.getByRole('button', { name: 'Resolve repayment unknown' }))
     expect(mockMarkAuthoritative).not.toHaveBeenCalled()
     await fireEvent.press(view.getByRole('button', { name: 'Resolve repayment unknown' }))
@@ -98,7 +101,7 @@ describe('loan routes', () => {
     const refetch = jest.fn().mockResolvedValueOnce({ isSuccess: false }).mockResolvedValueOnce({ isSuccess: true })
     mockUseLoan.mockReturnValue({ data: { loan: { ...loanFixture, status: 'CLOSED' } }, refetch })
     mockUseRepayments.mockReturnValue({ data: { repayments: [] }, refetch: jest.fn() })
-    const view = await render(<LoanDetailRoute />)
+    const view = await render(<LoanDetailRoute />, { wrapper })
     await fireEvent.press(view.getByRole('button', { name: 'Reopen' }))
     expect(mockMutateLoan).toHaveBeenCalledWith({ loanId: 7, value: { status: 'ACTIVE' } })
     await fireEvent.press(view.getByRole('button', { name: 'Refresh' }))
