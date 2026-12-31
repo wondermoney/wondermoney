@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 
+import { formatCompactMoney } from './compact-money'
 import { formatCurrency } from './financial'
 
 /**
@@ -80,11 +81,7 @@ export function useFormatCompactMoney(): (value: number, options: Pick<MoneyOpti
   const { hidden } = usePrivacyMode()
   return useCallback((value: number, { locale, currency }: Pick<MoneyOptions, 'locale' | 'currency'>) => {
     if (hidden) return maskMoney(locale, currency)
-    return new Intl.NumberFormat(locale, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-      ...(currency ? { style: 'currency', currency } : {}),
-    }).format(value)
+    return formatCompactMoney(value, currency, locale, 1)
   }, [hidden])
 }
 

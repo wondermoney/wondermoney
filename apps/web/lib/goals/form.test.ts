@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseGoalMoney } from "./form";
+import { formatGoalAmountInput, parseGoalMoney } from "./form";
 
 describe("parseGoalMoney", () => {
   it.each([
@@ -26,4 +26,25 @@ describe("parseGoalMoney", () => {
       expect(Number.isNaN(parseGoalMoney(input, "pt"))).toBe(true);
     },
   );
+});
+
+describe("the decimals of a goal's currency", () => {
+  it.each([
+    ["500.5", "JPY", Number.NaN],
+    ["500", "JPY", 500],
+    ["100.123", "EUR", Number.NaN],
+    ["100.12", "EUR", 100.12],
+    ["100.123", "KWD", 100.123],
+  ])("reads %s in %s as %s", (text, currency, expected) => {
+    expect(parseGoalMoney(text, "en", currency)).toBe(expected);
+  });
+
+  it.each([
+    ["JPY", "100"],
+    ["EUR", "100,12"],
+    ["KWD", "100,123"],
+    [undefined, "100,1234"],
+  ])("writes a stored amount in %s as %s", (currency, expected) => {
+    expect(formatGoalAmountInput(100.1234, currency, "pt")).toBe(expected);
+  });
 });

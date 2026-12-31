@@ -92,7 +92,6 @@ it.each([
 it.each([
   ["the whole yen of a goal in hundredths", "JPY", 666.67, "666", 666.67],
   ["part of a goal", "EUR", 6.0068, "5.99", 5.99],
-  ["what is less than a cent, typed in full", "EUR", 0.0068, "0.0068", 0.0068],
 ])("moves out %s", async (_label, currencyCode, available, typed, amount) => {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">

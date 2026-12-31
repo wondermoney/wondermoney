@@ -4065,7 +4065,7 @@
               "number",
               "null"
             ],
-            "description": "The monthly target, else what was missing when this month began, over the months left to the target date; null with neither."
+            "description": "The monthly target, else what was missing when this month began, over the months left to the target date, rounded up to the smallest amount of the currency; null with neither."
           },
           "spentAmount": {
             "type": "number"

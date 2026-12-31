@@ -3641,8 +3641,8 @@
     },
     "fieldErrors": {
       "name": "Inserisci un nome di massimo 100 caratteri.",
-      "target": "Inserisci un importo positivo con al massimo 4 decimali.",
-      "monthly": "Inserisci un importo positivo con al massimo 4 decimali.",
+      "target": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}.",
+      "monthly": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}.",
       "date": "Inserisci una data futura valida (AAAA-MM-GG)."
     }
   },
@@ -3727,10 +3727,16 @@
         "network-ambiguous": "La connessione si è interrotta prima che il risultato fosse confermato. Le modifiche all'obiettivo restano bloccate fino a un aggiornamento riuscito",
         "invalid-response": "Non è stato possibile verificare la risposta sulla riserva. Aggiorna prima di fare un'altra modifica",
         "general": "Impossibile completare la modifica della riserva. L'importo è stato mantenuto"
+      },
+      "rest": {
+        "left": "In questo obiettivo resta meno di {{amount}}",
+        "action": "Sposta fuori tutto ciò che resta",
+        "message": "Sposta fuori tutto ciò che resta in {{goal}}, meno di {{amount}}. È solo un'assegnazione di pianificazione; non avverrà alcun bonifico bancario",
+        "success": "Tutto ciò che restava è stato spostato fuori da {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Controlla i dettagli evidenziati. Gli importi devono essere positivi e avere al massimo quattro decimali",
+      "validation": "Controlla i dettagli evidenziati. Gli importi devono essere maggiori di zero e l'unità minima è {{amount}}",
       "demo": "La modalità demo è in sola lettura. Nessuna modifica è stata fatta",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Il tuo accesso è cambiato prima che fosse possibile salvare",
@@ -3803,7 +3809,8 @@
     "never": "Mai",
     "monthlyPayment": "Pagamento mensile",
     "neverPaysOffHint": "Il pagamento mensile non copre gli interessi, quindi questo debito non verrà mai estinto. Aumenta la rata minima o il pagamento extra.",
-    "targetAmount": "Importo obiettivo"
+    "targetAmount": "Importo obiettivo",
+    "lessThan": "Meno di {{amount}}"
   },
   "portfolios": {
     "title": "Portafogli",

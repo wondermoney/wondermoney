@@ -57,3 +57,15 @@ test("a debt goal is not money set aside", () => {
 test("goals in more than one currency are never added up", () => {
   assert.equal(goalsTotal([goal(), goal({ currencyCode: "USD" })]), null);
 });
+
+test("adds the goals up as each is shown", () => {
+  const held = {
+    assignedThisMonth: 3.5068,
+    availableAmount: 6.0068,
+    requiredMonthlyContribution: 123.4512,
+  };
+  const total = goalsTotal([goal({}, held), goal({ goalKey: 2 }, held)]);
+  assert.equal(total?.available, 12);
+  assert.equal(total?.assignedThisMonth, 7);
+  assert.equal(total?.neededThisMonth, 246.92);
+});

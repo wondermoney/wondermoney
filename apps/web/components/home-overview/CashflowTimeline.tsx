@@ -167,7 +167,8 @@ export function CashflowTimeline({
               <span
                 key={side}
                 className={cn(
-                  "absolute font-mono text-xs whitespace-nowrap",
+                  // On the page's colour: the today line runs behind a figure it meets, not through it.
+                  "bg-background absolute font-mono text-xs whitespace-nowrap",
                   above
                     ? "text-success-text"
                     : "text-muted-foreground pt-1",

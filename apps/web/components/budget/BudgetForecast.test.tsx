@@ -12,7 +12,10 @@ import commonMessages from "../../messages/en/common.json";
 import { BudgetForecastView } from "./BudgetForecast";
 
 // Recharts measures its container, which jsdom cannot do; the table is what is under test.
-vi.mock("@/components/ui/charts", () => ({ BarChartBase: () => null, niceTicks: () => [0] }));
+vi.mock("@/components/ui/charts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  BarChartBase: () => null,
+}));
 
 afterEach(cleanup);
 

@@ -159,7 +159,7 @@ describe('GoalDetailScreen', () => {
     expect(view.toJSON()).toBeNull()
   })
 
-  it('submits only dirty metadata, validates four decimals, and retains ambiguous input', async () => {
+  it('submits only dirty metadata, validates the currency’s decimals, and retains ambiguous input', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
     await openEdit(view)
     const save = view.getByRole('button', { name: 'Save changes' })
@@ -174,14 +174,14 @@ describe('GoalDetailScreen', () => {
     await openEdit(view)
 
     handlers.save.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('network'))
-    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.34567')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.345')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    expect(view.getByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).toBeOnTheScreen()
-    expect(view.getByLabelText('Target amount').props.value).toBe('12.34567')
-    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.3456')
+    expect(view.getByText('Check the highlighted details. Amounts must be above zero, and the smallest unit is €0.01')).toBeOnTheScreen()
+    expect(view.getByLabelText('Target amount').props.value).toBe('12.345')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.34')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(view.getByText(/connection ended before we could confirm/i)).toBeOnTheScreen()
-    expect(view.getByLabelText('Target amount').props.value).toBe('12.3456')
+    expect(view.getByLabelText('Target amount').props.value).toBe('12.34')
   })
 
   it('treats trim and numeric formatting equivalents as no-ops while distinguishing invalid input', async () => {
@@ -194,12 +194,12 @@ describe('GoalDetailScreen', () => {
     expect(save).toBeDisabled()
     await fireEvent.press(save)
     expect(handlers.save).not.toHaveBeenCalled()
-    expect(view.queryByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).not.toBeOnTheScreen()
+    expect(view.queryByText('Check the highlighted details. Amounts must be above zero, and the smallest unit is €0.01')).not.toBeOnTheScreen()
 
     await fireEvent.changeText(view.getByLabelText('Target amount'), '1000.00001')
     expect(view.getByRole('button', { name: 'Save changes' })).toBeEnabled()
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    expect(view.getByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).toBeOnTheScreen()
+    expect(view.getByText('Check the highlighted details. Amounts must be above zero, and the smallest unit is €0.01')).toBeOnTheScreen()
     expect(handlers.save).not.toHaveBeenCalled()
   })
 
@@ -286,6 +286,51 @@ describe('GoalDetailScreen', () => {
     expect(view.getByText(`Enter an amount above zero. The smallest unit is ${unit}`)).toBeOnTheScreen()
     expect(alert).not.toHaveBeenCalled()
     alert.mockRestore()
+  })
+
+  it.each([
+    ['EUR', 0.0068, '€0.01'],
+    ['JPY', 0.67, '¥1'],
+    ['KWD', 0.0004, 'KWD\u00a00.001'],
+  ])('empties a %s goal that holds less than can be typed', async (currencyCode, availableAmount, unit) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount, currencyCode } }, activityStatus: 'loaded', hasMore: false })
+    handlers.moveOut.mockResolvedValue(undefined)
+    await openSheet(view, 'Move money out')
+    expect(view.getByText(`Less than ${unit} is left in this goal`)).toBeOnTheScreen()
+    expect(view.queryByLabelText('Amount')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Move out everything left' }))
+    expect(alert.mock.calls[0][1]).toContain(`Move everything left out of Emergency reserve, less than ${unit}.`)
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.moveOut).toHaveBeenCalledWith(availableAmount)
+    expect(view.getByText('Moved everything left out of Emergency reserve')).toBeOnTheScreen()
+    alert.mockRestore()
+  })
+
+  it('shows what is available and what moved as they were confirmed, never a cent more', async () => {
+    const moved = (goalActivityKey: number, amount: number) => ({ goalActivityKey, type: 'moved_out' as const, amount, occurredAt: '2026-07-19T10:00:00.000Z', note: null, currencyCode: 'EUR' })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount: 7.4068, assignedThisMonth: 9.0068 }, activities: mapGoalActivities([moved(1, 6.0068), moved(2, 0.0068)], 'EUR') }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByText('€7.40')).toBeOnTheScreen()
+    expect(view.getByLabelText('Assigned this month, €9.00')).toBeOnTheScreen()
+    expect(view.getByText('€6.00')).toBeOnTheScreen()
+    expect(view.getByText('Less than €0.01')).toBeOnTheScreen()
+  })
+
+  it('shows what is still to come rounded up, so that no figure is a cent short of another', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, targetAmount: 10, availableAmount: 7.4068, remainingToTarget: 2.5932, monthlyShortfall: 2.6, requiredMonthlyContribution: 123.4512 } }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByLabelText('Remaining, €2.60')).toBeOnTheScreen()
+    expect(view.getByLabelText('Short by, €2.60')).toBeOnTheScreen()
+    expect(view.getByLabelText('Needed this month, €123.46')).toBeOnTheScreen()
+  })
+
+  it('edits stored amounts in the currency’s decimals and saves only the one that changed', async () => {
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, monthlyContributionTarget: 10.5678, targetAmount: 100.1234 } }, activityStatus: 'loaded', hasMore: false })
+    await openEdit(view)
+    expect(view.getByLabelText('Target amount')).toHaveDisplayValue('100.12')
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Monthly contribution target'), '12.34')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ monthlyContributionTarget: 12.34 })
   })
 
   it('confirms move-out as a frozen planning allocation without bank transfer wording', async () => {

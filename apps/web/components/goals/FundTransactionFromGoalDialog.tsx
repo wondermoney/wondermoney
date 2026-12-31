@@ -274,7 +274,7 @@ export default function FundTransactionFromGoalDialog({
                 form.formState.isSubmitting ||
                 mutation.isPending ||
                 isError ||
-                limit <= 0 ||
+                roundDownToCurrency(limit, currencyCode ?? "") <= 0 ||
                 !selectedGoalKey
               }
             >

@@ -3641,8 +3641,8 @@
     },
     "fieldErrors": {
       "name": "Geben Sie einen Namen mit bis zu 100 Zeichen ein.",
-      "target": "Geben Sie einen positiven Betrag mit höchstens 4 Nachkommastellen ein.",
-      "monthly": "Geben Sie einen positiven Betrag mit höchstens 4 Nachkommastellen ein.",
+      "target": "Geben Sie einen Betrag über null ein. Die kleinste Einheit ist {{amount}}.",
+      "monthly": "Geben Sie einen Betrag über null ein. Die kleinste Einheit ist {{amount}}.",
       "date": "Geben Sie ein gültiges Datum in der Zukunft ein (JJJJ-MM-TT)."
     }
   },
@@ -3727,10 +3727,16 @@
         "network-ambiguous": "Die Verbindung ist abgebrochen, bevor das Ergebnis bestätigt wurde. Das Ziel lässt sich erst nach einer erfolgreichen Aktualisierung wieder ändern",
         "invalid-response": "Die Antwort zur Rücklage konnte nicht geprüft werden. Aktualisieren Sie, bevor Sie etwas anderes ändern",
         "general": "Die Änderung der Rücklage konnte nicht abgeschlossen werden. Ihr Betrag ist noch da"
+      },
+      "rest": {
+        "left": "In diesem Ziel ist weniger als {{amount}} übrig",
+        "action": "Den ganzen Rest entnehmen",
+        "message": "Den ganzen Rest aus dem Ziel {{goal}} entnehmen, weniger als {{amount}}. Das ist nur eine geplante Zuweisung, es gibt keine Überweisung",
+        "success": "Den ganzen Rest aus dem Ziel {{goal}} entnommen"
       }
     },
     "writeFailures": {
-      "validation": "Prüfen Sie die markierten Angaben. Beträge müssen positiv sein und dürfen höchstens vier Nachkommastellen haben",
+      "validation": "Prüfen Sie die markierten Angaben. Beträge müssen über null liegen, die kleinste Einheit ist {{amount}}",
       "demo": "In der Demo können Sie nichts ändern. Es wurde nichts geändert",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ihr Zugriff hat sich geändert, bevor das gespeichert werden konnte",
@@ -3803,7 +3809,8 @@
     "never": "Nie",
     "monthlyPayment": "Monatsrate",
     "neverPaysOffHint": "Die Monatsrate deckt die Zinsen nicht, deshalb werden diese Schulden nie abbezahlt. Erhöhen Sie die Mindestrate oder die zusätzliche Zahlung.",
-    "targetAmount": "Zielbetrag"
+    "targetAmount": "Zielbetrag",
+    "lessThan": "Weniger als {{amount}}"
   },
   "portfolios": {
     "title": "Portfolios",

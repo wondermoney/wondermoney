@@ -10,6 +10,7 @@ savings:
     web: savings-web
   sources:
     - apps/web/components/goals
+    - apps/web/lib/goals
     - apps/mobile/src/features/goals
     - apps/web/app/[locale]/(full-layout)/goals/page.tsx
     - apps/mobile/src/app/(app)/goals/index.tsx
