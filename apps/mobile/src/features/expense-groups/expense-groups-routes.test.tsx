@@ -6,7 +6,7 @@ const mockRefetchAccess = jest.fn(async () => undefined)
 const mockRefetch = jest.fn(async () => undefined)
 const mockScreens: { groups: { onRefresh: () => Promise<void> } | null; detail: { onRefresh: () => Promise<void> } | null } = { groups: null, detail: null }
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({ groupId: '4' }) }))
+jest.mock('expo-router', () => ({ useNavigation: () => ({ isFocused: () => true }), useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({ groupId: '4' }) }))
 jest.mock('./use-group-access', () => ({ useGroupAccess: () => ({ access: 'refused', candidates: [], canWrite: false, refetch: mockRefetchAccess }) }))
 jest.mock('./use-expense-groups', () => {
   const read = () => ({ data: undefined, isLoading: false, isError: true, isFetching: false, error: null, refetch: mockRefetch })
