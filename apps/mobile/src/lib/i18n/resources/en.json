@@ -2597,6 +2597,7 @@
       "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh the loan before trying again.",
       "invalid": "Enter a name and check the amounts, dates, and character limits.",
       "invalid-response": "The server response could not be verified. Your form has not been cleared.",
+      "below-zero": "This change would take the balance below zero once repayments are counted. Raise the opening principal balance or check the start date.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
     "states": {

@@ -82,6 +82,7 @@
       "loadFailed": "Kredite konnten nicht geladen werden.",
       "loadFailedBody": "Der gewählte Kredit konnte nicht geladen werden. Versuchen Sie es erneut.",
       "saveFailed": "Der Kredit konnte nicht gespeichert werden.",
+      "belowZero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Erhöhen Sie den Kreditbetrag oder prüfen Sie das Datum des Beginns.",
       "deleteFailed": "Der Kredit konnte nicht gelöscht werden."
     },
     "empty": {

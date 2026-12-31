@@ -2597,6 +2597,7 @@
       "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez le prêt avant de réessayer.",
       "invalid": "Saisissez un nom et vérifiez les montants, les dates et le nombre de caractères.",
       "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Votre formulaire n’a pas été effacé.",
+      "below-zero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Augmentez le capital à la date de début ou vérifiez cette date.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },
     "states": {

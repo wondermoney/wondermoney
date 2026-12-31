@@ -82,6 +82,7 @@
       "loadFailed": "Unable to load loans.",
       "loadFailedBody": "We couldn't load the selected loan. Please try again.",
       "saveFailed": "Unable to save loan.",
+      "belowZero": "This change would take the balance below zero once repayments are counted. Raise the principal or check the start date.",
       "deleteFailed": "Unable to delete loan."
     },
     "empty": {

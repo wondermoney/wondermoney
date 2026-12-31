@@ -82,6 +82,7 @@
       "loadFailed": "Não foi possível carregar os empréstimos.",
       "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente.",
       "saveFailed": "Não foi possível guardar o empréstimo.",
+      "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Aumenta o capital ou verifica a data de início.",
       "deleteFailed": "Não foi possível eliminar o empréstimo."
     },
     "empty": {

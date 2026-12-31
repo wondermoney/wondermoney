@@ -2597,6 +2597,7 @@
       "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie den Kredit, bevor Sie es noch einmal versuchen.",
       "invalid": "Geben Sie einen Namen ein und prüfen Sie Beträge, Daten und Zeichenbegrenzungen.",
       "invalid-response": "Die Antwort des Servers konnte nicht geprüft werden. Ihre Eingaben sind noch da.",
+      "below-zero": "Mit dieser Änderung läge die Restschuld nach Abzug der Kreditraten unter null. Erhöhen Sie die anfängliche Restschuld oder prüfen Sie das Datum des Beginns.",
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
     "states": {

@@ -605,6 +605,7 @@ export async function listLoans(req: Request, res: Response) {
 }
 
 export async function updateLoan(req: Request, res: Response) {
+  // #swagger.responses[400] = { description: 'Code `loan_balance_below_zero`: the new starting balance or date would take the balance below zero on some date. Code `bad_request`: a value is not valid.' }
   const { body, params: { loanId } } = await zParse(updateLoanSchema, req);
   const { appuser, tenant, timeZone } = await getLoanRequestContext(req);
   const loan = await DI.em.transactional(async (em) => {
@@ -630,7 +631,7 @@ export async function updateLoan(req: Request, res: Response) {
       return em.persist(loan).flush();
     };
     const movesBalance = body.openingBalanceDate !== undefined || body.openingPrincipalBalance !== undefined;
-    await (movesBalance ? keepLoanBalancesCovered(em, [loan], save, timeZone) : save());
+    await (movesBalance ? keepLoanBalancesCovered(em, [loan], save, timeZone, ERROR_CODE.LOAN_BALANCE_BELOW_ZERO) : save());
     await em.populate(loan, ['currencyKey']);
     return loan;
   });

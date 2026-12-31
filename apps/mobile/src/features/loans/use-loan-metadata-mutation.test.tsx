@@ -161,6 +161,8 @@ describe('loan metadata write', () => {
     expect(classifyLoanWriteFailure(new ApiError('network'))).toBe('network-ambiguous')
     expect(classifyLoanWriteFailure(new ApiError('invalid-response'))).toBe('invalid-response')
     expect(classifyLoanWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyLoanWriteFailure(new ApiError('http', 400, { serverCode: 'loan_balance_below_zero' }))).toBe('below-zero')
+    expect(classifyLoanWriteFailure(new ApiError('http', 400, { serverCode: 'bad_request' }))).toBe('general')
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValueOnce(new ApiError('mfa-required', 403))
     const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })

@@ -257,7 +257,7 @@ describe('loan repayments whose transaction is hidden', () => {
     it('is not named when it makes a change to the loan impossible', async () => {
       const { loanApi, payment, url } = await setupUnseen();
       const answer = await loanApi.patch(url).send({ openingPrincipalBalance: 50 });
-      expect([answer.status, answer.body]).toEqual([400, { code: 'bad_request', message: 'principalAmount exceeds outstanding principal' }]);
+      expect([answer.status, answer.body]).toEqual([400, { code: 'loan_balance_below_zero', message: 'principalAmount exceeds outstanding principal' }]);
       expect(JSON.stringify(answer.body)).not.toMatch(new RegExp(`Secret|95|${payment.transactionKey}\\b`, 'u'));
     });
 

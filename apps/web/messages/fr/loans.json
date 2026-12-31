@@ -82,6 +82,7 @@
       "loadFailed": "Les prêts n’ont pas pu être chargés.",
       "loadFailedBody": "Le prêt choisi n’a pas pu être chargé. Réessayez.",
       "saveFailed": "Le prêt n’a pas pu être enregistré.",
+      "belowZero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Augmentez le capital ou vérifiez la date de début.",
       "deleteFailed": "Le prêt n’a pas pu être supprimé."
     },
     "empty": {

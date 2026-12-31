@@ -264,7 +264,7 @@ describe('loan adjustments and rate periods HTTP', () => {
     expect(moved.find(({ status }) => status === 409)?.body).toEqual(taken);
   });
 
-  it('says with a code that an added, edited or deleted adjustment would take the balance below zero', async () => {
+  it('says with a code that an added, edited or deleted adjustment or another starting balance would take the balance below zero', async () => {
     const owner = await seedHousehold(db.em());
     const loan = await addLoan(owner);
     const api = http.as(owner.appuser);
@@ -283,8 +283,13 @@ describe('loan adjustments and rate periods HTTP', () => {
     expect((await api.patch(adjustment).send({ effectiveDate: '2026-04-01' }).expect(400)).body).toEqual(belowZero);
     expect((await api.delete(adjustment).expect(400)).body).toEqual(belowZero);
 
+    // So does a lower starting balance, or a start after the increase, which then no longer counts.
+    expect((await api.patch(loanPath).send({ openingPrincipalBalance: 899 }).expect(400)).body).toEqual(belowZero);
+    expect((await api.patch(loanPath).send({ openingBalanceDate: '2026-02-20' }).expect(400)).body).toEqual(belowZero);
+
     // A wrong value keeps the generic code, and so does a repayment the balance doesn't cover.
     expect((await api.patch(adjustment).send({ amount: 0 }).expect(400)).body).toEqual({ code: 'bad_request', message: 'Invalid adjustment amount' });
+    expect((await api.patch(loanPath).send({ openingPrincipalBalance: 0 }).expect(400)).body.code).toBe('bad_request');
     const late = await addTransaction(db.em(), owner, { amount: -1100, date: new Date('2026-04-10T00:00:00Z'), status: 'BOOKED' });
     expect((await api.post(`${loanPath}/repayments/link?transactionKey=${late.transactionKey}`).send(repayment).expect(400)).body.code).toBe('bad_request');
     expect((await api.get(loanPath).expect(200)).body.loan.outstandingPrincipal).toBe(100);

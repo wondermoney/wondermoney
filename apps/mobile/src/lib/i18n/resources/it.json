@@ -2597,6 +2597,7 @@
       "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà in automatico. Aggiorna il prestito prima di riprovare.",
       "invalid": "Inserisci un nome e controlla importi, date e limiti di caratteri.",
       "invalid-response": "Non è stato possibile verificare la risposta del server. Il modulo non è stato svuotato.",
+      "below-zero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale iniziale o controlla la data di inizio.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
     "states": {

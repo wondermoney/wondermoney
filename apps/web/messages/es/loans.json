@@ -82,6 +82,7 @@
       "loadFailed": "No se pudieron cargar los préstamos.",
       "loadFailedBody": "No se pudo cargar el préstamo seleccionado. Inténtalo de nuevo.",
       "saveFailed": "No se pudo guardar el préstamo.",
+      "belowZero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Aumenta el capital o revisa la fecha de inicio.",
       "deleteFailed": "No se pudo eliminar el préstamo."
     },
     "empty": {

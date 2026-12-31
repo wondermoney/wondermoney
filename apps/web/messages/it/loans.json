@@ -82,6 +82,7 @@
       "loadFailed": "Impossibile caricare i prestiti.",
       "loadFailedBody": "Non siamo riusciti a caricare il prestito selezionato. Riprova.",
       "saveFailed": "Impossibile salvare il prestito.",
+      "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale o controlla la data di inizio.",
       "deleteFailed": "Impossibile eliminare il prestito."
     },
     "empty": {

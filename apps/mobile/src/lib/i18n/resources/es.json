@@ -2597,6 +2597,7 @@
       "network-ambiguous": "Se perdió la conexión durante el guardado. El resultado es desconocido y la aplicación no reintentará automáticamente. Actualiza el préstamo antes de volver a intentarlo.",
       "invalid": "Introduce un nombre y revisa los importes, fechas y límites de caracteres.",
       "invalid-response": "No se pudo verificar la respuesta del servidor. El formulario no se ha borrado.",
+      "below-zero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Aumenta el saldo inicial del capital o revisa la fecha de inicio.",
       "general": "No se pudo guardar el cambio. El formulario no se ha borrado."
     },
     "states": {

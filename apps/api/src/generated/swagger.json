@@ -2738,6 +2738,9 @@
           "200": {
             "description": "OK"
           },
+          "400": {
+            "description": "Code `loan_balance_below_zero`: the new starting balance or date would take the balance below zero on some date. Code `bad_request`: a value is not valid."
+          },
           "404": {
             "description": "Not Found"
           }

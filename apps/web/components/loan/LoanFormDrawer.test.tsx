@@ -11,8 +11,13 @@ import type { LoanDetail } from "@/lib/api/loan/types";
 import type { ManualAsset } from "@/lib/api/manual-asset/types";
 import { manualAsset } from "@/lib/manual-assets/asset-fixture";
 
+import deLoans from "../../messages/de/loans.json";
 import enCommon from "../../messages/en/common.json";
 import enLoans from "../../messages/en/loans.json";
+import esLoans from "../../messages/es/loans.json";
+import frLoans from "../../messages/fr/loans.json";
+import itLoans from "../../messages/it/loans.json";
+import ptLoans from "../../messages/pt/loans.json";
 import LoanFormDrawer from "./LoanFormDrawer";
 
 const state = vi.hoisted(() => ({
@@ -20,6 +25,7 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   onOpenChange: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api/account/useCurrencies", () => ({
@@ -44,7 +50,7 @@ vi.mock("@/lib/api/loan/useCreateLoan", () => ({
 vi.mock("@/lib/api/loan/useUpdateLoan", () => ({
   default: () => ({ mutateAsync: state.update, isPending: false }),
 }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: state.toastError } }));
 vi.mock("@/components/ui/dialog-responsive", () => ({
   DrawerDialog: ({
     children,
@@ -74,7 +80,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   state.assets = [];
-  for (const mock of [state.create, state.update, state.onOpenChange])
+  for (const mock of [state.create, state.update, state.onOpenChange, state.toastError])
     mock.mockReset();
 });
 
@@ -109,9 +115,9 @@ const mortgage: LoanDetail = {
   type: "MORTGAGE",
 };
 
-function renderForm(loan?: LoanDetail) {
+function renderForm(loan?: LoanDetail, locale = "en", loans: typeof enLoans = enLoans) {
   render(
-    <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enLoans }}>
+    <NextIntlClientProvider locale={locale} messages={{ ...enCommon, ...loans }}>
       <LoanFormDrawer open onOpenChange={state.onOpenChange} loan={loan} />
     </NextIntlClientProvider>,
   );
@@ -353,4 +359,38 @@ test("a saved payment day must stay a whole day from 1 to 31", async () => {
     await screen.findByText("Enter a whole number from 1 to 31.");
     assert.equal(state.update.mock.calls.length, 0);
   }
+});
+
+const LOCALES: [string, typeof enLoans][] = [
+  ["en", enLoans],
+  ["pt", ptLoans],
+  ["es", esLoans],
+  ["fr", frLoans],
+  ["de", deLoans],
+  ["it", itLoans],
+];
+
+test.each(LOCALES)("says in %s why a principal below what was repaid is refused, and keeps the form", async (locale, localized) => {
+  const { actions, errors, fields } = localized.loans;
+  state.update.mockRejectedValue(
+    Object.assign(new Error("400"), {
+      response: {
+        status: 400,
+        data: {
+          code: "loan_balance_below_zero",
+          message: "principalAmount exceeds outstanding principal",
+        },
+      },
+    }),
+  );
+  const user = userEvent.setup();
+  renderForm(mortgage, locale, localized);
+  const principal = screen.getByLabelText<HTMLInputElement>(fields.principal);
+  await user.clear(principal);
+  await user.type(principal, "100");
+  await user.click(screen.getByRole("button", { name: actions.save }));
+
+  await waitFor(() => assert.deepEqual(state.toastError.mock.calls, [[errors.belowZero]]));
+  assert.equal(principal.value, "100");
+  assert.equal(state.onOpenChange.mock.calls.length, 0);
 });
