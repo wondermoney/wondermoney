@@ -14,9 +14,6 @@ const LABEL_WIDTH = 64
 const NAMES_UP_TO = 6
 const ROUNDED = { topLeft: 3, topRight: 3 }
 
-/** Two bars a month, as wide as the number of months leaves room for. */
-const barWidthFor = (months: number) => (months <= 6 ? 16 : months <= 13 ? 7 : 2)
-
 /** Expenses are the same ink as income, lighter: spending is not an error. */
 export const expensesInk = (chart1: string) => `${chart1}73`
 
@@ -68,7 +65,7 @@ export function CashflowChart({ points, months, currency, locale, accessibilityL
       >
         {({ points: series, chartBounds }) => (
           <>
-            <BarGroup barWidth={barWidthFor(count)} betweenGroupPadding={0.45} chartBounds={chartBounds} roundedCorners={ROUNDED} withinGroupPadding={0.15}>
+            <BarGroup betweenGroupPadding={0.45} chartBounds={chartBounds} roundedCorners={ROUNDED} withinGroupPadding={0.15}>
               <BarGroup.Bar color={palette.chart1} points={series.income} />
               <BarGroup.Bar color={expensesInk(palette.chart1)} points={series.expenses} />
             </BarGroup>

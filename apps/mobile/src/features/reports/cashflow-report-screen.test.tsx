@@ -9,8 +9,12 @@ import { useReportFilters } from './use-report-filters'
 
 // Real CartesianChart/Line render onto a Skia canvas, unavailable in this project's jest
 // environment — same rationale/mock as portfolio-performance-chart.test.tsx.
+let mockBarWidth: number | undefined
 jest.mock('victory-native', () => ({
-  CartesianChart: () => null,
+  BarGroup: Object.assign((props: { barWidth?: number }) => { mockBarWidth = props.barWidth; return null }, { Bar: () => null }),
+  CartesianChart: (props: { children: (args: unknown) => unknown }) => props.children({ points: { income: [], expenses: [], net: [] }, chartBounds: {} }),
+  Line: () => null,
+  Scatter: () => null,
 }))
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
@@ -43,6 +47,13 @@ describe('CashflowReportScreen', () => {
     expect(view.getAllByText('Income')).toHaveLength(2)
     expect(view.getAllByText('Expenses')).toHaveLength(2)
     expect(view.getByText('Net')).toBeOnTheScreen()
+  })
+
+  it.each([2, 6, 13, 36])('leaves the width of the bars of %s months to the chart, so they never overlap', async (count) => {
+    const long = mapCashflowReport({ data: Array.from({ length: count }, (_, index) => ({ month: new Date(Date.UTC(2024, index, 1)).toISOString(), income: 2, expenses: 1, net: 1 })) })
+    mockBarWidth = 0
+    await renderWithI18n({ state: { status: 'loaded', report: long }, preset: 'allTime', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    expect(mockBarWidth).toBeUndefined()
   })
 
   it('says which months the period covers only part of', async () => {
