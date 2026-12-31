@@ -1,0 +1,220 @@
+name: Run native Atlas checks
+
+on:
+  workflow_call:
+    inputs:
+      cold:
+        type: boolean
+        default: false
+    secrets:
+      cache-key:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Select native journeys
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm --filter wondermoney install --frozen-lockfile --ignore-scripts --node-linker=isolated
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          set --
+          # Canceled, failed and superseded pushes never advance the base.
+          # Unrelated API changes are covered by the nightly complete pilot.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-atlas.yml/runs?branch=develop&status=success&per_page=50" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "schedule" or .event == "workflow_dispatch")] | .[0].head_sha // ""')
+            if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$base" HEAD; then
+              set -- --base "$base"
+              echo "Comparing with successful batch at $base" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          plan=$(node scripts/qa/native-plan.mjs "$@")
+          targets=$(jq -c '[to_entries[] | select(.value | length > 0) | {
+            platform: .key, journeys: (.value | join(" ")),
+            runner: (if .key == "ios" then "macos-26" else "ubuntu-24.04" end)
+          }]' <<< "$plan")
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          jq -r 'to_entries[] | "- \(.key) · \(if (.value | length) == 0 then "no affected pilot journeys" else (.value | join(", ")) end)"' \
+            <<< "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  smoke:
+    needs: plan
+    if: needs.plan.outputs.targets != '[]'
+    name: Native smoke (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.targets) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      WM_QA_ANDROID_IMAGE: 'system-images;android-33;google_apis;x86_64'
+      WM_QA_IOS_RUNTIME: '18.5'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup-workspace
+        with:
+          save: ${{ matrix.platform == 'ios' && github.ref == 'refs/heads/develop' && 'true' || 'false' }}
+      - uses: ./.github/actions/build-libs
+        with:
+          node-version: ${{ steps.setup.outputs.node-version }}
+
+      - name: Install Android SDK and check hardware acceleration
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chown "$(id -u)" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platform-tools' 'emulator' "$WM_QA_ANDROID_IMAGE" \
+            'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/platform-tools/adb" start-server
+      - name: Prepare the simulator and database tools in parallel
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
+          # Homebrew's post-install step links versioned share and extension directories.
+          brew install postgresql@18 &
+          database_tools=$!
+          # Keep the current Xcode SDK for Expo, but run on a lighter simulator.
+          has_runtime() {
+            xcrun simctl list runtimes --json | jq -e --arg version "$WM_QA_IOS_RUNTIME" \
+              'any(.runtimes[]; .isAvailable and .name == ("iOS " + $version))' >/dev/null
+          }
+          if ! has_runtime; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$WM_QA_IOS_RUNTIME"
+          fi
+          xcrun simctl list runtimes available
+          has_runtime
+          wait "$database_tools"
+          pg_bin="$(brew --prefix postgresql@18)/bin"
+          test -r "$("$pg_bin/pg_config" --sharedir)/postgres.bki"
+          test -r "$("$pg_bin/pg_config" --sharedir)/extension/pg_trgm.control"
+          echo "$pg_bin" >> "$GITHUB_PATH"
+      - name: Test native PostgreSQL isolation and reset
+        if: matrix.platform == 'ios'
+        env:
+          WM_QA_TEST_NATIVE_PG: '1'
+        run: node --test scripts/qa/native-postgres.test.mjs
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/mobile/.nvmrc
+      - name: Identify compatible native inputs
+        id: base
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          WM_NATIVE_QA_CACHE_KEY: ${{ secrets.cache-key }}
+        run: |
+          set -euo pipefail
+          # Bump v1 when changing native compiler settings or Android SDK/NDK pins here.
+          enabled=false
+          if [[ -n "$WM_NATIVE_QA_CACHE_KEY" && "$GITHUB_REF" == refs/heads/develop && "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            enabled=true
+          fi
+          unset WM_NATIVE_QA_CACHE_KEY
+          if ! digest=$(node scripts/qa/native-key.mjs "$PLATFORM") || [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::warning::Could not identify the toolchain. Compiling without the shared cache."
+            exit 0
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          echo "scope=v1-$PLATFORM-$digest" >> "$GITHUB_OUTPUT"
+      - name: Look for an encrypted native base
+        if: steps.base.outputs.enabled == 'true' && !inputs.cold
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/wm-native.enc
+          key: wm-native-${{ steps.base.outputs.scope }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: wm-native-${{ steps.base.outputs.scope }}-
+      - name: Authenticate cached build or fall back to source
+        if: steps.cache.outputs.cache-matched-key != ''
+        env:
+          WM_NATIVE_QA_CACHE_KEY: ${{ secrets.cache-key }}
+          SCOPE: ${{ steps.base.outputs.scope }}
+        run: node scripts/qa/native-cache.mjs restore "$SCOPE" || true
+      - name: Bundle current code and build only when needed
+        id: build
+        run: .github/scripts/build-qa-mobile.sh "${{ matrix.platform }}"
+      - name: Exercise rebundling on the private PR build
+        if: github.event_name == 'pull_request'
+        id: probe
+        run: .github/scripts/build-qa-mobile.sh "${{ matrix.platform }}"
+      - name: Report build path
+        env:
+          PR_REUSE: ${{ steps.probe.outputs.reuse }}
+          REUSE: ${{ steps.build.outputs.reuse }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test "$PR_REUSE" = true
+            echo "Compiled once and verified rebundling on the same runner" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$REUSE" = true ]; then
+            echo "Reused native build with a fresh JS bundle" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Compiled a fresh native build" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/setup-atlas
+      - name: Install and start the pinned Maestro CLI before booting the device
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/app-atlas/bin/install-maestro"
+          "$RUNNER_TEMP/app-atlas/.tools/maestro/bin/maestro" --version
+          echo "$RUNNER_TEMP/app-atlas/.tools/maestro/bin" >> "$GITHUB_PATH"
+          df -h "$RUNNER_TEMP"
+      - name: Verify selected journeys against a disposable API
+        env:
+          APP: ${{ steps.probe.outputs.app || steps.build.outputs.app }}
+          JOURNEYS: ${{ matrix.journeys }}
+        run: |
+          set -euo pipefail
+          read -ra ids <<< "$JOURNEYS"
+          test "${#ids[@]}" -gt 0
+          node scripts/qa/native-ci.mjs "${{ matrix.platform }}" "$APP" "${ids[@]}"
+      - name: Encrypt the verified base without device data
+        id: seal
+        if: steps.base.outputs.enabled == 'true' && steps.build.outputs.reuse == 'false'
+        env:
+          WM_NATIVE_QA_CACHE_KEY: ${{ secrets.cache-key }}
+          SCOPE: ${{ steps.base.outputs.scope }}
+        run: node scripts/qa/native-cache.mjs save "$SCOPE"
+      - name: Cache only the encrypted base
+        if: steps.seal.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/wm-native.enc
+          key: wm-native-${{ steps.base.outputs.scope }}-${{ github.run_id }}-${{ github.run_attempt }}

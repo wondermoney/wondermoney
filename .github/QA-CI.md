@@ -125,10 +125,14 @@ directory when the review is complete. Keep evidence out of Git.
 
 ## Advisory native smoke tests
 
-The [native Atlas workflow](workflows/native-atlas.yml) checks six signed-out
-screens on both iOS and Android against a disposable API and database.
-It runs on relevant pushes to `develop`, changes to the native CI pipeline
-in same-repository PRs, and manual dispatch. Check the Actions log or job
-summary for the failed stage and verified screen count. Captures stay on
-the runner and are discarded. For device setup, local reproduction and
-coverage limits, see [Disposable native devices](../scripts/qa/DEVICES.md#native-ci).
+The [native Atlas workflow](workflows/native-atlas.yml) collects relevant merges
+to `develop` for one minute. [The planner](../scripts/qa/native-plan.mjs)
+uses the Atlas source mappings to select signed-out journeys since the last
+successful batch. An empty plan skips the device jobs. At 03:41 UTC daily, on
+manual dispatch and in same-repository PRs changing this pipeline, it checks all
+nine signed-out screens on each platform.
+
+Read **Select native journeys** for scope and each job summary for build reuse,
+verified counts or the failed stage. The advisory checks use a disposable API
+and database. Test evidence is discarded. For the private build cache, local
+reproduction and coverage limits, see [Disposable native devices](../scripts/qa/DEVICES.md#native-ci).
