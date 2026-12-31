@@ -55,6 +55,16 @@ describe('computeHouseholdViewModel', () => {
     expect(vm.members.some((row) => row.actions.transferOwnership)).toBe(false)
   })
 
+  it('counts the places taken for whoever can invite, a pending invite holding one', () => {
+    const pending = (key: number) => ({ email: `invitee${key}@example.com`, expiresAt: '2026-01-08T00:00:00.000Z', householdInviteKey: key, role: 'member' as const })
+    expect(computeHouseholdViewModel(household({ viewerAppuserKey: 1 }), null).seatsUsed).toBe(4)
+    expect(computeHouseholdViewModel(household({ viewerAppuserKey: 2, pendingInvites: [pending(5)] }), null).seatsUsed).toBe(5)
+    // A server that lowered its limit: full, never more than full.
+    expect(computeHouseholdViewModel(household({ viewerAppuserKey: 1, maxMembers: 3 }), null).seatsUsed).toBe(3)
+    expect(computeHouseholdViewModel(household({ viewerAppuserKey: 3 }), null).seatsUsed).toBeNull()
+    expect(computeHouseholdViewModel(household({ viewerAppuserKey: 4 }), null).seatsUsed).toBeNull()
+  })
+
   it.each([3, 4])('gives a member or viewer (%s) nothing to manage but leaving', (key) => {
     const vm = computeHouseholdViewModel(household({ viewerAppuserKey: key }), null)
     expect(vm.canInvite).toBe(false)

@@ -4321,6 +4321,7 @@
     "stale": "Mostrando el último hogar conocido. Desliza para actualizar y ver lo más reciente.",
     "members": {
       "heading": "Miembros",
+      "seats": "{{used}} de {{max}} plazas ocupadas, invitaciones pendientes incluidas",
       "you": "Tú",
       "roleOwner": "Titular",
       "roleMember": "Miembro",
@@ -4358,7 +4359,7 @@
     },
     "invite": {
       "heading": "Invitar a alguien",
-      "description": "Recibirá un correo con un enlace para unirse. Quien ya tiene cuenta se une desde la app.",
+      "description": "Tendrá su propio acceso y verá las finanzas compartidas. Las cuentas que marques como privadas siguen siendo privadas. Quien ya tiene cuenta acepta desde el enlace de la invitación.",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "nombre@ejemplo.com",
       "invalidEmail": "Introduce una dirección de correo válida",

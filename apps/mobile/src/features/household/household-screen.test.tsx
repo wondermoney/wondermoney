@@ -263,6 +263,21 @@ describe('HouseholdScreen', () => {
     expect(view.getByLabelText(t('household.invite.emailLabel')).props.value).toBe('new@example.com')
   })
 
+  it('says before inviting what the person will see, how they join and how many places are taken', async () => {
+    const { view } = await renderScreen({ state: { status: 'loaded', data: viewAs(1, { pendingInvites: [invite] }) } })
+    expect(view.getByText('5 of 6 places taken, pending invites included')).toBeOnTheScreen()
+    expect(view.getByText('They get their own sign-in and see your shared finances. Accounts you mark as private stay private. Someone who already has an account accepts from the invite link.')).toBeOnTheScreen()
+  })
+
+  it('says how many places are taken when the household is full, and not to someone who cannot invite', async () => {
+    const full = await renderScreen({ state: { status: 'loaded', data: viewAs(1, { maxMembers: 4 }) } })
+    expect(full.view.getByText('4 of 4 places taken, pending invites included')).toBeOnTheScreen()
+    await full.view.unmount()
+    const { view } = await renderScreen({ state: { status: 'loaded', data: viewAs(4) } })
+    expect(view.queryByText(/places taken/)).not.toBeOnTheScreen()
+    expect(view.queryByText(/They get their own sign-in/)).not.toBeOnTheScreen()
+  })
+
   it('hides the invite form once members and pending invites fill the household', async () => {
     const data = viewAs(1, { maxMembers: 5, pendingInvites: [invite] })
     const { view, t } = await renderScreen({ state: { status: 'loaded', data } })

@@ -4321,6 +4321,7 @@
     "stale": "Viene mostrata l'ultima versione nota della famiglia. Trascina verso il basso per aggiornare.",
     "members": {
       "heading": "Membri",
+      "seats": "{{used}} posti occupati su {{max}}, inviti in sospeso inclusi",
       "you": "Tu",
       "roleOwner": "Proprietario",
       "roleMember": "Membro",
@@ -4358,7 +4359,7 @@
     },
     "invite": {
       "heading": "Invita qualcuno",
-      "description": "Riceverà un'email con un link per unirsi. Chi ha già un account si unisce dall'app.",
+      "description": "Avrà un accesso personale e vedrà le tue finanze condivise. I conti che segni come privati restano privati. Chi ha già un account accetta dal link dell'invito.",
       "emailLabel": "Email",
       "emailPlaceholder": "nome@example.com",
       "invalidEmail": "Inserisci un indirizzo email valido",

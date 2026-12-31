@@ -4321,6 +4321,7 @@
     "stale": "Showing the last known household. Pull to refresh for the latest.",
     "members": {
       "heading": "Members",
+      "seats": "{{used}} of {{max}} places taken, pending invites included",
       "you": "You",
       "roleOwner": "Owner",
       "roleMember": "Member",
@@ -4358,7 +4359,7 @@
     },
     "invite": {
       "heading": "Invite someone",
-      "description": "They'll get an email with a link to join. Someone who already has an account joins from the app.",
+      "description": "They get their own sign-in and see your shared finances. Accounts you mark as private stay private. Someone who already has an account accepts from the invite link.",
       "emailLabel": "Email",
       "emailPlaceholder": "name@example.com",
       "invalidEmail": "Enter a valid email address",

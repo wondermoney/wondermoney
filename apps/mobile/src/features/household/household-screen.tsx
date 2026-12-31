@@ -239,7 +239,10 @@ function HouseholdLoaded({
         {stale ? <SettingsNotice alert message={t('household.stale')} action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} /> : null}
 
         <View style={styles.block}>
-          <SettingsSubheading title={t('household.members.heading')} />
+          <SettingsSubheading
+            description={data.seatsUsed === null ? undefined : t('household.members.seats', { used: data.seatsUsed, max: data.maxMembers })}
+            title={t('household.members.heading')}
+          />
           <View>
             {data.members.map((member, index) => {
               const label = householdMemberLabel(member)

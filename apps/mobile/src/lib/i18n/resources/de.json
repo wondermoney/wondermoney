@@ -4321,6 +4321,7 @@
     "stale": "Sie sehen den zuletzt bekannten Stand des Haushalts. Ziehen Sie zum Aktualisieren nach unten.",
     "members": {
       "heading": "Mitglieder",
+      "seats": "{{used}} von {{max}} Plätzen belegt, einschließlich offener Einladungen",
       "you": "Sie",
       "roleOwner": "Inhaber",
       "roleMember": "Mitglied",
@@ -4358,7 +4359,7 @@
     },
     "invite": {
       "heading": "Jemanden einladen",
-      "description": "Die Person bekommt eine E-Mail mit einem Link zum Beitreten. Wer schon ein WonderMoney-Konto hat, tritt in der App bei.",
+      "description": "Die Person bekommt eine eigene Anmeldung und sieht Ihre geteilten Finanzen. Konten, die Sie als privat markieren, bleiben privat. Wer schon ein WonderMoney-Konto hat, nimmt die Einladung über den Link an.",
       "emailLabel": "E-Mail-Adresse",
       "emailPlaceholder": "name@example.com",
       "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",

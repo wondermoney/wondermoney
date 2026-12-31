@@ -5,6 +5,7 @@ import {
   canManageInvite,
   grantableRoles,
   householdMemberActions,
+  isHouseholdManager,
   type HouseholdMemberActions,
 } from './household-permissions'
 
@@ -26,6 +27,8 @@ export type HouseholdViewModel = Readonly<{
   canInvite: boolean
   canLeave: boolean
   maxMembers: number
+  /** Places taken, a pending invite holding one; null for someone who can't invite anyway. */
+  seatsUsed: number | null
 }>
 
 /**
@@ -57,6 +60,7 @@ export function computeHouseholdViewModel(household: HouseholdResponseDto, viewe
     canInvite,
     canLeave: canLeaveHousehold(myRole),
     maxMembers: household.maxMembers,
+    seatsUsed: isHouseholdManager(myRole) ? Math.min(household.members.length + household.pendingInvites.length, household.maxMembers) : null,
   }
 }
 

@@ -4321,6 +4321,7 @@
     "stale": "A mostrar o último agregado familiar conhecido. Puxa para atualizar e ver o mais recente.",
     "members": {
       "heading": "Membros",
+      "seats": "{{used}} de {{max}} lugares ocupados, incluindo convites pendentes",
       "you": "Tu",
       "roleOwner": "Titular",
       "roleMember": "Membro",
@@ -4358,7 +4359,7 @@
     },
     "invite": {
       "heading": "Convidar alguém",
-      "description": "A pessoa recebe um email com uma ligação para se juntar. Quem já tem conta junta-se a partir da aplicação.",
+      "description": "Terá o seu próprio acesso e verá as finanças partilhadas. As contas que marcares como privadas continuam privadas. Quem já tem conta aceita a partir do link do convite.",
       "emailLabel": "Email",
       "emailPlaceholder": "nome@exemplo.com",
       "invalidEmail": "Introduz um endereço de email válido",

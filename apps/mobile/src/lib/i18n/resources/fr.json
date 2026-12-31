@@ -4321,6 +4321,7 @@
     "stale": "Vous voyez le dernier état connu du foyer. Tirez pour actualiser.",
     "members": {
       "heading": "Membres",
+      "seats": "{{used}} places prises sur {{max}}, invitations en attente comprises",
       "you": "Vous",
       "roleOwner": "Propriétaire",
       "roleMember": "Membre",
@@ -4358,7 +4359,7 @@
     },
     "invite": {
       "heading": "Inviter quelqu’un",
-      "description": "Cette personne recevra un e-mail avec un lien pour rejoindre le foyer. Si elle a déjà un compte WonderMoney, elle le rejoint depuis WonderMoney.",
+      "description": "Cette personne aura ses propres identifiants et verra vos finances partagées. Les comptes que vous rendez privés restent privés. Si elle a déjà un compte WonderMoney, elle accepte depuis le lien d’invitation.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "nom@example.com",
       "invalidEmail": "Saisissez une adresse e-mail valide",
