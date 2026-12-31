@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { Text } from '@/components/ui/text'
 import { useReadingNote } from '@/components/ui/use-reading-note'
@@ -22,14 +23,14 @@ export function TextField({
   hint,
   style,
   ...props
-}: { label: string; invalid?: boolean; hint?: string | null } & React.ComponentProps<typeof TextInput>) {
+}: { label: string; invalid?: boolean; hint?: string | null } & React.ComponentProps<typeof BoxedInput>) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   const readingNote = useReadingNote(props)
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
-      <TextInput
+      <BoxedInput
         accessibilityLabel={label}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
