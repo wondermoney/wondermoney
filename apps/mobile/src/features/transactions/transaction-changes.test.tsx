@@ -19,9 +19,11 @@ import { useBudgetAccountsMutation } from '@/features/budgets/use-budget-account
 import { useBudgetCategoryDeleteMutation } from '@/features/budgets/use-budget-category-delete-mutation'
 import { useBudgetCategoryMutation } from '@/features/budgets/use-budget-category-mutation'
 import { useBudgetDeleteMutation } from '@/features/budgets/use-budget-delete-mutation'
+import { useBudgetForecast } from '@/features/budgets/use-budget-forecast'
 import { useBudgetInventory } from '@/features/budgets/use-budget-inventory'
 import { useBudgetMonth } from '@/features/budgets/use-budget-month'
 import { useBudgetMetadataMutation } from '@/features/budgets/use-budget-metadata-mutation'
+import { useBudgetYear } from '@/features/budgets/use-budget-year'
 import { useBudgets } from '@/features/budgets/use-budgets'
 import { useCreateExpenseGroup, useExpenseGroups, useRecordSettlement, useSettlementSuggestions, useShareExpense } from '@/features/expense-groups/use-expense-groups'
 import { useGoals } from '@/features/goals/use-goals'
@@ -104,6 +106,8 @@ function useFigures() {
     homeInsights: useInsights(),
     budgets: useBudgets(),
     budgetMonth: useBudgetMonth(1, 2026, 12),
+    budgetYear: useBudgetYear(1, 2026),
+    budgetForecast: useBudgetForecast(1, 6),
     cashflowReport: useCashflowReport(month),
     budgetReport: useBudgetVsActualReport(month),
     normalReport: useSpendingVsNormal(month),
@@ -141,7 +145,7 @@ function Figures() {
   ))
 }
 
-const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport', 'normalReport', 'taggedReport', 'taggedBudgetReport']
+const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'budgetYear', 'budgetForecast', 'cashflowReport', 'budgetReport', 'normalReport', 'taggedReport', 'taggedBudgetReport']
 /** The rows, and the reports counted with a tag. */
 const tagged: Figure[] = ['toReview', 'taggedReport', 'taggedBudgetReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
@@ -187,7 +191,7 @@ type Changes = ReturnType<typeof useChanges>
 const lines = [{ amount: '-6', categoryId: 1, notes: null }, { amount: '-4', categoryId: 2, notes: null }]
 const allocation = { principalAmount: 645, interestAmount: 300, feeAmount: 5, totalPaymentAmount: 950 }
 /** What a budget's own edit moves: the budget screens, its report and the pace Home warns about. */
-const budgeted: Figure[] = ['budgets', 'budgetMonth', 'budgetNames', 'budgetReport', 'taggedBudgetReport', 'homeInsights']
+const budgeted: Figure[] = ['budgets', 'budgetMonth', 'budgetYear', 'budgetForecast', 'budgetNames', 'budgetReport', 'taggedBudgetReport', 'homeInsights']
 /** A plan decides the month a budget counts an installment in, and what the card still owes. */
 const planned: Figure[] = ['toReview', ...budgeted, 'installments', 'cards', 'forecast']
 const amount = { amount: 120, recurrency: 'MONTHLY' as const, applyToFollowingMonths: false }
@@ -214,7 +218,7 @@ const cases: { name: string; change: (changes: Changes) => Promise<unknown>; mov
   { name: 'linking a loan repayment', change: ({ repayment }) => repayment.mutateAsync({ type: 'link', loanId: 2, transactionKey: 9, allocation }), moves: ['toReview', ...spending, 'netWorthReport', 'netWorth', 'loans', 'loanCandidates', 'settlementChoices', 'assets'] },
   { name: 'changing the amount', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, updatedAmount: '-5' }), moves: everything },
   { name: 'changing the date', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, transactionDate: '2026-11-30' }), moves: everything },
-  { name: 'changing only the description', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, description: 'Lunch' }), moves: ['toReview', 'account', 'recurring', 'forecast', 'statement', 'installments', 'loans', 'loanCandidates', 'settlementChoices', 'groups'] },
+  { name: 'changing only the description', change: ({ amount }) => amount.mutateAsync({ transactionId: 9, description: 'Lunch' }), moves: ['toReview', 'account', 'recurring', 'forecast', 'budgetForecast', 'statement', 'installments', 'loans', 'loanCandidates', 'settlementChoices', 'groups'] },
   { name: 'saying the bank\u2019s balance has it', change: ({ answer }) => answer.mutateAsync({ transactionId: 9, included: true }), moves: ['toReview', 'account', 'balanceChart', 'netWorthReport'] },
   { name: 'deleting one', change: ({ remove }) => remove.single.mutateAsync(9), moves: everything },
   { name: 'deleting many', change: ({ remove }) => remove.bulk.mutateAsync({ transactionIds: [9] }), moves: everything },

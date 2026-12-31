@@ -901,7 +901,12 @@
     "unavailable": "Not enough data to project this account yet.",
     "next": "Next expected payments",
     "notCounted": "Not counted in reports",
-    "nextInstallments": "Next installments"
+    "nextInstallments": "Next installments",
+    "today": "Today",
+    "balance": "Balance",
+    "projectedBalance": "Projected balance",
+    "showAll": "Show all ({{total}})",
+    "showFewer": "Show fewer"
   },
   "openingBalance": {
     "bankHint": "Worked out from the balance your bank reports, so that this figure and your transactions add up to it. It changes when you import older transactions. It isn't counted as income or spending, so there's no need to add it as a transaction.",
@@ -2861,9 +2866,13 @@
       "invalid": "Something entered is not valid. Check the fields and try again.",
       "invalid-response": "It may have been saved, but the server's answer could not be read. Refresh before trying again.",
       "network-ambiguous": "The connection dropped, so it is not known whether it was saved. Refresh before trying again.",
-      "general": "It could not be saved. Try again."
+      "general": "It could not be saved. Try again.",
+      "last-valuation": "An asset keeps at least one valuation. Delete the asset instead.",
+      "date-taken": "There is already a valuation on that date. Choose another date, or correct that one.",
+      "valuation-gone": "This valuation no longer exists. Someone may have removed it."
     },
-    "count": "Assets counted"
+    "count": "Assets counted",
+    "importOnWeb": "To add many assets from a file, use WonderMoney on the web."
   },
   "manualAssetDetail": {
     "back": "Assets",
@@ -2884,7 +2893,12 @@
     "updateValue": "Update value",
     "chartLabel": "Value over time, from {{from}} to {{to}}",
     "valuationsTitle": "Valuations",
-    "valuationsOnWeb": "Correct or remove a valuation in WonderMoney on the web.",
+    "valuationActions": {
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove this valuation?",
+      "removeMessage": "The value and its history are worked out again from the valuations left."
+    },
     "manage": {
       "edit": "Edit asset",
       "archive": "Archive",
@@ -2980,7 +2994,10 @@
     "note": "Note",
     "noteOptional": "Note, optional",
     "notePlaceholder": "e.g. Agent estimate",
-    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced."
+    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced.",
+    "editTitle": "Edit valuation",
+    "startsFrom": "Starts from {{amount}}, the value of {{date}}.",
+    "startsFromEstimate": "Starts from today's estimate of {{amount}}, based on the valuation of {{date}}."
   },
   "cryptoWallet": {
     "add": "Add crypto wallet",
@@ -3470,6 +3487,40 @@
     "fullYear": "Full year",
     "categories": "Categories",
     "noCategories": "No categories are available for this year"
+  },
+  "budgetForecast": {
+    "title": "Forecast",
+    "loading": "Loading forecast",
+    "error": "Could not load the forecast.",
+    "monthsLabel": "Months to show",
+    "monthsOption": "{{months}} mo",
+    "basis_zero": "From this month on. This month's spending is actual up to {{date}}; everything else is a projection from the budget's plan, its planned income and no recurring items, not money spent.",
+    "basis_one": "From this month on. This month's spending is actual up to {{date}}; everything else is a projection from the budget's plan, its planned income and {{count}} recurring item, not money spent.",
+    "basis_other": "From this month on. This month's spending is actual up to {{date}}; everything else is a projection from the budget's plan, its planned income and {{count}} recurring items, not money spent.",
+    "incomplete": "Some amounts couldn't be converted into the budget's currency, so the months marked are left short.",
+    "incompleteCurrencies": "Some amounts in {{currencies}} couldn't be converted into the budget's currency, so the months marked are left short.",
+    "chartLabel": "Planned income and expected spending per month",
+    "chartCaption": "Planned income against expected spending per month. Expected spending is each category's plan, or more where spending so far plus upcoming recurring items already exceed it.",
+    "planned": "Planned",
+    "carried": "Carried in",
+    "spentSoFar": "Spent so far",
+    "recurringProjected": "Recurring (projected)",
+    "expectedSpending": "Expected spending",
+    "plannedIncome": "Planned income",
+    "net": "Left over",
+    "kindCurrent": "Actual so far, then projected",
+    "kindFuture": "Projected",
+    "monthIncomplete": "incomplete",
+    "recurringItems_one": "{{count}} recurring item in this forecast",
+    "recurringItems_other": "{{count}} recurring items in this forecast",
+    "hideRecurringItems": "Hide recurring items",
+    "cadence": {
+      "weekly": "weekly",
+      "biweekly": "every two weeks",
+      "monthly": "monthly",
+      "quarterly": "quarterly",
+      "yearly": "yearly"
+    }
   },
   "budgetEdit": {
     "title": "Edit budget",
@@ -5694,7 +5745,6 @@
     "invalidHolding": "Holding units are inconsistent. Valuations remain unavailable until the data is corrected",
     "activity": "Activity",
     "emptyActivity": "No transactions for this holding yet",
-    "stockSplit": "Stock split",
     "totalBought": "Total bought",
     "totalsStale": "Could not refresh the holding totals. Showing the last loaded totals.",
     "totalsError": "Could not load the holding totals.",
@@ -6141,7 +6191,46 @@
     "riskLevelHelp": "Based on annualized volatility: Low (<15%), Medium (15–25%), High (>25%).",
     "timeWeighted": "Time-weighted",
     "moneyWeighted": "Money-weighted",
-    "perYear": "per year"
+    "perYear": "per year",
+    "realized": {
+      "title": "Realized gains",
+      "description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Each sale counts in the year shown in your trade list.",
+      "year": "Year of sale",
+      "allYears": "All years",
+      "gain": "Realized gain",
+      "proceeds": "Proceeds",
+      "costBasis": "Cost basis",
+      "sales": "Sales",
+      "heldSince": "Held since",
+      "emptyYear": "No sales in this year."
+    },
+    "closed": {
+      "title": "Closed positions",
+      "description": "Assets you have sold in full, with what they made or lost over their lifetime.",
+      "sold": "Sold",
+      "lastSale": "Last sale"
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "empty": "No dividends scheduled.",
+      "dividend": "Dividend",
+      "unavailable": "Market data unavailable"
+    },
+    "target": {
+      "set": "Set a target allocation",
+      "setDescription": "See how your portfolio compares to a target mix you choose.",
+      "edit": "Edit",
+      "editLabel": "Edit target allocation",
+      "currentAndTarget": "Current {{current}} · Target {{target}}",
+      "drift": "Drift",
+      "onTarget": "On target",
+      "overweight": "Overweight",
+      "underweight": "Underweight",
+      "unclassified": "Unclassified",
+      "unclassifiedTitle": "Unclassified holdings",
+      "unclassifiedDescription": "These holdings aren't categorized into an asset class yet, so they're excluded from your target comparison.",
+      "disclaimer": "Educational only — not investment advice."
+    }
   },
   "privacy": {
     "hiddenAmount": "Hidden amount",
@@ -6406,13 +6495,13 @@
     "errorMessage": "Check your connection and try again",
     "invalidTitle": "Could not verify rule data",
     "invalidMessage": "The rule data received could not be verified",
-    "empty": "No rules yet. Open a transaction and choose Create rule to categorize, rename or tag transactions automatically.",
+    "empty": "No rules yet. Create one to categorize, rename or tag transactions automatically.",
     "createFromTransaction": "Create rule",
     "inactive": "Off",
     "stops": "Stops here",
     "readOnly": "Edit on web",
     "readOnlyTitle": "This rule can't be edited here",
-    "readOnlyMessage": "It uses fields the app doesn't edit yet. Open the web app to change it.",
+    "readOnlyMessage": "It uses something this version of the app doesn't know yet. Update the app, or edit the rule in the web app.",
     "toggleNamed": "{{name}}, active",
     "rowActions": "Actions for {{name}}",
     "deleteTitle": "Delete \"{{name}}\"?",
@@ -6422,7 +6511,6 @@
     "toggleFailedMessage": "Check your connection and try again.",
     "deleteFailedTitle": "Couldn't delete the rule",
     "deleteFailedMessage": "Check your connection and try again.",
-    "writeBlocked": "Rule changes are paused while the result of an earlier request is checked.",
     "demoWriteBlocked": "Demo profiles are read-only. Rule changes are unavailable for this sign-in.",
     "uncategorized": "Uncategorized",
     "summary": {
@@ -6441,18 +6529,23 @@
       "setMerchantSaved": "set merchant",
       "setDescription": "rename to \"{{value}}\"",
       "setNotes": "add notes \"{{value}}\"",
-      "addTags": "add tags",
+      "addTags": "add tags {{names}}",
       "markReviewed": "mark as reviewed",
       "hide": "hide",
       "unsupportedCondition": "a condition this app doesn't show",
-      "unsupportedAction": "an action this app doesn't show"
+      "unsupportedAction": "an action this app doesn't show",
+      "unavailable": "(not available)"
     },
     "fields": {
       "description": "Description",
       "rawDescription": "Original description",
       "merchant": "Merchant",
       "amount": "Amount",
-      "category": "Category"
+      "category": "Category",
+      "direction": "Direction",
+      "account": "Account",
+      "transactionType": "Transaction type",
+      "currency": "Currency"
     },
     "operators": {
       "contains": "contains",
@@ -6465,12 +6558,18 @@
       "gte": "is at least",
       "lt": "is less than",
       "lte": "is at most",
-      "between": "is between"
+      "between": "is between",
+      "in": "is any of",
+      "not_in": "is none of"
     },
     "actions": {
       "set_category": "Set category",
       "set_merchant": "Set merchant",
-      "mark_reviewed": "Mark as reviewed"
+      "mark_reviewed": "Mark as reviewed",
+      "set_description": "Rename description",
+      "set_notes": "Add notes",
+      "add_tags": "Add tags",
+      "hide": "Hide transaction"
     },
     "editor": {
       "createTitle": "New rule",
@@ -6504,9 +6603,8 @@
       "save": "Save rule",
       "saving": "Saving…",
       "saveFailed": "The rule could not be saved.",
+      "mayBeSaved": "The answer from the server was lost, so the rule may have been saved. Check your rules before saving it again.",
       "duplicateActions": "Each kind of action can appear only once.",
-      "readOnlyTitle": "This rule can't be edited here",
-      "readOnlyMessage": "It uses fields the app doesn't edit yet. Open the web app to change it.",
       "valueRequired": "Enter a value.",
       "valueTooLong": "Use at most 255 characters.",
       "amountInvalid": "Enter an amount of 0 or more, with at most 4 decimals.",
@@ -6517,7 +6615,26 @@
       "merchantNotFound": "Choose another merchant, or change the action.",
       "limitReached": "A household can have up to {{max}} rules. Delete one to add another.",
       "notFound": "Something in this rule wasn't found. Check its conditions and actions.",
-      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule."
+      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule.",
+      "conditionsLimit": "A rule can have up to {{max}} conditions.",
+      "savedMerchant": "The merchant saved with this rule",
+      "notesHint": "Only fills notes that are empty.",
+      "stopProcessing": "Stop after this rule",
+      "stopProcessingHint": "When this rule matches a transaction, the rules below it do not run on it.",
+      "active": "Active",
+      "valuesRequired": "Choose at least one.",
+      "tagsRequired": "Choose at least one tag.",
+      "newDescription": "New description",
+      "notes": "Notes",
+      "tags": "Tags",
+      "noTags": "No tags yet. Create them in Settings › Tags.",
+      "searchValues": "Search",
+      "noValues": "Nothing found",
+      "tooManyValues": "Choose at most {{max}}.",
+      "checkFields": "Something is missing or not right. Check the fields marked above.",
+      "accountNotFound": "Choose another account, or change the condition.",
+      "conditionCategoryNotFound": "Choose another category, or change the condition.",
+      "tagsNotFound": "Choose another tag, or change the action."
     },
     "preview": {
       "title": "Preview",
@@ -6528,7 +6645,23 @@
       "matches_other": "{{count}} transactions match",
       "changes_one": "{{count}} would change",
       "changes_other": "{{count}} would change",
-      "scopeHint": "Judged on its own, on the transactions you can see. Saving does not change existing transactions."
+      "scopeHint": "Judged on its own, on the transactions you can see. Saving does not change existing transactions; after saving, you can apply the rule to them.",
+      "noChange": "No change",
+      "protectedHint": "A match stays as it is when it already has these values, or where you set the value by hand.",
+      "hidden": "Hidden",
+      "changeCategory": "Category: {{name}}",
+      "changeMerchant": "Merchant: {{name}}",
+      "changeDescription": "Description: {{value}}",
+      "changeNotes": "Notes: {{value}}",
+      "changeReviewed": "Reviewed",
+      "changeHidden": "Hidden",
+      "changeTags": "Tags: {{names}}",
+      "matches_zero": "No transactions match",
+      "changes_zero": "none would change",
+      "sample_one": "The most recent match",
+      "sample_other": "The {{count}} most recent matches",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
     },
     "apply": {
       "title": "Apply \"{{name}}\" to existing transactions?",
@@ -6540,7 +6673,7 @@
       "notNow": "Not now",
       "close": "Close",
       "running": "Applying…",
-      "continues": "The rule keeps being applied in the background.",
+      "continues": "The rules keep being applied in the background.",
       "backgroundHint": "You can close this; it keeps going in the background.",
       "done_one": "Done: {{count}} transaction changed",
       "done_other": "Done: {{count}} transactions changed",
@@ -6548,7 +6681,18 @@
       "demo": "Demo profiles are read-only. Existing transactions can't be changed.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your session needs attention before rules can be applied.",
-      "error": "The rule could not be applied right now."
+      "error": "The rules could not be applied right now.",
+      "all": "Apply to existing transactions",
+      "allHint": "Run every active rule over the transactions you already have.",
+      "allTitle": "Apply all rules to existing transactions?",
+      "counting": "Checking your transactions…",
+      "countError": "Your transactions could not be checked right now.",
+      "nothing": "No existing transactions would change.",
+      "allScopeHint": "Active rules run from top to bottom, as on new transactions. Hidden transactions are included; values set by hand and other members' private accounts stay as they are.",
+      "queued": "Starting…",
+      "progress": "{{processed}} of {{total}} transactions checked",
+      "failed": "The rules could not be applied. Try again later.",
+      "done_zero": "Done: no transactions changed"
     },
     "suggestion": {
       "title": "Always categorize transactions like this as {{category}}?",
@@ -6556,7 +6700,22 @@
       "description_other": "You moved {{count}} transactions like this in the last {{days}} days. A rule can do it for you.",
       "create": "Create rule",
       "dismiss": "Don't suggest again"
-    }
+    },
+    "create": "Create rule",
+    "searchLabel": "Search rules",
+    "searchPlaceholder": "Search by name",
+    "noResults": "No rules match the search.",
+    "gone": "This rule no longer exists. The list is up to date now.",
+    "missingReference": "Something this rule uses can't be found.",
+    "orderStale": "The rules changed in the meantime. The list is up to date now; try again.",
+    "reorderFailed": "The new order could not be saved.",
+    "edit": "Edit",
+    "none": "No rules yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moved": "{{name}} is now number {{position}} of {{total}}.",
+    "orderHint": "Rules run from top to bottom. Use a rule's menu to change the order.",
+    "orderFiltered": "Clear the search to change the order."
   },
   "pendingChanges": {
     "back": "Back to More",
@@ -6699,7 +6858,8 @@
     "installed_zero": "No rules added",
     "installed_one": "{{count}} rule added",
     "installed_other": "{{count}} rules added",
-    "installError": "The rules could not be added."
+    "installError": "The rules could not be added.",
+    "limitReached": "A household can have up to {{max}} rules. Delete some, then try again."
   },
   "demo": {
     "banner": {

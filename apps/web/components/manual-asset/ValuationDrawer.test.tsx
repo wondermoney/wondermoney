@@ -71,7 +71,10 @@ test("opens a new valuation on the current day when the detail page was left ope
 
 const m = enAssets.assets;
 
-function renderDrawer(valuation?: ManualAssetValuation) {
+function renderDrawer(
+  valuation?: ManualAssetValuation,
+  { currency = "EUR", value: initial = 250_000 } = {},
+) {
   const client = new QueryClient();
   const drawer = (value: number) => (
     <QueryClientProvider client={client}>
@@ -82,13 +85,13 @@ function renderDrawer(valuation?: ManualAssetValuation) {
         <ValuationDrawer
           open
           onOpenChange={state.onOpenChange}
-          asset={{ currency: "EUR", manualAssetKey: 5, value }}
+          asset={{ currency, manualAssetKey: 5, value }}
           valuation={valuation}
         />
       </NextIntlClientProvider>
     </QueryClientProvider>
   );
-  const view = render(drawer(250_000));
+  const view = render(drawer(initial));
   return (value: number) => view.rerender(drawer(value));
 }
 
@@ -103,6 +106,28 @@ test("keeps a valuation draft when the asset value refreshes", async () => {
   refresh(255_000);
   assert.equal(value.value, "265000");
   assert.equal(note.value, "Agent estimate");
+});
+
+test.each([
+  ["EUR", "192135.28"],
+  ["JPY", "192135"],
+  ["KWD", "192135.284"],
+])("a new valuation in %s starts in the currency's own decimals", (currency, rounded) => {
+  renderDrawer(undefined, { currency, value: 192_135.2842 });
+  const value = screen.getByLabelText<HTMLInputElement>(new RegExp(m.valuation.value));
+  assert.equal(value.value, rounded);
+});
+
+test("a correction starts from the value as it is stored", () => {
+  const stored = {
+    manualAssetValuationKey: 9,
+    date: "2026-05-01",
+    note: null,
+    value: 184_000.1234,
+  } as ManualAssetValuation;
+  renderDrawer(stored, { currency: "JPY" });
+  const value = screen.getByLabelText<HTMLInputElement>(new RegExp(m.valuation.value));
+  assert.equal(value.value, "184000.1234");
 });
 
 test("Update value records today's value, starting from the current one, and says it is no transaction", async () => {

@@ -4,6 +4,7 @@ plan:
   screens:
     - budgets
     - budget-year
+    - budget-forecast
     - budget-month
   flows:
     web: plan-web

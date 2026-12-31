@@ -4,16 +4,24 @@ import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput, parseExactNumberInput } from '@/lib/formatters/decimal-input'
 
 import {
+  LIST_OPERATORS,
   MAX_RULE_CONDITIONS,
+  MAX_RULE_LIST_VALUES,
+  MAX_RULE_TAGS,
+  NUMBER_OPERATORS,
   RULE_NAME_MAX_LENGTH,
   RULE_TEXT_MAX_LENGTH,
+  TEXT_OPERATORS,
   UNCATEGORIZED,
+  type ListOperator,
+  type NumberOperator,
   type RuleActionDto,
   type RuleConditionDto,
   type RuleDraft,
   type RuleDto,
   type RuleInput,
   type RuleMatch,
+  type RulePreview,
   type RulesResponse,
   type RuleSuggestionDto,
   type TextOperator,
@@ -22,40 +30,54 @@ import {
 /**
  * The rules list and editor, as the screens read them.
  *
- * The editor covers the common subset: text and amount conditions, and category, merchant and
- * reviewed actions. Everything else still lists and still summarizes, but opens read-only, and
- * `formToRuleInput` can only ever build that subset — so saving a rule never drops the parts this
- * build does not show.
+ * The editor covers every condition and action the API has today. A rule with a part this build
+ * does not know (a newer server's) still lists and still summarizes, but opens read-only: it never
+ * becomes a form, so saving can never drop that part.
  */
 
-/** The condition fields the mobile editor can show. */
-export const EDITABLE_CONDITION_FIELDS = ['description', 'merchant', 'amount'] as const
-/** The action types the mobile editor can show. */
-export const EDITABLE_ACTION_TYPES = ['set_category', 'set_merchant', 'mark_reviewed'] as const
+export const CONDITION_FIELDS = ['description', 'merchant', 'amount', 'direction', 'account', 'category', 'transactionType', 'currency'] as const
+export const ACTION_TYPES = ['set_category', 'set_merchant', 'set_description', 'set_notes', 'add_tags', 'mark_reviewed', 'hide'] as const
 
-export type EditableConditionField = (typeof EDITABLE_CONDITION_FIELDS)[number]
-export type EditableActionType = (typeof EDITABLE_ACTION_TYPES)[number]
+export type ConditionField = (typeof CONDITION_FIELDS)[number]
+export type ListField = 'account' | 'category' | 'transactionType' | 'currency'
+export type ActionType = (typeof ACTION_TYPES)[number]
 
-const editableConditionFields: ReadonlySet<string> = new Set(EDITABLE_CONDITION_FIELDS)
-const editableActionTypes: ReadonlySet<string> = new Set(EDITABLE_ACTION_TYPES)
+export const isTextField = (field: ConditionField) => field === 'description' || field === 'merchant'
+export const isListField = (field: ConditionField): field is ListField => (
+  field === 'account' || field === 'category' || field === 'transactionType' || field === 'currency'
+)
 
-/** Whether every part of the rule is one the mobile editor can show. */
-export function isRuleEditable(rule: Pick<RuleDto, 'conditions' | 'actions'>): boolean {
-  return rule.conditions.every((condition) => editableConditionFields.has(condition.field))
-    && rule.actions.every((action) => editableActionTypes.has(action.type))
+type RuleParts = Pick<RuleDto, 'conditions' | 'actions' | 'match'>
+
+/** Whether this build knows, and its editor can hold, every part of the rule. */
+export function isRuleEditable(rule: RuleParts): boolean {
+  const types = rule.actions.map((action) => action.type)
+  return rule.match !== 'unsupported'
+    && rule.conditions.length <= MAX_RULE_CONDITIONS
+    && rule.conditions.every((condition) => condition.field !== 'unsupported')
+    && !types.includes('unsupported')
+    && new Set(types).size === types.length
 }
 
-/** Names and figures a rule summary needs; a category that is gone reads as "(deleted)". */
+/**
+ * Names and figures a rule summary needs. `undefined` is a name that is gone; while a list is
+ * still loading its names read as "…", which says nothing about them.
+ */
 export type RuleSummaryLookups = Readonly<{
   category: (categoryKey: number) => string | undefined
+  account: (accountKey: number) => string | undefined
+  tag: (tagKey: number) => string | undefined
+  transactionType: (name: string) => string
   amount: (value: number) => string
 }>
 
 const MAX_LISTED = 3
 
-function listNames(t: TFunction, names: readonly string[]): string {
-  if (names.length <= MAX_LISTED) return names.join(', ')
-  return t('rules.summary.listMore', { names: names.slice(0, MAX_LISTED).join(', '), count: names.length - MAX_LISTED })
+/** The first three names and how many more; one that is gone comes first, never under "more". */
+function listNames(t: TFunction, names: readonly (string | undefined)[], missing: string): string {
+  const shown = [...names.filter((name) => name === undefined), ...names.filter((name) => name !== undefined)].map((name) => name ?? missing)
+  if (shown.length <= MAX_LISTED) return names.map((name) => name ?? missing).join(', ')
+  return t('rules.summary.listMore', { names: shown.slice(0, MAX_LISTED).join(', '), count: shown.length - MAX_LISTED })
 }
 
 function summarizeCondition(condition: RuleConditionDto, t: TFunction, lookups: RuleSummaryLookups): string {
@@ -73,17 +95,31 @@ function summarizeCondition(condition: RuleConditionDto, t: TFunction, lookups: 
         : t('rules.summary.amountCondition', { operator: t(`rules.operators.${condition.operator}`), value: lookups.amount(condition.value) })
     case 'direction':
       return t(`rules.summary.direction${condition.value === 'in' ? 'In' : 'Out'}`)
-    case 'category': {
-      const names = condition.values.map((value) => value === UNCATEGORIZED ? t('rules.uncategorized') : (lookups.category(value) ?? t('rules.summary.unknown')))
-      return t('rules.summary.listCondition', { field: t('rules.fields.category'), operator: t(`rules.operators.${condition.operator}`), values: listNames(t, names) })
-    }
     case 'account':
+      // An account the member can't see is not in their list either, so a missing one is not said to be deleted.
+      return listCondition(condition, condition.values.map(lookups.account), t('rules.summary.unavailable'), t)
+    case 'category':
+      return listCondition(
+        condition,
+        condition.values.map((value) => (value === UNCATEGORIZED ? t('rules.uncategorized') : lookups.category(value))),
+        t('rules.summary.unknown'),
+        t,
+      )
     case 'transactionType':
+      return listCondition(condition, condition.values.map(lookups.transactionType), '', t)
     case 'currency':
-      return t('rules.summary.unsupportedCondition')
+      return listCondition(condition, condition.values, '', t)
     default:
       return t('rules.summary.unsupportedCondition')
   }
+}
+
+function listCondition(condition: Readonly<{ field: ListField; operator: ListOperator }>, names: readonly (string | undefined)[], missing: string, t: TFunction): string {
+  return t('rules.summary.listCondition', {
+    field: t(`rules.fields.${condition.field}`),
+    operator: t(`rules.operators.${condition.operator}`),
+    values: listNames(t, names, missing),
+  })
 }
 
 function summarizeAction(action: RuleActionDto, t: TFunction, lookups: RuleSummaryLookups): string {
@@ -91,15 +127,15 @@ function summarizeAction(action: RuleActionDto, t: TFunction, lookups: RuleSumma
     case 'set_category':
       return t('rules.summary.setCategory', { name: lookups.category(action.categoryId) ?? t('rules.summary.unknown') })
     case 'set_merchant':
-      return action.merchantName === undefined
-        ? t('rules.summary.setMerchantSaved')
-        : t('rules.summary.setMerchant', { name: action.merchantName })
+      return 'merchantName' in action
+        ? t('rules.summary.setMerchant', { name: action.merchantName })
+        : t('rules.summary.setMerchantSaved')
     case 'set_description':
       return t('rules.summary.setDescription', { value: action.value })
     case 'set_notes':
       return t('rules.summary.setNotes', { value: action.value })
     case 'add_tags':
-      return t('rules.summary.addTags')
+      return t('rules.summary.addTags', { names: listNames(t, action.tagIds.map(lookups.tag), t('rules.summary.unknown')) })
     case 'mark_reviewed':
       return t('rules.summary.markReviewed')
     case 'hide':
@@ -109,10 +145,12 @@ function summarizeAction(action: RuleActionDto, t: TFunction, lookups: RuleSumma
   }
 }
 
-/** A rule in one line: "Description contains NETFLIX, set category Entertainment". */
-export function summarizeRule(rule: Pick<RuleDto, 'conditions' | 'actions' | 'match'>, t: TFunction, lookups: RuleSummaryLookups): string {
-  const joiner = ` ${t(rule.match === 'any' ? 'rules.summary.or' : 'rules.summary.and')} `
-  const conditions = rule.conditions.map((condition) => summarizeCondition(condition, t, lookups)).join(joiner)
+/** A rule in one sentence: "Description contains NETFLIX, set category Entertainment". */
+export function summarizeRule(rule: RuleParts, t: TFunction, lookups: RuleSummaryLookups): string {
+  const parts = rule.conditions.map((condition) => summarizeCondition(condition, t, lookups))
+  // How a newer server joins the conditions is not known here, so it isn't said to be "and" or "or".
+  const joiner = rule.match === 'unsupported' ? '; ' : ` ${t(rule.match === 'any' ? 'rules.summary.or' : 'rules.summary.and')} `
+  const conditions = parts.join(joiner)
   const actions = rule.actions.map((action) => summarizeAction(action, t, lookups)).join(', ')
   return `${conditions}, ${actions}`
 }
@@ -123,7 +161,7 @@ export type RuleListItem = Readonly<{
   active: boolean
   position: number
   summary: string
-  /** False when the rule uses a field or action the mobile editor cannot show. */
+  /** False when the rule has a part this build does not know: it is edited on web. */
   editable: boolean
   stopProcessing: boolean
 }>
@@ -143,33 +181,74 @@ export function mapRules(response: RulesResponse, t: TFunction, lookups: RuleSum
     }))
 }
 
+/** The rules whose name has `search` in it, in run order; all of them for an empty search. */
+export function searchRules<Rule extends Readonly<{ name: string }>>(rules: readonly Rule[], search: string): readonly Rule[] {
+  const text = search.trim().toLocaleLowerCase()
+  return text ? rules.filter((rule) => rule.name.toLocaleLowerCase().includes(text)) : rules
+}
+
+/** Every rule's key in run order once `ruleId` has moved one place, or null when it is already at that end. */
+export function moveRule(ruleIds: readonly number[], ruleId: number, direction: 'up' | 'down'): readonly number[] | null {
+  const from = ruleIds.indexOf(ruleId)
+  const to = from + (direction === 'up' ? -1 : 1)
+  if (from < 0 || to < 0 || to >= ruleIds.length) return null
+  const next = [...ruleIds]
+  next[from] = ruleIds[to]
+  next[to] = ruleId
+  return next
+}
+
+/** What the rule would do to one previewed transaction, in words; empty when it would not change. */
+export function previewChanges(changes: RulePreview['transactions'][number]['changes'], t: TFunction, lookups: RuleSummaryLookups): readonly string[] {
+  const unknown = t('rules.summary.unknown')
+  return [
+    changes.categoryKey === undefined ? null : t('rules.preview.changeCategory', { name: lookups.category(changes.categoryKey) ?? unknown }),
+    // The API sends no name for a saved merchant this member is not shown.
+    changes.merchant ? (changes.merchant.name ? t('rules.preview.changeMerchant', { name: changes.merchant.name }) : t('rules.actions.set_merchant')) : null,
+    changes.description === undefined ? null : t('rules.preview.changeDescription', { value: changes.description }),
+    changes.notes === undefined ? null : t('rules.preview.changeNotes', { value: changes.notes }),
+    changes.addTagKeys ? t('rules.preview.changeTags', { names: changes.addTagKeys.map((key) => lookups.tag(key) ?? unknown).join(', ') }) : null,
+    changes.reviewed ? t('rules.preview.changeReviewed') : null,
+    changes.hidden ? t('rules.preview.changeHidden') : null,
+  ].filter((line): line is string => line !== null)
+}
+
 /* ------------------------------------------------------------------------------------------------
  * The editor's form state
  * ---------------------------------------------------------------------------------------------- */
 
 export type RuleConditionDraft = Readonly<{
   id: string
-  field: EditableConditionField
+  field: ConditionField
+  /** A text, amount or list operator, by field; `is` for direction. */
   operator: string
   source: 'cleaned' | 'raw'
+  /** Text, a single amount, or the direction (`in`/`out`). */
   value: string
   min: string
   max: string
+  /** Account or category keys (or `uncategorized`), type names, currency codes. */
+  values: readonly string[]
 }>
 
 export type RuleActionDraft = Readonly<{
   id: string
-  type: EditableActionType
+  type: ActionType
   categoryId: string
   /** The merchant's name; the API finds it by name and creates it only when there is none. */
   merchant: string
   /** Kept from a rule saved with a merchant key, until another merchant is typed. */
   merchantId: number | null
+  /** The new description, or the notes. */
+  value: string
+  tagIds: readonly number[]
 }>
 
 export type RuleEditorForm = Readonly<{
   name: string
+  active: boolean
   match: RuleMatch
+  stopProcessing: boolean
   conditions: readonly RuleConditionDraft[]
   actions: readonly RuleActionDraft[]
 }>
@@ -177,56 +256,91 @@ export type RuleEditorForm = Readonly<{
 let nextRowId = 0
 const rowId = () => `rule-row-${++nextRowId}`
 
-export function defaultOperator(field: EditableConditionField): string {
-  return field === 'amount' ? 'eq' : 'contains'
+/** The comparisons a field offers; direction has only one, so it shows none. */
+export function operatorsFor(field: ConditionField): readonly string[] {
+  if (isTextField(field)) return TEXT_OPERATORS
+  if (field === 'amount') return [...NUMBER_OPERATORS, 'between']
+  return field === 'direction' ? ['is'] : LIST_OPERATORS
 }
 
-export function createConditionDraft(field: EditableConditionField = 'description', overrides: Partial<Omit<RuleConditionDraft, 'id' | 'field'>> = {}): RuleConditionDraft {
+export function createConditionDraft(field: ConditionField = 'description', overrides: Partial<Omit<RuleConditionDraft, 'id' | 'field'>> = {}): RuleConditionDraft {
   return {
     id: rowId(),
     field,
-    operator: overrides.operator ?? defaultOperator(field),
-    source: overrides.source ?? 'cleaned',
-    value: overrides.value ?? '',
-    min: overrides.min ?? '',
-    max: overrides.max ?? '',
+    operator: operatorsFor(field)[0],
+    source: 'cleaned',
+    value: field === 'direction' ? 'out' : '',
+    min: '',
+    max: '',
+    values: [],
+    ...overrides,
   }
 }
 
-export function createActionDraft(type: EditableActionType = 'set_category', overrides: Partial<Omit<RuleActionDraft, 'id' | 'type'>> = {}): RuleActionDraft {
+/** The same row on another field: what the new field can't hold starts again. */
+export function changeConditionField(condition: RuleConditionDraft, field: ConditionField): RuleConditionDraft {
+  if (condition.field === field) return condition
+  const bothText = isTextField(field) && isTextField(condition.field)
+  const sameOperators = bothText || (isListField(field) && isListField(condition.field))
   return {
-    id: rowId(),
-    type,
-    categoryId: overrides.categoryId ?? '',
-    merchant: overrides.merchant ?? '',
-    merchantId: overrides.merchantId ?? null,
+    ...createConditionDraft(field, {
+      ...(sameOperators ? { operator: condition.operator } : {}),
+      ...(bothText ? { value: condition.value } : {}),
+    }),
+    id: condition.id,
   }
+}
+
+export function createActionDraft(type: ActionType = 'set_category', overrides: Partial<Omit<RuleActionDraft, 'id' | 'type'>> = {}): RuleActionDraft {
+  return { id: rowId(), type, categoryId: '', merchant: '', merchantId: null, value: '', tagIds: [], ...overrides }
 }
 
 export function emptyRuleForm(): RuleEditorForm {
-  return { name: '', match: 'all', conditions: [createConditionDraft()], actions: [createActionDraft()] }
+  return { name: '', active: true, match: 'all', stopProcessing: false, conditions: [createConditionDraft()], actions: [createActionDraft()] }
 }
 
-/** A saved rule as the editor's form state; null when the rule is outside the mobile subset. */
-export function ruleToEditorForm(rule: Pick<RuleDto, 'name' | 'match' | 'conditions' | 'actions'>, locale = 'en'): RuleEditorForm | null {
-  if (!isRuleEditable(rule)) return null
-  const conditions: RuleConditionDraft[] = []
-  for (const condition of rule.conditions) {
-    if (condition.field === 'description') conditions.push(createConditionDraft('description', { operator: condition.operator, source: condition.source, value: condition.value }))
-    else if (condition.field === 'merchant') conditions.push(createConditionDraft('merchant', { operator: condition.operator, value: condition.value }))
-    else if (condition.field === 'amount') {
-      conditions.push(condition.operator === 'between'
-        ? createConditionDraft('amount', { operator: 'between', min: formatNumberInput(condition.min, locale), max: formatNumberInput(condition.max, locale) })
-        : createConditionDraft('amount', { operator: condition.operator, value: formatNumberInput(condition.value, locale) }))
-    }
+function toConditionDraft(condition: RuleConditionDto, locale: string): RuleConditionDraft | null {
+  switch (condition.field) {
+    case 'description':
+      return createConditionDraft('description', { operator: condition.operator, source: condition.source, value: condition.value })
+    case 'merchant':
+    case 'direction':
+      return createConditionDraft(condition.field, { operator: condition.operator, value: condition.value })
+    case 'amount':
+      return createConditionDraft('amount', condition.operator === 'between'
+        ? { operator: 'between', min: formatNumberInput(condition.min, locale), max: formatNumberInput(condition.max, locale) }
+        : { operator: condition.operator, value: formatNumberInput(condition.value, locale) })
+    case 'unsupported':
+      return null
+    default:
+      return createConditionDraft(condition.field, { operator: condition.operator, values: condition.values.map(String) })
   }
-  const actions: RuleActionDraft[] = []
-  for (const action of rule.actions) {
-    if (action.type === 'set_category') actions.push(createActionDraft('set_category', { categoryId: String(action.categoryId) }))
-    else if (action.type === 'set_merchant') actions.push(createActionDraft('set_merchant', { merchant: action.merchantName ?? '', merchantId: action.merchantId ?? null }))
-    else if (action.type === 'mark_reviewed') actions.push(createActionDraft('mark_reviewed'))
+}
+
+function toActionDraft(action: RuleActionDto): RuleActionDraft | null {
+  switch (action.type) {
+    case 'set_category':
+      return createActionDraft('set_category', { categoryId: String(action.categoryId) })
+    case 'set_merchant':
+      return createActionDraft('set_merchant', 'merchantName' in action ? { merchant: action.merchantName } : { merchantId: action.merchantId })
+    case 'set_description':
+    case 'set_notes':
+      return createActionDraft(action.type, { value: action.value })
+    case 'add_tags':
+      return createActionDraft('add_tags', { tagIds: action.tagIds })
+    case 'unsupported':
+      return null
+    default:
+      return createActionDraft(action.type)
   }
-  return { name: rule.name, match: rule.match, conditions, actions }
+}
+
+/** A saved rule as the editor's form state; null when it has a part this build does not know. */
+export function ruleToEditorForm(rule: RuleParts & Pick<RuleDto, 'name'> & Partial<Pick<RuleDto, 'active' | 'stopProcessing'>>, locale = 'en'): RuleEditorForm | null {
+  if (!isRuleEditable(rule) || rule.match === 'unsupported') return null
+  const conditions = rule.conditions.map((condition) => toConditionDraft(condition, locale)).filter((row) => row !== null)
+  const actions = rule.actions.map(toActionDraft).filter((row) => row !== null)
+  return { name: rule.name, active: rule.active ?? true, match: rule.match, stopProcessing: rule.stopProcessing ?? false, conditions, actions }
 }
 
 /**
@@ -241,8 +355,8 @@ export function seedRuleFromTransaction(transaction: Readonly<{ merchant: string
     ? createConditionDraft('merchant', { operator: 'equals', value: merchant })
     : createConditionDraft('description', { operator: 'contains', value: description })
   return {
+    ...emptyRuleForm(),
     name: (merchant || description).slice(0, RULE_NAME_MAX_LENGTH),
-    match: 'all',
     conditions: [condition],
     actions: [createActionDraft('set_category', { categoryId: transaction.categoryId === null ? '' : String(transaction.categoryId) })],
   }
@@ -250,8 +364,8 @@ export function seedRuleFromTransaction(transaction: Readonly<{ merchant: string
 
 /**
  * The rule the API suggested after repeated recategorization, as a new rule's form: its condition
- * (the merchant, or the description prefix) and the suggested category. Null if the suggestion is
- * outside what this editor can show.
+ * (the merchant, or the description prefix) and the suggested category. Null if the suggestion has a
+ * part this build does not know.
  */
 export function seedRuleFromSuggestion(suggestion: RuleSuggestionDto, locale = 'en'): RuleEditorForm | null {
   return ruleToEditorForm(suggestion.rule, locale)
@@ -261,7 +375,7 @@ export function seedRuleFromSuggestion(suggestion: RuleSuggestionDto, locale = '
  * Form → API
  * ---------------------------------------------------------------------------------------------- */
 
-export type RuleRowProblem = 'valueRequired' | 'valueTooLong' | 'amountInvalid' | 'rangeInvalid' | 'categoryRequired' | 'merchantRequired'
+export type RuleRowProblem = 'valueRequired' | 'valueTooLong' | 'amountInvalid' | 'rangeInvalid' | 'valuesRequired' | 'tooManyValues' | 'categoryRequired' | 'merchantRequired' | 'tagsRequired' | 'tooManyTags'
 
 export type RuleFormProblems = Readonly<{
   name?: 'nameRequired'
@@ -293,8 +407,25 @@ function textProblem(text: string): 'valueRequired' | 'valueTooLong' | null {
 type ConditionConversion = RuleInput['conditions'][number] | RuleRowProblem
 type ActionConversion = RuleInput['actions'][number] | RuleRowProblem
 
+function toListCondition(field: ListField, operator: ListOperator, values: readonly string[]): RuleInput['conditions'][number] {
+  switch (field) {
+    case 'account':
+      return { field, operator, values: values.map(Number) }
+    case 'category':
+      return { field, operator, values: values.map((value) => (value === UNCATEGORIZED ? UNCATEGORIZED : Number(value))) }
+    default:
+      return { field, operator, values: [...values] }
+  }
+}
+
 function toCondition(row: RuleConditionDraft, locale: string): ConditionConversion {
-  if (row.field === 'description' || row.field === 'merchant') {
+  if (isListField(row.field)) {
+    if (row.values.length === 0) return 'valuesRequired'
+    if (row.values.length > MAX_RULE_LIST_VALUES) return 'tooManyValues'
+    return toListCondition(row.field, row.operator as ListOperator, row.values)
+  }
+  if (row.field === 'direction') return { field: 'direction', operator: 'is', value: row.value === 'in' ? 'in' : 'out' }
+  if (row.field !== 'amount') {
     const value = row.value.trim()
     const problem = textProblem(value)
     if (problem) return problem
@@ -312,29 +443,35 @@ function toCondition(row: RuleConditionDraft, locale: string): ConditionConversi
   }
   const value = parseAmount(row.value, locale)
   if (value === null) return 'amountInvalid'
-  return { field: 'amount', operator: row.operator as 'eq' | 'gt' | 'gte' | 'lt' | 'lte', value }
+  return { field: 'amount', operator: row.operator as NumberOperator, value }
 }
 
 function toAction(row: RuleActionDraft): ActionConversion {
-  if (row.type === 'set_category') {
-    return row.categoryId ? { type: 'set_category', categoryId: Number(row.categoryId) } : 'categoryRequired'
+  switch (row.type) {
+    case 'set_category':
+      return row.categoryId ? { type: 'set_category', categoryId: Number(row.categoryId) } : 'categoryRequired'
+    case 'set_merchant': {
+      const name = row.merchant.trim()
+      const problem = textProblem(name)
+      if (problem === 'valueRequired') return row.merchantId === null ? 'merchantRequired' : { type: 'set_merchant', merchantId: row.merchantId }
+      return problem ?? { type: 'set_merchant', merchantName: name }
+    }
+    case 'set_description':
+    case 'set_notes': {
+      const value = row.value.trim()
+      return textProblem(value) ?? { type: row.type, value }
+    }
+    case 'add_tags':
+      if (row.tagIds.length === 0) return 'tagsRequired'
+      return row.tagIds.length > MAX_RULE_TAGS ? 'tooManyTags' : { type: 'add_tags', tagIds: [...row.tagIds] }
+    default:
+      return { type: row.type }
   }
-  if (row.type === 'set_merchant') {
-    const name = row.merchant.trim()
-    const problem = textProblem(name)
-    if (problem === 'valueRequired') return row.merchantId === null ? 'merchantRequired' : { type: 'set_merchant', merchantId: row.merchantId }
-    if (problem) return problem
-    return { type: 'set_merchant', merchantName: name }
-  }
-  return { type: 'mark_reviewed' }
 }
 
 const isProblem = (value: unknown): value is RuleRowProblem => typeof value === 'string'
 
-/**
- * The form as a rule body, or what stops it. Only the subset the editor shows is ever produced;
- * an unsupported row cannot reach here because such a rule never opens the editor.
- */
+/** The form as a rule body, or what stops it. */
 export function formToRuleInput(form: RuleEditorForm, locale: string, { requireName = true } = {}): RuleFormConversion {
   const problems: { conditions: Record<string, RuleRowProblem>; actions: Record<string, RuleRowProblem>; duplicateActions: boolean; name?: 'nameRequired' } = {
     conditions: {},
@@ -366,7 +503,7 @@ export function formToRuleInput(form: RuleEditorForm, locale: string, { requireN
     || actions.length === 0
     || conditions.length > MAX_RULE_CONDITIONS
   if (failed) return { ok: false, problems }
-  return { ok: true, input: { name, match: form.match, conditions, actions } }
+  return { ok: true, input: { name, active: form.active, match: form.match, stopProcessing: form.stopProcessing, conditions, actions } }
 }
 
 /**
@@ -380,25 +517,36 @@ export function ruleEditorDraft(form: RuleEditorForm, locale: string): RuleDraft
   return { match, conditions, actions }
 }
 
-/** Something the rule names was not found: the message, and the action it is about when the API says. */
-export type RuleNotFound = Readonly<{ problem: 'categoryNotFound' | 'merchantNotFound' | 'notFound'; actionId?: string }>
+/** Something the rule names was not found: the message, and the row it is about when the API says. */
+export type RuleNotFound = Readonly<{
+  problem: 'accountNotFound' | 'conditionCategoryNotFound' | 'categoryNotFound' | 'merchantNotFound' | 'tagsNotFound' | 'notFound'
+  rowId?: string
+}>
 
 /** The action a property of the API's path belongs to, with its message. */
-const NOT_FOUND_ACTIONS: Partial<Record<string, { type: EditableActionType; problem: RuleNotFound['problem'] }>> = {
+const NOT_FOUND_ACTIONS: Partial<Record<string, { type: ActionType; problem: RuleNotFound['problem'] }>> = {
   categoryId: { type: 'set_category', problem: 'categoryNotFound' },
   merchantId: { type: 'set_merchant', problem: 'merchantNotFound' },
+  tagIds: { type: 'add_tags', problem: 'tagsNotFound' },
 }
 
 /**
  * What to change when the API answers that something in the rule was not found, or null for any
- * other error. `form` is the one that was sent: the API names an action by its position in it.
- * A path that does not fit its action names none, and the conditions this editor shows name
- * nothing that can be missing.
+ * other error. `form` is the one that was sent: the API names a row by its position in it. A path
+ * that does not fit its row names none.
  */
-export function ruleNotFound(error: unknown, form: Pick<RuleEditorForm, 'actions'>): RuleNotFound | null {
+export function ruleNotFound(error: unknown, form: Pick<RuleEditorForm, 'actions' | 'conditions'>): RuleNotFound | null {
   if (!(error instanceof ApiError) || error.serverCode !== 'rule_reference_not_found') return null
-  const [, index, property = ''] = /^body\.actions\[(\d+)\]\.(\w+)$/.exec(error.requestPath ?? '') ?? []
-  const action = index === undefined ? undefined : form.actions[Number(index)]
-  const named = NOT_FOUND_ACTIONS[property]
-  return action && named?.type === action.type ? { problem: named.problem, actionId: action.id } : { problem: 'notFound' }
+  const [, list, index, property = ''] = /^body\.(actions|conditions)\[(\d+)\]\.(\w+)$/.exec(error.requestPath ?? '') ?? []
+  if (list === 'conditions' && property === 'values') {
+    const row = form.conditions[Number(index)]
+    if (row?.field === 'account') return { problem: 'accountNotFound', rowId: row.id }
+    if (row?.field === 'category') return { problem: 'conditionCategoryNotFound', rowId: row.id }
+  }
+  if (list === 'actions') {
+    const row = form.actions[Number(index)]
+    const named = NOT_FOUND_ACTIONS[property]
+    if (row && named?.type === row.type) return { problem: named.problem, rowId: row.id }
+  }
+  return { problem: 'notFound' }
 }

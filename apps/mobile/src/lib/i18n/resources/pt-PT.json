@@ -901,7 +901,12 @@
     "unavailable": "Ainda não há dados suficientes para prever esta conta.",
     "next": "Próximos pagamentos previstos",
     "notCounted": "Não conta nos relatórios",
-    "nextInstallments": "Próximas prestações"
+    "nextInstallments": "Próximas prestações",
+    "today": "Hoje",
+    "balance": "Saldo",
+    "projectedBalance": "Saldo previsto",
+    "showAll": "Mostrar tudo ({{total}})",
+    "showFewer": "Mostrar menos"
   },
   "openingBalance": {
     "bankHint": "É calculado a partir do saldo que o teu banco indica, para que este valor e as tuas transações somem esse saldo. Muda quando importas transações mais antigas. Não conta como receita nem como despesa, por isso não precisas de o adicionar como transação.",
@@ -2861,9 +2866,13 @@
       "invalid": "Há algo introduzido que não é válido. Verifica os campos e tenta outra vez.",
       "invalid-response": "Pode ter ficado guardado, mas não foi possível ler a resposta do servidor. Atualiza antes de tentar outra vez.",
       "network-ambiguous": "A ligação caiu, por isso não se sabe se ficou guardado. Atualiza antes de tentar outra vez.",
-      "general": "Não foi possível guardar. Tenta outra vez."
+      "general": "Não foi possível guardar. Tenta outra vez.",
+      "last-valuation": "Um bem mantém pelo menos uma avaliação. Em vez disso, elimina o bem.",
+      "date-taken": "Já existe uma avaliação nessa data. Escolhe outra data ou corrige essa avaliação.",
+      "valuation-gone": "Esta avaliação já não existe. Pode ter sido removida."
     },
-    "count": "Bens contados"
+    "count": "Bens contados",
+    "importOnWeb": "Para adicionar vários bens a partir de um ficheiro, usa o WonderMoney na web."
   },
   "manualAssetDetail": {
     "back": "Bens",
@@ -2884,7 +2893,12 @@
     "updateValue": "Atualizar valor",
     "chartLabel": "Valor ao longo do tempo, de {{from}} a {{to}}",
     "valuationsTitle": "Avaliações",
-    "valuationsOnWeb": "Corrige ou remove uma avaliação no WonderMoney na web.",
+    "valuationActions": {
+      "edit": "Editar",
+      "remove": "Remover",
+      "removeTitle": "Remover esta avaliação?",
+      "removeMessage": "O valor e o histórico voltam a ser calculados a partir das avaliações que ficam."
+    },
     "manage": {
       "edit": "Editar bem",
       "archive": "Arquivar",
@@ -2980,7 +2994,10 @@
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "ex.: Estimativa da agência",
-    "description": "Registar um valor nunca cria uma transação. Um valor já registado para a mesma data é substituído."
+    "description": "Registar um valor nunca cria uma transação. Um valor já registado para a mesma data é substituído.",
+    "editTitle": "Editar avaliação",
+    "startsFrom": "Parte de {{amount}}, o valor de {{date}}.",
+    "startsFromEstimate": "Parte da estimativa de hoje, {{amount}}, com base na avaliação de {{date}}."
   },
   "cryptoWallet": {
     "add": "Adicionar carteira de criptomoedas",
@@ -3470,6 +3487,40 @@
     "fullYear": "Ano completo",
     "categories": "Categorias",
     "noCategories": "Não existem categorias disponíveis para este ano"
+  },
+  "budgetForecast": {
+    "title": "Previsão",
+    "loading": "A carregar a previsão",
+    "error": "Não foi possível carregar a previsão.",
+    "monthsLabel": "Meses a mostrar",
+    "monthsOption": "{{months}} m",
+    "basis_zero": "A partir deste mês. Os gastos deste mês são reais até {{date}}; tudo o resto é uma projeção a partir do plano do orçamento, do rendimento previsto e de nenhum pagamento recorrente, não dinheiro gasto.",
+    "basis_one": "A partir deste mês. Os gastos deste mês são reais até {{date}}; tudo o resto é uma projeção a partir do plano do orçamento, do rendimento previsto e de {{count}} pagamento recorrente, não dinheiro gasto.",
+    "basis_other": "A partir deste mês. Os gastos deste mês são reais até {{date}}; tudo o resto é uma projeção a partir do plano do orçamento, do rendimento previsto e de {{count}} pagamentos recorrentes, não dinheiro gasto.",
+    "incomplete": "Alguns valores não puderam ser convertidos para a moeda do orçamento, por isso os meses assinalados ficam por baixo.",
+    "incompleteCurrencies": "Alguns valores em {{currencies}} não puderam ser convertidos para a moeda do orçamento, por isso os meses assinalados ficam por baixo.",
+    "chartLabel": "Rendimento previsto e gastos esperados por mês",
+    "chartCaption": "Rendimento previsto face aos gastos esperados por mês. Os gastos esperados são o plano de cada categoria, ou mais quando o já gasto e os pagamentos recorrentes por vir já o ultrapassam.",
+    "planned": "Planeado",
+    "carried": "Transitado",
+    "spentSoFar": "Gasto até agora",
+    "recurringProjected": "Recorrentes (projeção)",
+    "expectedSpending": "Gastos esperados",
+    "plannedIncome": "Rendimento previsto",
+    "net": "Sobra",
+    "kindCurrent": "Real até agora, depois projeção",
+    "kindFuture": "Projeção",
+    "monthIncomplete": "incompleto",
+    "recurringItems_one": "{{count}} pagamento recorrente nesta previsão",
+    "recurringItems_other": "{{count}} pagamentos recorrentes nesta previsão",
+    "hideRecurringItems": "Ocultar os pagamentos recorrentes",
+    "cadence": {
+      "weekly": "semanal",
+      "biweekly": "de duas em duas semanas",
+      "monthly": "mensal",
+      "quarterly": "trimestral",
+      "yearly": "anual"
+    }
   },
   "budgetEdit": {
     "title": "Editar orçamento",
@@ -5694,7 +5745,6 @@
     "invalidHolding": "As unidades desta posição são inconsistentes. As valorizações permanecem indisponíveis até os dados serem corrigidos",
     "activity": "Atividade",
     "emptyActivity": "Ainda não há transações para este ativo",
-    "stockSplit": "Desdobramento de ações",
     "totalBought": "Total comprado",
     "totalsStale": "Não foi possível atualizar os totais da posição. São apresentados os últimos totais carregados.",
     "totalsError": "Não foi possível carregar os totais da posição.",
@@ -6141,7 +6191,46 @@
     "riskLevelHelp": "Baseado na volatilidade anualizada: Baixo (<15%), Médio (15–25%), Alto (>25%).",
     "timeWeighted": "Ponderado pelo tempo",
     "moneyWeighted": "Ponderado pelo dinheiro",
-    "perYear": "por ano"
+    "perYear": "por ano",
+    "realized": {
+      "title": "Ganhos realizados",
+      "description": "O que cada venda ganhou ou perdeu: o valor da venda depois da comissão, menos o custo que o método de custo de aquisição do portefólio abateu. Cada venda conta no ano que vês na tua lista de operações.",
+      "year": "Ano da venda",
+      "allYears": "Todos os anos",
+      "gain": "Ganho realizado",
+      "proceeds": "Valor da venda",
+      "costBasis": "Custo de aquisição",
+      "sales": "Vendas",
+      "heldSince": "Detido desde",
+      "emptyYear": "Sem vendas neste ano."
+    },
+    "closed": {
+      "title": "Posições fechadas",
+      "description": "Ativos que vendeste na totalidade, com o que ganharam ou perderam ao longo do tempo.",
+      "sold": "Vendido",
+      "lastSale": "Última venda"
+    },
+    "upcoming": {
+      "title": "A seguir",
+      "empty": "Sem dividendos marcados.",
+      "dividend": "Dividendo",
+      "unavailable": "Dados de mercado indisponíveis"
+    },
+    "target": {
+      "set": "Definir uma alocação-alvo",
+      "setDescription": "Vê como o teu portefólio se compara a uma combinação-alvo que escolheres.",
+      "edit": "Editar",
+      "editLabel": "Editar a alocação-alvo",
+      "currentAndTarget": "Atual {{current}} · Alvo {{target}}",
+      "drift": "Desvio",
+      "onTarget": "No alvo",
+      "overweight": "Acima do alvo",
+      "underweight": "Abaixo do alvo",
+      "unclassified": "Sem classe",
+      "unclassifiedTitle": "Ativos não classificados",
+      "unclassifiedDescription": "Estes ativos ainda não estão categorizados numa classe de ativos, pelo que são excluídos da comparação com o alvo.",
+      "disclaimer": "Apenas educativo — não é aconselhamento de investimento."
+    }
   },
   "privacy": {
     "hiddenAmount": "Montante oculto",
@@ -6406,13 +6495,13 @@
     "errorMessage": "Verifica a ligação e tenta novamente",
     "invalidTitle": "Não foi possível verificar os dados das regras",
     "invalidMessage": "Não foi possível verificar os dados das regras recebidos",
-    "empty": "Ainda não existem regras. Abre uma transação e escolhe Criar regra para categorizar, renomear ou etiquetar transações automaticamente.",
+    "empty": "Ainda não há regras. Cria uma para categorizar, renomear ou etiquetar transações automaticamente.",
     "createFromTransaction": "Criar regra",
     "inactive": "Desativada",
     "stops": "Para aqui",
     "readOnly": "Editar na web",
     "readOnlyTitle": "Esta regra não pode ser editada aqui",
-    "readOnlyMessage": "Usa campos que a aplicação ainda não edita. Abre a aplicação web para a alterar.",
+    "readOnlyMessage": "Usa algo que esta versão da aplicação ainda não conhece. Atualiza a aplicação ou edita a regra na aplicação web.",
     "toggleNamed": "{{name}}, ativa",
     "rowActions": "Ações para {{name}}",
     "deleteTitle": "Eliminar \"{{name}}\"?",
@@ -6422,7 +6511,6 @@
     "toggleFailedMessage": "Verifica a ligação e tenta novamente.",
     "deleteFailedTitle": "Não foi possível eliminar a regra",
     "deleteFailedMessage": "Verifica a ligação e tenta novamente.",
-    "writeBlocked": "As alterações às regras estão suspensas enquanto é verificado o resultado de um pedido anterior.",
     "demoWriteBlocked": "Os perfis de demonstração são só de leitura. As alterações às regras estão indisponíveis neste início de sessão.",
     "uncategorized": "Sem categoria",
     "summary": {
@@ -6441,18 +6529,23 @@
       "setMerchantSaved": "definir comerciante",
       "setDescription": "renomear para \"{{value}}\"",
       "setNotes": "adicionar notas \"{{value}}\"",
-      "addTags": "adicionar etiquetas",
+      "addTags": "adicionar etiquetas {{names}}",
       "markReviewed": "marcar como revisto",
       "hide": "ocultar",
       "unsupportedCondition": "uma condição que esta aplicação não mostra",
-      "unsupportedAction": "uma ação que esta aplicação não mostra"
+      "unsupportedAction": "uma ação que esta aplicação não mostra",
+      "unavailable": "(não disponível)"
     },
     "fields": {
       "description": "Descrição",
       "rawDescription": "Descrição original",
       "merchant": "Comerciante",
       "amount": "Montante",
-      "category": "Categoria"
+      "category": "Categoria",
+      "direction": "Sentido",
+      "account": "Conta",
+      "transactionType": "Tipo de transação",
+      "currency": "Moeda"
     },
     "operators": {
       "contains": "contém",
@@ -6465,12 +6558,18 @@
       "gte": "é pelo menos",
       "lt": "é inferior a",
       "lte": "é no máximo",
-      "between": "está entre"
+      "between": "está entre",
+      "in": "é uma de",
+      "not_in": "não é nenhuma de"
     },
     "actions": {
       "set_category": "Definir categoria",
       "set_merchant": "Definir comerciante",
-      "mark_reviewed": "Marcar como revisto"
+      "mark_reviewed": "Marcar como revisto",
+      "set_description": "Renomear descrição",
+      "set_notes": "Adicionar notas",
+      "add_tags": "Adicionar etiquetas",
+      "hide": "Ocultar transação"
     },
     "editor": {
       "createTitle": "Nova regra",
@@ -6504,9 +6603,8 @@
       "save": "Guardar regra",
       "saving": "A guardar…",
       "saveFailed": "Não foi possível guardar a regra.",
+      "mayBeSaved": "A resposta do servidor perdeu-se, por isso a regra pode ter sido guardada. Verifica as tuas regras antes de a guardares de novo.",
       "duplicateActions": "Cada tipo de ação pode aparecer apenas uma vez.",
-      "readOnlyTitle": "Esta regra não pode ser editada aqui",
-      "readOnlyMessage": "Usa campos que a aplicação ainda não edita. Abre a aplicação web para a alterar.",
       "valueRequired": "Introduz um valor.",
       "valueTooLong": "Usa no máximo 255 caracteres.",
       "amountInvalid": "Introduz um montante de 0 ou mais, com no máximo 4 casas decimais.",
@@ -6517,7 +6615,26 @@
       "merchantNotFound": "Escolhe outro comerciante ou altera a ação.",
       "limitReached": "Um agregado pode ter até {{max}} regras. Elimina uma para adicionar outra.",
       "notFound": "Algo nesta regra não foi encontrado. Verifica as condições e as ações.",
-      "ruleDeleted": "Esta regra já não existe. Para manteres as tuas alterações, cria uma regra nova."
+      "ruleDeleted": "Esta regra já não existe. Para manteres as tuas alterações, cria uma regra nova.",
+      "conditionsLimit": "Uma regra pode ter até {{max}} condições.",
+      "savedMerchant": "O comerciante guardado com esta regra",
+      "notesHint": "Só preenche notas vazias.",
+      "stopProcessing": "Parar depois desta regra",
+      "stopProcessingHint": "Quando esta regra se aplica a uma transação, as regras abaixo não correm sobre ela.",
+      "active": "Ativa",
+      "valuesRequired": "Escolhe pelo menos um.",
+      "tagsRequired": "Escolhe pelo menos uma etiqueta.",
+      "newDescription": "Nova descrição",
+      "notes": "Notas",
+      "tags": "Etiquetas",
+      "noTags": "Ainda não há etiquetas. Cria-as em Definições › Etiquetas.",
+      "searchValues": "Pesquisar",
+      "noValues": "Nada encontrado",
+      "tooManyValues": "Escolhe no máximo {{max}}.",
+      "checkFields": "Falta algo ou algo não está certo. Verifica os campos assinalados acima.",
+      "accountNotFound": "Escolhe outra conta ou altera a condição.",
+      "conditionCategoryNotFound": "Escolhe outra categoria ou altera a condição.",
+      "tagsNotFound": "Escolhe outra etiqueta ou altera a ação."
     },
     "preview": {
       "title": "Pré-visualização",
@@ -6528,7 +6645,23 @@
       "matches_other": "{{count}} transações correspondem",
       "changes_one": "{{count}} seria alterada",
       "changes_other": "{{count}} seriam alteradas",
-      "scopeHint": "Avaliada por si só, nas transações que podes ver. Guardar não altera transações existentes."
+      "scopeHint": "Avaliada sozinha, sobre as transações que podes ver. Guardar não altera transações existentes; depois de guardar, podes aplicar a regra a elas.",
+      "noChange": "Sem alteração",
+      "protectedHint": "Uma correspondência fica como está quando já tem estes valores, ou quando definiste o valor à mão.",
+      "hidden": "Oculta",
+      "changeCategory": "Categoria: {{name}}",
+      "changeMerchant": "Comerciante: {{name}}",
+      "changeDescription": "Descrição: {{value}}",
+      "changeNotes": "Notas: {{value}}",
+      "changeReviewed": "Revista",
+      "changeHidden": "Oculta",
+      "changeTags": "Etiquetas: {{names}}",
+      "matches_zero": "Nenhuma transação corresponde",
+      "changes_zero": "nenhuma mudaria",
+      "sample_one": "A correspondência mais recente",
+      "sample_other": "As {{count}} correspondências mais recentes",
+      "more_one": "e mais {{count}}",
+      "more_other": "e mais {{count}}"
     },
     "apply": {
       "title": "Aplicar \"{{name}}\" às transações existentes?",
@@ -6540,7 +6673,7 @@
       "notNow": "Agora não",
       "close": "Fechar",
       "running": "A aplicar…",
-      "continues": "A regra continua a ser aplicada em segundo plano.",
+      "continues": "As regras continuam a ser aplicadas em segundo plano.",
       "backgroundHint": "Podes fechar isto; continua em segundo plano.",
       "done_one": "Concluído: {{count}} transação alterada",
       "done_other": "Concluído: {{count}} transações alteradas",
@@ -6548,7 +6681,18 @@
       "demo": "Os perfis de demonstração são só de leitura. As transações existentes não podem ser alteradas.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "A tua sessão precisa de atenção antes de aplicares regras.",
-      "error": "Não foi possível aplicar a regra neste momento."
+      "error": "Não foi possível aplicar as regras agora.",
+      "all": "Aplicar às transações existentes",
+      "allHint": "Corre todas as regras ativas sobre as transações que já tens.",
+      "allTitle": "Aplicar todas as regras às transações existentes?",
+      "counting": "A verificar as tuas transações…",
+      "countError": "Não foi possível verificar as tuas transações agora.",
+      "nothing": "Nenhuma transação existente mudaria.",
+      "allScopeHint": "As regras ativas correm de cima para baixo, como nas transações novas. As transações ocultas estão incluídas; os valores definidos à mão e as contas privadas de outros membros ficam como estão.",
+      "queued": "A começar…",
+      "progress": "{{processed}} de {{total}} transações verificadas",
+      "failed": "Não foi possível aplicar as regras. Tenta mais tarde.",
+      "done_zero": "Concluído: nenhuma transação mudou"
     },
     "suggestion": {
       "title": "Categorizar sempre transações destas como {{category}}?",
@@ -6556,7 +6700,22 @@
       "description_other": "Moveste {{count}} transações destas nos últimos {{days}} dias. Uma regra pode fazê-lo por ti.",
       "create": "Criar regra",
       "dismiss": "Não sugerir de novo"
-    }
+    },
+    "create": "Criar regra",
+    "searchLabel": "Pesquisar regras",
+    "searchPlaceholder": "Pesquisar pelo nome",
+    "noResults": "Nenhuma regra corresponde à pesquisa.",
+    "gone": "Esta regra já não existe. A lista está agora atualizada.",
+    "missingReference": "Algo que esta regra usa não foi encontrado.",
+    "orderStale": "As regras mudaram entretanto. A lista já está atualizada; tenta de novo.",
+    "reorderFailed": "Não foi possível guardar a nova ordem.",
+    "edit": "Editar",
+    "none": "Ainda não há regras.",
+    "moveUp": "Subir",
+    "moveDown": "Descer",
+    "moved": "{{name}} é agora a regra {{position}} de {{total}}.",
+    "orderHint": "As regras correm de cima para baixo. Usa o menu de uma regra para mudar a ordem.",
+    "orderFiltered": "Limpa a pesquisa para mudar a ordem."
   },
   "pendingChanges": {
     "back": "Voltar a Mais",
@@ -6699,7 +6858,8 @@
     "installed_zero": "Nenhuma regra adicionada",
     "installed_one": "{{count}} regra adicionada",
     "installed_other": "{{count}} regras adicionadas",
-    "installError": "Não foi possível adicionar as regras."
+    "installError": "Não foi possível adicionar as regras.",
+    "limitReached": "Um agregado pode ter até {{max}} regras. Elimina algumas e tenta de novo."
   },
   "demo": {
     "banner": {

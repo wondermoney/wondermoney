@@ -48,6 +48,10 @@ import {
   portfolioAllocationEndpoint,
   portfolioDividendIncomeEndpoint,
   portfolioMetricsEndpoint,
+  createPortfolioCalendarEndpoint,
+  createRealizedGainsEndpoint,
+  portfolioCalendarResponseSchema,
+  realizedGainsResponseSchema,
 } from './portfolios-contract'
 
 const invalidHolding = {
@@ -154,6 +158,28 @@ describe('portfolio endpoint contracts', () => {
     expect(createPortfolioMetricsEndpoint('12').path).toBe('/v1/portfolio/metrics?memberKeys=12')
     expect([portfolioAllocationEndpoint, aggregatePortfolioHoldingsEndpoint, portfolioDividendIncomeEndpoint, portfolioMetricsEndpoint].map((endpoint) => endpoint.path))
       .toEqual(['/v1/portfolio/allocation', `/v1/portfolio/holdings?${timezone}`, '/v1/portfolio/dividend-income', '/v1/portfolio/metrics'])
+  })
+
+  it('asks for the sales of one portfolio or of the member filter\'s, by year on the device\'s calendar', () => {
+    expect(createRealizedGainsEndpoint(null, null).path).toBe(`/v1/portfolio/realized-gains?${timezone}`)
+    expect(createRealizedGainsEndpoint(null, 2025, '12').path).toBe(`/v1/portfolio/realized-gains?year=2025&memberKeys=12&${timezone}`)
+    expect(createRealizedGainsEndpoint(7, 2025, '12').path).toBe(`/v1/portfolio/realized-gains?portfolioId=7&year=2025&${timezone}`)
+    expect(() => createRealizedGainsEndpoint(0, null)).toThrow()
+    expect(createPortfolioCalendarEndpoint().path).toBe('/v1/portfolio/calendar')
+    expect(createPortfolioCalendarEndpoint('shared').path).toBe('/v1/portfolio/calendar?memberKeys=shared')
+  })
+
+  it('reads a sale whose gain is unknown as unknown, and refuses one without its proceeds', () => {
+    const totals = { costBasis: 0, proceeds: 0, realizedGain: 0, sales: 0 }
+    const sale = { costBasis: null, currencyCode: 'USD', date: '2025-03-01T00:00:00.000Z', financialAssetKey: 8, financialAssetName: 'Apple', holdingPeriodStart: null, portfolioKey: 3, portfolioName: 'Broker', proceeds: 120, quantity: 1, realizedGain: null, symbol: 'AAPL', transactionKey: 4 }
+    const report = { byAsset: [], byYear: [{ ...totals, year: 2025 }], closedPositions: [], completeness: { currencyCode: 'EUR', isComplete: false, unconvertedTransactions: 1, unconvertedCurrencies: ['USD'] }, currencyCode: 'EUR', disposals: [sale], totals, year: null }
+    expect(realizedGainsResponseSchema.parse(report).disposals[0]).toMatchObject({ costBasis: null, realizedGain: null, proceeds: 120, currencyCode: 'USD' })
+    expect(realizedGainsResponseSchema.safeParse({ ...report, disposals: [{ ...sale, proceeds: null }] }).success).toBe(false)
+    expect(realizedGainsResponseSchema.safeParse({ ...report, disposals: [{ ...sale, date: 'soon' }] }).success).toBe(false)
+  })
+
+  it('reads only the day and symbol of a scheduled dividend', () => {
+    expect(portfolioCalendarResponseSchema.parse({ dividends: [{ amount: '0.26', currency: 'USD', date: '2027-02-10', symbol: 'AAPL' }], earnings: [] })).toEqual({ dividends: [{ date: '2027-02-10', symbol: 'AAPL' }] })
   })
 
   it('starts a period on the reader\'s own calendar day, and never past the end of a month', () => {
