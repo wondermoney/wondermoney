@@ -1,14 +1,16 @@
 import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, TextInput } from 'react-native'
+import { Pressable, StyleSheet } from 'react-native'
 
 import { isWithin, MARKETS_HREF, PRIMARY_DESTINATIONS, SHELL_SECTIONS } from '@/components/shell/navigation'
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
 import { SETTINGS_HREF } from '@/features/more/settings-destinations'
 import { matchesSearch } from '@/lib/formatters/search-text'
 import { useFeature } from '@/lib/server/use-instance'
@@ -48,6 +50,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
       label: `${t('navigation.settings')} · ${t(`settings.sections.${id}`)}`,
     })),
   ].filter(({ href }) => marketData || !isWithin(href, MARKETS_HREF)).filter(({ label }) => matchesSearch(query, [label]))
+  useIosAnnouncement(matches.length === 0 ? t('navigation.noMatches') : null)
 
   const visit = (href: string) => {
     onClose()
@@ -56,7 +59,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet closeLabel={t('common.close')} onClose={onClose} title={t('navigation.search')} visible>
-      <TextInput
+      <BoxedInput
         accessibilityLabel={t('navigation.findPage')}
         autoCapitalize="none"
         autoCorrect={false}

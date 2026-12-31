@@ -3,10 +3,11 @@ import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
@@ -642,7 +643,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
-      <TextInput
+      <BoxedInput
         accessibilityHint={error ?? hint}
         accessibilityLabel={label}
         editable={editable}
