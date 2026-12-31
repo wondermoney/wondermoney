@@ -1925,8 +1925,7 @@
   "personal-information": "Información personal",
   "profile-name": {
     "helper": "Actualiza el nombre que se muestra en tu perfil de WonderMoney. Las personas de tu hogar también lo ven.",
-    "validation": "Introduce un nombre o apellidos para guardar.",
-    "kept": "Puedes cambiar un nombre, pero no quitarlo. Un campo vacío conserva el nombre guardado.",
+    "validation": "Introduce tu nombre para guardar.",
     "invalid": "No se pudo guardar ese nombre. Revisa los campos e inténtalo de nuevo.",
     "saved": "Nombre guardado"
   },

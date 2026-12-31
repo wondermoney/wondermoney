@@ -38,7 +38,8 @@ export const updateUserDataRequestSchema = z.object({
      * web and mobile language pickers send it when the person picks a language (`es` → `ES`).
      */
     language: z.enum(SupportedLanguages).optional(),
-    lastName: personNameSchema.optional(),
+    // Only null requests removal. Older clients send empty strings for untouched names.
+    lastName: personNameSchema.nullable().optional(),
     mobileNumber: z.string().max(20).optional(),
     mobileNumberPrefix: z.string().max(10).optional(),
   }),

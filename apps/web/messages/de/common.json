@@ -1929,8 +1929,7 @@
   "personal-information": "Persönliche Angaben",
   "profile-name": {
     "helper": "Ändern Sie den Namen, der in Ihrem WonderMoney-Profil steht. Die Personen in Ihrem Haushalt sehen ihn auch.",
-    "validation": "Geben Sie einen Vor- oder Nachnamen ein, um zu speichern.",
-    "kept": "Sie können einen Namen ändern, aber nicht entfernen. Bei einem leeren Feld bleibt der gespeicherte Name erhalten.",
+    "validation": "Geben Sie Ihren Vornamen ein, um zu speichern.",
     "invalid": "Dieser Name konnte nicht gespeichert werden. Prüfen Sie die Felder und versuchen Sie es erneut.",
     "saved": "Name gespeichert"
   },

@@ -4305,7 +4305,7 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "loading": "Loading your profile",
-    "validation": "Enter a first or last name to save.",
+    "validation": "Enter your first name to save.",
     "errors": {
       "validation": "That name could not be saved. Check the fields and try again.",
       "demo": "Editing your profile is unavailable in demo mode.",

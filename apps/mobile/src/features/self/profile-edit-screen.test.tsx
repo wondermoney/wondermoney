@@ -21,24 +21,32 @@ async function renderScreen(overrides: Partial<React.ComponentProps<typeof Profi
 }
 
 describe('ProfileEditScreen', () => {
-  it('prefills the current name and submits only the trimmed, non-empty fields', async () => {
+  it('prefills the current name and submits only the trimmed field that changed', async () => {
     const onSubmit = jest.fn()
     const { view } = await renderScreen({ onSubmit })
     expect(view.getByLabelText('First name').props.value).toBe('Ada')
     await fireEvent.changeText(view.getByLabelText('First name'), '  Grace  ')
-    await fireEvent.changeText(view.getByLabelText('Last name'), '   ')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(onSubmit).toHaveBeenCalledWith({ firstName: 'Grace' })
   })
 
-  it('requires at least one name and does not submit an empty change', async () => {
+  it('submits null to remove an existing last name', async () => {
+    const { view, props } = await renderScreen()
+    await fireEvent.changeText(view.getByLabelText('Last name'), '   ')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(props.onSubmit).toHaveBeenCalledWith({ lastName: null })
+  })
+
+  it('requires the first name even when the last name changes', async () => {
     const onSubmit = jest.fn()
-    const { view } = await renderScreen({ initialFirstName: '', initialLastName: '', onSubmit })
+    const { view } = await renderScreen({ onSubmit })
+    await fireEvent.changeText(view.getByLabelText('First name'), ' ')
+    await fireEvent.changeText(view.getByLabelText('Last name'), 'Hopper')
     expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(onSubmit).not.toHaveBeenCalled()
     expect(view.getByRole('alert')).toBeOnTheScreen()
-    expect(view.getByText('Enter a first or last name to save.')).toBeOnTheScreen()
+    expect(view.getByText('Enter your first name to save.')).toBeOnTheScreen()
   })
 
   it('shows a newer untouched name while keeping the field being edited', async () => {
