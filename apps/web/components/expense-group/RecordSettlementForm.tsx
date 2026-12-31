@@ -38,6 +38,7 @@ import { formatDateInputValue } from "@/lib/loans/calendar-day";
 import { cn } from "@/lib/utils";
 import { parseAmountInput } from "@/lib/utils/number";
 
+import { GroupCurrencyPicker } from "./GroupCurrencyPicker";
 import { keepEnterInside, useGroupErrorMessage } from "./shared";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -138,14 +139,6 @@ export function RecordSettlementForm({
     parsed.units === null || parsed.error !== null || exceedsLinkedAmount;
   const dateMissing = settledOn === "";
   const busy = record.isPending;
-
-  const currencyCodes = Array.from(
-    new Set([
-      currency,
-      group.currencyCode,
-      ...(currencies.data?.currencies ?? []).map((c) => c.code),
-    ]),
-  );
 
   // Who and what currency decide which transactions fit; a choice made for others goes.
   const changePeople = (from: number, to: number) => {
@@ -272,25 +265,17 @@ export function RecordSettlementForm({
         </div>
         <div className="space-y-1">
           <Label htmlFor={id("currency")}>{t("currency")}</Label>
-          <Select
+          <GroupCurrencyPicker
+            id={id("currency")}
             disabled={busy}
             value={currency}
-            onValueChange={(value) => {
-              setCurrency(value);
+            groupCurrency={group.currencyCode}
+            currencies={currencies.data?.currencies}
+            onChange={(code) => {
+              setCurrency(code);
               setLinked(null);
             }}
-          >
-            <SelectTrigger id={id("currency")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {currencyCodes.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
       </div>
 

@@ -140,7 +140,7 @@ const select = (name: string) => screen.getByRole("combobox", { name });
 const pickOption = async (
   user: ReturnType<typeof userEvent.setup>,
   field: string,
-  optionLabel: string,
+  optionLabel: string | RegExp,
 ) => {
   await user.click(select(field));
   await user.click(await screen.findByRole("option", { name: optionLabel }));
@@ -188,7 +188,7 @@ test("hides transactions from the previous currency while new suggestions load",
   });
   apiMock.get.mockReturnValueOnce(promise);
 
-  await pickOption(user, "Currency", "USD");
+  await pickOption(user, "Currency", /^USD /);
   assert.equal(
     screen.queryByRole("button", { name: /Transfer from Sam/ }),
     null,
@@ -311,7 +311,7 @@ test("a sum is recorded in the decimals of the currency picked after it", async 
   renderForm();
 
   await user.type(amountField(), "100/3");
-  await pickOption(user, "Currency", "JPY");
+  await pickOption(user, "Currency", /^JPY /);
   assert.equal(amountField().value, "33");
   await user.click(submit());
 
