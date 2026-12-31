@@ -21,7 +21,11 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import useConfigs from "@/lib/api/configs/useConfigs";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isSaveUnconfirmedError,
+} from "@/lib/api/errors";
 import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import useCreatePortfolioTransaction from "@/lib/api/portfolio/useCreatePortfolioTransaction";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
@@ -336,6 +340,7 @@ const PortfolioTransactionAddModal: React.FC<
           // stale after a buy.
         },
         onError: (error) => {
+          if (isSaveUnconfirmedError(error)) return;
           if (notifyIfRateLimited(error)) return;
           if (isDemoReadOnlyError(error)) {
             toast.error(t("demo-read-only-title"), {

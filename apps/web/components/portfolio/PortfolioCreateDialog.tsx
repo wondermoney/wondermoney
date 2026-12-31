@@ -20,7 +20,7 @@ import {
 import { LearningTip } from "@/components/ui/learning-tip";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useConfigs from "@/lib/api/configs/useConfigs";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import useCreatePortfolio from "@/lib/api/portfolio/useCreatePortfolio";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
@@ -132,6 +132,7 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
       const res = await mutation.mutateAsync({ ...data, accountLink });
       createdPortfolioKey = res.data.portfolio.portfolioKey;
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (notifyIfRateLimited(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {

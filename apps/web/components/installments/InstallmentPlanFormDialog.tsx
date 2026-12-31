@@ -31,7 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import type { Category } from "@/lib/api/category/useCategories";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import type {
   InstallmentLink,
   InstallmentPlan,
@@ -275,6 +275,7 @@ export default function InstallmentPlanFormDialog({
       onOpenChange(false);
       onSaved?.(plan);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),

@@ -262,6 +262,22 @@ export function isAnswerLost(error: unknown): boolean {
   return typeof status !== "number" || status >= 500;
 }
 
+/**
+ * Adding something whose answer was lost, so adding it again could add it twice
+ * (`useAdditiveMutation`). `cause` is the error it failed with. `SaveUnconfirmedNotifier` says it
+ * once for every form, which then shows no error of its own.
+ */
+export class SaveUnconfirmedError extends Error {
+  constructor(cause?: unknown) {
+    super("The save could not be confirmed", { cause });
+    this.name = "SaveUnconfirmedError";
+  }
+}
+
+export function isSaveUnconfirmedError(error: unknown): boolean {
+  return error instanceof SaveUnconfirmedError;
+}
+
 export function getApiErrorMessage(error: unknown): string | undefined {
   const message = (error as ApiErrorResponse | undefined)?.response?.data
     ?.message;

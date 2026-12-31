@@ -606,6 +606,10 @@
   "toast-portfolio-add-transaction-success": "Transaktion gespeichert. Die bisherige Wertentwicklung wird aktualisiert.",
   "toast-add-transaction-error": "Die Transaktion konnte nicht hinzugefügt werden. Versuchen Sie es später erneut.",
   "toast-receipt-already-saved": "Dieser Beleg war schon gespeichert. Wenn Sie seitdem etwas geändert haben, bearbeiten Sie die Transaktion.",
+  "saveUnconfirmed": {
+    "title": "Das Speichern ließ sich nicht bestätigen",
+    "description": "Vielleicht hat es geklappt. Prüfen Sie, ob der Eintrag schon da ist, bevor Sie erneut speichern."
+  },
   "toast-edit-transaction-success": "Transaktion geändert.",
   "toast-edit-transaction-error": "Die Transaktion konnte nicht geändert werden. Versuchen Sie es später erneut.",
   "toast-import-transactions-success": "Transaktionen importiert.",

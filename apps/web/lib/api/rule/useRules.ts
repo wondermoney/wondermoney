@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
+
 import api from "../api";
 
 /**
@@ -141,7 +143,8 @@ export const invalidateRules = (qc: QueryClient) =>
   qc.invalidateQueries({ queryKey: rulesKey });
 
 export function useCreateRule() {
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [rulesKey],
     mutationFn: async (input: RuleInput) => {
       const { data } = await api.post<{ rule: Rule }>("/v1/rule", input);
       return data.rule;
