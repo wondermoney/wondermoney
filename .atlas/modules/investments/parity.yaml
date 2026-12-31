@@ -22,6 +22,14 @@ all-trades:
       any:
         - AAPL
         - Transactions
+    - label: Portfolio of the trade
+      any: [Long-term investments]
+      profiles: [desktop, phone]
+    - label: Quantity
+      any: [Quantity, 'Dividend, Quantity 2']
+      profiles: [desktop, phone]
+  notes:
+    - Under the asset, phone layouts give the type, the quantity and, when there are several portfolios, the portfolio's name. Desktop has a column for each.
 portfolio-holdings:
   checks:
     - label: Apple Inc.

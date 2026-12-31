@@ -1,12 +1,17 @@
+import {
+  type LoanProjectionState,
+  type LoanTerm,
+  loanTerm,
+} from "@wondermoney/shared/loan-term";
+
 import type { LoanDetail } from "@/lib/api/loan/types";
 
-export interface LoanSummary {
+export interface LoanSummary extends LoanTerm {
   principal: number;
   outstanding: number;
   payment: number | null;
   /** Basis points, as the API sends it. */
   rate: number | null;
-  remaining: number | null;
   /** 0..100. */
   progress: number;
 }
@@ -23,7 +28,11 @@ const clamp = (value: number) => Math.max(0, Math.min(100, value));
  * The opening-balance figure is kept only as the fallback for a response
  * without it.
  */
-export function loanSummary(loan: LoanDetail, now = new Date()): LoanSummary {
+export function loanSummary(
+  loan: LoanDetail,
+  projection: LoanProjectionState,
+  now = new Date(),
+): LoanSummary {
   const principal = loan.openingPrincipalBalance ?? 0;
   const outstanding = loan.outstandingPrincipal ?? 0;
   const fromOpening =
@@ -39,30 +48,7 @@ export function loanSummary(loan: LoanDetail, now = new Date()): LoanSummary {
     outstanding,
     payment: loan.regularPaymentAmount ?? null,
     rate: loan.annualInterestRateBps ?? null,
-    remaining: remainingMonths(loan, now),
+    ...loanTerm(loan, projection, now),
     progress: clamp(progress),
   };
-}
-
-function remainingMonths(loan: LoanDetail, now: Date): number | null {
-  if (loan.status === "PAID_OFF") return 0;
-  if (loan.maturityDate) {
-    const maturity = new Date(loan.maturityDate);
-    if (Number.isFinite(maturity.getTime())) {
-      const months =
-        (maturity.getUTCFullYear() - now.getUTCFullYear()) * 12 +
-        maturity.getUTCMonth() -
-        now.getUTCMonth();
-      return Math.max(
-        0,
-        months + Number(maturity.getUTCDate() > now.getUTCDate()),
-      );
-    }
-  }
-  const estimate = loan.remainingTermMonthsEstimated ?? null;
-  return estimate !== null &&
-    loan.termMonths != null &&
-    estimate > loan.termMonths
-    ? null
-    : estimate;
 }

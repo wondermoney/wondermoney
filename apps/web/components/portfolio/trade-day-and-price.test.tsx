@@ -195,3 +195,35 @@ test("a lot's low unit cost is readable, and its totals keep the currency's deci
   assert.match(text, /€0\.000012/);
   assert.match(text, /€120\.00/);
 });
+
+test("under the asset, a phone reads the type, the quantity and which of several portfolios", () => {
+  const dividend = trade({
+    financialTransactionTypeKey: { financialTransactionTypeKey: 3, name: "DIVIDEND" },
+    quantity: "2",
+  });
+  const asset = (props: object) => {
+    const row = [
+      ...show(
+        <PortfolioTransactionsTable transactions={[dividend]} serverTotal={1} {...props} />,
+      ).querySelectorAll("tbody tr"),
+    ].at(-1)!;
+    const text = row.querySelectorAll("td")[1]!.textContent;
+    cleanup();
+    return text;
+  };
+  const portfolioChoices = [
+    { portfolioKey: 5, name: "Main" },
+    { portfolioKey: 6, name: "Pension" },
+  ];
+  // "EX" is the mark that stands in for a logo.
+  const typeAndQuantity = "EXEXMPLDividend, Quantity 2";
+  assert.equal(asset({ portfolioChoices }), `${typeAndQuantity}Main`);
+  // Named too when the filter is down to one of them, as on the phone.
+  assert.equal(
+    asset({ portfolioChoices, portfolioFilter: ["5"] }),
+    `${typeAndQuantity}Main`,
+  );
+  // One portfolio's own page, or a household with one: nothing to tell apart.
+  assert.equal(asset({ withPortfolioFilter: false, portfolioChoices }), typeAndQuantity);
+  assert.equal(asset({}), typeAndQuantity);
+});

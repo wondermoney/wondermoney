@@ -65,6 +65,8 @@ dashboard:
     - label: Net worth
       any:
         - Net worth
+  notes:
+    - Intended difference. Web's insights are a compact strip that says how far spending is from normal and links to the page with the figures. The mobile app also gives the amounts.
 customize-home:
   checks:
     - label: Always shown first

@@ -9,6 +9,18 @@ loan-detail:
       any:
         - Link repayment
         - Home mortgage
+    - label: Payment too low for the term
+      any: [loan-payoff-beyond-contract]
+    - label: Payment frequency
+      any: [monthly]
+      profiles: [desktop, phone]
+    - label: Rate type
+      any: [Fixed rate]
+      profiles: [desktop, phone]
+  notes:
+    - Both clients use the rule in packages/shared/lib/loan-term. Check that the months in the warning explain the gap between the remaining term and the projected payoff.
+    - Neither client warns about a difference of up to two months, a loan that is not active, or before the projection is read. A payment that does not cover the interest has its own line.
+    - The next payment's date is beside the outstanding principal's label.
 loan-entry:
   checks:
     - label: Add loan

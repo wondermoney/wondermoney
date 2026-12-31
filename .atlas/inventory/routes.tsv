@@ -8,7 +8,7 @@ web	apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx	/accounts/
 web	apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/page.tsx	/accounts/[accountId]/transactions	cash-accounts / account-activity	—	—
 web	apps/web/app/[locale]/(full-layout)/accounts/installment-plans/[planId]/page.tsx	/accounts/installment-plans/[planId]	card-plan / installment-plan	—	—
 web	apps/web/app/[locale]/(full-layout)/accounts/page.tsx	/accounts	access-guards / protected-accounts, account-change / manage-account, account-setup / add-account-entry, cash-accounts / accounts, create-account / manual-entry, empty-household / empty-accounts, privacy-persistence / masked-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts	03	e2e-smoke-agent-browser.sh, mobile-nav.cy.ts, privacy-mode.cy.ts
-web	apps/web/app/[locale]/(full-layout)/accounts/recurring/page.tsx	/accounts/recurring	ledger / recurring, privacy-persistence / masked-recurring, recurring-change / recurring-change, recurring-change / recurring-series	11	privacy-mode.cy.ts
+web	apps/web/app/[locale]/(full-layout)/accounts/recurring/page.tsx	/accounts/recurring	ledger / recurring, privacy-persistence / masked-recurring, recurring-change / recurring-change, recurring-change / recurring-series, recurring-correct / recurring-list	11	privacy-mode.cy.ts
 web	apps/web/app/[locale]/(full-layout)/accounts/transactions/page.tsx	/accounts/transactions	edit-payment / payment-list, empty-household / empty-transactions, imports / import-entry, ledger / transactions, privacy-persistence / masked-payments, record-payment / payment-entry	06	e2e-smoke-agent-browser.sh, privacy-mode.cy.ts
 web	apps/web/app/[locale]/(full-layout)/accounts/transactions/review/page.tsx	/accounts/transactions/review	categorize / transactions-review	10	—
 web	apps/web/app/[locale]/(full-layout)/assets/[assetId]/page.tsx	/assets/[assetId]	property / asset-detail	27	—
@@ -75,7 +75,7 @@ native	apps/mobile/src/app/(app)/accounts/[accountId]/installments/create.tsx	/a
 native	apps/mobile/src/app/(app)/accounts/[accountId]/transactions.tsx	/accounts/[accountId]/transactions	cash-accounts / account-activity	—	—
 native	apps/mobile/src/app/(app)/accounts/[accountId].tsx	/accounts/[accountId]	account-change / manage-account, card-plan / credit-card, cash-accounts / account-detail, role-manager / manager-access, role-member / member-access, role-viewer / viewer-access, unavailable-account, forecast-shortfall / forecast-shortfall, forecast-shortfall / forecast-payments	04	—
 native	apps/mobile/src/app/(app)/accounts/create.tsx	/accounts/create	native-finances / account-manual	—	—
-native	apps/mobile/src/app/(app)/accounts/recurring.tsx	/accounts/recurring	ledger / recurring, recurring-change / recurring-change, recurring-change / recurring-series	11	—
+native	apps/mobile/src/app/(app)/accounts/recurring.tsx	/accounts/recurring	ledger / recurring, recurring-change / recurring-change, recurring-change / recurring-series, recurring-correct / recurring-list	11	—
 native	apps/mobile/src/app/(app)/accounts/transactions/create.tsx	/accounts/transactions/create	record-payment / transaction-create	07	—
 native	apps/mobile/src/app/(app)/accounts/transactions/import.tsx	/accounts/transactions/import	native-ledger / statement-import	—	—
 native	apps/mobile/src/app/(app)/accounts/transactions/scan.tsx	/accounts/transactions/scan	native-ledger / receipt-scan	—	—
