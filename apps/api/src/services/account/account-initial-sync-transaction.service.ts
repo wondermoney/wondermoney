@@ -52,7 +52,7 @@ import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPend
 import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree, PROMOTION_SOURCE } from '@service/transaction/pending-posted-match.service';
 import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, isDatedAfter, logDryRunPromotions, type PendingMatchable, pendingMatchableOf, type PlannedPromotion, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
-import { lockTransactionRows, withAccountsLocked } from '@service/transaction/transaction-lock';
+import { addedEntryOf, lockTransactionRows, withAccountsLocked } from '@service/transaction/transaction-lock';
 import { enrichTransactionMetadata, isTransactionMetadataEnrichmentEnabled } from '@service/transaction/transaction-metadata-enrichment.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
@@ -1194,6 +1194,7 @@ class AccountInitialSyncTransactionService {
     const accountId = stableIdentityOf(account, enableBanking).id;
     const card = isCardAccount(account);
     let plan: (PlannedPromotion & { ghost: boolean })[]; let pendingByKey: Map<number, Transaction>;
+    let bookedKeys: Map<number, number>;
     try {
       // Hidden pendings too: otherwise the booked row is stored again as a visible duplicate.
       const historyThrough = enableBanking ? account.legacyBankHistoryThrough : null;
@@ -1233,6 +1234,7 @@ class AccountInitialSyncTransactionService {
         // Stored under this row's own id: it books that pending, and no other booked row takes it.
         if (own) { booksOwn.push(index); planFor([index], [own]); free = free.filter((pending) => pending !== own); } else storedApart.set(index, existing.transactionKey);
       }
+      bookedKeys = storedApart;
       // A new booked row takes its pending before one stored by an earlier sync can make a ghost of it.
       const mayBeOneOf = (pending: PendingMatchable, indexes: number[]) => indexes.some((index) => planPromotions(bookedMatchables.slice(index, index + 1), [pending]).length > 0);
       // A hidden one is checked against every booked row stored too: the bank may no longer list its twin.
@@ -1258,6 +1260,9 @@ class AccountInitialSyncTransactionService {
       try {
         if (ghost) {
           if (!statuses.expired) continue;
+          // Two transfers, each with an entry added on another account, stay two: only a person can say which goes.
+          const bookedKey = bookedKeys.get(bookedIndex);
+          if (bookedKey !== undefined && await addedEntryOf(em, holder.tenantKey.tenantKey, pendingKey) && await addedEntryOf(em, holder.tenantKey.tenantKey, bookedKey)) continue;
           const written = await writeHeld(em, account, pending, { transactionStatusKey: statuses.expired });
           if (!written) continue;
           handled.add(written.transactionKey);

@@ -34,6 +34,7 @@ import { assertCanPairIncoming, lockPairAccounts, pairIncoming, transferPreview 
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
+import { followPayment, paymentAmountOf } from '@service/transaction/paired-entry.service';
 import { updateTransactionAttribution } from '@service/transaction/transaction-attribution.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
@@ -43,6 +44,7 @@ import { findManualDuplicate } from '@service/transaction/transaction-dedup.serv
 import { deleteTransactions as deleteTransactionRows, isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { historyVisibleTo } from '@service/transaction/transaction-history-visibility';
 import { listTransactions, toTransactionCategoryDtos } from '@service/transaction/transaction-list.service';
+import { addedEntryOf, lockAccounts, lockTransactionRows } from '@service/transaction/transaction-lock';
 import { updateTransactionNote } from '@service/transaction/transaction-note.service';
 import { getTransactionReviewSummary as getReviewSummary } from '@service/transaction/transaction-review-summary.service';
 import { dashboardScope } from '@service/transaction/transaction-scope';
@@ -451,7 +453,7 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   }
 }
 
-/** How often an edit starts over because its row was linked to a loan while it waited for a lock. */
+/** How often an edit starts over because its row was linked to something else while it waited for a lock. */
 const MAX_EDIT_RESTARTS = 3;
 
 interface AmountEdit {
@@ -461,8 +463,8 @@ interface AmountEdit {
   raisesOriginal: boolean;
 }
 
-/** The row was linked to a loan after its loans were locked: the edit must roll back and lock again. */
-class LoanLinkedMeanwhileError extends Error {}
+/** The row was linked to a loan, or to an entry added for it, after those were locked: the edit must roll back and lock again. */
+class LinkedMeanwhileError extends Error {}
 
 /**
  * {@link applyTransactionUpdate} in a transaction of its own that holds the row's loans, account
@@ -473,7 +475,7 @@ async function applyLockedTransactionUpdate(transaction: Transaction, body: Para
     try {
       return await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em));
     } catch (error) {
-      if (!(error instanceof LoanLinkedMeanwhileError)) throw error;
+      if (!(error instanceof LinkedMeanwhileError)) throw error;
     }
   }
   throw new ConflictError('The transaction changed during the edit. Try again');
@@ -498,6 +500,7 @@ async function applyTransactionUpdate(
   const target = transferDestination?.type === 'account' ? transferDestination.key : undefined;
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant, retypes ? { target } : undefined) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
+  const amountBefore = paymentAmountOf(transaction);
   if (retypes && !pairs && transaction.manualTransferRole) throw transferMatchingBusy();
   if (transferIncoming && target !== undefined) await assertCanPairIncoming(em, actor, transaction.transactionKey, target);
   let updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
@@ -596,7 +599,7 @@ async function applyTransactionUpdate(
           appuserSettlementAmount: chainAppuserAmount(lockedTransaction),
           settlementAmount: chainAccountAmount(lockedTransaction),
         };
-        const amountBefore = lockedTransaction.settlementAmount;
+        const settledBefore = lockedTransaction.settlementAmount;
         // The bank's balance has this one, whatever amount the person typed: it stays, and the earlier
         // balances take the difference.
         const rebuildEarlier = lockedTransaction.bankWait === BankWait.IN_BALANCE && lockedTransaction.transactionDate && isBankLinkedAccount(account)
@@ -657,7 +660,7 @@ async function applyTransactionUpdate(
               appuserCurrencyBalance: { from: auditBefore.appuserCurrencyBalance, to: lockedTransaction.appuserCurrencyBalance },
               balance: { from: auditBefore.balance, to: lockedTransaction.balance },
               editedSettlementAmount: { from: auditBefore.editedSettlementAmount, to: lockedTransaction.editedSettlementAmount },
-              settlementAmount: { from: amountBefore ?? null, to: lockedTransaction.settlementAmount },
+              settlementAmount: { from: settledBefore ?? null, to: lockedTransaction.settlementAmount },
             },
             eventType: TransactionAuditEventType.USER_EDIT,
             source: 'transaction-amount-edit',
@@ -678,6 +681,8 @@ async function applyTransactionUpdate(
         });
       }
       await em.flush();
+      // A new date can work an amount in another currency out again, so after both.
+      await followPayment(em, lockedTransaction, amountBefore, user.appuserKey);
     }, undefined, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
   }
   // A statement override moves the row between credit-card statements without touching its date,
@@ -711,14 +716,20 @@ async function applyTransactionUpdate(
   return { ruleSuggestion, transaction };
 }
 
+/**
+ * Lock what an edit of the row's amount, date or transfer changes. The entry added for a payment follows
+ * its amount (`paired-entry.service.ts`), so its account is locked with the payment's, before any row.
+ */
 async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant'], pairing?: { target?: number }) {
   const accountKey = transaction.accountKey?.accountKey;
   if (accountKey == null) throw new NotFoundError('Account not found');
   // A loan this row repays comes first, as the loan's own routes lock it before the transaction.
   const loans = await lockLoansRepaidBy(em, tenant.tenantKey, transaction.transactionKey);
+  const entry = await addedEntryOf(em, tenant.tenantKey, transaction.transactionKey);
   if (pairing) await lockPairAccounts(em, tenant.tenantKey, transaction, pairing.target);
+  else if (entry) await lockAccounts(em, tenant.tenantKey, [accountKey, entry.accountKey]);
   // Hold the account lock before locking its row, as balance maintenance does.
-  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: pairing ? undefined : LockMode.PESSIMISTIC_WRITE, refresh: true });
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: pairing || entry ? undefined : LockMode.PESSIMISTIC_WRITE, refresh: true });
   if (!account) throw new NotFoundError('Account not found');
   const lockedTransaction = await em.findOne(Transaction, {
     accountKey: account,
@@ -733,8 +744,11 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
     strategy: LoadStrategy.SELECT_IN,
   });
   if (!lockedTransaction) throw new NotFoundError('Transaction not found');
+  if (entry) await lockTransactionRows(em, tenant.tenantKey, [entry.transactionKey]);
   // One linked while this waited cannot be locked now: its own routes lock the loan, then the row.
-  if (await repaysUnlockedLoan(em, tenant.tenantKey, transaction.transactionKey, loans)) throw new LoanLinkedMeanwhileError();
+  if (await repaysUnlockedLoan(em, tenant.tenantKey, transaction.transactionKey, loans)) throw new LinkedMeanwhileError();
+  const linked = await addedEntryOf(em, tenant.tenantKey, transaction.transactionKey);
+  if (linked && linked.transactionKey !== entry?.transactionKey) throw new LinkedMeanwhileError();
   return { account, loans, transaction: lockedTransaction };
 }
 
