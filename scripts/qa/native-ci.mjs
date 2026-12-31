@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import { dir, runtimeEnv, workspace } from './runtime.mjs'
 
 // Keep this smoke test independent of catalog edits that could remove a step
-// or weaken a parity rule. Stop at registration, before filling any field.
+// or weaken a parity rule. Never enter credentials or submit a recovery request.
 const signedOut = {
   'sign-in': [['sign-in', 'Continue']],
   'sign-up': [
@@ -16,7 +16,13 @@ const signedOut = {
     ['sign-up-security', 'Read-only Open Banking', 'Got it'],
     ['sign-up', 'Join now'],
   ],
+  'native-recovery': [
+    ['password-email', 'Send reset email'],
+    ['password-link', 'Set a new password'],
+    ['alternate-server', 'Connect your server'],
+  ],
 }
+export const nativeJourneys = Object.freeze(Object.keys(signedOut))
 
 function check(condition) {
   if (!condition) throw Error('Native QA check failed')
@@ -116,7 +122,7 @@ function failureHint(error) {
 }
 
 export async function nativeCI(
-  [profile, app, ...extras],
+  [profile, app, ...requested],
   { execute = promisify(execFile), lease = readLease, progress = () => {} } = {},
 ) {
   const valid = ['ios', 'android'].includes(profile)
@@ -129,7 +135,10 @@ export async function nativeCI(
   let home
   let shots = 0
   try {
-    check(valid && app && !extras.length)
+    // Keep the reviewed order and reject duplicates, unknown IDs and empty
+    // arguments before creating any resources or printing a journey name.
+    const journeys = requested.length ? nativeJourneys.filter((id) => requested.includes(id)) : nativeJourneys
+    check(valid && app && (!requested.length || journeys.length === requested.length))
     home = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP || tmpdir()), 'wm-native-'))
     const { ANDROID_HOME, ANDROID_SDK_ROOT, JAVA_HOME, WM_QA_ANDROID_IMAGE } = process.env
     const env = {
@@ -211,7 +220,7 @@ export async function nativeCI(
         const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], 720000)
         check(tree.trim().length > 0)
       }
-      for (const journey of Object.keys(signedOut)) {
+      for (const journey of journeys) {
         stage = journey + ' lease'
         const status = await qa('status')
         check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
@@ -248,8 +257,8 @@ export async function nativeCI(
     process.off('SIGTERM', stop)
   }
   const result = stage === 'passed' ? stage : 'failed during ' + stage + hint
-  const message =
-    'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + shots + ' screens.'
+  const count = shots + (shots === 1 ? ' screen.' : ' screens.')
+  const message = 'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + count
   return { passed: stage === 'passed', message }
 }
 

@@ -6,20 +6,56 @@ workspace. For concurrent iOS and Android sessions use separate worktrees. Check
 
 ## Native CI
 
-[Native Atlas smoke tests](../../.github/workflows/native-atlas.yml) runs the signed-out
-`sign-in` and `sign-up` journeys on Android and iOS. It runs after relevant merges to
-`develop`, on pull requests changing the workflow or its native helpers, and on
-manual dispatch. This advisory check is independent of the web capture publication.
+[Native Atlas smoke tests](../../.github/workflows/native-atlas.yml) covers
+`sign-in`, `sign-up` and `native-recovery` on Android and iOS. These are the
+three catalog journeys that use the anonymous fixture on both platforms. They
+stop before submitting credentials, sending email or changing servers.
+
+The workflow collects relevant merges for one minute. A later push replaces
+the waiting batch and leaves active captures running. The next batch compares
+its committed tree with the last successful `develop` batch, covering changes
+from skipped or failed runs. The planner uses the same source mappings as
+the Atlas PR comment. It skips platforms with no affected journeys. Changes
+to shared app controls, unclassified mobile code and native tooling can select
+the full suite. API-only changes are covered by the overnight run.
+
+Preview a batch from a clean checkout with the root Node version and dependencies.
+
+```sh
+node scripts/qa/native-plan.mjs --base "$(git rev-parse origin/develop)"
+node scripts/qa/native-plan.mjs
+```
+
+The second command shows the full signed-out sweep. This runs daily at 03:41 UTC,
+on manual dispatch and in ready same-repository PRs changing the pipeline.
+An unavailable baseline also selects the full sweep.
 
 Each hosted runner builds a local app from the checked-out revision with telemetry
 disabled in a disposable copy. It starts the real API on loopback port 3001 and
 uses a new synthetic database. Android runs on Linux with KVM and Docker. The iOS
 simulator runs on macOS with [native PostgreSQL](README.md#choosing-a-database).
-The flows stop before submitting credentials. The Actions log shows the current
-stage. Both the log and job summary report verified screen counts and any failed
-stage. Screenshots, accessibility trees, raw capture logs and test builds stay
-on the runner. These checks do not publish or refresh the shared
-native baseline, or exercise authenticated journeys.
+The Actions log shows the current stage. Both the log and job summary report
+verified screen counts and any failed stage. Screenshots, accessibility trees
+and raw capture logs stay on the runner. These checks do not publish or refresh
+the shared native baseline, or exercise authenticated journeys.
+
+### Build reuse
+
+Only trusted `develop` runs can save and restore encrypted simulator builds.
+The key in `scripts/qa/native-key.mjs` covers the toolchain, native inputs,
+assets and dependency manifests. Bump the workflow cache version when changing
+SDK or NDK pins. Each run exports the current revision's JS bundle, checks the
+Hermes bytecode version and compares resolved assets by path and content.
+Compatible bases receive the new bundle and a fresh test signature. A missing,
+incompatible or unauthenticated entry triggers compilation. Only successful
+checks can populate the cache. PRs compile a private base, exercise rebundling
+on that same runner and test the refreshed app.
+
+The dedicated Actions secret `WM_NATIVE_QA_CACHE_KEY` is 32 random bytes encoded
+as lowercase hex. Missing secrets disable cross-run reuse. Rotation invalidates
+old entries. Only the encrypted app and asset manifest go into this cache.
+Use **Run workflow** on `develop` with **cold** enabled to force a fresh build.
+Devices, databases and accounts are disposable even on a cache hit.
 
 The hosted Mac uses the current Xcode SDK for the build and installs the iOS
 18.5 runtime for the simulator. The iOS 26.5 simulator timed out starting the
