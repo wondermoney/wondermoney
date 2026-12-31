@@ -14,6 +14,7 @@ export type FilterChipProps = Readonly<{
   onRemove: () => void
   /** What screen readers announce: "Remove Groceries filter". */
   removeLabel: string
+  disabled?: boolean
   testID?: string
 }>
 
@@ -22,12 +23,14 @@ export type FilterChipProps = Readonly<{
  * a count on a closed filter sheet does not say what is being left out. The whole chip is the
  * target on a phone, where the ✕ alone would be too small.
  */
-export function FilterChip({ label, value, onRemove, removeLabel, testID }: FilterChipProps) {
+export function FilterChip({ label, value, onRemove, removeLabel, disabled = false, testID }: FilterChipProps) {
   const palette = usePalette()
   return (
     <Pressable
       accessibilityLabel={removeLabel}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       hitSlop={{ top: SLOP, bottom: SLOP }}
       onPress={onRemove}
       style={({ pressed }) => [styles.chip, { backgroundColor: pressed ? palette.muted : palette.card, borderColor: palette.border }]}

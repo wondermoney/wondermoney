@@ -3,6 +3,7 @@ import type { Query, QueryClient, QueryKey } from '@tanstack/react-query'
 import { isGoalProgressQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
+import { isTagFilteredReportQueryForEpoch } from '@/features/reports/query-keys'
 
 /**
  * What changed about one or many transactions. Name every write to a transaction with one of
@@ -11,8 +12,10 @@ import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 export type TransactionChange =
   /** Only marked as reviewed. */
   | 'reviewed'
-  /** Tags or a note: what a row shows, not what it counts. */
-  | 'labels'
+  /** A note: what a row shows, not what it counts. */
+  | 'note'
+  /** Tags: what a row shows, and what a report filtered by tag counts. */
+  | 'tags'
   /** What the row is called. Bills, installment plans and repayments are found by it. */
   | 'description'
   /** Money moved to another category. The API pairs transfers again after it, so a type can change too. */
@@ -51,7 +54,7 @@ type Affects = (queryKey: QueryKey, epochId: number) => boolean
 const rows: Affects = (key, epochId) => key[0] === 'transactions' && key[1] === epochId
 
 /** Reports of spending and income by category, month or budget. */
-const SPENDING_REPORTS: ReadonlySet<unknown> = new Set(['cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual'])
+const SPENDING_REPORTS: ReadonlySet<unknown> = new Set(['cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual', 'spending-vs-normal'])
 /** Budget reads that hold no spending: their names and their accounts. */
 const BUDGET_SETTINGS: ReadonlySet<unknown> = new Set(['inventory', 'accounts'])
 
@@ -61,6 +64,9 @@ const spending: Affects = (key, epochId) => (
   || (key[0] === 'budgets' && key[2] === epochId && !BUDGET_SETTINGS.has(key[1]))
   || (key[0] === 'reports' && key[1] === epochId && SPENDING_REPORTS.has(key[2]))
 )
+
+/** The reports counted for some tags only. */
+const taggedReports: Affects = isTagFilteredReportQueryForEpoch
 
 /** Home's insights compare the household's spending, whoever spent it. */
 const insights: Affects = isInsightsQueryForEpoch
@@ -132,7 +138,8 @@ const retyped = [rows, spending, insights, bills, linkChoices, groups]
 
 const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   reviewed: [rows],
-  labels: [rows],
+  note: [rows],
+  tags: [rows, taggedReports],
   description: [rows, accountDetails, statementRows, bills, installments, loans, groups],
   category: retyped,
   type: retyped,

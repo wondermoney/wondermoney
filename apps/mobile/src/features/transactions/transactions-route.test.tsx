@@ -97,7 +97,7 @@ describe('TransactionsRoute', () => {
         categoryIds: [9, 10], direction: 'out', excludeNonSpending: true, excludeTransfers: true, fromDate: link.fromDate, merchantIds: [12], statuses: ['BOOKED'], tagIds: [5], timeZone: 'Europe/Lisbon', toDate: link.toDate,
       }), null)
       expect(mockCapturedProps.reportSource).toEqual({
-        report: 'spending-by-category', asCounted: true, totalAmount: -42.5, completeness: { currencyCode: 'EUR', isComplete: true }, merchantNames: ['Corner shop'],
+        report: 'spending-by-category', asCounted: true, totalAmount: -42.5, completeness: { currencyCode: 'EUR', isComplete: true }, merchants: [{ id: 12, name: 'Corner shop' }],
       })
     })
 

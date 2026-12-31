@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
+import { FilterChip, FilterChipBar } from '@/components/ui/filter-chip'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
@@ -24,8 +25,8 @@ export type TransactionsReportSource = Readonly<{
   /** What the rows add up to, as the API sums them; null when it did not say. */
   totalAmount: number | null
   completeness: AmountsCompleteness | null
-  /** The names of the merchants filtered by, as far as the loaded rows tell. */
-  merchantNames: readonly string[]
+  /** The merchants filtered by, as far as the loaded rows name them. */
+  merchants: readonly Readonly<{ id: number; name: string }>[]
 }>
 
 /**
@@ -34,9 +35,10 @@ export type TransactionsReportSource = Readonly<{
  * (only the spending lines of a split, in the reader's currency), so it is the figure that was
  * tapped, and a row with no exchange rate is named rather than silently missing.
  *
- * It also names the filters, since several have no control of their own in the ledger.
+ * It also names the filters. The ones with no control of their own in the ledger are chips, each
+ * removed on its own.
  */
-export function TransactionsReportPanel({ source, filters, accountChoices = [], categories, members, tags, locale, disabled, onShowAll }: Readonly<{
+export function TransactionsReportPanel({ source, filters, accountChoices = [], categories, members, tags, locale, disabled, onFiltersChange, onShowAll }: Readonly<{
   source: TransactionsReportSource
   filters: TransactionFilters
   accountChoices?: readonly Readonly<{ id: number; name: string | null }>[]
@@ -45,6 +47,7 @@ export function TransactionsReportPanel({ source, filters, accountChoices = [], 
   tags: TagsState
   locale: string
   disabled: boolean
+  onFiltersChange: (filters: TransactionFilters) => void
   onShowAll: () => void
 }>) {
   const { t } = useTranslation()
@@ -61,29 +64,51 @@ export function TransactionsReportPanel({ source, filters, accountChoices = [], 
   const lines = [
     { key: 'member', label: t('memberAttribution.filterTitle'), value: filters.memberKeys?.[0] === undefined ? null : memberFilterLabel(filters.memberKeys[0], members, t) },
     { key: 'accounts', label: t('reports.filters.accounts'), value: named(accountIds, accountIds.map((id) => accountChoices.find((account) => account.id === id)?.name)) },
-    { key: 'categories', label: t('reports.filters.categories'), value: named(filters.categoryIds, categoryNames) },
-    { key: 'merchants', label: t('reports.filters.merchants'), value: named(merchantIds, source.merchantNames.length === merchantIds.length ? source.merchantNames : []) },
+    { key: 'categories', label: t('reports.filters.categories'), value: filters.uncategorized ? t('transactions.uncategorized') : named(filters.categoryIds, categoryNames) },
     { key: 'tags', label: t('reports.filters.tags'), value: named(tagIds, tagIds.map((id) => tags.status === 'loaded' ? tags.tags.find((tag) => tag.tagKey === id)?.name : null)) },
-    { key: 'currency', label: t('reports.filters.currency'), value: filters.memberCurrency ?? null },
-    { key: 'pending', value: filters.statuses?.includes('PENDING') ? t('reports.filters.withPending') : null },
-    { key: 'transfers', value: filters.excludeTransfers ? null : t('reports.filters.withTransfers') },
   ].filter((line) => line.value !== null)
+
+  const withPending = filters.statuses?.includes('PENDING') ?? false
+  const chips: { key: string; label?: string; value: string; without: Partial<TransactionFilters> }[] = [
+    // A merchant with no loaded row has no name yet, so they go together until each has one.
+    ...(source.merchants.length === merchantIds.length
+      ? source.merchants.map(({ id, name }) => ({ key: `merchant-${id}`, label: t('reports.filters.merchants'), value: name, without: { merchantIds: orNone(merchantIds.filter((other) => other !== id)) } }))
+      : [{ key: 'merchants', label: t('reports.filters.merchants'), value: t('reports.filters.selectedCount', { count: merchantIds.length }), without: { merchantIds: undefined } }]),
+    ...(filters.memberCurrency ? [{ key: 'currency', label: t('reports.filters.currency'), value: filters.memberCurrency, without: { memberCurrency: undefined } }] : []),
+    ...(withPending ? [{ key: 'pending', value: t('reports.filters.withPending'), without: { statuses: filters.statuses?.filter((status) => status !== 'PENDING') } }] : []),
+    ...(filters.excludeTransfers ? [] : [{ key: 'transfers', value: t('reports.filters.withTransfers'), without: { excludeTransfers: true } }]),
+  ]
 
   return (
     <View style={[styles.panel, { borderColor: palette.border }]} testID="transactions-report">
       <View style={styles.text}>
         <Text accessibilityRole="header" variant="metaStrong">{t('reports.transactions.from', { report: t(reportTitleKey(source.report)) })}</Text>
-        {source.asCounted ? <Text tone="muted" variant="meta">{t('reports.transactions.description')}</Text> : null}
+        <Text tone="muted" variant="meta">{t(source.asCounted ? 'reports.transactions.description' : 'reports.transactions.changed')}</Text>
       </View>
       {lines.length > 0 ? (
         <View style={styles.lines}>
           {lines.map((line) => (
             <Text key={line.key} testID={`transactions-report-${line.key}`} variant="meta">
-              {line.label ? <Text tone="muted" variant="meta">{`${line.label}  `}</Text> : null}
+              <Text tone="muted" variant="meta">{`${line.label}  `}</Text>
               {line.value}
             </Text>
           ))}
         </View>
+      ) : null}
+      {chips.length > 0 ? (
+        <FilterChipBar>
+          {chips.map((chip) => (
+            <FilterChip
+              key={chip.key}
+              disabled={disabled}
+              label={chip.label}
+              onRemove={() => onFiltersChange({ ...filters, ...chip.without })}
+              removeLabel={t('reports.filters.remove', { name: chip.value })}
+              testID={`transactions-report-${chip.key}`}
+              value={chip.value}
+            />
+          ))}
+        </FilterChipBar>
       ) : null}
       <View style={styles.sum}>
         <Text tone="muted" variant="meta">{t('reports.transactions.sum')}</Text>
@@ -94,6 +119,9 @@ export function TransactionsReportPanel({ source, filters, accountChoices = [], 
     </View>
   )
 }
+
+/** An empty choice is no filter at all. */
+const orNone = <T,>(values: readonly T[]) => values.length > 0 ? values : undefined
 
 const { radius, spacing } = themeTokens
 

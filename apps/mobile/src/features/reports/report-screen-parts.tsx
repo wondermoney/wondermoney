@@ -254,37 +254,40 @@ export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[
   const palette = usePalette()
   return (
     <View testID={testID}>
-      {rows.map((row, index) => (
-        <View
-          key={row.key}
-          accessible={!row.fields.some((field) => field.onPress)}
-          accessibilityLabel={row.accessibilityLabel}
-          style={[styles.card, row.nested && styles.nestedCard, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
-        >
-          <View style={styles.cardTitle}>
-            {row.mark}
-            <Text style={styles.shrink} variant="metaStrong">{row.title}</Text>
-            {row.note}
+      {rows.map((row, index) => {
+        const whole = !row.fields.some((field) => field.onPress)
+        return (
+          <View
+            key={row.key}
+            accessible={whole}
+            accessibilityLabel={whole ? row.accessibilityLabel : undefined}
+            style={[styles.card, row.nested && styles.nestedCard, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
+          >
+            <View style={styles.cardTitle}>
+              {row.mark}
+              <Text style={styles.shrink} variant="metaStrong">{row.title}</Text>
+              {row.note}
+            </View>
+            {(row.caveats ?? []).map((caveat) => <Text key={caveat} tone="muted" variant="label">{caveat}</Text>)}
+            <View style={styles.cardFields}>
+              {row.fields.map((field) => {
+                const cell = field.wide ? styles.wideField : styles.halfField
+                return field.onPress ? (
+                  <ReportFigureLink key={field.key} label={field.linkLabel ?? field.label} onPress={field.onPress} style={cell} testID={`report-figure-${row.key}-${field.key}`}>
+                    <Text tone="muted" variant="label">{field.label}</Text>
+                    <LinkedFigure>{field.value}</LinkedFigure>
+                  </ReportFigureLink>
+                ) : (
+                  <View key={field.key} accessible={!whole} style={cell}>
+                    <Text tone="muted" variant="label">{field.label}</Text>
+                    {field.value}
+                  </View>
+                )
+              })}
+            </View>
           </View>
-          {(row.caveats ?? []).map((caveat) => <Text key={caveat} tone="muted" variant="label">{caveat}</Text>)}
-          <View style={styles.cardFields}>
-            {row.fields.map((field) => {
-              const cell = field.wide ? styles.wideField : styles.halfField
-              return field.onPress ? (
-                <ReportFigureLink key={field.key} label={field.linkLabel ?? field.label} onPress={field.onPress} style={cell} testID={`report-figure-${row.key}-${field.key}`}>
-                  <Text tone="muted" variant="label">{field.label}</Text>
-                  <LinkedFigure>{field.value}</LinkedFigure>
-                </ReportFigureLink>
-              ) : (
-                <View key={field.key} accessible={row.fields.some((other) => other.onPress)} style={cell}>
-                  <Text tone="muted" variant="label">{field.label}</Text>
-                  {field.value}
-                </View>
-              )
-            })}
-          </View>
-        </View>
-      ))}
+        )
+      })}
     </View>
   )
 }

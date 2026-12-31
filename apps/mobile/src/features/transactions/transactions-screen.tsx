@@ -987,6 +987,7 @@ function TransactionsContent({
           filters={filters}
           locale={locale}
           members={members}
+          onFiltersChange={onFiltersChange}
           onShowAll={exitReview}
           source={reportSource}
           tags={tags}

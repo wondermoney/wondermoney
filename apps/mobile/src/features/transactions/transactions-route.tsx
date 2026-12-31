@@ -298,16 +298,16 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     ? categoryState.categories.flatMap((category) => [category, ...category.children]).map((category) => ({ id: category.id, name: category.name }))
     : []
 
-  const merchantNames = (requestFilters.merchantIds ?? []).flatMap((id) => {
+  const merchants = (requestFilters.merchantIds ?? []).flatMap((id) => {
     const merchant = query.data?.transactions.find((row) => row.transactionMerchantKey?.transactionMerchantKey === id)?.transactionMerchantKey
-    return merchant ? [merchant.name] : []
+    return merchant ? [{ id, name: merchant.name }] : []
   })
   const source: TransactionsReportSource | null = openedFrom && {
     report: openedFrom.report,
     asCounted: sameFilters(requestFilters, openedFrom.filters),
     totalAmount: query.data?.totalAmount ?? null,
     completeness: query.data?.completeness ?? null,
-    merchantNames,
+    merchants,
   }
   const goBack = () => {
     if (openedFrom) {

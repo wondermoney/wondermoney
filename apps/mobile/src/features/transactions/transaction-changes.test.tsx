@@ -40,6 +40,7 @@ import { useHomeDailyCashflow } from '@/features/net-worth/use-home-data'
 import { useCashflowReport } from '@/features/reports/use-cashflow-report'
 import { useNetWorthHistoryReport } from '@/features/reports/use-net-worth-history-report'
 import { usePortfolioPerformanceReport } from '@/features/reports/use-portfolio-performance-report'
+import { useSpendingVsNormal } from '@/features/reports/use-spending-vs-normal'
 import { useSetTransactionTags } from '@/features/tags/use-tags'
 import { initMobileI18n } from '@/lib/i18n'
 import { createQueryClient } from '@/lib/query/query-client'
@@ -69,7 +70,9 @@ const mockRead = jest.fn(async (endpoint: { path: string }): Promise<unknown> =>
         generatedAt: '2026-12-11T00:00:00.000Z',
         filters: {},
       }
-    : { total: mockTotal }
+    : endpoint.path.startsWith('/v1/reports/spending-vs-normal')
+      ? { total: mockTotal, data: { month: new URL(endpoint.path, 'https://api.example.test').searchParams.get('month'), rows: [] } }
+      : { total: mockTotal }
 ))
 const mockWrite = jest.fn(async (_endpoint: unknown, options: { commit: (value: unknown) => void }): Promise<unknown> => {
   if (mockWriteFails) throw new Error('refused')
@@ -103,6 +106,9 @@ function useFigures() {
     budgetMonth: useBudgetMonth(1, 2026, 12),
     cashflowReport: useCashflowReport(month),
     budgetReport: useBudgetVsActualReport(month),
+    normalReport: useSpendingVsNormal(month),
+    taggedReport: useCashflowReport({ ...month, tagKeys: ['5'] }),
+    taggedBudgetReport: useBudgetVsActualReport({ ...month, tagKeys: ['5'] }),
     moneyInOut: home.metrics,
     cards: useCreditCardSummaries(undefined, true),
     statement: useCreditCardStatementDetail(3, '2026-12-25'),
@@ -135,7 +141,9 @@ function Figures() {
   ))
 }
 
-const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
+const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport', 'normalReport', 'taggedReport', 'taggedBudgetReport']
+/** The rows, and the reports counted with a tag. */
+const tagged: Figure[] = ['toReview', 'taggedReport', 'taggedBudgetReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
 const everything: Figure[] = [
   'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'balanceChart', 'netWorth', 'goals',
@@ -179,7 +187,7 @@ type Changes = ReturnType<typeof useChanges>
 const lines = [{ amount: '-6', categoryId: 1, notes: null }, { amount: '-4', categoryId: 2, notes: null }]
 const allocation = { principalAmount: 645, interestAmount: 300, feeAmount: 5, totalPaymentAmount: 950 }
 /** What a budget's own edit moves: the budget screens, its report and the pace Home warns about. */
-const budgeted: Figure[] = ['budgets', 'budgetMonth', 'budgetNames', 'budgetReport', 'homeInsights']
+const budgeted: Figure[] = ['budgets', 'budgetMonth', 'budgetNames', 'budgetReport', 'taggedBudgetReport', 'homeInsights']
 /** A plan decides the month a budget counts an installment in, and what the card still owes. */
 const planned: Figure[] = ['toReview', ...budgeted, 'installments', 'cards', 'forecast']
 const amount = { amount: 120, recurrency: 'MONTHLY' as const, applyToFollowingMonths: false }
@@ -187,9 +195,9 @@ const applied = (kind: string) => ({ proposal: { id: 1, kind, status: 'applied' 
 
 const cases: { name: string; change: (changes: Changes) => Promise<unknown>; moves: Figure[]; answer?: unknown }[] = [
   { name: 'marking as reviewed', change: ({ reviewed }) => reviewed.mutateAsync(9), moves: ['toReview'] },
-  { name: 'tagging many', change: ({ bulk }) => bulk.mutateAsync({ type: 'addTag', tagId: 5, transactionIds: [9] }), moves: ['toReview'] },
-  { name: 'untagging many', change: ({ bulk }) => bulk.mutateAsync({ type: 'removeTag', tagId: 5, transactionIds: [9] }), moves: ['toReview'] },
-  { name: 'tagging one', change: ({ tags }) => tags.mutateAsync({ transactionId: 9, tagIds: [5] }), moves: ['toReview'] },
+  { name: 'tagging many', change: ({ bulk }) => bulk.mutateAsync({ type: 'addTag', tagId: 5, transactionIds: [9] }), moves: tagged },
+  { name: 'untagging many', change: ({ bulk }) => bulk.mutateAsync({ type: 'removeTag', tagId: 5, transactionIds: [9] }), moves: tagged },
+  { name: 'tagging one', change: ({ tags }) => tags.mutateAsync({ transactionId: 9, tagIds: [5] }), moves: tagged },
   { name: 'recategorising', change: ({ bulk }) => bulk.mutateAsync({ type: 'category', categoryId: 4, transactionIds: [9] }), moves: retyped },
   { name: 'recategorising every matching row', change: ({ bulk }) => bulk.mutateAsync({ type: 'category', categoryId: 4, filter: { needsReview: true } }), moves: retyped },
   { name: 'hiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'hidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'accounts', 'account', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },

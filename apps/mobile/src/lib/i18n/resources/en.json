@@ -5815,6 +5815,7 @@
       "view": "See the transactions behind this amount",
       "from": "From the {{report}} report",
       "description": "The transactions this report counted, with its filters.",
+      "changed": "Counted the way this report does, with your changes to its filters.",
       "sum": "They add up to"
     },
     "budgetVsActual": {

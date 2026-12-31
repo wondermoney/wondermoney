@@ -5815,6 +5815,7 @@
       "view": "Vedi le transazioni che compongono questo importo",
       "from": "Dal report {{report}}",
       "description": "Le transazioni conteggiate da questo report, con i suoi filtri.",
+      "changed": "Conteggiate come in questo report, con le tue modifiche ai filtri.",
       "sum": "Il totale è"
     },
     "budgetVsActual": {

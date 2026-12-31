@@ -5815,6 +5815,7 @@
       "view": "Ver las transacciones detrás de este importe",
       "from": "Del informe {{report}}",
       "description": "Las transacciones que este informe contó, con sus filtros.",
+      "changed": "Contadas como en este informe, con tus cambios en los filtros.",
       "sum": "Suman"
     },
     "budgetVsActual": {

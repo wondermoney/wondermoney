@@ -54,6 +54,14 @@ describe('a report figure', () => {
     })
   })
 
+  it('opens the uncategorized rows by their own filter', () => {
+    const scope = { ...reportTransactionScope(filters, 'out')!, categoryKeys: ['__uncategorized__'] }
+    expect(requested('spending-by-category', scope)).toMatchObject({ categoryKeys: '__uncategorized__' })
+    const { params } = reportTransactionsHref('spending-by-category', scope) as { params: Record<string, string> }
+    expect(reportSource(params)!.filters).toMatchObject({ uncategorized: true })
+    expect(reportSource(params)!.filters).not.toHaveProperty('categoryIds')
+  })
+
   it('is no source without a known report and a whole range', () => {
     const link = { excludeNonSpending: 'true', fromDate: filters.fromDate, statuses: 'BOOKED', toDate: filters.toDate }
     expect(reportSource(link)).toBeNull()

@@ -83,7 +83,7 @@ export function classifyTagManageFailure(error: unknown): TagManageFailure {
 /** What a rename, a recolour or a deletion makes out of date: the list, and every row that shows its tags. */
 function refreshAfterTagChange(queryClient: QueryClient, epochId: number) {
   void queryClient.invalidateQueries({ queryKey: tagsKey(epochId), exact: true })
-  refreshAfterTransactionChange(queryClient, epochId, 'labels')
+  refreshAfterTransactionChange(queryClient, epochId, 'tags')
 }
 
 /** Rename or recolour a tag. Send only what changed. */
@@ -186,7 +186,7 @@ export function useSetTransactionTags() {
       try {
         return await runtime.apiClient.write(createSetTransactionTagsEndpoint(transactionId), {
           body: { tagIds: frozen },
-          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'labels') },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'tags') },
         })
       } finally {
         inFlight.current = false

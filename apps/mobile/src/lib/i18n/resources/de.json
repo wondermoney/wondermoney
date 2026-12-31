@@ -5815,6 +5815,7 @@
       "view": "Transaktionen hinter diesem Betrag ansehen",
       "from": "Aus dem Bericht „{{report}}“",
       "description": "Die Transaktionen, die dieser Bericht gezählt hat, mit seinen Filtern.",
+      "changed": "Gezählt wie in diesem Bericht, mit Ihren Änderungen an den Filtern.",
       "sum": "Summe"
     },
     "budgetVsActual": {

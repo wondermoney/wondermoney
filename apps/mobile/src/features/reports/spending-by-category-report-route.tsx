@@ -46,7 +46,7 @@ export function SpendingByCategoryReportRoute() {
       onSelectPreset={filterState.selectPreset}
       onExport={exportCsv}
       onRefresh={async () => { if (!filterState.refreshDate?.()) await query.refetch() }}
-      onOpenTransactions={transactions.spendingByCategory()}
+      onOpenTransactions={transactions.spendingByCategory}
       onBack={() => router.replace('/reports' as unknown as Href)}
     />
   )

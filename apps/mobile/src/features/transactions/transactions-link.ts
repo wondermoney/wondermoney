@@ -1,3 +1,4 @@
+import { UNCATEGORIZED } from '@wondermoney/shared/first-spending'
 import { parseTransactionReportScope, REPORT_MEMBER_PARAM, type ScopeSearchParams, type TransactionReportScope, transactionReportScopeParams } from '@wondermoney/shared/report-transactions'
 import type { Href } from 'expo-router'
 
@@ -84,6 +85,8 @@ export function reportSource(params: TransactionsRouteParams): Readonly<{ report
   const scope = parseTransactionReportScope(params)
   if (!scope) return null
   const ids = (keys: readonly string[]) => keys.map(Number)
+  // Not a key: the ledger has its own filter for the rows without a category.
+  const uncategorized = scope.categoryKeys.includes(UNCATEGORIZED)
   const member = parseMemberFilterToken(firstParam(params[REPORT_MEMBER_PARAM]) ?? '')
   return {
     report: report as TransactionsReport,
@@ -94,7 +97,7 @@ export function reportSource(params: TransactionsRouteParams): Readonly<{ report
       ...(scope.statuses.length > 0 ? { statuses: scope.statuses } : {}),
       ...(scope.direction ? { direction: scope.direction } : {}),
       ...(scope.accountKeys.length > 0 ? { accountIds: ids(scope.accountKeys) } : {}),
-      ...(scope.categoryKeys.length > 0 ? { categoryIds: ids(scope.categoryKeys) } : {}),
+      ...(uncategorized ? { uncategorized } : scope.categoryKeys.length > 0 ? { categoryIds: ids(scope.categoryKeys) } : {}),
       ...(scope.tagKeys.length > 0 ? { tagIds: ids(scope.tagKeys) } : {}),
       ...(scope.merchantKeys.length > 0 ? { merchantIds: ids(scope.merchantKeys) } : {}),
       ...(scope.memberCurrency ? { memberCurrency: scope.memberCurrency } : {}),

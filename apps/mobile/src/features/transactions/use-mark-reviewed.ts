@@ -47,8 +47,8 @@ const CHANGED: Readonly<Record<TransactionBulkAction['type'], TransactionChange>
   category: 'category',
   hidden: 'visibility',
   unhidden: 'visibility',
-  addTag: 'labels',
-  removeTag: 'labels',
+  addTag: 'tags',
+  removeTag: 'tags',
 }
 
 export function normalizePersistedTransactionIds(transactionIds: readonly number[]): number[] {

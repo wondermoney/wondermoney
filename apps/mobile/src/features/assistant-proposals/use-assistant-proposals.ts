@@ -84,7 +84,7 @@ export function classifyProposalDecisionFailure(error: unknown): ProposalDecisio
 /** What applying a proposal changes. A kind this build doesn't know may have moved money. */
 const changedBy = (kind: string): TransactionChange => {
   if (kind === 'mark_transactions_reviewed') return 'reviewed'
-  return kind === 'update_transaction_note' ? 'labels' : 'category'
+  return kind === 'update_transaction_note' ? 'note' : 'category'
 }
 
 /** Applies or rejects a proposal. A failed decision refetches the proposal list. */

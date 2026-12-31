@@ -5815,6 +5815,7 @@
       "view": "Ver as transações por trás deste valor",
       "from": "Do relatório {{report}}",
       "description": "As transações que este relatório contou, com os filtros dele.",
+      "changed": "Contadas como neste relatório, com as tuas alterações aos filtros.",
       "sum": "Somam"
     },
     "budgetVsActual": {

@@ -5815,6 +5815,7 @@
       "view": "Voir les transactions comptées dans ce montant",
       "from": "Du rapport « {{report}} »",
       "description": "Les transactions comptées dans ce rapport, avec ses filtres.",
+      "changed": "Comptées comme dans ce rapport, avec vos modifications des filtres.",
       "sum": "Leur somme est de"
     },
     "budgetVsActual": {
