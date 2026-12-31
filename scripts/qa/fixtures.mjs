@@ -197,6 +197,12 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     if (!household?.name?.trim()) throw Error('Missing local example household')
   }
   if (fixture === 'overrun') await verifyOverrun(read)
+  if (plan.assistant) {
+    const { features } = await read('/v1/instance')
+    const { consent } = await read('/v1/assistant/consent')
+    if (features?.ai?.assistant !== true || consent?.assistantEnabled !== false)
+      throw Error('Expected an assistant that this member has not turned on')
+  }
   if (fixture === 'candidate') {
     const { hasReviewableExpense } = await import('../../packages/shared/lib/recurring-review/index.ts')
     const { budgets } = await read('/v1/budget/full')

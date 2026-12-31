@@ -46,6 +46,7 @@ apps/mobile/src/features/accounts/screen-states.tsx	states	Loading, sectionLoadi
 apps/mobile/src/features/assistant-proposals/pending-changes-route.tsx	states	isLoading	native-ledger
 apps/mobile/src/features/assistant-proposals/pending-changes-screen.tsx	navigation	PageHeader	native-ledger
 apps/mobile/src/features/assistant-proposals/pending-changes-screen.tsx	states	Pending, SettingsLoading, SettingsNotice	native-ledger
+apps/mobile/src/features/assistant/assistant-screen.tsx	states	Notice, SettingsLoading, consent, failure	native-assistant
 apps/mobile/src/features/auth/auth-form-styles.tsx	navigation	Link	native-recovery, native-verification, sign-in, sign-up
 apps/mobile/src/features/auth/auth-form-styles.tsx	states	AuthNotice	native-recovery, native-verification, sign-in, sign-up
 apps/mobile/src/features/auth/connect-server-screen.tsx	states	AuthNotice	native-recovery, native-verification, sign-in, sign-up

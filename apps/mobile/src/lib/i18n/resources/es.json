@@ -6541,6 +6541,65 @@
       "general": "No se pudo guardar. Inténtalo de nuevo."
     }
   },
+  "assistant": {
+    "title": "Asistente",
+    "loading": "Cargando el asistente",
+    "loadError": "No se ha podido cargar el asistente.",
+    "aiHidden": "Las funciones de IA están ocultas en tu cuenta. Vuelve a activarlas en Configuración › Apariencia para usar el asistente.",
+    "consent": {
+      "title": "Activa el asistente",
+      "description": "Haz preguntas sobre tus cuentas, gastos y presupuestos.",
+      "provider": {
+        "title": "Qué se envía",
+        "hosted": "Tus preguntas y los datos de WonderMoney necesarios para responderlas se envían a modelos GPT alojados en Microsoft Azure.",
+        "other": "Tus preguntas y los datos de WonderMoney necesarios para responderlas se envían al modelo de IA elegido por quien gestiona este servidor."
+      },
+      "readOnly": {
+        "title": "Tú decides",
+        "body": "Lee los datos que ya puedes ver. Puede proponer un cambio, pero solo tú puedes aplicarlo."
+      },
+      "temporary": {
+        "title": "Chats temporales",
+        "body": "El chat se borra al salir de esta página."
+      },
+      "enable": "Activar asistente",
+      "notNow": "Ahora no",
+      "saveError": "No se ha podido activar el asistente. Inténtalo de nuevo."
+    },
+    "chat": {
+      "inputLabel": "Pregunta sobre tus finanzas",
+      "placeholder": "Haz una pregunta",
+      "send": "Enviar",
+      "stop": "Detener",
+      "working": "Preparando la respuesta…",
+      "note": "La IA puede equivocarse. Comprueba las cifras importantes.",
+      "you": "Tú",
+      "suggestionsTitle": "Preguntas sugeridas",
+      "suggestions": {
+        "spending": "Resume los gastos de este mes",
+        "recurring": "Muéstrame gastos recurrentes que debería revisar",
+        "cashFlow": "¿Qué cambió en mi flujo de caja esta semana?"
+      }
+    },
+    "failure": {
+      "general": "El asistente no ha podido terminar la respuesta. Inténtalo de nuevo.",
+      "network": "No se ha podido conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+      "allowance": "Tu hogar ya ha usado el límite diario del asistente. Se reinicia a las {{time}}.",
+      "demo": "El asistente está desactivado en la demo."
+    },
+    "verifyEmail": {
+      "title": "Verifica tu correo para usar el asistente",
+      "body": "Envía un enlace de confirmación a tu correo, ábrelo y vuelve a preguntar."
+    },
+    "proposal": {
+      "applied": "Aplicado",
+      "dismissed": "Descartado",
+      "gone": "Este cambio ya no se puede aplicar: ha caducado, ya se decidió o falta una transacción o categoría."
+    },
+    "settings": {
+      "hint": "Responde preguntas sobre tus finanzas. Al activarlo verás qué se envía y a quién."
+    }
+  },
   "rulePresets": {
     "names": {
       "pt-PT": "Portugal",

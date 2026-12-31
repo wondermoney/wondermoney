@@ -11102,7 +11102,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "whatPoint4": "Un seul interrupteur masque toutes les fonctionnalités IA, et le serveur les refuse aussi",
       "howTitle": "Comment fonctionne l'assistant",
       "step1Title": "Activez-le",
-      "step1Body": "L'assistant reste désactivé jusqu'à ce que vous choisissiez Activer l'assistant sur son écran de consentement dans l'application web.",
+      "step1Body": "L'assistant reste désactivé jusqu'à ce que vous l'activiez sur son écran de consentement.",
       "step2Title": "Posez votre question",
       "step2Body": "Interrogez-le sur un mois, une catégorie, un budget ou un objectif. Il lit les données que vous voyez dans l'application, et rien de plus.",
       "step3Title": "Appliquez ou écartez",

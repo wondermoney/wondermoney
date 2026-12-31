@@ -124,3 +124,21 @@ weekly-reminder:
     - apps/api/src/services/home-progress/weekly-reminder.ts
     - apps/mobile/src/features/notifications/push-contract.ts
     - apps/mobile/src/lib/push/push-device.ts
+native-assistant:
+  title: Turn on the assistant and ask a question
+  profiles:
+    - ios
+    - android
+  fixture: assistant
+  precondition: Signed in, the assistant offered by the server and not turned on by this member
+  screens:
+    - assistant-consent
+    - assistant-empty
+    - assistant-reply
+    - assistant-proposal
+  sources:
+    - apps/mobile/src/features/assistant
+    - apps/mobile/src/features/assistant-proposals
+    - apps/mobile/src/features/preferences/ai-hidden-section.tsx
+    - apps/mobile/src/app/(app)/more/assistant.tsx
+    - apps/api/src/services/assistant

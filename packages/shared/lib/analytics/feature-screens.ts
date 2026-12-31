@@ -78,6 +78,7 @@ export const mobileFeatureScreens = [
   'bank_sync_history',
   // Assistant proposals
   'pending_changes',
+  'assistant',
   // Net worth
   'net_worth_history',
   // Portfolio

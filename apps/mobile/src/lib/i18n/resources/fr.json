@@ -6541,6 +6541,65 @@
       "general": "L’enregistrement a échoué. Réessayez."
     }
   },
+  "assistant": {
+    "title": "Assistant",
+    "loading": "Chargement de l’assistant",
+    "loadError": "L’assistant n’a pas pu être chargé.",
+    "aiHidden": "Les fonctionnalités d’IA sont masquées pour votre compte. Réactivez-les dans Réglages › Apparence pour utiliser l’assistant.",
+    "consent": {
+      "title": "Activer l’assistant",
+      "description": "Posez des questions sur vos comptes, vos dépenses et vos budgets.",
+      "provider": {
+        "title": "Ce qui est envoyé",
+        "hosted": "Vos questions, et les données WonderMoney nécessaires pour y répondre, sont envoyées à des modèles GPT hébergés sur Microsoft Azure.",
+        "other": "Vos questions, et les données WonderMoney nécessaires pour y répondre, sont envoyées au modèle d’IA choisi par la personne qui gère ce serveur."
+      },
+      "readOnly": {
+        "title": "Vous gardez la main",
+        "body": "Il lit les données que vous voyez déjà. Il peut proposer une modification, mais rien ne change tant que vous ne l’avez pas appliquée."
+      },
+      "temporary": {
+        "title": "Conversations temporaires",
+        "body": "La conversation est effacée quand vous quittez cette page."
+      },
+      "enable": "Activer l’assistant",
+      "notNow": "Pas maintenant",
+      "saveError": "L’assistant n’a pas pu être activé. Réessayez."
+    },
+    "chat": {
+      "inputLabel": "Posez une question sur vos finances",
+      "placeholder": "Posez une question",
+      "send": "Envoyer",
+      "stop": "Arrêter",
+      "working": "Réponse en cours…",
+      "note": "L’IA peut se tromper. Vérifiez les montants importants.",
+      "you": "Vous",
+      "suggestionsTitle": "Questions suggérées",
+      "suggestions": {
+        "spending": "Résume mes dépenses du mois",
+        "recurring": "Montre-moi les dépenses récurrentes à revoir",
+        "cashFlow": "Qu’est-ce qui a changé dans mon flux de trésorerie cette semaine ?"
+      }
+    },
+    "failure": {
+      "general": "L’assistant n’a pas pu terminer sa réponse. Réessayez.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "allowance": "Votre foyer a atteint la limite du jour pour l’assistant. Il sera de nouveau disponible à {{time}}.",
+      "demo": "L’assistant est désactivé dans la démo."
+    },
+    "verifyEmail": {
+      "title": "Confirmez votre e-mail pour utiliser l’assistant",
+      "body": "Envoyez un lien de confirmation à votre adresse e-mail, ouvrez-le, puis reposez votre question."
+    },
+    "proposal": {
+      "applied": "Appliquée",
+      "dismissed": "Refusée",
+      "gone": "Cette modification ne peut plus être appliquée : elle a expiré, a déjà été traitée, ou une transaction ou une catégorie n’existe plus."
+    },
+    "settings": {
+      "hint": "Répond à vos questions sur vos finances. À l’activation, vous voyez ce qui est envoyé et à qui."
+    }
+  },
   "rulePresets": {
     "names": {
       "pt-PT": "Portugal",
