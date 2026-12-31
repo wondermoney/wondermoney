@@ -9702,6 +9702,25 @@
     "hubDescription": "Compare certificates, deposits, savings accounts and insurance on guarantee, withdrawals and tax."
   },
   "learn": {
+    "banks": {
+      "heading": "Banks by country",
+      "titles": {
+        "PT": "Banks in Portugal",
+        "ES": "Banks in Spain",
+        "IT": "Banks in Italy",
+        "FR": "Banks in France",
+        "DE": "Banks in Germany"
+      },
+      "description": "Check whether your bank offers read-only access to balances and transactions through Enable Banking. Availability depends on your account type.",
+      "search": "Search {{count}} banks",
+      "empty": "No matching banks. Try a shorter name.",
+      "setup": "Set up your free Enable Banking key once. Then sign in at your bank and choose which accounts to share.",
+      "guide": "Connect a bank account",
+      "missing": "Bank or account missing? Check the latest list or add a manual account and import a statement.",
+      "source": "Source",
+      "checked": "Checked on {{date}}",
+      "personal": "Personal accounts"
+    },
     "hub": {
       "pageTitle": "Learn — Personal Finance Guides — WonderMoney",
       "pageDescription": "In-depth guides and articles on personal finance, investing, and money management.",
