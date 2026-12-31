@@ -207,6 +207,8 @@ goals	goal-contribution	ios	contribution	Eligible savings goal with an editable 
 goals	goal-contribution	android	contribution	Eligible savings goal with an editable monthly suggestion and available funds	.atlas/modules/goals/flows/goal-contribution.flow.yaml	goal-contribution, goal-assignment
 goals	allocations	desktop	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
 goals	allocations	phone	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
+goals	goal-tools	ios	owner	A writable Emergency fund goal with visible amounts. Leave without saving.	.atlas/modules/goals/flows/goal-tools.flow.yaml	goal-assignment-entry, goal-assignment, goal-edit, goal-debt
+goals	goal-tools	android	owner	A writable Emergency fund goal with visible amounts. Leave without saving.	.atlas/modules/goals/flows/goal-tools.flow.yaml	goal-assignment-entry, goal-assignment, goal-edit, goal-debt
 loans	debt	desktop	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create
 loans	debt	phone	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create
 loans	debt	ios	owner		.atlas/modules/loans/flows/debt.flow.yaml	loans, loan-detail, loan-entry, loan-create

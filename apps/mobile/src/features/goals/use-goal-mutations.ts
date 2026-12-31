@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
@@ -77,7 +78,7 @@ export function useGoalMutations() {
       try {
         if (mutation.kind === 'metadata') {
           const body = goalMetadataWriteSchema.parse(mutation.value)
-          return await runtime.apiClient.write(createGoalMetadataEndpoint(mutation.goalId), { body, commit })
+          return await runtime.apiClient.write(createGoalMetadataEndpoint(mutation.goalId), { body: body.currentBalance === undefined ? body : { ...body, timezone: deviceTimeZone() }, commit })
         }
         if (mutation.kind === 'link') {
           return await runtime.apiClient.write(createGoalAccountLinkEndpoint(mutation.goalId, mutation.accountId), {

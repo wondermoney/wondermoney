@@ -153,12 +153,12 @@ apps/mobile/src/features/goals/debt-strategy-screen.tsx	states	Loading, Notice	g
 apps/mobile/src/features/goals/goal-contribution.tsx	dialogs	Sheet	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goal-contribution.tsx	states	GoalContribution, isError	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goal-create-route.tsx	states	isPending	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-create-screen.tsx	navigation	FormBar	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-create-screen.tsx	states	Notice, detailLoading	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-route.tsx	states	goalWritePending, isActivityLoading, isGoalPending, isLoading, isNotFound, mutationPending	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-screen.tsx	dialogs	OpenSheet, Sheet	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-screen.tsx	navigation	ObjectHeader	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-screen.tsx	states	Notice, activityEmpty, activityLoading, mutationPending, onSuccess, requestConfirmation, transactionExpired	goal-contribution, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-create-screen.tsx	navigation	FormBar	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-create-screen.tsx	states	Notice, detailLoading	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-route.tsx	states	goalWritePending, isActivityLoading, isGoalPending, isLoading, isNotFound, mutationPending	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-screen.tsx	dialogs	OpenSheet, Sheet	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-screen.tsx	navigation	ObjectHeader	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-screen.tsx	states	Notice, activityEmpty, activityLoading, mutationPending, onSuccess, requestConfirmation, transactionExpired	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goals-route.tsx	states	isGoalPending, isLoading, restorePending	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goals-screen.tsx	dialogs	Sheet	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goals-screen.tsx	navigation	PageHeader	goal-contribution, native-empty-planning, native-finances, savings
