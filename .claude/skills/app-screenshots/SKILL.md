@@ -40,11 +40,13 @@ The App Store and Google Play set (issue #795) is a different run: raw mobile sc
 story, captioned and framed afterwards, never published as the gallery.
 
 - **Data.** On the local database, after the development seed, `pnpm screenshots:seed:dev --
-  --locale <en|pt-PT|es|it>` in `apps/api` builds the household (Ana and Rui, Portuguese
-  merchants, budgets just under their limits, a goal about half way, bank connections, pending
-  changes from an MCP client). Sign in as `ana@example.com`. Rerun it with each language before
-  that language's captures: it names the household's own accounts, goals and budget in it.
-  Late in the month gives the fullest budgets.
+  --profile <store|eu> --locale <en|pt-PT|es|it|fr|de>` in `apps/api` builds a household with
+  budgets just under their limits, a goal about half way, bank connections, investments and
+  pending changes from an MCP client. Use `store` for pt-PT (Ana and Rui, Portuguese banks and
+  merchants, sign in as `ana@example.com`) and `eu` for every other language (Clara and Lukas,
+  banks and merchants found across Europe, accounts in EUR, GBP, CHF and USD, sign in as
+  `clara@example.com`). Rerun it with each language before that language's captures: it names the
+  household's own accounts, goals and budget in it. Late in the month gives the fullest budgets.
 - **Budgets frame early in the month.** The seed fits the budget limits to the spending of the
   month of `--as-of-date` (default today), so in the first days of a month most categories show
   nothing spent. Then capture frame 03 from a second database seeded as of the last day of the
@@ -68,29 +70,32 @@ story, captioned and framed afterwards, never published as the gallery.
   `xcrun simctl status_bar <udid> override --time 9:41 --batteryState discharging
   --batteryLevel 100`; Android demo mode (`adb -s "$SERIAL" shell settings put global sysui_demo_allowed 1`, then the
   `com.android.systemui.demo` broadcasts).
-- **Language.** Settings → Appearance → Language in the app; its entries are endonyms
-  (`Português (Portugal)`, `Español`, `Italiano`, `Français`, `Deutsch`, `English`), so they can be tapped by label
-  in every language. The choice is kept on the device, so it survives a reseed or a switch of
-  database.
-- **Intro frames (08, 08b) per language.** Only use a disposable simulator created for this run. The intro shows only on a device nobody has signed
-  in on, a fact kept in the keychain: sign out, terminate the app, run `xcrun simctl keychain
-  <udid> reset`, launch it and open `wondermoney://welcome`. The reset also clears the app's
-  language, and the intro has no language picker, so set the simulator's own language before
-  each language's intro and relaunch the app: `xcrun simctl spawn <udid> defaults write -g
-  AppleLanguages -array pt-PT` (and `AppleLocale pt_PT`; `es-ES`, `it-IT`, `en-US` likewise).
-  Capture all the signed-in frames first, and put the simulator's language back afterwards.
+- **Language.** The app follows the device until someone picks a language in it, so set the
+  device's. iOS: `xcrun simctl spawn <udid> defaults write -g AppleLanguages -array de-DE` and
+  `AppleLocale de_DE`, then restart SpringBoard (`xcrun simctl spawn <udid> launchctl stop
+  com.apple.SpringBoard`), or the iPad's status bar keeps its date in the old language; set the
+  status bar again and launch the app. Android: `adb -s "$SERIAL" shell cmd locale
+  set-app-locales money.wonder.app --locales de-DE`, then restart the app.
+- **Intro frames (08, 08b) per language.** Capture them first, before anyone signs in on a
+  disposable device: change the language as above and relaunch. 08b is the first screen; 08 is the
+  "How we protect your data" sheet its "WonderMoney can't move your money" link opens. On a device
+  someone has signed in on, sign out, terminate the app and run `xcrun simctl keychain <udid>
+  reset` first (a fact kept in the keychain hides the intro).
+- **Goals frame.** Tap "Hide for this month" once per device: the suggested contribution would
+  take the room of the goals.
 - **Frames**, in order, light mode, per device and language, plus frame 1 in dark in English:
 
   | No | Frame | Mobile route |
   |---|---|---|
   | 01 | home | `(tabs)` |
   | 02 | bank-sync | `more/banking` |
+  | 02b | investments | `portfolio/<portfolioId>` |
   | 03 | budgets | `budgets/<budgetId>/<year>/<month>` |
   | 04 | spending | `reports/spending-by-category`, date range "Last month" |
   | 05 | goals | `goals` |
   | 06 | household | `settings/household` |
   | 07 | ai-client | `more/pending-changes` |
-  | 08 | privacy | the intro's privacy step (signed out: Get started, then Continue) |
+  | 08 | privacy | the intro's data protection sheet (signed out), from the link on its first screen |
   | 08b | welcome | the intro's first screen (signed out), for the free and open source frame |
 
 - **Deep links on iOS.** `simctl openurl` sometimes shows an "Open in WonderMoney?" prompt.
@@ -111,9 +116,7 @@ pnpm --filter @wondermoney/mobile store:compose \
   --in <scratch>/store-shots --out <scratch>/store-composed   # [--locale it] [--target …]
 ```
 
-Give absolute paths: the script runs in `apps/mobile`. French and German have captions, but
-`screenshots:seed` names nothing in them yet: until it does, pass `--locale` for the languages
-you captured. A run filtered with `--locale` or
+Give absolute paths: the script runs in `apps/mobile`. A run filtered with `--locale` or
 `--target` rewrites `index.html` with only what it composed.
 
 It writes `<out>/<target>/<locale>/<nn>.png` and an `index.html` contact sheet for the
@@ -121,9 +124,9 @@ maintainer's review, and refuses an output path inside the repository. Targets a
 
 | Target | Raw device | Size | Frames |
 |---|---|---|---|
-| `app-store-iphone-6.9` | `iphone-6.9` | 1320×2868 | all 9 (01–08, 08b) |
-| `app-store-ipad-13` | `ipad-13` | 2064×2752 | all 9 |
-| `google-play-phone` | `android-phone` | 1440×2560 (9:16) | 8: Play allows at most 8, so 05 goals is left out |
+| `app-store-iphone-6.9` | `iphone-6.9` | 1320×2868 | all 10 (01–08, 02b, 08b) |
+| `app-store-ipad-13` | `ipad-13` | 2064×2752 | all 10 |
+| `google-play-phone` | `android-phone` | 1440×2560 (9:16) | 8: Play allows at most 8, so 05 goals and 08 privacy are left out |
 | `google-play-feature-graphic` | `android-phone` 01 | 1024×500 | caption 01, with 08b under it |
 
 All are RGB PNGs without alpha, which both stores require. Every caption of one target and
@@ -140,7 +143,7 @@ Play Console.
 ### Upload the approved set
 
 Only after the maintainer approves the composed set, `apps/mobile/store-screenshots/upload.mjs`
-replaces the store images with it, in file-name order (01 … 08, 08b). Keys stay outside the
+replaces the store images with it, in file-name order (01, 02, 02b … 08, 08b). Keys stay outside the
 repository; the script reads them from paths in the environment:
 
 ```bash

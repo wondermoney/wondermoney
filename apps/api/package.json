@@ -49,6 +49,7 @@
     "review:seed": "NODE_ENV=production node dist/database/scripts/seed-review-account.js",
     "review:seed:dev": "node scripts/assert-local-db.mjs review:seed:dev --opt-in && NODE_ENV=development tsx src/database/scripts/seed-review-account.ts",
     "screenshots:seed:dev": "node scripts/assert-local-db.mjs screenshots:seed:dev --opt-in && NODE_ENV=development tsx src/database/scripts/seed-store-screenshots.ts",
+    "screenshots:seed:eu:dev": "node scripts/assert-local-db.mjs screenshots:seed:eu:dev --opt-in && NODE_ENV=development tsx src/database/scripts/seed-store-screenshots.ts --profile eu --locale en",
     "seed:dev": "node scripts/assert-local-db.mjs seed:dev --opt-in && NODE_ENV=development NODE_OPTIONS='--import=tsx' npx mikro-orm seeder:run",
     "seed:prd": "NODE_ENV=production npx mikro-orm seeder:run --class=ReferenceDataSeeder",
     "sentry:inject": "sentry-cli sourcemaps inject --org wonder-money --project api ./dist",

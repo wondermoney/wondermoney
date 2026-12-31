@@ -12,11 +12,14 @@ import { AssistantProposal, AssistantProposalStatus } from '@entity/AssistantPro
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { Currency } from '@entity/Currency';
+import { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { Goal } from '@entity/Goal';
+import { Portfolio } from '@entity/Portfolio';
 import { Transaction } from '@entity/Transaction';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { getBudgetRowSpending } from '@service/budget/spending';
 import { type AuthSqlQuery, type AuthSqlStore, createReviewAuthUserPort } from '@service/review-account/review-auth-user';
-import { storeScreenshotPersona } from '@service/store-screenshots/store-screenshot-fixtures';
+import { euScreenshotPersona, storeScreenshotPersona } from '@service/store-screenshots/store-screenshot-fixtures';
 import { seedStoreScreenshots, StoreScreenshotSeedRefusedError } from '@service/store-screenshots/store-screenshot-seed.service';
 
 /*
@@ -164,4 +167,77 @@ describe('seeding the store-screenshot household', () => {
       seedStoreScreenshots({ asOfDate: AS_OF, auth: createReviewAuthUserPort(pgliteAuthStore()), em: db.em(), locale: 'en', password: PASSWORD }),
     ).rejects.toBeInstanceOf(StoreScreenshotSeedRefusedError);
   }, 120_000);
+
+  it(
+    'builds a pan-European multi-currency household (EUR, GBP, CHF, USD) named in German, and converges on a rerun in English',
+    async () => {
+      await new ReferenceDataSeeder().run(db.em(), {});
+      await db.em().flush();
+      const auth = createReviewAuthUserPort(pgliteAuthStore());
+
+      const first = await seedStoreScreenshots({
+        asOfDate: AS_OF,
+        auth,
+        em: db.em(),
+        locale: 'de',
+        password: PASSWORD,
+        profile: 'eu',
+      });
+
+      const em = db.em().fork();
+      expect(await balanceChainBreaks(em, first.tenantKey)).toEqual([]);
+
+      const members = await em.find(AppuserTenant, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false, populate: ['appuserKey'] });
+      expect(members.map((member) => [member.appuserKey.emailAddress, member.role]).sort()).toEqual([
+        [euScreenshotPersona.owner.email, HouseholdRole.OWNER],
+        [euScreenshotPersona.partner.email, HouseholdRole.ADMIN],
+      ]);
+      const owner = members.find((member) => member.role === HouseholdRole.OWNER)?.appuserKey as Appuser;
+
+      const accounts = await em.find(Account, { deletedAt: null, tenantKey: { tenantKey: first.tenantKey } }, { filters: false, populate: ['currencyKey'] });
+      expect([...new Set(accounts.map((account) => account.currencyKey.code))].sort()).toEqual(['CHF', 'EUR', 'GBP', 'USD']);
+      expect(accounts.map((account) => account.accountName)).toEqual(
+        expect.arrayContaining(['Girokonto', 'Sparkonto', 'Revolut USD', 'Wise GBP', 'UBS CHF', 'Konto von Lukas']),
+      );
+
+      const connections = await em.find(EnableBankingConnection, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false });
+      // Swiss banks can't be connected, so UBS is not among them.
+      expect(connections.map((connection) => connection.aspspName).sort()).toEqual(['N26', 'Revolut', 'bunq']);
+
+      const portfolios = await em.find(Portfolio, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false });
+      expect(portfolios.map((portfolio) => portfolio.name).sort()).toEqual([
+        'Kurzfristige Rücklagen',
+        'Langfristige Anlagen',
+        'US-Aktien',
+      ]);
+
+      const merchants = await em.find(TransactionMerchant, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false });
+      const merchantNames = merchants.map((merchant) => merchant.name);
+      expect(merchantNames).toContain('Stadt-Apotheke');
+      expect(merchantNames).not.toContain('Continente');
+      expect(merchantNames).not.toContain('EDP Comercial');
+      expect(merchantNames).not.toContain('MEO');
+
+      const usage = await budgetUsage(first.tenantKey, owner.appuserKey);
+      expect(usage.length).toBeGreaterThan(10);
+      expect(usage.filter((row) => row.spent <= 0 || row.spent >= row.limit || row.spent / row.limit <= 0.5)).toEqual([]);
+
+      const counts = await householdCounts(first.tenantKey);
+      expect(counts.pendingProposals).toBe(2);
+
+      // Rerun converges without adding rows or breaking balance chains.
+      const second = await seedStoreScreenshots({
+        asOfDate: AS_OF,
+        auth,
+        em: db.em(),
+        locale: 'en',
+        password: PASSWORD,
+        profile: 'eu',
+      });
+      expect(second.tenantKey).toBe(first.tenantKey);
+      expect(await householdCounts(first.tenantKey)).toEqual(counts);
+      expect(await balanceChainBreaks(db.em(), first.tenantKey)).toEqual([]);
+    },
+    240_000,
+  );
 });
