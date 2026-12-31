@@ -10,9 +10,13 @@ import { budgetForecastResponseSchema, createBudgetForecastEndpoint, type Budget
 import { BudgetForecastSection, type BudgetForecastState } from './budget-forecast-section'
 
 let mockPlotted: { data: Record<string, number>[]; domain: { y: [number, number] } } | null = null
+let mockBarWidth: number | undefined = 0
 jest.mock('victory-native', () => ({
-  BarGroup: Object.assign(() => null, { Bar: () => null }),
-  CartesianChart: (props: typeof mockPlotted) => { mockPlotted = props; return null },
+  BarGroup: Object.assign((props: { barWidth?: number }) => { mockBarWidth = props.barWidth; return null }, { Bar: () => null }),
+  CartesianChart: (props: NonNullable<typeof mockPlotted> & { children: (args: unknown) => unknown }) => {
+    mockPlotted = props
+    return props.children({ points: { income: [], expectedSpend: [] }, chartBounds: {} })
+  },
 }))
 
 const month = (overrides: Partial<BudgetForecastMonthDto>): BudgetForecastMonthDto => ({
@@ -63,6 +67,8 @@ describe('BudgetForecastSection', () => {
     const step = chartScale([2000, 260, 2300]).ticks[1]!
     expect(mockPlotted!.data).toEqual([{ x: 0, income: 2000 / step, expectedSpend: 260 / step }, { x: 1, income: 2000 / step, expectedSpend: 2300 / step }])
     expect(mockPlotted!.domain.y[0]).toBe(0)
+    // Two bars of a fixed width overlap on a narrow phone, so the chart library fits them to the month.
+    expect(mockBarWidth).toBeUndefined()
   })
 
   it('says what the forecast stands on, and lists its recurring items when asked', async () => {
