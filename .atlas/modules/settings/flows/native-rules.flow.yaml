@@ -12,6 +12,7 @@ steps:
 - on: app
   do:
   - type: { into: { id: rule-editor-name }, text: Consulting work }
+  - scroll: { to: { id: rule-editor-value-1 } }
   - type: { into: { id: rule-editor-value-1 }, text: Acme }
   - scroll: { to: "Action 1, Set category" }
   - tap: "Action 1, Set category"
@@ -28,6 +29,7 @@ steps:
   - tap: { id: rules-create }
   - wait: { for: { id: rule-editor-name } }
   - type: { into: { id: rule-editor-name }, text: Coffee }
+  - scroll: { to: { id: rule-editor-value-1 } }
   - type: { into: { id: rule-editor-value-1 }, text: No such payment }
   - scroll: { to: "Action 1, Set category" }
   - tap: "Action 1, Set category"
