@@ -1,6 +1,7 @@
 ---
 import "@/styles/globals.css";
 import ContentLayout from "@/layouts/ContentLayout.astro";
+import { Input } from "@/components/ui/input";
 import coverage from "@/content/bank-coverage.json";
 import { bankDirectoryPath, buildAlternateLinksForPath, type BankCountry, type Lang } from "@/lib/routes";
 import { SITE_URL } from "@/lib/structuredData";
@@ -70,8 +71,7 @@ const structuredData = {
         <label for="bank-query" class="block text-base font-semibold">
           {t("learn.banks.search", { count: banks.length.toLocaleString(locale) })}
         </label>
-        <input id="bank-query" type="search" autocomplete="off" aria-controls="bank-list"
-          class="mt-3 w-full rounded-lg border border-input-stroke bg-background px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-ring" />
+        <Input id="bank-query" type="search" autoComplete="off" aria-controls="bank-list" className="mt-3" />
         <p role="status" id="no-banks" class="mt-3 text-muted-foreground sm:mt-4" hidden>{t("learn.banks.empty")}</p>
       </div>
       <ul id="bank-list" class="mt-4 columns-1 gap-8 sm:columns-2">

@@ -9711,12 +9711,12 @@
         "FR": "Banken in Frankreich",
         "DE": "Banken in Deutschland"
       },
-      "description": "Prüfe, ob deine Bank über Enable Banking Lesezugriff auf Kontostände und Umsätze bietet. Die Verfügbarkeit hängt vom Kontotyp ab.",
+      "description": "Prüfen Sie, ob Ihre Bank über Enable Banking Lesezugriff auf Kontostände und Umsätze bietet. Die Verfügbarkeit hängt vom Kontotyp ab.",
       "search": "{{count}} Banken durchsuchen",
-      "empty": "Keine Treffer. Versuche es mit einem kürzeren Namen.",
-      "setup": "Richte deinen kostenlosen Schlüssel für Enable Banking einmal ein. Melde dich dann bei deiner Bank an und wähle aus, welche Konten du freigeben möchtest.",
+      "empty": "Keine Treffer. Versuchen Sie es mit einem kürzeren Namen.",
+      "setup": "Richten Sie Ihren kostenlosen Schlüssel für Enable Banking einmal ein. Melden Sie sich dann bei Ihrer Bank an und wählen Sie aus, welche Konten Sie freigeben möchten.",
       "guide": "Bankkonto verbinden (auf Englisch)",
-      "missing": "Deine Bank oder dein Konto fehlt? Prüfe die aktuelle Liste oder lege ein manuelles Konto an und importiere einen Kontoauszug.",
+      "missing": "Ihre Bank oder Ihr Konto fehlt? Prüfen Sie die aktuelle Liste oder legen Sie ein manuelles Konto an und importieren Sie einen Kontoauszug.",
       "source": "Quelle",
       "checked": "Geprüft am {{date}}",
       "personal": "Privatkonten"
