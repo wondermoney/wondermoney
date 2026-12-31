@@ -398,15 +398,17 @@ is no wider than the content column and sits under it, right of the tab rail on 
 (`useSheetPanelStyle`); the scrim still covers the whole window, and a tap anywhere outside the
 panel closes it. The panel rests on the bottom edge and rises onto a docked keyboard only while a
 text field has focus; `Sheet` scrolls the focused field back into view when that shortens it. On
-iOS the lift is whatever docked frame iOS reports, a hardware keyboard's shortcut bar included, and
-a sheet opened from a focused field rises with its keyboard. On Android, which draws edge-to-edge so
-no window resizes for the keyboard, the panel follows keyboard-controller's animated keyboard height
-frame by frame, which `KeyboardProvider` also reports inside a Modal's dialog window; that height
-includes the navigation bar, so the panel rests flush on the keyboard. Android closes the keyboard
-when a Modal opens, so there a sheet opened from a focused field rests on the bottom edge. A
-floating keyboard lifts nothing on either. A hand-built sheet uses `SheetModal` for
-the scrim and `useSheetPanelStyle` for its panel, as the scrim's direct child: a wrapper sized to
-the panel turns its `maxHeight` percentage into a gap under it.
+iOS the lift is whatever docked frame iOS reports, a hardware keyboard's shortcut bar included. On
+Android, which draws edge-to-edge so no window resizes for the keyboard, the panel follows
+keyboard-controller's animated keyboard height frame by frame, which `KeyboardProvider` also reports
+inside a Modal's dialog window; that height includes the navigation bar, so the panel rests flush on
+the keyboard. A sheet opened from a focused field rests on the bottom edge on both: Android closes
+the keyboard when a Modal opens, and on iOS the sheet first takes the focus from the field and shows
+once the keyboard starts to hide, or after 250ms when none does. Otherwise iOS would give the field
+its focus back, and bring the keyboard up again, when the sheet closes. A floating keyboard lifts
+nothing on either. A hand-built sheet uses `SheetModal` for the scrim and `useSheetPanelStyle` for its
+panel, as the scrim's direct child: a wrapper sized to the panel turns its `maxHeight` percentage into
+a gap under it.
 
 #### `pageColumn`, `paddedPageColumn`, `useSheetPanelStyle` (`content-column`): web's capped content column
 The one content width, `layout.contentMaxWidth` (760pt inside the 16pt screen padding;
