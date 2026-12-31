@@ -21,6 +21,9 @@ personal-settings:
     - apps/mobile/src/app/(app)/settings/privacy.tsx
     - apps/mobile/src/app/(app)/settings/preferences.tsx
     - apps/mobile/src/app/(app)/settings/notifications.tsx
+    - apps/mobile/src/lib/i18n/app-language.ts
+    - apps/mobile/src/lib/i18n/phone-language.ts
+    - apps/mobile/modules/app-language
 money-settings:
   title: Manage shared money, rules and bank connections
   fixture: owner

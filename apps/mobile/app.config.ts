@@ -15,9 +15,9 @@ import nativeTextIt from './src/lib/i18n/native/it.json'
 import nativeTextPtPT from './src/lib/i18n/native/pt-PT.json'
 
 // The app's languages (src/lib/i18n), with the reasons iOS shows in its permission prompts.
-// Declaring them to iOS puts those reasons in the phone's language and gives the app a language
-// choice in the iPhone's settings. A language chosen inside the app still wins there, but iOS never
-// learns of it: prompts and "Continue with Apple" follow the phone's settings.
+// Declaring them puts those reasons in the phone's language (iOS does not use the app's there) and
+// gives the app a language choice in the phone's settings, the same choice as the one inside the
+// app (src/lib/i18n/app-language.ts).
 // Objects, not file paths: Expo's fingerprint covers the config but not the files it names, and
 // a changed text needs a new build. Portuguese is only `pt-PT`, which phones in Brazilian
 // Portuguese get too.
@@ -254,11 +254,10 @@ const config: ExpoConfig = {
         project: 'mobile',
       },
     ],
-    // iOS only. On Android this would add a language choice for the app in the phone's settings,
-    // and a language chosen there comes first in the locale list with its own region:
-    // "Português (Portugal)" on a phone in France would make the bank screen ask for Portuguese
-    // banks (features/banking/bank-country.ts). iOS keeps the phone's region.
-    ['expo-localization', { supportedLocales: { ios: Object.keys(NATIVE_TEXT) } }],
+    // Both systems then offer a language for WonderMoney alone in their settings, the same one the
+    // app sets (modules/app-language). On Android that language comes first in the locale list with
+    // a region of its own, so the phone's country is read apart from it: src/lib/i18n/phone-language.ts.
+    ['expo-localization', { supportedLocales: Object.keys(NATIVE_TEXT) }],
     'expo-image',
     'expo-web-browser',
     'expo-sharing',

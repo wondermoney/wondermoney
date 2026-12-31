@@ -32,7 +32,7 @@ describe('preference storage: privacy mode', () => {
   })
 
   it('reads as unset when SecureStore throws', async () => {
-    jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('locked')).mockRejectedValueOnce(new Error('locked')).mockRejectedValueOnce(new Error('locked'))
-    await expect(secureStorePreferenceStorage.load()).resolves.toEqual({ theme: null, language: null, privacyMode: null })
+    jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('locked')).mockRejectedValueOnce(new Error('locked'))
+    await expect(secureStorePreferenceStorage.load()).resolves.toEqual({ theme: null, privacyMode: null })
   })
 })

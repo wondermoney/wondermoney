@@ -6,6 +6,7 @@ import { Pressable, Text } from 'react-native'
 import type { PreferenceStorage, StoredPreferences } from '@/features/preferences/preference-storage'
 import { PreferencesScreen } from '@/features/preferences/preferences-screen'
 import { initMobileI18n } from '@/lib/i18n'
+import { memoryAppLanguage } from '@/test/app-language'
 import { themeTokens } from '@/theme/tokens'
 
 import {
@@ -24,11 +25,10 @@ const setColorScheme = jest.fn((scheme: NativeScheme) => {
   listeners.forEach((listener) => listener())
 })
 const appearance = { setColorScheme }
-let stored: StoredPreferences = { theme: null, language: null, privacyMode: null }
+let stored: StoredPreferences = { theme: null, privacyMode: null }
 const storage: PreferenceStorage = {
   load: jest.fn(async () => stored),
   saveTheme: jest.fn(async (theme) => { stored = { ...stored, theme } }),
-  saveLanguage: jest.fn(async (language) => { stored = { ...stored, language } }),
   savePrivacyMode: jest.fn(async (privacyMode) => { stored = { ...stored, privacyMode } }),
 }
 const mockBack = jest.fn()
@@ -80,7 +80,7 @@ describe('SessionPreferencesProvider theme atomicity', () => {
   beforeEach(() => {
     deviceScheme = 'light'
     override = 'unspecified'
-    stored = { theme: null, language: null, privacyMode: null }
+    stored = { theme: null, privacyMode: null }
     setColorScheme.mockClear()
     mockBack.mockClear()
     snapshots.length = 0
@@ -129,7 +129,7 @@ describe('SessionPreferencesProvider theme atomicity', () => {
   })
 
   it('restores the stored theme on start and saves a new choice', async () => {
-    stored = { theme: 'dark', language: null, privacyMode: null }
+    stored = { theme: 'dark', privacyMode: null }
     const view = await render(provider(<ThemeProbe />))
     await waitFor(() => expect(view.getByText(`dark|dark|dark|${themeTokens.colors.dark.background}`)).toBeOnTheScreen())
     expect(setColorScheme).toHaveBeenLastCalledWith('dark')
@@ -140,21 +140,43 @@ describe('SessionPreferencesProvider theme atomicity', () => {
   })
 
   it.each([
-    { language: 'fr', locales: ['fr', 'fr'] },
-    { language: null, locales: ['en', 'de'] },
-  ] as const)('resolves $locales when $language was chosen here and the phone’s language changes', async ({ language, locales }) => {
-    stored = { theme: null, language, privacyMode: null }
+    { setting: 'fr', locales: ['fr', 'fr'] },
+    { setting: null, locales: ['en', 'de'] },
+  ] as const)('resolves $locales when $setting is set for the app and the phone’s language changes', async ({ setting, locales }) => {
+    const language = memoryAppLanguage({ setting }).launch()
     const LocaleProbe = () => <Text>{`locale: ${useSessionPreferences().resolvedLocale}`}</Text>
     const tree = (deviceLocale: string) => (
-      <SessionPreferencesProvider appearance={appearance} deviceLocale={deviceLocale} deviceTheme="light" storage={storage}>
+      <SessionPreferencesProvider appearance={appearance} deviceLocale={deviceLocale} deviceTheme="light" language={language} storage={storage}>
         <LocaleProbe />
       </SessionPreferencesProvider>
     )
     const view = await render(tree('en-US'))
-    await waitFor(() => expect(view.getByText(`locale: ${locales[0]}`)).toBeOnTheScreen())
+    expect(view.getByText(`locale: ${locales[0]}`)).toBeOnTheScreen()
 
     await view.rerender(tree('de-DE'))
     expect(view.getByText(`locale: ${locales[1]}`)).toBeOnTheScreen()
+    await view.unmount()
+  })
+
+  it('switches when the app’s language is changed in the phone’s settings', async () => {
+    const phone = memoryAppLanguage({ languages: ['fr-FR'] })
+    const language = phone.launch()
+    const LocaleProbe = () => {
+      const { languagePreference, resolvedLocale } = useSessionPreferences()
+      return <Text>{`${languagePreference}: ${resolvedLocale}`}</Text>
+    }
+    const view = await render(
+      <SessionPreferencesProvider appearance={appearance} deviceLocale="fr" deviceTheme="light" language={language} storage={storage}>
+        <LocaleProbe />
+      </SessionPreferencesProvider>,
+    )
+    expect(view.getByText('device: fr')).toBeOnTheScreen()
+
+    await act(async () => phone.changeInSettings({ setting: 'pt-PT' }))
+    expect(view.getByText('pt-PT: pt-PT')).toBeOnTheScreen()
+
+    await act(async () => phone.changeInSettings({ setting: null }))
+    expect(view.getByText('device: fr')).toBeOnTheScreen()
     await view.unmount()
   })
 })

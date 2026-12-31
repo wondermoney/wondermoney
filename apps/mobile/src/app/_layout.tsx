@@ -1,8 +1,7 @@
-import { getLocales } from 'expo-localization'
 import { useFonts } from 'expo-font'
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AppState, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -21,6 +20,7 @@ import { RootRouter } from '@/features/root/root-router'
 import { isValidApiBaseUrl } from '@/lib/api/fetch-transport'
 import { clearBetterAuthSession, sessionOriginToClear } from '@/lib/auth/session-namespace'
 import { foundationResources } from '@/lib/i18n'
+import { appLanguage } from '@/lib/i18n/app-language'
 import {
   createLiveAppDependencies,
   type LiveAppDependenciesResult,
@@ -98,8 +98,11 @@ initErrorReporting({
   enabled: telemetryPreferences.stored.crashReports && telemetryPreferences.crashReports,
 })
 
+// Before the first frame, so it is already in the right language.
+appLanguage.start()
+
 export default function RootLayout() {
-  const deviceLocale = getLocales()[0]?.languageTag ?? 'en'
+  const deviceLocale = useSyncExternalStore(appLanguage.subscribe, appLanguage.deviceLanguage, appLanguage.deviceLanguage)
   const [fontsLoaded, fontError] = useFonts({
     Geist: require('../../assets/fonts/Geist-Variable.ttf'),
     GeistMono: require('../../assets/fonts/GeistMono-Variable.ttf'),
