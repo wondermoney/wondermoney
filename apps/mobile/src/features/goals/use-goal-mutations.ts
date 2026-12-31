@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
@@ -31,6 +31,7 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
   return 'general'
@@ -109,7 +110,7 @@ export function useGoalMutations() {
         return await runtime.apiClient.write(endpoint, { body, commit })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
-        if (error instanceof ApiError && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
+        if (error instanceof ApiError && !isUnsentWrite(error) && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
           unknownGoals.current.add(mutation.goalId)
           setLockVersion((version) => version + 1)
         }

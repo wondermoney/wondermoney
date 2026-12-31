@@ -1,3 +1,5 @@
+import { withDeadline } from '../async/with-deadline'
+
 export type AuthErrorClassification = 'invalid-session' | 'transient'
 
 export type AuthRecoverySession = {
@@ -260,8 +262,10 @@ export function createAuthRecoveryCoordinator<
     const existing = refreshFlights.get(failedSnapshot.tokenGeneration)
     if (existing) return existing
 
+    // Every request with this token waits for the same refresh, so one the server never answers is
+    // given up: a later request then starts another.
     let flight!: Promise<TokenSnapshotResult>
-    flight = performRefreshAfterUnauthorized(failedSnapshot).finally(() => {
+    flight = withDeadline(performRefreshAfterUnauthorized(failedSnapshot)).catch(() => unavailable).finally(() => {
       if (refreshFlights.get(failedSnapshot.tokenGeneration) === flight) {
         refreshFlights.delete(failedSnapshot.tokenGeneration)
       }

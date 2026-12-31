@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { netWorthKey } from '@/features/net-worth/query-keys'
 
@@ -27,7 +27,7 @@ export function classifyPortfolioSettingsFailure(error: unknown, payload?: Reado
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (isPostDispatchCancellation(error)) return 'unknown'
-  if (error.code === 'cancelled') return 'cancelled'
+  if (error.code === 'cancelled' || isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && (error.status ?? 0) >= 400) return 'request'
