@@ -115,6 +115,22 @@ const parseResponseBody = async (
   }
 }
 
+/** Hands a body to `onChunk` as it arrives. A character split between two chunks is held until it is whole. */
+const readChunks = async (response: Response, onChunk: (text: string) => void): Promise<void> => {
+  const reader = response.body?.getReader()
+  if (!reader) {
+    onChunk(await response.text())
+    return
+  }
+  const decoder = new TextDecoder()
+  for (;;) {
+    const { done, value } = await reader.read()
+    const text = done ? decoder.decode() : decoder.decode(value, { stream: true })
+    if (text.length > 0) onChunk(text)
+    if (done) return
+  }
+}
+
 export const createFetchTransport = ({
   baseUrl,
   fetchImpl = globalThis.fetch,
@@ -125,6 +141,9 @@ export const createFetchTransport = ({
     request: async (request) => {
       const url = endpointUrl(validatedBaseUrl, request.path)
       const headers: Record<string, string> = { Accept: 'application/json' }
+      // Expo's fetch on Android asks for Brotli and its reader holds the text until the answer is
+      // complete, so an answer read as it arrives is asked for uncompressed.
+      if (request.onChunk) headers['Accept-Encoding'] = 'identity'
       // Left out rather than undefined for someone signed out (the check of an invite): the
       // native fetch refuses a request whose header has no value.
       if (request.headers.Authorization) headers.Authorization = request.headers.Authorization
@@ -148,6 +167,11 @@ export const createFetchTransport = ({
         credentials: 'omit',
         redirect: 'error',
       })
+
+      if (request.onChunk && response.status >= 200 && response.status < 300) {
+        await readChunks(response, request.onChunk)
+        return { status: response.status, body: undefined }
+      }
 
       return {
         status: response.status,

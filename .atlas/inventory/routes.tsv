@@ -109,6 +109,7 @@ native	apps/mobile/src/app/(app)/markets/[symbol].tsx	/markets/[symbol]	markets 
 native	apps/mobile/src/app/(app)/markets/index.tsx	/markets	markets / markets	28	—
 native	apps/mobile/src/app/(app)/markets/screener.tsx	/markets/screener	markets / markets-explorer	29	—
 native	apps/mobile/src/app/(app)/markets/watchlist.tsx	/markets/watchlist	markets / watchlist	30	—
+native	apps/mobile/src/app/(app)/more/assistant.tsx	/more/assistant	native-assistant / assistant-consent	—	—
 native	apps/mobile/src/app/(app)/more/banking/connect.tsx	/more/banking/connect	native-funding / bank-setup	—	—
 native	apps/mobile/src/app/(app)/more/banking/history.tsx	/more/banking/history	native-funding / bank-history	—	—
 native	apps/mobile/src/app/(app)/more/banking/index.tsx	/more/banking	money-settings / bank-connections	42	—

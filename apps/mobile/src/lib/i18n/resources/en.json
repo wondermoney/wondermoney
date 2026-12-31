@@ -6543,6 +6543,65 @@
       "general": "Couldn't save that. Try again."
     }
   },
+  "assistant": {
+    "title": "Assistant",
+    "loading": "Loading the assistant",
+    "loadError": "The assistant couldn't be loaded.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to use the assistant.",
+    "consent": {
+      "title": "Turn on the assistant",
+      "description": "Ask questions about your accounts, spending and budgets.",
+      "provider": {
+        "title": "What is sent",
+        "hosted": "Your questions, and the WonderMoney data needed to answer them, are sent to GPT models hosted on Microsoft Azure.",
+        "other": "Your questions, and the WonderMoney data needed to answer them, are sent to the AI model chosen by whoever runs this server."
+      },
+      "readOnly": {
+        "title": "You stay in control",
+        "body": "It reads the data you can already see. It can propose a change, but only you can apply it."
+      },
+      "temporary": {
+        "title": "Temporary chats",
+        "body": "The chat is cleared when you leave this page."
+      },
+      "enable": "Turn on assistant",
+      "notNow": "Not now",
+      "saveError": "Couldn't turn on the assistant. Try again."
+    },
+    "chat": {
+      "inputLabel": "Ask about your finances",
+      "placeholder": "Ask a question",
+      "send": "Send",
+      "stop": "Stop",
+      "working": "Working on it…",
+      "note": "AI can make mistakes. Check important figures.",
+      "you": "You",
+      "suggestionsTitle": "Suggested questions",
+      "suggestions": {
+        "spending": "Summarize this month's spending",
+        "recurring": "Show me recurring expenses I could review",
+        "cashFlow": "What changed in my cash flow this week?"
+      }
+    },
+    "failure": {
+      "general": "The assistant couldn't finish its reply. Try again.",
+      "network": "Couldn't reach the server. Check your connection and try again.",
+      "allowance": "Your household has used today's allowance for the assistant. It resets at {{time}}.",
+      "demo": "The assistant is turned off in the demo."
+    },
+    "verifyEmail": {
+      "title": "Verify your email to use the assistant",
+      "body": "Send a confirmation link to your email, open it, then ask again."
+    },
+    "proposal": {
+      "applied": "Applied",
+      "dismissed": "Dismissed",
+      "gone": "This change can no longer be applied: it expired, was already decided, or a transaction or category is gone."
+    },
+    "settings": {
+      "hint": "Answers questions about your finances. Turning it on shows what is sent and to whom."
+    }
+  },
   "rulePresets": {
     "names": {
       "pt-PT": "Portugal",

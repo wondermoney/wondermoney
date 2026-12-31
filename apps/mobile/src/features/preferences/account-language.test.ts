@@ -39,7 +39,7 @@ describe('accountLanguageEndpoint', () => {
 describe('saveAccountLanguage', () => {
   const unknownLanguage = new ApiError('http', 400, { serverCode: 'bad_request' })
   const save = async (write: jest.Mock, language: Parameters<typeof saveAccountLanguage>[2]) => {
-    const client: ApiClient = { read: jest.fn(), readRaw: jest.fn(), write }
+    const client: ApiClient = { read: jest.fn(), readRaw: jest.fn(), stream: jest.fn(), write }
     const outcome = await saveAccountLanguage(client, 'user-1', language).then(() => 'saved', () => 'failed')
     return { bodies: write.mock.calls.map(([, options]) => options.body), outcome }
   }
