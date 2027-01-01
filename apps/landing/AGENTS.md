@@ -154,8 +154,7 @@ monthly item's commentary.
 
 - To add a document, copy a sibling in the same collection and locale, then rename it to the
   new slug (lowercase words and hyphens). A monthly edition has its own format ("Monthly
-  editions" below); none exist yet, so the build warns that the `monthly` collection is empty
-  until the first one.
+  editions" below).
 - A slug is a route and a canonical URL: keep it once published, even when it lacks accents
   (`patrimonio-liquido`). Correct the title instead.
 - `relatedTerms` and `relatedGuide` hold slugs in the same locale; the build fails on one with no
@@ -205,9 +204,9 @@ items:
       url: https://diariodarepublica.pt/dr/detalhe/decreto-lei/112-2026-...
     relatedCalculator: toolNetSalary   # optional, a route id from TOOL_ROUTE_IDS
 upcoming:                          # "Próximas datas", listed by date
-  - date: 2027-02-15
+  - date: 2027-02-28
     title: "Último dia para comunicar o agregado familiar"
-    source: { title: "Código do IRS, art. 13.º", url: https://info.portaldasfinancas.gov.pt/... }
+    source: { title: "Código do IRS, art. 58.º-A, n.º 6", url: https://info.portaldasfinancas.gov.pt/... }
     relatedCalculator: toolIrsAnnual   # optional
 ---
 ```

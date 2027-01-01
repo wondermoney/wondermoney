@@ -9434,7 +9434,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "monthly": {
         "title": "Monatliche Berichte",
-        "description": "Erfahren Sie, wie sich wichtige Kennzahlen verändert haben und wie sie berechnet werden."
+        "description": "Was sich jeden Monat bei Ihrem Geld in Portugal ändert: Steuern, Löhne, Wohnen, Sparen und Energie."
       },
       "household_budget": {
         "title": "Haushaltsbudget-Rechner",
@@ -9758,8 +9758,8 @@ self.__WM_TRANSLATIONS__.de = {
     "monthlySeries": {
       "readUpdate": "Update lesen",
       "badge": "Neue Serie",
-      "title": "Monatliche Markt- und Wirtschaftsupdates",
-      "description": "Besuchen Sie das monatliche Hub für Methodik, Veränderungen im Monatsvergleich und Datenquellen zu wichtigen Indikatoren.",
+      "title": "Was sich jeden Monat bei Ihrem Geld ändert",
+      "description": "Steuern, Löhne, Renten, Wohnen, Sparen und Energie in Portugal: was sich jeden Monat ändert, mit Datum und offizieller Quelle.",
       "cta": "Updates erkunden"
     },
     "guide": {
