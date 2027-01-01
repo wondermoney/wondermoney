@@ -280,6 +280,24 @@ test('client roots limit shared and journey-specific matches without dropping sh
   assert.deepEqual(impact(data, ['apps/web/unmapped.tsx']).unmapped, ['apps/web/unmapped.tsx'])
 })
 
+for (const step of [
+  'open: /budgets/2/2026/12',
+  'open: "/budgets/2/income?year=2026&month=12"',
+  'do: [{tap: "Month, December 2026"}]',
+])
+  test('a flow with a fixed month fails the catalog gate: ' + step, (t) => {
+    const { put, run } = fixture(t)
+    const flowWith = (first) =>
+      put(flow, `# Since 2026.\nname: orders\ntitle: Orders\nsteps: [{on: app, ${first}, screen: list}, {on: app, screen: detail}]`)
+    flowWith('open: /budgets')
+    run('--write')
+    assert.equal(run().status, 0)
+    flowWith(step)
+    const result = run()
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /Fixed date .*2026.* in \.atlas\/modules\/orders\/flows\/orders\.flow\.yaml/)
+  })
+
 test('invalid client profiles fail the catalog gate', (t) => {
   const { put, run } = fixture(t)
   put(

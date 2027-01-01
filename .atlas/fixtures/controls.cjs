@@ -156,6 +156,12 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           report('spending-vs-normal-report', 'tbody tr', 'normal')
           report('realized-gains', 'tbody tr', 'sales')
           report('closed-positions', 'tbody tr', 'closed')
+          // Scrolling alone leaves the page's text as it was. This ID says the chart is in view.
+          const forecast = document.getElementById('budget-forecast')?.closest('section')?.querySelector('figure')
+          if (forecast && !headings.has(forecast)) {
+            headings.set(forecast, 'atlas-forecast-visible')
+            visibility.observe(forecast)
+          }
           const normalMonth = document.getElementById('spending-vs-normal-month')
           if (normalMonth && !normalMonth.dataset.testid) normalMonth.dataset.testid = 'atlas-normal-month'
           const normalChart = document.querySelector('[data-testid="spending-vs-normal-report"] [data-chart]')

@@ -88,15 +88,14 @@ Use a fresh state file per role and independent profiles for writes. The optiona
 [controls preload](controls.cjs) provides Trazo selectors for icon actions and form controls.
 It waits for Next's client-side route announcer before adding test IDs. If a Next upgrade
 changes that element, check hydration and the browser console before updating the selector.
-Use the preload for `forecast-shortfall`, `investments`, `report-spending-detail` and
+Use the preload for `forecast-shortfall`, `investments`, `plan`, `report-spending-detail` and
 `report-normal-detail`. These flows scroll to a heading, a loaded row or a month control. The heading IDs ending in
 `-visible` only exist while the whole heading is in the viewport, clear of the fixed bars.
 If that check fails, inspect the captured frame and element bounds before retrying.
 Use it for `first-expense` to distinguish the selected Card payment from the option in
 the phone drawer. Verify that a single payment changes the fresh account from €0 to −€12.
 For `report-normal-detail`, seed spending in the current month and three prior months.
-Replace “December 2026” in the native month button and option with the fixture month.
-The flow uses the preload to locate the populated chart. Check the selected month and compare a parent
+The flow reads the current month, which both clients open on. It uses the preload to locate the populated chart. Check the selected month and compare a parent
 category and a child against the native values. For `role-viewer`, share the account and
 use the same household's goal and budget. Verify the viewer can read all three and cannot
 start shared writes through the page actions or search.
