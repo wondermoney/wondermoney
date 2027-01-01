@@ -13,6 +13,7 @@ import { canFundFromGoal, fundableAmounts } from './fundable-amounts'
 import type { GoalListItemDto } from './goals-contract'
 import { goalActivityKey } from './query-keys'
 import { goalFixture } from './test-fixtures'
+import { LEFT_TO_PAY_TIMEOUT_MS } from './use-goal-left-to-pay'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
@@ -27,10 +28,12 @@ const dollars = { accountKey: { accountKey: 7, accountName: 'Travel', currencyKe
 const goal = (goalKey: number, name: string, overrides: Partial<GoalListItemDto> = {}): GoalListItemDto => ({ ...goalFixture, goalKey, name, ...overrides })
 const holding = (availableAmount: number) => ({ summary: { ...goalFixture.summary, availableAmount } })
 
+const remaining = (amounts: Record<string, number>, isComplete = true) => ({ amounts: Object.entries(amounts).map(([currency, max]) => ({ currency, max })), isComplete })
+
 const onClose = jest.fn()
 const onOpenGoals = jest.fn()
-const open = async (goals: GoalListItemDto[], transaction = expense(), activities: () => object[] = () => [], left: () => object[] = () => { throw new ApiError('http', 400) }) => {
-  mockRead.mockImplementation(async ({ path }: { path: string }) => (path === '/v1/goals/left-to-pay?transactionKey=41' ? { amounts: left() } : path.includes('/activity') ? { activities: activities(), limit: 25, offset: 0, total: 0 } : { goals }))
+const open = async (goals: GoalListItemDto[], transaction = expense(), activities: () => object[] = () => [], left: () => object | Promise<object> = () => { throw new ApiError('http', 400) }) => {
+  mockRead.mockImplementation(async ({ path }: { path: string }) => (path === '/v1/goals/left-to-pay?transactionKey=41' ? await left() : path.includes('/activity') ? { activities: activities(), limit: 25, offset: 0, total: 0 } : { goals }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { gcTime: 0 } } })
   client.setQueryData(goalActivityKey(8, 3), {})
   const i18n = await initMobileI18n('en')
@@ -113,23 +116,26 @@ describe('FundFromGoalScreen', () => {
   })
 
   it('shows what goals left of the expense, in the goal’s currency', async () => {
-    await open([goal(4, 'Trip', { currencyCode: 'USD', ...holding(600) })], expense(dollars), undefined, () => [{ currency: 'EUR', max: 30 }, { currency: 'USD', max: 33 }])
+    await open([goal(4, 'Trip', { currencyCode: 'USD', ...holding(600) })], expense(dollars), undefined, () => remaining({ EUR: 30, USD: 33 }))
     await screen.findByText('Available to fund: $33.00')
     await amount('33.01')
     expect(screen.getByText('Amount cannot exceed $33.00.')).toBeOnTheScreen()
     expect(submit()).toBeDisabled()
   })
 
-  it('says that goals already pay for all of it instead of offering the form', async () => {
-    await open([goal(3, 'Reserve')], expense(), undefined, () => [{ currency: 'EUR', max: 0 }])
-    await screen.findByText('Goals already pay for this transaction. There is nothing left to fund.')
+  it.each([
+    ['goals already pay for all of it', true, 'Goals already pay for this transaction. There is nothing left to fund.'],
+    ['nothing is left', false, 'There is nothing left of this transaction for this goal to fund.'],
+  ])('says that %s instead of offering the form', async (_what, isComplete, text) => {
+    await open([goal(3, 'Reserve')], expense(), undefined, () => remaining({ EUR: 0 }, isComplete))
+    await screen.findByText(text)
     expect(screen.queryByLabelText(/^Amount/)).not.toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Fund transaction' })).not.toBeOnTheScreen()
   })
 
   it('reads again what is left when something else was paid meanwhile', async () => {
     let max = 50
-    await open([goal(3, 'Reserve', holding(600))], expense(), undefined, () => [{ currency: 'EUR', max }])
+    await open([goal(3, 'Reserve', holding(600))], expense(), undefined, () => remaining({ EUR: max }))
     await screen.findByText('Available to fund: €50.00')
     max = 20
     mockWrite.mockRejectedValue(new ApiError('http', 400, { serverCode: 'goal_funding_exceeds_transaction', max, currency: 'EUR' }))
@@ -137,6 +143,25 @@ describe('FundFromGoalScreen', () => {
     expect(await screen.findByText('That is more than is left to fund. This goal can pay up to €20.00.')).toBeOnTheScreen()
     await amount('20')
     expect(await screen.findByText('Available to fund: €20.00')).toBeOnTheScreen()
+  })
+
+  it('goes on with the whole amount when what is left takes too long, and keeps the form when it asks again', async () => {
+    jest.useFakeTimers()
+    try {
+      await open([goal(3, 'Reserve', holding(600))], expense(), undefined, () => new Promise(() => {}))
+      await act(async () => { await jest.advanceTimersByTimeAsync(LEFT_TO_PAY_TIMEOUT_MS - 1_000) })
+      expect(screen.queryByLabelText('Amount')).not.toBeOnTheScreen()
+      await act(async () => { await jest.advanceTimersByTimeAsync(1_100) })
+      expect(screen.getByText('Available to fund: €50.00')).toBeOnTheScreen()
+
+      mockWrite.mockRejectedValue(new ApiError('http', 400, { serverCode: 'goal_funding_exceeds_transaction', max: 20, currency: 'EUR' }))
+      await pay('25')
+      await act(async () => { await jest.advanceTimersByTimeAsync(100) })
+      expect(screen.getByText('That is more than is left to fund. This goal can pay up to €20.00.')).toBeOnTheScreen()
+      expect(screen.getByLabelText('Amount')).toHaveProp('value', '25')
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('says why nothing can be paid: no amount yet, or no goal', async () => {

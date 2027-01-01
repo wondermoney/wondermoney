@@ -5840,7 +5840,7 @@
                 },
                 "max": {
                   "type": "number",
-                  "description": "The most a goal in that currency can pay, whatever the goal holds; 0 when goals already pay for all of it."
+                  "description": "The most a goal in that currency can pay, whatever the goal holds; 0 when nothing is left."
                 }
               },
               "required": [
@@ -5849,10 +5849,15 @@
               ]
             },
             "description": "One entry per currency the transaction has an amount in: its owner’s main one and its account’s. Each is the whole of what is left, so they are not added up."
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when a goal paid in a currency the transaction has no amount in any longer, so its share is not known: nothing more can be paid then. Otherwise a `max` of 0 means that goals already pay for all of it."
           }
         },
         "required": [
-          "amounts"
+          "amounts",
+          "isComplete"
         ],
         "additionalProperties": {}
       },
