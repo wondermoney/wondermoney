@@ -92,7 +92,12 @@ async function renderScreen(onClose = jest.fn(), language = 'en', hidden = false
   return { view, onClose, client }
 }
 
+afterEach(() => { jest.useRealTimers() })
+
 beforeEach(() => {
+  // A date shows its year only when that is not the running one. Only the clock is fixed.
+  jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'hrtime', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'] })
+  jest.setSystemTime(new Date('2026-07-25T12:00:00Z'))
   mockRead.mockReset()
   mockWrite.mockReset()
   mockBlockAccess.mockReset()
