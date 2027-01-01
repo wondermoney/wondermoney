@@ -23,6 +23,8 @@ it('covers an open sheet and keeps what was typed in it', async () => {
 
   await view.rerender(<Sheet locked />)
   expect(view.getByText('locked')).toBeOnTheScreen()
+  // Not for a keyboard's focus, VoiceOver or TalkBack.
+  expect(view.queryByLabelText('Note')).toBeNull()
 
   await view.rerender(<Sheet locked={false} />)
   expect(view.queryByText('locked')).toBeNull()

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { AccessibilityInfo, Alert } from 'react-native'
 
-import { afterUnlock, isAppCovered } from './app-cover'
+import { afterUnlock, countPagesGone, isAppCovered } from './app-cover'
 
 let open = 0
 const listeners = new Set<() => void>()
@@ -15,11 +15,11 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
 }
-const isOpen = () => open > 0
+const countOpen = () => open
 
-/** Whether an alert is open: on iOS it has a window of its own, above everything else in the app. */
-export function useAlertOpen(): boolean {
-  return useSyncExternalStore(subscribe, isOpen, isOpen)
+/** How many alerts are open: on iOS each has a window of its own, above everything else in the app. */
+export function useOpenAlerts(): number {
+  return useSyncExternalStore(subscribe, countOpen, countOpen)
 }
 
 let installed = false
@@ -31,6 +31,7 @@ let installed = false
  * - An alert that comes up while the app is covered waits for the unlock.
  * - An answer given while the app is covered, as with a keyboard, doesn't count: the alert is asked
  *   again after the unlock.
+ * - An answer to an alert whose page went away under the lock does nothing.
  * - Nothing of the page is read out with VoiceOver or TalkBack.
  */
 export function guardAlertsWhileLocked(): void {
@@ -45,10 +46,12 @@ export function guardAlertsWhileLocked(): void {
       return
     }
     let closed = false
+    const pagesGone = countPagesGone()
     const answered = (act: (() => void) | undefined) => {
       if (closed) return
       closed = true
       change(-1)
+      if (countPagesGone() !== pagesGone) return
       if (isAppCovered()) afterUnlock(ask)
       else act?.()
     }

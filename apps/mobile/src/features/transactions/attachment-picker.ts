@@ -2,6 +2,8 @@ import * as DocumentPicker from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 
+import { untilUnlocked } from '@/lib/security/app-cover'
+
 import {
   ATTACHMENT_MIME_TYPES,
   attachmentFileName,
@@ -21,7 +23,8 @@ function sizeOf(uri: string, reported: number | undefined): number {
 /** A photo taken now, as an attachment. Null when the person cancels or denies the camera. */
 export async function pickAttachmentFromCamera(): Promise<PickedAttachment | null> {
   const permission = await ImagePicker.requestCameraPermissionsAsync()
-  if (!permission.granted) return null
+  // The question itself takes the app out of the foreground, so it may have locked.
+  if (!permission.granted || !(await untilUnlocked())) return null
 
   const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
   const asset = result.canceled ? undefined : result.assets[0]

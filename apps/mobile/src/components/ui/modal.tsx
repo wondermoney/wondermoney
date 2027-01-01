@@ -17,8 +17,17 @@ export function Modal({ children, visible = true, ...props }: ModalProps) {
   if (next !== open) setOpen(next)
   return (
     <NativeModal {...props} visible={next}>
-      {children}
+      <View
+        accessibilityElementsHidden={cover !== null}
+        collapsable={false}
+        importantForAccessibility={cover === null ? 'auto' : 'no-hide-descendants'}
+        style={[styles.content, { pointerEvents: cover === null ? 'auto' : 'none' }]}
+      >
+        {children}
+      </View>
       {cover === null ? null : <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>{cover}</View>}
     </NativeModal>
   )
 }
+
+const styles = StyleSheet.create({ content: { flex: 1 } })

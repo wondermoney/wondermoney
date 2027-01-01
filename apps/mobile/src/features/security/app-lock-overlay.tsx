@@ -4,11 +4,12 @@ import { RCTOverKeyboardView } from 'react-native-keyboard-controller'
 import { FullWindowOverlay } from 'react-native-screens'
 
 import { statusBarStyleFor } from '@/components/shell/app-status-bar'
-import { useAlertOpen } from '@/lib/security/guard-alerts'
+import { useOpenAlerts } from '@/lib/security/guard-alerts'
 import { usePalette } from '@/theme/use-palette'
 
 /**
- * Puts the lock screen above everything the app has open, the system's own sheets included.
+ * Puts the lock screen (`children`, null while the app is open) above everything the app has open,
+ * the system's own sheets included.
  *
  * - iOS: a view on top of the app's window, above the sheets presented in it (ours, and the share
  *   sheet, the file picker and the browser). An alert has a window of its own, above that one, and
@@ -17,15 +18,42 @@ import { usePalette } from '@/theme/use-palette'
  *   What the system opens as a screen of its own is on top of the app, and hides it, by itself.
  */
 export function AppLockOverlay({ children }: { children: ReactNode }) {
-  const alertOpen = useAlertOpen()
-  if (Platform.OS === 'android') return <DialogCover alertOpen={alertOpen}>{children}</DialogCover>
-  const screen = <FullWindowOverlay><View style={styles.fill}>{children}</View></FullWindowOverlay>
+  const alerts = useOpenAlerts()
+  if (Platform.OS !== 'android') return <WindowCover alerts={alerts}>{children}</WindowCover>
+  return children === null ? null : <DialogCover alertOpen={alerts > 0}>{children}</DialogCover>
+}
+
+/** Counts the times the app came back to the foreground while `when` holds. */
+function useTimesBack(when: boolean): number {
+  const [times, setTimes] = useState(0)
+  useEffect(() => {
+    if (!when) return
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') setTimes((current) => current + 1) })
+    return () => subscription.remove()
+  }, [when])
+  return times
+}
+
+/**
+ * An overlay goes on the window its parent is in, and without one on the window in front, the
+ * alert's. What is inside an `RCTOverKeyboardView` that doesn't show is in no window.
+ *
+ * There is no window in front once the app is in the background, which may come before the cover is
+ * drawn. So an alert gets its overlay as it opens, empty until the app locks. Both go up again when
+ * the app is back, above whatever came up since.
+ */
+function WindowCover({ alerts, children }: { alerts: number; children: ReactNode }) {
+  const locked = children !== null
+  const back = useTimesBack(locked)
+  const overlay = (
+    <FullWindowOverlay key={back} unstable_accessibilityContainerViewIsModal={locked}>
+      {locked ? <View style={styles.fill}>{children}</View> : null}
+    </FullWindowOverlay>
+  )
   return (
     <>
-      {screen}
-      {/* An overlay goes on the window its parent is in, and without one on the window in front, the
-          alert's. What is inside an `RCTOverKeyboardView` that doesn't show is in no window. */}
-      {alertOpen ? <RCTOverKeyboardView visible={false}>{screen}</RCTOverKeyboardView> : null}
+      {locked ? overlay : null}
+      {alerts > 0 ? <RCTOverKeyboardView key={`alerts-${alerts}`} visible={false}>{overlay}</RCTOverKeyboardView> : null}
     </>
   )
 }
@@ -33,18 +61,13 @@ export function AppLockOverlay({ children }: { children: ReactNode }) {
 function DialogCover({ alertOpen, children }: { alertOpen: boolean; children: ReactNode }) {
   const palette = usePalette()
   const barStyle = statusBarStyleFor(useColorScheme() === 'dark' ? 'dark' : 'light')
-  const [raised, setRaised] = useState(0)
   // An alert asked for just as the app went away comes up when it is back, above this dialog.
-  useEffect(() => {
-    if (!alertOpen) return
-    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') setRaised((times) => times + 1) })
-    return () => subscription.remove()
-  }, [alertOpen])
+  const back = useTimesBack(alertOpen)
   return (
     <Modal
       animationType="none"
       backdropColor={palette.background}
-      key={raised}
+      key={back}
       navigationBarTranslucent
       // Back leaves the app, as it does on its first screen, and never reaches the page.
       onRequestClose={() => BackHandler.exitApp()}

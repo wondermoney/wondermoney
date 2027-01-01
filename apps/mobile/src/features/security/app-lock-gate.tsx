@@ -4,7 +4,7 @@ import { Keyboard, StyleSheet, View } from 'react-native'
 
 import { useAppLock } from '@/components/providers/app-lock-provider'
 import { LockCoverContext } from '@/components/ui/modal'
-import { coverApp, dropWaiting, runWaiting } from '@/lib/security/app-cover'
+import { coverApp, pageGone, runWaiting } from '@/lib/security/app-cover'
 import { usePalette } from '@/theme/use-palette'
 
 import { AppLockOverlay } from './app-lock-overlay'
@@ -51,6 +51,8 @@ export function AppLockGate({ children }: { children: ReactNode }) {
   if (!closed && !opened) setOpened(true)
   const covered = closed && opened
 
+  // Before the next one: on the way out it has to see that the app is still covered.
+  useLayoutEffect(() => pageGone, [])
   useLayoutEffect(() => {
     if (!covered) return
     // The keyboard has a window of its own, above the cover.
@@ -58,7 +60,6 @@ export function AppLockGate({ children }: { children: ReactNode }) {
     return coverApp()
   }, [covered])
   useEffect(() => { if (!covered) runWaiting() }, [covered])
-  useEffect(() => dropWaiting, [])
 
   if (!isLoaded) return null
   const screen = <AppLockScreen pending={pending} failed={failed} onUnlock={attemptUnlock} />
@@ -73,12 +74,8 @@ export function AppLockGate({ children }: { children: ReactNode }) {
       >
         {children}
       </View>
-      {covered ? (
-        <>
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]} testID="app-lock-cover" />
-          <AppLockOverlay>{screen}</AppLockOverlay>
-        </>
-      ) : null}
+      {covered ? <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]} testID="app-lock-cover" /> : null}
+      <AppLockOverlay>{covered ? screen : null}</AppLockOverlay>
     </LockCoverContext>
   )
 }

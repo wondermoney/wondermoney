@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { useEffect } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, BackHandler, Keyboard, Platform, Text, TextInput } from 'react-native'
+import { Alert, AppState, BackHandler, Keyboard, Platform, Text, TextInput } from 'react-native'
 
 import { Modal } from '@/components/ui/modal'
 import { initMobileI18n } from '@/lib/i18n'
@@ -180,6 +180,38 @@ describe('AppLockGate over an open page', () => {
     expect(view.getAllByText('WonderMoney is locked')).toHaveLength(1)
   })
 
+  it('has a place ready over an open alert before the app locks, and goes up again when the app is back', async () => {
+    let change: (state: string) => void = () => undefined
+    const appState = jest.replaceProperty(AppState, 'addEventListener', ((_event: string, listener: typeof change) => {
+      change = listener
+      return { remove: () => undefined }
+    }) as never)
+    const { view, set } = await renderPage()
+    const overlays = () => view.container.queryAll((element) => element.type === 'RNSFullWindowOverlay')
+    expect(overlays()).toHaveLength(0)
+    await act(async () => { Alert.alert('Delete?') })
+    // Empty, and VoiceOver still reads the alert.
+    const [ready] = overlays()
+    expect(ready.children).toHaveLength(0)
+    expect(ready.props.accessibilityContainerViewIsModal).toBe(false)
+
+    await set(true)
+    expect(overlays()).toHaveLength(2)
+    expect(overlays()[1]).toBe(ready)
+    expect(overlays().map((overlay) => overlay.props.accessibilityContainerViewIsModal)).toEqual([true, true])
+    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+
+    await act(async () => { change('active') })
+    expect(overlays()).toHaveLength(2)
+    expect(overlays()).not.toContain(ready)
+    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+
+    await set(false)
+    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
+    expect(overlays()).toHaveLength(0)
+    appState.restore()
+  })
+
   it('leaves the app with Back on Android, and never reaches the page', async () => {
     jest.replaceProperty(Platform, 'OS', 'android')
     const exit = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
@@ -193,10 +225,16 @@ describe('AppLockGate over an open page', () => {
   it('forgets the page, and what waited for the unlock, when the session ends while locked', async () => {
     const { view, set } = await renderPage()
     const waiting = jest.fn()
+    const dropped = jest.fn()
+    const confirmed = jest.fn()
+    await act(async () => { Alert.alert('Delete?', undefined, [{ text: 'Delete', onPress: confirmed }]) })
     await set(true)
-    afterUnlock(waiting)
+    afterUnlock(waiting, dropped)
     await view.unmount()
     expect(isAppCovered()).toBe(false)
+    expect(dropped).toHaveBeenCalledTimes(1)
+    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
+    expect(confirmed).not.toHaveBeenCalled()
 
     const { view: next, set: setNext } = await renderPage()
     await setNext(true)
