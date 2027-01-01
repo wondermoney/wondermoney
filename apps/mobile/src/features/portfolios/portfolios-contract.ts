@@ -697,12 +697,17 @@ export const createRedemptionEstimateEndpoint = ({ portfolioId, assetSymbol, qua
 
 // Only the fields a mobile-sized edit form covers. financialTransactionTypeId, brokerId, fee, and
 // original-currency all stay editable on web only for now — each needs its own picker and this is
-// deliberately a smaller, safer first slice. The settlement currency moves only to euros, with a
-// savings certificate's amount received.
+// deliberately a smaller, safer first slice. The currencies and the original price are sent as they
+// were, with the price they belong to; the settlement currency moves only to euros, with a savings
+// certificate's amount received.
 const unsignedNumericString = z.string().trim().regex(/^(?:\d+(?:\.\d*)?|\.\d+)$/).refine((value) => Number(value) > 0)
+/** A row that is neither a buy nor a sale keeps the sign of its quantity, which the API does not work out. */
+const signedNumericString = z.string().trim().regex(/^-?(?:\d+(?:\.\d*)?|\.\d+)$/).refine((value) => Number(value) !== 0)
 export const portfolioTransactionEditWriteSchema = z.object({
   amountReceived: unsignedNumericString.nullable().optional(),
-  quantity: unsignedNumericString.optional(),
+  originalCurrencyId: positiveSafeId.nullable().optional(),
+  originalUnitPrice: unsignedNumericString.nullable().optional(),
+  quantity: signedNumericString.optional(),
   settlementCurrencyId: positiveSafeId.optional(),
   unitPrice: unsignedNumericString.optional(),
   transactionDate: z.iso.datetime().optional(),
@@ -715,6 +720,8 @@ export type PortfolioTransactionEditWrite = z.infer<typeof portfolioTransactionE
 export type PortfolioTransactionEditDraft = Readonly<{
   /** What a savings certificate's redemption paid, in euros; null forgets it. */
   amountReceived?: string | null
+  originalCurrencyId?: number | null
+  originalUnitPrice?: string | null
   quantity?: string
   settlementCurrencyId?: number
   unitPrice?: string
@@ -745,7 +752,8 @@ export function freezePortfolioTransactionEdit(draft: PortfolioTransactionEditDr
   const candidate = {
     ...(draft.amountReceived !== undefined ? { amountReceived: draft.amountReceived } : {}),
     ...(draft.settlementCurrencyId !== undefined ? { settlementCurrencyId: draft.settlementCurrencyId } : {}),
-    ...(quantity ? { quantity: unsignedNumericString.parse(quantity) } : {}),
+    ...(draft.originalUnitPrice !== undefined ? { originalUnitPrice: draft.originalUnitPrice, originalCurrencyId: draft.originalCurrencyId } : {}),
+    ...(quantity ? { quantity: signedNumericString.parse(quantity) } : {}),
     ...(unitPrice ? { unitPrice: unsignedNumericString.parse(unitPrice) } : {}),
     ...(transactionDate ? { transactionDate: freezeNonFutureDate(transactionDate, now) } : {}),
     ...(draft.notes !== undefined ? { notes: draft.notes === null || draft.notes.trim().length === 0 ? null : draft.notes.trim() } : {}),

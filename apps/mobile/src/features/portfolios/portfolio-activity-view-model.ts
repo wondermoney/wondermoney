@@ -12,10 +12,14 @@ export type PortfolioActivityRow = Readonly<{
   /** Set when the row is a cash movement (the API books cash as a `CURRENCY_EUR` asset). */
   cashCurrency: string | null
   currency: string | null
+  currencyKey?: number | null
   id: string
   itemType: 'STOCK_SPLIT' | 'TRANSACTION'
   name: string | null
   notes: string | null
+  originalCurrencyKey?: number | null
+  /** The price in the currency the trade was made in, when that is not the one it settled in. */
+  originalUnitPrice?: number | null
   portfolioId: number | null
   portfolioName: string | null
   quantity: number | null
@@ -76,12 +80,15 @@ export function mapPortfolioActivity(items: readonly PortfolioActivityItemDto[])
       amount: decimal(item.settlementAmount),
       cashCurrency,
       currency: item.settlementCurrencyKey?.code ?? null,
+      currencyKey: item.settlementCurrencyKey?.currencyKey ?? null,
       id: transactionId,
       itemType: 'TRANSACTION',
       // A cash asset's "name" is just its currency code and its symbol a raw key: neither is
       // a name, so the row is labelled from `cashCurrency` instead.
       name: cashCurrency ? null : item.financialAssetKey?.name ?? null,
       notes: item.notes ?? null,
+      originalCurrencyKey: item.originalCurrencyKey?.currencyKey ?? null,
+      originalUnitPrice: decimal(item.originalUnitAmount),
       portfolioId: item.portfolioKey?.portfolioKey ?? null,
       portfolioName: item.portfolioKey?.name ?? null,
       quantity: decimal(item.quantity),
