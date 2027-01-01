@@ -145,6 +145,19 @@ describe('sending through a real SMTP connection', () => {
     await expect(send(server.port, {}, { SMTP_PASSWORD: 'pw', SMTP_USER: 'mailer' })).resolves.toEqual(outcome);
   });
 
+  // Nodemailer gives up before the login, with an error that has no reply of the server's in it.
+  it.each(['', undefined])('names the missing password when SMTP_USER is set and SMTP_PASSWORD is %j', async (password) => {
+    const server = await smtpServer();
+    await expect(send(server.port, {}, { SMTP_USER: 'mailer', ...(password === undefined ? {} : { SMTP_PASSWORD: password }) }))
+      .resolves.toEqual({ errorCode: 'smtp_password_missing', retryable: false, type: 'rejected' });
+    expect(server.commands.filter((command) => /^(?:AUTH|MAIL|RCPT)/u.test(command))).toEqual([]);
+  });
+
+  it('still sends without a password through a server that asks for no login', async () => {
+    const server = await smtpServer({ EHLO: '250 local' });
+    await expect(send(server.port, {}, { SMTP_USER: 'mailer' })).resolves.toMatchObject({ type: 'accepted' });
+  });
+
   it('retries when nothing listens on the port', async () => {
     const server = await smtpServer();
     await Promise.all(open.splice(0).map(close));

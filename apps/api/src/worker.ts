@@ -11,6 +11,7 @@ import { createWorker, WORKER_SHUTDOWN_TIMEOUT_MS } from '@app/jobs/worker';
 import { startWorkerHealthServer } from '@app/worker-health';
 import { routeAiSdkWarningsToLogger } from '@service/ai/ai-sdk-warnings';
 import { closeBetterAuthPool } from '@service/auth/better-auth';
+import { logEmailSettings } from '@service/email/email-transport';
 import { setupGracefulShutdown } from '@utils/graceful-shutdown';
 import logger from '@utils/logger';
 
@@ -39,6 +40,7 @@ process.env['WORKER_PROCESS'] = 'true';
  * will fail one at a time.
  */
 assertEnv('worker');
+logEmailSettings();
 // AI SDK warnings go to the log, not to `console.error`, where Sentry reports them as errors.
 routeAiSdkWarningsToLogger();
 
