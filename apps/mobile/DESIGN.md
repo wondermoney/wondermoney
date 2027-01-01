@@ -158,6 +158,9 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   A form asks before it throws away what was typed, on every way out, and an unchanged one closes
   at once: `useDiscardGuard` on a page, `useDiscardOnClose` in a sheet or full-screen window
   (`src/lib/navigation/discard-guard.ts`).
+- **App lock.** A locked app keeps the open page mounted and covers it (`AppLockGate`). Every sheet,
+  menu and full-screen window uses `Modal` from `components/ui/modal.tsx`, never React Native's, so
+  the lock covers it too. Something new that draws in a window of its own needs a cover as well.
 - **Saves without an answer.** A save that ends without an answer may have arrived. A form that
   would add the same thing twice keeps what was typed, holds its save button and shows
   `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or

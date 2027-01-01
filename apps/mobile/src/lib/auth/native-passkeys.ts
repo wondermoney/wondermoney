@@ -1,5 +1,7 @@
 import { requireOptionalNativeModule } from 'expo'
 
+import { untilUnlocked } from '@/lib/security/app-cover'
+
 /**
  * The device's passkey prompt, through `react-native-passkeys` (an Expo module: Apple's
  * AuthenticationServices on iOS, Credential Manager on Android). It takes and returns WebAuthn
@@ -45,6 +47,11 @@ function passkeysModule(): PasskeysModule | null {
   return loaded
 }
 
+/** The server's answer comes before the prompt, and the app may have locked meanwhile. */
+async function waitForUnlock(): Promise<void> {
+  if (!(await untilUnlocked())) throw Object.assign(new Error('UserCancelled'), { code: 'ERR_USER_CANCELLED' })
+}
+
 let supported: boolean | undefined
 
 /** The live authenticator. Tests inject a fake through the auth adapter instead. */
@@ -62,11 +69,13 @@ export const nativePasskeyAuthenticator: PasskeyAuthenticator = {
   create: async (options) => {
     const module = passkeysModule()
     if (!module) throw new Error('NotSupported')
+    await waitForUnlock()
     return (await module.create(options as never)) as WebAuthnJson | null
   },
   get: async (options) => {
     const module = passkeysModule()
     if (!module) throw new Error('NotSupported')
+    await waitForUnlock()
     return (await module.get(options as never)) as WebAuthnJson | null
   },
 }

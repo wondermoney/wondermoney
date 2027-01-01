@@ -1,5 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
+import { coverApp } from '@/lib/security/app-cover'
+
 import { usePushNotificationNavigation, usePushRegistrationRefresh, useRenewPushRegistration } from './use-push-lifecycle'
 
 const mockPush = jest.fn()
@@ -76,6 +78,22 @@ describe('usePushNotificationNavigation', () => {
 
     await act(async () => { mockListeners[0]?.(tap('/accounts/42', undefined, 'notification-2')) })
     expect(mockPush).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens a notification tapped while the app lock covers the page after the unlock', async () => {
+    renderHook(() => usePushNotificationNavigation())
+    await waitFor(() => expect(mockListeners).toHaveLength(1))
+
+    let uncover = () => undefined as void
+    await act(async () => { uncover = coverApp() })
+    expect(mockListeners).toHaveLength(0)
+    mockLastResponse = tap('/accounts/42')
+    await act(async () => undefined)
+    expect(mockPush).not.toHaveBeenCalled()
+
+    await act(async () => { uncover() })
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/accounts/42'))
+    expect(mockPush).toHaveBeenCalledTimes(1)
   })
 
   it('stays put for a link to anywhere else, or a dismissal', async () => {

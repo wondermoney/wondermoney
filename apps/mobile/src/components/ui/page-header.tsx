@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
+import { Modal } from '@/components/ui/modal'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
 import { useTitleFit } from '@/components/ui/use-title-fit'

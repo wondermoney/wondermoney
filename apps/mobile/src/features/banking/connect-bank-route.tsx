@@ -6,6 +6,7 @@ import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-ba
 import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
 import { useHasWritableAccount } from '@/features/onboarding/use-has-writable-account'
 import { useProfile } from '@/features/self/use-self-resource'
+import { untilUnlocked } from '@/lib/security/app-cover'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -167,6 +168,7 @@ export function ConnectBankRoute() {
           onSuccess: async ({ redirectUrl }) => {
             captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
             try {
+              if (!(await untilUnlocked())) return
               const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
               if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
               const connection = readBankConnectionResult(result)

@@ -1,8 +1,12 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
+import { useEffect } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { Text } from 'react-native'
+import { Alert, AppState, BackHandler, Keyboard, Platform, Text, TextInput } from 'react-native'
 
+import { Modal } from '@/components/ui/modal'
 import { initMobileI18n } from '@/lib/i18n'
+import { afterUnlock, isAppCovered } from '@/lib/security/app-cover'
+import { guardAlertsWhileLocked } from '@/lib/security/guard-alerts'
 
 import { AppLockGate } from './app-lock-gate'
 
@@ -11,6 +15,10 @@ let mockAppLock: { isLoaded: boolean; enabled: boolean; locked: boolean; unlock:
   isLoaded: true, enabled: false, locked: false, unlock: mockUnlock,
 }
 
+jest.mock('react-native-keyboard-controller', () => ({
+  ...jest.requireActual<object>('react-native-keyboard-controller/jest'),
+  RCTOverKeyboardView: jest.requireActual<typeof import('react-native')>('react-native').View,
+}))
 jest.mock('@/components/providers/app-lock-provider', () => ({ useAppLock: () => mockAppLock }))
 
 async function renderGate() {
@@ -71,5 +79,167 @@ describe('AppLockGate', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Unlock' }))
     expect(mockUnlock).toHaveBeenCalledTimes(2)
     expect(view.queryByRole('alert')).not.toBeOnTheScreen()
+  })
+})
+
+describe('AppLockGate over an open page', () => {
+  const open = { isLoaded: true, enabled: true, locked: false, unlock: mockUnlock }
+  const mounted = jest.fn()
+  const nativeAlert = jest.fn()
+
+  function Page({ sheet }: { sheet: boolean }) {
+    useEffect(() => {
+      mounted()
+    }, [])
+    return (
+      <>
+        <TextInput accessibilityLabel="Amount" />
+        <Modal visible={sheet}><TextInput accessibilityLabel="Note" /></Modal>
+      </>
+    )
+  }
+
+  async function renderPage(sheet = false) {
+    const i18n = await initMobileI18n('en')
+    const tree = (withSheet: boolean) => <I18nextProvider i18n={i18n}><AppLockGate><Page sheet={withSheet} /></AppLockGate></I18nextProvider>
+    mockAppLock = open
+    const view = await render(tree(sheet))
+    const set = async (locked: boolean, withSheet = sheet) => {
+      mockAppLock = { ...open, locked }
+      await view.rerender(tree(withSheet))
+    }
+    return { view, set }
+  }
+
+  beforeAll(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(nativeAlert)
+    guardAlertsWhileLocked()
+  })
+  beforeEach(() => {
+    mounted.mockClear()
+    nativeAlert.mockClear()
+  })
+  afterEach(() => { jest.replaceProperty(Platform, 'OS', 'ios') })
+
+  it('mounts no page before the first unlock', async () => {
+    const { set } = await renderPage()
+    mounted.mockClear()
+    await set(true)
+    const i18n = await initMobileI18n('en')
+    const fresh = await render(<I18nextProvider i18n={i18n}><AppLockGate><Page sheet={false} /></AppLockGate></I18nextProvider>)
+    expect(mounted).not.toHaveBeenCalled()
+    expect(fresh.queryByLabelText('Amount', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it.each(['ios', 'android'] as const)('keeps the page and an open sheet under the lock screen, and gives them back (%s)', async (os) => {
+    jest.replaceProperty(Platform, 'OS', os)
+    const dismiss = jest.spyOn(Keyboard, 'dismiss')
+    const { view, set } = await renderPage(true)
+    const amount = view.getByLabelText('Amount')
+    const note = view.getByLabelText('Note')
+
+    await set(true)
+    // Not for a finger, VoiceOver or TalkBack, and the keyboard is gone.
+    expect(view.queryByLabelText('Amount')).toBeNull()
+    expect(view.getByTestId('app-lock-cover')).toBeOnTheScreen()
+    // One lock screen in the sheet, one above everything.
+    expect(view.getAllByText('WonderMoney is locked', { includeHiddenElements: true })).toHaveLength(2)
+    expect(view.getByText('WonderMoney is locked')).toBeOnTheScreen()
+    expect(dismiss).toHaveBeenCalled()
+    expect(isAppCovered()).toBe(true)
+
+    await set(false)
+    expect(view.queryByText('WonderMoney is locked')).toBeNull()
+    expect(view.queryByTestId('app-lock-cover')).toBeNull()
+    expect(view.getByLabelText('Amount')).toBe(amount)
+    expect(view.getByLabelText('Note')).toBe(note)
+    expect(mounted).toHaveBeenCalledTimes(1)
+    expect(isAppCovered()).toBe(false)
+  })
+
+  it('opens a sheet and an alert of the page only after the unlock', async () => {
+    const { view, set } = await renderPage()
+    await set(true)
+    await set(true, true)
+    await act(async () => { Alert.alert('Could not save') })
+    expect(view.queryByLabelText('Note', { includeHiddenElements: true })).toBeNull()
+    expect(nativeAlert).not.toHaveBeenCalled()
+
+    await set(false, true)
+    expect(view.getByLabelText('Note')).toBeOnTheScreen()
+    expect(nativeAlert).toHaveBeenCalledWith('Could not save', undefined, expect.anything(), expect.anything())
+    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
+  })
+
+  it('puts one more lock screen over an alert that is open already, which iOS keeps in a window of its own', async () => {
+    const { view, set } = await renderPage()
+    await act(async () => { Alert.alert('Delete?') })
+    await set(true)
+    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
+    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(1)
+  })
+
+  it('has a place ready over an open alert before the app locks, and goes up again when the app is back', async () => {
+    let change: (state: string) => void = () => undefined
+    jest.mocked(AppState.addEventListener).mockImplementation(((_event: string, listener: typeof change) => {
+      change = listener
+      return { remove: () => undefined }
+    }) as never)
+    const { view, set } = await renderPage()
+    const overlays = () => view.container.queryAll((element) => element.type === 'RNSFullWindowOverlay')
+    expect(overlays()).toHaveLength(0)
+    await act(async () => { Alert.alert('Delete?') })
+    // Empty, and VoiceOver still reads the alert.
+    const [ready] = overlays()
+    expect(ready.children).toHaveLength(0)
+    expect(ready.props.accessibilityContainerViewIsModal).toBe(false)
+
+    await set(true)
+    expect(overlays()).toHaveLength(2)
+    expect(overlays()[1]).toBe(ready)
+    expect(overlays().map((overlay) => overlay.props.accessibilityContainerViewIsModal)).toEqual([true, true])
+    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+
+    await act(async () => { change('active') })
+    expect(overlays()).toHaveLength(2)
+    expect(overlays()).not.toContain(ready)
+    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+
+    await set(false)
+    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
+    expect(overlays()).toHaveLength(0)
+    jest.mocked(AppState.addEventListener).mockImplementation(() => ({ remove: () => undefined }) as never)
+  })
+
+  it('leaves the app with Back on Android, and never reaches the page', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const exit = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined)
+    const { view, set } = await renderPage()
+    await set(true)
+    const dialog = view.container.queryAll((element) => element.type === 'Modal')[0]
+    await fireEvent(dialog, 'requestClose')
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgets the page, and what waited for the unlock, when the session ends while locked', async () => {
+    const { view, set } = await renderPage()
+    const waiting = jest.fn()
+    const dropped = jest.fn()
+    const confirmed = jest.fn()
+    await act(async () => { Alert.alert('Delete?', undefined, [{ text: 'Delete', onPress: confirmed }]) })
+    await set(true)
+    afterUnlock(waiting, dropped)
+    await view.unmount()
+    expect(isAppCovered()).toBe(false)
+    expect(dropped).toHaveBeenCalledTimes(1)
+    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
+    expect(confirmed).not.toHaveBeenCalled()
+
+    const { view: next, set: setNext } = await renderPage()
+    await setNext(true)
+    await setNext(false)
+    expect(waiting).not.toHaveBeenCalled()
+    await next.unmount()
   })
 })
