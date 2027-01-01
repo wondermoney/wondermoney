@@ -4,6 +4,7 @@ import { classifyAccountWriteFailure } from '@/features/accounts/use-account-met
 import { classifyAccountSharingFailure } from '@/features/accounts/use-account-shares'
 import { captureError } from '@/lib/telemetry/error-reporting'
 
+import { createAuthRecoveryCoordinator, type AuthRecoverySession, type AuthSessionResult } from '../auth/auth-recovery'
 import { createSessionOperationScope } from '../auth/session-operation-scope'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite, mayHaveBeenSaved } from './errors'
 import {
@@ -542,6 +543,56 @@ describe('API client', () => {
     })
   })
 
+  describe('a read whose session check gives no token', () => {
+    const coordinator = (session: () => Promise<AuthSessionResult<AuthRecoverySession>>, nextLevel = 'aal1') => {
+      const transition = jest.fn(async () => undefined)
+      const authRecovery = createAuthRecoveryCoordinator({
+        auth: {
+          getSession: session,
+          refreshSession: async () => ({ data: { session: null }, error: new Error('offline') }),
+          getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: 'aal1', nextLevel }, error: null }),
+          classifyAuthError: () => 'transient',
+        },
+        transitionAuthenticatedContext: transition,
+      })
+      return { authRecovery, transition }
+    }
+    const read = async (authRecovery: AuthRecoveryCoordinatorPort, status = 200) => {
+      const transport = { request: jest.fn(async () => ({ status, body: { amount: '1' } })) }
+      const client = createApiClient({ transport, authRecovery, operationScope: createSessionOperationScope() })
+      return client.read(okEndpoint).catch((caught: unknown) => caught)
+    }
+
+    it.each([
+      ['answers with an error', async () => ({ data: { session: null }, error: new Error('offline') })],
+      ['fails', async () => { throw new Error('offline') }],
+    ])('is a lost connection, not a loss of access, when the check %s', async (_what, session) => {
+      const { authRecovery, transition } = coordinator(session)
+      const error = await read(authRecovery)
+      expect(error).toMatchObject({ code: 'network' })
+      expect(error).not.toHaveProperty('status')
+      expect(isUnsentWrite(error)).toBe(false)
+      expect(transition).not.toHaveBeenCalled()
+    })
+
+    it('is a lost connection when a refused session could not be renewed for want of an answer', async () => {
+      const { authRecovery, transition } = coordinator(async () => ({ data: { session: { accessToken: 'token-0' } }, error: null }))
+      expect(await read(authRecovery, 401)).toMatchObject({ code: 'network' })
+      expect(transition).not.toHaveBeenCalled()
+    })
+
+    it('still ends a session that is over', async () => {
+      const { authRecovery, transition } = coordinator(async () => ({ data: { session: null }, error: null }))
+      expect(await read(authRecovery)).toMatchObject({ code: 'auth-session', status: 401 })
+      expect(transition).toHaveBeenCalledWith('session-revoked')
+    })
+
+    it('still asks for a missing second factor', async () => {
+      const { authRecovery } = coordinator(async () => ({ data: { session: { accessToken: 'token-0' } }, error: null }), 'aal2')
+      expect(await read(authRecovery, 401)).toMatchObject({ code: 'mfa-required', status: 401 })
+    })
+  })
+
   it('marks an unsafe write cancelled before transport as pre-dispatch', async () => {
     const controller = new AbortController()
     controller.abort()
@@ -608,10 +659,10 @@ describe('API client', () => {
   })
 
   it.each([
-    ['auth-session', 'auth-session'],
-    ['session-revoked', 'auth-session'],
-    ['mfa-required', 'mfa-required'],
-  ] as const)('maps trusted %s recovery and ignores an API MFA claim', async (trusted, expected) => {
+    ['auth-session', 'network', undefined],
+    ['session-revoked', 'auth-session', 401],
+    ['mfa-required', 'mfa-required', 401],
+  ] as const)('maps trusted %s recovery and ignores an API MFA claim', async (trusted, expected, status) => {
     const authRecovery = recovery()
     authRecovery.refreshAfterUnauthorized.mockResolvedValue({ status: 'unavailable' })
     authRecovery.recoverTrustedUnauthorized.mockResolvedValue({ status: trusted })
@@ -619,7 +670,7 @@ describe('API client', () => {
       status: 401,
       body: { code: 'mfa-required', message: 'MFA required' },
     }), authRecovery)
-    await expectCode(client.read(okEndpoint), expected, 401)
+    await expectCode(client.read(okEndpoint), expected, status)
   })
 
   it('parses 204 as undefined only when the endpoint explicitly accepts it', async () => {
