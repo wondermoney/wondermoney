@@ -1,4 +1,5 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -9,6 +10,7 @@ import type { InstallmentPlanCreateScreenProps } from './installment-plan-create
 import { planDetailFixture, suggestionFixture } from './test-fixtures'
 
 const mockReplace = jest.fn()
+const mockGoBack = jest.fn()
 const mockCreate = jest.fn()
 const mockUseAccount = jest.fn()
 const mockUseSuggestions = jest.fn()
@@ -18,7 +20,7 @@ let captured: InstallmentPlanCreateScreenProps | null = null
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   usePreventRemove: () => jest.fn(),
-  useRouter: () => ({ replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ replace: mockReplace, back: () => mockGoBack(), canGoBack: () => true }),
 }))
 jest.mock('@/features/accounts/use-account', () => ({
   useAccount: () => mockUseAccount(),
@@ -40,11 +42,29 @@ describe('InstallmentPlanCreateRoute', () => {
   beforeEach(() => {
     mockParams = { accountId: '7' }
     mockReplace.mockReset()
+    mockGoBack.mockReset()
     mockCreate.mockReset()
     mockUseAccount.mockReset().mockReturnValue({ isLoading: false, data: { account: { currencyKey: { code: 'EUR' } } } })
     mockUseSuggestions.mockReset()
     mockUseSuggestions.mockReturnValue({ isLoading: false, data: { suggestions: [suggestionFixture] } })
     captured = null
+  })
+
+  it('asks before it closes a changed form and not an untouched one', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const untouched = await render(<InstallmentPlanCreateRoute />)
+    await act(async () => captured?.onClose())
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
+    await untouched.unmount()
+
+    await render(<InstallmentPlanCreateRoute />)
+    await act(async () => captured?.onDirtyChange?.(true))
+    await act(async () => captured?.onClose())
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(mockGoBack).toHaveBeenCalledTimes(2)
+    alert.mockRestore()
   })
 
   it('opens blank for a plan typed in and does not load suggestions', async () => {

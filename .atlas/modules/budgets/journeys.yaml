@@ -194,6 +194,7 @@ native-budget:
     - apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-income:
   title: Add and edit a recurring budget income
   profiles:

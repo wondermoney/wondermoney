@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -14,6 +14,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
+import { confirmDiscard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -114,13 +115,6 @@ export function createLoanMetadataChanges(
   return Object.keys(changes).length > 0 ? changes : null
 }
 
-const confirmDiscard = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
-  Alert.alert(title, message, [
-    { text: cancel, style: 'cancel', onPress: () => resolve(false) },
-    { text: proceed, style: 'destructive', onPress: () => resolve(true) },
-  ], { cancelable: true, onDismiss: () => resolve(false) })
-})
-
 export function LoanEditScreen(props: Props) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -194,7 +188,7 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
 
   const requestExit = async () => {
     if (locked) return
-    if (!dirty || await confirmDiscard(t('loanEdit.discardTitle'), t('loanEdit.discardMessage'), t('common.cancel'), t('loanEdit.discard'))) onBack()
+    if (!dirty || await confirmDiscard(t, 'loanEdit')) onBack()
   }
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {

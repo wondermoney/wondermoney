@@ -960,6 +960,11 @@
       "general": "Le recalcul n’a pas pu démarrer. Réessayez."
     }
   },
+  "newForm": {
+    "discardTitle": "Abandonner les modifications ?",
+    "discardMessage": "Les modifications non enregistrées seront perdues.",
+    "discard": "Abandonner les modifications"
+  },
   "accountEdit": {
     "title": "Modifier le compte",
     "helper": "Modifiez le nom et la confidentialité de ce compte",

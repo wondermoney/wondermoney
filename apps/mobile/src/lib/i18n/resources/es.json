@@ -960,6 +960,11 @@
       "general": "No se pudo iniciar el recálculo. Vuelve a intentarlo."
     }
   },
+  "newForm": {
+    "discardTitle": "¿Descartar los cambios sin guardar?",
+    "discardMessage": "Se perderán los cambios no guardados.",
+    "discard": "Descartar cambios"
+  },
   "accountEdit": {
     "title": "Editar cuenta",
     "helper": "Actualiza el nombre y la privacidad de esta cuenta",

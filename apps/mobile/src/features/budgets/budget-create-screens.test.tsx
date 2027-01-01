@@ -299,3 +299,28 @@ describe('existing category add screen', () => {
     expect(view.queryByRole('button', { name: 'Start a new attempt' })).not.toBeOnTheScreen()
   })
 })
+
+describe('what the budget form reports as changed', () => {
+  const screen = (props: Partial<React.ComponentProps<typeof BudgetCreateScreen>>) => <BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} {...props} />
+
+  it('is nothing for a walk through its steps, and a changed count or income', async () => {
+    const onDirtyChange = jest.fn()
+    const view = await renderI18n(screen({ onDirtyChange }))
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+    expect(onDirtyChange).toHaveBeenCalledWith(false)
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Add income' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it.each([{ failure: 'unknown' as const }, { candidates: [] }, { reconciliationFailed: true }])('is nothing once the budget may be saved: %j', async (after) => {
+    const i18n = await initMobileI18n('en')
+    const onDirtyChange = jest.fn()
+    const view = await renderI18n(screen({ onDirtyChange }))
+    await fireEvent.press(view.getByRole('button', { name: '+ Household size' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await view.rerender(<I18nextProvider i18n={i18n}>{screen({ onDirtyChange, ...after })}</I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+})

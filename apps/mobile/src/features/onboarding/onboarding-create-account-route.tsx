@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
@@ -11,6 +11,7 @@ import { useCreatedAccount } from '@/features/accounts/use-created-account'
 import { useOfflineAccountOptions } from '@/features/accounts/use-offline-account-options'
 import { useFirstScreenReady } from '@/features/root/first-screen'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -56,11 +57,9 @@ export function OnboardingCreateAccountRoute() {
   const router = useRouter()
   const creating = useRef(false)
   const [handingOff, setHandingOff] = useState(false)
-  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
   const pending = handingOff || create.isPending || completion.isPending
-  const disablePrevention = usePreventRemove(pending && !navigationUnlocked)
-  const unlockNavigation = () => { setNavigationUnlocked(true); disablePrevention() }
-  const goBack = () => { if (!creating.current && !pending) router.replace(backTo) }
+  const guard = useDiscardGuard({ busy: pending })
+  const goBack = () => { if (!creating.current) void guard.leave(() => router.replace(backTo)) }
 
   if (version === null) {
     return <InvalidVersionState onBack={goBack} />
@@ -82,6 +81,7 @@ export function OnboardingCreateAccountRoute() {
     pending={pending}
     unknownGuard={create.unknownGuard}
     onBack={goBack}
+    onDirtyChange={guard.setDirty}
     onConfirm={async (payload, next) => {
       if (creating.current || pending) return null
       creating.current = true
@@ -105,7 +105,7 @@ export function OnboardingCreateAccountRoute() {
         // A confirmed account stays saved even if completing onboarding failed.
       }
       // Keep both submit actions locked until this route is replaced.
-      unlockNavigation()
+      guard.release()
       router.replace(add && accountKey !== null
         ? `/accounts/transactions/create?accountId=${accountKey}&from=onboarding` as Href
         : afterAccountCreated(params.then, '/', accountKey))
@@ -116,7 +116,7 @@ export function OnboardingCreateAccountRoute() {
       creating.current = true
       setHandingOff(true)
       await create.reconcile()
-      unlockNavigation()
+      guard.release()
       router.replace(destination)
     }}
     onCreateAnother={create.clearUnknownGuard}

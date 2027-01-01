@@ -32,6 +32,7 @@ import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { confirmDiscard, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -139,12 +140,8 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
   const [archiveFailure, setArchiveFailure] = useState<GoalWriteFailure | null>(null)
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
 
-  const requestBack = () => {
-    if (!metadataDirty) { onBack(); return }
-    Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('goalDetail.editor.discard'), style: 'destructive', onPress: onBack },
-    ])
+  const requestBack = async () => {
+    if (!metadataDirty || await confirmDiscard(t, 'goalDetail.editor')) onBack()
   }
 
   const archive = () => {
@@ -558,7 +555,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     dateChanged || descriptionChanged || priority !== goal.priority || debt.some(({ changed }) => changed)
   const dirty = Object.keys(changes).length > 0 || (rawChanged && invalid)
   const saveEnabled = !disabled && dirty
-  useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
+  useReportDirty(dirty, onDirtyChange)
 
   const discard = useCallback(() => {
     setDescriptionDraft(null)
@@ -570,20 +567,19 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     setMonthlyDraft(null)
     setFailure(null)
   }, [])
-  const confirmDiscard = useCallback((then?: () => void) => {
-    Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('goalDetail.editor.discard'), style: 'destructive', onPress: () => { discard(); then?.() } },
-    ])
+  const askToDiscard = useCallback(async (then?: () => void) => {
+    if (!await confirmDiscard(t, 'goalDetail.editor')) return
+    discard()
+    then?.()
   }, [discard, t])
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!dirty || disabled) return false
-      confirmDiscard()
+      void askToDiscard()
       return true
     })
     return () => subscription.remove()
-  }, [confirmDiscard, dirty, disabled])
+  }, [askToDiscard, dirty, disabled])
 
   const save = async () => {
     if (!saveEnabled) return
@@ -648,7 +644,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
       <Field label={t('goalCreate.description')} value={description} editable={!disabled} maxLength={500} onChange={changeDescription} />
       <View style={styles.formActions}>
         <Button block disabled={!saveEnabled} label={pending ? t('goalDetail.editor.saving') : t('goalDetail.editor.save')} loading={pending} onPress={save} />
-        <Button block label={t('common.cancel')} onPress={() => (dirty ? confirmDiscard(onCancel) : onCancel())} variant="secondary" />
+        <Button block label={t('common.cancel')} onPress={() => (dirty ? void askToDiscard(onCancel) : onCancel())} variant="secondary" />
       </View>
     </View>
   )
