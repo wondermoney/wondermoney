@@ -1,0 +1,91 @@
+---
+title: Transaktionen aus CSV, OFX, QIF oder CAMT.053 importieren
+description: Importieren Sie frühere Transaktionen aus einer CSV-, Excel-, OFX-, QFX-, QIF- oder CAMT.053-XML-Datei, wenn keine Synchronisierung mit der Bank möglich ist.
+---
+
+Mit dem Import kommt ein Kontoauszug in ein Konto, wenn es keine Bankanbindung gibt, oder Sie ergänzen damit die Zeit, bevor sie begonnen hat.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Der Export jeder Bank funktioniert, als CSV (mit beliebigem Trennzeichen), Excel (`.xls`, `.xlsx`), OFX/QFX (`.ofx`, `.qfx`), QIF (`.qif`) oder CAMT.053 (`.xml`). Laden Sie die Datei auf der Website Ihrer Bank herunter und lassen Sie sie so, wie die Bank sie geschrieben hat: Zeilen über den Spaltennamen und Summen unter den Transaktionen stören nicht. Wie die Datei gelesen wird, entscheidet ihr Inhalt. Eine OFX- oder QIF-Datei mit einer anderen Endung wie `.txt` wird deshalb trotzdem richtig importiert.
+
+OFX und QFX bieten die meisten Banken und Quicken zum Herunterladen an. WonderMoney liest OFX 1.x (SGML) und OFX 2.x (XML) und verwendet die Zeichenkodierung, die in der Datei steht. Namen mit Umlauten oder Akzenten bleiben so erhalten, auch wenn die Bank Windows-1252 oder ISO-8859-1 geschrieben hat. Ein Betrag steht in der Währung des Kontoauszugs, außer die Bank gibt für die Transaktion eine andere an (`CURRENCY`). An der ID der Bank (`FITID`) wird erkannt, ob eine Transaktion schon importiert ist. Ein erneuter Import derselben Datei fügt deshalb nichts hinzu. Hat eine Transaktion keine ID oder kommt ihre ID bei einer anderen Zeile desselben Kontos noch einmal vor, zählen Datum und Betrag. Enthält eine Datei mehrere Konten, werden Sie gefragt, zu welchem Ihrer Konten jedes gehört. Auszüge von Depots (`INVSTMTRS`) und solche, die nur einen Saldo enthalten, werden übersprungen, mit einem Hinweis beim Import.
+
+QIF ist ein älteres Format, das Quicken noch exportiert. WonderMoney liest QIF-Dateien für Bankkonten, Kreditkarten, Bargeld und anderes und behält das Vorzeichen jedes Eintrags: Ausgänge sind negativ, Eingänge positiv. Ein aufgeteilter Eintrag wird als eine Transaktion mit seinem Gesamtbetrag importiert, und die Aufteilung steht in der Beschreibung. QIF kennt keine ID für Transaktionen, deshalb werden die Zeilen bei einem erneuten Import derselben Datei an Datum und Betrag erkannt. Auch für das Datum hat QIF kein festes Format: WonderMoney liest alle Daten der Datei, um zu erkennen, ob der Tag oder der Monat zuerst kommt. Lässt sich das nicht erkennen (weil kein Tag und kein Monat über 12 liegt), werden Sie vor dem Import gefragt. Eine Kategorie in der Datei (`L`) bleibt bei der Zeile, und eine Umbuchung auf ein anderes Konto (`L[Account]`) wird als Umbuchung importiert. Enthält eine Datei Transaktionen mehrerer Konten (Blöcke mit `!Account`), werden Sie gefragt, zu welchem Ihrer Konten jedes gehört. Einträge zu Investments (`!Type:Invst`) werden übersprungen, mit einem Hinweis beim Import.
+
+CAMT.053 ist der Tagesauszug nach ISO 20022, mit dem SEPA-Banken MT940 ersetzen, und die verlässlichste Datei, die eine europäische Bank anbietet. WonderMoney liest die Auszüge eines Dokuments vom Typ `BkToCstmrStmt`: Als Datum der Transaktion gilt das Buchungsdatum jedes Eintrags (`BookgDt`, oder seine Wertstellung, wenn die Bank kein Buchungsdatum schreibt), und `CdtDbtInd` bestimmt die Richtung, eine Belastung ist also negativ und eine Gutschrift positiv. Name der Gegenseite und Verwendungszweck werden zu Händler und Beschreibung. An der `AcctSvcrRef` eines Eintrags, sonst an seiner `NtryRef`, wird erkannt, ob er schon importiert ist. Hat ein Eintrag keine von beiden oder kommt seine Referenz bei einem anderen Eintrag desselben Kontos noch einmal vor, zählen Datum und Betrag. Manche Banken nummerieren die Einträge in jedem Auszug wieder ab 1. Ein Eintrag, der nur an seiner `NtryRef` zu erkennen ist, muss deshalb auch Datum und Betrag der Transaktion haben, die schon im Konto ist: Weicht beides ab, ist er neu, weicht nur eines ab, ist er ein mögliches Duplikat. Eine Sammelbuchung mit mehreren Transaktionen wird als eine Zeile pro Transaktion importiert, wenn sie zusammen den Betrag des Eintrags ergeben, sonst als ein einziger Eintrag. Einträge, die die Bank noch nicht gebucht hat (`Sts` ist nicht `BOOK`), werden übersprungen, mit einem Hinweis beim Import. Jeder Auszug trägt seine IBAN als Bezeichnung. Bei einer Datei mit mehreren Auszügen werden Sie gefragt, zu welchem Ihrer Konten jeder gehört. Hat eines Ihrer Konten diese IBAN als Kontonummer, ist es schon ausgewählt. Eine Datei, die einen Dokumenttyp angibt (`DOCTYPE`), wird abgelehnt: In einem Kontoauszug kommt er nie vor, und XML-Dateien versuchen so, Daten zu lesen, die sie nichts angehen.
+
+Bei Millennium BCP, ActivoBank, Bankinter, Banco BPI und Montepio liest WonderMoney das eigene Format der Bank, wenn sie beim Konto als Bank eingetragen ist. Bei jeder anderen Datei findet es die Spalten für Datum, Beschreibung und Betrag an ihren Namen und leitet Datumsformat und Dezimaltrennzeichen aus den Werten ab. Reichen die Namen nicht aus, wird ein KI-Modell gefragt, welche Spalte welche ist: Es sieht die Spaltennamen und die Art der Werte in jeder Spalte (Datum, Zahl, Text), nie Ihre Beschreibungen, Beträge oder Daten. Das verbraucht eine der täglichen CSV-Zuordnungen Ihres Haushalts. Auf einer Instanz ohne KI oder wenn die des Tages verbraucht sind, wählen Sie die Spalten selbst. Verlangt die Instanz für KI eine bestätigte E-Mail-Adresse, steht das im Web und in der mobilen App beim Import, und der Link lässt sich dort noch einmal senden: Ist Ihre Adresse bestätigt, wählen Sie **Zuordnung erneut versuchen**. Die Datei bleibt hochgeladen, und die Spalten, die Sie inzwischen gewählt haben, bleiben, wie sie sind.
+
+Eine Datei nach der älteren CSV-Vorlage von WonderMoney (mit den Spalten `internalTransactionId` und `transactionTypeKey`) wird genauso geprüft. Ihre Spalte für die Art bestimmt, ob eine Zeile ein Eingang oder ein Ausgang ist.
+
+Auf einer selbst gehosteten Instanz brauchen Importe außerdem einen [Dateispeicher](/de/docs/self-hosting/configure#file-storage).
+
+## Schritte [#steps]
+
+1. Laden Sie den Kontoauszug bei Ihrer Bank als CSV, Excel, OFX, QFX, QIF oder CAMT.053-XML herunter.
+2. Öffnen Sie das Konto und wählen Sie **Transaktionen importieren**.
+3. Fügen Sie die Datei hinzu (bis 5 MB). WonderMoney liest sie sofort und zeigt, wie viele Transaktionen es gefunden hat, welchen Zeitraum sie umfassen und die ersten Zeilen. Eine OFX-, QFX-, QIF- oder CAMT.053-Datei hat keine Spalten für eine Vorschau und geht direkt zur Prüfung.
+4. Prüfen Sie die Zeilen. Stimmt eine Spalte nicht, öffnen Sie **Spalten anpassen** und wählen die richtige, oder Sie ändern das Datumsformat, das Zahlenformat oder ob Ausgaben als positive Beträge dastehen (wie in manchen Kartenabrechnungen). Die Vorschau passt sich sofort an.
+5. Wählen Sie **Transaktionen prüfen**. WonderMoney liest jede Zeile der Datei und listet sie auf, ohne schon etwas zu importieren:
+   - **Neu**: noch nicht im Konto. Diese Zeilen werden aufgenommen, außer einer letzten, die eher eine Summe oder ein Saldo als eine Transaktion sein könnte: Sie bleibt ohne Häkchen, bis Sie sie aufnehmen.
+   - **Schon im Konto**: Dieselbe Transaktion wurde schon importiert, aus dieser Datei oder einem überlappenden Export. Diese Zeilen werden übersprungen.
+   - **Mögliches Duplikat**: Nichts in der Datei weist die Zeile als eine Transaktion aus, die schon im Konto ist, aber dort gibt es eine mit demselben Betrag innerhalb weniger Tage. Diese Zeilen werden übersprungen, außer Sie nehmen sie auf. Siehe [Mögliche Duplikate](#possible-duplicates).
+   - **Nicht lesbar**: eine Zeile, deren Datum oder Betrag sich nicht lesen ließ, mit dem Grund. Solche Zeilen werden nie importiert.
+6. Prüfen Sie die Liste. Entfernen Sie das Häkchen einer Zeile, um sie zu überspringen, oder setzen Sie es, um sie aufzunehmen. Zeigen Sie nur eine Art von Zeilen an und wählen Sie **Alle auswählen** oder **Alle überspringen**, um gemeinsam über sie zu entscheiden.
+7. Wählen Sie **Importieren**. Die Schaltfläche zeigt, wie viele Transaktionen hinzukommen. Der Import läuft im Hintergrund und zeigt seinen Fortschritt. Bricht er mittendrin ab (etwa weil der Server neu startet), wählen Sie **Erneut versuchen**: Er macht dort weiter, wo er aufgehört hat, und nichts wird doppelt importiert.
+
+Enthält eine Datei mehrere Konten, werden Sie vor dem Import gefragt, zu welchem Ihrer Konten jedes gehört. In einer OFX- oder QFX-Datei trägt jedes die ID der Bank (`ACCTID`) als Bezeichnung, in einer QIF-Datei den Namen aus `!Account` und in einer CAMT.053-Datei seine IBAN. Hat eines Ihrer Konten diese IBAN, ist es schon ausgewählt.
+
+Ist in einer QIF-Datei nicht klar, ob der Tag oder der Monat zuerst kommt, steht die Auswahl bei der Prüfung: Wählen Sie die Reihenfolge der Datei, dann werden die Zeilen vor dem Import neu gelesen.
+
+Ein Import, den Sie nicht abschließen, verfällt nach sieben Tagen. Sieben Tage nach einem Import löscht WonderMoney die hochgeladene Datei und die Liste ihrer Zeilen. Vom Import bleiben nur der Dateiname und die Anzahl der importierten und übersprungenen Transaktionen, und die importierten Transaktionen bleiben im Konto.
+
+Die mobile App prüft vor dem Import genauso: Die Zeilen sind nach Art geordnet, mögliche Duplikate werden übersprungen, außer Sie nehmen sie auf, bei einer QIF-Datei mit unklarem Datum werden Sie nach der Reihenfolge gefragt und bei einer Datei mit mehreren Konten danach, wohin jedes gehört. Sie nimmt dieselben Dateien an und zeigt bei einer CSV- oder Excel-Datei dieselbe Vorschau: wie viele Transaktionen gefunden wurden, welchen Zeitraum sie umfassen und die ersten Zeilen, mit **Spalten anpassen** für Spalten, Datumsformat und Zahlenformat. Erkennt sie nicht, welche Spalten Datum, Beschreibung und Betrag enthalten, wählen Sie sie selbst. Für Exporte aus YNAB und Actual Budget nehmen Sie die Web-App. Lassen Sie einen Kontoauszug bei der Prüfung liegen, kann die Startseite im Web bis zu 48 Stunden lang anbieten, ihn wieder zu öffnen.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/import-transactions-csv-import-modal.png"
+  alt="Dialog „Transaktionen importieren“ mit der Auswahl des Kontos und einer Fläche, auf die Sie die Datei ziehen."
+  caption="Der Dialog nimmt eine CSV-, Excel-, OFX-, QFX-, QIF- oder CAMT.053-Datei mit bis zu 5 MB an (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Mögliche Duplikate [#possible-duplicates]
+
+Derselbe Kauf kommt oft zweimal an: einmal von der Bank und einmal aus einer Datei, einen Tag versetzt oder mit einer anderen Beschreibung. Eine Zeile, die nichts als schon importiert ausweist, ist ein mögliches Duplikat, wenn es auf ihrem Konto eine Transaktion mit demselben Betrag, derselben Richtung und derselben Währung gibt, die höchstens 3 Tage davor oder danach liegt. Die Prüfung zeigt die Zeile neben dieser Transaktion, jeweils mit Datum, Beschreibung und Betrag, damit Sie beide vergleichen können.
+
+- Kommen mehrere Transaktionen im Konto infrage, wird keine zugeordnet, und das steht auch dabei. Nennt nur eine davon denselben Händler, wird diese zugeordnet.
+- Eine Transaktion im Konto steht nur für eine Zeile. Bei zwei gleichen Kaffees in der Datei und einem im Konto ist eine Zeile ein mögliches Duplikat und die andere neu.
+- In den eigenen Formaten von Millennium BCP, ActivoBank, Bankinter, Banco BPI und Montepio werden Zeilen mit gleichem Datum und Betrag an ihrer Beschreibung unterschieden. Eine Zeile, deren Datum und Betrag mit einer anderen Beschreibung im Konto stehen, ist ein mögliches Duplikat.
+- Geprüft wird nur das Konto, zu dem die Zeile gehört, und darin nur Transaktionen, die Sie sehen können. Gelöschte Transaktionen und von der Bank stornierte, abgelaufene Zahlungen zählen nicht, ausgeblendete schon.
+- Ein mögliches Duplikat wird übersprungen, außer Sie nehmen es auf, und nichts fällt ohne Ihre Entscheidung weg: Setzen Sie das Häkchen, dann fügt der Import es als neue Transaktion hinzu.
+- Läuft eine zugeordnete Zahlung ab, nachdem Sie den Import geprüft haben und bevor er läuft, kommen Sie mit den aktualisierten Zeilen zur Prüfung zurück, und importiert wird erst, wenn Sie noch einmal bestätigen. Zeilen, die Sie überspringen wollten, bleiben übersprungen.
+- Bei einer Datei mit mehreren Konten wird jede Zeile mit dem Konto verglichen, das Sie für sie gewählt haben, und noch einmal, wenn Sie diese Wahl ändern.
+
+## Ergebnis prüfen [#review]
+
+Vergleichen Sie nach dem Import die Anzahl der Zeilen und die ersten Salden mit der Datei. Umfasst sie einen langen Zeitraum, prüfen Sie, ob die Daten richtig gelesen wurden.
+
+Importierte Zeilen bekommen ihre Kategorie auf demselben festen Weg wie synchronisierte Transaktionen. Der Grund, der bei einem Vorschlag steht, bedeutet also immer dasselbe, egal wie die Transaktion angekommen ist. Weisen Sie mehreren importierten Zeilen auf einmal eine Kategorie zu, wird sie in jede Transaktion geschrieben und die Zuordnung zum Händler für spätere Importe aktualisiert.
+
+## Häufige Probleme [#common-issues]
+
+- Die Datei verwendet ein unerwartetes Datumsformat.
+- Die Beträge stehen mit dem falschen Dezimaltrennzeichen da.
+- Eingänge und Ausgänge sind vertauscht.
+- Dieselben Daten wurden schon aus einer anderen Quelle importiert.
+- Die OFX- oder QFX-Datei ist der Auszug eines Depots oder enthält nur einen Saldo. WonderMoney überspringt sie, und das steht beim Import.
+- In der QIF-Datei ist nicht klar, ob der Tag oder der Monat zuerst kommt, und der Import fragt danach, bevor es weitergeht.
+- Die QIF-Datei ist ein Export von Investments (`!Type:Invst`). WonderMoney überspringt diese Einträge, und das steht beim Import.
+- Die CAMT.053-Datei gibt einen Dokumenttyp an (`DOCTYPE`). WonderMoney lehnt die Datei ab, statt sie zu lesen.
+
+## Weitere Seiten [#related-links]
+
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)
+- [Aus YNAB importieren](/de/docs/accounts-transactions/import-from-ynab)
+- [Aus Actual Budget importieren](/de/docs/accounts-transactions/import-from-actual-budget)
+- [PDF-Kontoauszüge importieren](/de/docs/accounts-transactions/import-pdf-statements)
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)

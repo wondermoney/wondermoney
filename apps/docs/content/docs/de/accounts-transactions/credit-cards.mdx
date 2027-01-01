@@ -1,0 +1,114 @@
+---
+title: Kreditkarten
+description: Legen Sie Abrechnungstag und Fälligkeit einer Karte fest und sehen Sie, was Sie diesen Monat schulden.
+---
+
+Was Sie mit einer Kreditkarte ausgeben, gehört zu einer Abrechnung, die an einem festen Tag abgeschlossen und an einem weiteren fällig wird. Mit diesen beiden Tagen ordnet WonderMoney jede Transaktion einer Abrechnung zu. So sehen Sie, was Sie jetzt schulden, wann es fällig ist und wie viel vom Kreditrahmen noch übrig ist.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Suchen Sie die beiden Tage auf Ihrer Kartenabrechnung oder in der App Ihrer Bank: den Tag, an dem die Abrechnung abgeschlossen wird, und den Tag, an dem die Zahlung fällig ist. Beide sind Tage des Monats, von 1 bis 31.
+
+## Schritte [#steps]
+
+1. Öffnen Sie das Konto und wählen Sie **Bearbeiten**.
+2. Schalten Sie **Kreditkartenkonto** ein.
+3. Geben Sie den Abrechnungstag und den Tag der Fälligkeit ein.
+4. Geben Sie den Kreditrahmen ein, wenn Sie sehen möchten, wie viel noch verfügbar ist. Die Mindestrate ist freiwillig.
+5. Speichern Sie.
+
+Die Seite des Kontos zeigt dann die laufende Abrechnung: ihren Betrag, ihre Fälligkeit und was vom Kreditrahmen noch verfügbar ist. Der Abrechnungsbetrag ist das, was in der Abrechnung belastet wurde, abzüglich der Zahlungen und Erstattungen, die dazu zählen.
+
+## Monatsende und Abrechnungstag [#month-ends-and-the-close-day]
+
+Liegt der Abrechnungstag hinter dem Ende eines kürzeren Monats, gilt dessen letzter Tag. Eine Karte mit dem Abrechnungstag 31 wird in einem normalen Jahr am 28. Februar abgerechnet und in einem Schaltjahr am 29. Februar.
+
+Eine Transaktion vom Abrechnungstag gehört zu der Abrechnung, die an diesem Tag abgeschlossen wird. Am Tag danach beginnt die nächste.
+
+Fällig ist die Zahlung am ersten passenden Tag nach dem Abschluss. Bei Abschluss am 5. und Zahlung am 25. ist das noch im selben Monat, bei Abschluss am 20. und Zahlung am 10. im nächsten.
+
+## Eine Transaktion in eine andere Abrechnung verschieben [#moving-a-transaction-to-another-statement]
+
+Weicht die Abrechnung Ihrer Bank von ihrer eigenen Liste der Transaktionen ab, lässt sich eine einzelne Transaktion verschieben: Sie bekommt ein Abrechnungsdatum und zählt in der Abrechnung, zu der dieses Datum gehört, statt in der ihres eigenen Datums. Wird das Datum wieder entfernt, geht sie zurück. In der Web-App und der mobilen App gibt es dafür noch keine Einstellung. Festgelegt wird es über die [API](/de/docs/api), mit dem Feld `statementDateOverride` beim Ändern einer Transaktion.
+
+## Synchronisierte Konten [#synced-accounts]
+
+Meldet Ihre Bank ein Konto als Karte, wird ein synchronisiertes Konto von selbst als Kreditkarte gekennzeichnet. Abrechnungstag, Fälligkeit und Kreditrahmen legen Sie selbst fest, denn Banken geben sie selten weiter.
+
+Auf einem Kreditkartenkonto bekommt jede synchronisierte Transaktion das Datum des Kaufs, wie auf Ihrer Kartenabrechnung, und nicht den Tag, an dem die Bank sie gebucht hat. Zeigt eine synchronisierte Karte ihre Transaktionen am Tag des Imports, schalten Sie für sie **Kreditkartenkonto** ein. Die nächsten Synchronisierungen korrigieren die Daten so weit zurück, wie Ihre Bank es ohne neue Zustimmung erlaubt, meist etwa 3 Monate. Ältere Transaktionen behalten in der Regel ihr Datum, ebenso vielleicht gleiche Käufe, die WonderMoney nicht unterscheiden kann. Ihre Kategorien, Notizen und Schlagwörter bleiben, und der Saldo des Kontos ändert sich nicht.
+
+## Häufige Probleme [#common-issues]
+
+- Der Abrechnungsbetrag ist niedriger als der Saldo der Karte: Eine Abrechnung zählt nur ihren eigenen Zeitraum, der Saldo alles.
+- Eine Zahlung nach dem Abschluss erscheint in der nächsten Abrechnung.
+- Eine Erstattung, die als Zahlung zählt, verringert den Abrechnungsbetrag.
+- Bei einer Karte ohne Kreditrahmen steht nicht, was noch verfügbar ist.
+
+## Frühere Abrechnungen und Erinnerungen [#statement-history-and-reminders]
+
+Im Web hat die Seite eines Kartenkontos den Bereich **Abrechnungen**. In der mobilen App stehen sie auf dem Bildschirm des Kontos unter der laufenden Abrechnung. Wählen Sie eine aus, um ihre Transaktionen zu sehen. Jede Abrechnung ist gekennzeichnet: **Laufend** bis zum Abschluss, **Abgeschlossen**, wenn danach noch etwas zu bezahlen ist, **Bezahlt**, wenn Zahlungen alles decken, oder **Überfällig**, wenn sie nach der Fälligkeit noch nicht bezahlt ist. Eine Zahlung zählt zur ältesten Abrechnung, bei der noch etwas offen ist, und was darüber hinausgeht, zur nächsten.
+
+Die **Startseite** hat einen Bereich **Kreditkarten** mit allen Karten, die Sie sehen können: was in der laufenden Abrechnung bisher zusammengekommen ist, ihr Abrechnungstag und ihre Fälligkeit, die Raten darin und was aus abgeschlossenen Abrechnungen noch offen ist, zusammengezählt und als überfällig gekennzeichnet, sobald die Fälligkeit der ältesten vorbei ist. Wählen Sie eine Karte, um ihre Abrechnungen zu öffnen. Ist nach einem Mitglied gefiltert, zeigt die Startseite die Karten, an denen es einen Anteil hat, jeweils mit den vollen Beträgen. Mit dem Reglersymbol neben **Nettovermögen** können Sie den Bereich ausblenden oder verschieben.
+
+Ist bei einer abgeschlossenen Abrechnung noch etwas offen, kommt einige Tage vor der Fälligkeit eine Erinnerung per E-Mail, normalerweise drei Tage vorher. Fällt ein Tag aus, geht sie am nächsten hinaus, spätestens am Tag der Fälligkeit selbst. Ist die Abrechnung vorher bezahlt, kommt keine. Die Erinnerung geht an die Person, der die Karte gehört, in der Sprache ihres WonderMoney-Kontos: Englisch, Portugiesisch, Spanisch, Italienisch, Französisch oder Deutsch.
+
+Erinnerungen sind von Anfang an eingeschaltet. Um sie zu beenden, schalten Sie unter **Einstellungen → Benachrichtigungen** die **Erinnerungen an Kartenabrechnungen** aus. Auch **Alle optionalen E-Mails pausieren** beendet sie. Erinnerungen kommen nur per E-Mail.
+
+Auf einer selbst gehosteten Instanz brauchen Erinnerungen einen Anbieter für E-Mails (siehe [Instanz konfigurieren](/de/docs/self-hosting/configure#email)). Mit `CREDIT_CARD_DUE_REMINDER_DAYS` auf dem Worker ändern Sie, wie viele Tage vor der Fälligkeit sie gesendet werden.
+
+## Ratenkäufe [#installment-purchases]
+
+In Brasilien und Portugal wird ein Kauf mit der Karte oft in festen Monatsraten bezahlt: Die Bank schreibt bei der dritten von zwölf `PARC 03/12` oder `3/12`. Ein Ratenplan erfasst den Kauf einmal und verteilt seine Raten auf die Abrechnungen, sodass Sie sehen, was die Karte noch abbuchen wird.
+
+### Einen Plan erstellen [#create-a-plan]
+
+1. Öffnen Sie die Seite des Kartenkontos. Unter der Übersicht der Abrechnung steht der Bereich **Ratenkäufe**.
+2. Wählen Sie **Neuer Ratenplan** (in der mobilen App **Plan hinzufügen**).
+3. Geben Sie eine Beschreibung, das Datum des Kaufs, den Gesamtbetrag und die Anzahl der Raten ein (2 bis 120). Eine Kategorie ist freiwillig.
+4. Speichern Sie.
+
+Jede Rate ist der Gesamtbetrag geteilt durch die Anzahl, auf den Cent abgerundet (oder auf die kleinste Einheit der Währung der Karte, etwa einen ganzen Yen). Die letzte übernimmt den Rest, sodass die Raten zusammen immer genau den Gesamtbetrag ergeben. 100 in 3 Raten sind 33,33, 33,33 und 33,34. Die erste Rate gehört zu der Abrechnung, in der das Kaufdatum liegt, und jede weitere zur jeweils nächsten, datiert nach Abrechnungstag und Fälligkeit der Karte. Auf einem Konto ohne diese Tage fallen sie jeden Monat auf den Tag des Kaufs.
+
+Wenn Sie Abrechnungstag oder Fälligkeit der Karte ändern, rücken die noch kommenden Raten auf die neuen Abrechnungen und Fälligkeiten. Eine bezahlte Rate und eine, deren Abrechnung schon abgeschlossen ist, behält ihre Daten. Kein Betrag ändert sich. Auch wenn Sie Betrag, Anzahl der Raten oder Kaufdatum des Plans bearbeiten, bleiben diese Raten unverändert, samt ihren Beträgen: Der Rest des Gesamtbetrags verteilt sich auf die anderen. Eine Änderung, die eine von ihnen entfernen würde oder für jede der anderen weniger als einen Cent (oder diese kleinste Einheit) übrig ließe, wird abgelehnt. Sind alle Raten bezahlt oder ihre Abrechnungen abgeschlossen, lassen sich weder Gesamtbetrag noch Kaufdatum ändern, außer Sie fügen Raten hinzu.
+
+### Kommende Raten sind eine Prognose [#future-installments-are-projections]
+
+Kommende Raten sind eine Prognose, wie beim Saldo. Sie sind keine Transaktionen und ändern weder den Saldo des Kontos noch das Nettovermögen, die Listen der Transaktionen oder die Berichte. Sie erscheinen als anstehend im Plan, im Betrag **Noch abzubuchen** der Karte, in der Prognose des Saldos und im Kalender der Rechnungen.
+
+Bucht die Bank eine Rate, verknüpft WonderMoney die gebuchte Transaktion mit ihrer Rate, und dort steht dann **Bezahlt**. Nichts zählt doppelt, denn die Prognose war nie eine Transaktion. Verknüpft wird eine gebuchte Zeile, wenn sie auf der Karte des Plans liegt, ihre Beschreibung die Rate nennt (`PARC 03/12` bei einem Plan mit 12 Raten) und der Betrag passt. In der Liste steht bei solchen Transaktionen die Rate als `3/12`. Eine vorgemerkte Abbuchung wird verknüpft, sobald die Bank sie bucht.
+
+Wird eine verknüpfte Abbuchung wieder vorgemerkt oder läuft sie ab, zählt die Rate nicht mehr als bezahlt. Wird die Abbuchung doch noch gebucht, kann die ursprüngliche Verknüpfung wieder zählen. Auch eine andere gebuchte Abbuchung kann sie ersetzen, von Hand oder durch die Synchronisierung. Wenn Sie einen Plan verkürzen, verschwinden vorgemerkte oder abgelaufene Verknüpfungen zu den entfernten Raten.
+
+Eine vergangene Rate ohne gebuchte Transaktion steht als **Nicht zugeordnet** da. Sie zählt nicht mehr zu dem, was die Karte noch abbuchen wird. Ihre Transaktion können Sie von Hand verknüpfen.
+
+### Eine Transaktion von Hand verknüpfen [#link-a-transaction-by-hand]
+
+Von selbst verknüpft WonderMoney eine gebuchte Transaktion nur, wenn Ratenangabe, Betrag, Karte und Datum zu genau einem Plan passen. Schreibt die Bank keine Ratenangabe, rundet sie den Betrag anders oder datiert sie die Rate anders, verknüpfen Sie sie selbst:
+
+1. Öffnen Sie den Plan. Wählen Sie neben einer Rate mit **Nicht zugeordnet** oder **Anstehend** die Option **Transaktion verknüpfen** (in der mobilen App im Menü **…** der Rate).
+2. Die Liste zeigt gebuchte Abbuchungen auf der Karte des Plans, die höchstens einen Monat vom Datum der Rate entfernt sind und ungefähr ihren Betrag haben, die ähnlichste zuerst. Weicht eine ab, steht dabei, um wie viel. Mit **Andere Beträge anzeigen** sehen Sie jede Abbuchung in diesem Zeitraum. Führt Ihre Bank die Zahlung der Abrechnung als positive Transaktion, wählen Sie **Positive Zahlungen einblenden**, um auch diese zu sehen.
+3. Wählen Sie die Transaktion und dann **Verknüpfen**. Die Rate steht dann als **Bezahlt** da, und der Betrag **Noch abzubuchen** der Karte, die Prognose und die Listen der Transaktionen werden aktualisiert.
+
+Sie können auch bei der Transaktion beginnen: Öffnen Sie in der Liste einer Karte eine gebuchte Abbuchung und wählen Sie **Mit Rate verknüpfen**, um eine der offenen Raten aus den Plänen dieser Karte auszusuchen.
+
+Eine Transaktion bezahlt nur eine Rate, und zwar auf ihrer eigenen Karte. WonderMoney sagt es Ihnen, wenn Sie eine Transaktion einer anderen Karte wählen, eine, die schon eine Rate bezahlt, oder eine Rate, die inzwischen mit einer anderen Transaktion bezahlt ist.
+
+Um eine Verknüpfung zurückzunehmen, wählen Sie neben einer Rate mit **Bezahlt** die Option **Verknüpfung lösen** und bestätigen Sie. Die Transaktion bleibt als gewöhnliche Transaktion auf der Karte, und die Rate steht wieder als **Nicht zugeordnet** oder **Anstehend** da. Dabei bleibt es: Spätere Synchronisierungen und Importe verknüpfen die Abbuchung nicht wieder mit diesem Plan. Von Hand können Sie sie weiterhin verknüpfen.
+
+### Budgets [#budgets]
+
+Eine gebuchte Rate zählt im Budget des Monats ihrer eigenen Abrechnung, also des Monats, für den die Rate vorgesehen ist. Das gilt auch, wenn die Bank jede Rate auf den Tag des Kaufs datiert. Ein Kauf in 12 Raten landet deshalb nie ganz im Budget eines Monats. Wird eine verknüpfte Abbuchung wieder vorgemerkt, zählt sie bis zur Buchung am Datum der Transaktion. Eine kommende Rate ohne Abbuchung zählt nicht im Budget.
+
+### Vorgeschlagene Pläne [#suggested-plans]
+
+Enthalten gebuchte Transaktionen einer Karte Ratenangaben wie `PARC 01/04` und `PARC 02/04`, stehen sie auf der Seite der Karte unter **Mögliche Ratenkäufe** (in der mobilen App **Erkannte Raten**). Wählen Sie **Ratenplan erstellen**, um das Formular mit den Angaben aus diesen Transaktionen zu öffnen, prüfen und speichern Sie es. Erst beim Speichern entsteht der Plan, und die Transaktionen, aus denen er stammt, werden mit ihren Raten verknüpft.
+
+### Einen Plan ändern oder löschen [#change-or-delete-a-plan]
+
+Öffnen Sie einen Plan, um jede Rate mit Datum, Fälligkeit der Abrechnung, Betrag und Status zu sehen. Sie können Beschreibung und Kategorie ändern oder den Plan löschen. Seine gebuchten Transaktionen bleiben dabei erhalten, sie sind nur nicht mehr mit ihm verknüpft.
+
+## Weitere Seiten [#related-links]
+
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Bankkonto verbinden](/de/docs/accounts-transactions/connect-bank-account)
+- [Wiederkehrende Zahlungen](/de/docs/accounts-transactions/recurring-payments)

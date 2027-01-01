@@ -1,0 +1,54 @@
+---
+title: Kalender-Feed
+description: Abonnieren Sie Ihre anstehenden Rechnungen in Google Kalender, im Apple Kalender oder in jeder App, die iCal versteht.
+---
+
+WonderMoney kann Ihre bestätigten wiederkehrenden Zahlungen als Kalender-Feed bereitstellen, der sich nur lesen lässt. Sie abonnieren ihn einmal, und Ihre Rechnungen erscheinen als ganztägige Termine in der Kalender-App, die Sie ohnehin benutzen.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Der Feed enthält nur bestätigte wiederkehrende Zahlungen. Bestätigen Sie zuerst unter **Rechnungen und Abos**, was Sie im Kalender sehen möchten. Was dort noch zu prüfen ist, kommt nicht in den Feed.
+
+## Den Link erstellen [#create-the-link]
+
+1. Öffnen Sie im Web **Einstellungen → Kalender-Feed**. In der mobilen App gibt es diese Einstellung nicht.
+2. Wählen Sie **Link erstellen**.
+3. Kopieren Sie den Link und fügen Sie ihn in Ihrer Kalender-App ein.
+4. Wählen Sie **Ich habe ihn kopiert**.
+
+Der Link enthält ein Token, behandeln Sie ihn also wie ein Passwort. Er wird nur einmal angezeigt. Haben Sie ihn verloren, erstellen Sie mit **Link ersetzen** einen neuen. Der bisherige funktioniert dann nicht mehr.
+
+Um einen Link zu erstellen, müssen Sie sich vor Kurzem angemeldet haben. Mit eingeschalteter Zwei-Faktor-Authentifizierung geben Sie auch den Code Ihrer Authentifizierungs-App ein.
+
+## Abonnieren [#subscribe]
+
+- **Google Kalender**: **Weitere Kalender → Per URL**, dann den Link einfügen und den Kalender hinzufügen.
+- **Apple Kalender**: **Ablage → Neues Kalenderabonnement**, dann den Link einfügen und wählen, wie oft er aktualisiert wird.
+
+Andere Apps, die Abos über iCal oder webcal unterstützen, funktionieren genauso.
+
+## Was der Feed enthält [#what-the-feed-contains]
+
+- Einen ganztägigen Termin für jede erwartete Zahlung der nächsten 90 Tage.
+- Als Titel den Namen der Zahlung und den erwarteten Betrag, in der Sprache, in der der Link erstellt wurde.
+- Keine Salden, Kontonamen oder Kontonummern.
+
+Für den Feed gilt dieselbe Privatsphäre wie in der App: Eine Rechnung auf einem privaten Konto steht nur in den Feeds der Personen, die dieses Konto sehen können.
+
+## Aktualisieren und widerrufen [#refresh-and-revoke]
+
+Der Feed schlägt vor, ihn alle 12 Stunden zu aktualisieren, aber wann das geschieht, entscheidet Ihre Kalender-App. Eine Änderung an einer Zahlung erscheint nach dem nächsten Abruf.
+
+Um den Feed zu beenden, wählen Sie **Link widerrufen** unter **Einstellungen → Kalender-Feed**. Der Link funktioniert sofort nicht mehr. Eine Kalender-App, die ihn schon abonniert hat, zeigt die zuletzt geladenen Termine weiter, bis Sie das Abo dort entfernen.
+
+## Häufige Probleme [#common-issues]
+
+- **Keine Termine**: Die Zahlung ist vielleicht noch nicht bestätigt, oder die nächste liegt mehr als 90 Tage entfernt.
+- **Falsche Sprache**: Der Link behält die Sprache, in der er erstellt wurde. Wählen Sie nach einem Wechsel der Sprache **Link ersetzen**.
+- **Der Link funktioniert nicht mehr**: Er wurde widerrufen oder ersetzt. Erstellen Sie einen neuen und abonnieren Sie ihn noch einmal.
+
+## Weitere Seiten [#related-links]
+
+- [Wiederkehrende Zahlungen](/de/docs/accounts-transactions/recurring-payments)
+- [API-Tokens](/de/docs/settings-security-privacy/api-tokens)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)

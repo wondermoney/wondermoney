@@ -120,6 +120,13 @@ const copy: Record<Locale, { title: string; description: string; analytics: stri
     save: 'Salva la scelta',
     saved: 'Salvata',
   },
+  de: {
+    title: 'Einstellungen zur Nutzungsstatistik',
+    description: 'Seitenaufrufe zeigen uns, welche Seiten gelesen werden. Wenn Sie die Nutzungsstatistik ausschalten, wird ihre Kennung aus Ihrem Browser gelöscht.',
+    analytics: 'Nutzungsstatistik',
+    save: 'Auswahl speichern',
+    saved: 'Gespeichert',
+  },
 };
 
 export const ANALYTICS_SETTINGS_HASH = '#analytics-settings';

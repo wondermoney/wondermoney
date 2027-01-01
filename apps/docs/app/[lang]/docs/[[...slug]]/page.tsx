@@ -16,6 +16,7 @@ import { isLocale } from '@/lib/i18n';
 import { docsLanguageAlternates } from '@/lib/metadata';
 import { breadcrumbJsonLd, docsBreadcrumbItems, docsPageJsonLd } from '@/lib/schema';
 import { JsonLd } from '@/components/json-ld';
+import { TranslationNote } from '@/components/translation-note';
 import { UntranslatedNotice } from '@/components/untranslated-notice';
 
 export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
@@ -56,6 +57,7 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
             })}
           />
         </DocsBody>
+        <TranslationNote locale={textLocale} />
       </DocsPage>
     </>
   );

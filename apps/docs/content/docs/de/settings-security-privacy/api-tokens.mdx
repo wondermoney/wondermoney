@@ -1,0 +1,46 @@
+---
+title: API-Tokens
+description: Einem Skript, einer Tabelle oder einem Dashboard Lese- oder Schreibzugriff auf Ihre eigenen Finanzen geben, ohne Ihr Passwort weiterzugeben.
+---
+
+Mit einem API-Token kann ein Skript, eine Tabelle, ein Smart-Home-Dashboard oder ein KI-Tool die API von WonderMoney in Ihrem Namen verwenden. Es ist eine Alternative zur Anmeldung mit Ihrem Passwort: Das Tool sendet das Token in einem `Authorization: Bearer`-Header.
+
+Ein Token ist kein eigenes WonderMoney-Konto. Es sieht dieselben Daten des Haushalts wie Sie, wenn Sie angemeldet sind, auch Ihre privaten Konten und die mit Ihnen geteilten, und nur die, die Sie sehen können. Es gilt nur für den Haushalt, in dem es erstellt wurde.
+
+## Token erstellen [#create-a-token]
+
+1. Öffnen Sie **Einstellungen → API-Tokens**.
+2. Geben Sie ihm einen Namen, den Sie später wiedererkennen, zum Beispiel „Smart-Home-Dashboard“.
+3. Wählen Sie die Berechtigungen und wie lange es gelten soll.
+4. Wählen Sie **Token erstellen** und kopieren Sie den Wert sofort.
+
+Das Token wird nur einmal angezeigt. WonderMoney speichert nur einen SHA-256-Hash. Niemand kann es deshalb noch einmal anzeigen, auch der Support nicht. Wenn Sie es verlieren, widerrufen Sie es und erstellen ein neues.
+
+Zum Erstellen eines Tokens müssen Sie sich vor Kurzem angemeldet haben. Wenn Sie die Zwei-Faktor-Authentifizierung nutzen, geben Sie auch den Code Ihrer Authentifizierungs-App ein.
+
+## Berechtigungen [#permissions]
+
+- **Lesen** erlaubt `GET` auf den Datenrouten: Konten, Transaktionen, Kategorien, Budgets, Ziele, Berichte, Nettovermögen, Portfolios und alles andere, was sich lesen lässt.
+- **Schreiben** erlaubt, Transaktionen, Konten, Kategorien, Budgets und Ziele zu erstellen und zu ändern. Schreiben erlaubt auch, diese Daten zu lesen, weil ein Skript, das eine Transaktion schreibt, sie meist wieder ausliest.
+
+Keine der beiden erlaubt, etwas zu löschen, zu importieren oder neu zu berechnen, den Haushalt oder die Bankanbindung zu verwalten oder API-Tokens zu verwalten. Ein Token erreicht nie `/api/auth`, `/v1/admin`, `/v1/user`, `/v1/household` oder `/v1/banking`.
+
+## Gültigkeit [#expiry]
+
+Jedes Token läuft ab. Wählen Sie 30, 90 oder 365 Tage. Kann der Server E-Mails senden, schickt WonderMoney sieben Tage vor dem Ablauf eines Tokens eine Erinnerung. Ein abgelaufenes Token wird mit `401 Unauthorized` abgelehnt.
+
+## Token widerrufen [#revoke-a-token]
+
+Wählen Sie **Widerrufen** neben dem Token unter **Einstellungen → API-Tokens**. Das gilt sofort: Die nächste Anfrage mit diesem Token bekommt `401 Unauthorized`.
+
+Widerrufen Sie ein Token, wenn ein Skript es nicht mehr braucht, wenn ein Laptop oder Gerät verloren geht oder wenn Sie vermuten, dass der Wert bekannt geworden ist.
+
+## Begrenzung der Anfragen [#rate-limits]
+
+Anfragen mit Tokens haben eine eigene Grenze, die für jedes Token einzeln zählt: 1.200 Anfragen alle 15 Minuten. Eine Anfrage über der Grenze bekommt `429 Too Many Requests` mit einem `Retry-After`-Header. Die Grenze ist von Ihrer Anmeldung im Browser getrennt. Ein fleißiges Skript macht die App für Sie also nicht langsamer.
+
+## Verwandte Seiten [#related-pages]
+
+- [Zwei-Faktor-Authentifizierung](/de/docs/settings-security-privacy/two-factor-authentication)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)
+- [Einstellungen, Sicherheit und Datenschutz](/de/docs/settings-security-privacy)

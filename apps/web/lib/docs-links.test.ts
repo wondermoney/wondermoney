@@ -19,15 +19,16 @@ test("opens a docs page in the app's language", () => {
   assert.equal(getDocsLink("portfolioMetrics", "es"), `${docs}/es/docs/portfolio-investments/portfolio-metrics-explained`);
   assert.equal(getDocsLink("selfHosting", "fr"), `${docs}/en/docs/self-hosting`);
   assert.equal(getDocsLink("whatsNew", "pt"), `${docs}/pt/docs/whats-new`);
-  assert.equal(getDocsLink("whatsNew", "de"), `${docs}/en/docs/whats-new`);
-  assert.equal(getDocsLink("selfHosting", "de"), `${docs}/en/docs/self-hosting`);
+  assert.equal(getDocsLink("whatsNew", "fr"), `${docs}/en/docs/whats-new`);
 });
 
-test("sends Italian through a URL that works before and after the docs have Italian", () => {
-  assert.equal(
-    enableBankingSetupDocsUrl("it"),
-    `${docs}/en/docs/start-here/connect-first-bank-account?lang=it`,
-  );
+test("sends Italian and German through a URL that works before and after the docs have them", () => {
+  for (const locale of ["it", "de"]) {
+    assert.equal(
+      enableBankingSetupDocsUrl(locale),
+      `${docs}/en/docs/start-here/connect-first-bank-account?lang=${locale}`,
+    );
+  }
   assert.equal(
     docsPageUrl("self-hosting/configure#email", "it", "https://docs.example.com/"),
     "https://docs.example.com/en/docs/self-hosting/configure?lang=it#email",
@@ -36,11 +37,13 @@ test("sends Italian through a URL that works before and after the docs have Ital
 
 test("asks the docs front page for the app's language", () => {
   assert.equal(docsHomeUrl("it"), `${docs}/?lang=it`);
+  assert.equal(docsHomeUrl("de"), `${docs}/?lang=de`);
+  assert.equal(docsHomeUrl("fr"), `${docs}/?lang=en`);
   assert.equal(docsHomeUrl("pt"), `${docs}/?lang=pt`);
 });
 
 test("identifies only the official English legal pages and their redirects", () => {
-  for (const prefix of ["", "/it", "/en"]) {
+  for (const prefix of ["", "/it", "/de", "/en"]) {
     const href = `https://docs.wonder.money${prefix}/about/privacy-policy`;
     assert.equal(legalLinkSuffix(href, "it", "in inglese"), " (in inglese)");
     assert.equal(legalLinkSuffix(href, "en", "in English"), "");

@@ -23,6 +23,11 @@ const labels: Record<Locale, { docs: string; mainSite: string; support: string }
     mainSite: 'Sito principale',
     support: 'Assistenza',
   },
+  de: {
+    docs: 'Dokumentation',
+    mainSite: 'Website',
+    support: 'Support',
+  },
 };
 
 export function baseOptions(locale: Locale): BaseLayoutProps {

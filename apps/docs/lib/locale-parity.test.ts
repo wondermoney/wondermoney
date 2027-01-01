@@ -47,7 +47,10 @@ Ancora nulla.
 function failures(changes: Record<string, string | null> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'docs-parity-'));
   dirs.push(root);
-  const files: Record<string, string | null> = { 'it/meta.json': '{"title":"Documentazione"}' };
+  const files: Record<string, string | null> = {
+    'de/meta.json': '{"title":"Dokumentation"}',
+    'it/meta.json': '{"title":"Documentazione"}',
+  };
   for (const locale of ['en', 'pt', 'es']) {
     files[`${locale}/meta.json`] = META;
     files[`${locale}/index.mdx`] = '# Home';
@@ -118,6 +121,17 @@ describe('Italian, translated page by page', () => {
   it('fails when its own navigation list differs', () => {
     expect(failures({ 'it/meta.json': JSON.stringify({ title: 'Docs', pages: ['index'] }) })[0]).toContain(
       '"pages" is missing "budgets"',
+    );
+  });
+});
+
+describe('German, translated page by page like Italian', () => {
+  const german = ITALIAN.replace('/it/docs/accounts', '/de/docs/accounts');
+
+  it('accepts a page that matches the English one, and fails for one that does not', () => {
+    expect(failures({ 'de/budgets.mdx': german })).toEqual([]);
+    expect(failures({ 'de/budgets.mdx': german.replace('Attendi 3', 'Attendi 5') })[0]).toContain(
+      'de/budgets.mdx is behind en/budgets.mdx',
     );
   });
 });

@@ -9858,7 +9858,7 @@
       "search": "{{count}} Banken durchsuchen",
       "empty": "Keine Treffer. Versuchen Sie es mit einem kürzeren Namen.",
       "setup": "Richten Sie Ihren kostenlosen Schlüssel für Enable Banking einmal ein. Melden Sie sich dann bei Ihrer Bank an und wählen Sie aus, welche Konten Sie freigeben möchten.",
-      "guide": "Bankkonto verbinden (auf Englisch)",
+      "guide": "Bankkonto verbinden",
       "missing": "Ihre Bank oder Ihr Konto fehlt? Prüfen Sie die aktuelle Liste oder legen Sie ein manuelles Konto an und importieren Sie einen Kontoauszug.",
       "source": "Quelle",
       "checked": "Geprüft am {{date}}",

@@ -197,7 +197,7 @@
     "groups": "Gruppen",
     "assets": "Vermögenswerte",
     "reports": "Berichte",
-    "help": "Hilfe (auf Englisch)",
+    "help": "Hilfe",
     "settings": "Einstellungen",
     "appearance": "Darstellung",
     "mainNavigation": "Hauptnavigation",
@@ -2207,7 +2207,7 @@
       "copyFailed": "Die E-Mail-Adresse konnte nicht kopiert werden. Versuchen Sie es erneut."
     },
     "goals": "Ziele",
-    "help": "Hilfe (auf Englisch)",
+    "help": "Hilfe",
     "whatsNew": "Neuigkeiten",
     "pendingChanges": "Ausstehende Änderungen",
     "pendingChangesCount_one": "{{count}} offen",

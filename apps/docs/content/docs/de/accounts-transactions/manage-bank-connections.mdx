@@ -1,0 +1,100 @@
+---
+title: Bankanbindungen verwalten
+description: Prüfen, erneuern oder entfernen Sie verbundene Banken und Konten.
+---
+
+Bankanbindungen können ablaufen, eine neue Zustimmung brauchen oder nicht mehr synchronisieren, wenn eine Bank ihre Sicherheitsvorgaben ändert. Hier erfahren Sie, wie Sie importierte Daten aktuell halten und Quellen entfernen, die Sie nicht mehr verwenden möchten.
+
+## Ein Konto von GoCardless neu verbinden [#reconnect-an-account-from-gocardless]
+
+Öffnen Sie in der Web-App **Einstellungen → Verbindungen** und wählen Sie **Bank neu verbinden**. Nachdem Sie den Zugriff bei der Bank erlaubt haben, prüfen Sie jedes Konto, das sie freigegeben hat. WonderMoney schlägt das vorhandene Konto vor, wenn die IBAN übereinstimmt. Wählen Sie, mit welchem Konto es verknüpft wird, fügen Sie es als eigenes Konto hinzu oder überspringen Sie es.
+
+Beim Verknüpfen bleibt Ihr gespeicherter Verlauf erhalten. Die automatische Synchronisierung beginnt nach dem Datum der letzten gespeicherten Transaktion, das beim Prüfen angezeigt wird. Fehlt etwas im Verlauf, den Ihre Bank freigegeben hat, öffnen Sie das Konto und wählen Sie **Transaktionen importieren**, um die fehlenden Einträge zu prüfen und hinzuzufügen.
+
+## Eine weitere Bank verbinden [#connect-another-bank]
+
+Im Web wählen Sie **Bank verbinden** unter **Einstellungen → Verbindungen**, in der mobilen App **Bank verbinden** unter **Mehr → Bankanbindungen**. Die Schritte sind dieselben wie unter [Bankkonto verbinden](/de/docs/accounts-transactions/connect-bank-account). Mit der Rolle Betrachter lässt sich keine Bank verbinden.
+
+## Status der Verbindung [#connection-status]
+
+Im Web zeigt **Einstellungen → Verbindungen** jede Bank mit ihren Konten, dem Ablauf der Einwilligung und einem Status:
+
+- **Verknüpft**: Die Verbindung ist aktiv.
+- **Erstellt** oder **Autorisiert**: Die Verbindung wartet auf die Zustimmung der Bank oder auf die Prüfung der Konten.
+- **Läuft in N Tagen ab**: Die Einwilligung endet innerhalb von 14 Tagen. In der Zeile erscheint **Neu verbinden**.
+- **Abgelaufen**: Die Einwilligung ist beendet, und die Verbindung braucht eine neue Zustimmung.
+- **Von Ihrer Bank beendet**: Die Bank hat den Zugriff vor dem Ende der Einwilligung entzogen.
+- **Fehler**: Die Verbindung konnte nicht abgeschlossen werden.
+
+Die mobile App zeigt dieselben Verbindungen unter **Mehr → Bankanbindungen**, mit der Bezeichnung **Verbunden**, **In Bearbeitung**, **Läuft bald ab**, **Einwilligung abgelaufen**, **Von der Bank beendet** oder **Fehler**, dazu den Ablauf der Einwilligung und den Tag, von dem die Daten stammen.
+
+Verbindungen über SimpleFIN stehen in einer eigenen Liste, als **Verbunden**, **Erste Synchronisierung läuft**, **Zugriff widerrufen**, **Abgelaufen** oder **Fehler**.
+
+Sie sehen nur den Status Ihrer eigenen Verbindungen. Er gilt für Ihr WonderMoney-Konto und nicht für die Bank oder den Anbieter insgesamt.
+
+## Wenn eine Verbindung oder eine Synchronisierung fehlschlägt [#when-a-connection-or-a-sync-fails]
+
+Wenn Sie im Web unter **Konten** eine Bank verbinden und ohne Verbindung von der Bank zurückkommen, etwa weil Sie abgebrochen haben, steht auf der Seite **Die Bank konnte nicht verbunden werden**. Es werden keine Bankdaten hinzugefügt, und die Meldung bietet **Bank erneut verbinden**, **Konto selbst anlegen** und **CSV oder Kontoauszug importieren** an. Den Namen der Bank nennt sie nicht.
+
+Schlägt die Synchronisierung bei einer bestehenden Verbindung fehl, steht das in deren Verlauf. Die mobile App und im Web die Liste von SimpleFIN zeigen den Grund auch unter der Verbindung. Wenn eine Bank seit mehr als 2 Tagen nichts mehr geliefert hat, steht das mit ihrem Namen auf der Startseite.
+
+**Verlauf der Synchronisierung** zeigt bei einer Verbindung die letzten 20 Versuche von WonderMoney, sie zu synchronisieren, jeweils mit dem Ergebnis.
+
+Lässt sich die Liste der Banken nicht laden, zum Beispiel während einer Störung beim Anbieter, zeigt die mobile App **Banken konnten nicht geladen werden** mit **Erneut versuchen**. Im Web bleibt die Liste leer: Schließen Sie den Dialog und versuchen Sie es später noch einmal.
+
+## Wenn es das Konto in Ihrem Haushalt schon gibt [#when-the-account-is-already-in-your-household]
+
+Wenn zwei Personen in einem Haushalt ein Gemeinschaftskonto haben und es beide verbinden, würde die zweite Verbindung das Konto und jede Transaktion ein zweites Mal speichern. Hat ein Konto, das Sie verbinden, dieselbe IBAN bei derselben Bank und in derselben Währung wie ein Konto, das ein anderes Mitglied schon verbunden hat, fügt WonderMoney es deshalb nicht hinzu. Im Web steht auf der Startseite, unter **Konten** und unter **Einstellungen → Verbindungen** dann **Dieses Konto gibt es in Ihrem Haushalt schon**, mit dem Namen des Kontos und der Person, die es verbunden hat. In der mobilen App steht es unter **Mehr → Bankanbindungen**. Mehr über dieses Konto, etwa den Saldo oder die Transaktionen, sehen Sie erst, wenn Sie gewählt haben:
+
+- **Vorhandenes Konto verwenden**: Es wird kein zweites Konto hinzugefügt, und Sie sehen das vorhandene. Ist es privat, bekommen Sie das Recht **Kann ansehen**, denn Ihre eigene Bank zeigt Ihnen dieses Konto ohnehin. Die Person, der es gehört, oder das Mitglied mit der Rolle Inhaber kann das unter [Privatsphäre von Konten](/de/docs/household/account-privacy) ändern. Wem das Konto gehört, bekommt eine E-Mail, dass Sie es jetzt sehen, mit einem Link zu den Einstellungen dafür. Ihre Verbindung bleibt bestehen: Das Konto synchronisiert immer nur über eine Verbindung, nämlich über die ursprüngliche, solange diese funktioniert. Ist sie beendet oder endet sie später, wechselt das Konto zu Ihrer und synchronisiert dort weiter, mit seinem Verlauf und ohne etwas doppelt zu speichern, bis die Person, der es gehört, ihre Bank neu verbindet. Wenn Sie das Konto nicht mehr sehen (weil es nicht mehr mit Ihnen geteilt wird oder Sie den Haushalt verlassen), liefert Ihre Verbindung keine Daten mehr dafür, und das Konto geht an die ursprüngliche Verbindung zurück. Verbinden Sie dasselbe Bankkonto später noch einmal, etwa nach dem Erneuern, werden Sie nicht wieder gefragt.
+- **Getrennte Kopie hinzufügen**: Das Konto wird auch bei Ihnen hinzugefügt, und jede Transaktion wird noch einmal gespeichert. In den Summen des Haushalts zählt sie dann doppelt. Wählen Sie das nur, wenn Sie wirklich eine eigene Kopie führen möchten.
+
+Die Auswahl sehen nur Sie, und nur für Verbindungen, die Sie selbst erstellt haben. Mit der Rolle Betrachter lässt sie sich nicht treffen. Ein Konto aus einem anderen Haushalt wird nie angeboten, ebenso wenig ein privates Konto von jemandem, der Ihren Haushalt verlassen hat.
+
+## Wenn eine neu verbundene Karte nicht zugeordnet werden kann [#when-a-reconnected-card-cant-be-matched]
+
+Beim erneuten Verbinden erkennt WonderMoney die Karten meist von selbst, ohne zu fragen. Nicht sicher erkannt wird unter Umständen eine umbenannte Karte, die verbunden wurde, bevor WonderMoney die Kennung der Bank dafür gespeichert hat, oder eine von zwei Karten mit demselben Namen. Als neues Konto würde ihr ganzer Verlauf ein zweites Mal gespeichert. Gibt es unter der neu verbundenen Verbindung ein Konto, das es sein könnte (gleiche Art und Währung, ohne IBAN und nicht von einer anderen Karte belegt, egal wie es heißt), fügt WonderMoney die Karte deshalb nicht hinzu. Stattdessen fragt es **Haben Sie diese Karte schon?**, im Web (auf der Startseite, unter **Konten** und unter **Einstellungen → Verbindungen**) und in der mobilen App (unter **Mehr → Bankanbindungen**):
+
+- **Dieselbe Karte wie** ein Konto aus der Liste: Dieses Konto läuft als diese Karte weiter, als ein einziges Konto mit seinem Verlauf und ohne etwas doppelt zu speichern. Es synchronisiert über die neue Verbindung, und die alte wird entfernt, sobald kein Konto mehr dazu gehört.
+- **Andere Karte**: Die Karte wird als neues Konto hinzugefügt, und ihre erste Synchronisierung beginnt.
+
+Wenn die Bank eine Kennung für die Karte liefert, merkt sich WonderMoney Ihre Antwort und erkennt die Karte beim nächsten Mal ohne Frage. Lassen Sie die Frage offen und verbinden Sie die Bank später noch einmal, werden Sie dort wieder gefragt, und in der Zwischenzeit wird nichts hinzugefügt. Ist die Verbindung beendet, können Sie erst antworten, wenn Sie sie neu verbunden haben. Ist das Konto aus der Liste nicht mehr verfügbar (weil es einer anderen Karte zugeordnet oder entfernt wurde), können Sie die Karte als neues Konto hinzufügen oder die Frage mit **Ausblenden** schließen. Die Frage sehen nur Sie, und nur für Verbindungen, die Sie selbst erstellt haben. Mit der Rolle Betrachter lässt sie sich nicht beantworten.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Prüfen Sie, ob das Problem nur ein Konto oder die ganze Bankanbindung betrifft. Wenn Sie aufgefordert werden, sich neu zu authentifizieren, erledigen Sie das, bevor Sie etwas anderes ändern.
+
+## Schritte [#steps]
+
+1. Öffnen Sie im Web **Einstellungen → Verbindungen** oder in der mobilen App **Mehr → Bankanbindungen**.
+2. Prüfen Sie den Status jeder Verbindung und wann ihre Einwilligung abläuft. Unter **Verlauf der Synchronisierung** sehen Sie, wie die letzten Synchronisierungen gelaufen sind.
+3. Wählen Sie **Neu verbinden**, wenn die Einwilligung einer Verbindung bald endet, abgelaufen ist oder von der Bank beendet wurde, und erlauben Sie den Zugriff bei der Bank noch einmal. Ein Konto, das WonderMoney wiedererkennt, behält seinen Verlauf: an der Kennung der Bank oder an der IBAN. Hat ein Konto beides nicht, etwa eine Karte, die hinzugefügt wurde, bevor WonderMoney diese Kennung gespeichert hat, zählen Name und Währung unter den Konten dieser Verbindung. Wenn Sie die Bank stattdessen als neue Verbindung hinzufügen, werden Kennung und IBAN ebenfalls erkannt, der Name allein aber nicht. Eine Ausnahme sind ältere Versionen der mobilen App: Sie können eine Karte Ihrer einzigen beendeten Verbindung zu dieser Bank weiterhin übernehmen. Lässt sich eine Karte nicht sicher erkennen, werden Sie [gefragt, ob Sie diese Karte schon haben](#when-a-reconnected-card-cant-be-matched). Eine SimpleFIN-Verbindung, deren Zugriff widerrufen wurde, braucht stattdessen ein neues Setup-Token.
+4. Entfernen Sie eine Verbindung nur, wenn Sie von dort nichts mehr importieren möchten. Im Web wählen Sie das Symbol zum Beenden in der Spalte **Aktionen** und bestätigen mit **Synchronisierung beenden**. In der mobilen App und bei einer SimpleFIN-Verbindung wählen Sie **Trennen**. Die schon importierten Daten bleiben. Einträge, die Sie hinzugefügt haben und die noch [auf die Bank warten](/de/docs/accounts-transactions/understand-transactions#expected-balance), werden zu gewöhnlichen Transaktionen, und der Saldo des Kontos bleibt der letzte, den die Bank gemeldet hat. Das Trennen können Sie gefahrlos wiederholen: Wurde der erste Versuch nicht fertig, bringt ihn der nächste zu Ende.
+
+Bei Enable Banking wird mit dem Trennen auch das Löschen der Sitzung beim Anbieter angefordert. Ist der Anbieter nicht erreichbar, versucht WonderMoney es im Hintergrund noch einmal. Wenn Sie eine eigene Enable-Banking-Anwendung verwenden, trennen Sie Ihre Banken in WonderMoney, **bevor** Sie die Anwendung dort deaktivieren oder löschen. Eine inaktive Anwendung kann ihre Einwilligungen nicht beenden. WonderMoney sagt Ihnen dann, wenn eine noch offen sein könnte, und Sie beenden sie selbst. Den Zugriff können Sie jederzeit selbst bei Ihrer Bank oder in der [Übersicht der Einwilligungen von Enable Banking](https://enablebanking.com/data-sharing-consents/) prüfen oder widerrufen. Wie die Einwilligung bei der Bank endet, hängt von der Bank und vom Anbieter ab.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/manage-bank-connections-overview.png"
+  alt="Bereich „Verbindungen“ in den Einstellungen mit einer noch leeren Liste der Bankanbindungen."
+  caption="Bankanbindungen stehen in den Einstellungen unter „Verbindungen“, jede mit ihrem Status (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Ergebnis prüfen [#review]
+
+Prüfen Sie nach einer Änderung an einer Verbindung, ob neue Transaktionen erscheinen und die Salden stimmen. Gehören mehrere Konten zur selben Bank, sehen Sie sich jedes einzeln an.
+
+## Häufige Probleme [#common-issues]
+
+- Die Bank hat ihre Anmeldung oder ihre Sicherheitsvorgaben geändert.
+- Ein Konto wurde synchronisiert, ein anderes nicht.
+- Im Web steht eine entfernte Verbindung noch in der Liste, bis diese neu geladen wird.
+- Die Bankanbindung ist in Ordnung, aber das Konto ist [privat](/de/docs/household/account-privacy), deshalb sehen andere Mitglieder des Haushalts es nicht.
+
+## Weitere Seiten [#related-links]
+
+- [Erstes Bankkonto verbinden](/de/docs/start-here/connect-first-bank-account)
+- [Probleme mit Bankanbindungen](/de/docs/troubleshooting/bank-connection-problems)
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Fehlende oder doppelte Transaktionen](/de/docs/accounts-transactions/missing-duplicate-transactions)

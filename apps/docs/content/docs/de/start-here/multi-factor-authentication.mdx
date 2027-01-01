@@ -1,0 +1,67 @@
+---
+title: Zwei-Faktor-Authentifizierung
+description: Richten Sie die Zwei-Faktor-Authentifizierung für die Anmeldung ein und verwenden Sie sie.
+---
+
+Die Zwei-Faktor-Authentifizierung prüft bei der Anmeldung ein zweites Mal, dass Sie es sind. Wenn sie eingeschaltet ist, brauchen Sie neben Ihrem Passwort auch den 6-stelligen Code aus Ihrer Authentifizierungs-App. Haben Sie die App nicht dabei, geht auch einer Ihrer Backup-Codes.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Behalten Sie Zugriff auf das Smartphone und die Authentifizierungs-App, die zu Ihrem WonderMoney-Konto gehören. Wenn Sie das Gerät wechseln, sollte die alte Methode funktionieren, bis die neue bereit ist.
+
+## Einschalten [#turn-it-on]
+
+1. Öffnen Sie **Einstellungen → Sicherheit** und suchen Sie **Zwei-Faktor-Authentifizierung**.
+2. Wählen Sie **Zwei-Faktor-Authentifizierung einschalten** und geben Sie das Passwort Ihres WonderMoney-Kontos ein.
+3. Scannen Sie den QR-Code mit Ihrer Authentifizierungs-App.
+4. Wählen Sie unter **Backup-Codes speichern** die Option **Codes kopieren** und bewahren Sie die Codes dort auf, wo Sie sie ohne Ihr Smartphone erreichen, etwa in einem Passwortmanager. Sie werden nur dieses eine Mal angezeigt.
+5. Geben Sie zum Abschluss den 6-stelligen Code ein, den Ihre Authentifizierungs-App anzeigt.
+
+Zum Ausschalten wählen Sie im selben Bereich **Zwei-Faktor-Authentifizierung ausschalten** und geben Sie das Passwort Ihres WonderMoney-Kontos ein. Für die mobile App siehe [Zwei-Faktor-Authentifizierung](/de/docs/settings-security-privacy/two-factor-authentication).
+
+## Schritte [#steps]
+
+1. Melden Sie sich mit E-Mail-Adresse und Passwort an.
+2. Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App ein.
+3. Wenn Sie die App nicht haben, wählen Sie **Backup-Code verwenden** und geben Sie einen Ihrer gespeicherten Codes ein. Mit **Stattdessen die Authentifizierungs-App verwenden** kommen Sie zum 6-stelligen Code zurück.
+4. Prüfen Sie, ob WonderMoney wie gewohnt öffnet.
+
+Bei der Anmeldung mit einem Passkey wird kein Code verlangt, siehe [Passkeys](/de/docs/settings-security-privacy/passkeys).
+
+<DocsImage
+  src="/images/docs/start-here/multi-factor-authentication-otp.png"
+  alt="Eingabe mit sechs Feldern für den Code der Authentifizierungs-App, darunter der Link „Backup-Code verwenden“."
+  width={1440}
+  height={900}
+  caption="Geben Sie den Code aus Ihrer Authentifizierungs-App ein oder verwenden Sie einen Backup-Code (Bildschirm auf Englisch)."
+/>
+
+## Backup-Codes [#backup-codes]
+
+- Jeder Backup-Code funktioniert einmal. Nach der Anmeldung damit ist er verbraucht.
+- Geben Sie den Code so ein, wie er angezeigt wurde, auch mit Groß- und Kleinschreibung. Den Bindestrich können Sie weglassen.
+- Wenn Sie die Zwei-Faktor-Authentifizierung aus- und wieder einschalten, bekommen Sie neue Codes, und die alten funktionieren nicht mehr.
+- Auch die mobile App bietet auf ihrem Bildschirm für den Code **Backup-Code verwenden** an, in Versionen nach 1.0.3.
+
+## Einrichtung prüfen [#review-your-setup]
+
+Probieren Sie die Anmeldung nach der Einrichtung einmal aus, damit Sie wissen, dass der zweite Faktor funktioniert, bevor Sie ihn brauchen. Bewahren Sie die Backup-Codes an einem sicheren Ort auf, getrennt von dem Gerät, das Sie jeden Tag benutzen. Bevor Sie Ihr Smartphone ersetzen oder zurücksetzen, übertragen Sie die Authentifizierungs-App auf das neue Gerät, oder schalten Sie die Zwei-Faktor-Authentifizierung aus und wieder ein, solange Sie noch angemeldet sind.
+
+## Häufige Probleme [#common-issues]
+
+- Der Code ist abgelaufen, bevor Sie ihn eingegeben haben.
+- Die Authentifizierungs-App ist auf einem ersetzten oder zurückgesetzten Gerät: Melden Sie sich mit einem Backup-Code an und richten Sie die Zwei-Faktor-Authentifizierung auf dem neuen Gerät neu ein.
+- Die Uhr des Geräts, das die Codes erzeugt, geht falsch.
+- **Dieser Backup-Code ist ungültig oder wurde schon verwendet**: Der Code enthält einen Tippfehler, oder Sie haben sich schon einmal damit angemeldet. Versuchen Sie einen anderen.
+- **Zu viele falsche Codes**: Nach fünf falschen Codes bricht die Anmeldung ab. Gehen Sie zurück und melden Sie sich erneut an.
+- **Zu viele Fehlversuche**: Nach mehreren falschen Codes hintereinander ist der zweite Schritt etwa 15 Minuten gesperrt. Warten Sie und versuchen Sie es dann erneut.
+- Der Browser verlangt nach dem Abmelden einen neuen Code.
+
+Ohne die Authentifizierungs-App oder einen unbenutzten Backup-Code lässt sich der zweite Schritt nicht abschließen.
+
+## Weitere Seiten [#related-links]
+
+- [Anmelden und Passwort zurücksetzen](/de/docs/start-here/sign-in-password-recovery)
+- [Zwei-Faktor-Authentifizierung in den Einstellungen](/de/docs/settings-security-privacy/two-factor-authentication)
+- [Registrieren](/de/docs/start-here/create-account)
+- [Das Dashboard verstehen](/de/docs/start-here/understand-dashboard)
