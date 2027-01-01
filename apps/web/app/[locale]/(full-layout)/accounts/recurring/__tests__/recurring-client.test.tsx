@@ -265,6 +265,45 @@ test("keeps charges with no currency out of the known-currency monthly total", (
   assert.doesNotMatch(view.container.textContent ?? "", /€150\.00/);
 });
 
+test("keeps a charge with no currency out of the other charges' currency", () => {
+  const charge = (recurringSeriesKey: number, expectedAmount: number) => ({
+    recurringSeriesKey,
+    type: "bill" as const,
+    status: "confirmed" as const,
+    source: "detected" as const,
+    confidenceScore: 100,
+    displayName: `Charge ${recurringSeriesKey}`,
+    normalizedMerchantKey: `charge-${recurringSeriesKey}`,
+    cadence: "monthly" as const,
+    cadenceConfidence: 100,
+    amountType: "fixed" as const,
+    occurrenceCount: 3,
+    expectedAmount,
+  });
+  const amounts = (amount: number, count: number) => ({
+    count,
+    monthlyMinTotal: amount,
+    monthlyMaxTotal: amount,
+    monthlyTotal: amount,
+  });
+  h.items = [
+    { ...charge(1, 100), currency: { currencyKey: 1, code: "USD" } },
+    charge(2, 50),
+    { ...charge(3, 30), status: "candidate" as const, confidenceScore: 40 },
+  ];
+  h.summary = {
+    monthlyMinTotal: 150,
+    monthlyMaxTotal: 150,
+    needsReviewCount: 1,
+    currencyTotals: { USD: amounts(100, 1), unknown: amounts(50, 1) },
+  };
+  const text = renderCalendar().container.textContent ?? "";
+  assert.match(text, /Usually 30 per charge/);
+  assert.match(text, /\$100\.00/);
+  assert.doesNotMatch(text, /\$(150|130|50|30)\.00/);
+  assert.doesNotMatch(text, /€|euro/);
+});
+
 test("offers retry when the calendar request fails instead of showing an empty day", async () => {
   h.items = [
     {
