@@ -5994,6 +5994,34 @@
       "currency": "Escolhe uma moeda de liquidação."
     }
   },
+  "holdingPrice": {
+    "title": "Histórico de preços",
+    "set": "Definir preço",
+    "setTitle": "Definir um preço",
+    "editTitle": "Editar preço manual",
+    "description": "Um preço manual é em {{currency}} e aplica-se apenas ao teu agregado familiar. Um preço de mercado mais recente substitui-o.",
+    "date": "Data",
+    "price": "Preço ({{currency}})",
+    "note": "Nota (opcional)",
+    "save": "Guardar preço",
+    "remove": "Remover preço manual",
+    "removeTitle": "Remover o preço manual de {{date}}?",
+    "removeDescription": "O preço de mercado volta a aplicar-se e o histórico do portefólio é recalculado a partir dessa data.",
+    "removeConfirm": "Remover",
+    "loadError": "Não foi possível carregar o histórico de preços.",
+    "empty": "Ainda não existe histórico de preços para esta posição.",
+    "noCurrency": "Este título não tem moeda, por isso não é possível definir-lhe um preço.",
+    "manual": "Manual",
+    "manualLegend": "Os preços manuais estão assinalados com um ponto contornado.",
+    "inheritedManual": "O preço nesta data vem de um preço manual anterior.",
+    "marketSources": "Preços de mercado de {{providers}}.",
+    "failures": {
+      "demo": "Esta conta de demonstração é só de leitura. Não é possível alterar preços manuais.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Não foi possível guardar o preço. Tenta novamente.",
+      "remove": "Não foi possível remover o preço manual. Tenta novamente."
+    }
+  },
   "holdingDetail": {
     "back": "Voltar ao portefólio",
     "loading": "A carregar detalhes do ativo",

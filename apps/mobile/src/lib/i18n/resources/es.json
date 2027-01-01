@@ -5994,6 +5994,34 @@
       "currency": "Elige una moneda de liquidación."
     }
   },
+  "holdingPrice": {
+    "title": "Historial de precios",
+    "set": "Fijar precio",
+    "setTitle": "Fijar un precio",
+    "editTitle": "Editar precio manual",
+    "description": "Un precio manual está en {{currency}} y solo se aplica a tu hogar. Un precio de mercado más reciente lo sustituye.",
+    "date": "Fecha",
+    "price": "Precio ({{currency}})",
+    "note": "Nota (opcional)",
+    "save": "Guardar precio",
+    "remove": "Quitar precio manual",
+    "removeTitle": "¿Quitar el precio manual del {{date}}?",
+    "removeDescription": "Vuelve a aplicarse el precio de mercado y el historial de la cartera se recalcula desde esa fecha.",
+    "removeConfirm": "Quitar",
+    "loadError": "No se pudo cargar el historial de precios.",
+    "empty": "Todavía no hay historial de precios para esta posición.",
+    "noCurrency": "Este valor no tiene moneda, así que no se le puede fijar un precio.",
+    "manual": "Manual",
+    "manualLegend": "Los precios manuales se marcan con un punto contorneado.",
+    "inheritedManual": "El precio en esta fecha viene de un precio manual anterior.",
+    "marketSources": "Precios de mercado de {{providers}}.",
+    "failures": {
+      "demo": "Esta cuenta de demostración es de solo lectura. No se pueden cambiar los precios manuales.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "No se pudo guardar el precio. Inténtalo de nuevo.",
+      "remove": "No se pudo quitar el precio manual. Inténtalo de nuevo."
+    }
+  },
   "holdingDetail": {
     "back": "Volver a la cartera",
     "loading": "Cargando detalles del activo",

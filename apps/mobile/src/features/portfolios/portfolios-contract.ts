@@ -470,6 +470,28 @@ export const holdingTotalsResponseSchema = z.object({
   totalSold: finite,
   transactionCount: z.number().int().nonnegative(),
 })
+/** What a day's price came from; a market-data provider this build doesn't know isn't named. */
+const holdingPriceProviderSchema = tolerantEnum(['coingecko', 'eodhd', 'stooq'], null).nullable()
+/** A security's daily prices, in its own currency (null when the catalogue has none). */
+export const holdingPriceHistoryResponseSchema = z.object({
+  currency: z.string().nullable(),
+  prices: z.array(z.object({
+    /** `YYYY-MM-DD`. */
+    date: z.string(),
+    price: finite,
+    provider: holdingPriceProviderSchema,
+    source: z.enum(['manual', 'market']),
+  })),
+})
+/** One day's price: `override` is the household's manual price for exactly that day. */
+export const holdingPriceOnDayResponseSchema = z.object({
+  currency: z.string().nullable(),
+  date: z.string(),
+  override: z.object({ note: z.string().nullable(), price: finite }).nullable(),
+  /** The price in effect, which may come from an earlier manual price. */
+  price: finiteNullable,
+  source: z.enum(['manual', 'market']).nullable(),
+})
 // Values this build doesn't know read as "not ready yet", which the screens already handle.
 const historyStatusSchema = tolerantEnum(['empty', 'insufficient_history', 'ready'], 'insufficient_history')
 export const portfolioMetricsResponseSchema = z.object({
@@ -498,6 +520,8 @@ export type PortfolioActivityItemDto = PortfolioActivityDto['transactions'][numb
 export type PortfolioAllocationDto = z.infer<typeof portfolioAllocationResponseSchema>
 export type PortfolioDividendIncomeDto = z.infer<typeof portfolioDividendIncomeResponseSchema>
 export type HoldingTotalsDto = z.infer<typeof holdingTotalsResponseSchema>
+export type HoldingPriceHistoryDto = z.infer<typeof holdingPriceHistoryResponseSchema>
+export type HoldingPricePointDto = HoldingPriceHistoryDto['prices'][number]
 export type PortfolioMetricsDto = z.infer<typeof portfolioMetricsResponseSchema>
 
 export const portfoliosEndpoint = readEndpoint({
@@ -664,6 +688,31 @@ export const createHoldingTotalsEndpoint = (portfolioId: number, financialAssetK
     method: 'GET' as const, path: `/v1/portfolio/holding/${financialAssetKey}/totals?portfolioId=${portfolioId}`, schema: holdingTotalsResponseSchema,
   })
 }
+const holdingPricesPath = (financialAssetKey: number, suffix = '') => {
+  if (!isValidPortfolioId(financialAssetKey)) throw new Error('A positive safe asset id is required.')
+  return `/v1/portfolio/holding/${financialAssetKey}/prices${suffix}`
+}
+export const HOLDING_PRICE_FIRST_DAY = '1900-01-01'
+export const HOLDING_PRICE_NOTE_MAX = 500
+/** The PUT body, with the API's limits: a price above zero in the security's currency. */
+export const holdingPriceWriteSchema = z.object({
+  currency: z.string().min(1),
+  note: z.string().max(HOLDING_PRICE_NOTE_MAX).optional(),
+  price: finite.positive().max(1_000_000_000_000),
+}).strict()
+export type HoldingPriceWrite = z.infer<typeof holdingPriceWriteSchema>
+export const createHoldingPriceHistoryEndpoint = (financialAssetKey: number) => readEndpoint({
+  method: 'GET' as const, path: holdingPricesPath(financialAssetKey), schema: holdingPriceHistoryResponseSchema,
+})
+export const createHoldingPriceOnDayEndpoint = (financialAssetKey: number, date: string) => readEndpoint({
+  method: 'GET' as const, path: holdingPricesPath(financialAssetKey, `/${date}`), schema: holdingPriceOnDayResponseSchema,
+})
+export const createSaveHoldingPriceEndpoint = (financialAssetKey: number, date: string) => writeEndpoint({
+  method: 'PUT' as const, path: holdingPricesPath(financialAssetKey, `/${date}`), schema: holdingPriceOnDayResponseSchema, successStatuses: [200],
+})
+export const createRemoveHoldingPriceEndpoint = (financialAssetKey: number, date: string) => writeEndpoint({
+  method: 'DELETE' as const, path: holdingPricesPath(financialAssetKey, `/${date}`), schema: z.undefined(), successStatuses: [204],
+})
 export const createPortfolioAllocationEndpoint = (id: number) => readEndpoint({
   method: 'GET' as const, path: portfolioPath(id, '/allocation'), schema: portfolioAllocationResponseSchema,
 })

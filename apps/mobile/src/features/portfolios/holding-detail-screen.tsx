@@ -51,9 +51,11 @@ export type HoldingDetailScreenProps = {
   /** Absent for someone who can only read. */
   onDeleteTransaction?: (trade: PortfolioTradeRef) => Promise<void>
   onEditTransaction?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void>
+  /** The security's price history (`HoldingPriceHistory`), for a holding that has market prices. */
+  priceHistory?: React.ReactNode
 }
 
-export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity, portfolioId = null, onDeleteTransaction, onEditTransaction }: HoldingDetailScreenProps) {
+export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity, portfolioId = null, onDeleteTransaction, onEditTransaction, priceHistory }: HoldingDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t, i18n } = useTranslation()
@@ -131,6 +133,8 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
             {/* One note: the open position's, else its sales' (the same trades would be counted twice). */}
             <UnconvertedAmountsNote completeness={holding.gainsCompleteness ?? (holding.costCompleteness?.isComplete === false ? holding.costCompleteness : holding.realizedCompleteness)} testID="holding-cost-unconverted" />
           </View>
+
+          {priceHistory}
 
           <Section title={t('holdingDetail.activity')} variant="open">
             {state.totals ? <HoldingTotalsStats totals={state.totals} locale={locale} /> : null}

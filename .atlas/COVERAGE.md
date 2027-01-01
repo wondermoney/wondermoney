@@ -179,6 +179,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `create-portfolio`<br>Save a portfolio and reach the first trade | `portfolio-entry` → `portfolio-name` → `portfolio-saved` | [Desktop](modules/investments/flows/create-portfolio.flow.yaml) · [Phone web](modules/investments/flows/create-portfolio-phone.flow.yaml) |
 | `first-investment`<br>Save a savings certificate in a new portfolio | `investment-start` → `investment-form` → `investment-types` → `certificate-kind` → `certificate-series` → `certificate-confirm` → `certificate-saved` | [Desktop](modules/investments/flows/first-investment.flow.yaml) · [Phone web](modules/investments/flows/first-investment-phone.flow.yaml) |
 | `native-portfolio`<br>Inspect holdings and trading tools | `portfolio-target` → `holding-detail` → `portfolio-settings` → `portfolio-new` → `investment-import` → `trade-create` | [iOS + Android](modules/investments/flows/native-portfolio.flow.yaml) |
+| `holding-price`<br>Set a holding's price for a day on mobile | `holding-prices` → `holding-price-form` | [iOS + Android](modules/investments/flows/holding-price.flow.yaml) |
 
 ## Markets
 

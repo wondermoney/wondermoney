@@ -1,0 +1,16 @@
+name: holding-price
+title: Set a holding's price for a day on mobile
+steps:
+  - on: app
+    open: /portfolio/7/holding/11
+    do:
+      - wait: { for: Current value, timeout: 30000 }
+      - scroll: { to: Set price }
+    screen: holding-prices
+    landmarks: [Price history, Set price]
+  - on: app
+    do:
+      - tap: Set price
+      - wait: { for: Set a price, timeout: 30000 }
+    screen: holding-price-form
+    landmarks: [Set a price, Price (EUR)]

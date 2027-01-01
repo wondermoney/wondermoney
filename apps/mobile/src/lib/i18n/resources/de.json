@@ -5994,6 +5994,34 @@
       "currency": "Wählen Sie eine Abrechnungswährung."
     }
   },
+  "holdingPrice": {
+    "title": "Kursverlauf",
+    "set": "Kurs festlegen",
+    "setTitle": "Kurs festlegen",
+    "editTitle": "Manuellen Kurs bearbeiten",
+    "description": "Ein manueller Kurs ist in {{currency}} und gilt nur für Ihren Haushalt. Ein neuerer Marktkurs ersetzt ihn.",
+    "date": "Datum",
+    "price": "Kurs ({{currency}})",
+    "note": "Notiz (optional)",
+    "save": "Kurs speichern",
+    "remove": "Manuellen Kurs entfernen",
+    "removeTitle": "Den manuellen Kurs vom {{date}} entfernen?",
+    "removeDescription": "Der Marktkurs gilt wieder, und der Verlauf des Portfolios wird ab diesem Datum neu berechnet.",
+    "removeConfirm": "Entfernen",
+    "loadError": "Der Kursverlauf konnte nicht geladen werden.",
+    "empty": "Für diese Position gibt es noch keinen Kursverlauf.",
+    "noCurrency": "Dieses Wertpapier hat keine Währung, deshalb lässt sich kein Kurs festlegen.",
+    "manual": "Manuell",
+    "manualLegend": "Manuelle Kurse sind mit einem umrandeten Punkt markiert.",
+    "inheritedManual": "Der Kurs an diesem Tag stammt von einem früheren manuellen Kurs.",
+    "marketSources": "Marktkurse von {{providers}}.",
+    "failures": {
+      "demo": "In diesem Demokonto können Sie nichts ändern, auch keine manuellen Kurse.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Der Kurs konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+      "remove": "Der manuelle Kurs konnte nicht entfernt werden. Versuchen Sie es erneut."
+    }
+  },
   "holdingDetail": {
     "back": "Zurück zum Portfolio",
     "loading": "Details zur Position werden geladen",
