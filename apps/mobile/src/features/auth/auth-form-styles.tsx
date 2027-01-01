@@ -16,6 +16,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { Text } from '@/components/ui/text'
+import { useWholeWords } from '@/components/ui/use-whole-words'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -136,9 +137,11 @@ export function AuthField({ label, error, required = false, children }: {
   required?: boolean
   children: ReactNode
 }) {
+  const name = required ? `${label} *` : label
+  const whole = useWholeWords(name, 'metaStrong', themeTokens.spacing[6] * 2)
   return (
     <View style={authFormStyles.field}>
-      <Text variant="metaStrong">{required ? `${label} *` : label}</Text>
+      <Text onTextLayout={whole.onTextLayout} style={whole.style} variant="metaStrong">{name}</Text>
       {children}
       {error ? <FieldError>{error}</FieldError> : null}
     </View>

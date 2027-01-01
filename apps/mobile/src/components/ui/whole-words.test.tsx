@@ -1,0 +1,116 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+
+import { AuthLayout } from '@/features/auth/auth-form-styles'
+
+import { Button } from './button'
+import { FormRow, FormSwitchRow, FormTextRow } from './form-row'
+import { Section, SectionHeading } from './section'
+import { Text } from './text'
+import { longestWordWidth, type TextRole } from './text-width'
+
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 402, height: 874, scale: 3, fontScale: mockFontScale }),
+}))
+
+const LARGEST = 3.571
+/** A phone's width less the page's edges. */
+const PAGE = 370
+
+beforeEach(() => { mockFontScale = LARGEST })
+
+type Drawn = { props: { style?: unknown; numberOfLines?: number } }
+const styleOf = (node: Drawn) => StyleSheet.flatten(node.props.style as never) as Record<string, number | string | undefined>
+const sizeOf = (node: Drawn) => Number(styleOf(node).fontSize)
+/** The width the longest word is drawn at. */
+const wordIn = (node: Drawn, text: string, role: TextRole, normal: number) => longestWordWidth(text, role, sizeOf(node) / normal * LARGEST)
+const line = (text: string, width: number) => ({ text, width, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
+
+describe('words with larger text', () => {
+  it('stay whole in a section heading, also one written as plain text', async () => {
+    const view = await render(<><Section title="Bankanbindungen">{null}</Section><Text variant="heading">Bankverbindungen</Text><SectionHeading title="Wiederherstellungscodes" /></>)
+    expect(wordIn(view.getByText('Bankanbindungen'), 'Bankanbindungen', 'section', 18)).toBeLessThanOrEqual(PAGE)
+    expect(wordIn(view.getByText('Bankverbindungen'), 'Bankverbindungen', 'heading', 18)).toBeLessThanOrEqual(PAGE)
+    expect(wordIn(view.getByText('Wiederherstellungscodes'), 'Wiederherstellungscodes', 'metaStrong', 14)).toBeLessThanOrEqual(PAGE)
+  })
+
+  it('stay whole in the sign-in title', async () => {
+    const view = await render(<AuthLayout title="Welcome back">{null}</AuthLayout>)
+    expect(wordIn(view.getByText('Welcome back'), 'Welcome back', 'welcome', 24)).toBeLessThanOrEqual(PAGE)
+  })
+
+  it('give a form label the whole line before it gets smaller', async () => {
+    const view = await render(
+      <>
+        <FormTextRow label="Amount per occurrence" value="1" />
+        <FormRow label="Kategorie" onPress={jest.fn()} value="Essen" />
+        <FormRow label="Wiederherstellungscode" onPress={jest.fn()} value="Essen" />
+        <FormRow label="Name" onPress={jest.fn()} value="Essen" />
+      </>,
+    )
+    for (const label of ['Amount per occurrence', 'Kategorie']) {
+      expect(styleOf(view.getByText(label))).toMatchObject({ fontSize: 14, maxWidth: '100%' })
+    }
+    const long = view.getByText('Wiederherstellungscode')
+    expect(styleOf(long).maxWidth).toBe('100%')
+    expect(wordIn(long, 'Wiederherstellungscode', 'body', 14)).toBeLessThanOrEqual(336)
+    // A short one leaves room for its value.
+    expect(styleOf(view.getByText('Name'))).toMatchObject({ fontSize: 14, maxWidth: '66%' })
+  })
+
+  it('stay whole beside a switch', async () => {
+    const view = await render(<FormSwitchRow label="Benachrichtigungen" onValueChange={jest.fn()} value />)
+    expect(wordIn(view.getByText('Benachrichtigungen'), 'Benachrichtigungen', 'body', 14)).toBeLessThanOrEqual(336 - 67)
+  })
+
+  // The button beside a budget's mark is narrower than the page, which only shows once it is drawn.
+  it('get smaller in a button that broke one, without cutting it or lowering the button', async () => {
+    const view = await render(<Button icon="plus" label="Kategorie hinzufügen" onPress={jest.fn()} />)
+    const label = () => view.getByText('Kategorie hinzufügen')
+    expect(sizeOf(label())).toBe(14)
+    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Kategorie ', 240), line('hinzufüge', 250), line('n', 30)] } })
+    expect(wordIn(label(), 'hinzufügen', 'action', 14)).toBeLessThanOrEqual(250)
+    expect(sizeOf(label()) * LARGEST).toBeGreaterThanOrEqual(14)
+    expect(label().props.numberOfLines).toBeUndefined()
+    expect(styleOf(view.getByRole('button')).minHeight).toBe(44)
+    // Whole now, so it stays as it is.
+    const size = sizeOf(label())
+    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Kategorie ', 200), line('hinzufügen', 245)] } })
+    expect(sizeOf(label())).toBe(size)
+  })
+
+  it('leave a text alone that only breaks between words or after a hyphen', async () => {
+    const view = await render(<Button label="E-Mail-Adresse ändern" onPress={jest.fn()} />)
+    const label = () => view.getByText('E-Mail-Adresse ändern')
+    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('E-Mail-', 150), line('Adresse ', 180), line('ändern', 160)] } })
+    expect(sizeOf(label())).toBe(14)
+  })
+
+  it('are never smaller than at the normal size', async () => {
+    const view = await render(<Button label="Bestätigungslink" onPress={jest.fn()} />)
+    const label = () => view.getByText('Bestätigungslink')
+    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Bes', 40), line('tätigungslink', 40)] } })
+    expect(sizeOf(label()) * LARGEST).toBeCloseTo(14)
+  })
+
+  it('change nothing at the normal size', async () => {
+    mockFontScale = 1
+    const view = await render(
+      <>
+        <Section title="Bankanbindungen">{null}</Section>
+        <SectionHeading title="Wiederherstellungscodes" />
+        <FormRow label="Wiederherstellungscode" onPress={jest.fn()} value="Essen" />
+        <FormSwitchRow label="Benachrichtigungen" onValueChange={jest.fn()} value />
+        <Button label="Kategorie hinzufügen" onPress={jest.fn()} />
+      </>,
+    )
+    for (const [text, size] of [['Bankanbindungen', 18], ['Wiederherstellungscodes', 14], ['Wiederherstellungscode', 14], ['Benachrichtigungen', 14], ['Kategorie hinzufügen', 14]] as const) {
+      const node = view.getByText(text)
+      expect(sizeOf(node)).toBe(size)
+      expect(node.props.onTextLayout).toBeUndefined()
+    }
+    expect(styleOf(view.getByText('Wiederherstellungscode')).maxWidth).toBe('66%')
+  })
+})

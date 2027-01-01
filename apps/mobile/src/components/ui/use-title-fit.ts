@@ -3,10 +3,9 @@ import { useWindowDimensions, type LayoutChangeEvent, type TextStyle } from 'rea
 
 import { themeTokens } from '@/theme/tokens'
 
-import { linesIn, type TextRole } from './text-width'
+import { linesIn, scaleThatFits, type TextRole } from './text-width'
 
 const LINES = 3
-const STEP = 0.05
 
 /**
  * Keeps the words of a header title whole with larger text. The title takes the largest size, up to
@@ -26,10 +25,7 @@ export function useTitleFit(title: string, estimate: number, variant: TextRole =
   const [measured, setMeasured] = useState<number | null>(null)
   const room = measured ?? estimate
   const larger = fontScale > 1
-  const linesAt = (scale: number) => linesIn(title, variant, room, scale)
-
-  let scale = fontScale
-  while (scale > 1 && linesAt(scale) > LINES) scale = Math.max(1, scale - STEP)
+  const scale = scaleThatFits(title, variant, room, fontScale, LINES)
   const { fontSize, lineHeight } = themeTokens.typography.scale[variant]
   const share = scale / fontScale
   return {
@@ -37,7 +33,7 @@ export function useTitleFit(title: string, estimate: number, variant: TextRole =
     larger,
     text: !larger ? {} : {
       ...(share < 1 ? { style: { fontSize: fontSize * share, lineHeight: lineHeight * share } } : null),
-      ...(linesAt(scale) === Infinity ? { numberOfLines: 1 } : null),
+      ...(linesIn(title, variant, room, scale) === Infinity ? { numberOfLines: 1 } : null),
     },
   }
 }

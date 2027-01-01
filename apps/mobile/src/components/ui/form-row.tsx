@@ -5,10 +5,11 @@ import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
-import { textWidth } from '@/components/ui/text-width'
+import { longestWordWidth, textWidth } from '@/components/ui/text-width'
 import { Toggle } from './toggle'
 import { useFieldDrag } from './use-field-drag'
 import { useReadingNote } from './use-reading-note'
+import { useWholeWords } from './use-whole-words'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -44,6 +45,28 @@ export function FormRowNote({ children, tone = 'muted', alert = false, live = al
   return (
     <Text accessibilityLiveRegion={live ? 'polite' : undefined} accessibilityRole={alert ? 'alert' : undefined} style={styles.note} tone={tone} variant="meta">
       {children}
+    </Text>
+  )
+}
+
+/** What a row takes beside its label on a page: the page's edges, the group's border and the row's insets. */
+const ROW_INSET = (themeTokens.layout.screenPadding + 1 + themeTokens.layout.fieldInset) * 2
+/** The switch at a row's end, with the gap before it. */
+const SWITCH = 51 + themeTokens.spacing[4]
+/** How much of the row a label may take beside a value. */
+const LABEL_SHARE = 0.66
+
+/**
+ * A row's label. With larger text a word wider than the label's share takes the whole line, and the
+ * value goes below. Only a word wider than that line makes the label smaller.
+ */
+function RowLabel({ label, error, stacked = false }: { label: string; error: boolean; stacked?: boolean }) {
+  const { fontScale, width } = useWindowDimensions()
+  const whole = useWholeWords(label, 'body', ROW_INSET)
+  const alone = fontScale > 1 && longestWordWidth(label, 'body', fontScale) > (width - ROW_INSET) * LABEL_SHARE
+  return (
+    <Text onTextLayout={whole.onTextLayout} style={[stacked ? null : styles.label, alone && styles.labelAlone, whole.style]} tone={error ? 'destructive' : 'default'} variant="body">
+      {label}
     </Text>
   )
 }
@@ -102,9 +125,7 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
         ]}
         testID={testID}
       >
-        <Text style={styles.label} tone={error ? 'destructive' : 'default'} variant="body">
-          {label}
-        </Text>
+        <RowLabel error={Boolean(error)} label={label} />
         {value && valueLeading ? (
           <View style={[styles.valueGroup, goesBelow && styles.whole]}>
             {valueLeading}
@@ -251,9 +272,7 @@ export function FormTextRow({
           !editable && styles.disabled,
         ]}
       >
-        <Text style={multiline ? null : styles.label} tone={error ? 'destructive' : 'default'} variant="body">
-          {label}
-        </Text>
+        <RowLabel error={Boolean(error)} label={label} stacked={multiline} />
         {withToggle ? (
           // Together, so that the eye never goes below without its field.
           <View style={[styles.secure, room, largerText && styles.secureInside]} testID={testID ? `${testID}-secure` : undefined}>
@@ -295,6 +314,7 @@ export function FormSwitchRow({ label, hint, value, onValueChange, disabled = fa
   testID?: string
 }) {
   const palette = usePalette()
+  const whole = useWholeWords(label, 'body', ROW_INSET + SWITCH)
   const [focused, setFocused] = useState(false)
   return (
     <Pressable
@@ -309,7 +329,7 @@ export function FormSwitchRow({ label, hint, value, onValueChange, disabled = fa
       ]}
     >
       <View style={styles.switchCopy}>
-        <Text variant="body">{label}</Text>
+        <Text onTextLayout={whole.onTextLayout} style={whole.style} variant="body">{label}</Text>
         {hint ? <Text tone="muted" variant="meta">{hint}</Text> : null}
       </View>
       <Toggle
@@ -340,7 +360,8 @@ const styles = StyleSheet.create({
   // The label never truncates: it keeps its natural width (wrapping only past
   // two thirds of the row). The value beside it wraps to a second line; an
   // input shrinks.
-  label: { flexShrink: 0, maxWidth: '66%' },
+  label: { flexShrink: 0, maxWidth: `${LABEL_SHARE * 100}%` },
+  labelAlone: { maxWidth: '100%' },
   // What the label leaves, as `flex: 1` gives it. But React Native keeps the first `flex: 1` or `flexBasis` a view had:
   // when the text size went down, the value kept its room from `whole` and ran out of the row.
   value: { flexGrow: 1, width: 0, minWidth: 0, textAlign: 'right' },

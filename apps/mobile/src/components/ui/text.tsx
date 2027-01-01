@@ -5,6 +5,8 @@ import { themeTokens } from '@/theme/tokens'
 import type { TypeRole } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
+import { useWholeWords } from './use-whole-words'
+
 type Role = TypeRole
 
 /**
@@ -32,6 +34,9 @@ export type TextProps = RNTextProps & {
 export const FIGURE_FIT = { adjustsFontSizeToFit: true, minimumFontScale: 0.5, numberOfLines: 1 } as const
 
 const FIGURE_ROLES: ReadonlySet<Role> = new Set<Role>(['display', 'figure', 'stat', 'amountLarge', 'amountBase', 'amount', 'amountSmall'])
+
+/** Section headings, and the welcome and sign-in titles. Page titles have `useTitleFit`. */
+const HEADING_ROLES: ReadonlySet<Role | undefined> = new Set<Role>(['heading', 'section', 'welcome'])
 
 // The spaces a line can't break at, which Intl puts inside a figure.
 const NBSP = '[\\u00a0\\u202f]'
@@ -64,7 +69,18 @@ const isSingleFigure = (children: unknown): boolean =>
  * The exception is a single number in a mono role, which can't reflow: see
  * `FIGURE_FIT`.
  */
-export function Text({ variant = 'body', tone = 'default', align, style, ...rest }: TextProps) {
+export function Text(props: TextProps) {
+  const { variant, children } = props
+  return HEADING_ROLES.has(variant) && typeof children === 'string' ? <HeadingText {...props} heading={children} /> : <PlainText {...props} />
+}
+
+/** A heading's words are wide with larger text, so it gets smaller before one breaks. */
+function HeadingText({ heading, style, ...props }: TextProps & { heading: string }) {
+  const whole = useWholeWords(heading, props.variant ?? 'body', themeTokens.layout.screenPadding * 2)
+  return <PlainText onTextLayout={whole.onTextLayout} {...props} style={[whole.style, style]} />
+}
+
+function PlainText({ variant = 'body', tone = 'default', align, style, ...rest }: TextProps) {
   const palette = usePalette()
   const scale = themeTokens.typography.scale[variant]
 
