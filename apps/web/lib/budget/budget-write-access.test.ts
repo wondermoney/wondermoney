@@ -15,7 +15,10 @@ vi.mock("@/components/calculator-handoff/CalculatorHandoffEmptyState", () => ({ 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => { throw new Error(url); },
+  unstable_rethrow: (error: unknown) => { if (error instanceof Redirected) throw error; },
 }));
+/** What Next throws to send the person elsewhere, such as to signing in. */
+const Redirected = vi.hoisted(() => class extends Error {});
 
 const params = Promise.resolve({ locale: "pt" });
 for (const [name, open] of [
@@ -27,5 +30,12 @@ for (const [name, open] of [
     await assert.rejects(open, { message: "/pt/budgets" });
     household.mockResolvedValue({ viewerAppuserKey: 7, members: [{ appuserKey: 7, role: "owner" }] });
     await assert.doesNotReject(open);
+  });
+
+  test(`the budget ${name} opens when the household can't be read, as the server decides`, async () => {
+    household.mockRejectedValue(new Error("offline"));
+    await assert.doesNotReject(open);
+    household.mockRejectedValue(new Redirected("/pt/sign-in"));
+    await assert.rejects(open, Redirected);
   });
 }

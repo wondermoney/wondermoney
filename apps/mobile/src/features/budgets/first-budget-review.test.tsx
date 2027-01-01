@@ -16,7 +16,7 @@ let mockReadOnly = false
 let mockHidden = false
 jest.mock('@/lib/privacy/privacy-mode', () => ({ usePrivacyMode: () => ({ hidden: mockHidden, toggle: jest.fn() }) }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: mockReadOnly }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockReadOnly ? 'refused' : 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => false }))
 
 const offer = (categoryKey: number, suggested: number | null, hasEnoughData = true) => ({

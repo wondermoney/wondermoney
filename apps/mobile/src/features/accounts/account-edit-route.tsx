@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
-import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
 import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
@@ -32,7 +32,7 @@ export function AccountEditRoute() {
   const members = useHouseholdMembers()
   const ownershipRead = useAccountOwnership(accountId, { enabled: members.multiMember })
   const ownershipMutation = useAccountOwnershipMutation()
-  const { access: writeAccess } = useHouseholdWriteAccess()
+  const writeAccess = useFormWriteAccess()
   const router = useRouter()
   const guard = useDiscardGuard({ busy: mutation.isPending || creditCardMutation.isPending || deleteMutation.isPending || sharesMutation.isPending || ownershipMutation.isPending, copy: 'accountEdit' })
   // The household owner can hide another member's account from themselves.

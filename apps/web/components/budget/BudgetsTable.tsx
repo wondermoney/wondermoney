@@ -18,6 +18,7 @@ import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useStaysOpen } from "@/lib/household/useStaysOpen";
 import { cn } from "@/lib/utils";
 import {
   calculatePlannedAndSpentValue,
@@ -138,6 +139,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
 
   const { viewer, canWrite } = useHouseholdWriteAccess();
   const [dialog, setDialog] = useState<BudgetDialog | null>(null);
+  const showDialog = useStaysOpen(dialog !== null, canWrite);
 
   const columnHelper = useMemo(() => createColumnHelper<BudgetFull>(), []);
 
@@ -478,7 +480,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         onRowClick={onRowClick}
         variant="ledger"
       />
-      {canWrite && dialog?.action === "edit" && (
+      {showDialog && dialog?.action === "edit" && (
         <BudgetEditModal
           isOpen
           onOpenChange={(open) => {
@@ -495,7 +497,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           countsGoalsAutomatically={dialog.budget.countsGoalsAutomatically}
         />
       )}
-      {canWrite && dialog?.action === "delete" && (
+      {showDialog && dialog?.action === "delete" && (
         <BudgetDeleteModal
           isOpen
           closeModal={() => setDialog(null)}

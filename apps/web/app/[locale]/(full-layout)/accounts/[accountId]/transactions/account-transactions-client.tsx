@@ -31,6 +31,7 @@ import {
 } from "@/lib/api/account/useAccountTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { useStaysOpen } from "@/lib/household/useStaysOpen";
 import { serverSeed } from "@/lib/query/server-seed";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
@@ -200,11 +201,15 @@ export default function AccountTransactionsClient({
   const accountName = accountsData?.account.accountName;
   // The detail's own access, so a view-only account's page offers no add, import or edits.
   const canEdit = canEditAccount(accountsData?.account);
+  const staysOpen = useStaysOpen(
+    isAddManualTransactionModalOpen || isImportTransactionModalOpen,
+    canEdit,
+  );
 
   const renderTransactionActions = ({
     addVariant,
   }: { addVariant?: "default" | "outline" } = {}) =>
-    transactionAccount && canEdit ? (
+    transactionAccount && (canEdit || staysOpen) ? (
       <>
         <ImportTransactionsMenu onImport={openImportTransactionModal} />
         <AccountTransactionImportModal

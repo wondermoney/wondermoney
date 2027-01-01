@@ -43,7 +43,7 @@ jest.mock('@/lib/telemetry/analytics', () => ({
   captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args),
 }))
 
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: false }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('@/features/example-data/example-data-option', () => ({ ExampleDataOption: () => null }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 

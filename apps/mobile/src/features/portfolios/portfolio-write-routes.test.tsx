@@ -21,7 +21,7 @@ const mockSettings = { isPending: false, mutateAsync: jest.fn(), unknownOutcome:
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ portfolioId: '7' }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess, signOut: mockSignOut }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockMembers.readOnly ? 'refused' : 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => mockCurrencies }))
 jest.mock('./use-create-portfolio', () => { const actual = jest.requireActual<typeof import('./use-create-portfolio')>('./use-create-portfolio'); return { ...actual, useCreatePortfolio: () => mockCreate } })
 const mockAccounts = { data: { accounts: [{ accountKey: 21, accountName: 'Brokerage cash', accountType: 'INVESTMENT', source: 'manual' }] } }

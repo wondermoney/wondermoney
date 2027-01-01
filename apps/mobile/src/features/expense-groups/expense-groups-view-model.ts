@@ -350,12 +350,6 @@ export function readSettlementAmount(input: string, locale: string, currency: st
   return { units: read.units, error: null }
 }
 
-/** Whether the reader is a household viewer, who sees groups but changes nothing. */
-export function isHouseholdViewer(household: HouseholdResponseDto | null | undefined): boolean {
-  if (!household || household.viewerAppuserKey === null) return false
-  return household.members.find((member) => member.appuserKey === household.viewerAppuserKey)?.role === 'viewer'
-}
-
 /**
  * Who of the household can be added as themselves, by the full name the group then shows: everyone not in `group` yet, the reader too when
  * they left it. A new group, without `group`, has the reader in it already.

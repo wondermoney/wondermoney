@@ -15,6 +15,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
+import { useStaysAllowed } from '@/features/household/use-form-write-access'
 import { transactionTitle } from '@/features/transactions/transaction-title'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
@@ -79,7 +80,7 @@ export function SplitWithGroupScreen(props: SplitWithGroupScreenProps) {
  * current shares first; the form edits them, and "Stop sharing" at the bottom makes it whole again.
  * A household viewer sees the shares only.
  */
-export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGroup, onClose, onSaved, onDirtyChange, onPendingChange }: SplitWithGroupFormProps) {
+export function SplitWithGroupForm({ transaction, locale, canWrite: writable, group: ownGroup, onClose, onSaved, onDirtyChange, onPendingChange }: SplitWithGroupFormProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { hidden: amountsHidden } = usePrivacyMode()
@@ -90,6 +91,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
   // The group someone picked; until then a shared transaction's own, or the only one on offer.
   const [chosenGroupId, setChosenGroupId] = useState<number | null>(null)
   const existing = useGroupExpense(shared?.expenseGroupKey ?? null, transaction.id)
+  const canWrite = useStaysAllowed(writable)
   const editing = canWrite
   // The shares take the place of a split by category, and "Stop sharing" doesn't bring it back.
   const replacesSplit = editing && !shared && transaction.isSplit

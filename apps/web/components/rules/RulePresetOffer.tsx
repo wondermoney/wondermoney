@@ -13,6 +13,7 @@ import {
   useRulePresets,
 } from "@/lib/api/rule/useRulePresets";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useStaysOpen } from "@/lib/household/useStaysOpen";
 import { browserLanguages, presetLocale } from "@/lib/rules/preset-locale";
 import { cn } from "@/lib/utils";
 
@@ -74,8 +75,10 @@ export function RulePresetOffer({
   const [dismissed, setDismissed] = useState(readDismissed);
   const [previewing, setPreviewing] = useState(false);
 
+  const staysOpen = useStaysOpen(previewing, canWrite);
+
   const visible = Boolean(
-    canWrite &&
+    (canWrite || staysOpen) &&
       suggested &&
       suggested.installedCount === 0 &&
       !dismissed.includes(suggested.code),

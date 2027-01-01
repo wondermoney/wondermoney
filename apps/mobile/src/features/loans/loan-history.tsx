@@ -96,7 +96,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
       {(['adjustments', 'schedule', 'rates'] as const).map((key) => (
         <View key={key} style={styles.group}>
           <Button
-            disabled={pending || refreshRequired || (adding && editable && query?.data !== undefined)}
+            disabled={pending || refreshRequired || (adding && query?.data !== undefined)}
             label={titles[key]}
             onPress={() => { setAdding(false); setFoundClosed((found) => found && 'before'); setPanel(panel === key ? null : key); setAll(false) }}
             variant={panel === key ? 'secondary' : 'outline'}
@@ -156,7 +156,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
                 </>
               ) : null}
               {foundClosed && !editable ? <Notice scrollIntoView={foundClosed === 'now'} message={t('loanTools.closed')} tone="destructive" /> : null}
-              {key !== 'schedule' && editable && query?.data ? adding ? (
+              {key !== 'schedule' && (editable || adding) && query?.data ? adding ? (
                 <ChangeForm
                   currency={currency}
                   pending={pending}

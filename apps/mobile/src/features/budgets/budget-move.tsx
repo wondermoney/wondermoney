@@ -47,18 +47,19 @@ export function BudgetMoveProvider({ children, offered, ...props }: Props & { ch
   const [expired, setExpired] = useState<number | null>(null)
   const expiresAt = current?.review.expiresAt
   useEffect(() => expiresAt ? onBudgetReviewExpiry(expiresAt, () => setExpired(expiresAt)) : undefined, [expiresAt])
-  const editable = budget && current?.review.canEdit && current.review.expiresAt !== expired ? { budget, scope: current.scope } : null
+  // Someone made a viewer keeps the form they have open: the refused save says why.
+  const editable = budget && current && (current.review.canEdit || target) && current.review.expiresAt !== expired ? { budget, scope: current.scope } : null
   const lines = editable
     ? editable.budget.categories.flatMap(group => group.children.filter(line => line.recurrence === 'MONTHLY').map(line => ({
         categoryKey: line.id, name: line.name, planned: line.rawAmount, spent: line.spent, rolledOver: line.rolledOver, adjustment: line.adjustment,
       })))
     : []
   const options = (key: number) => editable ? budgetMoveOptions(lines, key, editable.budget.currencyCode) : []
-  // Losing the right to see or change this plan closes the form. Changed figures never do: the form says what happened.
-  if (target && (concealed || (current && (!current.review.canEdit || current.scope !== target.scope)))) setTarget(null)
+  // Losing the right to see this plan closes the form. Changed figures never do: the form says what happened.
+  if (target && (concealed || (current && current.scope !== target.scope))) setTarget(null)
   const action: MoveAction = key => {
     const name = options(key)[0]?.target.name
-    if (!offered || !settled || pending || !editable || name === undefined) return
+    if (!offered || !settled || pending || !editable || !current?.review.canEdit || name === undefined) return
     return () => setTarget({ key, name, scope: editable.scope })
   }
   return (

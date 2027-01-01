@@ -37,8 +37,8 @@ import {
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useRouter } from "@/i18n/navigation";
-import { writableAccounts } from "@/lib/account/account-access";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
+import { useTransactionFormAccounts } from "@/lib/account/useTransactionFormAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useBudgetsFull from "@/lib/api/budget/useBudgetsFull";
 import useGoals from "@/lib/api/goals/useGoals";
@@ -46,6 +46,7 @@ import { useFeature } from "@/lib/api/instance/useInstance";
 import useLoans from "@/lib/api/loan/useLoans";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
@@ -249,7 +250,14 @@ function PaletteContents({ open }: { open: boolean }) {
 
   const accounts = accountsQuery.data?.accounts ?? [];
   // Transactions are added and imported only into accounts the person may change.
-  const editableAccounts = canWrite ? writableAccounts(accounts) : [];
+  const { editableAccounts, formAccounts } = useTransactionFormAccounts(
+    addTransactionOpen || importOpen,
+    accounts,
+    canWrite,
+  );
+  const createFormStaysOpen = useWriterForm(
+    addAccountOpen || addSyncOpen || addOfflineOpen || createGoalOpen,
+  );
   const budgets = budgetsQuery.data?.budgets ?? [];
   const goals = goalsQuery.data?.goals ?? [];
   const portfolios = portfoliosQuery.data?.portfolios ?? [];
@@ -540,23 +548,23 @@ function PaletteContents({ open }: { open: boolean }) {
 
       {/* The shell-level action dialogs — the same components the pages open
           from their buttons, driven here through their own isOpen/setOpen. */}
-      {editableAccounts.length > 0 ? (
+      {formAccounts.length > 0 ? (
         <AccountTransactionAddModal
           isOpen={addTransactionOpen}
           setOpen={setAddTransactionOpen}
-          accounts={editableAccounts}
+          accounts={formAccounts}
           trigger={null}
         />
       ) : null}
-      {editableAccounts.length > 0 && canImportFiles ? (
+      {formAccounts.length > 0 && canImportFiles ? (
         <AccountTransactionImportModal
           isOpen={importOpen}
           setOpen={setImportOpen}
-          accounts={editableAccounts}
+          accounts={formAccounts}
           trigger={null}
         />
       ) : null}
-      {canWrite && (
+      {(canWrite || createFormStaysOpen) && (
         <>
           <AccountAddModal
             isOpen={addAccountOpen}

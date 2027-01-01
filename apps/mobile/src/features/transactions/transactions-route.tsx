@@ -436,9 +436,10 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     focusTransactionId={focusTransactionId}
     readOnlyAccountIds={readOnlyAccountIds}
     members={members}
+    canWrite={access === 'allowed'}
     accountAttributions={accountAttributions}
     onSaveOpeningBalance={saveOpeningBalance}
-    onSetSpentBy={members.multiMember && !members.readOnly ? runSetSpentBy : undefined}
+    onSetSpentBy={members.multiMember && access === 'allowed' ? runSetSpentBy : undefined}
   />
   {reimburseRow ? (
     <TransactionReimbursementScreen

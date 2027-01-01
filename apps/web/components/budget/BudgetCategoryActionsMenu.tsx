@@ -26,6 +26,8 @@ type Props = {
   category: BudgetRow;
   currency: SupportedCurrencyCodes;
   onDelete: () => void;
+  /** The edit sheet opened or closed: it goes with the menu, which must stay meanwhile. */
+  onEditing?: (open: boolean) => void;
 };
 
 /**
@@ -50,6 +52,7 @@ export function BudgetCategoryActionsMenu({
   category,
   currency,
   onDelete,
+  onEditing,
 }: Props) {
   const t = useTranslations();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -77,6 +80,7 @@ export function BudgetCategoryActionsMenu({
               move?.();
               return;
             }
+            onEditing?.(true);
             setEdit((current) => ({
               open: true,
               session: current.session + 1,
@@ -113,7 +117,10 @@ export function BudgetCategoryActionsMenu({
         <BudgetCategoryEditSheet
           key={edit.session}
           open={edit.open}
-          onOpenChange={(open) => setEdit((current) => ({ ...current, open }))}
+          onOpenChange={(open) => {
+            onEditing?.(open);
+            setEdit((current) => ({ ...current, open }));
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             triggerRef.current?.focus();

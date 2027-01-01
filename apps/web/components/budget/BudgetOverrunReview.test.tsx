@@ -650,6 +650,17 @@ async function openMoveOnServer() {
   };
 }
 
+test("a move keeps the amount typed before access changed and offers no new move", async () => {
+  const { user, enable } = await openMoveOnServer();
+  state.role = "viewer";
+  enable(false);
+  assert.equal(moveAmount()?.value, "4");
+  await user.keyboard("{Escape}");
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.equal(screen.queryByRole("button", { name: budgetMove.title }), null);
+  assert.equal(state.move.mock.calls.length, 0);
+});
+
 test("a move that was saved without an answer closes the form and is not sent again", async () => {
   const { loseAnswer, plans, user } = await openMoveOnServer();
   loseAnswer();

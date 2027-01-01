@@ -97,7 +97,8 @@ export function AssetDetailRoute() {
     onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
     // A household viewer and the demo are offered nothing the API refuses.
     onUpdateValue={canWrite && assetId !== null ? () => openValue({ assetId: String(assetId) }) : undefined}
-    wallet={canWrite ? wallet : undefined}
+    readOnly={!canWrite}
+    wallet={wallet}
     manage={canWrite ? manage : undefined}
     valuationActions={canWrite ? valuationActions : undefined}
   />

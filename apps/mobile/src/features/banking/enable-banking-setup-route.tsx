@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
-import { canAddBankKey } from '@/features/household/household-permissions'
-import { useHousehold } from '@/features/household/use-household'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useProfile } from '@/features/self/use-self-resource'
 import { requestReturnAfterSignIn, type ReturnAfterSignInHref } from '@/lib/auth/return-after-sign-in'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
@@ -78,7 +78,8 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const email = profile?.emailAddress ?? null
   const focused = useIsFocused()
   const providerEnabled = useConfirmedFeature((features) => features.bankSyncProviders?.includes('enable_banking') ?? features.bankSync)
-  const householdQuery = useHousehold()
+  const writeAccess = useFormWriteAccess()
+  const { demo } = useHouseholdWriteAccess()
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
   const activate = useActivateEnableBankingCredential()
@@ -110,7 +111,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   })
 
   // The resume point and the gate are read once both are known; the screen keeps its own step after.
-  if (credential.isLoading || session.isLoading || householdQuery.isLoading) {
+  if (credential.isLoading || session.isLoading || writeAccess === 'checking') {
     return <BankSetupLoading onBack={onBack} onboardingVersion={onboardingVersion} />
   }
 
@@ -119,8 +120,9 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const madeHere = createCertificate.data?.certificatePem ?? null
   const certificatePem = madeHere ?? pendingCertificatePem(credential.data ?? undefined)
 
-  // A household that can't be read gets the read-only notice, not steps the API may refuse.
-  const gate: EnableBankingSetupGate = !household.roleKnown || !canAddBankKey(household.viewerRole)
+  // The notice is a viewer's. The demo, which reaches this page by a saved link only, sees the steps
+  // and is told on its first save.
+  const gate: EnableBankingSetupGate = writeAccess === 'refused' && !demo
     ? 'read-only'
     : sessionTooOldForSetup(session.data ?? null) ? 'sign-in-again' : 'steps'
 

@@ -13,7 +13,6 @@ import {
   groupExpenseChoices,
   groupShareOf,
   householdCandidates,
-  isHouseholdViewer,
   previewShares,
   readSettlementAmount,
   startShareDraft,
@@ -218,13 +217,6 @@ describe('the household', () => {
     pendingInvites: [],
     viewerAppuserKey: 11,
   }
-
-  it('knows a viewer, who changes nothing', () => {
-    expect(isHouseholdViewer(household)).toBe(true)
-    expect(isHouseholdViewer({ ...household, viewerAppuserKey: 10 })).toBe(false)
-    expect(isHouseholdViewer({ ...household, viewerAppuserKey: null })).toBe(false)
-    expect(isHouseholdViewer(undefined)).toBe(false)
-  })
 
   it('offers the other household members not yet in the group, by their full name', () => {
     expect(householdCandidates({ ...household, viewerAppuserKey: 10 })).toEqual([

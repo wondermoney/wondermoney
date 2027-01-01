@@ -77,6 +77,7 @@ import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useStaysOpen, useWriterForm } from "@/lib/household/useStaysOpen";
 import { serverSeed } from "@/lib/query/server-seed";
 
 // Code-split heavy chart component
@@ -295,6 +296,16 @@ export default function AccountClient({
     url.searchParams.delete("start");
     window.history.replaceState(null, "", url);
   }, [startHandled, initialStart]);
+
+  const staysOpen = useStaysOpen(
+    isAddManualTransactionModalOpen ||
+      isImportTransactionModalOpen ||
+      isEditOpen ||
+      isRecalculateOpen,
+    canEditAccount(loadedAccount),
+  );
+  const showEdit = useWriterForm(isEditOpen);
+  const showRecalculate = useWriterForm(isRecalculateOpen);
 
   if (isLoadingAccountsData || isLoadingAccountsList) {
     return <PageLeadSkeleton />;
@@ -633,7 +644,7 @@ export default function AccountClient({
           </section>
         }
         actions={
-          transactionAccount && canEdit ? (
+          transactionAccount && (canEdit || staysOpen) ? (
             <>
               <PageActionsMenu
                 actions={[
@@ -671,14 +682,14 @@ export default function AccountClient({
                   />
                 }
               />
-              {isEditOpen && canWrite ? (
+              {showEdit ? (
                 <AccountEditSheet
                   {...accountEditSheetProps(transactionAccount)}
                   isOpen
                   onOpenChange={setIsEditOpen}
                 />
               ) : null}
-              {isRecalculateOpen && canWrite ? (
+              {showRecalculate ? (
                 <AccountRecalculateDialog
                   accountKey={transactionAccount.accountKey}
                   accountName={accountName}

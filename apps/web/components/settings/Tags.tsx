@@ -355,7 +355,7 @@ export default function Tags() {
         </ul>
       )}
 
-      <WritersOnly>
+      <WritersOnly formOpen={newName !== ""}>
         <form onSubmit={onCreate} className="space-y-4">
           <h3 className="text-foreground text-base font-medium">{t("add")}</h3>
           <TagFields

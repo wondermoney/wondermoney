@@ -25,10 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
-import {
-  readOnlyAccountKeys,
-  writableAccounts,
-} from "@/lib/account/account-access";
+import { readOnlyAccountKeys } from "@/lib/account/account-access";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
 import {
   reportScopeDays,
@@ -37,6 +34,7 @@ import {
 } from "@/lib/account/transaction-report-scope";
 import { useMerchantFilter } from "@/lib/account/useMerchantFilter";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
+import { useTransactionFormAccounts } from "@/lib/account/useTransactionFormAccounts";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
 import type {
@@ -300,7 +298,10 @@ export default function AccountsTransactionsClient({
 
   // Transactions go only into accounts the person may change; rows of a view-only account
   // keep their edit actions off.
-  const editableAccounts = writableAccounts(accountsData?.accounts ?? []);
+  const { editableAccounts, formAccounts } = useTransactionFormAccounts(
+    isAddManualTransactionModalOpen || isImportTransactionModalOpen,
+    accountsData?.accounts ?? [],
+  );
   const viewOnlyAccountKeys = readOnlyAccountKeys(accountsData?.accounts);
 
   const noAccounts =
@@ -374,18 +375,18 @@ export default function AccountsTransactionsClient({
             editableAccounts.length > 0 ? openImportTransactionModal : undefined
           }
         />
-        {editableAccounts.length > 0 ? (
+        {formAccounts.length > 0 ? (
           <>
             <AccountTransactionAddModal
               isOpen={isAddManualTransactionModalOpen}
               setOpen={setIsAddManualTransactionOpen}
-              accounts={editableAccounts}
+              accounts={formAccounts}
               trigger={null}
             />
             <AccountTransactionImportModal
               isOpen={isImportTransactionModalOpen}
               setOpen={setIsImportTransactionModalOpen}
-              accounts={editableAccounts}
+              accounts={formAccounts}
               trigger={null}
             />
           </>
@@ -408,19 +409,19 @@ export default function AccountsTransactionsClient({
           <>
             {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
             <MemberFilterControl />
-            {editableAccounts.length > 0 ? (
+            {formAccounts.length > 0 ? (
               <>
                 <ImportTransactionsMenu onImport={openImportTransactionModal} />
                 <AccountTransactionImportModal
                   isOpen={isImportTransactionModalOpen}
                   setOpen={setIsImportTransactionModalOpen}
-                  accounts={editableAccounts}
+                  accounts={formAccounts}
                   trigger={null}
                 />
                 <AccountTransactionAddModal
                   isOpen={isAddManualTransactionModalOpen}
                   setOpen={setIsAddManualTransactionOpen}
-                  accounts={editableAccounts}
+                  accounts={formAccounts}
                   trigger={
                     <ToolbarAction
                       label={t("add-transaction")}

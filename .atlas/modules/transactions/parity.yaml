@@ -273,6 +273,7 @@ recurring-edit:
         - Save changes
   notes:
     - Only changed details are sent. The amount type and amounts change together. Leave without saving.
+    - On native, change the name and refresh after losing edit access. The draft stays. Cancel and check that no new edit is offered.
     - On web and native, saving a payment still to be reviewed also confirms it, and the form says so. Restoring a dismissed payment confirms it too.
 merchant-results:
   checks:
