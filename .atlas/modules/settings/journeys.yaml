@@ -118,6 +118,10 @@ rule-library:
     - apps/mobile/src/features/rules/use-rule-presets.ts
     - packages/shared/lib/rule-presets
     - apps/api/src/services/rules/rule-preset.service.ts
+    - apps/api/src/services/rules/rule-preset-matching.ts
+    - apps/api/src/services/rules/rule-engine.ts
+    - apps/api/src/services/rules/rule-application.service.ts
+    - apps/api/src/services/rules/rule-preview.service.ts
     - apps/web/components/rules
     - apps/web/components/settings
     - apps/web/app/[locale]/(full-layout)/settings/page.tsx
