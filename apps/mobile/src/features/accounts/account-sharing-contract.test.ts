@@ -54,8 +54,12 @@ describe('account sharing contract', () => {
   })
 
   describe('the PUT body from the per-member control', () => {
-    it('sends shared with the household when everyone is at their most (viewers at Can view)', () => {
+    it('sends shared with the household when everyone is at their most (viewers at Can view), unless it is private', () => {
       expect(buildAccountSharesWrite(shared, { 4: 'write', 5: 'read', 6: 'write' })).toEqual({ isPrivate: false, shares: [] })
+      expect(buildAccountSharesWrite(shared, { 4: 'write', 5: 'read', 6: 'write' }, true)).toEqual({
+        isPrivate: true,
+        shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }, { appuserKey: 6, access: 'write' }],
+      })
     })
 
     it('sends private with the members who can view or edit when anyone is below their most, leaving Hidden out', () => {

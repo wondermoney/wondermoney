@@ -63,6 +63,18 @@ describe('useDeleteAccount', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('can be asked again when the request never left the phone', async () => {
+    const client = new QueryClient()
+    mockWrite
+      .mockRejectedValueOnce(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+      .mockImplementationOnce(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    const hook = await renderHook(() => useDeleteAccount(), { wrapper: wrap(client) })
+    await act(async () => { await expect(hook.result.current.mutateAsync()).rejects.toMatchObject({ code: 'network' }) })
+    await act(async () => { await expect(hook.result.current.mutateAsync()).resolves.toBeUndefined() })
+    expect(mockWrite).toHaveBeenCalledTimes(2)
+    await hook.unmount(); client.clear()
+  })
+
   it('re-enables deletion after a definitive intact-account failure', async () => {
     const client = new QueryClient()
     mockWrite

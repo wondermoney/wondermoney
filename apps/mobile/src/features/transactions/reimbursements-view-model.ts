@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 import { parseAmountInput } from '@/lib/formatters/decimal-input'
 
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
@@ -137,6 +137,7 @@ export function classifyReimbursementFailure(error: unknown): ReimbursementFailu
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'error'
   if (error.code === 'network') return 'network'
   if (error.code !== 'http') return 'error'
   const known = error.serverCode ? SERVER_FAILURES[error.serverCode] : undefined

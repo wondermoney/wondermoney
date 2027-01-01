@@ -1,9 +1,11 @@
 import { z } from 'zod'
 
+import { classifyAccountWriteFailure } from '@/features/accounts/use-account-metadata-mutation'
+import { classifyAccountSharingFailure } from '@/features/accounts/use-account-shares'
 import { captureError } from '@/lib/telemetry/error-reporting'
 
 import { createSessionOperationScope } from '../auth/session-operation-scope'
-import { ApiError, isPostDispatchCancellation } from './errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite, mayHaveBeenSaved } from './errors'
 import {
   createApiClient,
   type ApiClientDependencies,
@@ -506,6 +508,38 @@ describe('API client', () => {
     const { client, transport } = setup(async () => ({ status: 200, body: { amount: '1' } }), recovery(), scope)
     await expectCode(client.read(okEndpoint), 'cancelled')
     expect(transport.request).not.toHaveBeenCalled()
+  })
+
+  describe('a write whose session check before it gives no token', () => {
+    const endpoint = writeEndpoint({ method: 'PUT', path: '/write', schema: z.object({ saved: z.boolean() }) })
+    const failWith = async (arrange: (authRecovery: jest.Mocked<AuthRecoveryCoordinatorPort>) => void) => {
+      const authRecovery = recovery()
+      authRecovery.getTokenSnapshot.mockResolvedValue({ status: 'unavailable' })
+      arrange(authRecovery)
+      const commit = jest.fn()
+      const { client, transport } = setup(async () => ({ status: 200, body: { saved: true } }), authRecovery)
+      const error: unknown = await client.write(endpoint, { body: {}, commit }).catch((caught: unknown) => caught)
+      expect(transport.request).not.toHaveBeenCalled()
+      expect(commit).not.toHaveBeenCalled()
+      return error
+    }
+
+    it.each([
+      ['the server could not be reached', (_port: jest.Mocked<AuthRecoveryCoordinatorPort>): void => undefined],
+      ['the check itself failed', (port: jest.Mocked<AuthRecoveryCoordinatorPort>) => { port.getTokenSnapshot.mockRejectedValue(new Error('offline')) }],
+      ['the reason could not be read', (port: jest.Mocked<AuthRecoveryCoordinatorPort>) => { port.recoverTrustedUnauthorized.mockRejectedValue(new Error('offline')) }],
+    ] as const)('never left the phone when %s, and is no loss of access', async (_what, arrange) => {
+      const error = await failWith(arrange)
+      expect(isUnsentWrite(error)).toBe(true)
+      expect(mayHaveBeenSaved(error)).toBe(false)
+      expect(classifyAccountWriteFailure(error)).toBe('general')
+      expect(classifyAccountSharingFailure(error)).toBe('general')
+    })
+
+    it.each([['session-revoked', 'auth-session'], ['mfa-required', 'mfa-required']] as const)('keeps a %s session as it is', async (status, code) => {
+      const error = await failWith((port) => { port.recoverTrustedUnauthorized.mockResolvedValue({ status }) })
+      expect(error).toMatchObject({ code, status: 401 })
+    })
   })
 
   it('marks an unsafe write cancelled before transport as pre-dispatch', async () => {

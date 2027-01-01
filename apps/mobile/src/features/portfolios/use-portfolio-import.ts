@@ -7,7 +7,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -50,7 +50,8 @@ export type PortfolioImportPhase =
       invalid?: boolean
       matchRetried?: boolean
     }
-  | { phase: 'review'; preview: PortfolioImportPreviewDto }
+  /** `confirmUnsent`: the last confirm never left the phone. */
+  | { phase: 'review'; preview: PortfolioImportPreviewDto; confirmUnsent?: true }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
   | {
@@ -419,7 +420,10 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         if (!TERMINAL_FAILURE_STATUSES.has(final.status)) funnelRef.current?.failed({ reason: 'unknown' })
       }
     } catch (error) {
-      if (['general', 'network'].includes(classifyFailure(error))) setState({ phase: 'failed', reason: 'commitPending' })
+      if (isUnsentWrite(error)) {
+        startedConfirmFor.current = null
+        setState({ phase: 'review', preview: state.preview, confirmUnsent: true })
+      } else if (['general', 'network'].includes(classifyFailure(error))) setState({ phase: 'failed', reason: 'commitPending' })
       else fail(error)
       recordRequestFailed(funnelRef.current, error, 'commit')
     }

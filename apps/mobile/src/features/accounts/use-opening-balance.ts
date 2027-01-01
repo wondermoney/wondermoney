@@ -30,7 +30,10 @@ export function useOpeningBalance({ maxPollAttempts, pollIntervalMs, wait }: Fol
     } catch (error) {
       noteFailure(error)
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
-      return classifyAccountWriteFailure(error)
+      const failure = classifyAccountWriteFailure(error)
+      // It may have been saved: the list would otherwise keep showing the old figure as the stored one.
+      if (failure === 'network-ambiguous') refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+      return failure
     }
     const operation = await followAccountRecalculation(runtime.apiClient, operationId, { maxPollAttempts, pollIntervalMs, wait }).catch((error: unknown) => {
       noteFailure(error)

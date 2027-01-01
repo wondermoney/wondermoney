@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 import { budgetCreateWriteSchema, createBudgetEndpoint, type BudgetCreateWrite } from './budgets-contract'
 import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
@@ -11,6 +11,7 @@ export type CreateBudgetFailure = 'unknown' | 'demo' | 'read-only' | 'access' | 
 
 export const classifyCreateBudgetFailure = (error: unknown): CreateBudgetFailure => {
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'invalid' : 'general'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'cancelled' || error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'household-read-only') return 'read-only'

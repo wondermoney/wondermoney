@@ -41,6 +41,8 @@ export function useAccountShares(accountId: number | null) {
     queryKey: accountSharesKey(runtime.epochId, validId ? accountId : 0),
     queryFn: () => runtime.apiClient.read(createAccountSharesEndpoint(accountId!)),
     enabled: validId,
+    // Someone else may have changed it since the last visit.
+    refetchOnMount: 'always',
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

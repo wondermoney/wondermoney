@@ -154,6 +154,8 @@ describe('account metadata editor', () => {
   })
 })
 
+const wholeHousehold = (view: Awaited<ReturnType<typeof renderEditor>>['view']) => view.queryByRole('switch', { name: 'Share with the whole household' })
+
 describe('per-member sharing', () => {
   afterEach(() => jest.restoreAllMocks())
 
@@ -215,16 +217,65 @@ describe('per-member sharing', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
-  it('saves everyone back at their most as shared with the household', async () => {
+  it('lets the choice, but not the name, wait for the newest list', async () => {
+    const { props, view } = await renderEditor({ sharing: { ...loadedSharing(), isOld: true }, onSaveSharing: jest.fn() })
+    const isDisabled = () => wholeHousehold(view)!.props.accessibilityState?.disabled ?? wholeHousehold(view)!.props.disabled
+    expect(isDisabled()).toBe(true)
+    expect(view.getByLabelText('Name').props.editable).not.toBe(false)
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={loadedSharing()} /></I18nextProvider>)
+    expect(isDisabled()).toBe(false)
+  })
+
+  it('keeps a private account private when everyone is raised to their most, until it is shared with the whole household', async () => {
     const saveSharing = jest.fn().mockResolvedValue(undefined)
     const sharing = loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: 'read', access: 'read' }, { ...eva, access: 'hidden' }] })
-    const { view } = await renderEditor({ sharing, onSaveSharing: saveSharing })
+    const { props, view } = await renderEditor({ sharing, onSaveSharing: saveSharing })
     await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
     await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    expect(wholeHousehold(view)).toBeNull()
     await fireEvent.press(view.getByRole('button', { name: 'Access for Eva, Hidden' }))
     await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    expect(wholeHousehold(view)?.props.value).toBe(false)
+    expect(view.getByTestId('account-sharing-later')).toHaveTextContent(/won't see it until someone shares it/i)
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(saveSharing).toHaveBeenCalledWith({ isPrivate: false, shares: [] }))
+    await waitFor(() => expect(saveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] }))
+    // The answer to a save is the new list, which the screen then shows.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: 'write', access: 'write' }, { ...eva, share: 'read', access: 'read' }] })} /></I18nextProvider>)
+    await fireEvent(wholeHousehold(view)!, 'valueChange', true)
+    expect(view.getByTestId('account-sharing-later')).toHaveTextContent(/join the household later can see and edit it/i)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(saveSharing).toHaveBeenLastCalledWith({ isPrivate: false, shares: [] }))
+  })
+
+  const everyone = [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }]
+  const namesEveryone = { isPrivate: true, members: [ana, { ...rui, share: 'write', access: 'write' }, { ...eva, share: 'read', access: 'read' }] } as const
+  it.each([
+    ['a private account that names everyone is shared with the whole household', namesEveryone, false, { isPrivate: false, shares: [] }],
+    ['a shared account is made private, and keeps everyone on it', {}, true, { isPrivate: true, shares: everyone }],
+  ] as [string, Partial<AccountSharesDto>, boolean, unknown][])('%s in one save', async (_what, shares, before, sent) => {
+    const saveSharing = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({ sharing: loadedSharing(shares), onSaveSharing: saveSharing })
+    const saveDisabled = () => view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled
+    expect(wholeHousehold(view)?.props.value).toBe(before)
+    expect(saveDisabled()).toBe(true)
+    await fireEvent(wholeHousehold(view)!, 'valueChange', !before)
+    await fireEvent(wholeHousehold(view)!, 'valueChange', before)
+    expect(saveDisabled()).toBe(true)
+    await fireEvent(wholeHousehold(view)!, 'valueChange', !before)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(saveSharing.mock.calls).toEqual([[sent]]))
+  })
+
+  it('leaves a shared account on for a member lowered and raised again, and offers the choice only to who can change it', async () => {
+    const { view } = await renderEditor({ sharing: loadedSharing(), onSaveSharing: jest.fn() })
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    expect(wholeHousehold(view)).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    expect(wholeHousehold(view)?.props.value).toBe(true)
+    const readOnly = await renderEditor({ sharing: loadedSharing({ canManage: false }) })
+    expect(wholeHousehold(readOnly.view)).toBeNull()
   })
 
   it('is not dirty when a choice goes back to where it started', async () => {
@@ -235,6 +286,21 @@ describe('per-member sharing', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Hidden' }))
     await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
     expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true)
+  })
+
+  it("doesn't share a private account when two people lowered a member and one puts them back", async () => {
+    const saveSharing = jest.fn().mockResolvedValue(undefined)
+    const list = (access: 'read' | 'write') => loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: access, access }, { ...eva, share: 'read', access: 'read' }] })
+    const { props, view } = await renderEditor({ sharing: list('write'), onSaveSharing: saveSharing })
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    // Someone else did the same and saved it first.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={list('read')} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    expect(wholeHousehold(view)!.props.accessibilityState.checked).toBe(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(saveSharing.mock.calls).toEqual([[{ isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] }]])
   })
 
   it('does not override a newer list with a choice put back before saving', async () => {
@@ -323,7 +389,7 @@ describe('after a save without an answer', () => {
   const rename = (view: Awaited<ReturnType<typeof renderEditor>>['view'], name: string) => fireEvent.changeText(view.getByLabelText('Name'), name)
 
   it.each([
-    ['hidden and taken back', 'write', 'Can edit', 'Hidden', { isPrivate: false, shares: [] }],
+    ['hidden and taken back', 'write', 'Can edit', 'Hidden', { isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] }],
     ['shared and taken back', 'hidden', 'Hidden', 'Can edit', { isPrivate: true, shares: [{ appuserKey: 5, access: 'read' }] }],
   ] as const)('sends the sharing of a member who was %s, with whatever else changed', async (_what, access, before, chosen, sent) => {
     const onSaveSharing = noAnswer()
@@ -385,6 +451,20 @@ describe('after a save without an answer', () => {
     expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: afterwards.slice(1).map(({ appuserKey, role }) => ({ appuserKey, access: role === 'viewer' ? 'read' : 'write' })) })
   })
 
+  it.each([[true], [false]])('takes back the choice to share with the whole household: private before, %s', async (isPrivate) => {
+    const onSaveSharing = noAnswer()
+    const list = (nowPrivate: boolean) => loadedSharing({ isPrivate: nowPrivate, members: [ana, { ...rui, share: 'write', access: 'write' }, { ...eva, share: 'read', access: 'read' }] })
+    const { props, view } = await renderEditor({ sharing: list(isPrivate), onSaveSharing })
+    await fireEvent(wholeHousehold(view)!, 'valueChange', isPrivate)
+    await save(view)
+    // Read again meanwhile: the save had arrived after all.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={list(!isPrivate)} /></I18nextProvider>)
+    await fireEvent(wholeHousehold(view)!, 'valueChange', !isPrivate)
+    await save(view)
+    expect(onSaveSharing).toHaveBeenCalledTimes(2)
+    expect(onSaveSharing).toHaveBeenLastCalledWith(isPrivate ? { isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] } : { isPrivate: false, shares: [] })
+  })
+
   const evaHidden = { ...eva, share: null, access: 'hidden' } as const
   it.each([
     ['someone else gave a member access', [ana, ruiCan('write'), evaHidden], [ana, ruiCan('write'), evaCanView], ['Can edit'], [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }]],
@@ -405,6 +485,35 @@ describe('after a save without an answer', () => {
     await save(view)
     expect(onSaveSharing).toHaveBeenCalledTimes(2)
     expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: sent })
+  })
+
+  it('keeps a shared account private after a save without an answer, until it is shared again', async () => {
+    const onSaveSharing = jest.fn().mockRejectedValue(new ApiError('network'))
+    const { props, view } = await renderEditor({ sharing: loadedSharing({ isPrivate: false }), onSaveSharing })
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    await save(view)
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={loadedSharing({ isPrivate: true, members: [ana, ruiCan('read'), evaCanView] })} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    expect(wholeHousehold(view)!.props.value).toBe(false)
+    await save(view)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] })
+    await fireEvent(wholeHousehold(view)!, 'valueChange', true)
+    await save(view)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: false, shares: [] })
+  })
+
+  it("doesn't share a shared account again because the member hidden from it leaves", async () => {
+    const onSaveSharing = noAnswer()
+    const { props, view } = await renderEditor({ sharing: loadedSharing({ isPrivate: false }), onSaveSharing })
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Hidden' }))
+    await save(view)
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={loadedSharing({ isPrivate: false, members: [ana, evaCanView] })} /></I18nextProvider>)
+    expect(wholeHousehold(view)!.props.value).toBe(false)
+    await save(view)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: [{ appuserKey: 5, access: 'read' }] })
   })
 
   it('lets a card that keeps failing hold back neither the name nor the sharing', async () => {

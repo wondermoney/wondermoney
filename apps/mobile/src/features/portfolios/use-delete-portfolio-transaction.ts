@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { createDeletePortfolioTransactionEndpoint, isValidPortfolioId } from './portfolios-contract'
 import { isPortfolioTradeAffectedQuery } from './query-keys'
@@ -16,6 +16,7 @@ export function classifyDeletePortfolioTransactionFailure(error: unknown): Delet
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (isPostDispatchCancellation(error)) return 'unknown'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && (error.status ?? 0) >= 400) return 'request'

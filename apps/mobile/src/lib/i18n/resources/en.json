@@ -994,6 +994,8 @@
       "memberAccess": "Access for {{name}}",
       "viewerHint": "Viewers can only view, never edit.",
       "unnamedMember": "Household member",
+      "wholeHousehold": "Share with the whole household",
+      "wholeHouseholdHint": "Also with people who join later.",
       "laterShared": "People who join the household later can see and edit it too.",
       "laterPrivate": "People who join the household later won't see it until someone shares it with them.",
       "alone": "There's nobody else in your household to share it with yet.",

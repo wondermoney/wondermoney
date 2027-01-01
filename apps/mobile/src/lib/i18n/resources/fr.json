@@ -994,6 +994,8 @@
       "memberAccess": "Accès pour {{name}}",
       "viewerHint": "Les lecteurs peuvent seulement voir, jamais modifier.",
       "unnamedMember": "Membre du foyer",
+      "wholeHousehold": "Partager avec tout le foyer",
+      "wholeHouseholdHint": "Y compris avec les personnes qui le rejoindront plus tard.",
       "laterShared": "Les personnes qui rejoindront le foyer plus tard pourront aussi le voir et le modifier.",
       "laterPrivate": "Les personnes qui rejoindront le foyer plus tard ne le verront que si quelqu’un le partage avec elles.",
       "alone": "Il n’y a encore personne d’autre dans votre foyer avec qui le partager.",

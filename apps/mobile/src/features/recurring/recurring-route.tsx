@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useCategories } from '@/features/categories/use-categories'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -65,6 +65,7 @@ export function RecurringRoute() {
     if (error.code === 'household-read-only') return 'read-only'
     if (error.code === 'account-read-only') return 'account-read-only'
     if (error.code === 'cancelled') return 'cancelled'
+    if (isUnsentWrite(error)) return 'error'
     if (error.code === 'network') return 'network'
     if (error.code === 'invalid-response') return 'invalid'
     if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }

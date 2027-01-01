@@ -11,7 +11,6 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text as UiText } from '@/components/ui/text'
-import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { useUnansweredFields } from '@/lib/api/use-unanswered-fields'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
@@ -21,6 +20,7 @@ import { usePalette } from '@/theme/use-palette'
 import { canWriteAccount } from './account-access'
 import {
   buildAccountSharesWrite,
+  everyoneHasTheMost,
   initialShareChoices,
   shareChoicesDiffer,
   type AccountSharesWrite,
@@ -60,8 +60,6 @@ export type AccountEditViewState =
   | { status: 'loading' | 'access-transition' }
   | { status: 'error' | 'invalid-response' | 'not-found' | 'invalid-id' }
   | { status: 'loaded' | 'refresh-error'; model: AccountEditModel; refreshing?: boolean }
-
-const accessRank: Readonly<Record<ShareChoice, number>> = { hidden: 0, read: 1, write: 2 }
 
 type Props = Readonly<{
   state: AccountEditViewState
@@ -170,24 +168,19 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const unanswered = useUnansweredFields<keyof AccountUpdateWrite | 'creditCard' | 'sharing'>()
   const initialChoices = shares ? initialShareChoices(shares) : {}
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
-  const privateToggle = privateOverride ?? shares?.isPrivate ?? false
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
-  // The list as it was before this screen changed the sharing, whatever is read again after it.
-  const [sharesBefore, setSharesBefore] = useState<typeof shares>(null)
-  const knownShares = sharesBefore ?? shares
-  const knownChoices = knownShares ? initialShareChoices(knownShares) : {}
-  // A private account is shared with the household only when this person raised someone's access,
-  // never because someone else did or a member left.
-  const raisedAccess = shares?.members.some(({ appuserKey }) => accessRank[shareOverrides[appuserKey] ?? 'hidden'] > accessRank[knownChoices[appuserKey] ?? 'hidden'])
-  const staysPrivate = Boolean(knownShares?.isPrivate && !raisedAccess)
+  // A private account stays private, whoever can edit it, until the person shares it with the household.
+  // After a save without an answer nobody knows what it is, so it counts as private too.
+  const sharedPrivately = privateOverride ?? (unanswered.has('sharing') || (shares?.isPrivate ?? false))
   // With no save of it open, what is back as the list has it is no change, whatever the list says later.
   const changeShare = (appuserKey: number, choice: ShareChoice) => setShareOverrides((current) => {
     const others = Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== appuserKey))
     return choice === initialChoices[appuserKey] && !unanswered.has('sharing') ? others : { ...others, [appuserKey]: choice }
   })
   const changePrivate = (value: boolean) => setPrivateOverride(value === shares?.isPrivate && !unanswered.has('sharing') ? null : value)
-  const sharingChanges = shares && sharingEditable && (shareChoicesDiffer(shares, initialChoices, choices) || privateToggle !== shares.isPrivate || unanswered.has('sharing'))
-    ? buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate)
+  const sharingChanged = shares && (shareChoicesDiffer(shares, initialChoices, choices) || (everyoneHasTheMost(shares, choices) && sharedPrivately !== shares.isPrivate))
+  const sharingChanges = shares && sharingEditable && (sharingChanged || unanswered.has('sharing'))
+    ? buildAccountSharesWrite(shares, choices, sharedPrivately)
     : null
   const [saved, setSaved] = useState(model)
   const [name, setName] = useState(model.name)
@@ -279,12 +272,10 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
     if (sharingChanges && onSaveSharing) {
       try {
         await unanswered.watch(['sharing'], () => onSaveSharing(sharingChanges))
-        setSharesBefore(knownShares)
         // Stored, and the list shows it: sent again it would undo what someone else changes next.
         setShareOverrides({})
         setPrivateOverride(null)
       } catch (error) {
-        if (mayHaveBeenSaved(error)) setSharesBefore(knownShares)
         setSharingFailure(classifyAccountSharingFailure(error))
         return
       }
@@ -298,9 +289,9 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       choices={choices}
       disabled={locked || !sharingEditable}
       onChange={changeShare}
-      onPrivateToggle={changePrivate}
-      privateToggle={privateToggle}
-      sharedWithHousehold={!buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate).isPrivate}
+      isOld={sharing.status === 'loaded' && sharing.isOld === true}
+      isPrivate={sharedPrivately}
+      onPrivateChange={changePrivate}
       shares={shares}
     />
   ) : sharing.status === 'loading' || sharing.status === 'error'

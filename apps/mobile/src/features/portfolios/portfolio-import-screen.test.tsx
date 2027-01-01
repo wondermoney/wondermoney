@@ -54,6 +54,14 @@ async function renderScreen(state: PortfolioImportPhase, overrides: Partial<Reac
 jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
 
 describe('PortfolioImportScreen', () => {
+  it('says to check the connection when the confirm never left the phone, and keeps the review', async () => {
+    const onConfirm = jest.fn()
+    const { view } = await renderScreen({ phase: 'review', preview: readyPreview, confirmUnsent: true }, { onConfirm })
+    expect(view.getByRole('alert')).toHaveTextContent('Check your connection and try again.')
+    await fireEvent.press(view.getByRole('button', { name: 'Import transactions' }))
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
   it('offers to choose a file when idle', async () => {
     const onPickFile = jest.fn()
     const { view } = await renderScreen({ phase: 'idle' }, { onPickFile })

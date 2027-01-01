@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
 import { creditCardSummariesRootKey } from '@/features/accounts/query-keys'
 import { isBudgetWriteAffectedQueryForEpoch } from '@/features/budgets/query-keys'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
@@ -30,6 +30,7 @@ export function classifyInstallmentWriteFailure(error: unknown): InstallmentWrit
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network' || error.code === 'cancelled') return 'network'
   if (error.code === 'http' && error.status === 400) return 'invalid'
   if (error.code === 'http' && error.status === 404) return 'not-found'

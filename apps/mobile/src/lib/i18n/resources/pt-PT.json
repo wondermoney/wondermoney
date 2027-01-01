@@ -994,6 +994,8 @@
       "memberAccess": "Acesso de {{name}}",
       "viewerHint": "Os observadores só podem ver, nunca editar.",
       "unnamedMember": "Membro do agregado",
+      "wholeHousehold": "Partilhar com todo o agregado",
+      "wholeHouseholdHint": "Também com quem entrar mais tarde.",
       "laterShared": "Quem entrar no agregado mais tarde também a pode ver e editar.",
       "laterPrivate": "Quem entrar no agregado mais tarde não a vê até alguém a partilhar com essa pessoa.",
       "alone": "Ainda não há mais ninguém no teu agregado com quem a partilhar.",
