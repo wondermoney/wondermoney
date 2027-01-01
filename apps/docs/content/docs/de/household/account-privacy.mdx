@@ -1,0 +1,110 @@
+---
+title: Privatsphäre von Konten
+description: Ein Konto mit dem ganzen Haushalt teilen oder privat halten und für jedes Mitglied festlegen, ob es das Konto nicht sieht, ansehen oder bearbeiten kann.
+---
+
+Jedes Konto in einem Haushalt ist entweder mit dem Haushalt geteilt oder privat. Ein geteiltes Konto sehen alle, und alle können es ändern. Ein privates Konto sehen nur die Person, der es gehört, und die Mitglieder, mit denen es geteilt ist. Für jedes davon legen Sie fest, ob es das Konto nur ansehen oder auch bearbeiten kann.
+
+Standardmäßig ist ein Konto mit dem Haushalt geteilt. An einem Konto ändert sich nichts, bis Sie seine Freigabe ändern.
+
+## Mit dem Haushalt geteilt [#shared-with-the-household]
+
+Ein geteiltes Konto erscheint mit Transaktionen und Saldo in der Ansicht aller: in der Liste der Konten, in Summen, Nettovermögen, Berichten und Budgets. Alle im Haushalt können das Konto und seine Transaktionen bearbeiten, außer mit der Rolle Betrachter, mit der es nur zu sehen ist.
+
+Wer dem Haushalt später beitritt, bekommt denselben Zugriff auf ein geteiltes Konto wie alle anderen.
+
+## Privat, mit Zugriff je Mitglied [#private-with-access-per-member]
+
+Bei einem privaten Konto legen Sie den Zugriff für jede Person im Haushalt einzeln fest:
+
+- **Verborgen**: Die Person sieht das Konto überhaupt nicht.
+- **Kann ansehen**: Die Person sieht das Konto, seine Transaktionen und seinen Saldo, und es zählt in ihren Summen, aber sie kann nichts daran ändern.
+- **Kann bearbeiten**: Die Person sieht das Konto und kann es und seine Transaktionen ändern, wie bei einem geteilten Konto.
+
+Die Person, der das Konto gehört, hat immer vollen Zugriff.
+
+Wer dem Haushalt später beitritt, sieht ein privates Konto erst, wenn es mit der Person geteilt wird. Das gilt auch dann, wenn alle den höchstmöglichen Zugriff haben (**Kann bearbeiten** oder, mit der Rolle Betrachter, **Kann ansehen**). Schalten Sie **Mit dem ganzen Haushalt teilen** ein, um auch Personen einzuschließen, die später beitreten.
+
+### Freigabe ändern [#changing-the-sharing]
+
+Öffnen Sie die Seite zum Bearbeiten des Kontos: im Web mit **Bearbeiten** beim Konto in der Liste der Konten, in der mobilen App, indem Sie das Konto öffnen und bearbeiten. Der Bereich mit der Freigabe listet alle im Haushalt auf, jeweils mit **Verborgen**, **Kann ansehen** oder **Kann bearbeiten** neben dem Namen. Wählen Sie den Zugriff für jede Person und speichern Sie.
+
+Sobald alle den höchstmöglichen Zugriff haben, erscheint unter den Namen **Mit dem ganzen Haushalt teilen**. Eingeschaltet ist das Konto mit dem Haushalt geteilt, auch mit Personen, die später beitreten. Ausgeschaltet bleibt es privat, mit den genannten Personen. Die Zeile darunter sagt, was von beidem gespeichert wird.
+
+Sind Sie allein im Haushalt, gibt es noch niemanden zum Teilen, und Sie können das Konto nur als privat markieren. Personen, die später beitreten, sehen es dann erst, wenn Sie es mit ihnen teilen.
+
+Mitglieder, die das Konto sehen, aber seine Freigabe nicht ändern können, sehen, wie es geteilt ist, ohne Auswahl.
+
+### Was „Kann ansehen“ erlaubt [#what-can-view-allows]
+
+Ein Mitglied, das ein Konto ansehen kann, sieht es wie alle anderen: das Konto und seinen Saldo, seine Transaktionen mit Kategorien, Schlagwörtern, Aufteilungen und Dateien und seinen Platz in Summen, Nettovermögen, Berichten und Budgets.
+
+Ändern kann es daran nichts. Bei diesem Konto kann es nicht:
+
+- das Konto bearbeiten, neu berechnen oder löschen;
+- Transaktionen hinzufügen, importieren, bearbeiten oder löschen;
+- Kategorie, Schlagwörter oder Notizen einer Transaktion ändern, sie aufteilen, Dateien anhängen oder eine Erstattung verknüpfen;
+- die Einstellungen der Kreditkarte oder Ratenpläne ändern.
+
+Die App blendet diese Aktionen bei einem Konto aus, das Sie nur ansehen können. Wird trotzdem eine Änderung versucht, zum Beispiel mit einer älteren Version der App, wird sie mit dem Hinweis abgelehnt, dass Sie das Konto ansehen, aber nicht ändern können.
+
+### Rolle Betrachter [#viewers]
+
+Mit der Rolle Betrachter lässt sich im Haushalt immer nur ansehen, egal was die Freigabe des Kontos sagt. Bei einem privaten Konto gibt es für diese Rolle nur **Verborgen** und **Kann ansehen**.
+
+## Was „Verborgen“ bedeutet [#what-hidden-means]
+
+Für ein Mitglied, das ein privates Konto nicht sehen kann, gibt es das Konto und seine Transaktionen nicht. Sie fehlen überall, wo dieses Mitglied hinsieht:
+
+- in den Listen der Konten und Transaktionen und in der Suche;
+- in Summen, Nettovermögen, Cashflow und Berichten;
+- in Budgets, wiederkehrenden Zahlungen, Prognosen und Hinweisen;
+- im Kalender-Feed und in E-Mails wie dem Monatsrückblick;
+- im Datenexport;
+- beim Assistenten, bei MCP-Clients und API-Tokens.
+
+## Wer die Freigabe ändern kann [#who-can-change-the-sharing]
+
+Zwei Personen können die Freigabe eines Kontos ändern:
+
+- die Person, der das Konto gehört;
+- die Person mit der Rolle Inhaber im Haushalt, bei Konten, die sie sehen kann.
+
+Mit der Rolle Inhaber sind die privaten Konten der anderen nicht automatisch zu sehen: Ein privates Konto, das nicht mit dieser Person geteilt ist, bleibt auch vor ihr verborgen, und sie kann seine Freigabe nicht ändern. Mit der Rolle Admin lässt sich nur die Freigabe der eigenen Konten ändern.
+
+## Wenn jemand geht oder entfernt wird [#when-someone-leaves-or-is-removed]
+
+Verlässt ein Mitglied den Haushalt oder wird es daraus entfernt, bleiben seine privaten Konten im Haushalt, mit derselben Freigabe wie zuvor:
+
+- Mitglieder, mit denen ein Konto geteilt war, behalten ihren Zugriff zum Ansehen oder Bearbeiten.
+- Niemand sonst bekommt Zugriff, auch nicht mit der Rolle Inhaber.
+- Tritt die Person dem Haushalt wieder bei, sieht sie ihre Konten wieder, mit vollem Zugriff.
+
+Siehe [Haushalt verlassen oder Mitglied entfernen](/de/docs/household/leave-or-remove).
+
+## Verknüpfungen zwischen Konten [#links-between-accounts]
+
+Eine Umbuchung oder Erstattung, die zwei Konten verbindet, zählt nur, wenn dieselben Personen beide Konten sehen können. So sieht niemand nur die Hälfte einer Verknüpfung. Siehe [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions) und [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions).
+
+## Was sich nach dem Konto richtet [#what-follows-the-account]
+
+Wiederkehrende Zahlungen, Prognosen und Rechnungen im Kalender-Feed richten sich nach der Freigabe ihres Kontos: Wer das Konto sehen kann, sieht auch sie. Portfolios sind mit dem Haushalt geteilt. Siehe [Portfolio mit seinem Konto verknüpfen](/de/docs/portfolio-investments/link-portfolio-account#private-accounts-in-a-household). Selbst bewertete Vermögenswerte haben eine eigene Einstellung dafür. Siehe [Private Vermögenswerte in einem Haushalt](/de/docs/portfolio-investments/manual-assets#private-assets-in-a-household).
+
+## Persönliche Budgets [#personal-budgets]
+
+Ein Budget gehört entweder dem Haushalt oder einer Person. Ein persönliches Budget sieht nur die Person, die es erstellt hat, auch wenn andere die Rolle Inhaber oder Admin haben, und nur ein persönliches Budget lässt sich mit privaten Konten verknüpfen. Es zählt die Transaktionen, die diese Person sehen kann. Ein privates Konto, das mit ihr geteilt ist, zählt also auch. Siehe [Erstes Budget erstellen](/de/docs/budgets/create-first-budget#household-or-personal-budget).
+
+## Exporte [#exports]
+
+Der Datenexport enthält die Konten, die Sie sehen können, mit ihrer Freigabe: ob jedes mit dem Haushalt geteilt oder privat ist und wer es ansehen oder bearbeiten kann. Siehe [Datenschutz](/de/docs/settings-security-privacy/data-privacy#export-your-data).
+
+Beim Wiederherstellen eines Exports gehört jedes Konto Ihnen, weil die Personen, mit denen es geteilt war, nicht den Personen in Ihrem Haushalt zugeordnet werden. Ein privates Konto ist danach nur für Sie privat und lässt sich wieder teilen.
+
+## Verwandte Seiten [#related-pages]
+
+- [Filter nach Mitglied](/de/docs/household/filter-by-member)
+- [Haushalt und mehrere Personen](/de/docs/household)
+- [Was ist ein Haushalt?](/de/docs/household/what-is-a-household)
+- [Gemeinsame Ansicht](/de/docs/household/shared-context)
+- [Haushalt verlassen oder Mitglied entfernen](/de/docs/household/leave-or-remove)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)
