@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { FormBar } from './form-bar'
@@ -16,6 +16,15 @@ const LARGEST = 3.571
 const SLOT = 177
 
 beforeEach(() => { mockFontScale = LARGEST })
+
+type Instance = NonNullable<Awaited<ReturnType<typeof render>>['root']>
+/** The view that holds a title, whose width is measured. */
+const measuredAround = (title: Instance) => {
+  let group = title.parent!
+  while (!group.props.onLayout) group = group.parent!
+  return group
+}
+const line = (text: string) => ({ text, width: 400, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
 
 const sizeOf = (node: { props: { style?: unknown } }) => Number(StyleSheet.flatten(node.props.style as never)['fontSize'])
 const bar = (title: string) => <FormBar closeLabel="Close" onClose={jest.fn()} onSave={jest.fn()} title={title} />
@@ -47,13 +56,35 @@ describe('a header title', () => {
   ])('gets smaller in %s when the phone breaks a word all the same', async (_, show) => {
     const view = await render(show())
     const title = () => view.getByRole('header')
-    const line = (text: string) => ({ text, width: 400, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
     const before = sizeOf(title())
     await fireEvent(title(), 'textLayout', { nativeEvent: { lines: [line('Konto bea'), line('rbeiten')] } })
     const after = sizeOf(title())
     expect(after).toBeLessThan(before)
     await fireEvent(title(), 'textLayout', { nativeEvent: { lines: [line('Konto '), line('bearbeiten')] } })
     expect(sizeOf(title())).toBe(after)
+  })
+
+  // Android reports the lines and the measured width together. On most phones that isn't the estimated one.
+  it.each([
+    ['a form', () => bar('Konto bearbeiten'), SLOT - 0.3],
+    ['a page', () => <PageHeader title="Konto bearbeiten" />, 370.43],
+    ['an object', () => <ObjectHeader action={<View />} title="Konto bearbeiten" />, 369.5],
+  ])('gets smaller in %s when the broken word and another width are reported together', async (_, show, width) => {
+    const view = await render(show())
+    const title = () => view.getByRole('header')
+    const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 44 } } })
+    // The size that width gives by itself.
+    await fireEvent(measuredAround(title()), 'layout', layout(width))
+    const fitted = sizeOf(title())
+    await view.unmount()
+
+    const again = await render(show())
+    const shown = again.getByRole('header')
+    await act(async () => {
+      shown.props.onTextLayout({ nativeEvent: { lines: [line('Konto bea'), line('rbeiten')] } })
+      measuredAround(shown).props.onLayout(layout(width))
+    })
+    expect(sizeOf(again.getByRole('header'))).toBeLessThan(fitted)
   })
 
   it('keeps the size the person chose when its words fit', async () => {
@@ -91,10 +122,8 @@ describe('a header title', () => {
     const view = await render(<ObjectHeader action={<View />} title="ActivoBank Current Account" />)
     const title = view.getByRole('header')
     const before = sizeOf(title)
-    // The view that holds the title, as wide as the row less the controls.
-    let group = title.parent!
-    while (!group.props.onLayout) group = group.parent!
-    await fireEvent(group, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 44 } } })
+    // As wide as the row less the controls.
+    await fireEvent(measuredAround(title), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 44 } } })
     const after = sizeOf(view.getByRole('header'))
     expect(after).toBeLessThan(before)
     expect(longestWordWidth('ActivoBank', 'title', after / 16 * LARGEST)).toBeLessThanOrEqual(200)

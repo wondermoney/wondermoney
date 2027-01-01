@@ -33,12 +33,13 @@ export function useWholeWords(text: string, variant: TextRole, inset: number, cr
  * same, the phone says so (`onTextLayout`) and the text shrinks to the line it broke on. It gets a step
  * smaller at least, as the phone can draw letters wider than estimated ("Bold text" on Android).
  *
- * @param situation What the fit was made for. When it changes, the text starts from `fitted` again.
+ * @param fitted May change, as when the room is measured; the text stays as small as a broken word made it.
+ * @param situation What the text is shown in. When it changes, the text starts from `fitted` again.
  */
 export function useUnbroken(text: string, variant: TextRole, fitted: number, situation: string): { scale: number; onTextLayout: (event: TextLayoutEvent) => void } {
   const key = `${text}|${situation}`
   const [shrunk, setShrunk] = useState<{ key: string; scale: number } | null>(null)
-  const scale = shrunk?.key === key ? shrunk.scale : fitted
+  const scale = shrunk?.key === key ? Math.min(shrunk.scale, fitted) : fitted
   return {
     scale,
     onTextLayout: ({ nativeEvent: { lines } }) => {

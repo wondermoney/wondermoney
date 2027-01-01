@@ -24,11 +24,12 @@ export function useTitleFit(title: string, estimate: number, longWordLines = 1):
   larger: boolean
   text: { style?: TextStyle; numberOfLines?: number; onTextLayout?: (event: TextLayoutEvent) => void }
 } {
-  const { fontScale } = useWindowDimensions()
+  const { fontScale, width } = useWindowDimensions()
   const [measured, setMeasured] = useState<number | null>(null)
   const room = measured ?? estimate
   const larger = fontScale > 1
-  const { scale, onTextLayout } = useUnbroken(title, 'title', scaleThatFits(title, 'title', room, fontScale, LINES), `${fontScale}|${room}`)
+  // By the screen's width, not the room: a broken word and the measured room are reported together.
+  const { scale, onTextLayout } = useUnbroken(title, 'title', scaleThatFits(title, 'title', room, fontScale, LINES), `${fontScale}|${width}`)
   const { fontSize, lineHeight } = themeTokens.typography.scale.title
   const share = scale / fontScale
   return {
