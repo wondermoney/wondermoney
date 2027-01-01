@@ -84,6 +84,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "assurance"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -149,6 +179,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "Mme E.Leclerc"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -255,6 +315,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "assurance"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -284,6 +374,36 @@
           "operator": "contains",
           "source": "raw",
           "value": "Lidl"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -547,6 +667,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "sfru"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -641,6 +791,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "edfu"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -700,6 +880,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "engiess"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -723,6 +933,36 @@
           "operator": "contains",
           "source": "raw",
           "value": "Veolia"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -880,6 +1120,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "pharmacien"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -917,6 +1187,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "maife"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [

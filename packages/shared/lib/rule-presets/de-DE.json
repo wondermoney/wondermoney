@@ -84,6 +84,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "arewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -142,6 +172,36 @@
           "operator": "contains",
           "source": "raw",
           "value": "Lidl"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -270,6 +330,36 @@
           "operator": "contains",
           "source": "raw",
           "value": "Penny Markt"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -363,6 +453,36 @@
           "operator": "contains",
           "source": "raw",
           "value": "Dirk Rossmann"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [
@@ -684,6 +804,36 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "Apotheker"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "VIR"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Wero"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Überweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Ueberweisung"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Transfer"
         }
       ],
       "actions": [

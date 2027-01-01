@@ -332,7 +332,15 @@ export function findRulePresetViolations(file: unknown): RulePresetViolation[] {
       fail('incoming-money-to-non-income-category', 'A rule that sets an income category must match all conditions, one of them money in', name);
     }
 
+    // An exclusion cannot trigger a match under "all". Require a separate, positive
+    // merchant test so the exclusion alone cannot categorise every other payment.
+    const requiresMerchant = matchAll && conditions.some((condition) =>
+      (condition['field'] === 'description' || condition['field'] === 'merchant')
+      && condition['operator'] === 'contains' && typeof condition['value'] === 'string'
+      && condition['value'].trim().length > 0 && findPaymentRailTerms(condition['value']).length === 0,
+    );
     for (const condition of conditions) {
+      if (requiresMerchant && condition['field'] === 'description' && condition['operator'] === 'not_contains') continue;
       for (const text of conditionTexts(condition)) {
         const rails = findPaymentRailTerms(text);
         if (rails.length > 0) fail('payment-rail-to-category', `"${text}" names a payment rail (${rails.join(', ')}); rails carry income and spending alike`, name);
