@@ -137,9 +137,13 @@ function Page({ name }: { name: string }) {
   return <Text>{name}</Text>
 }
 
+/** What a request that finds the second factor missing does, whatever is on the screen. */
+let askForACode: () => void = () => undefined
+
 /** Home remembers who signed in, as the signed-in shell does, when the test asks for it. */
 function Home({ remembers }: { remembers: boolean }) {
-  const { signOut } = useProductRuntime()
+  const { blockAccess, signOut } = useProductRuntime()
+  useEffect(() => { askForACode = () => blockAccess('mfa-required') }, [blockAccess])
   useEffect(() => { if (remembers) rememberSignedIn() }, [remembers])
   return (
     <>
@@ -173,7 +177,14 @@ let invitesRead: string[] = []
 
 const FIRST_SERVER = 'https://api.example.test'
 const NEXT_SERVER = 'https://next.example.test'
-const appState = { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) }
+const appStateListeners = new Set<(state: string) => void>()
+const appState = {
+  currentState: 'active',
+  addEventListener: (_event: string, listener: (state: string) => void) => {
+    appStateListeners.add(listener)
+    return { remove: () => { appStateListeners.delete(listener) } }
+  },
+}
 
 // Expo Router copies this module on first use, apart from the copy imported here, so both get one
 // listener, set once, for whichever phone runs.
@@ -292,6 +303,8 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
       takePendingRecoveryTokens()
     },
     path: () => app.getPathnameWithParams(),
+    /** The app leaves the foreground and comes back: with the app lock on it is locked from then on. */
+    leaveAndReturn: () => act(async () => { for (const state of ['inactive', 'background', 'active']) appStateListeners.forEach((listener) => listener(state)) }),
     sessionRead: (session: AuthSession | null) => act(async () => { lifecycle.emit({ status: 'ready', session }) }),
     sessionFailed: () => act(async () => { lifecycle.emit({ status: 'recoverable-error' }) }),
   }
@@ -696,6 +709,83 @@ describe('a link tapped while the app is still loading', () => {
     await app.tap(INVITE)
     await act(async () => { provisioned('provisioned') })
     expect(await screen.findByText('join screen')).toBeOnTheScreen()
+  })
+})
+
+describe('a link tapped while the app lock covers an open page', () => {
+  beforeEach(() => {
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(true)
+  })
+
+  /** Home, unlocked once and locked again. */
+  async function lockedHome() {
+    const app = await startApp('wondermoney://')
+    await app.sessionRead(person)
+    await unlock()
+    expect(await screen.findByText('home screen')).toBeOnTheScreen()
+    await app.leaveAndReturn()
+    expect(screen.queryByText('home screen')).toBeNull()
+    return app
+  }
+  const unlock = async () => fireEvent.press(await screen.findByRole('button', { name: 'Unlock' }))
+
+  it('keeps the page mounted, and the link waits for the unlock', async () => {
+    const app = await lockedHome()
+    await app.tap('wondermoney://goals')
+    await settle()
+    expect(screen.getByText('home screen', { includeHiddenElements: true })).toBeTruthy()
+    expect(screensOpened).toEqual(['home screen'])
+    expect(app.path()).toBe('/')
+
+    await unlock()
+    expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+    expect(screensOpened).toEqual(['home screen', 'goals screen'])
+  })
+
+  it('follows the last of two links', async () => {
+    const app = await lockedHome()
+    await app.tap('wondermoney://goals')
+    await app.tap('wondermoney://onboarding/create-account')
+    await unlock()
+    expect(await screen.findByText('create-account screen')).toBeOnTheScreen()
+    expect(screensOpened).not.toContain('goals screen')
+  })
+
+  it('opens an invite after the unlock', async () => {
+    const app = await lockedHome()
+    await app.tap('wondermoney://join?token=invite-1')
+    await settle()
+    expect(screensOpened).toEqual(['home screen'])
+    await unlock()
+    expect(await screen.findByText('join screen')).toBeOnTheScreen()
+  })
+
+  it('removes the page and the lock screen when the server asks for the second factor', async () => {
+    await lockedHome()
+    await act(async () => { askForACode() })
+    await settle()
+    expect(await screen.findByText('access screen')).toBeOnTheScreen()
+    expect(screen.queryByText('home screen', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Unlock' })).toBeNull()
+  })
+
+  it('removes the page, the lock screen and the waiting link when the session ends', async () => {
+    const app = await lockedHome()
+    await app.tap('wondermoney://goals')
+    await app.sessionRead(null)
+    await settle()
+    expect(screen.queryByText('home screen', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Unlock' })).toBeNull()
+
+    // Signed in again, with the lock on: nothing is open before the unlock, and no old link after it.
+    screensOpened = []
+    await app.sessionRead(person)
+    await settle()
+    expect(screensOpened).toEqual([])
+    await unlock()
+    expect(await screen.findByText('home screen')).toBeOnTheScreen()
+    expect(screensOpened).toEqual(['home screen'])
   })
 })
 

@@ -28,6 +28,7 @@ const mocked = vi.hoisted(() => ({
     fundTransactionFromGoal: vi.fn(),
     getAvailableToAssign: vi.fn(),
     getAvailableToAssignSummary: vi.fn(),
+    getFundedTransactionKey: vi.fn(),
     getGoal: vi.fn(),
     getGoalActivity: vi.fn(),
     linkGoalAccount: vi.fn(),
@@ -138,6 +139,7 @@ describe('goal controller scenarios', () => {
     mocked.goalService.moveMoneyOutOfGoal.mockResolvedValueOnce({ moved: true });
     const funding = { amount: 8, createdAt: new Date(0), currencyKey: { code: 'EUR' }, goalKey: { goalKey: 7 }, goalTransactionFundingKey: 44, transactionKey: { transactionKey: 99 } };
     mocked.goalService.fundTransactionFromGoal.mockResolvedValueOnce(funding);
+    mocked.goalService.getFundedTransactionKey.mockResolvedValueOnce(99);
     mocked.goalService.undoTransactionFunding.mockResolvedValueOnce({ ...funding, reversedAt: new Date(1) });
     mocked.goalService.getGoal.mockResolvedValue({ goal: { goalKey: 7 }, summary: { availableAmount: 5 } });
 

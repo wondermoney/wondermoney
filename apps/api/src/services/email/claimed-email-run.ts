@@ -8,13 +8,14 @@ import logger from '@utils/logger';
 const SEND_SPACING_MS = 600;
 /**
  * Refusals that speak of the provider or the server's setup, not of one mailbox: a rate limit or
- * quota, a missing or refused API key, a connection that failed, an SMTP server that is unavailable,
- * refused to authenticate or refused the sender. The next send would meet the same, so the run stops
- * at the first.
+ * quota, a missing or refused API key or SMTP password, a connection that failed, an SMTP server that
+ * is unavailable, refused to authenticate or refused the sender. The next send would meet the same,
+ * so the run stops at the first.
  */
 const PROVIDER_PROBLEM_CODES = new Set([
   'daily_quota_exceeded', 'econnection', 'edns', 'esocket', 'etimedout', 'etls', 'invalid_api_key', 'missing_api_key',
   'monthly_quota_exceeded', 'rate_limit_exceeded', 'restricted_api_key', 'smtp_421', 'smtp_530', 'smtp_535',
+  'smtp_password_missing',
 ]);
 const isProviderProblem = (errorCode = '') => PROVIDER_PROBLEM_CODES.has(errorCode) || errorCode.endsWith('_mail_from');
 /** Refusals in a row, of any other kind, after which the run takes the provider to be the problem and stops. */

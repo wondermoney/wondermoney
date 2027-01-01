@@ -40,9 +40,6 @@ export interface RecurringAmountDisplayProps {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const isCurrencyCode = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Z]{3}$/.test(value);
-
 type FormatMoney = ReturnType<typeof useFormatCurrency>;
 type FormatSpoken = ReturnType<typeof useFormatCurrencyForScreenReader>;
 
@@ -118,7 +115,7 @@ function getAccessibleLabel(
         ? "fixed"
         : null);
   const accessibleMoney = (value: number) =>
-    formatSpoken(value, isCurrencyCode(currencyCode) ? currencyCode : "EUR");
+    formatSpoken(value, currencyCode ?? "");
 
   if (amountType === "fixed") {
     const value = exact ?? average ?? last;

@@ -1,11 +1,12 @@
 import { fireEvent, render } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { AuthLayout } from '@/features/auth/auth-form-styles'
 
 import { Button } from './button'
 import { FormRow, FormSwitchRow, FormTextRow } from './form-row'
 import { Section, SectionHeading } from './section'
+import { OptionSheet, type SheetOption } from './sheet'
 import { Text } from './text'
 import { longestWordWidth, type TextRole } from './text-width'
 
@@ -34,6 +35,41 @@ describe('words with larger text', () => {
     expect(wordIn(view.getByText('Bankanbindungen'), 'Bankanbindungen', 'section', 18)).toBeLessThanOrEqual(PAGE)
     expect(wordIn(view.getByText('Bankverbindungen'), 'Bankverbindungen', 'heading', 18)).toBeLessThanOrEqual(PAGE)
     expect(wordIn(view.getByText('Wiederherstellungscodes'), 'Wiederherstellungscodes', 'metaStrong', 14)).toBeLessThanOrEqual(PAGE)
+  })
+
+  // The widest words of the German, French and Portuguese menus, and two that fit.
+  const OPTIONS: readonly SheetOption<number>[] = ['Portfolioeinstellungen', 'Benachrichtigungen', 'Intervalle personnalisé', 'Carteira de criptomoedas', 'Als geprüft markieren', 'Löschen'].map((label, value) => ({ label, value }))
+  const openSheet = (options: readonly SheetOption<number>[], props: Partial<React.ComponentProps<typeof OptionSheet<number>>> = {}) =>
+    render(<OptionSheet onClose={jest.fn()} onSelect={jest.fn()} options={options} title="Mehr" visible {...props} />)
+
+  it('stay whole in the options of a menu, which take the lines they need', async () => {
+    const view = await openSheet(OPTIONS, { mode: 'menu' })
+    for (const { label } of OPTIONS) {
+      const text = view.getByText(label)
+      expect(text.props.numberOfLines).toBeUndefined()
+      expect(wordIn(text, label, 'body', 14)).toBeLessThanOrEqual(PAGE)
+    }
+    for (const label of ['Als geprüft markieren', 'Löschen']) expect(sizeOf(view.getByText(label))).toBe(14)
+  })
+
+  it('stay whole beside the mark and the check of an option', async () => {
+    const view = await openSheet(OPTIONS.map((option) => ({ ...option, leading: <View testID={`mark-${option.value}`} /> })), { value: 0 })
+    const room = PAGE - (24 + 12)
+    expect(wordIn(view.getByText('Benachrichtigungen'), 'Benachrichtigungen', 'body', 14)).toBeLessThanOrEqual(room)
+    expect(wordIn(view.getByText('Portfolioeinstellungen'), 'Portfolioeinstellungen', 'bodyStrong', 14)).toBeLessThanOrEqual(room - (16 + 12))
+    // However many lines the label takes, the mark and the check stay in the middle of a row that can be tapped.
+    const row = styleOf(view.getByRole('radio', { name: 'Portfolioeinstellungen' }))
+    expect(row).toMatchObject({ alignItems: 'center', flexDirection: 'row', minHeight: 52 })
+    expect(row.height).toBeUndefined()
+  })
+
+  it('leave the options of a menu as they are at the normal size', async () => {
+    mockFontScale = 1
+    const view = await openSheet(OPTIONS, { mode: 'menu' })
+    for (const { label } of OPTIONS) {
+      expect(sizeOf(view.getByText(label))).toBe(14)
+      expect(view.getByText(label).props.numberOfLines).toBe(1)
+    }
   })
 
   it('stay whole in the sign-in title', async () => {

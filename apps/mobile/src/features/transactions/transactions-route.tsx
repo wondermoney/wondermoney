@@ -22,6 +22,7 @@ import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/accoun
 import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useOpeningBalance } from '@/features/accounts/use-opening-balance'
+import { FundFromGoalScreen } from '@/features/goals/fund-from-goal-screen'
 import { SplitWithGroupScreen } from '@/features/expense-groups/split-with-group-screen'
 import { useGroupAccess } from '@/features/expense-groups/use-group-access'
 import { useTranslation } from 'react-i18next'
@@ -162,6 +163,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const removeSplits = useRemoveTransactionSplits()
   const unlinkReimbursement = useUnlinkReimbursement()
   const [reimburseId, setReimburseId] = useState<number | null>(null)
+  const [fundId, setFundId] = useState<number | null>(null)
   // The row itself, not its key: once matched or kept it can leave the list while the screen closes.
   const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
@@ -347,6 +349,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
 
   // Read from the list each render, so the screen follows the row as its links change.
   const reimburseRow = reimburseId === null || !('transactions' in state) ? null : state.transactions.find((row) => row.id === reimburseId) ?? null
+  const fundRow = fundId === null || !('transactions' in state) ? null : state.transactions.find((row) => row.id === fundId) ?? null
   const groupShareRow = groupShareId === null || !('transactions' in state) ? null : state.transactions.find((row) => row.id === groupShareId) ?? null
 
   const ruleCategories = categoryState.status === 'loaded'
@@ -426,6 +429,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onMatchBank={setMatchRow}
     onAnswerBankWait={runAnswerBankWait}
     onMarkReimbursement={(row) => setReimburseId(row.id)}
+    onFundFromGoal={access !== 'allowed' ? undefined : (row) => setFundId(row.id)}
     onSplitWithGroup={groupAccess.canWrite ? (row) => setGroupShareId(row.id) : undefined}
     onUnlinkReimbursement={runUnlinkReimbursement}
     onOpenTransaction={(linked) => router.push(transactionHref(linked))}
@@ -441,6 +445,14 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
       onClose={() => setReimburseId(null)}
       transaction={reimburseRow}
+    />
+  ) : null}
+  {fundRow ? (
+    <FundFromGoalScreen
+      locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
+      onClose={() => setFundId(null)}
+      onOpenGoals={() => { setFundId(null); router.push('/goals') }}
+      transaction={fundRow}
     />
   ) : null}
   {matchRow ? (

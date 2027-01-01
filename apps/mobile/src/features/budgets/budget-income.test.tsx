@@ -93,7 +93,18 @@ describe('the income editor', () => {
     expect(view.getByLabelText('Amount per occurrence')).toHaveDisplayValue('2200')
     await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '1200')
     await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
-    expect(props.onSave).toHaveBeenCalledWith({ name: 'Allowance', amount: 100, isRecurrent: true, recurrency: 'ANNUALLY' })
+    expect(props.onSave).toHaveBeenCalledWith({ name: 'Allowance', amount: 100, isRecurrent: true, recurrency: 'ANNUALLY' }, { amount: 100, isRecurrent: true, recurrency: 'ANNUALLY' })
+  })
+
+  it('names only what was changed, and after an unanswered save what was put back', async () => {
+    const onSave = jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(undefined)
+    const { view } = await renderScreen(allowance, { onSave })
+    const save = () => fireEvent.press(view.getByRole('button', { name: 'Save income' }))
+    await fireEvent.changeText(view.getByLabelText('Income name'), 'Allowances')
+    await save()
+    await fireEvent.changeText(view.getByLabelText('Income name'), 'Allowance')
+    await save()
+    expect(onSave.mock.calls.map(([, changes]) => changes)).toEqual([{ name: 'Allowances' }, { name: 'Allowance' }])
   })
 
   it('reads the amount in the language of the app', async () => {

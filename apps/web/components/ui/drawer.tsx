@@ -69,7 +69,7 @@ DrawerContent.displayName = "DrawerContent";
 const DrawerHeader = ({
   className,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
+}: React.ComponentProps<"div">) => (
   <div
     className={cn("grid gap-2 p-4 text-center sm:text-left", className)}
     {...props}

@@ -1,10 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { useFieldBlurred } from '@/components/ui/field-focus'
+import { Modal } from '@/components/ui/modal'
 import { Text } from '@/components/ui/text'
 import { parsePairingUrl, type PairingPayload } from '@/lib/auth/pairing'
 import { themeTokens } from '@/theme/tokens'

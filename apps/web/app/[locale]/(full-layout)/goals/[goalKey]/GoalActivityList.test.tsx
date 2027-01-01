@@ -42,6 +42,7 @@ const spent = (
 function renderActivities(
   activities: GoalActivity[],
   overrides: Partial<GoalActivityPages> = {},
+  onUndoFunding?: Parameters<typeof GoalActivityList>[0]["onUndoFunding"],
 ) {
   const activity: GoalActivityPages = {
     activities,
@@ -56,7 +57,11 @@ function renderActivities(
   };
   render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
-      <GoalActivityList activity={activity} currencyCode="EUR" />
+      <GoalActivityList
+        activity={activity}
+        currencyCode="EUR"
+        onUndoFunding={onUndoFunding}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -138,4 +143,29 @@ test("shows the note that says what the money was for", () => {
     item?.textContent ?? "",
     new RegExp(enMessages.goals["goal-activity-spent_from_goal"]),
   );
+});
+
+test("offers to undo a payment still standing, in the goal's currency, and no other entry", async () => {
+  const onUndoFunding = vi.fn();
+  renderActivities(
+    [
+      { ...spent(1), currencyCode: "USD", goalTransactionFundingKey: 31 },
+      // Undone already, and from a server that doesn't name the payment.
+      { ...spent(2), goalTransactionFundingKey: null },
+      spent(3),
+    ],
+    {},
+    onUndoFunding,
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Undo funding of $20.00" }),
+  );
+  assert.deepEqual(onUndoFunding.mock.calls, [
+    [{ amount: "$20.00", goalTransactionFundingKey: 31 }],
+  ]);
+});
+
+test("offers no undo to someone who can't change the goal", () => {
+  renderActivities([{ ...spent(1), goalTransactionFundingKey: 31 }]);
+  assert.equal(screen.queryByRole("button"), null);
 });

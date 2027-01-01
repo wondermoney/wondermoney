@@ -3780,6 +3780,23 @@
     }
   },
   "goals": {
+    "fundTransaction": {
+      "action": "Fund from goal",
+      "title": "Fund transaction from goal",
+      "submit": "Fund transaction",
+      "description": "Use reserved goal money to fund this expense without changing its category.",
+      "goal": "Goal",
+      "chooseGoal": "Select a goal",
+      "max": "Available to fund: {{amount}}",
+      "currencies": "Only goals in {{currencies}} can fund this transaction.",
+      "noGoals": "Create a goal before funding this transaction.",
+      "noAmount": "This expense can't be funded yet, because it has no amount in the account's currency.",
+      "amountPositive": "Amount must be greater than 0.",
+      "amountMax": "Amount cannot exceed {{amount}}.",
+      "wrongCurrency": "This transaction has no amount in {{currency}}, so this goal can't fund it.",
+      "exceeds": "That is more than is left to fund. This goal can pay up to {{amount}}.",
+      "nothingLeft": "There is nothing left of this transaction for this goal to fund."
+    },
     "heldInBudget": {
       "line": "Your budget categories already hold {{amount}}. This money is still included in Available to assign.",
       "moreThanAvailable": "Budget categories already hold {{amount}}, more than is available to assign.",
@@ -4112,6 +4129,12 @@
       "unknown": "Other activity"
     },
     "transactionExpired": "Transaction expired — dropped by the bank. This goal still covers it.",
+    "undoFunding": {
+      "action": "Undo funding",
+      "named": "Undo funding of {{amount}}",
+      "title": "Undo this funding?",
+      "message": "The goal gets {{amount}} back. The transaction itself doesn't change"
+    },
     "assignMoney": "Assign money",
     "moveMoneyOut": "Move money out",
     "manage": "Manage goal",

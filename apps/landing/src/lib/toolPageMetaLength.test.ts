@@ -66,6 +66,7 @@ const LP_PAGES = [
 	"pricing",
 	"privacy",
 	"selfHostedApps",
+	"ynabAlternatives",
 ] as const
 
 // Every landing page title ends with the brand the same way.

@@ -165,7 +165,9 @@ describe('a write the database refuses', () => {
     for (const report of [log, sentry]) {
       // Not `ROW`: Sentry quotes our own source around a frame, and with it the query, never its values.
       expect(report).not.toMatch(/4273|Luigi|payBack|Corner Shop|Failing row/u);
-      for (const secret of [key, createHash('sha256').update(key).digest('hex'), 'possibleDuplicate', 'goalKey']) expect(report).not.toContain(secret);
+      for (const secret of [key, createHash('sha256').update(key).digest('hex')]) expect(report).not.toContain(secret);
+      // In quotes, as the kept answer has them: our own source around a frame names these fields too.
+      expect(report).not.toMatch(/"(?:possibleDuplicate|goalKey)\\*"/u);
     }
   });
 

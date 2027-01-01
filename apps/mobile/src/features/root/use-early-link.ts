@@ -5,7 +5,8 @@ import { useEffect } from 'react'
 import { earlyPath } from '@/app/+native-intent'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useLeavingGuardedScreen } from '@/features/auth/use-leaving-guarded-screen'
-import { setEarlyLink, setNavigatorMounted, setSignedOut, takeEarlyLink, wasMissedAtStart } from '@/lib/navigation/early-link'
+import { setEarlyLink, setNavigatorMounted, setSignedOut, takeEarlyLink, takeHeldLink, wasMissedAtStart } from '@/lib/navigation/early-link'
+import { useAppCovered } from '@/lib/security/app-cover'
 
 /**
  * Follows a page link tapped while the app was loading, once the guards have settled. As with a
@@ -14,11 +15,15 @@ import { setEarlyLink, setNavigatorMounted, setSignedOut, takeEarlyLink, wasMiss
  *
  * `signedOut` is the guards' own answer. It tells `+native-intent` to drop a page link tapped from
  * here on, which would take the signed-out screens away and what was typed on them.
+ *
+ * A page link tapped while the app was locked over an open page is followed after the unlock, and
+ * forgotten when the session ends before it.
  */
 export function useEarlyLink(signedOut: boolean): void {
   const router = useRouter()
   const { status } = useProductRuntime().routeState
   const leaving = useLeavingGuardedScreen()
+  const covered = useAppCovered()
 
   useEffect(() => {
     setNavigatorMounted(true)
@@ -37,4 +42,14 @@ export function useEarlyLink(signedOut: boolean): void {
     const link = takeEarlyLink()
     if (link) router.navigate(link as Href)
   }, [leaving, router, status])
+
+  useEffect(() => {
+    if (status === 'signed-out' || status === 'mfa-required' || status === 'sign-out-failed') {
+      takeHeldLink()
+      return
+    }
+    if (covered || leaving || status !== 'authenticated') return
+    const link = takeHeldLink()
+    if (link) router.navigate(link as Href)
+  }, [covered, leaving, router, status])
 }
