@@ -165,6 +165,13 @@ export const keepsLastRead = (error: unknown): boolean => !(error instanceof Api
   || !(REFUSED_READ.has(error.code) || (error.code === 'http' && [401, 403, 404, 410].includes(error.status ?? 0)))
 
 /**
+ * A read the API itself refused. A proxy in front of it can answer 403 or 404 too, and a captive
+ * portal a page that isn't an answer; neither says anything about the person's access.
+ */
+export const refusedByApi = (error: unknown): boolean => error instanceof ApiError && !keepsLastRead(error)
+  && error.code !== 'invalid-response' && (error.code !== 'http' || error.serverCode !== undefined)
+
+/**
  * A request the server's schema refused before anything ran (`bad_request`), as a server older
  * than the app answers a value it does not know. Nothing was written. A 400 with its own code is
  * a decision about the request and is not one of these.

@@ -11,8 +11,8 @@ import { useUpdateUserPreferences, useUserPreferences } from './use-user-prefere
  * (empty when nothing is arranged) so an editor can save its own draft.
  *
  * A failed first read falls back to the default order; after a failed refresh the home keeps the
- * arrangement it has. The editor saves the whole of it, so either way it says that it could not be
- * read and takes no change until it was: an older one would undo what another device saved.
+ * arrangement it has. The editor saves the whole of it, and an older one would undo what another
+ * device saved: it takes no change while it is being read, or after that failed, which it says.
  */
 export function useDashboardLayout() {
   const query = useUserPreferences()
@@ -25,6 +25,7 @@ export function useDashboardLayout() {
     storedLayout: query.data?.dashboardLayout,
     isLoading: query.isLoading,
     settled: query.isSuccess && !query.isFetching,
+    isRefreshing: query.isFetching && query.data !== undefined,
     isLoadError: query.isError && query.data === undefined,
     isRefreshError: query.isError && query.data !== undefined,
     isSaving: update.isPending,

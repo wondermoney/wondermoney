@@ -81,7 +81,14 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
 
   const toggle = (id: number) => {
     if (pending) return
-    setChanges((current) => new Map(current).set(id, !(current.get(id) ?? linked.has(id))))
+    setChanges((current) => {
+      const next = new Map(current)
+      const on = !(current.get(id) ?? linked.has(id))
+      // Put back is no change: it must not outvote what somebody else links meanwhile.
+      if (on === linked.has(id)) next.delete(id)
+      else next.set(id, on)
+      return next
+    })
   }
 
   return (

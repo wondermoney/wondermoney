@@ -97,6 +97,18 @@ describe('BudgetAccountsScreen', () => {
     expect(props.onSubmit).toHaveBeenCalledWith([9, 10, 11])
   })
 
+  it('saves no change for a tick that was put back, whatever somebody else linked meanwhile', async () => {
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen()
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    await view.rerender(<I18nextProvider i18n={i18n}><BudgetAccountsScreen {...props} linkedIds={[9, 11]} /></I18nextProvider>)
+    expect(view.getByRole('checkbox', { name: 'Savings' })).toBeChecked()
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Unnamed account' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save linked accounts' }))
+    expect(props.onSubmit).toHaveBeenCalledWith([9, 11, 10])
+  })
+
   it('explains an empty account list without inventing accounts', async () => {
     const { view } = await renderScreen({ accounts: [], linkedIds: [] })
     expect(view.getByText('No accounts are available to link')).toBeOnTheScreen()

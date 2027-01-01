@@ -16,3 +16,12 @@ it.each([
   const { result } = await renderHook(() => useDashboardLayout())
   expect(result.current).toMatchObject({ isLoadError: failed, isRefreshError: !failed })
 })
+
+it.each([
+  ['a first read', undefined, false],
+  ['a refresh', {}, true],
+])('says whether an arrangement is being read again during %s', async (_when, data, refreshing) => {
+  mockPreferences = { data, isError: false, isFetched: true, isFetching: true, refetch: jest.fn() }
+  const { result } = await renderHook(() => useDashboardLayout())
+  expect(result.current.isRefreshing).toBe(refreshing)
+})

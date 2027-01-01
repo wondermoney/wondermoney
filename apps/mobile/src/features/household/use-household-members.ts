@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { keepsLastRead } from '@/lib/api/errors'
+import { refusedByApi } from '@/lib/api/errors'
 
 import { householdMembersModel, type HouseholdMembersModel } from './member-attribution'
 import { useHousehold } from './use-household'
@@ -20,7 +20,7 @@ export function useHouseholdMembers(): HouseholdMembersModel & Readonly<{
   return useMemo(() => ({
     ...householdMembersModel(household.data),
     roleConfirmed: household.isSuccess,
-    roleKnown: household.data !== undefined && keepsLastRead(household.error),
+    roleKnown: household.data !== undefined && !refusedByApi(household.error),
     refetch: household.refetch,
   }), [household.data, household.error, household.isSuccess, household.refetch])
 }

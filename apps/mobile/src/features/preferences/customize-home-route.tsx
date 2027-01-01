@@ -19,7 +19,7 @@ import { useDashboardLayout } from './use-dashboard-layout'
  */
 export function CustomizeHomeRoute() {
   const router = useRouter()
-  const { storedLayout, isLoading, isLoadError, isRefreshError, isSaving, saveError, retryLoad, save } = useDashboardLayout()
+  const { storedLayout, isLoading, isLoadError, isRefreshError, isRefreshing, isSaving, saveError, retryLoad, save } = useDashboardLayout()
   const [draft, setDraft] = useState<DashboardLayoutEntry[] | null>(null)
   const latestDraft = useRef<DashboardLayoutEntry[] | null>(null)
   const layout = mergeDashboardLayout(draft ?? storedLayout)
@@ -43,6 +43,7 @@ export function CustomizeHomeRoute() {
       isLoadError={isLoadError}
       isLoading={isLoading}
       isRefreshError={isRefreshError}
+      isRefreshing={isRefreshing}
       isSaving={isSaving}
       layout={layout}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}

@@ -22,6 +22,8 @@ export type CustomizeHomeScreenProps = {
   isLoadError?: boolean
   /** The arrangement on screen is an older one: it shows, and can't be changed until it was read. */
   isRefreshError?: boolean
+  /** It is being read again: no change until then either. */
+  isRefreshing?: boolean
   isSaving?: boolean
   saveError?: boolean
   onMove: (id: string, direction: DashboardSectionMove) => void
@@ -47,6 +49,7 @@ export function CustomizeHomeScreen({
   isLoading = false,
   isLoadError = false,
   isRefreshError = false,
+  isRefreshing = false,
   isSaving = false,
   saveError = false,
   onMove,
@@ -58,7 +61,7 @@ export function CustomizeHomeScreen({
 }: CustomizeHomeScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const held = isSaving || isRefreshError
+  const held = isSaving || isRefreshError || isRefreshing
   const loadError = (
     <SettingsNotice
       action={<Button label={t('home.customize.retry')} onPress={onRetryLoad} size="sm" variant="secondary" />}

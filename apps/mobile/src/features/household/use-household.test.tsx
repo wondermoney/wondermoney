@@ -55,8 +55,8 @@ describe('useHousehold', () => {
     client.clear()
   })
 
-  it('knows no role after a 403, also when the next read finds no server', async () => {
-    mockRead.mockResolvedValueOnce(value).mockRejectedValueOnce(new ApiError('http', 403)).mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce(value)
+  it('knows no role after the API refused it, also when the next read finds no server', async () => {
+    mockRead.mockResolvedValueOnce(value).mockRejectedValueOnce(new ApiError('http', 403, { serverCode: 'forbidden' })).mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce(value)
     const { client, wrapper } = setup(createQueryClient())
     const hook = await renderHook(() => useHousehold(), { wrapper })
     await waitFor(() => expect(hook.result.current.data).toEqual(value))
@@ -67,6 +67,18 @@ describe('useHousehold', () => {
     }
     await act(async () => { await hook.result.current.refetch() })
     await waitFor(() => expect(hook.result.current.data).toEqual(value))
+    await hook.unmount()
+    client.clear()
+  })
+
+  it.each([403, 404])('keeps the role after a %i without the API\'s code, as from a proxy, so open forms stay', async (status) => {
+    mockRead.mockResolvedValueOnce(value).mockRejectedValueOnce(new ApiError('http', status))
+    const { client, wrapper } = setup(createQueryClient())
+    const hook = await renderHook(() => useHousehold(), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toEqual(value))
+    await act(async () => { await hook.result.current.refetch() })
+    await waitFor(() => expect(hook.result.current.isRefreshFailure).toBe(true))
+    expect(hook.result.current).toMatchObject({ data: value, isInitialFailure: false })
     await hook.unmount()
     client.clear()
   })
