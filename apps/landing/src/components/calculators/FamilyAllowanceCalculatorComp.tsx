@@ -6,10 +6,12 @@ import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/fieldMessage";
+import { RadioGroup } from "@/components/ui/radioGroup";
 import {
   FAMILY_ALLOWANCE_EXAMPLE,
   FAMILY_ALLOWANCE_LIMITS,
-  FAMILY_ALLOWANCE_TABLE,
+  FAMILY_ALLOWANCE_TABLES,
+  FAMILY_ALLOWANCE_YEARS,
   computeFamilyAllowance,
   type FamilyAllowanceInput,
 } from "@/lib/calculators/familyAllowance";
@@ -48,6 +50,7 @@ export default function FamilyAllowanceCalculatorComp({ locale }: { locale: Lang
 
 function FamilyAllowanceCalculator() {
   const { t, locale } = useTranslations();
+  const [year, setYear] = useState(FAMILY_ALLOWANCE_EXAMPLE.year);
   const [income, setIncome] = useState(FAMILY_ALLOWANCE_EXAMPLE.income);
   const [singleParent, setSingleParent] = useState(FAMILY_ALLOWANCE_EXAMPLE.singleParent);
   const [children, setChildren] = useState(INITIAL_CHILDREN);
@@ -56,7 +59,9 @@ function FamilyAllowanceCalculator() {
   const addButton = useRef<HTMLButtonElement>(null);
   const used = useRef(false);
 
+  const table = FAMILY_ALLOWANCE_TABLES[year];
   const input: FamilyAllowanceInput = {
+    year,
     income,
     childrenMonths: children.map((child) => child.ageMonths),
     singleParent,
@@ -65,6 +70,7 @@ function FamilyAllowanceCalculator() {
   const result = calculation.ok ? calculation.result : null;
   const validation = calculation.ok ? null : calculation.validation;
   const untouched =
+    year === FAMILY_ALLOWANCE_EXAMPLE.year &&
     income === FAMILY_ALLOWANCE_EXAMPLE.income &&
     singleParent === FAMILY_ALLOWANCE_EXAMPLE.singleParent &&
     children === INITIAL_CHILDREN;
@@ -110,9 +116,18 @@ function FamilyAllowanceCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <RadioGroup
+          name="familyAllowance-year"
+          legend={t(k("fields.year"))}
+          value={String(year)}
+          options={FAMILY_ALLOWANCE_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+          onChange={(value) =>
+            setYear((current) => FAMILY_ALLOWANCE_YEARS.find((option) => String(option) === value) ?? current)
+          }
+        />
         <CalculatorInput
           id="familyAllowance-income"
-          label={t(k("fields.income"), { year: String(FAMILY_ALLOWANCE_TABLE.incomeYear) })}
+          label={t(k("fields.income"), { year: String(table.incomeYear) })}
           value={income}
           onChange={setIncome}
           min={0}
@@ -120,7 +135,10 @@ function FamilyAllowanceCalculator() {
           kind="amount"
           step={1}
           prefix="€"
-          helpText={t(k("help.income"))}
+          helpText={t(k("help.income"), {
+            year: String(table.year),
+            receivingYear: String(table.receivingIncomeYear),
+          })}
           error={
             validation?.income
               ? t(k(`errors.${validation.income}`), {
@@ -283,11 +301,11 @@ function FamilyAllowanceCalculator() {
             </p>
             <p className="text-xs text-muted-foreground">
               {t(k("result.tableNote"), {
-                year: String(FAMILY_ALLOWANCE_TABLE.year),
-                incomeYear: String(FAMILY_ALLOWANCE_TABLE.incomeYear),
-                ias: money(FAMILY_ALLOWANCE_TABLE.iasCents),
+                year: String(table.year),
+                incomeYear: String(table.incomeYear),
+                ias: money(table.iasCents),
                 date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-                  new Date(FAMILY_ALLOWANCE_TABLE.reviewed),
+                  new Date(table.reviewed),
                 ),
               })}
             </p>

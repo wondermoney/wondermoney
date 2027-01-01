@@ -71,6 +71,18 @@ describe("localized family allowance tool page", () => {
 		expect(new Set(copies.map((copy) => copy.pageDescription)).size).toBe(SUPPORTED_LANGS.length);
 	});
 
+	it.each(SUPPORTED_LANGS)("names the 2027 act and the years the calculator covers in %s", (lang) => {
+		const copy = localeCopy(lang, "src");
+
+		expect(copy.pageTitle).toContain("2027");
+		expect(copy.pageDescription).toContain("2027");
+		expect(copy.guide.tableNote).toContain("620-F/2026/1");
+		expect(copy.guide.sourceAmounts2027).toContain("620-F/2026/1");
+		expect(copy.guide.sourceIas2027).toContain("620-E/2026/1");
+		expect(copy.guide.sourceAmounts2026).toContain("60/2026/1");
+		expect(copy.guide.scopeSupportedBody).toMatch(/2026 .*2027/);
+	});
+
 	it("addresses the pt reader as tu", () => {
 		const copy = JSON.stringify(localeCopy("pt", "src"));
 

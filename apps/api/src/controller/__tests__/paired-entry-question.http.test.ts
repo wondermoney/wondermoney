@@ -12,10 +12,11 @@ import { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
-import { SettlementBasis, Transaction } from '@entity/Transaction';
+import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
+import { NOT_COUNTED } from '@service/transaction/balance-chain.service';
 import { lockTransferMatching } from '@service/transaction/transfer-matching.service';
 import logger from '@utils/logger';
 
@@ -40,7 +41,7 @@ describe('asking about the entry added for a transfer when its payment\'s amount
     const savings = await addAccount(em, owner, { appuserCurrencyBalance: 100, balance: 100, name: 'Savings', ...destination });
     savings.openingBalance = 100;
     await em.flush();
-    const payment = await addTransaction(em, owner, { amount: -42, date: day('2026-07-10'), status: 'BOOKED', type: await em.findOneOrFail(TransactionType, { name: 'PAYMENT' }) });
+    const payment = await addTransaction(em, owner, { amount: -42, appuserCurrencyBalance: 1000, date: day('2026-07-10'), status: 'BOOKED', type: await em.findOneOrFail(TransactionType, { name: 'PAYMENT' }) });
     await patch(owner.appuser, payment, { transactionType: 'TRANSFER_OUT', transferDestination: { key: savings.accountKey, type: 'account' }, transferIncoming: received === undefined ? {} : { amount: received } }).expect(200);
     const entry = await stored({ transactionKey: (await linkOf(payment)).partner ?? 0 });
     /** Send an edit that asks, and return what the refusal says. */
@@ -64,9 +65,9 @@ describe('asking about the entry added for a transfer when its payment\'s amount
       const { categorizationReason, deletedAt, description, notes, reviewed, settlementAmount, transactionTypeKey, transferExchangeRate } = await stored(row);
       return { amount: settlementAmount, category: categorizationReason ?? null, deleted: deletedAt != null, description: description ?? null, linked: (await linkOf(row)).partner !== null, notes: notes ?? null, rate: transferExchangeRate ?? null, reviewed, type: transactionTypeKey?.name };
     }));
-    const { balance } = await db.em().findOneOrFail(Account, { accountKey: savings.accountKey }, { filters: false });
-    return { balance, entry: rows[1], payment: rows[0] };
+    return { balance: await balanceOf(savings), entry: rows[1], payment: rows[0] };
   };
+  const balanceOf = async ({ accountKey }: Pick<Account, 'accountKey'>) => (await db.em().findOneOrFail(Account, { accountKey }, { filters: false })).balance;
   /** Only a payment entered with no amount, and given one since, can become money coming in. */
   const canComeIn = ({ transactionKey }: Transaction) => db.em().nativeUpdate(Transaction, { transactionKey }, { editedSettlementAmount: -42, uneditedSettlementAmount: 0 }, { filters: false });
   const refundWith = async ({ entry, owner }: { entry: Transaction; owner: Awaited<ReturnType<typeof seedHousehold>> }) => {
@@ -191,10 +192,7 @@ describe('asking about the entry added for a transfer when its payment\'s amount
       return one;
     };
 
-    it('ends the pair and keeps the entry as a deposit, or deletes it', async () => {
-      const unasked = await ending();
-      await patch(unasked.owner.appuser, unasked.payment, { updatedAmount: amount }).expect(200);
-      const paymentUnasked = (await state(unasked)).payment;
+    it('ends the transfer and keeps the entry as a deposit, or deletes it', async () => {
       for (const pairedEntry of ['keep', 'delete']) {
         const one = await ending();
         const { answers, question, reason } = await one.asked({ updatedAmount: amount });
@@ -202,11 +200,47 @@ describe('asking about the entry added for a transfer when its payment\'s amount
         expect((await state(one)).entry).toMatchObject({ linked: true, type: 'TRANSFER_IN' });
         await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry, pairedEntryQuestion: question, updatedAmount: amount }).expect(200);
         const now = await state(one);
+        // 42 had left the payment's account.
+        expect(await balanceOf(one.owner.account)).toBe(1042 + amount);
         expect(now.entry).toMatchObject({ amount: 42, deleted: pairedEntry === 'delete', linked: false, ...(pairedEntry === 'keep' ? { type: 'DEPOSIT' } : {}) });
         expect(now.balance).toBe(pairedEntry === 'keep' ? 142 : 100);
-        // The payment is what it is when nobody is asked. The fixture numbers its descriptions.
-        expect(now.payment).toEqual({ ...paymentUnasked, description: now.payment?.description });
+        expect(now.payment).toMatchObject({ amount, linked: false, type: 'PAYMENT' });
+        expect((await stored(one.payment)).transferDestinationAccountKey ?? null).toBeNull();
       }
+    });
+
+    it('ends it also when the request names the type and destination the payment has', async () => {
+      for (const same of [() => ({}), ({ savings }: { savings: Account }) => ({ transferDestination: { key: savings.accountKey, type: 'account' } })]) {
+        const one = await ending();
+        const edit = { asksAboutEntry: true, transactionType: 'TRANSFER_OUT', updatedAmount: amount, ...same(one) };
+        const { question } = await one.asked(edit);
+        await patch(one.owner.appuser, one.payment, { ...edit, pairedEntry: 'keep', pairedEntryQuestion: question }).expect(200);
+        expect(await state(one)).toMatchObject({ balance: 142, entry: { linked: false, type: 'DEPOSIT' }, payment: { amount, linked: false, type: 'PAYMENT' } });
+        expect((await stored(one.payment)).transferDestinationAccountKey ?? null).toBeNull();
+      }
+    });
+
+    it('shows a member who can\'t see the entry what undoing a transfer without one shows', async () => {
+      // Without keys, times and the fixture's numbered descriptions.
+      const seen = async (edit: (one: Awaited<ReturnType<typeof world>>) => Promise<unknown>): Promise<unknown> => {
+        const one = await ending({ isPrivate: true });
+        await edit(one);
+        const { transactionKey } = one.payment;
+        const { body: list } = await http.as(one.partner).get('/v1/account/transaction').expect(200);
+        const row = (list.transactions as Record<string, unknown>[]).find((listed) => listed['transactionKey'] === transactionKey);
+        const { body: { history } } = await http.as(one.partner).get(`/v1/account/transaction/${transactionKey}/history`).expect(200);
+        expect(row).toBeDefined();
+        return JSON.parse(JSON.stringify({ history, row }, (key, value: unknown) => (/(?:Key|At|Id|^description)$/.test(key) && typeof value !== 'object' ? undefined : value)));
+      };
+      const ended = await seen(async (one) => {
+        const { question } = await one.asked({ updatedAmount: amount });
+        await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry: 'keep', pairedEntryQuestion: question, updatedAmount: amount }).expect(200);
+      });
+      const undone = await seen(async (one) => {
+        await db.em().nativeUpdate(Transaction, { transactionKey: { $in: [one.payment.transactionKey, one.entry.transactionKey] } }, { manualTransferRole: null, transferCounterpartKey: null }, { filters: false });
+        await patch(one.owner.appuser, one.payment, { transactionType: 'PAYMENT', updatedAmount: amount }).expect(200);
+      });
+      expect(ended).toEqual(undone);
     });
 
     it('does not offer to delete an entry that something counts on, or that the member can\'t change', async () => {
@@ -217,6 +251,43 @@ describe('asking about the entry added for a transfer when its payment\'s amount
       await addShare(db.em(), lent.owner, lent.savings, lent.partner);
       expect(await lent.asked({ updatedAmount: amount }, lent.partner)).toMatchObject({ answers: 'keep', reason: 'transfer_ends' });
     });
+  });
+
+  it('ends the transfer with a 0 in the account\'s currency for a payment not converted yet', async () => {
+    const usd = await currencyFor(db.em(), 'USD');
+    for (const type of [{}, { transactionType: 'TRANSFER_OUT' }]) {
+      const one = await world();
+      await db.em().nativeUpdate(Transaction, { transactionKey: one.payment.transactionKey }, { appuserSettlementAmount: null, fxStatus: FxStatus.MISSING, originalCurrencyKey: usd, settlementCurrencyKey: usd, settlementExchangeRate: NOT_COUNTED }, { filters: false });
+      const edit = { asksAboutEntry: true, settlementCurrency: 'EUR', updatedAmount: 0, ...type };
+      const { question, reason } = await one.asked(edit);
+      expect(reason).toBe('transfer_ends');
+      await patch(one.owner.appuser, one.payment, { ...edit, pairedEntry: 'keep', pairedEntryQuestion: question }).expect(200);
+      expect(await state(one)).toMatchObject({ balance: 142, entry: { amount: 42, linked: false, type: 'DEPOSIT' }, payment: { amount: 0, linked: false, type: 'PAYMENT' } });
+      expect((await stored(one.payment)).settlementCurrencyKey?.code).toBe('EUR');
+      // It counted nothing while it waited for a rate.
+      expect(await balanceOf(one.owner.account)).toBe(1000);
+    }
+  });
+
+  // Transfer matching ends such a pair, but only when it runs.
+  it.each([[0, 42], [42, 0]])('ends a transfer that still stands at %i when the payment becomes %i', async (amount, updatedAmount) => {
+    const one = await world();
+    await db.em().nativeUpdate(Transaction, { transactionKey: one.payment.transactionKey }, { appuserSettlementAmount: amount, editedSettlementAmount: amount, settlementAmount: amount, uneditedSettlementAmount: 0 }, { filters: false });
+    const { question, reason } = await one.asked({ updatedAmount });
+    expect(reason).toBe('transfer_ends');
+    await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry: 'keep', pairedEntryQuestion: question, updatedAmount }).expect(200);
+    expect(await state(one)).toMatchObject({ balance: 142, entry: { amount: 42, linked: false, type: 'DEPOSIT' }, payment: { amount: updatedAmount, linked: false, type: 'PAYMENT' } });
+    expect(await balanceOf(one.owner.account)).toBe(1000 - amount + updatedAmount);
+  });
+
+  it('counts an amount given after a 0 as spent, beside the entry that became income', async () => {
+    const one = await world();
+    const { question } = await one.asked({ updatedAmount: 0 });
+    await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry: 'keep', pairedEntryQuestion: question, updatedAmount: 0 }).expect(200);
+    await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, updatedAmount: -30 }).expect(200);
+    expect(await state(one)).toMatchObject({ balance: 142, entry: { linked: false, type: 'DEPOSIT' }, payment: { amount: -30, linked: false, type: 'PAYMENT' } });
+    const { body } = await http.as(one.owner.appuser).get('/v1/account/transaction').query({ excludeTransfers: true }).expect(200);
+    expect((body.transactions as { transactionKey: number }[]).map((row) => row.transactionKey)).toEqual(expect.arrayContaining([one.payment.transactionKey, one.entry.transactionKey]));
   });
 
   it('asks again when the entry or the payment changed after the question', async () => {
