@@ -1,0 +1,30 @@
+---
+title: WonderMoney 1.50.0
+description: Vuelve a guardar si falla la conexión, deshaz un pago con un objetivo y revisa las inversiones antes de importarlas.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.50.0)
+
+## Actualizar
+
+Actualiza la API y el proceso en segundo plano antes que la aplicación web o al mismo tiempo. Al iniciarse, la API añade una tabla para las claves de las solicitudes. El proceso en segundo plano elimina las claves caducadas. Esta migración no requiere ajustes nuevos, pasos manuales ni una copia de seguridad adicional.
+
+## Nuevo
+
+- Si se corta la conexión antes de recibir una respuesta, puedes volver a guardar en la aplicación web sin duplicar el registro.
+- Antes de confirmar la importación de inversiones, comprueba cuántas compras, ventas y dividendos añadirá el archivo.
+- Comparte una cuenta con todo el hogar, incluidas las personas que se incorporen más adelante.
+- Al [pagar un gasto con un objetivo](/es/docs/goals-loans/create-fund-goal), consulta cuánto queda por pagar. Deshaz el pago en la actividad del objetivo para devolverle el dinero.
+- Consulta los datos y los principales indicadores de la empresa en la página del mercado.
+- Lee la ayuda en alemán y las primeras secciones en francés.
+
+## Correcciones
+
+- Al guardar un formulario, se conservan los cambios que otra persona hizo en los campos que no has tocado.
+- Una importación de inversiones ya no bloquea las operaciones de otros hogares que usan la misma moneda.
+- Si Enable Banking rechaza tu clave, la sesión sigue abierta y la aplicación te indica dónde sustituirla.
+- Los presupuestos con varios años de saldos acumulados se abren más rápido.
+
+## Agradecimientos
+
+- @nip10
