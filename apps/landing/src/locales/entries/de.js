@@ -11558,7 +11558,7 @@ self.__WM_TRANSLATIONS__.de = {
       "heroTitle": "WonderMoney vs. Wallet by BudgetBakers",
       "heroSubtitle": "Wallet ist eine Budget-App eines 2014 gegründeten Unternehmens aus Prag, mit eingebauter Bankanbindung, die als Premium-Plan verkauft wird. WonderMoney ist kostenlos und Open Source, und Sie können es auf Ihrem eigenen Server betreiben. Was Sie zahlen möchten und wie Sie Ihre Bank anbinden wollen, entscheidet den größten Teil dieses Vergleichs.",
       "rows": {
-        "price": "Kostenlos für die Erfassung von Hand. Premium, als Monats-, Jahres- oder Lifetime-Plan zu dem in der App angezeigten Preis, bringt Bankanbindung, geteilte Konten, Investments, Export und die API; die kostenlose Testphase beginnt, wenn Sie ein viertes Konto anlegen oder eine Bank verbinden. Lifetime Premium: 49,99 € im App Store in Portugal",
+        "price": "Kostenlos für die Erfassung von Hand. Premium, als Monats-, Jahres- oder Lifetime-Plan zu dem in der App angezeigten Preis, bringt Bankanbindung, geteilte Konten, Investments, Export und die API; die kostenlose Testphase beginnt, wenn Sie ein viertes Konto anlegen oder eine Bank verbinden. Lifetime Premium: 29,99 € im App Store in Portugal",
         "openSource": "Nein",
         "since": "Von BudgetBakers s.r.o., einem 2014 gegründeten Unternehmen aus Prag",
         "hosting": "Nur im eigenen Dienst von BudgetBakers, bei Amazon Web Services",
@@ -11996,7 +11996,7 @@ self.__WM_TRANSLATIONS__.de = {
         "investments": "Positionen, Trades und Einstandskosten, synchronisiert von Brokern wie Trading 212, Trade Republic und Questrade oder über SnapTrade, mit Kursen von Yahoo Finance, Twelve Data oder einem anderen Anbieter Ihrer Wahl; Kryptowährungen, synchronisiert von Börsen wie Binance und Coinbase, über CoinStats oder aus eigenen Wallets auf Bitcoin, Ethereum und Solana",
         "multiCurrency": "Konten in jeder Währung, mit Summen, umgerechnet zu den Kursen eines Anbieters, den Sie einrichten, standardmäßig Twelve Data; ein Betrag ohne Kurs bleibt aus den Salden, bis einer vorliegt",
         "household": "Eine Familie: Jedes Mitglied hat einen eigenen Zugang, und jedes Konto wird mit jedem Mitglied als Nur ansehen, Kann kommentieren oder Volle Kontrolle geteilt",
-        "importExport": "Importiert CSV-Dateien, auch Exporte aus Actual Budget und Mint, QIF-Dateien und PDF-Kontoauszüge; exportiert alle Ihre Daten in eine Datei, die ein anderer Sure-Server importieren kann",
+        "importExport": "Importiert CSV-Dateien, auch Exporte aus Actual Budget, Mint und YNAB, QIF-Dateien und PDF-Kontoauszüge; exportiert alle Ihre Daten in eine Datei, die ein anderer Sure-Server importieren kann",
         "api": "Eine REST-API mit API-Schlüsseln oder OAuth2 und ein MCP-Server, der Ihre Daten liest und nach einer Vorschau Regeln anlegen und anwenden kann"
       },
       "chooseThem1": "Ihr Geld liegt bei Wise, Trade Republic oder Trading 212, bei einem Broker, den SnapTrade erreicht, oder auf einer Kryptobörse wie Binance oder Coinbase, und Sie wollen diese Konten synchronisieren statt importieren",
@@ -12139,7 +12139,7 @@ self.__WM_TRANSLATIONS__.de = {
         "openSource": "Nein",
         "since": "Seit 2013, von SPENDEE a.s., einem Unternehmen in Prag",
         "hosting": "Nur Spendees eigener Dienst, bei Google Cloud",
-        "platforms": "Android, iPhone, iPad, Apple Watch und eine Web-App",
+        "platforms": "Android, iPhone, iPad und eine Web-App. Ob es eine App für die Apple Watch gibt, ist nicht geklärt: Der Eintrag im App Store kündigte sie im Dezember 2026 an, die eigene Vergleichsseite mit YNAB sagt, es gebe keine",
         "europeanBanks": "In Premium enthalten, ohne dass Sie vorher etwas registrieren, über Salt Edge oder Plaid; die Bankenliste umfasst 31 europäische Länder. Spendee gibt an, wegen des Geldwäschegesetzes Staatsangehörigkeit, persönliche Identifikation und ständige Adresse seiner Nutzer zu benötigen",
         "northAmericanBanks": "In Premium enthalten, über Salt Edge oder Plaid; die Bankenliste umfasst die USA und Kanada",
         "budgeting": "Ein Gesamtbudget, pro Woche oder Monat ab dem Tag Ihrer Wahl, mit dem Betrag, der pro Tag noch übrig ist. Der Gratis-Tarif hat ein Budget, das stattdessen auch ein eigenes sein kann. Plus und Premium ergänzen Kategoriebudgets und unbegrenzt viele eigene Budgets für die Kategorien, Konten oder Etiketten, die Sie auswählen; kein Übertrag aufgeführt",
@@ -12153,11 +12153,11 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "chooseThem1": "Sie möchten ein einfaches Budget, das Ihnen sagt, was Sie heute noch ausgeben können, mit Zahlungen per Apple Pay (unter iOS 27) und Google Wallet, die sich selbst eintragen, und es passt für Sie, den Rest von Hand einzutragen",
       "chooseThem2": "Sie möchten eine Bankanbindung, ohne vorher etwas zu registrieren, in den USA, Kanada oder einem von 31 europäischen Ländern, und Premium ist es Ihnen wert",
-      "chooseThem3": "Sie möchten Ausgaben über eine Apple Watch erfassen oder die App in einer der 21 Sprachen nutzen, die sie hat und WonderMoney nicht, etwa Polnisch, Tschechisch oder Niederländisch",
+      "chooseThem3": "Sie möchten die App in einer der 21 Sprachen nutzen, die sie hat und WonderMoney nicht, etwa Polnisch, Tschechisch oder Niederländisch",
       "chooseUs1": "Sie möchten weder für die Bankanbindung noch für mehr als ein Wallet oder ein Budget bezahlen: WonderMoney ist auf wonder.money und auf Ihrem eigenen Server kostenlos, ohne Bezahlstufe",
       "chooseUs2": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login und teilt nur die Konten, die sie auswählt, auch verbundene Bankkonten, und Sie können ein gemeinsames Budget führen",
       "chooseUs3": "Sie haben Investments: WonderMoney bewertet die Positionen, die Sie hinzufügen oder importieren, täglich und zählt sie zu Ihrem Nettovermögen",
-      "verdict": "Spendee liegt vorn, wenn Sie eine Bankanbindung ohne Registrierung oder einen eigenen Wechselkurs für einen Kauf möchten: Der Premium-Tarif verbindet Banken in 31 europäischen Ländern, den USA und Kanada, und die App nimmt Buchungen in jeder Währung an. Es besteht seit 2013, hat eine App für die Apple Watch und ist in 27 Sprachen verfügbar. Der Gratis-Tarif endet bei einem Bargeld-Wallet und einem Budget; Bankanbindung, das Teilen eines eigenen Wallets und der Export des gesamten Verlaufs fehlen darin. WonderMoney rechnet 30 Währungen um, und für europäische Banken registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel; Banken in den USA und Kanada brauchen SimpleFIN auf einem selbst betriebenen Server. Dafür ist es kostenlos und Open Source, mit Investments, geteilten Bankkonten und Budgets und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
+      "verdict": "Spendee liegt vorn, wenn Sie eine Bankanbindung ohne Registrierung oder einen eigenen Wechselkurs für einen Kauf möchten: Der Premium-Tarif verbindet Banken in 31 europäischen Ländern, den USA und Kanada, und die App nimmt Buchungen in jeder Währung an. Es besteht seit 2013 und ist in 27 Sprachen verfügbar. Der Gratis-Tarif endet bei einem Bargeld-Wallet und einem Budget; Bankanbindung, das Teilen eines eigenen Wallets und der Export des gesamten Verlaufs fehlen darin. WonderMoney rechnet 30 Währungen um, und für europäische Banken registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel; Banken in den USA und Kanada brauchen SimpleFIN auf einem selbst betriebenen Server. Dafür ist es kostenlos und Open Source, mit Investments, geteilten Bankkonten und Budgets und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
     },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",

@@ -283,7 +283,7 @@ export const COMPARISONS = {
 			{ title: "BudgetBakers: Security", url: "https://budgetbakers.com/en/security/" },
 			{ title: "BudgetBakers: Account information service terms (Salt Edge)", url: "https://budgetbakers.com/en/legal/budgetbakers-ais-terms/" },
 			{ title: "BudgetBakers: Yodlee terms", url: "https://budgetbakers.com/en/legal/yodlee-terms/" },
-			{ title: "Wallet on the App Store (Portugal)", url: "https://apps.apple.com/pt/app/wallet-daily-budget-profit/id1032467659" },
+			{ title: "Wallet on the App Store (Portugal)", url: "https://apps.apple.com/pt/app/wallet-daily-budget-profit/id1032467659", checked: "2027-01-01" },
 			{ title: "Wallet Help Center: Everything about Premium", url: "https://support.budgetbakers.com/hc/en-us/articles/7151349344018-Everything-about-Premium" },
 			{ title: "Wallet Help Center: Wallet Web App", url: "https://support.budgetbakers.com/hc/en-us/articles/7181432342034-Wallet-Web-App" },
 			{ title: "Wallet Help Center: Backup measures and data loss", url: "https://support.budgetbakers.com/hc/en-us/articles/10105401036690-Backup-Measures-and-Data-Loss" },
@@ -398,6 +398,7 @@ export const COMPARISONS = {
 		ownTrademarkLine: true,
 		sources: [
 			{ title: "Sure on GitHub (licence, README and contributors)", url: "https://github.com/we-promise/sure" },
+			{ title: "Sure on GitHub: the YNAB import, in v2026.12.31", url: "https://github.com/we-promise/sure/blob/v2026.12.31/app/models/ynab_import.rb", checked: "2027-01-01" },
 			{ title: "Sure on GitHub: Releases", url: "https://github.com/we-promise/sure/releases" },
 			{ title: "Sure on GitHub: Sure Clients", url: "https://github.com/we-promise/sure/blob/main/docs/clients.md" },
 			{ title: "Sure on GitHub: Sure Mobile", url: "https://github.com/we-promise/sure/blob/main/mobile/README.md" },
@@ -591,6 +592,9 @@ export const COMPARISONS = {
 		// No offline row: its pages don't say how it behaves without a connection. Bank sync covers the
 		// countries of its bank list, 31 of them European, not the higher count its About page gives.
 		// Its pricing page and the US App Store give different monthly prices: the cell quotes the first.
+		// Apple Watch: the App Store's notes for 6.0.15 (5 December 2026) say "now on Apple Watch", its
+		// YNAB page still says it has no such app. The platforms cell gives both, and nothing else
+		// counts on it, until the two agree.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
 			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
@@ -607,6 +611,7 @@ export const COMPARISONS = {
 			{ title: "Spendee: Terms of use", url: "https://www.spendee.com/terms-of-use/" },
 			{ title: "Spendee Help: Security (hosting)", url: "https://www.spendee.com/help/security/" },
 			{ title: "Spendee on the US App Store (platforms, languages and Apple Pay)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
+			{ title: "Spendee: YNAB alternative (Apple Watch)", url: "https://www.spendee.com/ynab-alternative/" },
 			{ title: "Spendee on Google Play (Google Wallet)", url: "https://play.google.com/store/apps/details?id=com.cleevio.spendee" },
 			{ title: "Spendee: Banks by country", url: "https://www.spendee.com/banks/" },
 			{ title: "Spendee Help: Anti-money laundering law", url: "https://www.spendee.com/help/anti-money-laundering/" },

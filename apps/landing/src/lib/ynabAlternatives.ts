@@ -167,6 +167,7 @@ export const YNAB_ALTERNATIVES: ReadonlyArray<YnabAlternative> = [
 			{ title: "Spendee: Banks by country", url: "https://www.spendee.com/banks/" },
 			{ title: "Spendee Help: Anti-money laundering law", url: "https://www.spendee.com/help/anti-money-laundering/" },
 			{ title: "Spendee on the US App Store (platforms)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
+			{ title: "Spendee: YNAB alternative (Apple Watch)", url: "https://www.spendee.com/ynab-alternative/" },
 		],
 	},
 	{

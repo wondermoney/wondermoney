@@ -11556,7 +11556,7 @@
       "heroTitle": "WonderMoney vs Wallet by BudgetBakers",
       "heroSubtitle": "Wallet es una app de presupuestos de una empresa de Praga fundada en 2014, con la conexión bancaria incluida y vendida en un plan Premium. WonderMoney es gratis y de código abierto, y puedes instalarlo en tu propio servidor. Cuánto quieres pagar, y cómo quieres llegar a tu banco, decide casi todo en esta comparación.",
       "rows": {
-        "price": "Gratis para registrar a mano. Premium, en un plan mensual, anual o de por vida con el precio indicado en la app, añade la conexión bancaria, las cuentas compartidas, las inversiones, la exportación y la API; la prueba gratis empieza al añadir una cuarta cuenta o conectar un banco. Lifetime Premium: 49,99 € en la App Store de Portugal",
+        "price": "Gratis para registrar a mano. Premium, en un plan mensual, anual o de por vida con el precio indicado en la app, añade la conexión bancaria, las cuentas compartidas, las inversiones, la exportación y la API; la prueba gratis empieza al añadir una cuarta cuenta o conectar un banco. Lifetime Premium: 29,99 € en la App Store de Portugal",
         "openSource": "No",
         "since": "De BudgetBakers s.r.o., una empresa de Praga fundada en 2014",
         "hosting": "Solo en el servicio de BudgetBakers, en Amazon Web Services",
@@ -11994,7 +11994,7 @@
         "investments": "Posiciones, operaciones y coste de adquisición, sincronizados desde brókers como Trading 212, Trade Republic y Questrade o a través de SnapTrade, con precios de Yahoo Finance, Twelve Data u otro proveedor que elijas; criptomonedas sincronizadas desde exchanges como Binance y Coinbase, a través de CoinStats, o desde monederos propios en Bitcoin, Ethereum y Solana",
         "multiCurrency": "Cuentas en cualquier moneda, con los totales convertidos a los tipos de un proveedor que configuras, Twelve Data por defecto; un importe aún sin tipo queda fuera de los saldos hasta que llega",
         "household": "Una familia: cada miembro tiene su propio acceso, y cada cuenta se comparte con cada miembro como solo ver, puede anotar o control total",
-        "importExport": "Importa archivos CSV, incluidas las exportaciones de Actual Budget y Mint, archivos QIF y extractos en PDF; exporta todos tus datos en un archivo que otro servidor de Sure puede importar",
+        "importExport": "Importa archivos CSV, incluidas las exportaciones de Actual Budget, Mint y YNAB, archivos QIF y extractos en PDF; exporta todos tus datos en un archivo que otro servidor de Sure puede importar",
         "api": "Una API REST con claves de API u OAuth2, y un servidor MCP que lee tus datos y puede crear y aplicar reglas tras una vista previa"
       },
       "chooseThem1": "Tu dinero está en Wise, Trade Republic o Trading 212, en un bróker al que llega SnapTrade, o en un exchange de criptomonedas como Binance o Coinbase, y quieres esas cuentas sincronizadas en lugar de importadas",
@@ -12137,7 +12137,7 @@
         "openSource": "No",
         "since": "Desde 2013, por SPENDEE a.s., una empresa de Praga",
         "hosting": "Solo en el servicio de Spendee, en Google Cloud",
-        "platforms": "Android, iPhone, iPad, Apple Watch y una app web",
+        "platforms": "Android, iPhone, iPad y una app web. No está claro si tiene app para Apple Watch: su ficha de la App Store la anunció en diciembre de 2026, pero la página en la que se compara con YNAB dice que no tiene",
         "europeanBanks": "Incluida en Premium, sin nada que registrar antes, a través de Salt Edge o Plaid; su lista de bancos abarca 31 países europeos. Spendee dice que necesita la nacionalidad, la identificación personal y la dirección permanente de sus usuarios, por la ley contra el blanqueo de capitales",
         "northAmericanBanks": "Incluida en Premium, a través de Salt Edge o Plaid; su lista de bancos abarca EE. UU. y Canadá",
         "budgeting": "Un presupuesto total, semanal o mensual desde el día que elijas, con lo que te queda por gastar cada día. El plan gratis tiene un presupuesto, que en su lugar puede ser personalizado. Plus y Premium añaden presupuestos por categoría y presupuestos personalizados ilimitados, para las categorías, cuentas o etiquetas que elijas; no indica traspaso del saldo",
@@ -12151,11 +12151,11 @@
       },
       "chooseThem1": "Quieres un presupuesto sencillo que te diga cuánto puedes gastar todavía hoy, con pagos con Apple Pay (en iOS 27) y Google Wallet que se registran solos, y te va bien anotar el resto a mano",
       "chooseThem2": "Quieres conexión bancaria sin registrar nada antes, en EE. UU., Canadá o uno de 31 países europeos, y Premium te compensa",
-      "chooseThem3": "Quieres añadir gastos desde un Apple Watch, o usar la app en uno de los 21 idiomas que tiene y WonderMoney no, como polaco, checo o neerlandés",
+      "chooseThem3": "Quieres usar la app en uno de los 21 idiomas que tiene y WonderMoney no, como polaco, checo o neerlandés",
       "chooseUs1": "Prefieres no pagar por la conexión bancaria, ni por más de una cartera o de un presupuesto: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
       "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, también las cuentas bancarias conectadas, y podéis llevar un presupuesto en común",
       "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
-      "verdict": "Spendee va por delante si quieres conexión bancaria sin nada que registrar, o tu propio tipo de cambio en una compra: su plan Premium conecta bancos de 31 países europeos, EE. UU. y Canadá, y la app acepta transacciones en cualquier moneda. Existe desde 2013, tiene una app para Apple Watch y está en 27 idiomas. Su plan gratis se queda en una cartera de efectivo y un presupuesto, y deja fuera la conexión bancaria, compartir una cartera tuya y la exportación del historial completo. WonderMoney convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, cuentas bancarias y presupuestos compartidos, y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+      "verdict": "Spendee va por delante si quieres conexión bancaria sin nada que registrar, o tu propio tipo de cambio en una compra: su plan Premium conecta bancos de 31 países europeos, EE. UU. y Canadá, y la app acepta transacciones en cualquier moneda. Existe desde 2013 y está en 27 idiomas. Su plan gratis se queda en una cartera de efectivo y un presupuesto, y deja fuera la conexión bancaria, compartir una cartera tuya y la exportación del historial completo. WonderMoney convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, cuentas bancarias y presupuestos compartidos, y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",
