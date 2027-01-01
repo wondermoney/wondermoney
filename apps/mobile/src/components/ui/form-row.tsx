@@ -195,10 +195,10 @@ export function FormTextRow({
   const shown = input.value || (input.placeholder ?? '')
   const withToggle = Boolean(secureTextEntry) && !multiline
   // What the field needs to show its text, up to the row's width. A row without that much room beside
-  // the label wraps. Not a `flexBasis`: React Native keeps the first one, so the row wouldn't wrap as the person types.
-  const room = largerText
-    ? [styles.whole, { width: Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0) }]
-    : null
+  // the label wraps. At the normal size it takes what the label leaves. Both are a `width`, as React Native
+  // keeps the first `flexBasis` (or `flex: 1`) it had, whatever the person types or the text size becomes.
+  const needed = Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0)
+  const room = multiline ? null : [styles.whole, { width: largerText ? needed : 0 }]
   const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
   const field = (
     <TextInput

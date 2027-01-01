@@ -131,9 +131,17 @@ describe('a field in a form', () => {
     const view = await showField({ value: 'A name that is longer than the room there is for it' })
     const field = view.getByTestId('field')
     expect(rowOf(field).flexWrap).toBeUndefined()
-    expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'right' })
-    expect(styleOf(field).width).toBeUndefined()
-    expect(styleOf(field).maxWidth).toBeUndefined()
+    // All the label leaves, as `flex: 1` gives it.
+    expect(styleOf(field)).toMatchObject({ flexGrow: 1, width: 0, minWidth: 0, minHeight: 44, textAlign: 'right' })
+  })
+
+  // With `flex: 1` at the normal size the field kept its large room, and a long name ended up outside the row.
+  it('gives the room back when the text size goes down with the form open', async () => {
+    mockFontScale = VERY_LARGE
+    const view = await showField({ value: 'Joint savings account for the house' })
+    mockFontScale = 1
+    await view.rerender(<FormTextRow label="Name" onChangeText={() => undefined} testID="field" value="Joint savings account for the holidays" />)
+    expect(styleOf(view.getByTestId('field'))).toMatchObject({ flex: 0, flexGrow: 1, flexBasis: 'auto', width: 0 })
   })
 
   it('leaves a note, which is below its label at any size, as it is', async () => {
