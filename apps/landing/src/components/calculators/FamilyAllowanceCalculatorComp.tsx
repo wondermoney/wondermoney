@@ -148,7 +148,7 @@ function FamilyAllowanceCalculator() {
           }
         />
 
-        <fieldset className="space-y-3">
+        <fieldset className="min-w-0 space-y-3">
           <legend className="mb-1 block text-sm font-medium text-foreground">{t(k("children.title"))}</legend>
           <div className="divide-y divide-border">
             {children.map((child, index) => (
