@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Appuser } from '@entity/Appuser';
 
 const { em, getOwnedSession } = vi.hoisted(() => ({
-  em: { find: vi.fn() },
+  em: { count: vi.fn(), find: vi.fn() },
   getOwnedSession: vi.fn(),
 }));
 
@@ -50,6 +50,7 @@ describe('portfolio import session preview service', () => {
     vi.clearAllMocks();
     getOwnedSession.mockReset().mockResolvedValue(session);
     em.find.mockReset();
+    em.count.mockReset();
   });
 
   it('returns stable empty buckets for needs_column_mapping sessions', async () => {
@@ -75,6 +76,19 @@ describe('portfolio import session preview service', () => {
 
     expect(result.assetGroups).toEqual([]);
     expect(result.status).toBe(PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW);
+  });
+
+  it.each([
+    ['a row names no kind the import knows', {}, [2, 1, 0]],
+    ['a positions file, whose rows are all opening buys', { importType: 'positions' }, [4, 0, 0]],
+  ])('sends no buy and sale counts when they would not say what is imported: %s', async (_, input, counts) => {
+    getOwnedSession.mockResolvedValueOnce({ ...session, importType: 'trades', summaryJson: { readyRows: 4, totalRows: 4 }, ...input });
+    em.find.mockResolvedValue([]);
+    for (const count of counts) em.count.mockResolvedValueOnce(count);
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.summary.readyTrades).toBeUndefined();
   });
 
   it('returns session status, portfolio, broker, and normalized summary counts', async () => {

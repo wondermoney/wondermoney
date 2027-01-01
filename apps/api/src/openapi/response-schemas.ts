@@ -2380,6 +2380,7 @@ export const importPreviewSchema = open('ImportPreview', {
     invalidRows: z.number().int(),
     needsAssetReviewRows: z.number().int(),
     readyRows: z.number().int(),
+    readyTrades: z.object({ buys: z.number().int(), dividends: z.number().int(), sales: z.number().int() }).optional().openapi({ description: 'For a trades file: what `readyRows` holds, by kind.' }),
     skippedRowReasons: z.array(z.object({ reason: z.enum(NON_TRADE_ROW_KINDS), rows: z.number().int() })).optional().openapi({ description: 'The kinds of row left out as not trades, most first.' }),
     skippedRows: z.number().int(),
     terminalKind: z.enum(['cancelled', 'duplicate_only', 'expired', 'failed', 'partial_success', 'success']).optional().openapi({ description: 'How the import ended.' }),

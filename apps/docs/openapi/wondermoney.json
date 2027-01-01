@@ -7495,6 +7495,26 @@
           "readyRows": {
             "type": "integer"
           },
+          "readyTrades": {
+            "type": "object",
+            "properties": {
+              "buys": {
+                "type": "integer"
+              },
+              "dividends": {
+                "type": "integer"
+              },
+              "sales": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "buys",
+              "dividends",
+              "sales"
+            ],
+            "description": "For a trades file: what `readyRows` holds, by kind."
+          },
           "skippedRowReasons": {
             "type": "array",
             "items": {
