@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
-import { goalActivityKey } from './query-keys'
+import { archivedGoalsKey, goalActivityKey } from './query-keys'
 import { classifyGoalWriteFailure, useGoalMutations } from './use-goal-mutations'
 
 const mockWrite = jest.fn()
@@ -299,6 +299,58 @@ describe.each(['assign', 'move-out'] as const)('the key of %s without an answer'
     expect(await keepsKey(null, [[entry(6)]])).toBe(true)
     mockWrite.mockReset()
     expect(await keepsKey([[entry(5)]], null)).toBe(true)
+  })
+
+  /** The Goals page lists the goal with what it holds, and reads that just before it assigns. */
+  const list = (client: QueryClient, availableAmount: number, updatedAt?: number) => act(async () => {
+    client.setQueryData(archivedGoalsKey(mockEpochId), { goals: [{ goalKey: 2, summary: { availableAmount: 7 } }, { goalKey: 3, summary: { availableAmount } }] }, { updatedAt })
+  })
+  const moved = kind === 'assign' ? 50 : -50
+
+  it.each([
+    ['goes once the list shows the money', 100.1 + moved, false],
+    ['stays while the list shows the amount from before', 100.1, true],
+    ['stays when the list shows another change', 100.1 + moved / 2, true],
+    ['stays when the list shows a move the other way', 100.1 - moved, true],
+  ])('without the activity, %s', async (_name, now, isKept) => {
+    const { client } = setup()
+    await list(client, 100.1)
+    answers(lost, undefined)
+    const page = await open(client)
+    await page.save()
+    await list(client, now)
+    await page.unlock()
+    await page.save()
+    expect(keys()[0] === keys()[1]).toBe(isKept)
+    await page.unmount(); client.clear()
+  })
+
+  it('goes by the list when that was read after the activity of a goal opened earlier', async () => {
+    const { client } = setup()
+    await read(client, [entry(5)])
+    await list(client, 100, Date.now() + 1000)
+    answers(lost, undefined)
+    const page = await open(client)
+    await page.save()
+    await list(client, 100 + moved, Date.now() + 2000)
+    await page.unlock()
+    await page.save()
+    expect(new Set(keys()).size).toBe(2)
+    await page.unmount(); client.clear()
+  })
+
+  it('does not go by a list older than the activity: what it shows now may have been there before', async () => {
+    const { client } = setup()
+    await list(client, 100, Date.now() - 60_000)
+    await read(client, [entry(5)])
+    answers(lost, undefined)
+    const page = await open(client)
+    await page.save()
+    await list(client, 100 + moved)
+    await page.unlock()
+    await page.save()
+    expect(new Set(keys()).size).toBe(1)
+    await page.unmount(); client.clear()
   })
 
   it('goes once the save is confirmed', async () => {

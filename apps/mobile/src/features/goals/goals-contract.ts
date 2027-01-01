@@ -69,6 +69,7 @@ export const goalListItemSchema = z.object({
 export const goalsResponseSchema = z.object({ goals: z.array(goalListItemSchema) })
 
 export type GoalListItemDto = z.infer<typeof goalListItemSchema>
+export type GoalsResponseDto = z.infer<typeof goalsResponseSchema>
 
 const goalDetailSchema = goalListItemSchema.omit({ summary: true }).extend({
   // Optional entity properties are omitted by JSON serialization when unset.

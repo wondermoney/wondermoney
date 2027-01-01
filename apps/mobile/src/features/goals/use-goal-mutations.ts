@@ -1,4 +1,4 @@
-import { type InfiniteData, type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, type QueryClient, type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
@@ -21,6 +21,7 @@ import {
   type GoalActivityDto,
   type GoalActivityResponseDto,
   type GoalMetadataWrite,
+  type GoalsResponseDto,
 } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
 
@@ -44,21 +45,41 @@ const shownActivities = (queryClient: QueryClient, epochId: number, goalId: numb
   queryClient.getQueryData<InfiniteData<GoalActivityResponseDto>>(goalActivityKey(epochId, goalId))?.pages?.flatMap(({ activities }) => activities)
 )
 
+const listedAmount = (queryClient: QueryClient, epochId: number, goalId: number): number | undefined => (
+  queryClient.getQueryData<GoalsResponseDto>(archivedGoalsKey(epochId))?.goals?.find(({ goalKey }) => goalKey === goalId)?.summary.availableAmount
+)
+
 /**
- * Notes the goal's activity before money is moved. What it returns says whether an entry of this kind
- * and amount was added since. The API sends the newest first, a page at a time, so an entry older than
- * the last one loaded now may only have been loaded later: that one doesn't count.
+ * Notes what is shown of the goal before money is moved. What it returns says whether the money shows
+ * since.
+ *
+ * - The goal's page shows its activity: a new entry of this kind and amount. The API sends the newest
+ *   first, a page at a time, so an entry older than the last one loaded now may only have been loaded
+ *   later: that one doesn't count.
+ * - The Goals page shows no activity, but reads what each goal holds just before it assigns: that has
+ *   changed by this amount. An older list doesn't count, as it may lack changes from before.
  */
 function lookForMoney(queryClient: QueryClient, epochId: number, { amount, goalId, kind }: { amount: number; goalId: number; kind: 'assign' | 'move-out' }): () => boolean {
+  const readAt = (queryKey: QueryKey) => queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0
   const before = shownActivities(queryClient, epochId, goalId)
-  if (!before) return () => false
-  const known = new Set(before.map(({ goalActivityKey: id }) => id))
-  const oldest = Math.min(...before.map(({ occurredAt }) => Date.parse(occurredAt)))
+  const known = new Set(before?.map(({ goalActivityKey: id }) => id))
+  const oldest = Math.min(...(before ?? []).map(({ occurredAt }) => Date.parse(occurredAt)))
   const type = kind === 'assign' ? 'assigned' : 'moved_out'
-  return () => shownActivities(queryClient, epochId, goalId)?.some((entry) => (
+  const isInActivity = () => before !== undefined && (shownActivities(queryClient, epochId, goalId)?.some((entry) => (
     entry.type === type && entry.amount === amount && !known.has(entry.goalActivityKey)
       && (before.length === 0 || Date.parse(entry.occurredAt) > oldest)
-  )) ?? false
+  )) ?? false)
+
+  const held = !before || readAt(archivedGoalsKey(epochId)) > readAt(goalActivityKey(epochId, goalId))
+    ? listedAmount(queryClient, epochId, goalId)
+    : undefined
+  const change = kind === 'assign' ? amount : -amount
+  const isInList = () => {
+    const now = listedAmount(queryClient, epochId, goalId)
+    // Amounts have up to four decimals, which a sum of two numbers only comes close to.
+    return held !== undefined && now !== undefined && Math.abs(now - held - change) < 0.00005
+  }
+  return () => isInActivity() || isInList()
 }
 
 type GoalMutation =
@@ -138,7 +159,7 @@ export function useGoalMutations() {
           body,
           commit,
           untilSeen: { epochId: runtime.epochId, lookFor: () => lookForMoney(queryClient, runtime.epochId, { ...reserveMutation, amount: body.amount }) },
-          lists: [goalActivityKey(runtime.epochId, reserveMutation.goalId), goalDetailKey(runtime.epochId, reserveMutation.goalId), goalsKey(runtime.epochId)],
+          lists: [goalActivityKey(runtime.epochId, reserveMutation.goalId), goalDetailKey(runtime.epochId, reserveMutation.goalId), goalsKey(runtime.epochId), archivedGoalsKey(runtime.epochId)],
         })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
