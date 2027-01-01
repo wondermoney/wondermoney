@@ -13,7 +13,7 @@
  * whenever a row's asset is (re)assigned: after asset resolution, after an asset-review decision,
  * and when a row is included or skipped again.
  */
-import type { EntityManager } from '@mikro-orm/core';
+import { type EntityManager, LockMode } from '@mikro-orm/core';
 
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { DI } from '@app/database/di';
@@ -190,7 +190,9 @@ const REVIEWABLE_STATUSES: readonly PortfolioImportSessionStatus[] = [
 /** Includes or skips again positions rows whose asset already has trades in the portfolio. */
 export async function updatePositionRowInclusion(input: UpdatePositionRowInclusionInput): Promise<UpdatePositionRowInclusionResult> {
   return DI.em.transactional(async (em) => {
-    const session = await portfolioImportSessionService.getOwnedSession({ appuser: input.appuser, importSessionId: input.importSessionId, tenant: input.tenant }, { em });
+    // Locked, as the confirm does: read before it and written after, the summary would lose the
+    // confirm's correlation id, and rows would change under the import.
+    const session = await portfolioImportSessionService.getOwnedSession({ appuser: input.appuser, importSessionId: input.importSessionId, tenant: input.tenant }, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
     if (portfolioImportSessionService.isExpired(session)) throw new ConflictError('Import session has expired');
     if (!isPositionsSession(session)) throw new ConflictError('Only a positions import has rows to include');
     if (
