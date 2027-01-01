@@ -255,12 +255,14 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
  * The asset as a row: a search the person types into, its matches listed
  * under it, and once one is picked, a row showing it (tap to change). The
  * search doesn't know savings certificates, so the ones held are listed too.
+ * On a server without market data, what is typed can be used as the ticker.
  */
 function AssetRow({ held, label, query, symbol, onChange, onQueryChange, disabled }: { held: HeldCertificates; label: string; query: string; symbol: string; onChange: (symbol: string) => void; onQueryChange: (query: string) => void; disabled: boolean }) {
   const { t } = useTranslation()
   const search = useTickerSearch(symbol ? '' : query)
   const trimmed = query.trim()
-  const results = search.data?.results ?? []
+  const typed = { name: t('portfolioTickerSearch.useTyped'), symbol: trimmed.toUpperCase() }
+  const results: readonly SearchedAsset[] = search.isUnavailable && trimmed ? [typed] : search.data?.results ?? []
   const certificates = held.certificates.filter(({ name, symbol: code }) => `${name} ${code}`.toLowerCase().includes(trimmed.toLowerCase()))
 
   if (symbol) {
@@ -286,20 +288,23 @@ function AssetRow({ held, label, query, symbol, onChange, onQueryChange, disable
         placeholder={t('portfolioTickerSearch.placeholder')}
         value={query}
       />
-      {trimmed.length > 0 && search.isFetching ? <Text accessibilityLabel={t('portfolioTickerSearch.searching')} accessibilityRole="progressbar" style={styles.note} tone="muted" variant="meta">{t('portfolioTickerSearch.searching')}</Text> : null}
+      {trimmed.length > 0 && search.isUnavailable ? <FormRowNote live>{t('portfolioTickerSearch.unavailable')}</FormRowNote> : null}
+      {trimmed.length > 0 && search.isFetching && !search.isUnavailable ? <Text accessibilityLabel={t('portfolioTickerSearch.searching')} accessibilityRole="progressbar" style={styles.note} tone="muted" variant="meta">{t('portfolioTickerSearch.searching')}</Text> : null}
       {trimmed.length > 0 && !search.isFetching && results.length === 0 && certificates.length === 0 ? <FormRowNote>{t('portfolioTickerSearch.noResults')}</FormRowNote> : null}
       {held.isUnavailable ? <FormRowNote>{t('portfolioRedemption.holdingsUnavailable')}</FormRowNote> : null}
       {certificates.map((certificate) => (
         <AssetResult key={certificate.symbol} disabled={disabled} onPress={() => { onQueryChange(''); onChange(certificate.symbol) }} result={certificate} />
       ))}
-      {results.map((result: TickerSearchResultDto) => (
+      {results.map((result) => (
         <AssetResult key={`${result.symbol}-${result.exchange ?? ''}`} disabled={disabled} onPress={() => { onQueryChange(''); onChange(result.symbol) }} result={result} />
       ))}
     </View>
   )
 }
 
-function AssetResult({ result, onPress, disabled }: { result: Pick<TickerSearchResultDto, 'name' | 'symbol'> & { exchange?: TickerSearchResultDto['exchange'] }; onPress: () => void; disabled: boolean }) {
+type SearchedAsset = Pick<TickerSearchResultDto, 'name' | 'symbol'> & { exchange?: TickerSearchResultDto['exchange'] }
+
+function AssetResult({ result, onPress, disabled }: { result: SearchedAsset; onPress: () => void; disabled: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   return (

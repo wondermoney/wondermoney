@@ -346,6 +346,18 @@ describe('PortfolioImportScreen', () => {
     expect(onResolveAssetGroups).toHaveBeenCalledWith([{ action: 'skip_group', groupId: 1 }])
   })
 
+  it('keeps a ticker the server does not know on its group until another one is chosen', async () => {
+    const { view } = await renderScreen({ phase: 'review', preview: reviewPreview, unknownTickers: [{ groupId: 2, symbol: 'NOPE' }] })
+    const message = "This server doesn't know this ticker and has no market data to look it up."
+    expect(view.getByLabelText('Mapped to NOPE')).toBeOnTheScreen()
+    expect(view.getByRole('alert')).toHaveTextContent(message)
+    await fireEvent.press(view.getAllByRole('button', { name: 'Change' })[1]!)
+    expect(view.queryByText(message)).toBeNull()
+    await fireEvent.press(view.getAllByRole('button', { name: 'Search for a ticker' })[0]!)
+    expect(view.getByLabelText('Mapped to XYZ')).toBeOnTheScreen()
+    expect(view.queryByText(message)).toBeNull()
+  })
+
   it('does not ask again about groups the server matched, selected or skipped', async () => {
     const resolved = portfolioImportPreviewResponseSchema.parse(previewAfterAssetMappings)
     const preview = { ...resolved, assetGroups: resolved.assetGroups.filter((group) => group.id !== 1), summary: { ...resolved.summary, canConfirm: true } }

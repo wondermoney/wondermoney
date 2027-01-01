@@ -111,6 +111,25 @@ describe('useTickerSearch', () => {
     client.clear()
   })
 
+  it('keeps saying the server has no market data while the next term is on its way', async () => {
+    mockRead.mockRejectedValue(new ApiError('http', 501))
+    const { client, wrapper } = setup()
+    let term = 'amd'
+    const hook = await renderHook(() => useTickerSearch(term), { wrapper })
+    expect(hook.result.current.isUnavailable).toBe(false)
+    await act(async () => { await jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS) })
+    await waitFor(() => expect(hook.result.current.isUnavailable).toBe(true))
+
+    mockRead.mockReturnValue(new Promise(() => undefined))
+    term = 'amdx'
+    await hook.rerender({})
+    await act(async () => { await jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS) })
+    expect(hook.result.current.isFetching).toBe(true)
+    expect(hook.result.current.isUnavailable).toBe(true)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('uses the exact read policy (no retry, no focus/reconnect refetch)', async () => {
     mockRead.mockResolvedValue(value)
     const { client, wrapper } = setup()

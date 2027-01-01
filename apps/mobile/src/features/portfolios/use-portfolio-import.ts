@@ -12,7 +12,7 @@ import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { decisionBatches, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
+import { decisionBatches, type PortfolioImportExistingAsset, type UnknownImportTicker } from './portfolio-import-asset-review-view-model'
 import type { PortfolioImportColumnsWrite } from './portfolio-import-columns'
 import {
   columnMappingWriteFromSuggestion,
@@ -51,8 +51,11 @@ export type PortfolioImportPhase =
       invalid?: boolean
       matchRetried?: boolean
     }
-  /** `confirmUnsent`: the last confirm never left the phone. */
-  | { phase: 'review'; preview: PortfolioImportPreviewDto; confirmUnsent?: true }
+  /**
+   * `confirmUnsent`: the last confirm never left the phone. `unknownTickers`: what the last asset
+   * review could not save.
+   */
+  | { phase: 'review'; preview: PortfolioImportPreviewDto; confirmUnsent?: true; unknownTickers?: readonly UnknownImportTicker[] }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
   | {
@@ -435,26 +438,44 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    * in the portfolio, or a skip) in requests of at most the API's 100, then refetches the preview
    * so summary.canConfirm reflects the now-resolved groups. Only callable from the review phase; a
    * stale/absent session id or an empty list is a no-op rather than a request.
+   *
+   * A server without market data refuses a whole request over one ticker it doesn't know, without
+   * saying which: the tickers are then sent one at a time, so that the known ones are saved.
    */
   const resolveAssetGroups = useCallback(async (decisions: readonly PortfolioImportAssetMappingDecision[]) => {
     const importSessionId = sessionIdRef.current
     if (importSessionId === null || state.phase !== 'review' || decisions.length === 0) return
     setResolvingAssetGroups(true)
-    try {
-      for (const batch of decisionBatches(decisions)) {
+    const unknownTickers: UnknownImportTicker[] = []
+    const save = async (batch: readonly PortfolioImportAssetMappingDecision[]): Promise<void> => {
+      try {
         await runtime.apiClient.write(createConfirmPortfolioImportAssetMappingsEndpoint(importSessionId), {
           body: portfolioImportAssetMappingsWriteSchema.parse({ decisions: batch }),
           commit: () => undefined,
         })
+      } catch (error) {
+        const tickers = batch.filter((decision) => decision.action === 'use_external_symbol')
+        if (!(error instanceof ApiError) || error.status !== 501 || tickers.length === 0) throw error
+        if (batch.length === 1) {
+          unknownTickers.push(...tickers.map(({ groupId, symbol }) => ({ groupId, symbol })))
+          return
+        }
+        const others = batch.filter((decision) => decision.action !== 'use_external_symbol')
+        if (others.length > 0) await save(others)
+        for (const ticker of tickers) await save([ticker])
       }
-      funnelRef.current?.progressed()
+    }
+    try {
+      for (const batch of decisionBatches(decisions)) await save(batch)
+      if (unknownTickers.length > 0) funnelRef.current?.failed({ reason: 'feature_disabled', step: 'review' })
+      else funnelRef.current?.progressed()
       const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
       if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
       if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
         setState(failedImport(preview))
         return
       }
-      setState({ phase: 'review', preview })
+      setState({ phase: 'review', preview, ...(unknownTickers.length > 0 ? { unknownTickers } : {}) })
     } catch (error) {
       fail(error)
       recordRequestFailed(funnelRef.current, error, 'review')

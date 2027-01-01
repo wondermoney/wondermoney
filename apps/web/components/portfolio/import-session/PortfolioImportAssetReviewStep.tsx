@@ -19,7 +19,9 @@ import type {
   PortfolioImportPreviewRow,
   PortfolioImportSessionPreviewResponse,
 } from "@/lib/api/portfolio/importSessionTypes";
-import useConfirmPortfolioImportAssetMappings from "@/lib/api/portfolio/useConfirmPortfolioImportAssetMappings";
+import useConfirmPortfolioImportAssetMappings, {
+  type UnknownImportTicker,
+} from "@/lib/api/portfolio/useConfirmPortfolioImportAssetMappings";
 import {
   buildPortfolioImportAssetReviewDecisionsPayload,
   getPendingAssetReviewGroupIds,
@@ -104,6 +106,9 @@ export function PortfolioImportAssetReviewStep({
   >(() => withRecommendedDecisions({}, preview?.assetGroups ?? []));
   const [saveFailed, setSaveFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [unknownTickers, setUnknownTickers] = useState<UnknownImportTicker[]>(
+    [],
+  );
 
   const blockingGroups = useMemo(
     () => preview?.assetGroups.filter(isBlockingAssetReviewGroup) ?? [],
@@ -146,13 +151,25 @@ export function PortfolioImportAssetReviewStep({
     setSaveFailed(false);
     setSaving(true);
     try {
-      await confirmAssetMappings.mutateAsync({
+      const unknown = await confirmAssetMappings.mutateAsync({
         importSessionId,
         decisions: payload,
       });
 
-      funnel?.progressed();
-      setDecisions({});
+      if (unknown.length > 0) {
+        funnel?.failed({ reason: "feature_disabled", step: "review" });
+      } else {
+        funnel?.progressed();
+      }
+      setUnknownTickers(unknown);
+      // A ticker the server doesn't know stays in its field, to be corrected.
+      setDecisions((current) =>
+        Object.fromEntries(
+          unknown.flatMap(({ groupId }) =>
+            current[groupId] ? [[groupId, current[groupId]]] : [],
+          ),
+        ),
+      );
       await onPreviewRefetch();
     } catch (error) {
       funnel?.failed({
@@ -259,6 +276,10 @@ export function PortfolioImportAssetReviewStep({
                 groupDecision?.action === "skip_group"
                   ? groupDecision.skipReason
                   : undefined
+              }
+              unknownTicker={
+                unknownTickers.find(({ groupId }) => groupId === group.id)
+                  ?.symbol
               }
             />
           );

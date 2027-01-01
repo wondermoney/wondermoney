@@ -21,14 +21,15 @@ export type PortfolioTickerSearchFieldProps = Readonly<{
  * Shared ticker-search widget: wraps markets' useTickerSearch (the only ticker search already
  * shipped on mobile) in a self-contained text field + results list so both the CSV-import asset
  * review step and manual transaction creation can search for a security without each building
- * its own autocomplete.
+ * its own autocomplete. On a server without market data, what is typed can be used as the ticker.
  */
 export function PortfolioTickerSearchField({ label, palette, onSelect, disabled = false }: PortfolioTickerSearchFieldProps) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const search = useTickerSearch(query)
   const trimmed = query.trim()
-  const results = search.data?.results ?? []
+  const typed: TickerSearchResultDto = { currency: null, exchange: null, name: t('portfolioTickerSearch.useTyped'), symbol: trimmed.toUpperCase(), type: null }
+  const results = search.isUnavailable && trimmed ? [typed] : search.data?.results ?? []
 
   return (
     <View style={styles.field}>
@@ -44,7 +45,10 @@ export function PortfolioTickerSearchField({ label, palette, onSelect, disabled 
         placeholderTextColor={palette.mutedForeground}
         style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.card }]}
       />
-      {trimmed.length > 0 && search.isFetching ? (
+      {trimmed.length > 0 && search.isUnavailable ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioTickerSearch.unavailable')}</Text>
+      ) : null}
+      {trimmed.length > 0 && search.isFetching && !search.isUnavailable ? (
         <Text accessibilityRole="progressbar" accessibilityLabel={t('portfolioTickerSearch.searching')} style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('portfolioTickerSearch.searching')}
         </Text>

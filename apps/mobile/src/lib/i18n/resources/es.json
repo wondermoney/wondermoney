@@ -5904,7 +5904,10 @@
   "portfolioTickerSearch": {
     "placeholder": "p. ej. AAPL",
     "searching": "Buscando…",
-    "noResults": "No se encontraron símbolos coincidentes"
+    "noResults": "No se encontraron símbolos coincidentes",
+    "unavailable": "Este servidor no tiene datos de mercado configurados, así que no se pueden buscar símbolos. Escribe el símbolo exacto, p. ej. AAPL.",
+    "useTyped": "Usar este símbolo",
+    "unknownTicker": "Este servidor no conoce este símbolo y no tiene datos de mercado para buscarlo."
   },
   "portfolioRedemption": {
     "moreThanHeld": "Es más que los {{amount}} de capital que tiene la cartera.",
@@ -5941,6 +5944,7 @@
     "loading": "Cargando detalles de la transacción",
     "metadataError": "No se pudieron cargar los detalles necesarios para añadir una transacción",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "Añadir transacciones no está disponible en modo demostración.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ya no tienes acceso para cambiar esta cartera.",

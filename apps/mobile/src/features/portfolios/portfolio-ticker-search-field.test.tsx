@@ -70,6 +70,20 @@ describe('PortfolioTickerSearchField', () => {
     expect(view.getByText('No matching tickers found')).toBeOnTheScreen()
   })
 
+  it('takes what is typed as the ticker on a server without market data', async () => {
+    mockUseTickerSearch.mockReturnValue({ data: undefined, isFetching: true, isUnavailable: true })
+    const onSelect = jest.fn()
+    const view = await renderField(onSelect)
+    expect(view.queryByText(/no market data/)).toBeNull()
+
+    await fireEvent.changeText(view.getByLabelText('Search for a ticker'), ' vwce.de ')
+    expect(view.getByText(/no market data set up.*Type the exact ticker/)).toBeOnTheScreen()
+    expect(view.queryByText('No matching tickers found')).toBeNull()
+    expect(view.queryByRole('progressbar')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Use this ticker, VWCE.DE' }))
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ symbol: 'VWCE.DE' }))
+  })
+
   it('shows neither loading nor empty state before the user has typed anything', async () => {
     mockUseTickerSearch.mockReturnValue({ data: undefined, isFetching: false })
     const view = await renderField(jest.fn())

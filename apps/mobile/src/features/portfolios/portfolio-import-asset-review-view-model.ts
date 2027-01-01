@@ -73,6 +73,9 @@ export function decisionForChoice(groupId: number, choice: PortfolioImportAssetC
   }
 }
 
+/** A ticker chosen for a group that a server without market data doesn't know. */
+export type UnknownImportTicker = Readonly<{ groupId: number; symbol: string }>
+
 /** Requests of at most the API's per-request limit, in the order given. */
 export function decisionBatches(decisions: readonly PortfolioImportAssetMappingDecision[]): PortfolioImportAssetMappingDecision[][] {
   const batches: PortfolioImportAssetMappingDecision[][] = []
