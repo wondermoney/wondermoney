@@ -125,8 +125,7 @@ async function seenTogether(em: EntityManager, tenantKey: number, paidFrom: numb
 }
 
 /** The entry added for `payment`, when the payment's amount is no longer the one `before`; null without one. */
-async function movedPayment(em: EntityManager, payment: Transaction, before: PaymentAmount): Promise<MovedPayment | null> {
-  const now = paymentAmountOf(payment);
+async function movedPayment(em: EntityManager, payment: Transaction, before: PaymentAmount, now = paymentAmountOf(payment)): Promise<MovedPayment | null> {
   const tenantKey = payment.tenantKey?.tenantKey;
   if (tenantKey === undefined || payment.deletedAt || isSameAmount(before, now)) return null;
   const added = await addedEntryOf(em, tenantKey, payment.transactionKey);
@@ -189,11 +188,28 @@ export async function followOrAsk(em: EntityManager, payment: Transaction, befor
   if (answer === undefined || reply.question !== id || !answers.includes(answer)) {
     throw new ConflictError('What should happen to the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED, await detailsOf(moved, account, { answers, id, reason }));
   }
-  // The pair is over, as when a person undoes the transfer.
+  // The pair is over. For a new amount the edit has undone the transfer by now (`endsTransfer`). Left are a new
+  // date that works the amount out to 0, and a request that also pairs the payment again, which is refused next.
   if (reason === 'transfer_ends') return detachManualPair(em, actor, payment, answer === 'delete' ? 'delete' : 'keep');
   if (answer === 'update') await updateEntry(moved, account, actor.appuserKey, reply.amount);
   await em.flush();
   return null;
+}
+
+/**
+ * Whether the person answered that the amount `now`, none or money in, ends the transfer. Read before the
+ * amount is written: the edit then first undoes the transfer, as "not a transfer" does. That leaves the same
+ * payment and history as undoing any transfer and changing its amount in one save, so a member who can't see
+ * the entry's account learns nothing about it. An outdated answer is left to {@link followOrAsk}.
+ */
+export async function endsTransfer(em: EntityManager, payment: Transaction, { before, now }: { before: PaymentAmount; now: PaymentAmount }, actor: AccountActor, { answer, question }: EntryReply): Promise<boolean> {
+  if (now.amount === null || now.amount < 0 || answer === undefined || question === undefined) return false;
+  const moved = await movedPayment(em, payment, before, now);
+  const account = moved?.entry.accountKey;
+  const access = account ? await accountAccessOf(em, account.accountKey, actor) : null;
+  if (!moved || !access) return false;
+  const { answers, id, reason } = await questionFor(moved, canWrite(access));
+  return reason === 'transfer_ends' && question === id && answers.includes(answer);
 }
 
 /** Whether the entry already has the payment's new amount, as after both were corrected by hand: nothing to ask. */
