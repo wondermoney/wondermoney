@@ -1,16 +1,18 @@
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { paddedPageColumn } from '@/components/ui/content-column'
 import { SaveCheckNotice } from '@/components/ui/save-check-notice'
 import { Text } from '@/components/ui/text'
+import { useTitleFit } from '@/components/ui/use-title-fit'
 import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 /**
  * One fixed row for focused tasks. Leave the safe area to the enclosing screen. The title gets
- * half the row and may take a second line; the actions share the rest and stay on one line.
+ * half the row and may take a second line (a third with larger text, where it shrinks before a word
+ * breaks: `useTitleFit`); the actions share the rest and stay on one line.
  */
 export function FormBar({
   title,
@@ -43,6 +45,8 @@ export function FormBar({
 }) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const { width } = useWindowDimensions()
+  const fit = useTitleFit(title ?? '', (width - 2 * (themeTokens.layout.screenPadding + themeTokens.spacing[2])) / 2)
   const submitLabel = next ? t('common.next') : t('common.save')
   const cannotSave = saveDisabled || saveCheck?.blocksSave === true
   return (
@@ -59,8 +63,8 @@ export function FormBar({
         >
           <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{onSave ? t('common.cancel') : t('common.close')}</Text>
         </Pressable>
-        <View style={styles.titleSlot}>
-          {title ? <Text accessibilityRole="header" align="center" variant="title">{title}</Text> : null}
+        <View onLayout={fit.onLayout} style={styles.titleSlot}>
+          {title ? <Text accessibilityRole="header" align="center" variant="title" {...fit.text}>{title}</Text> : null}
         </View>
         {onSave ? (
           <Pressable

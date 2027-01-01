@@ -26,7 +26,8 @@ change, amber for attention. Everything else is neutral ink.
 
 ### `FormBar` (`form-bar`)
 `FormBar({ title?, onClose, closeLabel, closeDisabled?, onSave?, next?, saveLabel?, saveDisabled?,
-saving?, testID? })`. Use Cancel on the left. Set `next` to show Next when a review
+saving?, testID? })`. With larger text the title shrinks before a word breaks (`useTitleFit`, as in
+`PageHeader` and `ObjectHeader`). Use Cancel on the left. Set `next` to show Next when a review
 follows. Otherwise the action reads Save. Set `saveDisabled` until the form is valid. Use `saving` to show
 a spinner and announce busy. Put it first inside the screen's
 `SafeAreaView`, outside the `ScrollView`. Without `onSave` it shows close only (loading, error).

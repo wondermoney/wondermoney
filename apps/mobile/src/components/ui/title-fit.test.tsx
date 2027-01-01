@@ -1,0 +1,82 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import { StyleSheet, View } from 'react-native'
+
+import { FormBar } from './form-bar'
+import { ObjectHeader, PageHeader } from './page-header'
+import { linesIn, longestWordWidth } from './text-width'
+
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 402, height: 874, scale: 3, fontScale: mockFontScale }),
+}))
+
+const LARGEST = 3.571
+/** Half of a 402pt row, less its insets and gaps. */
+const SLOT = 177
+
+beforeEach(() => { mockFontScale = LARGEST })
+
+const sizeOf = (node: { props: { style?: unknown } }) => Number(StyleSheet.flatten(node.props.style as never)['fontSize'])
+const bar = (title: string) => <FormBar closeLabel="Close" onClose={jest.fn()} onSave={jest.fn()} title={title} />
+
+describe('a header title', () => {
+  // "Edit incom-e", "Edit accou-nt": each broke inside a word at the largest size.
+  it.each([
+    'Edit income',
+    'Edit account',
+    'Konto bearbeiten',
+    'Wiederkehrende Zahlung bearbeiten',
+    'Dieser Vermögenswert konnte nicht geladen werden',
+    'Resultado da criação desconhecido',
+    'Échéancier à partir des échéances détectées',
+  ])('keeps its words whole in a form, and is never smaller than at the normal size: %s', async (title) => {
+    const view = await render(bar(title))
+    const size = sizeOf(view.getByRole('header', { name: title })) * LARGEST
+    expect(longestWordWidth(title, 'title', size / 16)).toBeLessThanOrEqual(SLOT)
+    expect(size).toBeGreaterThanOrEqual(16)
+    expect(size).toBeLessThan(16 * LARGEST)
+    expect(size === 16 || linesIn(title, 'title', SLOT, size / 16) <= 3).toBe(true)
+  })
+
+  it('keeps the size the person chose when its words fit', async () => {
+    const view = await render(bar('New bill'))
+    expect(sizeOf(view.getByRole('header'))).toBe(16)
+    expect(view.getByRole('header').props.numberOfLines).toBeUndefined()
+  })
+
+  it('ends with "…" when a word is too long even at the normal size', async () => {
+    const view = await render(bar('Vermögensverwaltungsgesellschaft'))
+    expect(sizeOf(view.getByRole('header')) * LARGEST).toBeCloseTo(16)
+    expect(view.getByRole('header').props.numberOfLines).toBe(1)
+  })
+
+  it('changes nothing at the normal size', async () => {
+    mockFontScale = 1
+    const view = await render(<><View>{bar('Vermögensverwaltungsgesellschaft')}</View><PageHeader title="Kontoeinstellungsübersicht" /><ObjectHeader title="ActivoBank Current Account" /></>)
+    const [form, page, object] = view.getAllByRole('header')
+    for (const title of [form!, page!, object!]) expect(sizeOf(title)).toBe(16)
+    expect([form, page, object].map((title) => title!.props.numberOfLines)).toEqual([undefined, undefined, 3])
+  })
+
+  it('fits the room a page leaves beside its controls', async () => {
+    const view = await render(<ObjectHeader action={<View />} title="ActivoBank Current Account" />)
+    const title = view.getByRole('header')
+    const before = sizeOf(title)
+    // The view that holds the title, as wide as the row less the controls.
+    let group = title.parent!
+    while (!group.props.onLayout) group = group.parent!
+    await fireEvent(group, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 44 } } })
+    const after = sizeOf(view.getByRole('header'))
+    expect(after).toBeLessThan(before)
+    expect(longestWordWidth('ActivoBank', 'title', after / 16 * LARGEST)).toBeLessThanOrEqual(200)
+  })
+
+  it('puts a page’s help under a title that needs the width', async () => {
+    const view = await render(<PageHeader helpText="What this is" title="Transactions" />)
+    let group = view.getByRole('header').parent!
+    while (StyleSheet.flatten(group.props.style)?.flexDirection !== 'row') group = group.parent!
+    expect(StyleSheet.flatten(group.props.style).flexWrap).toBe('wrap')
+    expect(longestWordWidth('Transactions', 'title', sizeOf(view.getByRole('header')) / 16 * LARGEST)).toBeLessThanOrEqual(370)
+  })
+})

@@ -176,7 +176,8 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   its figure share a line, use `ListRow` or `useFigureRow`: with larger text the figure goes
   under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
   The five bottom tabs, and the labels of a segmented control, share the size their longest
-  label fits in (`useSharedLabelSize`).
+  label fits in (`useSharedLabelSize`). A header title shrinks until its words are whole, down to
+  its normal size (`useTitleFit`).
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
   navigation use 20pt with stroke 1.75, raised to 2 on the selected tab. Preserve brand marks,

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
+import { useTitleFit } from '@/components/ui/use-title-fit'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -139,12 +140,13 @@ export function PageHeader({
   actions,
   testID,
 }: PageHeaderProps) {
+  const fit = usePageTitleFit(title)
   return (
     <View style={[styles.header, actions ? styles.withActions : null]} testID={testID}>
       <View style={styles.header}>
-      <View style={styles.titleRow}>
-        <View style={styles.titleGroup}>
-          <Text accessibilityRole="header" variant="title" style={styles.title}>
+      <View onLayout={fit.onLayout} style={styles.titleRow}>
+        <View style={[styles.titleGroup, fit.larger && styles.titleGroupWraps]}>
+          <Text accessibilityRole="header" variant="title" numberOfLines={fit.text.numberOfLines} style={[styles.title, fit.text.style]}>
             {title}
           </Text>
           {badge}
@@ -216,6 +218,7 @@ export function ObjectHeader({
   primaryAction?: React.ReactNode
   testID?: string
 }) {
+  const fit = usePageTitleFit(title)
   return (
     <View style={styles.header} testID={testID}>
       {eyebrow ? (
@@ -225,10 +228,10 @@ export function ObjectHeader({
       ) : null}
       {/* A labelled action may need its own line. Icon controls alone never do: the title and its
           badges wrap beside them. */}
-      <View style={[styles.objectTitleRow, primaryAction ? null : styles.objectTitleRowFixed]}>
-        <View style={[styles.objectTitleGroup, primaryAction ? null : styles.objectTitleGroupFixed]}>
+      <View onLayout={primaryAction ? fit.onLayout : undefined} style={[styles.objectTitleRow, primaryAction ? null : styles.objectTitleRowFixed]}>
+        <View onLayout={primaryAction ? undefined : fit.onLayout} style={[styles.objectTitleGroup, primaryAction ? null : styles.objectTitleGroupFixed]}>
           {leading}
-          <Text accessibilityRole="header" numberOfLines={3} style={styles.title} variant="title">
+          <Text accessibilityRole="header" numberOfLines={fit.text.numberOfLines ?? 3} style={[styles.title, fit.text.style]} variant="title">
             {title}
           </Text>
           {badge}
@@ -243,6 +246,12 @@ export function ObjectHeader({
       {figure}
     </View>
   )
+}
+
+/** The title's room is the page's width until the header is laid out. */
+function usePageTitleFit(title: string) {
+  const { width } = useWindowDimensions()
+  return useTitleFit(title, width - 2 * themeTokens.layout.screenPadding)
 }
 
 function TitleActions({ action, primaryAction }: Pick<PageHeaderProps, 'action' | 'primaryAction'>) {
@@ -267,6 +276,8 @@ const styles = StyleSheet.create({
     rowGap: themeTokens.spacing[2],
   },
   titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flexShrink: 1, maxWidth: '100%' },
+  // With larger text the badge and the help go under the title, which needs the width for its words.
+  titleGroupWraps: { flexWrap: 'wrap' },
   titleActions: {
     flexDirection: 'row',
     alignItems: 'center',
