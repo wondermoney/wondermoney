@@ -121,7 +121,7 @@ function Porta65Calculator() {
 				coupleMaxAge: String(PORTA65_LIMITS.coupleMaxAge),
 				members: String(result.household.members),
 				year: String(input.year),
-				date: PORTA65_REFERENCE_RENTS_SOURCE.readOn,
+				date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(PORTA65_REFERENCE_RENTS_SOURCE.readOn)),
 				act,
 				update: percent(referenceRentUpdateBp(input.year), 2),
 			}
