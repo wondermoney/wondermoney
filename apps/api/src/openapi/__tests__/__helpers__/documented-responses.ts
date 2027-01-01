@@ -31,7 +31,6 @@ interface ZodDef {
 const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: ZodDef } })._zod.def;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Every field `value` carries that `schema` does not document, as paths (`transactions[].splits[].notes`). */
 export interface DocumentedCase {
   call: (household: Household) => Promise<{ body: unknown; headers: Record<string, string>; status: number }>;
   /** The body's lists that are right to be empty; any other empty list fails, as it proves nothing about its rows. */
@@ -46,6 +45,7 @@ export interface DocumentedCase {
   variant?: string;
 }
 
+/** Every field `value` carries that `schema` does not document, as paths (`transactions[].splits[].notes`). */
 function undocumentedFields(schema: z.ZodType, value: unknown, path = ''): string[] {
   const def = defOf(schema);
   switch (def.type) {

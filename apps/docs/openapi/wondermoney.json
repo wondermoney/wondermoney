@@ -4182,6 +4182,480 @@
         ],
         "additionalProperties": {}
       },
+      "ExportedRule": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleAction"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleCondition"
+            }
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "description": "Whether a transaction must meet every condition or any one of them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "stopProcessing": {
+            "type": "boolean",
+            "description": "The rules after this one are not run on a transaction it acted on."
+          }
+        },
+        "required": [
+          "actions",
+          "active",
+          "conditions",
+          "match",
+          "name",
+          "stopProcessing"
+        ],
+        "additionalProperties": {}
+      },
+      "ExportedRuleAction": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_description",
+                  "set_notes"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "hide",
+                  "mark_reviewed"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "category": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "uncategorized"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "system": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "system"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                ],
+                "description": "A built-in category by its key, such as `FOOD`, or one of the household’s by its name."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_category"
+                ]
+              }
+            },
+            "required": [
+              "category",
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "merchant": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_merchant"
+                ]
+              }
+            },
+            "required": [
+              "merchant",
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "add_tags"
+                ]
+              }
+            },
+            "required": [
+              "tags",
+              "type"
+            ]
+          }
+        ]
+      },
+      "ExportedRuleCondition": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "description"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "cleaned",
+                  "raw"
+                ],
+                "description": "`cleaned` is the description the app shows; `raw` is the bank’s own text."
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "source",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "merchant"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "description": "Compared without the amount’s sign."
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "between"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "max",
+              "min",
+              "operator"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "direction"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "is"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "out"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "transactionType"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "currency"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "account"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "category"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "uncategorized"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "system": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "system"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  ],
+                  "description": "A built-in category by its key, such as `FOOD`, or one of the household’s by its name."
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          }
+        ]
+      },
       "FinancialInstitution": {
         "type": "object",
         "properties": {
@@ -8017,7 +8491,19 @@
       "Operation": {
         "type": "object",
         "properties": {
-          "error": {
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastHeartbeatAt": {
             "type": [
               "string",
               "null"
@@ -8028,29 +8514,67 @@
           },
           "progress": {
             "type": [
-              "number",
-              "null"
-            ]
-          },
-          "result": {
-            "type": [
               "object",
               "null"
             ],
-            "additionalProperties": {}
+            "additionalProperties": {},
+            "description": "Counts that depend on the operation’s `type`; null before the first."
+          },
+          "queuedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resourceId": {
+            "type": "string",
+            "description": "What the operation works on, such as `account:12`."
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "failed",
+              "needs_action",
+              "partial",
+              "queued",
+              "running",
+              "stale",
+              "succeeded"
+            ],
+            "description": "It has ended when `succeeded`, `partial`, `needs_action`, `failed` or `stale`."
           },
           "type": {
             "type": "string"
           }
         },
         "required": [
-          "error",
+          "errorCode",
+          "finishedAt",
+          "lastHeartbeatAt",
           "operationId",
           "progress",
-          "status"
+          "queuedAt",
+          "resourceId",
+          "retryable",
+          "stage",
+          "startedAt",
+          "status",
+          "type"
         ],
         "additionalProperties": {}
       },
@@ -9478,48 +10002,482 @@
           "actions": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+              "$ref": "#/components/schemas/RuleAction"
+            },
+            "description": "What the rule does to it. Categories, merchants and tags are given by key, or a merchant by name."
+          },
+          "active": {
+            "type": "boolean"
           },
           "conditions": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+              "$ref": "#/components/schemas/RuleCondition"
+            },
+            "description": "What a transaction must be for the rule to act on it. Accounts and categories are given by key."
           },
-          "enabled": {
-            "type": "boolean"
+          "createdAt": {
+            "type": "string"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "description": "Whether a transaction must meet every condition or any one of them."
           },
           "name": {
             "type": "string"
           },
-          "ruleId": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "name",
-          "ruleId"
-        ],
-        "additionalProperties": {}
-      },
-      "RuleExport": {
-        "type": "object",
-        "properties": {
-          "rules": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+          "ownerAppuserKey": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The member the rule acts for: it only touches transactions they can see."
           },
-          "version": {
+          "position": {
+            "type": "integer",
+            "description": "The rule’s place in the order they run."
+          },
+          "ruleKey": {
+            "type": "integer"
+          },
+          "stopProcessing": {
+            "type": "boolean",
+            "description": "The rules after this one are not run on a transaction it acted on."
+          },
+          "updatedAt": {
             "type": "string"
           }
         },
         "required": [
+          "actions",
+          "active",
+          "conditions",
+          "createdAt",
+          "match",
+          "name",
+          "ownerAppuserKey",
+          "position",
+          "ruleKey",
+          "stopProcessing",
+          "updatedAt"
+        ],
+        "additionalProperties": {}
+      },
+      "RuleAction": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_description",
+                  "set_notes"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "hide",
+                  "mark_reviewed"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "categoryId": {
+                "type": "integer"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_category"
+                ]
+              }
+            },
+            "required": [
+              "categoryId",
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "merchantId": {
+                "type": "integer"
+              },
+              "merchantName": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_merchant"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "description": "With either `merchantId` or `merchantName`."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tagIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "add_tags"
+                ]
+              }
+            },
+            "required": [
+              "tagIds",
+              "type"
+            ]
+          }
+        ]
+      },
+      "RuleCondition": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "description"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "cleaned",
+                  "raw"
+                ],
+                "description": "`cleaned` is the description the app shows; `raw` is the bank’s own text."
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "source",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "merchant"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "description": "Compared without the amount’s sign."
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "between"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "max",
+              "min",
+              "operator"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "direction"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "is"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "out"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "transactionType"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "currency"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "account"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "category"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "uncategorized"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          }
+        ]
+      },
+      "RuleExport": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "wondermoney-rules"
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRule"
+            }
+          },
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          }
+        },
+        "required": [
+          "exportedAt",
+          "format",
           "rules",
           "version"
         ],
@@ -9571,21 +10529,7 @@
           "rules": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "installed",
-                    "new",
-                    "unavailable"
-                  ]
-                }
-              },
-              "required": [
-                "status"
-              ],
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/RulePresetRule"
             },
             "description": "Every rule in the preset, in the rules export format, with what installing would do with it."
           }
@@ -9594,6 +10538,60 @@
           "preset",
           "rules"
         ]
+      },
+      "RulePresetRule": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleAction"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleCondition"
+            }
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "description": "Whether a transaction must meet every condition or any one of them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "stopProcessing": {
+            "type": "boolean",
+            "description": "The rules after this one are not run on a transaction it acted on."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "installed",
+              "new",
+              "unavailable"
+            ],
+            "description": "What installing would do with it: add it, skip it as already there, or skip it for want of its category."
+          }
+        },
+        "required": [
+          "actions",
+          "active",
+          "conditions",
+          "match",
+          "name",
+          "stopProcessing",
+          "status"
+        ],
+        "additionalProperties": {}
       },
       "RulePresetSummary": {
         "type": "object",

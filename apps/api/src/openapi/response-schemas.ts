@@ -6,10 +6,13 @@ import './zod-openapi';
 import { z } from 'zod';
 
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
+import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
+import { RULE_EXPORT_FORMAT, RULE_EXPORT_VERSION } from '@service/rules/rule-export.schema';
+import { LIST_OPERATORS, NUMBER_OPERATORS, TEXT_OPERATORS, UNCATEGORIZED } from '@service/rules/rule-schema';
 import { Recurrency } from '@utils/budget';
 import {
   companyInformationResponseSchema,
@@ -1088,12 +1091,95 @@ export const debtStrategySchema = open('DebtStrategy', {
   unconvertedCurrencies: z.array(z.string()).openapi({ description: 'Currencies without rates. Both strategies are null when any required rate is missing.' }),
 });
 
+const listOperator = z.enum(LIST_OPERATORS);
+const textOperator = z.enum(TEXT_OPERATORS);
+
+/** The conditions that name nothing of the household's, and so read the same in a rule and in the export. */
+const conditionsByValue = [
+  z.object({ field: z.literal('description'), operator: textOperator, source: z.enum(['cleaned', 'raw']).openapi({ description: '`cleaned` is the description the app shows; `raw` is the bank\u2019s own text.' }), value: z.string() }),
+  z.object({ field: z.literal('merchant'), operator: textOperator, value: z.string() }),
+  z.object({ field: z.literal('amount'), operator: z.enum(NUMBER_OPERATORS), value: money.openapi({ description: 'Compared without the amount\u2019s sign.' }) }),
+  z.object({ field: z.literal('amount'), max: money, min: money, operator: z.literal('between') }),
+  z.object({ field: z.literal('direction'), operator: z.literal('is'), value: z.enum(['in', 'out']) }),
+  z.object({ field: z.literal('transactionType'), operator: listOperator, values: z.array(z.string()) }),
+  z.object({ field: z.literal('currency'), operator: listOperator, values: z.array(z.string()) }),
+] as const;
+
+/** The actions that name nothing of the household's. */
+const actionsByValue = [
+  z.object({ type: z.enum(['set_description', 'set_notes']), value: z.string() }),
+  z.object({ type: z.enum(['hide', 'mark_reviewed']) }),
+] as const;
+
+const ruleConditionSchema = z.union([
+  ...conditionsByValue,
+  z.object({ field: z.literal('account'), operator: listOperator, values: z.array(id) }),
+  z.object({ field: z.literal('category'), operator: listOperator, values: z.array(z.union([id, z.literal(UNCATEGORIZED)])) }),
+]).openapi('RuleCondition');
+
+const ruleActionSchema = z.union([
+  ...actionsByValue,
+  z.object({ categoryId: id, type: z.literal('set_category') }),
+  z.object({ merchantId: id.optional(), merchantName: z.string().optional(), type: z.literal('set_merchant') }).openapi({ description: 'With either `merchantId` or `merchantName`.' }),
+  z.object({ tagIds: z.array(id), type: z.literal('add_tags') }),
+]).openapi('RuleAction');
+
+const exportedCategory = z.union([z.literal(UNCATEGORIZED), z.object({ system: z.string() }), z.object({ name: z.string() })])
+  .openapi({ description: 'A built-in category by its key, such as `FOOD`, or one of the household\u2019s by its name.' });
+
+const exportedConditionSchema = z.union([
+  ...conditionsByValue,
+  z.object({ field: z.literal('account'), operator: listOperator, values: z.array(z.string()) }),
+  z.object({ field: z.literal('category'), operator: listOperator, values: z.array(exportedCategory) }),
+]).openapi('ExportedRuleCondition');
+
+const exportedActionSchema = z.union([
+  ...actionsByValue,
+  z.object({ category: exportedCategory, type: z.literal('set_category') }),
+  z.object({ merchant: z.string(), type: z.literal('set_merchant') }),
+  z.object({ tags: z.array(z.string()), type: z.literal('add_tags') }),
+]).openapi('ExportedRuleAction');
+
+const ruleConditionsResponse = z.array(ruleConditionSchema).openapi({ description: 'What a transaction must be for the rule to act on it. Accounts and categories are given by key.' });
+const ruleActionsResponse = z.array(ruleActionSchema).openapi({ description: 'What the rule does to it. Categories, merchants and tags are given by key, or a merchant by name.' });
+const ruleMatchResponse = z.enum(['all', 'any']).openapi({ description: 'Whether a transaction must meet every condition or any one of them.' });
+const stopProcessing = z.boolean().openapi({ description: 'The rules after this one are not run on a transaction it acted on.' });
+
 export const ruleSchema = open('Rule', {
-  actions: z.array(z.record(z.string(), z.unknown())).optional(),
-  conditions: z.array(z.record(z.string(), z.unknown())).optional(),
-  enabled: z.boolean().optional(),
+  actions: ruleActionsResponse,
+  active: z.boolean(),
+  conditions: ruleConditionsResponse,
+  createdAt: dateTime,
+  match: ruleMatchResponse,
   name: z.string(),
-  ruleId: id,
+  ownerAppuserKey: nullableNumber.openapi({ description: 'The member the rule acts for: it only touches transactions they can see.' }),
+  position: z.number().int().openapi({ description: 'The rule\u2019s place in the order they run.' }),
+  ruleKey: id,
+  stopProcessing,
+  updatedAt: dateTime,
+});
+
+const exportedRuleShape = {
+  actions: z.array(exportedActionSchema),
+  active: z.boolean(),
+  conditions: z.array(exportedConditionSchema),
+  match: ruleMatchResponse,
+  name: z.string(),
+  stopProcessing,
+};
+
+/** `GET /v1/rule/export`: the household's rules by the names of what they refer to, never by key. */
+export const ruleExportSchema = open('RuleExport', {
+  exportedAt: dateTime,
+  format: z.literal(RULE_EXPORT_FORMAT),
+  rules: z.array(open('ExportedRule', exportedRuleShape)),
+  version: z.literal(RULE_EXPORT_VERSION),
+});
+
+/** A rule of a preset, in the export format. */
+export const rulePresetRuleSchema = open('RulePresetRule', {
+  ...exportedRuleShape,
+  status: z.enum(['installed', 'new', 'unavailable']).openapi({ description: 'What installing would do with it: add it, skip it as already there, or skip it for want of its category.' }),
 });
 
 /**
@@ -1651,12 +1737,18 @@ export const currencyRatesSchema = open('CurrencyRates', {
 });
 
 export const operationSchema = open('Operation', {
-  error: nullableString,
+  errorCode: nullableString,
+  finishedAt: dateTime.nullable(),
+  lastHeartbeatAt: dateTime.nullable(),
   operationId: z.string(),
-  progress: nullableNumber,
-  result: z.record(z.string(), z.unknown()).nullable().optional(),
-  status: z.string(),
-  type: z.string().optional(),
+  progress: z.record(z.string(), z.unknown()).nullable().openapi({ description: 'Counts that depend on the operation\u2019s `type`; null before the first.' }),
+  queuedAt: dateTime.nullable(),
+  resourceId: z.string().openapi({ description: 'What the operation works on, such as `account:12`.' }),
+  retryable: z.boolean(),
+  stage: nullableString,
+  startedAt: dateTime.nullable(),
+  status: z.enum(BackgroundOperationStatus).openapi({ description: 'It has ended when `succeeded`, `partial`, `needs_action`, `failed` or `stale`.' }),
+  type: z.string(),
 });
 
 /** A write that started a background operation answers its id, to follow on `GET /v1/operations/{operationId}`. */

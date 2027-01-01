@@ -206,6 +206,8 @@ import {
   reimbursementLinkSchema,
   reimbursementSuggestionSchema,
   reportSchema,
+  ruleExportSchema,
+  rulePresetRuleSchema,
   ruleSchema,
   ruleSuggestionSchema,
   settlementSuggestionSchema,
@@ -261,10 +263,6 @@ export interface OperationDefinition {
 
 const transactionTypeSchema = z.object({ name: z.string(), transactionTypeKey: z.number().int() }).openapi('TransactionType');
 const brokerSchema = z.object({ brokerId: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
-const ruleExportSchema = z
-  .object({ rules: z.array(z.record(z.string(), z.unknown())), version: z.string() })
-  .passthrough()
-  .openapi('RuleExport');
 const rulePresetSummarySchema = z
   .object({
     code: z.string().describe('The preset code, such as pt-PT.'),
@@ -286,7 +284,7 @@ const rulePresetPreviewSchema = z
   .object({
     preset: rulePresetSummarySchema,
     rules: z
-      .array(z.looseObject({ status: z.enum(['installed', 'new', 'unavailable']) }))
+      .array(rulePresetRuleSchema)
       .describe('Every rule in the preset, in the rules export format, with what installing would do with it.'),
   })
   .openapi('RulePresetPreview');
