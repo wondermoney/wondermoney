@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
 
@@ -99,7 +99,13 @@ function renderSection() {
   );
 }
 
+// A date shows its year only when that is not the running one.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-31T10:00:00Z"), toFake: ["Date"] });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   query.error = null;
   query.awaitingExtra = false;
