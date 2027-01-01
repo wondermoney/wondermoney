@@ -39,6 +39,14 @@ export interface AccountActor {
   tenantKey: number;
 }
 
+/**
+ * Deleting an account leaves its transactions live. `includeDeleted` applies the rule to it as it was,
+ * for a write that only takes back what was recorded about one of them.
+ */
+export interface DeletedAccounts {
+  includeDeleted?: boolean;
+}
+
 /** The parts of an account the rule reads. */
 export interface AccountAccessFacts {
   isPrivate: boolean;
@@ -113,9 +121,10 @@ export async function loadAccountAudiences(em: EntityManager, accountKeys: reado
 
 /**
  * The actor's access to each of the accounts, by key. An account of another household, a deleted
- * one, or one the actor may not see is absent. One query, whatever the tenant filter says.
+ * one (unless `includeDeleted`), or one the actor may not see is absent. One query, whatever the
+ * tenant filter says.
  */
-export async function loadAccountAccess(em: EntityManager, accountKeys: readonly number[], actor: AccountActor): Promise<Map<number, AccountAccess>> {
+export async function loadAccountAccess(em: EntityManager, accountKeys: readonly number[], actor: AccountActor, { includeDeleted = false }: DeletedAccounts = {}): Promise<Map<number, AccountAccess>> {
   const keys = [...new Set(accountKeys)].filter((key) => Number.isSafeInteger(key));
   const result = new Map<number, AccountAccess>();
   if (keys.length === 0) return result;
@@ -123,7 +132,7 @@ export async function loadAccountAccess(em: EntityManager, accountKeys: readonly
     `select a."account_key", a."is_private", a."account_owner_appuser_key", share."access"
      from "account" a
      left join "account_share" share on share."account_key" = a."account_key" and share."appuser_key" = ? and share."deleted_at" is null
-     where a."account_key" in (?) and a."tenant_key" = ? and a."deleted_at" is null`,
+     where a."account_key" in (?) and a."tenant_key" = ?${includeDeleted ? '' : ' and a."deleted_at" is null'}`,
     [actor.appuserKey, keys, actor.tenantKey],
     'all',
     em.getTransactionContext(),
@@ -212,7 +221,7 @@ export async function onlyWritableTransactions<T extends { accountKey?: null | P
  * with no account, is left to the caller (its own 404, or no account rule). One on an account they
  * cannot see is answered as one that doesn't exist, without naming the account.
  */
-export async function assertTransactionWritable(em: EntityManager, transactionKey: number, actor: AccountActor): Promise<void> {
+export async function assertTransactionWritable(em: EntityManager, transactionKey: number, actor: AccountActor, options?: DeletedAccounts): Promise<void> {
   const rows = (await em.getConnection().execute(
     'select "account_key" from "transaction" where "transaction_key" = ? and "tenant_key" = ? and "deleted_at" is null',
     [transactionKey, actor.tenantKey],
@@ -221,7 +230,20 @@ export async function assertTransactionWritable(em: EntityManager, transactionKe
   )) as { account_key: null | number }[];
   const accountKey = rows[0]?.account_key;
   if (accountKey == null) return;
-  const access = await accountAccessOf(em, accountKey, actor);
+  const access = (await loadAccountAccess(em, [accountKey], actor, options)).get(accountKey) ?? null;
   if (!access) throw new NotFoundError('Transaction not found');
   if (!canWrite(access)) throw new ForbiddenError(ACCOUNT_READ_ONLY_MESSAGE, ERROR_CODE.ACCOUNT_READ_ONLY);
+}
+
+/** Of these transactions, the keys of the ones {@link assertTransactionWritable} lets the actor change. */
+export async function writableTransactionKeys(em: EntityManager, transactionKeys: readonly number[], actor: AccountActor, options?: DeletedAccounts): Promise<Set<number>> {
+  if (transactionKeys.length === 0) return new Set();
+  const rows = (await em.getConnection().execute(
+    'select "transaction_key", "account_key" from "transaction" where "transaction_key" in (?) and "tenant_key" = ? and "deleted_at" is null',
+    [[...transactionKeys], actor.tenantKey],
+    'all',
+    em.getTransactionContext(),
+  )) as { account_key: null | number; transaction_key: number }[];
+  const access = await loadAccountAccess(em, rows.flatMap((row) => row.account_key ?? []), actor, options);
+  return new Set(rows.filter((row) => row.account_key == null || canWrite(access.get(row.account_key) ?? null)).map((row) => row.transaction_key));
 }

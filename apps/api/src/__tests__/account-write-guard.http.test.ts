@@ -15,6 +15,7 @@ import { AUTHED_MOUNTS, routesOf } from '@app/openapi/route-discovery';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import { Goal } from '@entity/Goal';
+import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
@@ -42,6 +43,7 @@ import { ERROR_CODE } from '@utils/errors';
  */
 interface Ids {
   account: number;
+  funding: number;
   goal: number;
   loan: number;
   ocrImport: number;
@@ -65,6 +67,7 @@ const GUARDED: Record<string, WriteCase> = {
   'DELETE /v1/account/transaction/:transactionId/attachments/:attachmentId': { path: (ids) => `/v1/account/transaction/${ids.transaction}/attachments/1` },
   'DELETE /v1/account/transaction/:transactionId/reimbursements/:reimbursementId': { path: (ids) => `/v1/account/transaction/${ids.transaction}/reimbursements/1` },
   'DELETE /v1/account/transaction/:transactionId/splits': { path: (ids) => `/v1/account/transaction/${ids.transaction}/splits` },
+  'DELETE /v1/goals/:goalKey/fund-transaction/:fundingKey': { path: (ids) => `/v1/goals/${ids.goal}/fund-transaction/${ids.funding}` },
   'DELETE /v1/installment-plans/:installmentPlanId': { path: (ids) => `/v1/installment-plans/${ids.plan}` },
   'DELETE /v1/installment-plans/:installmentPlanId/installments/:installmentNumber/link': { path: (ids) => `/v1/installment-plans/${ids.plan}/installments/1/link` },
   'DELETE /v1/loan/:loanId/repayments/:repaymentLinkId': { path: (ids) => `/v1/loan/${ids.loan}/repayments/${ids.repayment}` },
@@ -131,7 +134,6 @@ const NOT_ACCOUNT_DATA = new Set([
   'DELETE /v1/expense-groups/:groupId/members/:memberId',
   'DELETE /v1/goals/:goalKey',
   'DELETE /v1/goals/:goalKey/accounts/:accountKey',
-  'DELETE /v1/goals/:goalKey/fund-transaction/:fundingKey',
   'DELETE /v1/loan/:loanId',
   'DELETE /v1/loan/:loanId/adjustments/:adjustmentId',
   'DELETE /v1/loan/:loanId/rate-periods/:ratePeriodId',
@@ -244,10 +246,11 @@ describe('a member who may only view an account', () => {
       paymentDate: new Date('2026-11-02'), principalAmount: 10, tenantKey: owner.tenant, totalPaymentAmount: 10, transactionKey: transaction,
     }, { partial: true });
     const goal = em.create(Goal, { appuserKey: member, currencyKey: owner.currency, name: 'Holiday', priority: 1, targetAmount: 1000, tenantKey: owner.tenant }, { partial: true });
+    const funding = em.create(GoalTransactionFunding, { amount: 10, currencyKey: owner.currency, goalKey: goal, tenantKey: owner.tenant, transactionKey: transaction }, { partial: true });
     const ocrImport = em.create(TransactionOCRImport, { appuserKey: member, fileUrl: 'receipts/scan.jpg', tokensSpent: 0 }, { partial: true });
     await em.flush();
     const ids: Ids = {
-      account: account.accountKey, goal: goal.goalKey, loan: loan.loanKey, ocrImport: ocrImport.transactionOCRImportKey,
+      account: account.accountKey, funding: funding.goalTransactionFundingKey, goal: goal.goalKey, loan: loan.loanKey, ocrImport: ocrImport.transactionOCRImportKey,
       plan: plan.installmentPlanKey, repayment: repayment.loanRepaymentLinkKey, series: series.recurringSeriesKey, transaction: transaction.transactionKey,
     };
     return { account, ids, member, owner, transaction };
@@ -300,6 +303,7 @@ describe('a member who may only view an account', () => {
     expect({ deleted: stored.deletedAt ?? null, notes: stored.notes ?? null, reviewed: stored.reviewed }).toEqual({ deleted: null, notes: null, reviewed: transaction.reviewed });
     expect({ deleted: stored.accountKey?.deletedAt ?? null, name: stored.accountKey?.accountName }).toEqual({ deleted: null, name: account.accountName });
     await expect(em.count(InstallmentPlan, { deletedAt: null }, { filters: false })).resolves.toBe(1);
+    await expect(em.count(GoalTransactionFunding, { reversedAt: null }, { filters: false })).resolves.toBe(1);
   });
 
   it('lets a member with edit access change the account and its transactions', async () => {

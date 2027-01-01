@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Alert, Platform, StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { ApiError } from '@/lib/api/errors'
 import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { GoalDetailScreen, type GoalDetailData, type GoalDetailScreenProps, type GoalDetailViewState } from './goal-detail-screen'
@@ -28,8 +29,8 @@ const data: GoalDetailData = {
 
 async function renderScreen(state: GoalDetailViewState, locale = 'en', mutationPending = false, goalWriteUnknown = false, options: Partial<GoalDetailScreenProps> = {}) {
   const i18n = await initMobileI18n(locale)
-  const handlers = { back: jest.fn(), refresh: jest.fn(), loadMore: jest.fn(), logout: jest.fn(), save: jest.fn(), link: jest.fn(), unlink: jest.fn(), assign: jest.fn(), moveOut: jest.fn(), archive: jest.fn().mockResolvedValue(undefined), pendingCheck: jest.fn(() => false) }
-  const element = (nextState: GoalDetailViewState, nextOptions: Partial<GoalDetailScreenProps> = {}) => <I18nextProvider i18n={i18n}><GoalDetailScreen state={nextState} onBack={handlers.back} onRefresh={handlers.refresh} onLoadMore={handlers.loadMore} onLogout={handlers.logout} accountContext={{ status: 'loaded', accounts: [{ accountId: 42, name: 'Current account' }, { accountId: 55, name: 'Savings account' }] }} mutationPending={mutationPending} goalWriteUnknown={goalWriteUnknown} isGoalWriteBlocked={handlers.pendingCheck} onSaveMetadata={handlers.save} onLinkAccount={handlers.link} onUnlinkAccount={handlers.unlink} onAssign={handlers.assign} onMoveOut={handlers.moveOut} onArchive={handlers.archive} {...options} {...nextOptions} /></I18nextProvider>
+  const handlers = { back: jest.fn(), refresh: jest.fn(), loadMore: jest.fn(), logout: jest.fn(), save: jest.fn(), link: jest.fn(), unlink: jest.fn(), undo: jest.fn(), assign: jest.fn(), moveOut: jest.fn(), archive: jest.fn().mockResolvedValue(undefined), pendingCheck: jest.fn(() => false) }
+  const element = (nextState: GoalDetailViewState, nextOptions: Partial<GoalDetailScreenProps> = {}) => <I18nextProvider i18n={i18n}><GoalDetailScreen state={nextState} onBack={handlers.back} onRefresh={handlers.refresh} onLoadMore={handlers.loadMore} onLogout={handlers.logout} accountContext={{ status: 'loaded', accounts: [{ accountId: 42, name: 'Current account' }, { accountId: 55, name: 'Savings account' }] }} mutationPending={mutationPending} goalWriteUnknown={goalWriteUnknown} isGoalWriteBlocked={handlers.pendingCheck} onSaveMetadata={handlers.save} onLinkAccount={handlers.link} onUnlinkAccount={handlers.unlink} onUndoFunding={handlers.undo} onAssign={handlers.assign} onMoveOut={handlers.moveOut} onArchive={handlers.archive} {...options} {...nextOptions} /></I18nextProvider>
   const view = await render(element(state))
   return { view, handlers, rerender: (nextState: GoalDetailViewState, nextOptions?: Partial<GoalDetailScreenProps>) => view.rerender(element(nextState, nextOptions)) }
 }
@@ -743,6 +744,47 @@ describe('GoalDetailScreen', () => {
     buttons[1]?.onPress?.()
     expect(handlers.unlink).toHaveBeenCalledWith(42)
     alert.mockRestore()
+  })
+
+  describe('a payment from the goal', () => {
+    const payment = (id: number, goalTransactionFundingKey?: number | null) => ({ goalActivityKey: id, type: 'spent_from_goal' as const, amount: 20, occurredAt: '2026-07-19T10:00:00.000Z', currencyCode: 'USD', goalTransactionFundingKey })
+    // Standing, undone, and from a server that doesn't name the payment.
+    const paid = { ...data, activities: mapGoalActivities([payment(3, 31), payment(2, null), payment(1)], 'USD'), totalActivities: 3 }
+    const loaded = { status: 'loaded', data: paid, activityStatus: 'loaded', hasMore: false } as const
+
+    it("is undone after a question that names the amount in the goal's currency", async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+      const { view, handlers } = await renderScreen(loaded)
+      handlers.undo.mockResolvedValue(undefined)
+      expect(view.getAllByRole('button', { name: /^Undo funding/ })).toHaveLength(1)
+      await fireEvent.press(view.getByRole('button', { name: 'Undo funding of $20.00' }))
+      expect(alert).toHaveBeenCalledWith('Undo this funding?', "The goal gets $20.00 back. The transaction itself doesn't change", expect.any(Array))
+      const confirm = alert.mock.calls[0][2]![1]!
+      handlers.pendingCheck.mockReturnValue(true)
+      await act(async () => { confirm.onPress?.() })
+      expect(handlers.undo).not.toHaveBeenCalled()
+      handlers.pendingCheck.mockReturnValue(false)
+      await act(async () => { confirm.onPress?.() })
+      expect(handlers.undo.mock.calls).toEqual([[31]])
+      alert.mockRestore()
+    })
+
+    it('says when the undo was refused', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+      const { view, handlers } = await renderScreen(loaded)
+      handlers.undo.mockRejectedValue(new ApiError('http', 400))
+      await fireEvent.press(view.getByRole('button', { name: 'Undo funding of $20.00' }))
+      await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.() })
+      expect(view.getByText("Your change wasn't saved. Check the goal and try again")).toBeOnTheScreen()
+      alert.mockRestore()
+    })
+
+    it("can't be undone by someone who can't change the goal, nor while another change runs", async () => {
+      const { view } = await renderScreen({ ...loaded, data: { ...paid, goal: { ...paid.goal, editable: false } } })
+      expect(view.queryByRole('button', { name: /^Undo funding/ })).not.toBeOnTheScreen()
+      const pending = await renderScreen(loaded, 'en', true)
+      expect(pending.view.getByRole('button', { name: 'Undo funding of $20.00' })).toBeDisabled()
+    })
   })
 
   it('retries the account choices independently after the list fails', async () => {

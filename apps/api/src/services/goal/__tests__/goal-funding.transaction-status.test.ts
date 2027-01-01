@@ -121,6 +121,36 @@ describe('goal funding and transaction status', () => {
     expect(activities.some((activity) => activity.transactionExpired)).toBe(false);
   });
 
+  it('names the funding of each payment still to be undone, also when one transaction was paid twice', async () => {
+    const household = await seedHousehold(db.em());
+    const { context, goalKey } = await seedGoalWithMoney(household);
+    const payment = await addTransaction(db.em(), household, { amount: -70, date: today, status: 'BOOKED' });
+    const pay = async (amount: number) => (await new GoalService(db.em()).fundTransactionFromGoal({ ...context, amount, goalKey, transactionKey: payment.transactionKey })).goalTransactionFundingKey;
+    const undo = (goalTransactionFundingKey: number) => new GoalService(db.em()).undoTransactionFunding({ ...context, goalKey, goalTransactionFundingKey });
+    const named = async () => {
+      const { activities } = await new GoalService(db.em()).getGoalActivity({ ...context, goalKey, limit: 50, offset: 0 });
+      expect(activities.filter(({ type }) => type !== GoalActivityType.SPENT_FROM_GOAL).every((entry) => entry.goalTransactionFundingKey === null)).toBe(true);
+      return activities.filter(({ type }) => type === GoalActivityType.SPENT_FROM_GOAL).map((entry) => [entry.amount, entry.goalTransactionFundingKey]);
+    };
+    const first = await pay(10);
+    const second = await pay(25);
+    const third = await pay(10);
+
+    // Newest first.
+    await expect(named()).resolves.toEqual([[10, third], [25, second], [10, first]]);
+
+    await undo(first);
+    await expect(named()).resolves.toEqual([[10, third], [25, second], [10, null]]);
+    // The payment it was paired with is the page's oldest: a page without it names the others the same.
+    const page = await new GoalService(db.em()).getGoalActivity({ ...context, goalKey, limit: 2, offset: 1 });
+    expect(page.activities.map((entry) => entry.goalTransactionFundingKey)).toEqual([third, second]);
+
+    await undo(second);
+    await undo(third);
+    await expect(named()).resolves.toEqual([[10, null], [25, null], [10, null]]);
+    await expect(available(household, goalKey)).resolves.toBe(100);
+  });
+
   describe('when the payment is deleted', () => {
     const remove = async (context: { appuserKey: number; tenantKey: number }, ...transactions: Transaction[]) => {
       const em = db.em();

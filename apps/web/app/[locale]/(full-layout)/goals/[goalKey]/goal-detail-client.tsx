@@ -7,6 +7,7 @@ import ArchiveGoalDialog from "@/components/goals/ArchiveGoalDialog";
 import AssignMoneyDialog from "@/components/goals/AssignMoneyDialog";
 import GoalEditDialog from "@/components/goals/GoalEditDialog";
 import MoveGoalMoneyDialog from "@/components/goals/MoveGoalMoneyDialog";
+import UndoGoalFundingDialog from "@/components/goals/UndoGoalFundingDialog";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 import useGoal from "@/lib/api/goals/useGoal";
@@ -25,6 +26,10 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [undoing, setUndoing] = useState<{
+    amount: string;
+    goalTransactionFundingKey: number;
+  } | null>(null);
   const { canWrite } = useHouseholdWriteAccess();
   const goalQuery = useGoal(goalKey);
   const activity = useGoalActivity(goalKey);
@@ -83,7 +88,11 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
           ) : (
             <GoalFundingPanel goal={goal} summary={summary} />
           )}
-          <GoalActivityList activity={activity} currencyCode={currencyCode} />
+          <GoalActivityList
+            activity={activity}
+            currencyCode={currencyCode}
+            onUndoFunding={editable ? setUndoing : undefined}
+          />
         </div>
         <GoalAccountContext goal={goal} editable={editable} />
       </div>
@@ -118,6 +127,13 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
             }}
             onOpenChange={setArchiveOpen}
           />
+          {undoing && (
+            <UndoGoalFundingDialog
+              {...undoing}
+              goalKey={goalKey}
+              onClose={() => setUndoing(null)}
+            />
+          )}
         </>
       )}
     </div>
