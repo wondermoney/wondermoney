@@ -40,6 +40,7 @@ const DEFAULT_LOCALE = 'en';
  * links to the page in its own language, and this says which English link that is.
  */
 const TRANSLATED_PATHS = {
+  '/de/tools/aktien-etf-veraeusserungsgewinn-rechner-portugal': '/en/tools/portugal-shares-etf-capital-gains-calculator',
   '/it/tools/calcolatore-plusvalenze-azioni-etf-portogallo': '/en/tools/portugal-shares-etf-capital-gains-calculator',
 };
 

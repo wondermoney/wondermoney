@@ -4186,7 +4186,7 @@
     "previewAllocation": "Beispiel für eine Verteilung",
     "emptyMessage": "Portfolios und Positionen erscheinen hier, sobald Sie sie hinzufügen",
     "description": "Ihre Portfolios im Überblick: Wertzuwachs, letzte Transaktionen und Hinweise.",
-    "helpHint": "Mehr zu Portfolios (auf Englisch)",
+    "helpHint": "Mehr zu Portfolios",
     "period": "Zeitraum",
     "periods": {
       "1M": "1 Monat",
@@ -6546,7 +6546,7 @@
       "institution-unavailable": "Ihre Bank ist gerade nicht erreichbar.",
       "internal": "Bei uns ist etwas schiefgelaufen.",
       "invalid-requisition": "Diese Bankanbindung ist nicht mehr gültig.",
-      "provider-application-inactive": "Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv, deshalb kann diese Bank nicht synchronisiert werden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie danach jede Bank neu. Wie das geht, steht in der Anleitung „Connect your first bank account“ (auf Englisch).",
+      "provider-application-inactive": "Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv, deshalb kann diese Bank nicht synchronisiert werden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie danach jede Bank neu. Wie das geht, steht in der Anleitung „Erstes Bankkonto verbinden“.",
       "provider-unavailable": "Ihre Bank hat nicht geantwortet.",
       "queue-unavailable": "Die Synchronisierung konnte nicht starten.",
       "rate-limited": "Die Bank begrenzt, wie oft wir synchronisieren dürfen.",
