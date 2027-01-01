@@ -107,6 +107,14 @@ it('says beside the suggestion and in its form what budget categories hold, with
   expect(view.getByLabelText('Amount').props.value).toBe('12.35')
 })
 
+it('says beside the suggestion and in its form when categories hold more than is available', async () => {
+  held = { amount: 20, isComplete: true }
+  const { view, press } = await show()
+  await press('Review contribution')
+  expect(view.getAllByText('Budget categories already hold €20.00, more than is available to assign.', { includeHiddenElements: true })).toHaveLength(2)
+  expect(view.queryByText(/still included/, { includeHiddenElements: true })).toBeNull()
+})
+
 it('offers no more than a converted balance holds, and shows it in cents', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
   balance = 12.3478

@@ -3705,6 +3705,7 @@
   "goals": {
     "heldInBudget": {
       "line": "In Ihren Budgetkategorien liegen bereits {{amount}}. Dieses Geld ist weiterhin in „Für Ziele verfügbar“ enthalten.",
+      "moreThanAvailable": "In den Budgetkategorien liegen bereits {{amount}}, mehr als für Ziele verfügbar ist.",
       "incomplete": "Einige Ausgaben konnten nicht umgerechnet werden. Dieser Betrag ist daher nicht genau."
     },
     "contribution": {

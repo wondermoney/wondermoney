@@ -145,6 +145,7 @@ function Review({
       </dl>
       <HeldInBudget
         held={capacity.data?.heldInBudget}
+        available={offer.available}
         currency={offer.currencyCode}
       />
       <p className="text-muted-foreground">{t("why")}</p>

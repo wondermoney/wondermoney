@@ -117,7 +117,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
           </View>
         ))}
       </View>
-      <HeldInBudget held={capacity.data?.heldInBudget} currency={offer.currencyCode} locale={locale} />
+      <HeldInBudget held={capacity.data?.heldInBudget} available={offer.available} currency={offer.currencyCode} locale={locale} />
       <Text variant="meta" tone="muted">{t('goals.contribution.why')}</Text>
       <View style={styles.row}>
         <Button label={t('goals.contribution.review')} variant="secondary" onPress={() => { setStale(false); setEditor({ offer, assigned: review.open() }) }} />

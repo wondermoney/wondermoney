@@ -134,6 +134,16 @@ it("says beside the suggestion and in its form what budget categories hold, with
   ).toBe("12.35");
 });
 
+it("says beside the suggestion and in its form when categories hold more than is available", async () => {
+  held = { amount: 20, isComplete: true };
+  show();
+  fireEvent.click(await review());
+  expect(
+    document.body.textContent?.match(/hold €20\.00, more than is available/g),
+  ).toHaveLength(2);
+  expect(document.body.textContent).not.toContain("still included");
+});
+
 it("opens the editable assignment, cancels and sends a single smaller amount only on confirmation", async () => {
   show();
   fireEvent.click(await review());

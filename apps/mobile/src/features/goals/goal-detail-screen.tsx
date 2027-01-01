@@ -434,7 +434,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
       {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
       {available !== undefined ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(roundDownToCurrency(available, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
-      {action === 'assign' ? <HeldInBudget held={review ? heldInBudget : assignable?.heldInBudget} currency={goal.currencyCode} locale={locale} /> : null}
+      {available !== undefined ? <HeldInBudget held={review ? heldInBudget : assignable?.heldInBudget} available={roundDownToCurrency(available, goal.currencyCode)} currency={goal.currencyCode} locale={locale} /> : null}
       {action === 'assign' && assignable?.exchangeRateMissing ? <Text tone="muted" variant="meta">{t('goalDetail.reserve.failures.no-rate', { currency: goal.currencyCode })}</Text> : null}
       {checking ? <Text tone="muted">{t('goalCreate.checking')}</Text> : null}
       {checkFailed ? (

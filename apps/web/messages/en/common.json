@@ -2450,6 +2450,7 @@
   "goals": {
     "held-in-budget": {
       "line": "Your budget categories already hold <money></money>. This money is still included in Available to assign.",
+      "more-than-available": "Budget categories already hold <money></money>, more than is available to assign.",
       "incomplete": "Some spending couldn’t be converted, so this amount isn’t exact."
     },
     "contribution": {

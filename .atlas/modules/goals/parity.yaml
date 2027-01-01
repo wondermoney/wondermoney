@@ -59,7 +59,7 @@ goal-assignment:
         - Assign money to goal
   notes:
     - For the contribution suggestion, check the prefilled amount and reservation explanation. A manual assignment starts without that suggestion. Stop before submitting. Native asks for a final confirmation in an alert.
-    - Below Available to assign, a line says what budget categories already hold and that it is still included. It shows only when the budget that counts goals holds something, and never changes the limit.
+    - Below Available to assign, a line says what budget categories already hold, and that it is still included or that it is more than is available. It shows only when the budget that counts goals holds something, and never changes the limit.
     - Show the available amount in the goal's currency, which can differ from the main one. A missing exchange rate may reduce what can be assigned.
 goal-assignment-entry:
   checks:

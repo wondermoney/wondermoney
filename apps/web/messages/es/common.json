@@ -2450,6 +2450,7 @@
   "goals": {
     "held-in-budget": {
       "line": "Las categorías de tu presupuesto ya guardan <money></money>. Este dinero sigue incluido en Disponible para asignar.",
+      "more-than-available": "Las categorías del presupuesto ya guardan <money></money>, más de lo que hay disponible para asignar.",
       "incomplete": "Algunos gastos no se pudieron convertir, así que este importe no es exacto."
     },
     "contribution": {

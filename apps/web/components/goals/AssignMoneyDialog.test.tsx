@@ -89,6 +89,24 @@ it("says what budget categories hold, and still lets all of the available amount
   );
 });
 
+it.each([
+  ["nothing is available", 0, 300, "€300.00"],
+  ["less is available, by a cent as shown", 166.66, 166.6666, "€166.67"],
+])("says that more is held than is available when %s", (_label, available, amount, shown) => {
+  state.available = available;
+  state.held = { amount, isComplete: true };
+  showAssign();
+  expect(document.body.textContent).toContain(`Budget categories already hold ${shown}, more than is available to assign.`);
+  expect(document.body.textContent).not.toContain("still included");
+});
+
+it("still says the money is included when all that is available is held, as shown", () => {
+  state.available = 166.67;
+  state.held = { amount: 166.6666, isComplete: true };
+  showAssign();
+  expect(document.body.textContent).toMatch(/hold €166\.67\..*still included in Available to assign/);
+});
+
 it("marks an amount held that rests on incomplete spending, and hides it with the other amounts", () => {
   state.available = 500;
   state.held = { amount: 300, isComplete: false };

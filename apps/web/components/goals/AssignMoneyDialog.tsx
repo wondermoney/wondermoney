@@ -213,6 +213,7 @@ export default function AssignMoneyDialog({
                 )}
                 <HeldInBudget
                   held={availableQuery.data?.heldInBudget}
+                  available={availableToAssign}
                   currency={currencyCode}
                 />
                 {availableQuery.data?.exchangeRateMissing && currencyCode && (
