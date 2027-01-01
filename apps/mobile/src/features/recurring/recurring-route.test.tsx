@@ -17,6 +17,9 @@ const mockPush = jest.fn()
 let mockScreenProps: Record<string, unknown>
 const mockTrack = jest.fn()
 let mockReview: string | undefined
+let mockAccess: 'checking' | 'allowed' | 'refused' = 'allowed'
+const mockRefetchAccess = jest.fn()
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: mockRefetchAccess }) }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ review: mockReview }), useRouter: () => ({ replace: jest.fn(), push: mockPush }), usePreventRemove: () => jest.fn() }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ blockAccess: mockBlockAccess }) }))
@@ -31,6 +34,17 @@ jest.mock('./recurring-screen', () => ({ RecurringScreen: (props: { state: { sta
 const base = { isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() }
 describe('RecurringRoute', () => {
   beforeEach(() => { mockAccounts.mockReset(); mockItems.mockReset(); mockSummary.mockReset(); mockOccurrences.mockReset(); mockOccurrences.mockReturnValue({ ...base, refetch: jest.fn().mockResolvedValue({ isError: false }), data: { items: [] } }); mockBlockAccess.mockReset(); mockPush.mockReset(); mockCategories.mockReturnValue({ ...base, data: { categories: [] }, isError: false }); mockMutation.mockReturnValue({ isPending: false, variables: undefined, mutateAsync: jest.fn() }) })
+  it.each([['allowed', false], ['checking', true], ['refused', true]] as const)('reads the payments only unless the household takes changes: %s', async (access, readOnly) => {
+    mockAccess = access
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2 }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.readOnly).toBe(readOnly)
+    await act(async () => { await (mockScreenProps.onRefresh as () => Promise<void>)().catch(() => undefined) })
+    expect(mockRefetchAccess).toHaveBeenCalled()
+    mockAccess = 'allowed'
+  })
   it('counts acknowledged Budget queue decisions separately from opening, failing or editing history', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2 }] } })
     mockItems.mockReturnValue({ ...base, data: { items: [

@@ -3,6 +3,8 @@ bank-health:
     - label: Bank sync health
       any:
         - Bank sync health
+  notes:
+    - Intended gap. Bank sync health, for the server's administrators, is on web only.
 bank-health-wait:
   checks:
     - label: Bank sync health

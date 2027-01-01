@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
 
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
 
 import { LoansScreen, type LoansViewState } from './loans-screen'
@@ -10,6 +11,7 @@ import { useLoans } from './use-loans'
 export function LoansRoute() {
   const query = useLoans()
   const overview = useLoanOverview()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const router = useRouter()
   let state: LoansViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
@@ -21,8 +23,8 @@ export function LoansRoute() {
     state={state}
     overview={overview.data?.overview ?? null}
     onBack={() => router.replace('/more')}
-    onRefresh={async () => { await Promise.all([query.refetch(), overview.refetch()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), overview.refetch(), refetchAccess()]) }}
     onOpenLoan={(loanId) => router.push({ pathname: '/loans/[loanId]', params: { loanId: String(loanId) } })}
-    onCreateLoan={() => router.push('/loans/create')}
+    onCreateLoan={access === 'allowed' ? () => router.push('/loans/create') : undefined}
   />
 }

@@ -7,6 +7,7 @@ portfolio:
   notes:
     - Realized gains, Closed positions and Coming up follow web's order and figures. The first two need a recorded sale, as the `sales` fixture has. On every client Coming up says market data is unavailable on a server with no dividend source, that the data could not be loaded when every lookup failed, and that some holdings couldn't be checked when only some did. `upcoming-dividends` captures the last two.
     - Export CSV beside the Realized gains heading gives the same file on every client. Native hands it to the share sheet. The file for the website's tax review is on web only.
+    - A household viewer reads portfolios, trades and prices, and is offered no change or import.
 portfolio-detail:
   checks:
     - label: Not sold yet
