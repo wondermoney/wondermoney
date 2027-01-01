@@ -200,6 +200,16 @@ describe('cancelled budget creation reconciliation', () => {
     expect(mockCreate.mutateAsync).toHaveBeenLastCalledWith(mockCreatePayload)
   })
 
+  it('keeps the form open for another try when the budget never left the phone', async () => {
+    mockCreate.mutateAsync.mockRejectedValue(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    for (const calls of [1, 2]) {
+      await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+      await waitFor(() => expect(view.getByText('create:general:open')).toBeOnTheScreen())
+      expect(mockCreate.mutateAsync).toHaveBeenCalledTimes(calls)
+    }
+  })
+
   it('keeps creation blocked when either authoritative refresh fails', async () => {
     mockRead.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/budget/full') throw new ApiError('network')
@@ -286,6 +296,16 @@ describe('cancelled category-add reconciliation', () => {
     expect(refetch).toHaveBeenCalledTimes(1)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit category' })) })
     expect(mockAddCategory.mutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the category open for another try when it never left the phone', async () => {
+    mockAddCategory.mutateAsync.mockRejectedValue(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+    const view = await render(<BudgetAddCategoryRoute />, { wrapper })
+    for (const calls of [1, 2]) {
+      await fireEvent.press(view.getByRole('button', { name: 'Submit category' }))
+      await waitFor(() => expect(view.getByText('category:general:open')).toBeOnTheScreen())
+      expect(mockAddCategory.mutateAsync).toHaveBeenCalledTimes(calls)
+    }
   })
 
   it('retains the payload and clears the gate only after an explicit new attempt for confirmed absence', async () => {

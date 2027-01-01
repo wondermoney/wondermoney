@@ -102,6 +102,9 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   {t(state.preview.summary.needsAssetReviewRows > 0 ? 'portfolioImport.needsAssetReview' : 'portfolioImport.nothingToImport')}
                 </Text>
               ) : null}
+              {state.confirmUnsent ? (
+                <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>{t('portfolioImport.failures.network')}</Text>
+              ) : null}
               <View style={styles.actions}>
                 <PortfolioButton label={t('portfolioImport.startOver')} onPress={onReset} palette={palette} secondary disabled={resolvingAssetGroups} />
                 <PortfolioButton label={t('portfolioImport.confirm')} onPress={onConfirm} palette={palette} disabled={!state.preview.summary.canConfirm || resolvingAssetGroups} />

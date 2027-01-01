@@ -14,7 +14,7 @@ import { RuleSuggestionPrompt } from '@/features/rules/rule-suggestion-prompt'
 import type { RuleDto, RuleSuggestionDto } from '@/features/rules/rules-contract'
 import { seedRuleFromSuggestion, seedRuleFromTransaction, type RuleEditorForm } from '@/features/rules/rules-view-model'
 import { effectiveTagFilter, toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
@@ -64,6 +64,7 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'error'
   if (error.code === 'network') return 'network'
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
   // Nothing was changed: transfers are being matched.
