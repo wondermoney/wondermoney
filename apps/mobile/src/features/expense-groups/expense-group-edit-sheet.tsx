@@ -7,6 +7,7 @@ import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
+import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { type ExpenseGroupDto, freezeUpdateGroup, GROUP_NAME_MAX, type UpdateGroupPayload } from './expense-groups-contract'
@@ -39,7 +40,7 @@ export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onCl
   const nameMissing = name.trim() === ''
   const options = groupCurrencyOptions([currency, group.currencyCode], currencies, locale)
 
-  const close = () => { if (!pending) onClose() }
+  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([name, currency]), busy: pending, onClose })
   const save = async () => {
     setTouched(true)
     if (nameMissing || pending) return
@@ -71,7 +72,7 @@ export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onCl
     <Sheet
       closeLabel={t('common.close')}
       footer={<Button disabled={pending} label={t('expenseGroups.edit.save')} loading={pending} onPress={() => void save()} testID="expense-group-edit-save" />}
-      onClose={close}
+      onClose={() => void close()}
       title={t('expenseGroups.edit.title')}
       visible={visible}
     >

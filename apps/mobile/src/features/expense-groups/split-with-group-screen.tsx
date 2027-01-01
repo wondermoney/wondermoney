@@ -17,8 +17,10 @@ import { useCategories } from '@/features/categories/use-categories'
 import { transactionTitle } from '@/features/transactions/transaction-title'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { useChangedSinceSent, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -49,8 +51,10 @@ export type SplitWithGroupScreenProps = Readonly<{
 type SplitWithGroupFormProps = SplitWithGroupScreenProps & Readonly<{
   /** The group to share in, when the person came from its page; otherwise they pick one. */
   group?: ExpenseGroupDto
-  /** After the shares are saved; `onClose` when not given. */
-  onSaved?: () => void
+  /** After the shares are saved or taken away. `onClose` is for leaving without that. */
+  onSaved: () => void
+  /** Something differs from the shares the form opened with. */
+  onDirtyChange: (dirty: boolean) => void
   /** Told while a change is being saved, when the screen around the form must stay open. */
   onPendingChange: (pending: boolean) => void
 }>
@@ -58,9 +62,11 @@ type SplitWithGroupFormProps = SplitWithGroupScreenProps & Readonly<{
 /** "Split with group" full screen, from a transaction's detail. */
 export function SplitWithGroupScreen(props: SplitWithGroupScreenProps) {
   const [pending, setPending] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const close = useDiscardOnClose({ dirty, busy: pending, onClose: props.onClose })
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!pending) props.onClose() }} presentationStyle="fullScreen" visible>
-      <SplitWithGroupForm {...props} onPendingChange={setPending} />
+    <Modal animationType="slide" onRequestClose={() => void close()} presentationStyle="fullScreen" visible>
+      <SplitWithGroupForm {...props} onClose={() => void close()} onDirtyChange={setDirty} onPendingChange={setPending} onSaved={props.onClose} />
     </Modal>
   )
 }
@@ -72,7 +78,7 @@ export function SplitWithGroupScreen(props: SplitWithGroupScreenProps) {
  * current shares first; the form edits them, and "Stop sharing" at the bottom makes it whole again.
  * A household viewer sees the shares only.
  */
-export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGroup, onClose, onSaved = onClose, onPendingChange }: SplitWithGroupFormProps) {
+export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGroup, onClose, onSaved, onDirtyChange, onPendingChange }: SplitWithGroupFormProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { hidden: amountsHidden } = usePrivacyMode()
@@ -117,6 +123,14 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
   const payerId = payers.find((member) => member.expenseGroupMemberKey === draft?.paidByMemberId)?.expenseGroupMemberKey ?? null
   const pending = share.isPending || unshare.isPending
   useEffect(() => onPendingChange(pending), [onPendingChange, pending])
+  // What a draft says, without what was typed for people or a method it no longer uses.
+  const contentOf = ({ method, paidByMemberId, memberIds, values }: ShareDraft) => JSON.stringify([method, paidByMemberId,
+    ordered.map(({ expenseGroupMemberKey: key }) => key).filter((key) => memberIds.includes(key)).map((key) => [key, method === 'equal' ? '' : (values[key] ?? '').trim()])])
+  const content = draft ? contentOf(draft) : null
+  const pickedGroup = !shared && choices.length > 1 && chosenGroupId !== null
+  const changed = pickedGroup || categoryId !== transaction.categoryId || (startingDraft !== null && content !== contentOf(startingDraft))
+  const unsent = useChangedSinceSent([groupId, content, categoryId], !shared && mayHaveBeenSaved(share.error))
+  useReportDirty(changed && unsent, onDirtyChange)
   const canSave = editing && canWrite && group !== null && draft !== null && payerId !== null && preview !== null && preview.problem === null && !pending
 
   const money = (units: bigint) => formatTransactionMoney(unitsToNumber(units), locale, currency, amountsHidden)
@@ -174,7 +188,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
         onPress: () => {
           setError(null)
           unshare.mutateAsync({ groupId: shared.expenseGroupKey, transactionId: transaction.id })
-            .then(onClose)
+            .then(onSaved)
             .catch((caught: unknown) => setError(failure(caught)))
         },
       },

@@ -6,6 +6,7 @@ import { Alert } from 'react-native'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { ExpenseGroupDetailScreen, type ExpenseGroupDetailState } from './expense-group-detail-screen'
 import { expenseFixture, groupFixture, settlementFixture } from './test-fixtures'
@@ -358,4 +359,23 @@ describe('Edit group', () => {
     expect(view.getByRole('header', { name: 'Lisbon trip' })).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Edit group' })).toBeNull()
   })
+})
+
+it.each([
+  ['a new person', 'Add person', async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => fireEvent.press(view.getByRole('button', { name: 'Add person' }))],
+  ['someone being edited', 'Edit person', async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => {
+    await fireEvent.press(view.getByRole('button', { name: 'Actions for Sam' }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Edit person' }))
+  }],
+  ['the group being edited', 'Edit group', async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => fireEvent.press(view.getByRole('button', { name: 'Edit group' }))],
+])('asks before what was typed for %s is lost', async (_form, title, open) => {
+  const { view, client } = await renderScreen(true)
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const isOpen = () => view.queryByRole('header', { name: title }) !== null
+  await open(view)
+  await expectClosedAtOnce(leave, isOpen)
+  await open(view)
+  await fireEvent.changeText(view.getByLabelText('Name'), 'Somebody else')
+  await expectAskedBeforeClosing(leave, isOpen)
+  client.clear()
 })

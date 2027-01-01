@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { TagPickerSheet, type CreateTagOutcome } from './tag-picker-sheet'
 import { MAX_TAGS_PER_TRANSACTION, type TagDto } from './tags-contract'
@@ -12,12 +13,13 @@ const work: TagDto = { tagKey: 2, name: 'Work', color: '#94a3b8' }
 async function renderSheet({ initial = [] as number[], onCreate = jest.fn<Promise<CreateTagOutcome>, [string]>(), language = 'en' } = {}) {
   const i18n = await initMobileI18n(language)
   const onSave = jest.fn()
+  const onClose = jest.fn()
   const view = await render(
     <I18nextProvider i18n={i18n}>
-      <TagPickerSheet initial={initial} onClose={jest.fn()} onCreate={onCreate} onSave={onSave} saveLabel="Save tags" tags={{ status: 'loaded', tags: [trip, work] }} title="Tags" />
+      <TagPickerSheet initial={initial} onClose={onClose} onCreate={onCreate} onSave={onSave} saveLabel="Save tags" tags={{ status: 'loaded', tags: [trip, work] }} title="Tags" />
     </I18nextProvider>,
   )
-  return { view, onSave, onCreate }
+  return { view, onClose, onSave, onCreate }
 }
 
 describe('TagPickerSheet', () => {
@@ -67,4 +69,19 @@ describe('TagPickerSheet', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Criar “Casa”' }))
     expect(await view.findByText('The tag could not be created. Try again.')).toBeOnTheScreen()
   })
+})
+
+it('asks before another choice or a typed name is lost, and not about the tags it opened with', async () => {
+  const { view, onClose } = await renderSheet({ initial: [2] })
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const isOpen = () => onClose.mock.calls.length === 0
+  await fireEvent.press(view.getByRole('checkbox', { name: 'Trip' }))
+  await expectAskedBeforeClosing(leave, isOpen)
+  onClose.mockClear()
+  await fireEvent.press(view.getByRole('checkbox', { name: 'Trip' }))
+  await fireEvent.changeText(view.getByLabelText('New tag'), 'Holiday')
+  await expectAskedBeforeClosing(leave, isOpen)
+  onClose.mockClear()
+  await fireEvent.changeText(view.getByLabelText('New tag'), '')
+  await expectClosedAtOnce(leave, isOpen)
 })
