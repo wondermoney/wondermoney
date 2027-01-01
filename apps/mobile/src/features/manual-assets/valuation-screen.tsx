@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -39,7 +40,7 @@ export type ValuationStart =
  * The asset can arrive after the form opens: what it starts with fills in then, and never replaces
  * something already typed.
  */
-export function ValuationScreen({ assetName, correcting = false, currency, start, pending, outcome, onBack, onRetryLoad, onSave }: Readonly<{
+export function ValuationScreen({ assetName, correcting = false, currency, start, pending, outcome, onDirtyChange, onBack, onRetryLoad, onSave }: Readonly<{
   /** Null while the asset is loading. */
   assetName: string | null
   /** Correcting a past valuation rather than recording a new one. */
@@ -49,6 +50,8 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
   start: ValuationStart | null
   pending: boolean
   outcome: ValuationWriteFailure | null
+  /** Something differs from what the form opened with. A value that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryLoad?: () => void
   onSave: (value: ManualAssetValuationWrite) => Promise<void>
@@ -62,9 +65,14 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
   const [typedDate, setDate] = useState<string | null>(null)
   const [typedNote, setNote] = useState<string | null>(null)
   const today = localToday()
-  const value = typedValue ?? (start?.value == null ? '' : formatNumberInput(start.value, locale))
-  const date = typedDate ?? (start?.kind === 'correction' ? start.date : today)
-  const note = typedNote ?? (start?.kind === 'correction' ? start.note ?? '' : '')
+  const startValue = start?.value == null ? '' : formatNumberInput(start.value, locale)
+  const startDate = start?.kind === 'correction' ? start.date : today
+  const startNoteText = start?.kind === 'correction' ? start.note ?? '' : ''
+  const value = typedValue ?? startValue
+  const date = typedDate ?? startDate
+  const note = typedNote ?? startNoteText
+  const maybeSaved = outcome === 'network-ambiguous' || outcome === 'invalid-response'
+  useReportDirty((value !== startValue || date !== startDate || note !== startNoteText) && !maybeSaved, onDirtyChange)
   const wireValue = toWireDecimalInput(value, locale)
   const result = buildValuationPayload({ value: wireValue, date, note })
   const startNote = start?.kind === 'new' && start.value !== null && start.valuedOn !== null && currency

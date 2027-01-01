@@ -7,6 +7,7 @@ import { WritersOnly } from '@/features/household/writers-only'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 import { useSaveCheck } from '@/lib/api/use-save-check'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { useCryptoWalletChains } from '@/lib/server/use-instance'
 
 import { AssetCreateScreen } from './asset-create-screen'
@@ -199,15 +200,17 @@ function CryptoWalletCreateForm() {
   const chains = useCryptoWalletChains()
   const mutation = useCreateCryptoWallet()
   const saveCheck = useSaveCheck()
-  const back = () => router.replace('/assets' as Href)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
   return <CryptoWalletCreateScreen
     chains={chains}
     pending={mutation.isPending}
     saveCheck={saveCheck}
-    onBack={back}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/assets' as Href))}
     onCreate={async (value) => {
       try {
         const { asset } = await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
+        guard.release()
         router.replace(detailHref(asset.manualAssetKey))
         return null
       } catch (error) {
@@ -223,6 +226,7 @@ function AssetCreateForm() {
   const assets = useManualAssets()
   const mutation = useCreateManualAsset()
   const saveCheck = useSaveCheck()
+  const guard = useDiscardGuard({ busy: mutation.isPending })
   const [outcome, setOutcome] = useState<ManualAssetWriteFailure | null>(null)
   return <AssetCreateScreen
     currencies={currencies.data?.currencies ?? []}
@@ -232,12 +236,14 @@ function AssetCreateForm() {
     pending={mutation.isPending}
     outcome={outcome}
     saveCheck={saveCheck}
-    onBack={() => router.replace('/assets' as Href)}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/assets' as Href))}
     onRetryMetadata={() => { void currencies.refetch() }}
     onCreate={async (value) => {
       setOutcome(null)
       try {
         const { asset } = await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
+        guard.release()
         router.replace(detailHref(asset.manualAssetKey))
       } catch (error) {
         if (!mayHaveBeenSaved(error)) setOutcome(classifyManualAssetWriteFailure(error))
@@ -256,6 +262,7 @@ function ValuationForm() {
   const router = useRouter()
   const record = useRecordValuation()
   const correct = useCorrectValuation()
+  const guard = useDiscardGuard({ busy: record.isPending || correct.isPending })
   const [outcome, setOutcome] = useState<ValuationWriteFailure | null>(null)
   const back = () => (assetId === null ? router.replace('/assets' as Href) : router.replace(detailHref(assetId)))
   if (query.isAccessTransition) return null
@@ -270,13 +277,15 @@ function ValuationForm() {
     pending={record.isPending || correct.isPending}
     outcome={missing ?? outcome}
     onRetryLoad={loadFailed ? () => { void query.refetch() } : undefined}
-    onBack={back}
+    onDirtyChange={correcting ? undefined : guard.setDirty}
+    onBack={() => void guard.leave(back)}
     onSave={async (value) => {
       if (assetId === null) return
       setOutcome(null)
       try {
         if (!correcting) await record.mutateAsync({ assetId, value })
         else if (valuationId !== null) await correct.mutateAsync({ assetId, valuationId, value })
+        guard.release()
         back()
       } catch (error) {
         setOutcome(correcting ? classifyValuationWriteFailure(error) : classifyManualAssetWriteFailure(error))

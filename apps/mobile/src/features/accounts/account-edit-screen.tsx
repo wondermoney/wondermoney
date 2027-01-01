@@ -11,7 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
-import { confirmAlert, confirmDiscard } from '@/lib/navigation/discard-guard'
+import { confirmAlert, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -60,6 +60,8 @@ export type AccountEditViewState =
 
 type Props = Readonly<{
   state: AccountEditViewState
+  /** Something differs from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveAccount: (value: AccountUpdateWrite) => Promise<void>
@@ -145,7 +147,7 @@ export function AccountEditScreen(props: Props) {
   return <AccountEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} palette={palette} />
 }
 
-function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveCreditCard, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
+function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveAccount, onSaveCreditCard, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
   const { i18n, t } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // A member who can only view the account sees its sharing and nothing to change on it.
@@ -197,13 +199,11 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
     }
   }
 
-  const requestExit = async () => {
-    if (locked) return
-    if (!dirty || await confirmDiscard(t, 'accountEdit')) onBack()
-  }
+  const requestExit = () => { if (!locked) onBack() }
+  useReportDirty(dirty, onDirtyChange)
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      void requestExit()
+      requestExit()
       return true
     })
     return () => subscription.remove()
@@ -274,7 +274,7 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
         <FormBar
           closeDisabled={locked}
           closeLabel={t('common.close')}
-          onClose={() => void requestExit()}
+          onClose={requestExit}
           onSave={sharingEditable ? () => void saveAccount() : undefined}
           saveDisabled={!dirty || locked}
           saveLabel={saving ? t('accountEdit.saving') : t('accountEdit.saveDetails')}
@@ -298,7 +298,7 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
       <FormBar
         closeDisabled={locked}
         closeLabel={t('common.close')}
-        onClose={() => void requestExit()}
+        onClose={requestExit}
         onSave={() => void saveAccount()}
         saveDisabled={!dirty || locked}
         saveLabel={saving ? t('accountEdit.saving') : t('accountEdit.saveDetails')}

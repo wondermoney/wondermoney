@@ -1,6 +1,8 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { BudgetIncomeScreen, type BudgetIncomeViewState } from './budget-income-screen'
 import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
@@ -20,9 +22,9 @@ export function BudgetIncomeRoute() {
   const mutation = useBudgetIncomeMutation()
   const { t } = useTranslation()
   const router = useRouter()
-  // `isPending` ends a moment after the write resolves, so leaving releases the guard itself.
+  const guard = useDiscardGuard({ busy: mutation.isPending })
+  // `isPending` ends a moment after the write resolves; the form stays locked until it has closed.
   const [saved, setSaved] = useState(false)
-  const disablePrevention = usePreventRemove(mutation.isPending && !saved)
   if (query.isAccessTransition) return null
 
   const budget = query.data ? mapBudget(query.data.budget, t) : null
@@ -38,7 +40,7 @@ export function BudgetIncomeRoute() {
 
   const leaveSaved = () => {
     setSaved(true)
-    disablePrevention()
+    guard.release()
     back()
   }
 
@@ -46,7 +48,8 @@ export function BudgetIncomeRoute() {
     <BudgetIncomeScreen
       state={state}
       pending={mutation.isPending || saved}
-      onBack={back}
+      onDirtyChange={adding ? guard.setDirty : undefined}
+      onBack={() => void guard.leave(back)}
       onRetry={async () => { await query.refetch() }}
       isSaved={async ({ name }) => {
         const { data, error } = await query.refetch()

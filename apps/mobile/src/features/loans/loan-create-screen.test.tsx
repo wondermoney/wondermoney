@@ -246,3 +246,30 @@ describe('LoanCreateScreen', () => {
     expect(view.getByRole('switch')).toBeOnTheScreen()
   })
 })
+
+describe('what the loan form reports as changed', () => {
+  it('is nothing until a value differs from the ones it opened with', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ currencies: [], onDirtyChange })
+    // The currency fills itself in once the account and the list have loaded.
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} currencies={currencies} defaultCurrency="USD" /></I18nextProvider>)
+    expect(view.getByRole('button', { name: /^Currency, USD/ })).toBeOnTheScreen()
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Name'), '')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await choose(view, 'Currency', 'EUR · Euro')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('is nothing while the loan may already be saved', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ onDirtyChange })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} saveCheck={{ status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+})

@@ -343,3 +343,37 @@ describe('redeeming a savings certificate the portfolio holds', () => {
     expect(view.queryByLabelText('Amount received')).toBeNull()
   })
 })
+
+describe('what the portfolio transaction form reports as changed', () => {
+  it('is nothing for the type, date and currency that fill themselves in', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ currencies: [], onDirtyChange, transactionTypes: [] })
+    await view.rerender(<I18nextProvider i18n={i18n}><PortfolioTransactionCreateScreen {...props} currencies={currencies} defaultCurrencyId={1} transactionTypes={transactionTypes} /></I18nextProvider>)
+    expect(view.getByRole('button', { name: 'Settlement currency, EUR · Euro' })).toBeOnTheScreen()
+    // Choosing what was already chosen changes nothing.
+    await fireEvent.press(view.getByRole('tab', { name: 'Buy' }))
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.press(view.getByRole('tab', { name: 'Sell' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('tab', { name: 'Buy' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await choose(view, 'Settlement currency', 'USD · US Dollar')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('is an asset being searched for or chosen, and nothing while the transaction may already be saved', async () => {
+    mockSearch.mockReturnValue({ isFetching: false, data: { results: [{ symbol: 'AAPL', exchange: 'NASDAQ', name: 'Apple Inc.', currency: 'USD', type: 'Common Stock' }] } })
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ onDirtyChange })
+    await fireEvent.changeText(view.getByLabelText('Asset'), 'aapl')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Asset'), '')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await pickAsset(view)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await view.rerender(<I18nextProvider i18n={i18n}><PortfolioTransactionCreateScreen {...props} saveCheck={{ status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+})

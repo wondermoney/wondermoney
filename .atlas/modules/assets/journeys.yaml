@@ -18,6 +18,7 @@ property:
     - apps/mobile/src/app/(app)/assets/[assetId].tsx
     - apps/mobile/src/app/(app)/assets/[assetId]/value.tsx
     - apps/mobile/src/app/(app)/assets/create.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-valuation-edit:
   title: Correct a past valuation
   profiles:

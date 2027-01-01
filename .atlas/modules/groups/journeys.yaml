@@ -17,3 +17,4 @@ split-expenses:
     - apps/web/app/[locale]/(full-layout)/groups/[groupId]/page.tsx
     - apps/mobile/src/app/(app)/groups/[groupId].tsx
     - apps/mobile/src/app/(app)/groups/create.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts

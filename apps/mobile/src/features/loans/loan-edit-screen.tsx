@@ -14,7 +14,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
-import { confirmDiscard } from '@/lib/navigation/discard-guard'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -56,6 +56,8 @@ export type LoanEditViewState =
 
 type Props = Readonly<{
   state: LoanEditViewState
+  /** Something differs from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveLoan: (value: LoanWrite) => Promise<void>
@@ -137,7 +139,7 @@ export function LoanEditScreen(props: Props) {
  * then the net worth switch on its own, which saves through its own
  * confirmation rather than the ✓.
  */
-function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative, pending, refreshRequired, securedAssets = [] }: Omit<Props, 'state' | 'onRetry'> & { model: LoanEditModel; stale: boolean }) {
+function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefreshAuthoritative, pending, refreshRequired, securedAssets = [] }: Omit<Props, 'state' | 'onRetry'> & { model: LoanEditModel; stale: boolean }) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -186,13 +188,11 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
   const dateError = parseIsoDate(openingBalanceDate) ? undefined : t('loanCreate.fieldErrors.startDate')
   const valid = !invalidOriginal && changes !== null && !missingPrincipal && !invalidPaymentDay && !dateError && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
 
-  const requestExit = async () => {
-    if (locked) return
-    if (!dirty || await confirmDiscard(t, 'loanEdit')) onBack()
-  }
+  const requestExit = () => { if (!locked) onBack() }
+  useReportDirty(dirty, onDirtyChange)
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      void requestExit()
+      requestExit()
       return true
     })
     return () => subscription.remove()
@@ -281,7 +281,7 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
       <FormBar
         closeDisabled={locked}
         closeLabel={t('common.close')}
-        onClose={() => void requestExit()}
+        onClose={requestExit}
         onSave={() => void saveMetadata()}
         saveDisabled={!valid || locked || refreshRequired}
         saveLabel={pending && confirmationTarget === null ? t('loanEdit.saving') : t('loanEdit.saveDetails')}

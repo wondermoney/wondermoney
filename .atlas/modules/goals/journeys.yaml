@@ -81,4 +81,5 @@ goal-tools:
     - apps/mobile/src/features/goals/use-goal-detail.ts
     - apps/mobile/src/features/goals/use-goal-mutations.ts
     - apps/mobile/src/app/(app)/goals/[goalId].tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/goals/create.tsx
