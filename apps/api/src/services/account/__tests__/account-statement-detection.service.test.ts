@@ -310,6 +310,35 @@ describe('spreadsheet transactions', () => {
     expect(picked).toMatchObject({ ambiguousDirection: false, sample: [{ amount: expense }, { amount: income }], source: 'person' });
   });
 
+  it('warns when a single debit marker is cleared after choosing between amounts', async () => {
+    const buffer = Buffer.from(`Date;Description;Amount;Amount;Sign
+2026-03-15;Bus;25;30;D
+2026-03-16;Rent;950;1000;D
+2026-03-17;Food;40;45;D
+2026-03-18;Water;12;15;D`);
+    const first = toStatementPreview(await detectStatement({ buffer }), 'EUR');
+    expect(first.mapping?.columns).toEqual({ date: 0, description: 1, direction: 4 });
+    const mapping = statementMappingSchema.parse({ ...first.mapping, columns: { ...first.mapping?.columns, amount: 2 } });
+    const selected = toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    expect(selected.sample.map((row) => row.amount)).toEqual([-25, -950, -40, -12]);
+    delete mapping.columns.direction;
+    const cleared = toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    expect(cleared.ambiguousDirection).toBe(true);
+    expect(cleared.sample.map((row) => row.amount)).toEqual([25, 950, 40, 12]);
+  });
+
+  it.each([
+    ['credits', 'Bus', 'C', 4],
+    ['short samples', 'Bus', 'D', 3],
+    ['other text', 'Bus', 'West', 4],
+    ['descriptions', 'D', 'West', 4],
+  ] as const)('avoids a marker warning for %s', async (_case, description, extra, count) => {
+    const buffer = Buffer.from(['Date;Description;Amount;Extra', ...Array.from({ length: count }, () => `2026-03-15;${description};25;${extra}`)].join('\n'));
+    const mapping = { columns: { amount: 2, date: 0, description: 1 }, dateFormat: 'YMD' as const, decimalSeparator: '.' as const, headerRowIndex: 0, invertAmounts: false };
+    const manual = toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    expect(manual).toMatchObject({ ambiguousDirection: false, totalRows: count });
+  });
+
   it.each([
     ['Expense', '25', true],
     ['Transfer', '25', true],
