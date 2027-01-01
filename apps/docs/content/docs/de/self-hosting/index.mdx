@@ -1,0 +1,45 @@
+---
+title: Self-Hosting
+description: Einen eigenen WonderMoney-Server mit Docker Compose betreiben, für sich selbst, den Haushalt oder die eigene Organisation.
+---
+
+WonderMoney ist kostenlos und quelloffen, und Sie können es auf Ihrem eigenen Server betreiben. Ein selbst gehosteter Server hat dieselbe App wie wonder.money: Konten, Transaktionen, Banksynchronisierung, Budgets, Ziele, Kredite, Haushalte und Portfolios. Ihre Daten bleiben in Ihrer eigenen Datenbank.
+
+Der ganze Server ist eine Docker-Compose-Datei mit vier Containern: Postgres, die API, ein Worker im Hintergrund und die Web-App. Mehr ist nicht nötig. Auf Kubernetes führt ein [Helm-Chart](/de/docs/self-hosting/kubernetes) dieselben Images aus. Auf Unraid enthält [ein einziger Container](/de/docs/self-hosting/unraid) alle vier, installiert aus den Community Applications. Wenn Sie keinen eigenen Server haben, kann [Render](/de/docs/self-hosting/managed-hosting) sie für Sie ausführen.
+
+## Was Sie brauchen [#what-you-need]
+
+- Einen Rechner mit Docker und dem Compose-Plugin und etwa 2 GB freiem Arbeitsspeicher. Ein kleiner VPS, ein Heimserver oder ein NAS, auf dem Docker läuft, genügt.
+- `openssl`, das bei der Einrichtung die geheimen Schlüssel erzeugt.
+- Für die Nutzung außerhalb Ihres eigenen Netzwerks: einen Domainnamen und HTTPS. Siehe [HTTPS und Domains](/de/docs/self-hosting/https-and-domains).
+
+## Optionale Integrationen [#optional-integrations]
+
+Der Kern der App braucht nur Postgres. Diese Funktionen schalten sich ein, sobald Sie sie konfigurieren, und sind sonst ausgeblendet:
+
+| Funktion | Braucht |
+|---|---|
+| E-Mails (Passwort zurücksetzen, Einladungen, Warnungen) | Einen SMTP-Server oder ein Konto bei Resend |
+| CSV-Importe und Kopien von Belegen | S3-kompatiblen Speicher oder den mitgelieferten Speicher |
+| Belege scannen, automatische Kategorien, der Assistent | Einen beliebigen OpenAI-kompatiblen KI-Endpunkt, auch ein lokales Ollama |
+| Suche nach Tickern und aktuelle Kurse | Einen API-Schlüssel von EODHD, oder die kostenlosen Anbieter Stooq und CoinGecko für Kurse |
+| Krypto-Wallets, bewertet anhand öffentlicher Adressen | Einen Blockchain-Explorer für Bitcoin oder Ethereum (Ihren eigenen Node mit mempool, Esplora oder Blockscout, oder einen öffentlichen) und Marktdaten mit Krypto-Kursen |
+| Banksynchronisierung | Nichts auf dem Server: Jede Person fügt in den Einstellungen ihren eigenen Enable-Banking-Schlüssel hinzu. Für Banken in den USA und Kanada gibt es [SimpleFIN](/de/docs/self-hosting/simplefin) über `BANK_PROVIDERS` |
+
+Siehe [Instanz konfigurieren](/de/docs/self-hosting/configure).
+
+## In diesem Abschnitt [#in-this-section]
+
+- [Installation](/de/docs/self-hosting/install)
+- [Kubernetes (Helm)](/de/docs/self-hosting/kubernetes)
+- [Unraid](/de/docs/self-hosting/unraid)
+- [Hosting bei einem Anbieter](/de/docs/self-hosting/managed-hosting)
+- [Instanz konfigurieren](/de/docs/self-hosting/configure)
+- [HTTPS und Domains](/de/docs/self-hosting/https-and-domains)
+- [Single Sign-on](/de/docs/self-hosting/single-sign-on)
+- [Mobile App mit Ihrem Server verwenden](/de/docs/self-hosting/mobile-app)
+- [Updates und Backups](/de/docs/self-hosting/upgrade-and-backup)
+- [Monitoring](/de/docs/self-hosting/monitoring)
+- [Status der Synchronisierung](/de/docs/self-hosting/bank-sync-health)
+- [SimpleFIN für Banken in den USA und Kanada](/de/docs/self-hosting/simplefin)
+- [Anbieter für Bankanbindungen ergänzen](/de/docs/self-hosting/adding-a-bank-provider)

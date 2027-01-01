@@ -1,0 +1,120 @@
+---
+title: Single Sign-on
+description: Anmeldung über den eigenen Identitätsanbieter, zum Beispiel Authentik oder Keycloak, und mit dessen Gruppen bestimmen, wer hineinkommt und wer Admin ist.
+---
+
+Wenn Sie für Ihre anderen Dienste schon einen Identitätsanbieter betreiben, kann WonderMoney ihn über OpenID Connect (OIDC) nutzen. Die Seiten zum Anmelden und Registrieren, im Web und in der mobilen App, bieten dann **Mit &lt;Name&gt; anmelden** an, und die Gruppen Ihres Anbieters bestimmen, wer sich anmelden darf und wer Admin des Servers ist.
+
+Die Beispiele unten verwenden `money.example.com` für die Web-App, `api.money.example.com` für die API und `sso.example.com` oder `auth.example.com` für den Identitätsanbieter. Bei einer Installation mit einem Hostnamen ist die Adresse der API die Adresse der Web-App.
+
+## So funktioniert es [#how-it-works]
+
+1. Die Person wählt **Mit &lt;Name&gt; anmelden** und meldet sich auf der Seite Ihres Anbieters an, mit dem zweiten Faktor und den Richtlinien, die Sie dort festgelegt haben.
+2. Der Anbieter leitet zurück zu `<API_URL>/api/auth/callback/oidc`. Die API tauscht den Code gegen ein ID-Token, mit PKCE und dem Client-Secret, und prüft die Signatur des Tokens anhand der Schlüssel, die der Anbieter veröffentlicht.
+3. WonderMoney liest die E-Mail-Adresse, den Claim `email_verified` und den Claim mit den Gruppen und meldet die Person an.
+
+Die API findet den Anbieter über `<OIDC_ISSUER>/.well-known/openid-configuration`. Er muss also vom API-Container aus über HTTPS erreichbar sein.
+
+## Anbieter einrichten [#set-up-your-provider]
+
+### Authentik [#authentik]
+
+1. Öffnen Sie in der Admin-Oberfläche **Applications → Providers → Create**, und wählen Sie **OAuth2/OpenID Provider**.
+2. Setzen Sie **Client type** auf **Confidential**, und fügen Sie die Redirect-URI `https://api.money.example.com/api/auth/callback/oidc` hinzu (strict).
+3. Wählen Sie unter **Signing Key** ein Zertifikat. WonderMoney prüft mit RS256 signierte Tokens anhand der veröffentlichten Schlüssel des Anbieters; ohne Signaturschlüssel signiert Authentik stattdessen mit dem Client-Secret, und die Anmeldung schlägt fehl.
+4. Behalten Sie die Scopes `openid`, `email` und `profile` bei. Der Scope `profile` von Authentik enthält den Claim `groups`.
+5. Öffnen Sie **Applications → Applications → Create**, nennen Sie die Anwendung WonderMoney, geben Sie ihr den Slug `wondermoney`, und wählen Sie den Anbieter aus. Soll schon Authentik alle anderen ablehnen, verknüpfen Sie unter **Policy / Group / User Bindings** die Gruppen, die sie verwenden dürfen.
+
+Kopieren Sie Client-ID und Client-Secret vom Anbieter. Der Issuer ist die URL der Anwendung, mit einem Schrägstrich am Ende:
+
+```sh
+OIDC_ISSUER=https://sso.example.com/application/o/wondermoney/
+OIDC_CLIENT_ID=<client ID from Authentik>
+OIDC_CLIENT_SECRET=<client secret from Authentik>
+OIDC_DISPLAY_NAME=Authentik
+```
+
+### Keycloak [#keycloak]
+
+1. Öffnen Sie in Ihrem Realm (hier `home`) **Clients → Create client**, behalten Sie **OpenID Connect** bei, und setzen Sie **Client ID** auf `wondermoney`.
+2. Schalten Sie **Client authentication** ein, und behalten Sie **Standard flow** bei. Fügen Sie `https://api.money.example.com/api/auth/callback/oidc` unter **Valid redirect URIs** und `https://money.example.com` unter **Web origins** hinzu.
+3. Kopieren Sie das Secret aus dem Tab **Credentials** des Clients.
+4. Keycloak schreibt Gruppen standardmäßig nicht ins ID-Token. Öffnen Sie **Client scopes → wondermoney-dedicated → Configure a new mapper → Group Membership**, setzen Sie **Token Claim Name** auf `groups`, schalten Sie **Full group path** aus (sonst heißen die Gruppen `/family` statt `family`), und lassen Sie **Add to ID token** eingeschaltet.
+5. Keycloak sendet `email_verified` aus der Einstellung **Email verified** jeder Person. Schalten Sie sie für alle ein, die sich anmelden werden, oder lassen Sie Keycloak die Adressen bestätigen.
+
+```sh
+OIDC_ISSUER=https://auth.example.com/realms/home
+OIDC_CLIENT_ID=wondermoney
+OIDC_CLIENT_SECRET=<secret from the Credentials tab>
+OIDC_DISPLAY_NAME=Keycloak
+```
+
+### Andere Anbieter [#other-providers]
+
+Jeder Anbieter, der ein Discovery-Dokument veröffentlicht und ID-Tokens mit einem veröffentlichten Schlüssel signiert, funktioniert genauso: Authelia, Zitadel, Pocket ID und andere. Registrieren Sie `<API_URL>/api/auth/callback/oidc` als Redirect-URI, und achten Sie darauf, dass das ID-Token `email`, `email_verified` und, wenn Sie Gruppen verwenden, den Claim mit den Gruppen enthält.
+
+## WonderMoney konfigurieren [#configure-wondermoney]
+
+Fügen Sie die Variablen in die Datei `.env` neben `docker-compose.yml` ein, und führen Sie `docker compose up -d` aus. Setzen Sie sie auf der API; Web-App und mobile App erfahren von der API, welchen Anbieter es gibt. Ist eine `OIDC_`-Variable gesetzt, aber Issuer, Client-ID und Secret fehlen, startet die API nicht und nennt, was fehlt.
+
+| Einstellung | Was sie tut |
+|---|---|
+| `OIDC_ISSUER` | Die Issuer-URL des Anbieters. Sie muss HTTPS verwenden; einfaches `http` ist nur auf `localhost` oder `127.0.0.1` erlaubt |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Der Client, den Sie registriert haben |
+| `OIDC_DISPLAY_NAME` | Der Name auf der Schaltfläche: **Mit &lt;Name&gt; anmelden**. Standardmäßig `SSO`; höchstens 60 Zeichen |
+| `OIDC_SCOPES` | Scopes, durch Leerzeichen getrennt; `openid` muss dabei sein. Standardmäßig `openid email profile`. Ergänzen Sie den Scope, den Ihr Anbieter für Gruppen braucht, falls es einen gibt |
+| `OIDC_GROUPS_CLAIM` | Der Claim im ID-Token, der die Gruppen der Person auflistet. Standardmäßig `groups` |
+| `OIDC_ALLOWED_GROUPS` | Gruppen, die sich anmelden dürfen, durch Kommas getrennt |
+| `OIDC_ADMIN_GROUPS` | Gruppen, deren Mitglieder Admins des Servers sind, durch Kommas getrennt |
+| `OIDC_AUTO_SIGNUP` | `true` erstellt Konten bei der ersten Anmeldung, auch wenn die Registrierung geschlossen ist |
+| `OIDC_ONLY` | `true` schaltet die Anmeldung mit Passwort aus |
+| `OIDC_TRUST_IDP_MFA` | `true` überspringt nach einer Anmeldung über OIDC den Code der Authentifizierungs-App in WonderMoney |
+| `OIDC_ALLOW_UNVERIFIED_EMAIL` | `true` akzeptiert eine E-Mail-Adresse, die der Anbieter nicht bestätigt hat |
+
+## Wer sich anmelden darf [#who-may-sign-in]
+
+Mit `OIDC_ALLOWED_GROUPS=family,friends` dürfen sich nur Mitglieder von `family` oder `friends` über den Anbieter anmelden. Mitglieder einer Admin-Gruppe dürfen das immer. Geprüft wird bei jeder Anmeldung. Wen Sie aus den Gruppen entfernen, der wird also beim nächsten Mal abgelehnt, mit der Meldung, dass das Konto in keiner Gruppe ist, die diesen Server nutzen darf. Bestehende Anmeldungen gelten weiter, bis sich die Person abmeldet oder die Anmeldung abläuft; um den Zugang sofort zu beenden, löschen Sie das WonderMoney-Konto der Person.
+
+Neue Konten richten sich wie jede andere Registrierung nach `SIGNUP_MODE`: Mit `invite` kommen nur eingeladene Adressen hinein, die Ihr Anbieter bestätigt hat, und mit `closed` niemand Neues. Setzen Sie `OIDC_AUTO_SIGNUP=true`, um stattdessen Ihren Anbieter entscheiden zu lassen: Wer sich dort anmelden darf, bekommt bei der ersten Anmeldung ein Konto. Die Registrierung mit Passwort richtet sich weiter nach `SIGNUP_MODE`. Das erste Konto auf einem leeren Server ist immer erlaubt, egal welcher Modus gilt.
+
+## Admins [#admins]
+
+Mit `OIDC_ADMIN_GROUPS=wondermoney-admins` sind die Mitglieder dieser Gruppe Admins des Servers. WonderMoney liest die Gruppen bei jeder Anmeldung über den Anbieter und vergibt oder entzieht die Admin-Rechte entsprechend. Wen Sie aus der Gruppe nehmen, der verliert sie also bei der nächsten Anmeldung. Gespeichert wird nur dieses Ja oder Nein, nicht die Tokens des Anbieters oder die Liste der Gruppen. Ohne `OIDC_ADMIN_GROUPS` ändert die Anmeldung nichts an den Admin-Rechten.
+
+Auf einem neuen Server ist das erste Konto Admin. Ist `OIDC_ADMIN_GROUPS` gesetzt, gilt diese Regel nicht: Die Gruppen entscheiden für jedes Konto, auch für das erste, und egal, wie es registriert wurde. Ein mit Passwort oder Google erstelltes Konto ist dann ein normales Konto, bis Sie ihm von Hand Admin-Rechte geben. Nehmen Sie sich selbst in eine Admin-Gruppe auf, bevor Sie das erste Konto erstellen.
+
+Admins können die Seite [Status der Synchronisierung](/de/docs/self-hosting/bank-sync-health) öffnen. Dort steht auch, wie Sie jemanden ohne Single Sign-on zum Admin machen.
+
+## E-Mail-Adressen und bestehende Konten [#email-addresses-and-existing-accounts]
+
+Das ID-Token muss angeben, dass die Adresse bestätigt ist (`email_verified: true`), sonst wird die Anmeldung abgelehnt. Wenn Ihr Anbieter keine Adressen bestätigt, lässt `OIDC_ALLOW_UNVERIFIED_EMAIL=true` diese Personen herein, als neue Konten mit unbestätigter Adresse.
+
+Wenn es schon ein WonderMoney-Konto mit derselben Adresse gibt, zum Beispiel mit Passwort erstellt, bevor Sie Single Sign-on eingerichtet haben, wird es bei der ersten Anmeldung über den Anbieter verknüpft, aber nur, wenn beide Seiten die Adresse bestätigt haben: der Claim `email_verified` des Anbieters und der Bestätigungslink des Kontos selbst. Sonst wird die Anmeldung abgelehnt, damit niemand ein Konto übernehmen kann, indem er dessen Adresse anderswo registriert. Um ein Konto zu verknüpfen, dessen Adresse nie bestätigt wurde, melden Sie sich zuerst mit dem Passwort an und folgen einem Bestätigungslink (der Hinweis zur Bestätigung bei den KI-Funktionen sendet einen; mit dem E-Mail-Treiber „log“ steht der Link im Log der API), und melden Sie sich dann über den Anbieter an.
+
+## Zwei-Faktor-Authentifizierung [#two-factor-authentication]
+
+Ein Konto, für das in WonderMoney eine Authentifizierungs-App eingerichtet ist, wird nach der Anmeldung über den Anbieter nach dem Code gefragt, wie nach einer Anmeldung mit Google. Wenn Ihr Anbieter schon einen zweiten Faktor verlangt, setzen Sie `OIDC_TRUST_IDP_MFA=true`, um den Code von WonderMoney bei Anmeldungen über den Anbieter zu überspringen. Anmeldungen mit Passwort und mit Google fragen weiter danach.
+
+## Nur Single Sign-on [#single-sign-on-only]
+
+Sobald Single Sign-on funktioniert, schaltet `OIDC_ONLY=true` auf dem Server die Anmeldung und Registrierung mit Passwort und das Zurücksetzen des Passworts aus, und Web-App und mobile App blenden diese Formulare aus. Prüfen Sie vorher, dass Sie sich über den Anbieter anmelden können; um es rückgängig zu machen, entfernen Sie die Variable und starten neu.
+
+Passkeys funktionieren mit `OIDC_ONLY` weiter. Einen Passkey kann nur hinzufügen, wer schon angemeldet ist, er lässt sich nicht durch Phishing stehlen, und mit ihm kommt man auch hinein, wenn der Anbieter ausfällt. Wenn Sie jemanden beim Anbieter entfernen und die Person einen Passkey hatte, löschen Sie auch ihr WonderMoney-Konto.
+
+## Die mobile App [#the-mobile-app]
+
+Die App öffnet die Anmeldeseite Ihres Anbieters in einem Browser innerhalb der App, genau wie bei der Einwilligung einer Bank, und kehrt danach zur App zurück. Die Adresse Ihres Anbieters muss dafür HTTPS verwenden. Wird die Anmeldung abgelehnt, steht der Grund in diesem Browserfenster.
+
+## Wenn die Anmeldung fehlschlägt [#when-sign-in-fails]
+
+Die Web-App zeigt den Grund auf ihrer Fehlerseite für die Anmeldung. Der Wert von `error` in der Adresse dieser Seite nennt ihn:
+
+| `error` | Bedeutung |
+|---|---|
+| `OIDC_GROUP_NOT_ALLOWED` | Die Person ist weder in `OIDC_ALLOWED_GROUPS` noch in `OIDC_ADMIN_GROUPS`. Prüfen Sie den Namen des Claims mit den Gruppen und bei Keycloak **Full group path** |
+| `OIDC_EMAIL_NOT_VERIFIED` | `email_verified` im ID-Token ist nicht `true` |
+| `account_not_linked` | Es gibt ein Konto mit dieser Adresse, aber eine der beiden Adressen ist nicht bestätigt |
+| `SIGNUP_DISABLED` | Ein neues Konto, und `SIGNUP_MODE` erlaubt es nicht. Siehe `OIDC_AUTO_SIGNUP` |
+| `invalid_code`, `unable_to_get_user_info` | Der Tausch des Codes oder die Prüfung des ID-Tokens ist fehlgeschlagen. Prüfen Sie das Client-Secret, die Redirect-URI und bei Authentik den Signaturschlüssel. Die Einzelheiten stehen im Log der API |
+
+Wenn die Schaltfläche nicht erscheint, öffnen Sie `<API_URL>/v1/instance`: `features.oidc` ist null, bis die drei nötigen Variablen gesetzt sind. Kann die API den Anbieter beim Start nicht erreichen, versucht sie es bei der nächsten Anmeldung erneut.

@@ -53,7 +53,7 @@
     "feature-singleSignOn": "Single Sign-on",
     "on": "Ein",
     "off": "Aus",
-    "set-up-link": "Anleitung (auf Englisch)",
-    "set-up-link-label": "Anleitung zum Einschalten: {feature} (auf Englisch)"
+    "set-up-link": "Anleitung",
+    "set-up-link-label": "Anleitung zum Einschalten: {feature}"
   }
 }

@@ -1,0 +1,74 @@
+---
+title: Unraid
+description: WonderMoney aus den Community Applications auf Unraid installieren, als ein Container mit Datenbank und Dateispeicher.
+---
+
+Auf Unraid ist WonderMoney ein einziger Container: `wondermoney-aio` führt dieselbe API, denselben Worker und dieselbe Web-App aus wie die [Installation mit Docker Compose](/de/docs/self-hosting/install), zusammen mit Postgres 16 und dem Dateispeicher für CSV-Importe und Belege. Sie tragen eine Adresse ein und klicken auf „Apply“. Alles, was der Container speichert, liegt in seinem Appdata-Ordner.
+
+Sie brauchen Unraid 6.12 oder neuer mit dem Plugin „Community Applications“ und etwa 2 GB freien Arbeitsspeicher.
+
+## Installieren [#install]
+
+1. Suchen Sie im Tab **Apps** nach **WonderMoney**, und wählen Sie **Install**.
+2. Tragen Sie unter **App URL** die Adresse ein, unter der Sie WonderMoney öffnen werden, ohne Pfad, zum Beispiel `http://192.168.1.10:3000`. Der Port muss mit **Web UI port** übereinstimmen.
+3. Wählen Sie **Apply**.
+
+Der erste Start legt die Datenbank an und lädt die Referenzdaten, was einige Minuten dauert; das Log des Containers endet mit `WonderMoney is running at`, sobald alles bereit ist. Öffnen Sie dann die Web UI im Docker-Tab: Ein neuer Server öffnet seine Einrichtungsseite. Das erste WonderMoney-Konto, das Sie dort erstellen, ist Admin des Servers; danach bestimmt **Sign-up**, wer sich noch registrieren kann.
+
+<Callout type="warn" title="Einrichtung abschließen, bevor der Server aus dem Internet erreichbar ist">
+  Solange es kein Konto gibt, wird Admin dieses Servers, wer die App als Erstes öffnet. Erstellen Sie das Konto in Ihrem eigenen Netzwerk, und richten Sie erst danach [HTTPS und eine Domain](/de/docs/self-hosting/https-and-domains) ein.
+</Callout>
+
+Solange WonderMoney noch nicht in den Community Applications steht, fügen Sie die Vorlage von Hand hinzu. Öffnen Sie ein Terminal auf dem Server, und führen Sie aus:
+
+```sh
+wget -O /boot/config/plugins/dockerMan/templates-user/my-WonderMoney.xml \
+  https://raw.githubusercontent.com/wondermoney/wondermoney/main/deploy/unraid/wondermoney.xml
+```
+
+Wählen Sie dann im Tab **Docker** die Schaltfläche **Add Container** und unter **Template** den Eintrag **WonderMoney**, und machen Sie mit Schritt 2 weiter.
+
+## Hinter einem Reverse Proxy [#behind-a-reverse-proxy]
+
+Um WonderMoney von außerhalb Ihres Netzwerks zu erreichen oder Passkeys zu verwenden (die HTTPS und einen Hostnamen brauchen), stellen Sie es hinter den Reverse Proxy, den Sie schon betreiben: SWAG, Nginx Proxy Manager, Traefik oder einen Cloudflare-Tunnel. Lassen Sie einen Hostnamen auf den Port des Containers zeigen, und bearbeiten Sie den Container:
+
+- **App URL**: die öffentliche Adresse, zum Beispiel `https://money.example.com`.
+- **Trusted proxies** (unter **Show more settings**): die Adresse oder das Netzwerk des Proxys, zum Beispiel `172.17.0.0/16` für einen Proxy in der Standard-Bridge von Unraid. Die Begrenzung der Anmeldeversuche sieht dann die Adresse jedes Besuchs statt der des Proxys. Lassen Sie das Feld leer, wenn Browser den Port direkt erreichen: Mit einem Wert könnten sie selbst bestimmen, welche Adresse die Begrenzung sieht.
+
+Mehr als einen Hostnamen braucht es nicht: Der Container verteilt API, Web-App und Datei-Uploads selbst. Bei einem späteren Umzug auf einen anderen Hostnamen müssen alle ihre Passkeys neu hinzufügen.
+
+## Einstellungen [#settings]
+
+Die Vorlage zeigt die üblichen Einstellungen; unter **Show more settings** finden Sie E-Mail, KI, Marktdaten und eine eigene Datenbank. Jede andere Einstellung aus [Instanz konfigurieren](/de/docs/self-hosting/configure) können Sie mit **Add another Path, Port, Variable, Label or Device** unter demselben Namen als Variable hinzufügen. Einige setzt der Container selbst, und Sie ändern sie nicht: `API_URL` (immer App URL), `TRUST_PROXY` (aus **Trusted proxies**) und, mit der mitgelieferten Datenbank und dem mitgelieferten Speicher, die Einstellungen `DB_*` und `S3_*`.
+
+Um ein eigenes Postgres (16 oder neuer) statt des mitgelieferten zu verwenden, setzen Sie vor dem ersten Start **Database host** und die vier Datenbankeinstellungen daneben. Für einen eigenen S3-kompatiblen Speicher fügen Sie `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` als Variablen hinzu.
+
+## Was im Appdata-Ordner liegt [#what-is-in-the-app-data-folder]
+
+| Pfad | Inhalt |
+|---|---|
+| `postgres/` | Die Datenbank |
+| `storage/` | Hochgeladene Dateien: CSV-Importe, Kopien von Belegen, Exporte |
+| `secrets.env` | Die beim ersten Start erzeugten geheimen Schlüssel |
+
+`secrets.env` enthält `CREDENTIAL_ENCRYPTION_KEY_V1`, mit dem die Bankzugangsdaten jeder Person verschlüsselt werden. Eine Datenbank, die ohne denselben Schlüssel wiederhergestellt wird, kann sie nicht lesen. Löschen oder bearbeiten Sie die Datei nie; ein am Container gesetzter Wert ersetzt den in der Datei.
+
+## Updates und Backups [#updates-and-backups]
+
+Updates kommen wie bei jedem anderen Container: **Check for Updates** im Docker-Tab, dann **Apply Update**. Die neue Version wendet ihre Datenbankmigrationen beim Start an. Um bei einer Version zu bleiben, ändern Sie das Tag des Repositorys von `latest` auf eine Version wie `1.49.0`.
+
+Sichern Sie den ganzen Appdata-Ordner. Das Plugin „Appdata Backup“ stoppt den Container während des Kopierens, was eine konsistente Kopie der Datenbank ergibt. So erstellen Sie einen Dump der Datenbank, ohne den Container zu stoppen:
+
+```sh
+docker exec WonderMoney sh -c 'PGPASSWORD=$(grep ^POSTGRES_PASSWORD= /config/secrets.env | cut -d= -f2) pg_dump -h 127.0.0.1 -U wondermoney -Fc wondermoney' > wondermoney.dump
+```
+
+Die Seite [Updates und Backups](/de/docs/self-hosting/upgrade-and-backup) erklärt, was ein Backup enthalten muss und wie Sie es wiederherstellen.
+
+## Häufige Probleme [#troubleshooting]
+
+Das Log des Containers (Docker-Tab, Symbol des Containers, **Logs**) zeigt, wie die Teile der Reihe nach starten. Bleibt einer davon stehen, stoppt der Container die übrigen und beendet sich, und Docker startet ihn neu. Die häufigsten Probleme:
+
+- **Der Container stoppt sofort und fragt nach APP_URL**: Setzen Sie **App URL**.
+- **Die Anmeldung schlägt fehl oder leitet auf eine andere Adresse weiter**: App URL muss genau die Adresse in der Adressleiste des Browsers sein, mit demselben Port.
+- **Uploads schlagen hinter einem Reverse Proxy fehl**: Der Proxy muss den ursprünglichen Header `Host` weitergeben, was SWAG und Nginx Proxy Manager von sich aus tun, und Anfragen mit mindestens 25 MB erlauben.
