@@ -15,7 +15,7 @@ import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
-import { useReportDirty } from '@/lib/navigation/discard-guard'
+import { useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -71,8 +71,9 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
   const value = typedValue ?? startValue
   const date = typedDate ?? startDate
   const note = typedNote ?? startNoteText
-  const maybeSaved = outcome === 'network-ambiguous' || outcome === 'invalid-response'
-  useReportDirty((value !== startValue || date !== startDate || note !== startNoteText) && !maybeSaved, onDirtyChange)
+  const changed = value !== startValue || date !== startDate || note !== startNoteText
+  const unsent = useChangedSinceSent([value, date, note], outcome === 'network-ambiguous' || outcome === 'invalid-response')
+  useReportDirty(changed && unsent, onDirtyChange)
   const wireValue = toWireDecimalInput(value, locale)
   const result = buildValuationPayload({ value: wireValue, date, note })
   const startNote = start?.kind === 'new' && start.value !== null && start.valuedOn !== null && currency

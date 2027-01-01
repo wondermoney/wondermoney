@@ -34,7 +34,7 @@ import { assertCanPairIncoming, lockPairAccounts, pairIncoming, transferPreview 
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
-import { followOrAsk, paymentAmountOf } from '@service/transaction/paired-entry.service';
+import { endsTransfer, followOrAsk, paymentAmountOf } from '@service/transaction/paired-entry.service';
 import { updateTransactionAttribution } from '@service/transaction/transaction-attribution.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
@@ -513,12 +513,17 @@ async function applyTransactionUpdate(
     ({ amount: updatedAmount, estimated, raisesOriginal } = await settleForAmountEdit(em, lockedEdit, { amount: updatedAmount, currency: settlementCurrency, editorKey: user.appuserKey }));
   }
   if (updatedAmount !== undefined) await assertRepaymentsStayCovered(em, transaction, tenantKey, updatedAmount);
+  const reply = { amount: pairedEntryAmount, answer: pairedEntry, asks: asksAboutEntry, question: pairedEntryQuestion };
+  // The type the row already has, sent along with the amount, changes nothing.
+  const newType = transactionType === transaction.transactionTypeKey?.name ? undefined : transactionType;
+  const ends = lockedEdit !== null && updatedAmount !== undefined && newType === undefined && !transferIncoming
+    && await endsTransfer(em, transaction, { before: amountBefore, now: { ...paymentAmountOf(transaction), amount: updatedAmount } }, actor, reply);
   // "Mark as transfer" first: it validates everything it was given before changing anything.
-  if (transactionType !== undefined || transferDestination !== undefined) {
+  if (retypes || ends) {
     // One transaction for the re-type and its flush (an amount edit already runs in one): clearing a
     // hidden destination writes the row directly, and must not stand without the type and audit entry.
     const retype = async (tx: EntityManager) => {
-      const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
+      const outcome = await retypeTransaction(tx, { actor: user, tenant, transaction, ...(ends ? { endsTransfer: true } : { destination: transferDestination, typeName: newType }) });
       if (transaction.manualTransferRole && (outcome.typeChanged || outcome.destinationChanged)) {
         const remove = await detachManualPair(tx, actor, transaction, pairedEntry === 'update' ? undefined : pairedEntry);
         // Matching waits for the rest of the edit: the payment, unlinked for now, could pair elsewhere.
@@ -687,7 +692,7 @@ async function applyTransactionUpdate(
     }, undefined, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
     // A new date can work an amount in another currency out again, so after both; and only once nothing
     // else about them is refused, since it may ask the person.
-    const remove = await followOrAsk(em, lockedTransaction, amountBefore, actor, { amount: pairedEntryAmount, answer: pairedEntry, asks: asksAboutEntry, question: pairedEntryQuestion });
+    const remove = await followOrAsk(em, lockedTransaction, amountBefore, actor, reply);
     if (remove) await deleteTransactionRows(em, actor, [remove], undefined, { rematch: false });
   }
   // A statement override moves the row between credit-card statements without touching its date,

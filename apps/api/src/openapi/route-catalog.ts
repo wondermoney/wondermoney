@@ -37,6 +37,7 @@ import {
   createBudgetRequestSchema,
   getBudgetForecastRequestSchema,
   getBudgetRequestSchema,
+  getBudgetsFullRequestSchema,
   getBudgetSuggestionsRequestSchema,
   getBudgetTemplateByYearAndMonthRequestSchema,
   getBudgetTemplateByYearRequestSchema,
@@ -165,7 +166,7 @@ import {
   assetPriceOnDaySchema,
   holdingSchema,
   importPreviewSchema,
-  importSessionSchema,
+  importSessionResponseSchema,
   installmentCommitmentSchema,
   installmentPlanDetailSchema,
   installmentPlanSchema,
@@ -175,11 +176,12 @@ import {
   loanAdjustmentSchema,
   loanRatePeriodSchema,
   loanRepaymentSchema,
-  loanScheduleEntrySchema,
+  loanScheduleSchema,
   loanSchema,
-  loanSummarySchema,
-  cryptoWalletSchema,
-  manualAssetSchema,
+  loanProjectionSchema as loanProjectionResponseSchema,
+  loanOverviewSchema,
+  manualAssetDetailSchema,
+  manualAssetListSchema,
   marketSchemas,
   accountMetricsSchema,
   metricsSchema,
@@ -196,6 +198,7 @@ import {
   recurringInstallmentSchema,
   recurringOccurrenceSchema,
   recurringSeriesSchema,
+  recurringSummarySchema,
   expenseGroupSchema,
   groupBalancesSchema,
   groupExpenseSchema,
@@ -203,6 +206,8 @@ import {
   reimbursementLinkSchema,
   reimbursementSuggestionSchema,
   reportSchema,
+  ruleExportSchema,
+  rulePresetRuleSchema,
   ruleSchema,
   ruleSuggestionSchema,
   settlementSuggestionSchema,
@@ -216,6 +221,7 @@ import {
   matchCandidatesSchema,
   transactionReimbursementsSchema,
   transactionReviewSummarySchema,
+  transferPreviewSchema,
   valuationSchema,
 } from './response-schemas';
 
@@ -257,10 +263,6 @@ export interface OperationDefinition {
 
 const transactionTypeSchema = z.object({ name: z.string(), transactionTypeKey: z.number().int() }).openapi('TransactionType');
 const brokerSchema = z.object({ brokerId: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
-const ruleExportSchema = z
-  .object({ rules: z.array(z.record(z.string(), z.unknown())), version: z.string() })
-  .passthrough()
-  .openapi('RuleExport');
 const rulePresetSummarySchema = z
   .object({
     code: z.string().describe('The preset code, such as pt-PT.'),
@@ -282,7 +284,7 @@ const rulePresetPreviewSchema = z
   .object({
     preset: rulePresetSummarySchema,
     rules: z
-      .array(z.looseObject({ status: z.enum(['installed', 'new', 'unavailable']) }))
+      .array(rulePresetRuleSchema)
       .describe('Every rule in the preset, in the rules export format, with what installing would do with it.'),
   })
   .openapi('RulePresetPreview');
@@ -497,7 +499,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Check whether an outgoing transfer can add a manual entry and suggest the amount received',
     description: 'Answers 404 `transfer_destination_not_found` for an account that does not exist or that the caller cannot see.',
     request: transferPreviewRequestSchema,
-    response: z.object({ amount: z.number().nullable().optional(), currency: z.string().optional(), differentCurrency: z.boolean().optional(), kind: z.enum(['manual', 'bank', 'unavailable']) }),
+    response: transferPreviewSchema,
   },
   'GET /v1/account/transaction/:transactionId/history': {
     tag: 'Transactions',
@@ -534,7 +536,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/account/transaction/:transactionId': {
     tag: 'Transactions',
     summary: 'Update a transaction',
-    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 \`transaction_amount_above_original\`, with that amount in \`details.max\` and its currency in \`details.currency\`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 \`transaction_currency_mismatch\`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 \`transaction_date_not_editable\`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 \`transaction_linked_in_own_currency\`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 \`transaction_has_loan_repayment\`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (\`transferIncoming\`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send \`asksAboutEntry: true\` and can see the entry's account: the answer is a 409 \`transfer_decision_required\` and nothing is changed. Its \`details\` are texts: \`reason\` (\`amount_differs\`, \`currency\`, \`linked\`, \`account_closed\`, \`account_connected\`, \`read_only\` or \`transfer_ends\`), \`answers\` (separated by commas: \`update\`, \`keep\`, \`delete\`), \`question\`, the signed \`entryAmount\` and \`paymentAmount\` with \`entryCurrency\` and \`paymentCurrency\`, and with \`currency\` a \`suggestedAmount\` when there is a rate for the day. Send the same request again with the answer as \`pairedEntry\` and that \`question\` as \`pairedEntryQuestion\`; \`update\` in another currency also needs the amount received as \`pairedEntryAmount\`. Leave \`pairedEntryAmount\` out in the same currency: it is refused. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without \`details\`: send it again with \`pairedEntry\` as \`keep\` or \`delete\`. A transfer's destination can be refused, and nothing is changed: an account, portfolio or goal that does not exist or that the caller cannot see (404 \`transfer_destination_not_found\`); or, when \`transferIncoming\` adds the other side, an account that is closed or connected to a bank (400 \`transfer_destination_not_manual\`), or a transfer that already has its other side (409 \`transfer_already_linked\`).`,
+    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 \`transaction_amount_above_original\`, with that amount in \`details.max\` and its currency in \`details.currency\`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 \`transaction_currency_mismatch\`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 \`transaction_date_not_editable\`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 \`transaction_linked_in_own_currency\`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 \`transaction_has_loan_repayment\`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (\`transferIncoming\`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send \`asksAboutEntry: true\` and can see the entry's account: the answer is a 409 \`transfer_decision_required\` and nothing is changed. Its \`details\` are texts: \`reason\` (\`amount_differs\`, \`currency\`, \`linked\`, \`account_closed\`, \`account_connected\`, \`read_only\` or \`transfer_ends\`), \`answers\` (separated by commas: \`update\`, \`keep\`, \`delete\`), \`question\`, the signed \`entryAmount\` and \`paymentAmount\` with \`entryCurrency\` and \`paymentCurrency\`, and with \`currency\` a \`suggestedAmount\` when there is a rate for the day. Send the same request again with the answer as \`pairedEntry\` and that \`question\` as \`pairedEntryQuestion\`; \`update\` in another currency also needs the amount received as \`pairedEntryAmount\`. Leave \`pairedEntryAmount\` out in the same currency: it is refused. Once you have answered \`transfer_ends\`, the payment becomes an ordinary payment (\`PAYMENT\`), also when the request names the type or destination it had. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without \`details\`: send it again with \`pairedEntry\` as \`keep\` or \`delete\`. A transfer's destination can be refused, and nothing is changed: an account, portfolio or goal that does not exist or that the caller cannot see (404 \`transfer_destination_not_found\`); or, when \`transferIncoming\` adds the other side, an account that is closed or connected to a bank (400 \`transfer_destination_not_manual\`), or a transfer that already has its other side (409 \`transfer_already_linked\`).`,
     request: updateTransactionRequestSchema,
     response: z.object({ ruleSuggestion: ruleSuggestionSchema.nullable(), transaction: updatedTransactionSchema }).passthrough().openapi('TransactionUpdateResponse'),
   },
@@ -588,6 +590,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/budget/full': {
     tag: 'Budgets',
     summary: 'List budgets with their categories and amounts',
+    request: getBudgetsFullRequestSchema,
     response: listResponse('BudgetCurrentMonthList', 'budgets', budgetCurrentMonthSchema),
   },
   'GET /v1/budget/:budgetKey': {
@@ -822,7 +825,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Loans',
     summary: 'Get the loan overview',
     request: loanViewerSchema,
-    response: z.object({ overview: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: itemResponse('LoanOverviewResponse', 'overview', loanOverviewSchema),
   },
   'GET /v1/loan/:loanId': {
     tag: 'Loans',
@@ -834,19 +837,20 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Loans',
     summary: 'Get a loan summary',
     request: loanRequestSchema,
-    response: loanSummarySchema,
+    description: 'The same answer as `GET /v1/loan/{loanId}`.',
+    response: itemResponse('LoanResponse', 'loan', loanSchema),
   },
   'GET /v1/loan/:loanId/projection': {
     tag: 'Loans',
     summary: 'Project a loan’s payoff',
     request: loanProjectionSchema,
-    response: z.object({ projection: z.array(z.record(z.string(), z.unknown())) }).passthrough(),
+    response: itemResponse('LoanProjectionResponse', 'projection', loanProjectionResponseSchema),
   },
   'GET /v1/loan/:loanId/schedule': {
     tag: 'Loans',
     summary: 'Get a loan repayment schedule',
     request: loanRequestSchema,
-    response: listResponse('LoanScheduleList', 'schedule', loanScheduleEntrySchema),
+    response: itemResponse('LoanScheduleResponse', 'schedule', loanScheduleSchema),
   },
   'GET /v1/loan/:loanId/adjustments': {
     tag: 'Loans',
@@ -882,14 +886,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Manual assets',
     summary: 'List manual assets',
     request: manualAssetViewerSchema,
-    response: listResponse('ManualAssetList', 'assets', manualAssetSchema),
+    response: manualAssetListSchema,
   },
   'GET /v1/manual-assets/:manualAssetId': {
     tag: 'Manual assets',
     summary: 'Get one manual asset',
     description: 'A crypto wallet (kind `crypto_wallet`) also carries `wallet`: its public addresses, their sync status and tokens. Null for other kinds.',
     request: manualAssetRequestSchema,
-    response: z.object({ asset: manualAssetSchema, wallet: cryptoWalletSchema.nullable() }).passthrough().openapi('ManualAssetResponse'),
+    response: manualAssetDetailSchema,
   },
   'GET /v1/manual-assets/:manualAssetId/valuations': {
     tag: 'Manual assets',
@@ -1119,7 +1123,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Import sessions',
     summary: 'Get a transaction import session',
     request: getTransactionImportSchema,
-    response: importSessionSchema,
+    response: importSessionResponseSchema,
   },
 
   // ---------------------------------------------------------------------------
@@ -1134,7 +1138,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/recurring/summary': {
     tag: 'Recurring',
     summary: 'Get the recurring summary',
-    response: z.object({ summary: z.record(z.string(), z.unknown()) }).passthrough(),
+    description: 'What the items expected to go on take in a month: the confirmed ones and those detected with high confidence. The totals beside `currencyTotals` add up every currency\u2019s figures without converting them, so read `currencyTotals` when more than one is listed.',
+    response: recurringSummarySchema,
   },
   'GET /v1/recurring/occurrences': {
     tag: 'Recurring',

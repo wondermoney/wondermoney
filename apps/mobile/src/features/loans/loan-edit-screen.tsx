@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -14,7 +14,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
-import { useReportDirty } from '@/lib/navigation/discard-guard'
+import { useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -190,13 +190,7 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefre
 
   const requestExit = () => { if (!locked) onBack() }
   useReportDirty(dirty, onDirtyChange)
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      requestExit()
-      return true
-    })
-    return () => subscription.remove()
-  })
+  useAndroidBack(requestExit)
 
   const saveMetadata = async () => {
     if (!changes || !valid || locked || refreshRequired) return

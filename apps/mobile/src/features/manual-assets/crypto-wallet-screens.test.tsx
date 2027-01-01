@@ -340,4 +340,9 @@ it('reports a wallet form as changed once something is typed, and not while the 
   expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   await view.rerender(screen({ saveCheck: { status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() } }))
   expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  // The check found it: only what is typed from here on can still be lost.
+  await view.rerender(screen({ saveCheck: { status: 'found', blocksSave: false, check: jest.fn(), watch: jest.fn() } }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Address, address 1'), 'bc1q')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
 })

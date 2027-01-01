@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, type RenderResult } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
@@ -142,6 +142,33 @@ describe('split editor', () => {
     const idle = await renderScreen()
     await fireEvent(idle.view.getByTestId('native-split-modal'), 'requestClose')
     expect(idle.props.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['its close button', (view: RenderResult) => fireEvent.press(view.getByRole('button', { name: 'Close' }))],
+    ['Android Back', (view: RenderResult) => fireEvent(view.getByTestId('native-split-modal'), 'requestClose')],
+  ])('asks before changed lines are lost through %s, and not about lines as they were', async (_way, leave) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    for (const overrides of [{}, { transaction: debitRow({ splits: savedSplit }) }]) {
+      const { view, props } = await renderScreen(overrides)
+      const note = view.getByLabelText('Note for line 1')
+      await fireEvent.changeText(note, 'Lunch')
+      await leave(view)
+      expect(alert).toHaveBeenLastCalledWith('Discard unsaved changes?', 'Your unsaved changes will be lost.', expect.any(Array), expect.any(Object))
+      await act(async () => alert.mock.lastCall?.[2]?.[0]?.onPress?.())
+      expect(props.onClose).not.toHaveBeenCalled()
+      await leave(view)
+      await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+      expect(props.onClose).toHaveBeenCalledTimes(1)
+
+      alert.mockClear()
+      await fireEvent.changeText(note, '')
+      await leave(view)
+      expect(props.onClose).toHaveBeenCalledTimes(2)
+      expect(alert).not.toHaveBeenCalled()
+      await view.unmount()
+    }
+    alert.mockRestore()
   })
 
   it('shows a failed save and keeps the editor open', async () => {
