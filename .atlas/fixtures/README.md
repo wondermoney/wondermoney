@@ -47,6 +47,9 @@ long-term portfolio 7, AAPL asset 11 and custom category 36. The separate `unava
 and `shortfall` fixtures each reserve account 42 in their own disposable database.
 Member and manager paths use account 11. First-write examples use accounts 11 and 12
 and portfolios 13 and 14. Update only the matching flow and checks when a key changes.
+Payments are numbered by date, and the laptop installment on card 10 falls on the 1st of
+each month. Only the salary, dated today, always has the last number, 332. Find any other
+payment by its merchant, as the transfer flows do.
 An expired link in a recovery flow is intentionally inert. Never submit it.
 
 ## Web

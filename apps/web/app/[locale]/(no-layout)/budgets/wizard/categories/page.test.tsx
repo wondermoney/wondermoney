@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import enMessages from "../../../../../../messages/en/common.json";
 import { WIZARD_START_ROUTE } from "../hooks/useRequireWizardBudget";
@@ -236,8 +236,9 @@ test("a starter suggestion for a yearly category shows and saves a year's amount
   assert.ok(screen.getByText("€4,200.00 a year (€350.00 a month)"));
   await userEvent.click(screen.getByRole("button", { name: enMessages["budget-starter-profile-apply"] }));
 
-  const [saved] = queries.edit.mutateAsync.mock.calls[0] as [{ categoryKey: number; amount: number }];
+  const [saved] = queries.edit.mutateAsync.mock.calls[0] as [{ amount: number; recurrency: string }];
   assert.equal(saved.amount, 4200);
+  assert.equal(saved.recurrency, "ANNUALLY");
   await vi.waitFor(() => assert.equal(rentRow(), "2:4200"));
 });
 
@@ -264,6 +265,7 @@ test.each([true, false])("Finish measures only a confirmed spending suggestion (
   assert.equal(queries.edit.mutateAsync.mock.calls.length, 0);
   assert.ok(screen.getByText(/€1,260\.00 a year \(€105\.00 a month\)/));
   await userEvent.click(screen.getByRole("button", { name: enMessages["budget-suggestions-apply-all"] }));
+  expect(queries.edit.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ amount: 1260, recurrency: "ANNUALLY" }));
   assert.equal(rentRow(), saved ? "2:1260" : "2:100");
   assert.deepEqual(track.mock.calls, []);
   await userEvent.click(screen.getByRole("button", { name: enMessages.finish }));
