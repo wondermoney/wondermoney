@@ -12,10 +12,10 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
-import { useSaveCheck } from '@/lib/api/use-save-check'
+import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
-import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -79,7 +79,8 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
   const [failure, setFailure] = useState<BudgetIncomeFailure | null>(null)
   const saveCheck = useSaveCheck()
   const changed = useChangedSinceOpening([name, amount, cadence])
-  useReportDirty(changed && !saveCheck.blocksSave && saveCheck.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([name, amount, cadence], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   const payment = parseNumberInput(amount, locale)
   const recurring = cadence === ONE_TIME ? { isRecurrent: false } : { isRecurrent: true, recurrency: cadence }

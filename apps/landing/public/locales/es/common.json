@@ -800,7 +800,7 @@
       },
       "guide": {
         "exampleTitle": "Ejemplo resuelto",
-        "example": "{{gains}} de ganancias y {{losses}} de pérdidas en el año dejan un saldo de {{balance}}. El plazo de tenencia deja {{excluded}} fuera del impuesto y las {{fees}} de comisiones y gastos ya están dentro de cada ganancia, así que se tributa por {{taxable}}. Al 28% son {{standalone}}; sumado a otras rentas de {{income}} son {{aggregated}}, así que {{chosen}} paga menos.",
+        "example": "{{gains}} de ganancias y {{losses}} de pérdidas en {{year}} dejan un saldo de {{balance}}. El plazo de tenencia deja {{excluded}} fuera del impuesto y las {{fees}} de comisiones y gastos ya están dentro de cada ganancia, así que se tributa por {{taxable}}. Al 28% son {{standalone}}; sumado a otras rentas de {{income}} son {{aggregated}}, así que {{chosen}} paga menos.",
         "exampleNote": "El impuesto se liquida con la declaración de {{year}} y se paga hasta el {{deadline}}, sin nada retenido en origen.",
         "methodTitle": "Cómo funciona la estimación",
         "formulasLabel": "Fórmulas",

@@ -144,7 +144,7 @@ export const convertBudgetTemplatesIntoRows = (
 };
 
 /**
- * The month's totals. `totalPlanned` is the plan alone (the Planned column's
+ * The totals of a month or a year. `totalPlanned` is the plan alone (the Planned column's
  * sum); `totalAvailable` adds what rollover carried in and the adjustments, and is what remaining
  * and `totalPercentage` (remaining as a share of available; null when nothing
  * is available) measure against.
@@ -173,6 +173,8 @@ export const calculatePlannedAndSpentValue = (
 
   return {
     totalPlanned,
+    totalRolledOver,
+    totalAdjustment,
     totalAvailable,
     totalSpent,
     totalPercentage: remainingShare === null ? null : remainingShare * 100,

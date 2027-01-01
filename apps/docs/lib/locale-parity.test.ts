@@ -102,6 +102,15 @@ describe('Italian, translated page by page', () => {
     expect(italianPage('/it/docs/accounts', '/pt/docs/accounts')[0]).toContain('links');
   });
 
+  it('takes the Italian address of a marketing-site page for the English one, and no other', () => {
+    const withLink = (path: string) => (page: string) => `${page}\n[Tool](https://wonder.money${path})\n`;
+    const english = withLink('/en/tools/portugal-shares-etf-capital-gains-calculator')(ENGLISH);
+    const italian = (path: string) =>
+      failures({ 'en/budgets.mdx': english, 'it/budgets.mdx': withLink(path)(ITALIAN) });
+    expect(italian('/it/tools/calcolatore-plusvalenze-azioni-etf-portogallo')).toEqual([]);
+    expect(italian('/it/tools/un-altro-calcolatore')[0]).toContain('links: missing');
+  });
+
   it('fails for a page English does not have', () => {
     expect(failures({ 'it/extra.mdx': '# Extra' })[0]).toContain('has no en counterpart');
   });

@@ -42,6 +42,7 @@ money-settings:
     - apps/mobile/src/features/more
     - apps/web/components/rules
     - apps/mobile/src/features/rules
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/web/components/banking
     - apps/mobile/src/features/banking
     - apps/web/components/household
@@ -96,6 +97,7 @@ native-rules:
     - rule-search
   sources:
     - apps/mobile/src/features/rules
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/settings/rules.tsx
 rule-library:
   title: Preview automation rules without applying them

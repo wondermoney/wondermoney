@@ -8,9 +8,9 @@ import { Money } from '@utils/money';
 
 import { loadGoalCounting } from './budget-goals.service';
 import { type HeldAmount, heldInCategories } from './budget-held';
-import { type BudgetMonth, budgetMonthOf } from './budget-period';
+import { budgetMonthOf } from './budget-period';
 import { monthIndex } from './budget-rollover';
-import { getMonthRollover, rolloverRowsOf } from './budget-rollover.service';
+import { getMonthRollover, monthsOfRollover, rolloverRowsOf } from './budget-rollover.service';
 import { ensureBudgetYear } from './budget-year.service';
 import { getBudgetRowSpending } from './spending';
 
@@ -72,30 +72,4 @@ export async function loadHeldInBudget(em: EntityManager, { currency, now, start
   if (rate == null) return null;
   const amount = roundDownToCurrency(Money.toNumber(Money.convert(Money.of(held.amount, from), { rate, to: currency })), currency);
   return amount > 0 ? { amount, isComplete: held.isComplete } : null;
-}
-
-/**
- * The stored months that `month`'s rollover rests on, as a condition on the budget's rows: back to
- * the first month of the longest unbroken run of rollover that ends in `month`. Null when no
- * category rolls over in it. A budget keeps its rows for years, and loading them all with their
- * accounts costs far more than this read of which months roll over.
- */
-async function monthsOfRollover(em: EntityManager, budgetKey: number, month: BudgetMonth) {
-  const rows = await em.find(BudgetTemplateCategory, { budgetKey: { budgetKey }, rolloverEnabled: true }, { disableIdentityMap: true, fields: ['categoryKey', 'month', 'year'] });
-  const current = monthIndex(month);
-  let first = current + 1;
-  for (const ofCategory of Map.groupBy(rows, (row) => row.categoryKey.categoryKey).values()) {
-    const stored = new Set(ofCategory.map(monthIndex));
-    let start = current + 1;
-    while (stored.has(start - 1)) start -= 1;
-    first = Math.min(first, start);
-  }
-  if (first > current) return null;
-  const from = { month: (first % 12) + 1, year: Math.floor(first / 12) };
-  return {
-    $and: [
-      { $or: [{ year: { $gt: from.year } }, { month: { $gte: from.month }, year: from.year }] },
-      { $or: [{ year: { $lt: month.year } }, { month: { $lte: month.month }, year: month.year }] },
-    ],
-  };
 }

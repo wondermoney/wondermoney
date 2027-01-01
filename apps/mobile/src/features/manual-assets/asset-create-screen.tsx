@@ -16,8 +16,8 @@ import { Text } from '@/components/ui/text'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { formatNumber } from '@/lib/formatters/number-format'
-import type { SaveCheck } from '@/lib/api/use-save-check'
-import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -71,7 +71,8 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   const currencyId = currency?.currencyKey ?? null
   const typed = useChangedSinceOpening([name, kind, value, valuationDate, purchasePrice, purchaseDate, growthRatePercent, growthStartDate, isPrivate, notes])
   const changed = typed || currencyId !== (defaultCurrency?.currencyKey ?? null)
-  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([name, kind, value, valuationDate, purchasePrice, purchaseDate, growthRatePercent, growthStartDate, isPrivate, notes, currencyId], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   if (loading) return <StatePage title={t('manualAssetCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage title={t('manualAssetCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />

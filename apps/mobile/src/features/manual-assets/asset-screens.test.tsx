@@ -679,6 +679,11 @@ describe('what the asset forms report as changed', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     await view.rerender(screen({ saveCheck: MAYBE_SAVED }))
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    // The check found it: only what is typed from here on can still be lost.
+    await view.rerender(screen({ saveCheck: { ...MAYBE_SAVED, status: 'found', blocksSave: false } }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Current value'), '19000')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 
   it("is nothing for today's value that fills in on Update value, nor while the new one may be saved", async () => {
@@ -698,6 +703,11 @@ describe('what the asset forms report as changed', () => {
     await view.rerender(screen({ outcome: 'demo' }))
     expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     await view.rerender(screen({ outcome: 'network-ambiguous' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    // What is typed after it can still be lost; taken back, it is what was sent again.
+    await fireEvent.changeText(view.getByLabelText('Value'), '366000')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Value'), '365000')
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
 })

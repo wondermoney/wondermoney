@@ -802,7 +802,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "guide": {
         "exampleTitle": "Gerechnetes Beispiel",
-        "example": "{{gains}} Gewinne und {{losses}} Verluste im Jahr ergeben einen Saldo von {{balance}}. Die Haltedauer lässt {{excluded}} steuerfrei und die {{fees}} an Provisionen und Verkaufskosten stecken schon in jedem Gewinn, sodass {{taxable}} versteuert werden. Zu 28 % sind das {{standalone}}; zu anderen Einkünften von {{income}} addiert sind es {{aggregated}}, also zahlt {{chosen}} weniger.",
+        "example": "{{gains}} Gewinne und {{losses}} Verluste im Jahr {{year}} ergeben einen Saldo von {{balance}}. Die Haltedauer lässt {{excluded}} steuerfrei und die {{fees}} an Provisionen und Verkaufskosten stecken schon in jedem Gewinn, sodass {{taxable}} versteuert werden. Zu 28 % sind das {{standalone}}; zu anderen Einkünften von {{income}} addiert sind es {{aggregated}}, also zahlt {{chosen}} weniger.",
         "exampleNote": "Die Steuer wird mit der Erklärung {{year}} festgesetzt und bis {{deadline}} gezahlt, ohne dass etwas einbehalten wurde.",
         "methodTitle": "So funktioniert die Schätzung",
         "formulasLabel": "Formeln",
@@ -894,7 +894,7 @@ self.__WM_TRANSLATIONS__.de = {
         "feeWarning": "Einige Gebühren fehlen mangels Wechselkurs. Ermitteln Sie die EUR-Beträge anhand der Belege neu.",
         "dateWarning": "Dem Bericht fehlt das Kaufdatum. Ermitteln Sie vor der Übernahme das Datum des Steuerloses und die belegte Kostenbasis.",
         "yearWarning": "Diese Datei gilt für {{year}}. Tragen Sie ein Verkaufsdatum aus diesem Jahr ein.",
-        "chooseAsset": "Unterstützten Vermögenswert wählen",
+        "chooseAsset": "Vermögenswert wählen",
         "acquiredOn": "Kaufdatum dieses Loses",
         "soldOn": "Verkaufsdatum",
         "acquisition": "Geprüfte Kostenbasis (EUR, Kaufgebühren enthalten)",

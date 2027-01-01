@@ -9,6 +9,8 @@ import { AccountEditScreen, createAccountMetadataChanges, createCreditCardChange
 import type { AccountSharesDto } from './account-sharing-contract'
 import { classifyAccountWriteFailure } from './use-account-metadata-mutation'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+
 const ownedModel: AccountEditModel = { id: 12, name: 'Everyday', isPrivate: false, isOwnedByViewer: true }
 const sharedModel: AccountEditModel = { id: 13, name: 'Joint savings', isPrivate: false, isOwnedByViewer: false }
 

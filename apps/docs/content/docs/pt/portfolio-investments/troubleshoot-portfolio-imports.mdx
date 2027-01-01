@@ -29,6 +29,10 @@ Se uma importação falhar ou os números não parecerem corretos, segue as veri
 4. Corrige o ficheiro de origem se datas, quantidades ou moedas estiverem erradas.
 5. Repete a importação apenas quando a pré-visualização parecer correta.
 
+## Vendas guardadas como compras
+
+Alguns corretores só assinalam uma venda com um sinal de mais ou de menos. Antes da atualização de janeiro de 2027, o WonderMoney podia ler esse sinal ao contrário e guardar vendas como compras. As transações já guardadas não são corrigidas. Elimina primeiro as erradas e só depois importa o ficheiro outra vez: se o importares sem as eliminares, as vendas são adicionadas ao lado das compras erradas.
+
 ## Quando contactar o apoio
 
 Contacta o apoio se o ficheiro for válido mas o importador continuar a rejeitá-lo, ou se as linhas forem importadas com sucesso mas as posições resultantes estiverem claramente erradas.

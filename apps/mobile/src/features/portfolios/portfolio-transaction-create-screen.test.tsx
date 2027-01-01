@@ -375,5 +375,10 @@ describe('what the portfolio transaction form reports as changed', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     await view.rerender(<I18nextProvider i18n={i18n}><PortfolioTransactionCreateScreen {...props} saveCheck={{ status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    // The check found it: only what is typed from here on can still be lost.
+    await view.rerender(<I18nextProvider i18n={i18n}><PortfolioTransactionCreateScreen {...props} saveCheck={{ status: 'found', blocksSave: false, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Quantity'), '12')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 })
