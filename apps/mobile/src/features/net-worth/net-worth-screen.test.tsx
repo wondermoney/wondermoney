@@ -515,6 +515,11 @@ describe('NetWorthScreen (Home)', () => {
         const { view } = await renderScreen({}, { ...loaded, timeline: { status } })
         expect(view.getByRole('header', { name: 'Cash flow' })).toBeOnTheScreen()
       })
+
+      it('keeps it while a bill that may be drawn still loads', async () => {
+        const { view } = await renderScreen({}, { timeline: { status: 'loaded', data: quiet }, upcoming: { payments: [], busy: true, failed: false } })
+        expect(view.getByRole('header', { name: 'Cash flow' })).toBeOnTheScreen()
+      })
     })
 
     it('hides every amount in privacy mode', async () => {

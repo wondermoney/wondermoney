@@ -11,6 +11,7 @@ import {
   RowsSkeleton,
   Section,
   SectionEmpty,
+  SectionRow,
 } from "@/components/ui/RuledSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
@@ -211,6 +212,49 @@ export function LatestTransactionsSection({
     (day) => day.moneyIn > 0 || day.moneyOut > 0 || day.due > 0,
   );
 
+  // A bill still loading may yet be drawn.
+  const loading =
+    daily.isPending || (!drawn && !daily.error && upcomingBusy);
+
+  const lists = (
+    <>
+      <Section
+        id="latest-heading"
+        title={tTimeline("until-today")}
+        aside={<Link href="/accounts/transactions">{t("all")}</Link>}
+      >
+        {hasTransactions ? <ReviewStatusRow /> : null}
+        {transactions.length > 0 ? (
+          <TransactionsList transactions={transactions} limit={LATEST_SHOWN} />
+        ) : (
+          <p className="text-muted-foreground text-sm">{t("empty-body")}</p>
+        )}
+      </Section>
+      {household || aside ? (
+        <div className="flex flex-col gap-12">
+          {household ? (
+            <UpcomingSection
+              payments={payments}
+              busy={upcomingBusy}
+              failed={upcomingFailed}
+            />
+          ) : null}
+          {aside}
+        </div>
+      ) : null}
+    </>
+  );
+
+  // No money moved or is due in these days: a heading over the two lists would say nothing.
+  if (
+    !loading &&
+    !drawn &&
+    !daily.error &&
+    daily.data?.completeness?.isComplete !== false
+  ) {
+    return <SectionRow>{lists}</SectionRow>;
+  }
+
   return (
     <Section
       id="timeline-heading"
@@ -219,7 +263,7 @@ export function LatestTransactionsSection({
         drawn ? <TimelineKey withDue={days.some((day) => day.due > 0)} /> : null
       }
     >
-      {daily.isPending ? (
+      {loading ? (
         <Skeleton className="h-56" aria-hidden="true" />
       ) : daily.error ? (
         <DataLoadError
@@ -236,30 +280,7 @@ export function LatestTransactionsSection({
         </>
       )}
       <div className="mt-8 grid gap-12 lg:grid-cols-2 lg:gap-16 lg:has-[>:only-child]:grid-cols-1 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0">
-        <Section
-          id="latest-heading"
-          title={tTimeline("until-today")}
-          aside={<Link href="/accounts/transactions">{t("all")}</Link>}
-        >
-          {hasTransactions ? <ReviewStatusRow /> : null}
-          {transactions.length > 0 ? (
-            <TransactionsList transactions={transactions} limit={LATEST_SHOWN} />
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("empty-body")}</p>
-          )}
-        </Section>
-        {household || aside ? (
-          <div className="flex flex-col gap-12">
-            {household ? (
-              <UpcomingSection
-                payments={payments}
-                busy={upcomingBusy}
-                failed={upcomingFailed}
-              />
-            ) : null}
-            {aside}
-          </div>
-        ) : null}
+        {lists}
       </div>
     </Section>
   );

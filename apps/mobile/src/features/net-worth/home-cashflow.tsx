@@ -314,7 +314,9 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
   }
   const view = timeline.status === 'loaded' ? timeline.data : null
   const drawn = view !== null && view.currency !== null && view.days.some((day) => day.moneyIn > 0 || day.moneyOut > 0 || day.due > 0)
-  const plot = timeline.status === 'loading'
+  // A bill still loading may yet be drawn.
+  const loading = timeline.status === 'loading' || (!drawn && view !== null && view.currency !== null && upcoming?.busy === true)
+  const plot = loading
     ? <View accessibilityLabel={title} accessibilityRole="progressbar" accessible style={[styles.plotSkeleton, { backgroundColor: palette.muted }]} />
     : timeline.status === 'error'
       ? <SectionError onRetry={onRetryTimeline} />
