@@ -28,6 +28,7 @@ record-payment:
   sources:
     - apps/web/components/account/AccountTransactionAddModal.tsx
     - apps/mobile/src/features/transactions/manual-transaction-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 edit-payment:
   title: Inspect the ledger row actions and edit form
   profiles:

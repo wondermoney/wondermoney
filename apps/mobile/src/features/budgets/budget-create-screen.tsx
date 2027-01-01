@@ -14,6 +14,7 @@ import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -30,6 +31,8 @@ export type BudgetCreateScreenProps = Readonly<{
   failure: CreateBudgetFailure | null
   candidates: readonly Candidate[] | null
   reconciliationFailed: boolean
+  /** Something differs from what the form opened with. A budget that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onSubmit: (payload: BudgetCreateWrite) => Promise<void>
   onCreateAnother: () => void
@@ -38,7 +41,7 @@ export type BudgetCreateScreenProps = Readonly<{
 const recurrences: BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']
 const newIncome = (id: number): EditableIncome => ({ id: String(id), name: '', amount: '', isRecurrent: true, recurrency: 'MONTHLY' })
 
-export function BudgetCreateScreen({ currency, pending, failure, candidates, reconciliationFailed, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
+export function BudgetCreateScreen({ currency, pending, failure, candidates, reconciliationFailed, onDirtyChange, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -50,6 +53,8 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
   const [incomes, setIncomes] = useState<EditableIncome[]>([])
   const [nextId, setNextId] = useState(1)
   const [visibility, setVisibility] = useState<BudgetVisibility>('household')
+  const maybeSaved = failure === 'unknown' || candidates !== null || reconciliationFailed
+  useReportDirty(!maybeSaved && (household !== 1 || dependents !== 0 || incomes.length > 0 || visibility !== 'household'), onDirtyChange)
   useEffect(() => {
     if (!pending) return
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true)

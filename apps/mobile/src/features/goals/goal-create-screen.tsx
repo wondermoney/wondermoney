@@ -14,6 +14,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { usePalette } from '@/theme/use-palette'
@@ -34,6 +35,8 @@ export type GoalCreateScreenProps = Readonly<{
   goalsRefreshFailed: boolean
   confirmedGoalId: number | null
   detailState: 'idle' | 'loading' | 'unavailable'
+  /** Something differs from what the form opened with. A goal that is or may be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onSubmit: (payload: GoalCreateWrite) => Promise<void>
   onRefreshGoals: () => Promise<void>
@@ -66,6 +69,8 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const [targetDate, setTargetDate] = useState(props.unknownPayload?.targetDate?.slice(0, 10) ?? '')
   const [reviewed, setReviewed] = useState<Readonly<GoalCreateWrite> | null>(props.unknownPayload)
   const unknown = props.unknownPayload !== null
+  const changed = useChangedSinceOpening([name, type, priority, target, balance, rate, minimum, extra, description, monthly, targetDate])
+  useReportDirty(changed && !unknown && props.confirmedGoalId === null, props.onDirtyChange)
   // The currency can arrive after the review was opened: an amount it has no decimals for goes back to the form.
   const fits = reviewed === null || props.currencyCode === undefined || goalCreateFitsCurrency(reviewed, props.currencyCode)
   const effectiveReviewed = props.unknownPayload ?? (fits ? reviewed : null)

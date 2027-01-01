@@ -172,3 +172,4 @@ native-finances:
     - apps/mobile/src/app/(app)/goals/debt-strategy.tsx
     - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
     - apps/mobile/src/app/(app)/assets/[assetId]/edit.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
