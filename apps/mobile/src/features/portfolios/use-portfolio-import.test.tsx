@@ -303,7 +303,7 @@ describe('usePortfolioImport', () => {
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
     await act(async () => { await hook.result.current.start(file) })
     await act(async () => { await hook.result.current.confirm() })
-    expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview, confirmUnsent: true })
+    expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview, unsent: true })
     await act(async () => { await hook.result.current.confirm() })
     expect(hook.result.current.state.phase).toBe('succeeded')
     await hook.unmount(); client.clear()
