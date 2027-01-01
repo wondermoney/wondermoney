@@ -12332,7 +12332,7 @@ self.__WM_TRANSLATIONS__.en = {
       "metaDescription": "Five budgeting apps for Spain: which Spanish banks they link, their Spanish, their price, and what bank apps do. Written by WonderMoney, one of them.",
       "heroTitle": "The best budgeting apps in Spain",
       "heroSubtitle": "Five apps you can budget with in Spain: which Spanish banks each one links, whether it is in Spanish and what it costs there. Then what your bank's own app may already do. They are in alphabetical order, not ranked.",
-      "answerBody": "Look at your bank's own app first: ING's sets budgets, and six banks here show your accounts at other banks. Of the other apps, Tesora is the one made in Spain: it is free, links banks and brokers with nothing to register and sets a limit for each category. WonderMoney is also free with bank sync, but you first register a free key with Enable Banking. In return, each person in your household gets their own login, you can budget by subcategory, and you can run it on your own server.",
+      "answerBody": "Look at your bank's own app first: ING's sets budgets, and six banks here show your accounts at other banks. Of the other apps, Tesora is the one made in Spain: it is free, links banks and some brokers with nothing to register and sets a limit for each category. WonderMoney is also free with bank sync, but you first register a free key with Enable Banking. In return, each person in your household gets their own login, you can budget by subcategory, and you can run it on your own server.",
       "tableTitle": "The five apps in Spain",
       "rows": {
         "price": "Price in Spain",
@@ -12364,12 +12364,12 @@ self.__WM_TRANSLATIONS__.en = {
           }
         },
         "tesora": {
-          "answer": "Made in Spain and free, with banks and brokers",
-          "chooseIf": "You want bank sync free with nothing to register, your brokers synced too, or imagin linked.",
+          "answer": "Made in Spain and free, with banks and some brokers",
+          "chooseIf": "You want bank sync free with nothing to register, brokers such as MyInvestor and Trade Republic synced too, or imagin linked.",
           "skipIf": "You want more than five institutions linked, a budget for a subcategory, an app in a language other than Spanish, or one you can run on your own server.",
           "rows": {
             "price": "Free: no paid plans and no subscriptions",
-            "banks": "Free, read-only, up to 5 institutions at a time. It lists 29 banks and brokers, among them BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja and imagin. You approve access at your bank, again after about 90 days, or type your online banking login on its provider's screen",
+            "banks": "Free, read-only, up to 5 institutions at a time. It lists 29 banks and brokers, among them BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja and imagin. You approve access at your bank, again after about 90 days, or type your online banking login on its provider's screen, which doesn't expire. DEGIRO, Interactive Brokers, Trading 212 and XTB come in by PDF statement",
             "language": "Spanish only, support included",
             "local": "Spanish brokers and robo-advisers such as MyInvestor and Indexa Capital, and an estimate of your home's value from the Ministry of Housing's index",
             "platforms": "Web, iPhone and Android",
@@ -12410,7 +12410,7 @@ self.__WM_TRANSLATIONS__.en = {
       "bankApps": {
         "bbva": {
           "otherBanks": "The banks you link, with their accounts, cards and loans on one screen",
-          "spending": "Income and spending analysed, with a savings plan, subscriptions found and a month by month view; no budgets listed"
+          "spending": "Income and spending analysed, with a personalised plan, subscriptions found and a month by month view; no budgets listed"
         },
         "caixaBank": {
           "otherBanks": "Information on your accounts at other banks, on its website and in its app",
@@ -12418,10 +12418,10 @@ self.__WM_TRANSLATIONS__.en = {
         },
         "ing": {
           "otherBanks": "Accounts at the main banks. You renew access at least every 180 days, and can't make transfers from them yet",
-          "spending": "Budgets and categories. Its spending reports don't include accounts at other banks yet"
+          "spending": "Budgets and categories. If you allow it, it also sorts transactions at other banks by category, but its spending reports don't include them yet"
         },
         "openbank": {
-          "otherBanks": "The banks you add, with their balances and transactions, on its website and in the app",
+          "otherBanks": "The banks you add, with their balances and transactions, on its website and in the app. You give it your username and password for the other bank",
           "spending": "Transactions sorted into categories, those at other banks included; spending compared with past months and years; no limits listed"
         },
         "santander": {

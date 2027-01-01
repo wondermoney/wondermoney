@@ -12332,7 +12332,7 @@ self.__WM_TRANSLATIONS__.it = {
       "metaDescription": "Cinque app di budget per la Spagna: quali banche collegano, se sono in spagnolo, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
       "heroTitle": "Le migliori app di budget in Spagna",
       "heroSubtitle": "Cinque app per gestire il tuo budget in Spagna: quali banche spagnole collega ognuna, se è in spagnolo e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
-      "answerBody": "Guarda prima l'app della tua banca: quella di ING crea budget, e sei banche di questa pagina mostrano i tuoi conti presso altre banche. Tra le altre app, Tesora è quella fatta in Spagna: è gratis, collega banche e broker senza registrare nulla e fissa un limite per ogni categoria. Anche WonderMoney è gratis con il collegamento bancario, ma prima registri una chiave gratuita presso Enable Banking. In cambio, ogni persona del tuo nucleo ha il proprio accesso, puoi fare budget per sottocategoria e puoi eseguirlo sul tuo server.",
+      "answerBody": "Guarda prima l'app della tua banca: quella di ING crea budget, e sei banche di questa pagina mostrano i tuoi conti presso altre banche. Tra le altre app, Tesora è quella fatta in Spagna: è gratis, collega banche e alcuni broker senza registrare nulla e fissa un limite per ogni categoria. Anche WonderMoney è gratis con il collegamento bancario, ma prima registri una chiave gratuita presso Enable Banking. In cambio, ogni persona del tuo nucleo ha il proprio accesso, puoi fare budget per sottocategoria e puoi eseguirlo sul tuo server.",
       "tableTitle": "Le cinque app in Spagna",
       "rows": {
         "price": "Prezzo in Spagna",
@@ -12364,12 +12364,12 @@ self.__WM_TRANSLATIONS__.it = {
           }
         },
         "tesora": {
-          "answer": "Fatta in Spagna e gratis, con banche e broker",
-          "chooseIf": "Vuoi il collegamento bancario gratis senza registrare nulla, sincronizzare anche i tuoi broker, o collegare imagin.",
+          "answer": "Fatta in Spagna e gratis, con banche e alcuni broker",
+          "chooseIf": "Vuoi il collegamento bancario gratis senza registrare nulla, sincronizzare anche broker come MyInvestor e Trade Republic, o collegare imagin.",
           "skipIf": "Vuoi collegare più di cinque istituti, un budget per una sottocategoria, un'app in una lingua diversa dallo spagnolo, o una da eseguire sul tuo server.",
           "rows": {
             "price": "Gratis: nessun piano a pagamento e nessun abbonamento",
-            "banks": "Gratis, in sola lettura, fino a 5 istituti alla volta. Elenca 29 banche e broker, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Approvi l'accesso presso la tua banca, di nuovo dopo circa 90 giorni, o inserisci le credenziali dell'home banking nella schermata del suo fornitore",
+            "banks": "Gratis, in sola lettura, fino a 5 istituti alla volta. Elenca 29 banche e broker, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Approvi l'accesso presso la tua banca, di nuovo dopo circa 90 giorni, o inserisci le credenziali dell'home banking nella schermata del suo fornitore, che non scadono. DEGIRO, Interactive Brokers, Trading 212 e XTB si aggiungono con l'estratto conto in PDF",
             "language": "Solo spagnolo, assistenza compresa",
             "local": "Broker e gestioni automatizzate spagnoli, come MyInvestor e Indexa Capital, e una stima del valore della tua casa dall'indice del ministero spagnolo della Casa",
             "platforms": "Web, iPhone e Android",
@@ -12410,7 +12410,7 @@ self.__WM_TRANSLATIONS__.it = {
       "bankApps": {
         "bbva": {
           "otherBanks": "Le banche che colleghi, con conti, carte e prestiti in una sola schermata",
-          "spending": "Analisi di entrate e uscite, con un piano di risparmio, abbonamenti rilevati e andamento mese per mese; nessun budget indicato"
+          "spending": "Analisi di entrate e uscite, con un piano personalizzato, abbonamenti rilevati e andamento mese per mese; nessun budget indicato"
         },
         "caixaBank": {
           "otherBanks": "Informazioni sui tuoi conti presso altre banche, sul sito e nell'app",
@@ -12418,10 +12418,10 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "ing": {
           "otherBanks": "Conti presso le banche principali. Rinnovi l'accesso almeno ogni 180 giorni e non puoi ancora fare bonifici da questi",
-          "spending": "Budget e categorie. I report delle spese non includono ancora i conti presso altre banche"
+          "spending": "Budget e categorie. Se lo autorizzi, divide per categoria anche i movimenti di altre banche, ma i report delle spese non li includono ancora"
         },
         "openbank": {
-          "otherBanks": "Le banche che aggiungi, con saldi e movimenti, sul sito e nell'app",
+          "otherBanks": "Le banche che aggiungi, con saldi e movimenti, sul sito e nell'app. Le dai il nome utente e la password dell'altra banca",
           "spending": "Movimenti divisi per categoria, compresi quelli di altre banche; spese confrontate con mesi e anni precedenti; nessun limite indicato"
         },
         "santander": {
