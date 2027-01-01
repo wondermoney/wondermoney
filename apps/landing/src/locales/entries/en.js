@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.en = {
       "pageTitle": "Portugal family allowance calculator 2027",
       "pageDescription": "Estimate the 2027 abono de família from your household income and your children's ages: the band, each child's amount and the monthly and yearly totals.",
       "fields": {
-        "year": "Year of the first request",
+        "year": "Year of the allowance",
+        "situation": "Your case",
         "income": "Household income for {{year}}",
         "singleParent": "One adult is responsible for the children"
       },
+      "situations": {
+        "firstRequest": "First request",
+        "receiving": "Already received it before {{year}}"
+      },
       "help": {
-        "income": "Every member's gross annual income, before tax and contributions. A first request counts the income of the year before. If you already received the allowance before {{year}}, {{receivingYear}}'s income counts and the band can be another one.",
+        "income": "Every member's gross annual income, before tax and contributions.",
         "singleParent": "Tick if the children live with you alone or with a single responsible adult. Each child is then worth 50% more."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "guide": {
         "exampleTitle": "Worked example",
-        "example": "A household with {{income}} of income in {{incomeYear}} and {{count}} children divides that by {{divisor}}: the reference income is {{reference}}, which puts it in band {{band}}. The children bring {{monthly}} a month, or {{annual}} in a year.",
+        "example": "On a first request, a household with {{income}} of income in {{incomeYear}} and {{count}} children divides that by {{divisor}}: the reference income is {{reference}}, which puts it in band {{band}}. The children bring {{monthly}} a month, or {{annual}} in a year.",
         "breakdownCaption": "What each child brings a month in the example, and what that adds up to over a month and a year.",
         "methodTitle": "How it is worked out",
         "formulasLabel": "Formulas",
         "terms": {
           "reference": "Reference income",
+          "incomes": "The income that counts",
           "bands": "Bands",
           "amounts": "Each child's amount",
           "secondChild": "Second child and later ones",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.en = {
         },
         "method": {
           "reference": "Every member's annual income is added up and divided by the number of children entitled to the allowance plus one. It is the step Social Security describes in the allowance's practical guide.",
-          "bands": "The result is compared with 0,5, 1, 1,7 and 2,5 times the IAS times 14. With the {{incomeYear}} IAS of {{ias}}, band 1 runs to {{firstLimit}} and band 4 to {{fourthLimit}}; above that, band 5 pays nothing.",
+          "incomes": "A first request made in {{year}} counts the {{incomeYear}} income. If you already received the allowance before {{year}}, the {{receivingYear}} income counts: the yearly proof of income is made in October, on the year before, and the band it gives applies from 1 January (article 40.º of Decreto-Lei n.º 176/2003).",
+          "bands": "The result is compared with 0,5, 1, 1,7 and 2,5 times the IAS times 14. With the {{incomeYear}} IAS of {{ias}}, band 1 runs to {{firstLimit}} and band 4 to {{fourthLimit}}; above that, band 5 pays nothing. For a household that already received the allowance before {{year}}, with the {{receivingYear}} IAS of {{receivingIas}}, those limits are {{receivingFirstLimit}} and {{receivingFourthLimit}}.",
           "amounts": "Each child gets the band's amount for their age: up to 36 months, 37 to 72 months, or over 72 months. In band 4 there is nothing from 72 months on.",
           "secondChild": "The second child and the ones after, while they are 36 months or younger, add the increase in the table further down. The amount depends on whether the household has two children or more than two, and the eldest child is the first holder, so does not count towards it.",
           "singleParent": "In a single-parent household each child is worth 50% more: in band 1, up to 36 months, {{singleBase}} becomes {{singleTotal}}. The increase applies to the second child's increase too. Since 2027, an adult child with a disability who is no longer entitled to the allowance can stay in the household without this increase being lost, under article 8.º-A of Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.en = {
         "increaseMore": "With more than 2 children",
         "scopeTitle": "What the estimate covers",
         "scopeSupportedTerm": "It covers",
-        "scopeSupportedBody": "A household with children in Portugal, on the previous year's income and that year's IAS, with the 2026 or 2027 amounts by band and age, the second child's increase and the single-parent one.",
+        "scopeSupportedBody": "A household with children in Portugal, on a first request or when it already received the allowance, with the income that counts in each case and that year's IAS, with the 2026 or 2027 amounts by band and age, the second child's increase and the single-parent one.",
         "scopeUnsupportedTerm": "It leaves out",
         "scopeUnsupportedBody": "The disability bonus, the child guarantee (with a reference value of {{guarantee}} a year), September's double payment, arrears, and how the allowance interacts with the social insertion income, which follows other rules.",
         "scopePrenatalTerm": "Pre-natal allowance",
         "scopePrenatalBody": "It still exists in 2027, with the same amounts as the up-to-36-months line and 35% more in a single-parent household, but it is paid to the pregnant woman from the 13th week and not to a child, so it is not part of this estimate.",
         "scopeIncomeTerm": "Income that changes, and savings",
-        "scopeIncomeBody": "If the income changes during the year the band is reassessed; a household that already received the allowance before {{year}} is assessed on the {{receivingYear}} income and that year's IAS of {{receivingIas}}, which can give another band. The household's savings, shares and other financial assets may also not exceed {{patrimony}}.",
+        "scopeIncomeBody": "If the income changes during the year the band can be reassessed, which this estimate leaves out. The household's savings, shares and other financial assets may also not exceed {{patrimony}}.",
         "sourcesTitle": "Sources",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, of 31 December, which sets the 2027 amounts (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, of 5 February, which sets the 2026 amounts (Diário da República)",
