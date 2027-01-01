@@ -612,16 +612,34 @@ describe("a refused edit", () => {
   });
 });
 
-test("offers goal funding for the saved amount in the viewer's currency", async () => {
-  renderEditor();
-  await userEvent.click(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] }));
+const fundButton = () => screen.getByRole("button", { name: messages.goals["fund-transaction-action"] });
 
-  expect(state.fund).toHaveBeenCalledWith({ transactionKey: 3, currencyCode: "EUR", maxAmount: 90 });
+test("offers goal funding for the saved amounts, in the main currency and the account's", async () => {
+  renderEditor({ ...transaction, editedSettlementAmount: -80, appuserSettlementAmount: -72 });
+  await userEvent.click(fundButton());
+
+  expect(state.fund).toHaveBeenCalledWith({
+    transactionKey: 3,
+    amounts: [{ currencyCode: "EUR", maxAmount: 72 }, { currencyCode: "USD", maxAmount: 80 }],
+  });
 });
 
-test("withholds goal funding when the transaction has no amount in the viewer's currency", () => {
+test("offers goal funding in the account's currency alone while the amount is not converted", async () => {
   renderEditor({ ...transaction, appuserSettlementAmount: null });
-  expect(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] })).toHaveProperty("disabled", true);
+  await userEvent.click(fundButton());
+
+  expect(state.fund).toHaveBeenCalledWith({ transactionKey: 3, amounts: [{ currencyCode: "USD", maxAmount: 100 }] });
+});
+
+test("withholds goal funding, and says why, from money in and from an expense with no amount in the account's currency", () => {
+  renderEditor({ ...transaction, appuserSettlementAmount: 90, settlementAmount: 100 });
+  expect(fundButton()).toHaveProperty("disabled", true);
+  expect(screen.getByText(messages.goals["fund-transaction-disabled"])).toBeTruthy();
+  cleanup();
+
+  renderEditor({ ...transaction, accountKey: { ...transaction.accountKey, currencyKey: { code: "EUR" } }, appuserSettlementAmount: null, fxStatus: "missing" });
+  expect(fundButton()).toHaveProperty("disabled", true);
+  expect(screen.getByText(messages.goals["fund-transaction-no-amount"])).toBeTruthy();
 });
 
 test("does not close the transaction editor while a save is in flight", async () => {
