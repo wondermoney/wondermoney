@@ -57,6 +57,20 @@ overrides:
   # jest-environment-jsdom asks for jsdom 27 or later.
   'jsdom@26>parse5': ^8.1.1
   '@types/jsdom>parse5': ^8.1.1
+  # Jest 30 and test-exclude 7 ask for glob 13 and 10, @sentry/react-native's bundler plugins (10.x)
+  # for glob 13, and test-exclude and Expo's fingerprint for minimatch 10. None of those majors has
+  # a fixed release. They only call glob(), glob.sync(), minimatch() and the Minimatch class, which
+  # work the same in glob 15 and minimatch 11.
+  # Not for @sentry/bundler-plugins 11 (web, API): its source map upload filter calls glob 14's
+  # Ignore class in a way glob 15 throws on, so a web build with source maps would fail. Wait for
+  # getsentry/sentry-javascript#28048.
+  '@jest/reporters>glob': ^15.0.14
+  'jest-config>glob': ^15.0.14
+  'jest-runtime>glob': ^15.0.14
+  '@sentry/bundler-plugins@10>glob': ^15.0.14
+  'test-exclude@7>glob': ^15.0.14
+  'test-exclude@7>minimatch': ^11.0.8
+  '@expo/fingerprint>minimatch': ^11.0.8
 
   react-native-worklets: 0.13.3
   react-native-reanimated: 4.7.1
