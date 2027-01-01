@@ -134,7 +134,7 @@ test("leaves a lot with no exchange rate unpriced and says why, never a partial 
       unconvertedTransactions: 1,
     },
     currencyCode: "USD",
-    lots: [fifo.lots[0]!, { ...fifo.lots[1]!, fees: null, unitCost: null }],
+    lots: [fifo.lots[0], { ...fifo.lots[1], fees: null, unitCost: null }],
     openCostBasis: null,
     realizedCostBasis: null,
   });

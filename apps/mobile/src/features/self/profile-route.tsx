@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
@@ -22,7 +22,7 @@ export function ProfileRoute() {
   else state = { status: 'error' }
   const goBackToMore = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/more' as unknown as Href)
+    else router.replace('/more')
   }
-  return <ProfileScreen state={state} onBack={goBackToMore} onRetry={async () => { await query.refetch() }} onLogout={signOut} onEdit={() => router.push('/settings/profile/edit' as unknown as Href)} />
+  return <ProfileScreen state={state} onBack={goBackToMore} onRetry={async () => { await query.refetch() }} onLogout={signOut} onEdit={() => router.push('/settings/profile/edit')} />
 }

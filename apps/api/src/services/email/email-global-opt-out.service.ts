@@ -60,12 +60,6 @@ export type EmailOptOutTokenCategory = EmailCategory | typeof GLOBAL_EMAIL_OPT_O
 const TOKEN_CATEGORY_VALUES: ReadonlySet<string> = new Set<string>([GLOBAL_EMAIL_OPT_OUT_CATEGORY, ...Object.values(EmailCategory)]);
 const isTokenCategory = (value: string): value is EmailOptOutTokenCategory => TOKEN_CATEGORY_VALUES.has(value);
 
-interface OptOutServiceOptions {
-  em?: EntityManager;
-  now?: () => Date;
-  secret?: string;
-}
-
 /**
  * What redeeming a token turns off, for the page that asks before it does: one kind of email (two
  * for a legacy token), or every optional email. It names the kinds only, never the person.
@@ -97,7 +91,7 @@ export class EmailGlobalOptOutService {
     return this.injectedEm ?? DI.em;
   }
 
-  constructor(options: OptOutServiceOptions = {}) {
+  constructor(options: { em?: EntityManager; now?: () => Date; secret?: string } = {}) {
     this.injectedEm = options.em;
     this.now = options.now ?? (() => new Date());
     this.secret = options.secret;
@@ -228,7 +222,7 @@ export class EmailGlobalOptOutService {
       'get',
       tx.getTransactionContext(),
     );
-    return Boolean(lockedResult as undefined | { appuserKey: number });
+    return Boolean(lockedResult);
   }
 
   /** A v3 token's claims, or a refusal when it was altered or sealed under another secret. */

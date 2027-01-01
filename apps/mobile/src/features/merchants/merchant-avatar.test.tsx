@@ -38,7 +38,7 @@ beforeEach(() => {
 describe('MerchantAvatar', () => {
   it("shows the initial on the merchant's own colour when there is no logo, and makes no image request", async () => {
     const view = await renderAvatar({ name: 'starbucks', resolvedLogoUrl: null })
-    const colors = merchantAvatarColors.light[merchantColorIndex('starbucks')]!
+    const colors = merchantAvatarColors.light[merchantColorIndex('starbucks')]
     expect(view.getByText('S', hidden)).toBeOnTheScreen()
     expect(style(view.getByText('S', hidden))).toMatchObject({ color: colors.foreground })
     expect(style(view.getByTestId('avatar', hidden))).toMatchObject({ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background })

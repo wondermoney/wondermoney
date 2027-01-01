@@ -9,7 +9,6 @@ import { createSignupAttestation } from '@/lib/auth/signup-attestation'
 import {
   createPasswordRecoveryAdapter,
   type PasswordRecoveryAdapter,
-  type PasswordRecoveryClientPort,
 } from '@/lib/auth/password-recovery'
 import { createSessionLifecycle } from '@/lib/auth/session-lifecycle'
 import { parseEnv } from '@/lib/env/env'
@@ -80,7 +79,7 @@ export function createLiveAppDependencies(
       nativePasskeyAuthenticator,
       createSignupAttestation(authClientPort.$fetch, nativeAppIntegrity()),
     )
-    const passwordRecovery = createPasswordRecoveryAdapter(client as unknown as PasswordRecoveryClientPort)
+    const passwordRecovery = createPasswordRecoveryAdapter(client)
     const transport = createFetchTransport({ baseUrl: apiBaseUrl, fetchImpl })
     return {
       status: 'available',

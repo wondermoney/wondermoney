@@ -62,8 +62,8 @@ describe('CashflowChart', () => {
 
     expect([income?.length, expenses?.length]).toEqual([count, count])
     for (let index = 0; index < count; index += 1) {
-      const centre = labelCentre(view, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][index]!)
-      const [left, right] = [income![index]!, expenses![index]!]
+      const centre = labelCentre(view, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][index])
+      const [left, right] = [income[index], expenses[index]]
       // The label is in the middle of the pair, and each bar begins within a few points of it.
       expect((left.x + right.x + right.width) / 2).toBeCloseTo(centre)
       expect(left.x + left.width).toBeLessThan(centre)

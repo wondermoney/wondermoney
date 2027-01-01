@@ -49,8 +49,8 @@ it("shows that the guarantee covers contracts signed by 31 December 2027", () =>
 
 it("takes the income limit from the year of the application and the taxes from the year of the deed", () => {
   render(<YouthMortgageCalculatorComp locale="en" />);
-  const [appliedIn2026, deedIn2026] = screen.getAllByRole("radio", { name: "2026" }) as HTMLInputElement[];
-  const [appliedIn2027, deedIn2027] = screen.getAllByRole("radio", { name: "2027" }) as HTMLInputElement[];
+  const [appliedIn2026, deedIn2026] = screen.getAllByRole<HTMLInputElement>("radio", { name: "2026" });
+  const [appliedIn2027, deedIn2027] = screen.getAllByRole<HTMLInputElement>("radio", { name: "2027" });
   fireEvent.change(screen.getByRole("spinbutton", { name: /Annual taxable income/ }), { target: { value: "88000" } });
   expect(screen.getByText(/€89,995 for loan applications made in 2027/)).toBeTruthy();
   expect(screen.queryByText("Not met")).toBeNull();

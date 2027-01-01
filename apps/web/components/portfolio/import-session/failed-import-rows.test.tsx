@@ -52,7 +52,7 @@ function preview(
       totalRows: 3,
     },
     ...overrides,
-  } as PortfolioImportSessionPreviewResponse;
+  };
 }
 
 for (const { locale, messages } of [

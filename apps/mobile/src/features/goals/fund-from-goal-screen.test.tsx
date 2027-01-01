@@ -22,7 +22,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => {
   return { useOptionalProductRuntime: useProductRuntime, useProductRuntime }
 })
 
-const expense = (overrides: Partial<TransactionDto> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, settlementAmount: -50, appuserSettlementAmount: -50, ...overrides }] })[0]!
+const expense = (overrides: Partial<TransactionDto> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, settlementAmount: -50, appuserSettlementAmount: -50, ...overrides }] })[0]
 /** Paid from a dollar account by someone whose main currency is the euro. */
 const dollars = { accountKey: { accountKey: 7, accountName: 'Travel', currencyKey: { code: 'USD' } }, settlementCurrencyKey: { code: 'USD' }, settlementAmount: -55, appuserSettlementAmount: -50 }
 const goal = (goalKey: number, name: string, overrides: Partial<GoalListItemDto> = {}): GoalListItemDto => ({ ...goalFixture, goalKey, name, ...overrides })
@@ -84,8 +84,8 @@ describe('FundFromGoalScreen', () => {
     await pay('12.50')
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(mockWrite).toHaveBeenCalledTimes(1)
-    expect(mockWrite.mock.calls[0]![0]).toMatchObject({ method: 'POST', path: '/v1/goals/3/fund-transaction' })
-    expect(mockWrite.mock.calls[0]![1]).toMatchObject({ body: { amount: 12.5, transactionKey: 41 }, requestKey: expect.any(String) })
+    expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/goals/3/fund-transaction' })
+    expect(mockWrite.mock.calls[0][1]).toMatchObject({ body: { amount: 12.5, transactionKey: 41 }, requestKey: expect.any(String) })
     expect(client.getQueryState(goalActivityKey(8, 3))?.isInvalidated).toBe(true)
   })
 
@@ -204,7 +204,7 @@ describe('FundFromGoalScreen', () => {
     expect(await screen.findByText("We didn't find it")).toBeOnTheScreen()
     await fireEvent.press(submit())
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
-    expect(mockWrite.mock.calls[1]![1].requestKey).toBe(mockWrite.mock.calls[0]![1].requestKey)
+    expect(mockWrite.mock.calls[1][1].requestKey).toBe(mockWrite.mock.calls[0][1].requestKey)
     activities = [{ ...entry, goalActivityKey: 3, goalTransactionFundingKey: 7 }]
     await fireEvent.press(await screen.findByRole('button', { name: 'Check now' }))
     expect(await screen.findByText("It's already there")).toBeOnTheScreen()

@@ -5,7 +5,6 @@ import { test } from "vitest";
 import {
   deleteEnableBankingCredential,
   type EnableBankingCredentialDeleteClient,
-  type EnableBankingCredentialGetClient,
   type EnableBankingCredentialPostClient,
   enableBankingCredentialQueryKeys,
   getDeleteEnableBankingCredentialMutationOptions,
@@ -45,13 +44,13 @@ test("getEnableBankingCredential reads the credential through the injectable cli
       return {
         data: {
           applicationId: "app-1",
-          status: "active",
+          status: "active" as const,
           lastValidatedAt: "2026-09-01T00:00:00.000Z",
           lastValidationError: null,
         },
       };
     },
-  } as EnableBankingCredentialGetClient;
+  };
 
   const result = await getEnableBankingCredential(client);
   assert.deepEqual(urls, ["/v1/user/enable-banking-credential"]);
@@ -62,7 +61,7 @@ test("getEnableBankingCredential reads the credential through the injectable cli
 test("getEnableBankingCredential returns null when the user has no credential configured", async () => {
   const client = {
     get: async () => ({ data: null }),
-  } as EnableBankingCredentialGetClient;
+  };
 
   assert.equal(await getEnableBankingCredential(client), null);
 });
@@ -125,12 +124,12 @@ test("saveEnableBankingCredential sends the authenticator code in a header, neve
 
 test("deleteEnableBankingCredential DELETEs the credential; onSuccess invalidates the query", async () => {
   const calls: unknown[][] = [];
-  const client = {
+  const client: EnableBankingCredentialDeleteClient = {
     delete: async (...args: unknown[]) => {
       calls.push(args);
       return { data: undefined };
     },
-  } as EnableBankingCredentialDeleteClient;
+  };
 
   await deleteEnableBankingCredential({}, client);
   await deleteEnableBankingCredential({ totpCode: "123456" }, client);

@@ -4,7 +4,7 @@ import { getI18nProvider, uiKeys } from './i18n';
 
 describe('the interface strings', () => {
   it('use names Fumadocs has, so an upgrade that renames one does not bring back English', () => {
-    const known = uiTranslations().keys as readonly string[];
+    const known: readonly string[] = uiTranslations().keys;
     expect(Object.values(uiKeys).filter((key) => !known.includes(key))).toEqual([]);
   });
 

@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 import { ApiError } from '@/lib/api/errors'
 
@@ -45,7 +45,7 @@ export function MonthComparisonReportRoute() {
       onExport={exportCsv}
       onRefresh={async () => { if (!filterState.refreshDate?.()) await query.refetch() }}
       transactionsOf={transactions.monthComparison}
-      onBack={() => router.replace('/reports' as unknown as Href)}
+      onBack={() => router.replace('/reports')}
     />
   )
 }

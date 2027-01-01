@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker'
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
@@ -37,8 +37,8 @@ export function PortfolioImportRoute() {
   const discardBefore = useDiscardBefore({ dirty: unfinished })
 
   const back = () => {
-    if (portfolioId === null) { router.replace('/portfolio' as Href); return }
-    router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as Href)
+    if (portfolioId === null) { router.replace('/portfolio'); return }
+    router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } })
   }
 
   if (portfolioId === null) {

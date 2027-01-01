@@ -89,7 +89,7 @@ describe('manual transaction contract', () => {
     expect(settlementCurrenciesResponseSchema.parse({ currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro', symbol: '€' }], extra: 1 })).toEqual({ currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro' }] })
     expect(transactionMerchantsResponseSchema.parse({ transactionMerchants: [{ transactionMerchantKey: 2, name: 'Cafe', logo: null }] })).toEqual({ transactionMerchants: [{ transactionMerchantKey: 2, name: 'Cafe' }] })
     expect(() => createTransactionMerchantsEndpoint('x'.repeat(201))).toThrow()
-    expect(transactionMerchantsResponseSchema.parse({ transactionMerchants: [{ transactionMerchantKey: 3, name: 'M'.repeat(255) }] }).transactionMerchants[0]!.name).toHaveLength(255)
+    expect(transactionMerchantsResponseSchema.parse({ transactionMerchants: [{ transactionMerchantKey: 3, name: 'M'.repeat(255) }] }).transactionMerchants[0].name).toHaveLength(255)
     expect(() => createTransactionMerchantsEndpoint('', 51)).toThrow()
   })
 })

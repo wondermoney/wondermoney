@@ -10,7 +10,7 @@ import enMessages from "../../messages/en/home.json";
 import { CustomizeHomeSheet } from "./CustomizeHomeSheet";
 
 const state = vi.hoisted(() => ({
-  query: {} as Record<string, unknown>,
+  query: {},
   mutate: vi.fn(),
   mutation: { isPending: false, isError: false },
 }));

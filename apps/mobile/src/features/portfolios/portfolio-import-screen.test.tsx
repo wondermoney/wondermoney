@@ -174,7 +174,7 @@ describe('PortfolioImportScreen', () => {
 
   describe('a count beside a long label', () => {
     const window = Dimensions.get('window')
-    afterEach(() => { Dimensions.set({ window } as never) })
+    afterEach(() => { Dimensions.set({ window }) })
     const style = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>
     const preview = {
       ...readyPreview,
@@ -182,7 +182,7 @@ describe('PortfolioImportScreen', () => {
     }
 
     it.each(['fr', 'de'])('goes under it with the largest text, in %s (#2730)', async (locale) => {
-      Dimensions.set({ window: { ...window, fontScale: 3.571 } } as never)
+      Dimensions.set({ window: { ...window, fontScale: 3.571 } })
       const { view, i18n } = await renderScreen({ phase: 'review', preview }, {}, locale)
       for (const [label, count] of [[i18n.t('portfolioImport.readyRows'), 120], [i18n.t('portfolioImport.notTrades.fee'), 117]] as const) {
         expect(style(view.getByLabelText(`${label}: ${count}`))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
@@ -192,7 +192,7 @@ describe('PortfolioImportScreen', () => {
     })
 
     it('stays beside it at the normal size, where the label gives way', async () => {
-      Dimensions.set({ window: { ...window, fontScale: 1 } } as never)
+      Dimensions.set({ window: { ...window, fontScale: 1 } })
       const { view } = await renderScreen({ phase: 'review', preview })
       expect(style(view.getByLabelText('Ready to import: 120')).flexWrap).toBeUndefined()
       expect(style(view.getByText('Ready to import'))).toMatchObject({ flexGrow: 1, flexShrink: 1, width: 0 })
@@ -200,10 +200,10 @@ describe('PortfolioImportScreen', () => {
     })
 
     it('is laid out anew when the text size changes with the page open', async () => {
-      Dimensions.set({ window: { ...window, fontScale: 3.571 } } as never)
+      Dimensions.set({ window: { ...window, fontScale: 3.571 } })
       const { view } = await renderScreen({ phase: 'review', preview })
       expect(style(view.getByText('Ready to import')).width).toBeGreaterThan(0)
-      await act(async () => { Dimensions.set({ window: { ...window, fontScale: 1 } } as never) })
+      await act(async () => { Dimensions.set({ window: { ...window, fontScale: 1 } }) })
       // React Native would keep a `flexBasis` the label had, and leave no room for the count.
       expect(style(view.getByText('Ready to import'))).toMatchObject({ width: 0 })
       expect(style(view.getByText('Ready to import')).flexBasis).toBeUndefined()
@@ -314,7 +314,7 @@ describe('PortfolioImportScreen', () => {
     expect(view.getByText('1 of 3 resolved')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Confirm asset mappings' })).toBeDisabled()
 
-    await fireEvent.press(view.getAllByRole('button', { name: 'Search for a ticker' })[0]!)
+    await fireEvent.press(view.getAllByRole('button', { name: 'Search for a ticker' })[0])
     await fireEvent.press(view.getByRole('button', { name: 'Choose a holding in this portfolio' }))
     await fireEvent.press(view.getByRole('radio', { name: 'AAPL' }))
 

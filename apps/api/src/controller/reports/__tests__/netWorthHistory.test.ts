@@ -1,5 +1,7 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({ find: vi.fn(), getNetWorthHistory: vi.fn() }));
 
@@ -18,9 +20,9 @@ import { zParse } from '@validators/parser';
 import { getNetWorthHistoryReport, getNetWorthHistoryReportCsv } from '../netWorthHistory';
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
-  ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } }) as unknown as Request;
+  mockReq({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } });
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 describe('getNetWorthHistoryReport', () => {
   beforeEach(() => {
@@ -73,7 +75,7 @@ describe('getNetWorthHistoryReport', () => {
     const res = makeResponse();
     await getNetWorthHistoryReport(makeRequest({ fromDate: '2026-07-01T00:00:00.000Z' }), res);
 
-    const { data } = (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { date: string }[] };
+    const { data } = vi.mocked(res.json).mock.calls[0]?.[0] as { data: { date: string }[] };
     expect(data).toHaveLength(1);
     expect(data[0]?.date).toBe('2026-07-01T00:00:00.000Z');
   });
@@ -120,7 +122,7 @@ describe('getNetWorthHistoryReport', () => {
     const rowsFor = async (query: Record<string, unknown>) => {
       const res = makeResponse();
       await getNetWorthHistoryReport(makeRequest(query), res);
-      return (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { isComplete: boolean; netWorth: number }[]; filters: object };
+      return vi.mocked(res.json).mock.calls[0]?.[0] as { data: { isComplete: boolean; netWorth: number }[]; filters: object };
     };
 
     it('is left out for a client that does not say it can mark one', async () => {
@@ -136,7 +138,7 @@ describe('getNetWorthHistoryReport', () => {
     it('is in the CSV, which marks it', async () => {
       const res = { send: vi.fn(), setHeader: vi.fn() };
       await getNetWorthHistoryReportCsv(makeRequest(), res as unknown as Response);
-      expect(res.send.mock.calls[0]![0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,0.00,EUR,false');
+      expect(res.send.mock.calls[0]?.[0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,0.00,EUR,false');
     });
   });
 
@@ -152,7 +154,7 @@ describe('getNetWorthHistoryReport', () => {
     it('stays a number for installed apps, and is named beside them', async () => {
       const res = makeResponse();
       await getNetWorthHistoryReport(makeRequest({ includeIncomplete: true }), res);
-      const { data } = (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { breakdown: object; unknownTotals: string[] }[] };
+      const { data } = vi.mocked(res.json).mock.calls[0]?.[0] as { data: { breakdown: object; unknownTotals: string[] }[] };
       expect(data.map(({ breakdown, unknownTotals }) => ({ breakdown, unknownTotals }))).toEqual([
         { breakdown: { assets: 0, liabilities: 50 }, unknownTotals: ['assets'] },
         { breakdown: { assets: 900, liabilities: 0 }, unknownTotals: ['liabilities'] },
@@ -162,8 +164,8 @@ describe('getNetWorthHistoryReport', () => {
     it('is an empty cell in the CSV', async () => {
       const res = { send: vi.fn(), setHeader: vi.fn() };
       await getNetWorthHistoryReportCsv(makeRequest(), res as unknown as Response);
-      expect(res.send.mock.calls[0]![0]).toContain('2026-06-01T00:00:00.000Z,-50.00,,50.00,EUR,false');
-      expect(res.send.mock.calls[0]![0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,,EUR,false');
+      expect(res.send.mock.calls[0]?.[0]).toContain('2026-06-01T00:00:00.000Z,-50.00,,50.00,EUR,false');
+      expect(res.send.mock.calls[0]?.[0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,,EUR,false');
     });
   });
 

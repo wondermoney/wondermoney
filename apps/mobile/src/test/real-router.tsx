@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Stack, router } from 'expo-router'
+import { type Href, Stack, router } from 'expo-router'
 import { act, renderRouter } from 'expo-router/testing-library'
 import type { ComponentType } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -21,7 +21,7 @@ jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener
 export const page = (name: string) => function Elsewhere() { return <Text>{name}</Text> }
 
 /** Opens `url` over Home in the real router, in English. */
-export async function openRoute(routes: Readonly<Record<string, ComponentType>>, url: string) {
+export async function openRoute(routes: Readonly<Record<string, ComponentType>>, url: Href) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const app = await renderRouter({
@@ -30,7 +30,7 @@ export async function openRoute(routes: Readonly<Record<string, ComponentType>>,
     ...routes,
   }, { initialUrl: '/' })
   pathname = () => app.getPathname()
-  await act(async () => router.push(url as '/'))
+  await act(async () => router.push(url))
   return i18n
 }
 

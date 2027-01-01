@@ -5,7 +5,7 @@ import { createAppleIdentityProvider, type ApplePort } from './apple-identity-pr
 const applePort = () => ({
   isAvailableAsync: jest.fn(async () => true),
   signInAsync: jest.fn(async () => ({ identityToken: 'apple-id-token', state: 'attempt-state' })),
-}) as unknown as ApplePort & { isAvailableAsync: jest.Mock; signInAsync: jest.Mock }
+}) as ApplePort & { isAvailableAsync: jest.Mock; signInAsync: jest.Mock }
 
 const nonce = async () => ({ raw: 'raw-nonce', hashed: 'hashed-nonce' })
 const state = async () => 'attempt-state'

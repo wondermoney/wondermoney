@@ -21,7 +21,7 @@ import { mapOnboardingState, type OnboardingJourneyView } from './onboarding-vie
 
 type Outcome = 'idle' | 'skip' | 'connect-bank'
 
-const IMPORT_PATH = '/accounts/transactions/import' as Href
+const IMPORT_PATH = '/accounts/transactions/import'
 
 export function OnboardingRoute() {
   const { runtime } = useProductRuntime()
@@ -169,14 +169,14 @@ function AuthenticatedOnboarding({ principalId }: { principalId: string }) {
         // expects, and matches the existing recovery/invite deep-link
         // pushes elsewhere in the app.
         if (state.status !== 'loaded') return
-        router.push(`/onboarding/create-account?version=${state.view.version}&from=${from}${then === 'card' ? '&then=card' : ''}` as Href)
+        router.push(`/onboarding/create-account?version=${state.view.version}&from=${from}${then === 'card' ? '&then=card' : ''}`)
       }}
       onImportStatement={async (from = 'no-bank') => {
         if (state.status !== 'loaded') return
         if (!hasWritableAccount) {
           // A statement goes into an account: the same manual-account screen first, which then
           // opens the import on it (`then=import`) instead of going home.
-          router.push(`/onboarding/create-account?version=${state.view.version}&then=import&from=${from}` as Href)
+          router.push(`/onboarding/create-account?version=${state.view.version}&then=import&from=${from}`)
           return
         }
         // An account to import into is already there (a shared one, say): choosing to import

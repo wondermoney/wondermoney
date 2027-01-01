@@ -190,7 +190,7 @@ function unwrap<T>(result: AuthResult<T>): T {
 const PASSKEYS_KEY = ["auth", "passkeys"] as const;
 
 export async function listPasskeys(): Promise<Passkey[]> {
-  return unwrap(await authClient.passkey.listUserPasskeys()) as Passkey[];
+  return unwrap(await authClient.passkey.listUserPasskeys());
 }
 
 /** Adds a passkey; `totpCode` is the authenticator code a two-factor account needs for it. */

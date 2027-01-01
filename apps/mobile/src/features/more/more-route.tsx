@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking'
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -43,19 +43,19 @@ export function MoreRoute() {
       serverInfo={serverInfo}
       email={profile.data?.profile.emailAddress}
       onLogout={signOut}
-      onOpenAccountsOverview={() => router.push('/accounts' as unknown as Href)}
-      onOpenTransactions={() => router.push('/accounts/transactions' as unknown as Href)}
-      onOpenRecurring={() => router.push('/accounts/recurring' as unknown as Href)}
-      onOpenSettings={() => router.push('/settings/profile' as unknown as Href)}
-      onOpenMarkets={marketData ? () => router.push('/markets' as unknown as Href) : undefined}
-      onOpenLoans={() => router.push('/loans' as unknown as Href)}
-      onOpenGroups={() => router.push('/groups' as unknown as Href)}
-      onOpenAssets={() => router.push('/assets' as unknown as Href)}
-      onOpenGoals={() => router.push('/goals' as unknown as Href)}
-      onOpenReports={() => router.push('/reports' as unknown as Href)}
-      onOpenAssistant={hasAssistant ? () => router.push('/more/assistant' as unknown as Href) : undefined}
+      onOpenAccountsOverview={() => router.push('/accounts')}
+      onOpenTransactions={() => router.push('/accounts/transactions')}
+      onOpenRecurring={() => router.push('/accounts/recurring')}
+      onOpenSettings={() => router.push('/settings/profile')}
+      onOpenMarkets={marketData ? () => router.push('/markets') : undefined}
+      onOpenLoans={() => router.push('/loans')}
+      onOpenGroups={() => router.push('/groups')}
+      onOpenAssets={() => router.push('/assets')}
+      onOpenGoals={() => router.push('/goals')}
+      onOpenReports={() => router.push('/reports')}
+      onOpenAssistant={hasAssistant ? () => router.push('/more/assistant') : undefined}
       pendingChanges={pendingChanges.available
-        ? { count: pendingChanges.count, onOpen: () => router.push('/more/pending-changes' as unknown as Href) }
+        ? { count: pendingChanges.count, onOpen: () => router.push('/more/pending-changes') }
         : undefined}
       onOpenHelp={() => openApprovedExternal(helpDocsUrl(i18n.language))}
       {...(onHostedServer ? hostedOnlyActions(appInfo, i18n.language) : {})}

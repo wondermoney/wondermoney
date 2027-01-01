@@ -20,7 +20,7 @@ describe('Amount on Hermes', () => {
       if (options && 'signDisplay' in options) throw new RangeError('signDisplay is not supported')
       made.push(`${String(locale)} ${options?.currency ?? 'number'}`)
       return new original(locale, options)
-    } as unknown as typeof Intl.NumberFormat
+    } as typeof Intl.NumberFormat
     Object.defineProperty(Strict, 'prototype', { value: prototype })
     Object.defineProperty(prototype, 'formatToParts', { value: undefined, configurable: true })
     Intl.NumberFormat = Strict

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { startOfDay } from 'date-fns';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { parseDatabaseUrl } from '@config/database-target';
 import { isLocalDbHost } from '@config/local-db-guard';
 
@@ -83,7 +84,7 @@ const SEED_DB_URL_KEYS = ['DATABASE_URL', 'MIKRO_ORM_CLIENT_URL'] as const;
  *  missing or default passwords throw instead of creating an account with a published password. */
 export function seedPassword(
   name: 'ADMIN' | 'DEMO' | 'EMPTY' | 'SCREENSHOTS',
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
 ): string {
   const envVar = `SEED_${name}_PASSWORD`;
   const explicit = seedEnv(envVar, env);
@@ -131,7 +132,7 @@ function hashSeed(seed: string): number {
   return hash >>> 0;
 }
 
-function isLocalDevSeedEnvironment(env: Readonly<Record<string, string | undefined>>): boolean {
+function isLocalDevSeedEnvironment(env: ConfigurationSource): boolean {
   const configuredEnvs = SEED_ENV_KEYS
     .map((key) => seedEnv(key, env)?.toLowerCase())
     .filter((value): value is string => value !== undefined);
@@ -155,7 +156,7 @@ function isLocalDevSeedEnvironment(env: Readonly<Record<string, string | undefin
   return true;
 }
 
-function seedEnv(name: string, env: Readonly<Record<string, string | undefined>> = process.env): string | undefined {
+function seedEnv(name: string, env: ConfigurationSource = process.env): string | undefined {
   const value = env[name]?.trim();
 
   return value ? value : undefined;

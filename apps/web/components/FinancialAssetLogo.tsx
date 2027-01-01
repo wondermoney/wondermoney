@@ -3,12 +3,6 @@ import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 
-type Props = {
-  symbol: string;
-  logoUrl?: string | null;
-  priority?: boolean;
-};
-
 /**
  * An asset's mark at one size for every kind of row: the ticker's logo, a
  * coin for a cash position (`CURRENCY_*`), or the ticker's first letters when
@@ -18,7 +12,7 @@ export function FinancialAssetLogo({
   symbol,
   logoUrl,
   priority = false,
-}: Props) {
+}: { symbol: string; logoUrl?: string | null; priority?: boolean }) {
   const isCash = symbol.startsWith("CURRENCY_");
 
   return (

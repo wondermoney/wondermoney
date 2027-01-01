@@ -460,7 +460,7 @@ export function mapAccountSummary(account: Account, syncContext?: AccountSyncCon
 function accountRequisitionId(account: Account): string | undefined {
   const legacy = (account.nordigenRequisitionKey as unknown as undefined | { requisitionId?: string })?.requisitionId;
   if (legacy) return legacy;
-  const connection = account.enableBankingConnectionKey as unknown as undefined | { sessionId?: null | string; state?: string };
+  const connection: undefined | { sessionId?: null | string; state?: string } = account.enableBankingConnectionKey;
   return connection?.sessionId ?? connection?.state;
 }
 

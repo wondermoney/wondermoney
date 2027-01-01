@@ -66,7 +66,7 @@ const FinancialMarketsTickerPrice: React.FC<
   } = useCompanyInfo(ticker, {
     enabled: Boolean(ticker),
   });
-  const quoteCurrency = companyInfo?.companyInformation.currency;
+  const quoteCurrency = companyInfo?.companyInformation?.currency;
   const isUnavailable =
     isHistoryError ||
     isCompanyInfoError ||

@@ -1,6 +1,6 @@
-import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 
@@ -21,9 +21,9 @@ vi.mock('@service/budget/spending', () => ({
 import { getBudgetVsActualReport } from '../budgetVsActual';
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
-  ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } }) as unknown as Request;
+  mockReq({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } });
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 let nextTemplateKey = 1;
 const makeTemplate = (overrides: Record<string, unknown> = {}) => ({
@@ -91,7 +91,7 @@ describe('getBudgetVsActualReport', () => {
     );
 
     // Only Feb + Mar are covered → 2 months × 100 budgeted.
-    const { data } = (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { budgeted: number }[] };
+    const { data } = vi.mocked(res.json).mock.calls[0]?.[0] as { data: { budgeted: number }[] };
     expect(data[0]?.budgeted).toBe(200);
   });
 

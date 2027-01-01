@@ -2,8 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 
 import api from "../api";
 import type {
-  PortfolioImportSessionConfirmRequest,
   PortfolioImportSessionConfirmResponse,
+  PortfolioImportSessionRequest,
 } from "./importSessionTypes";
 
 export const buildConfirmPortfolioImportSessionUrl = (importSessionId: string | number) =>
@@ -11,7 +11,7 @@ export const buildConfirmPortfolioImportSessionUrl = (importSessionId: string | 
 
 export default function useConfirmPortfolioImportSession() {
   return useMutation({
-    mutationFn: ({ importSessionId }: PortfolioImportSessionConfirmRequest) =>
+    mutationFn: ({ importSessionId }: PortfolioImportSessionRequest) =>
       api.post<PortfolioImportSessionConfirmResponse>(
         buildConfirmPortfolioImportSessionUrl(importSessionId),
       ),

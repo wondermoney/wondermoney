@@ -43,7 +43,7 @@ const validPayload = {
   transactionEnrichmentKey: 55,
 };
 
-const job = (data: unknown, id = 'job-1') => pgBossJob(data, { id }) as Parameters<typeof handleTransactionEnrichmentGptJob>[0];
+const job = (data: unknown, id = 'job-1') => pgBossJob(data, { id });
 
 function enrichmentRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -213,7 +213,7 @@ describe('handleTransactionEnrichmentGptJob', () => {
     expect(row.status).toBe(TransactionEnrichmentStatus.COMPLETED);
     // The category assignment was persisted from the AI source.
     expect(persist).toHaveBeenCalledTimes(1);
-    expect(persist.mock.calls[0]![0]).toMatchObject({ source: 'openai' });
+    expect(persist.mock.calls[0]?.[0]).toMatchObject({ source: 'openai' });
     // The transaction is applied but stays in the review queue as an AI suggestion for the user to confirm.
     expect(transaction.categorizationConfidence).toBe(CategorizationConfidence.MEDIUM);
     expect((transaction as { categorizationReason?: string }).categorizationReason).toBe('ai_suggested');
@@ -392,7 +392,7 @@ describe('handleTransactionEnrichmentGptJob', () => {
 
       await handleTransactionEnrichmentGptJob(job(validPayload), { config: shadowConfig, logger, requestSuggestion, reserveBudget });
 
-      const suggestionArgs = requestSuggestion.mock.calls[0]![0] as { categories: { categoryKey: number; label: string }[] };
+      const suggestionArgs = requestSuggestion.mock.calls[0]?.[0] as { categories: { categoryKey: number; label: string }[] };
       expect(suggestionArgs.categories).toEqual([
         { categoryKey: 12, label: 'Groceries' }, // 9 + 1 = 10, highest
         { categoryKey: 30, label: 'Transport' }, // 4
@@ -416,7 +416,7 @@ describe('handleTransactionEnrichmentGptJob', () => {
 
       await handleTransactionEnrichmentGptJob(job(validPayload), { config: shadowConfig, logger, requestSuggestion, reserveBudget });
 
-      const suggestionArgs = requestSuggestion.mock.calls[0]![0] as { categories: { categoryKey: number; label: string }[] };
+      const suggestionArgs = requestSuggestion.mock.calls[0]?.[0] as { categories: { categoryKey: number; label: string }[] };
       expect(suggestionArgs.categories).toEqual([
         { categoryKey: 12, label: 'Groceries' },
         { categoryKey: 5, label: 'Rent' },

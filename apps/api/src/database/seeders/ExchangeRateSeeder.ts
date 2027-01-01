@@ -1,9 +1,9 @@
-import type { Dictionary, EntityManager } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/core';
 import { Seeder } from '@mikro-orm/seeder';
 
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
-import { buildRows, type EcbSeries } from '@service/market-data/ecb-reference-rates';
+import { buildRows } from '@service/market-data/ecb-reference-rates';
 
 import ecbReferenceRates from './ecb_reference_rates_20191231_20221215.json' with { type: 'json' };
 
@@ -14,11 +14,14 @@ import ecbReferenceRates from './ecb_reference_rates_20191231_20221215.json' wit
  * before and after, on its first run.
  */
 export class ExchangeRateSeeder extends Seeder {
-  run(em: EntityManager, ctx: Dictionary): Promise<void> {
-    const currencies = new Map((ctx['currencies'] as Currency[]).map((currency) => [currency.currencyKey, currency] as const));
-    const currencyKeyMap = new Map([...currencies.values()].map((currency) => [currency.code, currency.currencyKey] as const));
-    for (const row of buildRows(ecbReferenceRates as EcbSeries[], currencyKeyMap)) {
-      em.create(ExchangeRate, { date: row.date, fromCurrency: currencies.get(row.from_currency_key)!, rate: row.rate, toCurrency: currencies.get(row.to_currency_key)! }, { partial: true });
+  run(em: EntityManager, { currencies }: { currencies: Currency[] }): Promise<void> {
+    const byKey = new Map(currencies.map((currency) => [currency.currencyKey, currency]));
+    const currencyKeyMap = new Map(currencies.map((currency) => [currency.code, currency.currencyKey]));
+    for (const row of buildRows(ecbReferenceRates, currencyKeyMap)) {
+      const fromCurrency = byKey.get(row.from_currency_key);
+      const toCurrency = byKey.get(row.to_currency_key);
+      if (!fromCurrency || !toCurrency) throw new Error('Missing currency for exchange rate');
+      em.create(ExchangeRate, { date: row.date, fromCurrency, rate: row.rate, toCurrency }, { partial: true });
     }
     return Promise.resolve();
   }

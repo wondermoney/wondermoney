@@ -24,17 +24,11 @@ export interface MobileDevice {
   pairedAt: string;
 }
 
-interface MobileDevicesApiClient {
-  delete: typeof api.delete;
-  get: typeof api.get;
-  post: typeof api.post;
-}
-
 const MOBILE_DEVICES_KEY = ["user", "mobile-devices"] as const;
 
 export async function createPairingCode(
   totpCode: string | undefined,
-  apiClient: MobileDevicesApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
 ): Promise<PairingCode> {
   const { data } = await apiClient.post<{ pairingCode: PairingCode }>(
     "/v1/user/pairing-codes",
@@ -45,7 +39,7 @@ export async function createPairingCode(
 }
 
 export async function listMobileDevices(
-  apiClient: MobileDevicesApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<MobileDevice[]> {
   const { data } = await apiClient.get<{ devices: MobileDevice[] }>(
     "/v1/user/devices",
@@ -55,7 +49,7 @@ export async function listMobileDevices(
 
 export async function revokeMobileDevice(
   sessionId: string,
-  apiClient: MobileDevicesApiClient = api,
+  apiClient: Pick<typeof api, "delete"> = api,
 ): Promise<void> {
   await apiClient.delete(`/v1/user/devices/${encodeURIComponent(sessionId)}`);
 }

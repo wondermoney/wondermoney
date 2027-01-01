@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -78,7 +78,7 @@ export function ConnectionsRoute() {
       refreshing={Boolean(query.isRefreshing)}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more' as Href)
+        else router.replace('/more')
       }}
       onRetry={() => {
         void query.refetch()
@@ -90,9 +90,9 @@ export function ConnectionsRoute() {
         void refetchCardQuestions()
       }}
       onConnectBank={!canWrite ? undefined : () => router.push(connectBankHref('settings'))}
-      onConnectSimplefin={canWrite && offersSimplefin ? () => router.push('/more/banking/simplefin/connect' as Href) : undefined}
+      onConnectSimplefin={canWrite && offersSimplefin ? () => router.push('/more/banking/simplefin/connect') : undefined}
       // A failed sync's fallback is the staged import every account has: the person picks the account there.
-      onImportStatement={canWrite && importAvailable ? () => router.push('/accounts/transactions/import' as Href) : undefined}
+      onImportStatement={canWrite && importAvailable ? () => router.push('/accounts/transactions/import') : undefined}
       onViewHistory={({ connectionId, provider }, institutionName) => {
         router.push({
           pathname: '/more/banking/history',
@@ -101,7 +101,7 @@ export function ConnectionsRoute() {
             ...(provider === 'SimpleFIN' ? { provider } : {}),
             ...(institutionName ? { institutionName } : {}),
           },
-        } as Href)
+        })
       }}
       onDisconnect={!canWrite ? undefined : async (target) => {
         setDisconnectFailure(null)
@@ -138,7 +138,7 @@ export function ConnectionsRoute() {
               if (!(await untilUnlocked())) return
               const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
               if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
-              router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
+              router.replace(bankConnectionsHref(readBankConnectionResult(result)))
               void query.refetch()
               void refetchAccess()
         void refetchOffers()

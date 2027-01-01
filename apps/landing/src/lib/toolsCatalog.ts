@@ -814,7 +814,7 @@ export function buildHeaderToolMenus(lang: Lang, catalog: readonly ToolCatalogEn
 		hub.map((group): [ToolGroupId, ToolsMenuGroup] => {
 			const tools = group.tools.filter((tool) => !tool.comparator)
 			const subgroupIds = TOOL_SUBGROUPS.filter((subgroup) => subgroup.group === group.id).map(
-				(subgroup) => subgroup.id as ToolSubgroupId,
+				(subgroup) => subgroup.id,
 			)
 			const loose = tools.filter((tool) => !tool.subgroup || !subgroupIds.includes(tool.subgroup))
 			const sections: ToolsMenuSection[] = [

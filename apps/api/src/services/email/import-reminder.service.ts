@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderImportReminderEmail } from '@wondermoney/react-email';
 
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -268,7 +269,8 @@ export async function sendImportReminderEmail(
  */
 async function claimImportReminder(em: EntityManager, recipient: ImportReminderRecipient, now: Date, month: ReminderMonth): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `with "taken" as (
        insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
        values (?, ?, now(), 'sending', 1, now(), now())
@@ -282,9 +284,8 @@ async function claimImportReminder(em: EntityManager, recipient: ImportReminderR
          from "taken" cross join jsonb_array_elements_text(?::jsonb) as "account" ("key"))
      select "sent_email_key" as "sentEmailKey" from "taken"`,
     [recipient.appuserKey, importReminderEmailType(month), month.firstDay, now, JSON.stringify(recipient.accounts.map((account) => account.accountKey))],
-    'get',
     em.getTransactionContext(),
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return null;
   return {
     release: () => connection.execute(

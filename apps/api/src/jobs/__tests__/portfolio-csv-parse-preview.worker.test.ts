@@ -23,8 +23,8 @@ import { pgBossJob } from '../../__tests__/__helpers__/pgboss-job';
 
 type ParsePreviewDeps = Parameters<typeof handlePortfolioCsvParsePreviewJob>[1];
 type ParsePreviewJob = Parameters<typeof handlePortfolioCsvParsePreviewJob>[0];
-const parseJob = (data: unknown, id: string): ParsePreviewJob =>
-  pgBossJob(data, { id }) as unknown as ParsePreviewJob;
+const parseJob = (data: unknown, id: string) =>
+  pgBossJob(data as ParsePreviewJob['data'], { id });
 const parseDeps = (parseImportSession: ReturnType<typeof vi.fn>): ParsePreviewDeps =>
   ({ parsePreviewService: { parseImportSession } }) as unknown as ParsePreviewDeps;
 

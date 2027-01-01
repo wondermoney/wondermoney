@@ -174,7 +174,7 @@ test("the demo button signs in with the session cookie and continues like a pass
   assert.equal(callback?.method, "post");
   assert.equal(callback?.url, "/v1/auth/callback");
   assert.equal(callback?.withCredentials, true);
-  const landed = new URL(String(assign.mock.calls[0]![0]), APP_ORIGIN);
+  const landed = new URL(String(assign.mock.calls[0][0]), APP_ORIGIN);
   assert.equal(`${landed.pathname}${landed.search}`, "/en/budgets");
   assert.equal(screen.queryByRole("alert"), null);
 });
@@ -310,7 +310,7 @@ test("?demo=1 on a server that offers the demo starts it on arrival and lands in
     requests.map((request) => `${request.method} ${request.url}`),
     ["post /v1/auth/demo", "post /v1/auth/callback"],
   );
-  const landed = new URL(String(assign.mock.calls[0]![0]), APP_ORIGIN);
+  const landed = new URL(String(assign.mock.calls[0][0]), APP_ORIGIN);
   // A demo sign-in is not a signup: no signup markers ride on the destination.
   assert.equal(`${landed.pathname}${landed.search}`, "/en");
   assert.equal(screen.queryByRole("alert"), null);
@@ -321,7 +321,7 @@ test("?demo=1 keeps a safe next as the destination", async () => {
   renderLoginPage(withDemo(), "demo=1&next=%2Fen%2Fbudgets");
 
   await waitFor(() => assert.equal(assign.mock.calls.length, 1));
-  const landed = new URL(String(assign.mock.calls[0]![0]), APP_ORIGIN);
+  const landed = new URL(String(assign.mock.calls[0][0]), APP_ORIGIN);
   assert.equal(`${landed.pathname}${landed.search}`, "/en/budgets");
 });
 

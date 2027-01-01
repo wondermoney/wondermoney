@@ -27,7 +27,7 @@ test("announces the file size, then puts the file straight to the signed link wi
   const put = vi.fn().mockResolvedValue({});
   const file = new Blob(["zip bytes"], { type: "application/zip" });
 
-  await uploadDataRestore(file, { get: vi.fn(), post } as never, put as never);
+  await uploadDataRestore(file, { post }, put);
 
   assert.deepEqual(post.mock.calls[0], [
     "/v1/user/me/restores",
@@ -47,7 +47,7 @@ test("sends the password in the request body, never in the URL", async () => {
   await validateDataRestore(
     "user.data-restore:1",
     { password: "a long enough backup password" },
-    { get: vi.fn(), post } as never,
+    { post },
   );
 
   const [url, body] = post.mock.calls[0] as [string, unknown];

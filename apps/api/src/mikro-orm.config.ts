@@ -155,7 +155,7 @@ let resolvedOptions: Partial<Options<PostgreSqlDriver>> | undefined;
 function resolveOptions(): Partial<Options<PostgreSqlDriver>> {
   if (!resolvedOptions) {
     loadDotenv();
-    const source: ConfigurationSource = Object.freeze({ ...(process.env as Record<string, string | undefined>) });
+    const source: ConfigurationSource = Object.freeze({ ...process.env });
     resolvedOptions = createMikroOrmOptions(loadConfiguration('orm-cli', source));
   }
   return resolvedOptions;

@@ -1,3 +1,5 @@
+import { isRecord } from "./is-record";
+
 /**
  * Rate-limit (HTTP 429) detection and `Retry-After` parsing.
  *
@@ -49,15 +51,21 @@ export type RateLimitInfo = {
   retryAfterKnown: boolean;
 };
 
+function isRateLimitInfo(value: unknown): value is RateLimitInfo {
+  return (
+    isRecord(value) &&
+    typeof value.retryAfterSeconds === "number" &&
+    typeof value.retryAfterMs === "number" &&
+    typeof value.retryAfterKnown === "boolean" &&
+    (value.family === undefined || typeof value.family === "string") &&
+    (value.message === undefined || typeof value.message === "string")
+  );
+}
+
 type ResponseLike = {
   status?: unknown;
   data?: unknown;
   headers?: unknown;
-};
-
-type ErrorLike = {
-  response?: ResponseLike;
-  rateLimit?: RateLimitInfo | null;
 };
 
 /**
@@ -67,13 +75,10 @@ type ErrorLike = {
 function readHeader(headers: unknown, name: string): string | undefined {
   if (!headers || typeof headers !== "object") return undefined;
 
-  const getter = (headers as { get?: unknown }).get;
+  const getter = "get" in headers ? headers.get : undefined;
   if (typeof getter === "function") {
     try {
-      const value: unknown = (getter as (key: string) => unknown).call(
-        headers,
-        name,
-      );
+      const value: unknown = getter.call(headers, name);
       if (typeof value === "string") return value;
       if (typeof value === "number") return String(value);
     } catch {
@@ -82,9 +87,7 @@ function readHeader(headers: unknown, name: string): string | undefined {
   }
 
   const wanted = name.toLowerCase();
-  for (const [key, value] of Object.entries(
-    headers as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() !== wanted) continue;
     if (typeof value === "string") return value;
     if (typeof value === "number") return String(value);
@@ -152,12 +155,6 @@ function clampRetrySeconds(
   );
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
 /**
  * Resolves the wait in the order the API is most likely to be precise:
  * body `retryAfter` → `Retry-After` seconds → `Retry-After` HTTP-date →
@@ -167,7 +164,7 @@ function resolveRetryAfterSeconds(
   response: ResponseLike | undefined,
   nowMs: number,
 ): { seconds: number; known: boolean } {
-  const body = asRecord(response?.data);
+  const body = isRecord(response?.data) ? response.data : undefined;
   const headers = response?.headers;
 
   const candidates: (number | undefined)[] = [
@@ -196,17 +193,15 @@ export function getRateLimitInfo(
   error: unknown,
   nowMs: number = Date.now(),
 ): RateLimitInfo | null {
-  if (!error || typeof error !== "object") return null;
+  if (!isRecord(error)) return null;
 
-  const normalised = (error as ErrorLike).rateLimit;
-  if (normalised) return normalised;
-
-  const response = (error as ErrorLike).response;
-  if (!response) return null;
+  const { rateLimit, response } = error;
+  if (isRateLimitInfo(rateLimit)) return rateLimit;
+  if (!isRecord(response)) return null;
 
   const status =
     typeof response.status === "number" ? response.status : undefined;
-  const body = asRecord(response.data);
+  const body = isRecord(response.data) ? response.data : undefined;
   const code = typeof body?.code === "string" ? body.code : undefined;
 
   if (status !== 429 && code !== RATE_LIMITED_ERROR_CODE) return null;
@@ -237,7 +232,7 @@ export function attachRateLimitInfo<T>(error: T, nowMs?: number): T {
   const info = getRateLimitInfo(error, nowMs);
   if (!info) return error;
 
-  (error as ErrorLike).rateLimit = info;
+  Object.assign(error, { rateLimit: info });
   return error;
 }
 

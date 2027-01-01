@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -9,7 +9,6 @@ import { useConfirmedFeature, usePasskeyAvailable, usePasswordSignIn } from '@/l
 import type { AppLockFailure } from './app-lock-section'
 import type { PasskeysNotice } from './passkeys-section'
 import type { MfaBlocked, MfaSecuritySectionStatus } from './mfa-security-section'
-import type { PasswordChangeFailure } from './password-change-section'
 import { SecurityScreen } from './security-screen'
 import { useChangePassword } from './use-change-password'
 import { useHasPassword } from './use-has-password'
@@ -55,7 +54,7 @@ export function SecurityRoute() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/more' as unknown as Href)
+    else router.replace('/more')
   }
 
   const pendingEnrollment = enrollment.start.data?.status === 'enrolled' ? enrollment.start.data : null
@@ -141,7 +140,7 @@ export function SecurityRoute() {
       password={hasPassword ? {
         pending: changePassword.isPending,
         succeeded: passwordSucceeded,
-        failure: changePassword.data?.status === 'updated' ? null : (changePassword.data?.status ?? null) as PasswordChangeFailure | null,
+        failure: changePassword.data?.status === 'updated' ? null : (changePassword.data?.status ?? null),
         onSubmit: async (currentPassword, newPassword) => {
           setPasswordSucceeded(false)
           const email = profile.data?.profile.emailAddress

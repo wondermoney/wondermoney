@@ -5,14 +5,14 @@ import { invalidateGoals } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 import { goalActivityListQueryKey, goalQueryKey, goalsQueryKey } from "./keys";
-import type { MoveGoalMoneyOutRequest } from "./types";
+import type { GoalMoneyRequest } from "./types";
 
 const useMoveGoalMoneyOut = (goalKey: number) => {
   const queryClient = useQueryClient();
 
   return useAdditiveMutation({
     lists: [goalsQueryKey, goalQueryKey(goalKey), goalActivityListQueryKey(goalKey)],
-    mutationFn: (body: MoveGoalMoneyOutRequest, keyed) => api.post(`/v1/goals/${goalKey}/move-out`, body, keyed),
+    mutationFn: (body: GoalMoneyRequest, keyed) => api.post(`/v1/goals/${goalKey}/move-out`, body, keyed),
     onSuccess: () => {
       void invalidateGoals(queryClient);
       queryClient.invalidateQueries({ queryKey: goalQueryKey(goalKey) });

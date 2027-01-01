@@ -126,7 +126,7 @@ test("finish later is in the header and goes directly home without creating data
 
 test("back changes the goal without repeating registration", async () => {
   const user = start("all_in_one");
-  await user.click(screen.getAllByRole("button", { name: common.back })[0]!);
+  await user.click(screen.getAllByRole("button", { name: common.back })[0]);
   await user.click(screen.getByTestId("signup-goal-budget"));
   assert.deepEqual(h.save.mock.calls[0]?.[0], ["budget"]);
   assert.deepEqual(getFirstRunState("new").selectedGoals, ["budget"]);

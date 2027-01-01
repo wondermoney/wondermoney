@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
@@ -19,8 +19,7 @@ export function useBudgetSuggestions(budgetId: number | null, year: number | nul
     && isValidBudgetPeriod(year, month)
   return useQuery({
     queryKey: budgetSuggestionsKey(runtime.epochId, budgetId ?? 0, year ?? 0, month ?? 0),
-    queryFn: () => runtime.apiClient.read(createBudgetSuggestionsEndpoint(budgetId!, year!, month!)),
-    enabled: valid,
+    queryFn: valid ? () => runtime.apiClient.read(createBudgetSuggestionsEndpoint(budgetId, year, month)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

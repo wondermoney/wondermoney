@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
@@ -24,7 +24,7 @@ export function LoanCreateRoute() {
   const [outcome, setOutcome] = useState<LoanCreateFailure | null>(null)
 
   const guard = useDiscardGuard({ busy: mutation.isPending })
-  const back = () => router.replace('/loans' as Href)
+  const back = () => router.replace('/loans')
 
   return <LoanCreateScreen
     defaultCurrency={accounts.data?.currencyCode}

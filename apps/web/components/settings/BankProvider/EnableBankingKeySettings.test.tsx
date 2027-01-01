@@ -140,7 +140,7 @@ test("with two-factor on, Remove asks for the authenticator code, sends it, and 
 
   assert.deepEqual(h.remove.mock.calls[0]?.[0], { totpCode: "111111" });
   assert.ok(await screen.findByText(copy.generated.errorInvalidTotp));
-  assert.equal((screen.getByLabelText("Authenticator code") as HTMLInputElement).value, "");
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Authenticator code").value, "");
 });
 
 test("a code the server asks for on Remove gets its field", async () => {

@@ -57,11 +57,10 @@ describe('auth callback for an account from before better-auth', () => {
 
   function signIn(emailVerified: boolean) {
     const json = vi.fn();
-    const status = vi.fn(() => ({ json }));
     const req = {
       authUser: { session: { id: 'session-1' }, user: { email: 'old@example.com', emailVerified, id: loginId } },
     } as unknown as Parameters<typeof authCallback>[0];
-    return { json, run: () => authCallback(req, mockRes({ json, status })) };
+    return { json, run: () => authCallback(req, mockRes({ json })) };
   }
 
   beforeEach(() => {

@@ -82,7 +82,7 @@ function open(mode: "choose" | "compare", transaction = entry) {
 }
 
 test("an entered transfer that has no text is named as one", () => {
-  open("compare", { ...entry, description: "", transactionTypeKey: { name: "TRANSFER_OUT" } } as Transaction);
+  open("compare", { ...entry, description: "", transactionTypeKey: { name: "TRANSFER_OUT" } });
   assert.ok(screen.getByText("Outgoing transfer"));
 });
 

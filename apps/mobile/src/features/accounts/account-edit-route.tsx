@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
@@ -71,7 +71,7 @@ export function AccountEditRoute() {
       : ownershipRead.isLoading ? { status: 'loading' } : { status: 'error' }
 
   const back = () => accountId === null || hiddenFromViewer.current
-    ? router.replace('/accounts' as Href)
+    ? router.replace('/accounts')
     : router.replace({ pathname: '/accounts/[accountId]', params: { accountId: String(accountId) } })
 
   return <AccountEditScreen
@@ -106,6 +106,6 @@ export function AccountEditRoute() {
       AccessibilityInfo.announceForAccessibilityWithOptions(t('accountEdit.saved'), { queue: true })
       back()
     }}
-    onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); guard.release(); router.replace('/accounts' as Href) }}
+    onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); guard.release(); router.replace('/accounts') }}
   />
 }

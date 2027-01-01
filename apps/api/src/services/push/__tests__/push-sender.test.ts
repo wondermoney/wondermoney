@@ -70,10 +70,10 @@ describe('push sending', () => {
   function queue() {
     const later: { at: Date; payload: unknown }[] = [];
     const sent: unknown[] = [];
-    const enqueue = {
+    const enqueue: Enqueue = {
       send: (_queue: string, payload: unknown) => { sent.push(payload); return Promise.resolve('job'); },
       sendAfter: (_queue: string, payload: unknown, _options: unknown, at: Date) => { later.push({ at, payload }); return Promise.resolve('job'); },
-    } as unknown as Enqueue;
+    };
     return { enqueue, later, sent };
   }
 
@@ -232,7 +232,7 @@ describe('push sending', () => {
     const em = db.em();
     const household = await seedHousehold(em);
     await device(em, household, await session(em, household));
-    const answer = (status: number, body = '{}') => new ExpoPushClient({ accessToken: null, fetch: (() => Promise.resolve(new Response(body, { status }))) as unknown as typeof globalThis.fetch });
+    const answer = (status: number, body = '{}') => new ExpoPushClient({ accessToken: null, fetch: (() => Promise.resolve(new Response(body, { status }))) });
     const job = testJob(household);
     const reported: PushProblem[] = [];
     const deps = { em, enqueue: queue().enqueue, logger: { info: () => undefined, warn: () => undefined }, now: () => NOW, reportProblem: createPushProblemReporter({ capture: (problem) => reported.push(problem) }) };

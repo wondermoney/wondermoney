@@ -31,7 +31,7 @@ it("updates the capital and income without a submit action, preserving the targe
 it("uses the monthly target it shows, to the cent, after switching from a year", async () => {
   const user = userEvent.setup();
   const { container } = render(<DividendIncomeCalculatorComp locale="en" />);
-  const target = screen.getByRole("spinbutton", { name: "Net income target" }) as HTMLInputElement;
+  const target = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Net income target" });
   await user.selectOptions(screen.getByRole("combobox"), "annual");
   await user.clear(target);
   await user.type(target, "1000.50");

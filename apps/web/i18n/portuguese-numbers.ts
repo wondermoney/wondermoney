@@ -31,7 +31,7 @@ const mapped = <
         apply: (target, thisArg, args) =>
           Reflect.apply(target as never, thisArg, inPortugal(args)),
         construct: (target, args, newTarget) =>
-          Reflect.construct(target as never, inPortugal(args), newTarget),
+          Reflect.construct(target, inPortugal(args), newTarget),
         has: (target, key) => key === MAPPED || Reflect.has(target, key),
       });
 

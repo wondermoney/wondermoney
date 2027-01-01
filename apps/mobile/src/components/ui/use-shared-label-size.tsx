@@ -23,7 +23,7 @@ export function useSharedLabelSize({ labels, style, roomFor, testID }: {
   const [known, setKnown] = useState<Readonly<Record<string, number>>>({})
   const widths = labels.map((label) => known[label] ?? 0)
   const rooms = labels.every((label) => label in known) ? roomFor(widths) : null
-  const fits = rooms ? Math.min(1, ...rooms.map((room, index) => room / widths[index]!)) : 1
+  const fits = rooms ? Math.min(1, ...rooms.map((room, index) => room / widths[index])) : 1
   // Android rounds the drawn size up to a whole pixel, so it is one pixel less than the ratio asks for.
   const factor = fits < 1 ? fits - 1 / (style.fontSize * fontScale * scale) : 1
 

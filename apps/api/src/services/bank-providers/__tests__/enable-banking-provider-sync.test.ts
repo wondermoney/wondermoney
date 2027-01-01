@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,7 +62,7 @@ interface StubResponse { data?: unknown; status: number }
 
 /** An Axios rejection carrying an Enable Banking `ErrorResponse`, as the real API sends one. */
 function enableBankingFailure(status: number, body: unknown): AxiosError {
-  const response = { config: { headers: new AxiosHeaders() }, data: body, headers: new AxiosHeaders(), status, statusText: 'error' } as AxiosResponse;
+  const response: AxiosResponse = { config: { headers: new AxiosHeaders() }, data: body, headers: new AxiosHeaders(), status, statusText: 'error' };
   return new AxiosError(`Request failed with status code ${status}`, String(status), undefined, undefined, response);
 }
 
@@ -404,7 +406,8 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         const service = () => new TransactionImportService(DI.em.fork(), { adapters: { statement: adapter }, enqueue, storage });
         const scope = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
         await service().create(scope, { accountId: account.accountKey, autoCommit: true, format: 'statement', key: `account-${account.accountKey}-generic-statement.csv` });
-        const job = sent.at(-1)!;
+        const job = sent.at(-1);
+      assert.ok(job);
         await expect(service().run(job.correlationId, `job-${sent.length}`, job.mode)).resolves.toBe(true);
       }
 
@@ -444,7 +447,8 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       const [, r1, r2] = await rowsOf(account);
       expect([r1?.balance, r2?.balance]).toEqual([450, 430]);
 
-      await editAmount(household, r2!.transactionKey, -15);
+      assert.ok(r2);
+      await editAmount(household, r2.transactionKey, -15);
 
       const after = await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
       // 500 - 50 - 15: the chain the edit recomputes opens on the row before it.
@@ -473,7 +477,8 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       const result = await sync(household, connection, 5);
       expect(result.status).toBe('partial');
       const [, , r2] = await rowsOf(account);
-      await editAmount(household, r2!.transactionKey, -15);
+      assert.ok(r2);
+      await editAmount(household, r2.transactionKey, -15);
 
       const after = await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
       expect(after.balance).toBeNull();
@@ -521,7 +526,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
       stubEnableBanking({ balances: balancesRefused(), transactions: () => ({ data: { transactions: [booked('r1', '2026-11-19', '50.00', 'DBIT')] }, status: 200 }) });
       await sync(household, connection, 5);
 
-      const cash = await transactionCreationService.createTransaction({
+      const cash: { transactionKey: number } = await transactionCreationService.createTransaction({
         accountId: account.accountKey,
         appuserKey: household.appuser.appuserKey,
         description: 'cash',
@@ -531,7 +536,7 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
         transactionDate: new Date('2026-11-21T12:00:00Z'),
         transactionMerchantName: 'Cash',
         transactionTypeId: household.types.cardPayment.transactionTypeKey,
-      }) as unknown as { transactionKey: number };
+      });
 
       const accountBalance = async () => (await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false })).balance;
       expect(await accountBalance()).toBeNull();

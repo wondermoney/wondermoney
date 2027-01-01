@@ -5,15 +5,10 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface PortfolioImportAnalyzingStepProps {
-  uploading: boolean;
-  onCancel: () => void;
-}
-
 export function PortfolioImportAnalyzingStep({
   uploading,
   onCancel,
-}: PortfolioImportAnalyzingStepProps) {
+}: { uploading: boolean; onCancel: () => void }) {
   const t = useTranslations();
 
   return (

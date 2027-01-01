@@ -31,7 +31,7 @@ describe('mapBankSyncHistory', () => {
 
   it('reduces a failure to the shared copy key and its action, never the provider message', () => {
     const [row] = mapBankSyncHistory([run({ errorCode: 'rate_limited', result: 'failed' })])
-    expect(row!.error).toEqual({
+    expect(row.error).toEqual({
       actionKey: BANK_SYNC_ERROR_ACTION_KEYS.wait,
       messageKey: BANK_SYNC_ERROR_COPY.rate_limited.messageKey,
     })
@@ -39,7 +39,7 @@ describe('mapBankSyncHistory', () => {
 
   it('falls back to the unknown copy for a code this build does not know', () => {
     const [row] = mapBankSyncHistory([run({ errorCode: 'a_new_provider_code', result: 'failed' })])
-    expect(row!.error).toEqual({
+    expect(row.error).toEqual({
       actionKey: BANK_SYNC_ERROR_ACTION_KEYS['contact-support'],
       messageKey: BANK_SYNC_ERROR_COPY.unknown.messageKey,
     })

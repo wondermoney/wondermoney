@@ -2,6 +2,7 @@ import { type EntityManager, LockMode } from '@mikro-orm/core';
 
 import { DI } from '@app/database/di';
 import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
+import { queryOne } from '@app/database/query-one';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialBroker } from '@entity/FinancialBroker';
 import { Portfolio } from '@entity/Portfolio';
@@ -181,12 +182,12 @@ class PortfolioImportSessionService {
     try {
       await DI.em.transactional(async (em) => {
         // The status alone, and not onto `session`, which has the changes to save.
-        const stored = await em.getConnection().execute<{ status: PortfolioImportSessionStatus }>(
+        const stored = await queryOne<{ status: PortfolioImportSessionStatus }>(
+          em.getConnection(),
           'select status from portfolio_import_session where portfolio_import_session_key = ? and tenant_key = ? and appuser_key = ? and deleted_at is null for update',
           [session.portfolioImportSessionKey, session.tenantKey.tenantKey, session.appuserKey.appuserKey],
-          'get',
           em.getTransactionContext(),
-        ) as undefined | { status: PortfolioImportSessionStatus };
+        );
         if (stored?.status !== status) throw new ConflictError('Import session has moved on');
         await em.persist(entities).flush();
       });

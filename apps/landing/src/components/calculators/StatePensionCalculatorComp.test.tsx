@@ -155,7 +155,7 @@ it("says which early-retirement regime was used and why the other pays a differe
   expect(screen.getByText(/your personal age: the 2027 normal age \(66 years and 11 months\)/)).toBeTruthy();
   expect(screen.getByText(/art\. 21\)\. It has no sustainability factor/)).toBeTruthy();
 
-  const forty = screen.getByRole("combobox", { name: "When you reached 40 years of contributions" }) as HTMLSelectElement;
+  const forty = screen.getByRole<HTMLSelectElement>("combobox", { name: "When you reached 40 years of contributions" });
   expect(forty.value).toBe("at60");
   fireEvent.change(forty, { target: { value: "later" } });
   expect(screen.getByText(/sustainability factor of 0\.8196 also applies.*119\/2018, art\. 4/)).toBeTruthy();

@@ -153,10 +153,7 @@ function rangeOverLimit(
  */
 
 function retypeTextDates(sheet: XLSX.WorkSheet) {
-  for (const [address, cell] of Object.entries(sheet) as [
-    string,
-    XLSX.CellObject,
-  ][]) {
+  for (const [address, cell] of Object.entries(sheet)) {
     if (address.startsWith('!') || typeof cell.w !== 'string') continue;
     if (cell.t !== 's' && cell.t !== 'd' && cell.t !== 'e') continue;
     // A number that stayed text was marked as text by the file (HTML data-t).
@@ -197,10 +194,7 @@ function retypeTextDates(sheet: XLSX.WorkSheet) {
  * importer to read with the file's own decimal separator.
  */
 function keepNumberText(sheet: XLSX.WorkSheet) {
-  for (const [address, cell] of Object.entries(sheet) as [
-    string,
-    XLSX.CellObject,
-  ][]) {
+  for (const [address, cell] of Object.entries(sheet)) {
     if (address.startsWith('!') || cell.t !== 'n') continue;
     if (typeof cell.w !== 'string') continue;
     cell.t = 's';

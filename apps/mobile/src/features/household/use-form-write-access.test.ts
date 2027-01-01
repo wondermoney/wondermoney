@@ -6,7 +6,7 @@ let mockRule: { access: string; demo: boolean }
 jest.mock('./use-write-access', () => ({ useHouseholdWriteAccess: () => mockRule }))
 
 async function accessThrough(...rules: (typeof mockRule)[]) {
-  mockRule = rules[0]!
+  mockRule = rules[0]
   const { result, rerender } = await renderHook(() => useFormWriteAccess())
   const given: string[] = [result.current]
   for (const rule of rules.slice(1)) {

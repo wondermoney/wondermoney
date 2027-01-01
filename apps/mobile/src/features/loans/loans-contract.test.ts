@@ -73,9 +73,9 @@ describe('loan contracts', () => {
       transactionKey: 82,
       transaction: { ...repaymentCandidateFixture.transaction, amount: -950 },
     }] }).candidates
-    expect(candidate!.confidence).toBe('UNKNOWN')
+    expect(candidate.confidence).toBe('UNKNOWN')
     expect(candidate).not.toHaveProperty('transactionKey')
-    expect(candidate!.transaction).not.toHaveProperty('amount')
+    expect(candidate.transaction).not.toHaveProperty('amount')
   })
 
   it('keeps the settlement currency supplied with a repayment candidate', () => {
@@ -186,8 +186,8 @@ describe('loan contracts', () => {
 
   it('keeps parsing repayments when the API adds fields or an allocation source', () => {
     const [repayment] = loanRepaymentsResponseSchema.parse({ repayments: [{ ...repaymentFixture, allocationSource: 'IMPORT', transaction: { ...repaymentFixture.transaction, currency: 'EUR' } }] }).repayments
-    expect(repayment!.allocationSource).toBe('UNKNOWN')
-    expect(repayment!.transaction).not.toHaveProperty('currency')
+    expect(repayment.allocationSource).toBe('UNKNOWN')
+    expect(repayment.transaction).not.toHaveProperty('currency')
   })
 
   it('accepts only positive safe route ids', () => {

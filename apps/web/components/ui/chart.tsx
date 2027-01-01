@@ -120,7 +120,7 @@ const ChartContainer = React.forwardRef<
   const mergedStyle = React.useMemo<React.CSSProperties | undefined>(
     () =>
       Object.keys(inlineColorVars).length > 0
-        ? ({ ...inlineColorVars, ...style } as React.CSSProperties)
+        ? ({ ...inlineColorVars, ...style })
         : style,
     [inlineColorVars, style],
   );
@@ -245,7 +245,7 @@ const ChartTooltipContent = React.forwardRef<
       const itemConfig = getPayloadConfigFromPayload(config, item, key);
       const value =
         !labelKey && typeof label === "string"
-          ? config[label as keyof typeof config]?.label || label
+          ? config[label]?.label || label
           : itemConfig?.label;
 
       if (labelFormatter) {
@@ -488,7 +488,7 @@ function getPayloadConfigFromPayload(
 
   return configLabelKey in config
     ? config[configLabelKey]
-    : config[key as keyof typeof config];
+    : config[key];
 }
 
 export {

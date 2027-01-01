@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderQuietEmail } from '@wondermoney/react-email';
 import { fromZonedTime } from 'date-fns-tz';
 
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
@@ -268,7 +269,8 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
   const connection = em.getConnection();
   const may = mayGetQuietEmail(now);
   const variant = recipient.news ? { params: [], sql: '' } : mayGetCheckIn(now);
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `with "taken" as (
        update "appuser" "a" set "quiet_email_at" = ? where "a"."appuser_key" = ? and "a"."last_used_on" = ? and ${may.sql} ${variant.sql} returning "a"."appuser_key")
      insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
@@ -278,9 +280,8 @@ async function claimQuietEmail(em: EntityManager, recipient: QuietRecipient, now
        set "sent_at" = now(), "status" = 'sending', "attempt_count" = 1, "provider_outcome" = null, "provider_message_ids" = null, "terminal_reason" = null, "retryable" = null, "updated_at" = now()
      returning "sent_email_key" as "sentEmailKey"`,
     [now, recipient.appuserKey, recipient.lastUsedOn, ...may.params, ...variant.params, QUIET_EMAIL_TYPE],
-    'get',
     em.getTransactionContext(),
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return null;
   return {
     release: () => connection.execute(

@@ -378,11 +378,7 @@ function isFileWithPreview(file: File): file is File & { preview: string } {
   return "preview" in file && typeof file.preview === "string";
 }
 
-interface FilePreviewProps {
-  file: File & { preview: string };
-}
-
-function FilePreview({ file }: FilePreviewProps) {
+function FilePreview({ file }: { file: File & { preview: string } }) {
   if (file.type.startsWith("image/")) {
     return (
       <Image

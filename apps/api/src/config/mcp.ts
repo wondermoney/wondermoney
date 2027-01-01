@@ -1,4 +1,4 @@
-type Env = Readonly<Record<string, string | undefined>>;
+import type { ConfigurationSource } from '@config/configuration';
 
 /**
  * The read-only MCP server's instance switch.
@@ -7,7 +7,7 @@ type Env = Readonly<Record<string, string | undefined>>;
  * `GET /v1/instance`. Anything else (unset, empty, `true`, `1`) leaves it on: the endpoint is
  * authenticated by a personal API token carrying `mcp:read`, so it is not a public surface.
  */
-export function isMcpEnabled(env: Env = process.env): boolean {
+export function isMcpEnabled(env: ConfigurationSource = process.env): boolean {
   const value = env['MCP_ENABLED']?.trim().toLowerCase();
   return value !== 'false' && value !== '0' && value !== 'off';
 }
@@ -19,7 +19,7 @@ export function isMcpEnabled(env: Env = process.env): boolean {
  * consent. Off by default: it opens unauthenticated client registration, which a self-hosted
  * server should choose.
  */
-export function isMcpOAuthSwitchOn(env: Env = process.env): boolean {
+export function isMcpOAuthSwitchOn(env: ConfigurationSource = process.env): boolean {
   const value = env['MCP_OAUTH_ENABLED']?.trim().toLowerCase();
   return value === '1' || value === 'true' || value === 'on' || value === 'yes';
 }
@@ -29,7 +29,7 @@ export function isMcpOAuthSwitchOn(env: Env = process.env): boolean {
  * on, and the MCP server itself on (`MCP_ENABLED=false` turns it off too). `mcpOAuthResource`
  * adds the one other condition, an API address that can be an OAuth resource.
  */
-export function isMcpOAuthRequested(env: Env = process.env): boolean {
+export function isMcpOAuthRequested(env: ConfigurationSource = process.env): boolean {
   return isMcpEnabled(env) && isMcpOAuthSwitchOn(env);
 }
 

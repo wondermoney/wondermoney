@@ -92,7 +92,7 @@ export function NetWorthHistoryReportBody({ state, currencyCode, exportState, on
             accessibilityLabel={title}
             currency={currencyCode ?? ''}
             locale={locale}
-            points={report.points.map((point, index) => ({ date: report.dates[index]!, value: point.value }))}
+            points={report.points.map((point, index) => ({ date: report.dates[index], value: point.value }))}
           />
           <IncompleteMonthsNote points={report.months} />
         </View>

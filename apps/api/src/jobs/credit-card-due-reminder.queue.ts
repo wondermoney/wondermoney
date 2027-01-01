@@ -1,3 +1,4 @@
+import type { ConfigurationSource } from '@config/configuration';
 import type { PgBossLike } from '@service/queue/pgboss-client';
 
 /** The daily pass that finds statements due in a few days and sends their reminder. */
@@ -8,14 +9,12 @@ export const CREDIT_CARD_DUE_REMINDER_CRON = '0 9 * * *';
 /** How many days before the due date a reminder goes out, unless `CREDIT_CARD_DUE_REMINDER_DAYS` says otherwise. */
 export const CREDIT_CARD_DUE_REMINDER_DAYS_DEFAULT = 3;
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /**
  * The reminder lead time in days. `CREDIT_CARD_DUE_REMINDER_DAYS` is validated at boot
  * (`config/configuration.ts`); this reader keeps a malformed value from turning into `NaN` days and
  * silently sending nothing.
  */
-export function creditCardDueReminderDays(env: Env = process.env): number {
+export function creditCardDueReminderDays(env: ConfigurationSource = process.env): number {
   const raw = env['CREDIT_CARD_DUE_REMINDER_DAYS']?.trim();
   if (!raw) return CREDIT_CARD_DUE_REMINDER_DAYS_DEFAULT;
   const value = Number(raw);

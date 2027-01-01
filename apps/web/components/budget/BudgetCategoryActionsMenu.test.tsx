@@ -82,7 +82,7 @@ for (const layout of ["desktop", "phone"]) {
     // The phone list is always expanded. Opening the desktop group adds its menu first.
     if (layout === "desktop")
       await user.click(screen.getByRole("button", { name: "Expand Food" }));
-    await user.click(screen.getAllByRole("button", { name: messages.actions })[0]!);
+    await user.click(screen.getAllByRole("button", { name: messages.actions })[0]);
     await user.click(await screen.findByRole("menuitem", { name: messages.edit }));
     const amount = await screen.findByRole("textbox", { name: messages.amount });
     await user.clear(amount);

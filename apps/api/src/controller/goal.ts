@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { GoalType } from '@entity/Goal';
@@ -8,7 +9,7 @@ import { accountActor, assertTransactionWritable } from '@service/account/accoun
 import { recordGoalCreated, requestPlatform } from '@service/analytics/service-events.service';
 import type { HeldAmount } from '@service/budget/budget-held';
 import { type HeldInBudgetInput, loadHeldInBudget } from '@service/budget/budget-held.service';
-import { type GoalContext, GoalService, toGoalAccountLinkDto, toGoalFundingDto } from '@service/goal/goal.service';
+import { GoalService, toGoalAccountLinkDto, toGoalFundingDto } from '@service/goal/goal.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -54,6 +55,7 @@ export async function createGoal(req: Request, res: Response) {
   const isDebt = body.type === 'debt_paydown';
   // For debt goals the "target" is the balance to eliminate; default it from the current balance.
   const targetAmount = body.targetAmount ?? (isDebt ? body.currentBalance : undefined);
+  if (targetAmount === undefined) throw new BadRequestError('A goal needs a target amount');
   const goal = await getGoalService().createGoal({
     annualInterestRateBps: percentToBps(body.annualInterestRatePercent),
     appuserKey: user.appuserKey,
@@ -66,7 +68,7 @@ export async function createGoal(req: Request, res: Response) {
     monthlyContributionTarget: body.monthlyContributionTarget,
     name: body.name,
     priority: body.priority,
-    targetAmount: targetAmount!,
+    targetAmount,
     targetDate: body.targetDate ?? undefined,
     tenantKey: context.tenantKey,
     timeZone: body.timezone,
@@ -209,7 +211,7 @@ function percentToBps(percent?: number): number | undefined {
 }
 
 /** The goal as `GET /v1/goals/:goalKey` answers it: every write answers the goal it changed this way. */
-async function readGoal(context: GoalContext, goalKey: number) {
+async function readGoal(context: TenantContext, goalKey: number) {
   return (await getGoalService().getGoal({ ...context, goalKey })).goal;
 }
 

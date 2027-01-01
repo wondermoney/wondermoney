@@ -32,7 +32,7 @@ describe('recurring API contracts', () => {
       newField: true,
     }] }).items
     expect(item).toMatchObject({ cadence: 'unknown', type: 'unknown', status: 'unknown', source: 'unknown', amountType: 'unknown' })
-    expect(item!.currency).toEqual({ currencyKey: 1, code: 'EUR' })
+    expect(item.currency).toEqual({ currencyKey: 1, code: 'EUR' })
     expect(item).not.toHaveProperty('newField')
     expect(recurringSummarySchema.parse({ ...recurringSummaryFixture, annualTotal: 1 })).not.toHaveProperty('annualTotal')
     expect(recurringDetectionResponseSchema.parse({ created: 0, updated: 0, skipped: 0, extra: 1 })).toEqual({ created: 0, updated: 0, skipped: 0 })

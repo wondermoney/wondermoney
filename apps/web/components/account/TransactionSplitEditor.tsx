@@ -74,7 +74,7 @@ export function TransactionSplitEditor({
     onLinesChange(
       lines.map((line, i) => ({
         ...line,
-        amount: formatUnitsForInput(amounts[i]!, locale),
+        amount: formatUnitsForInput(amounts[i], locale),
         settled: undefined,
       })),
     );

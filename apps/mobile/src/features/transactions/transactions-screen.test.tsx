@@ -146,7 +146,7 @@ describe('TransactionsScreen', () => {
 
   it('shows the split of another member’s loan repayment under the app’s own label', async () => {
     const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'server label', loanNameHidden: true, principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
-    const { view } = await renderLoaded([{ ...transactionFixture, loanRepayment } as typeof transactionFixture])
+    const { view } = await renderLoaded([{ ...transactionFixture, loanRepayment }])
     await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
     expect(view.getByText(/^Loan repayment · .*6\.00 interest and fees$/)).toBeOnTheScreen()
     expect(view.queryByText(/server label/)).not.toBeOnTheScreen()
@@ -157,7 +157,7 @@ describe('TransactionsScreen', () => {
     ['in its own currency when no rate converts it', { ...unconvertedTransactionFixture, transactionMerchantKey: { name: 'Corner shop' } }, 0, /^Car · needs review, all ¥10,000 counts as spending$/],
   ])('says the whole payment of a paused repayment counts as spending, %s', async (_case, transaction, spendingAmount, expected) => {
     const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'Car', paused: true, principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount }
-    const { view } = await renderLoaded([{ ...transaction, loanRepayment } as typeof transactionFixture])
+    const { view } = await renderLoaded([{ ...transaction, loanRepayment }])
     await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
     expect(view.getByText(expected)).toBeOnTheScreen()
     expect(view.queryByText(/interest and fees/)).not.toBeOnTheScreen()
@@ -295,7 +295,7 @@ describe('TransactionsScreen', () => {
       expect(view.queryByRole('link', { name: 'Open Refund desk' })).not.toBeOnTheScreen()
       await fireEvent.press(view.getByRole('button', { name: 'Unlink Refund desk' }))
       expect(alert).toHaveBeenCalledWith('Unlink this reimbursement?', 'This removes the expired link with Refund desk and frees €50.00.', expect.any(Array))
-      const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[]
+      const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]
       await act(async () => { buttons.find((button) => button.text === 'Unlink')?.onPress?.() })
       expect(onUnlinkReimbursement).toHaveBeenCalledWith(41, 5)
       alert.mockRestore()
@@ -309,7 +309,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('button', { name: 'Unlink Refund desk' }))
       expect(onUnlinkReimbursement).not.toHaveBeenCalled()
       expect(alert).toHaveBeenCalledWith('Unlink this reimbursement?', expect.stringContaining('Refund desk'), expect.any(Array))
-      const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[]
+      const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]
       await act(async () => { buttons.find((button) => button.text === 'Unlink')?.onPress?.() })
       expect(onUnlinkReimbursement).toHaveBeenCalledWith(41, 5)
       expect(await view.findByText('That transaction or link is no longer available. Refresh and try again.')).toBeOnTheScreen()
@@ -670,7 +670,7 @@ describe('TransactionsScreen', () => {
     })
 
     const refuse = async (result: unknown, transaction: object = {}, props: object = {}) => {
-      const { view } = await renderLoaded([{ ...transactionFixture, ...transaction } as typeof transactionFixture], {}, { onEditAmount: jest.fn().mockResolvedValue(result), ...props })
+      const { view } = await renderLoaded([{ ...transactionFixture, ...transaction }], {}, { onEditAmount: jest.fn().mockResolvedValue(result), ...props })
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
       await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
       await fireEvent.changeText(view.getByLabelText('Transaction amount'), '45')
@@ -1505,7 +1505,7 @@ describe('TransactionsScreen bulk tag and delete', () => {
     await fireEvent.press(view.getByRole('checkbox', { name: 'Select Corner shop' }))
     await fireEvent.press(view.getByRole('checkbox', { name: 'Select Bakery' }))
     await fireEvent.press(view.getByRole('button', { name: 'Tag' }))
-    await fireEvent.press(view.getAllByRole('menuitem', { name: 'Work' })[0]!)
+    await fireEvent.press(view.getAllByRole('menuitem', { name: 'Work' })[0])
     expect(onBulkTag).toHaveBeenCalledWith([41, 42], 6, 'add')
   })
 

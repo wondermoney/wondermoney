@@ -46,7 +46,7 @@ function statelyQueue(rebuilds: typeof portfolioSnapshotService = noRebuild) {
     sent.push(job);
     return Promise.resolve(job.id);
   });
-  const enqueue = { send, sendAfter: vi.fn() } as unknown as Enqueue;
+  const enqueue: Enqueue = { send, sendAfter: vi.fn() };
   const queue = {
     /** Finishes a running job, freeing its key's running slot. */
     complete(job: QueuedJob) {

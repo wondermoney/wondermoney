@@ -46,7 +46,7 @@ test("a holding's totals refresh once when the portfolio's history rebuild finis
       );
       const { rerender, unmount } = renderHook(
         ({ status }: { status?: string }) => useRefreshAfterHistoryBuild(status),
-        { wrapper, initialProps: { status: "processing" as string | undefined } },
+        { wrapper, initialProps: { status: "processing" } },
       );
       rerender({ status: "ready" });
       unmount();

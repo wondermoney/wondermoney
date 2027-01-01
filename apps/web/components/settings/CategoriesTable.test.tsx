@@ -259,7 +259,7 @@ test.each(["viewer", "loading"] as const)("shows what counts as spending and cha
   household.access = access;
   renderTable();
   assert.equal(screen.queryByRole("button", { name: /^(Edit|Delete) / }), null);
-  const switches = screen.getAllByRole("switch") as HTMLButtonElement[];
+  const switches = screen.getAllByRole<HTMLButtonElement>("switch");
   assert.ok(switches.length > 0);
   assert.ok(switches.every((toggle) => toggle.disabled));
   // The column goes for a viewer, and keeps its place for somebody who may turn out to be a writer.

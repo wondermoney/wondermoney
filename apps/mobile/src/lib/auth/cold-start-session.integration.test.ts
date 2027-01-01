@@ -1,9 +1,8 @@
-import type { AuthSession } from './app-auth'
 import { createAppAuthAdapter, type BetterAuthClientPort } from './app-auth-adapter'
 import { createApiAuthClient } from './auth-client'
 import { betterAuthSessionKeys } from './session-namespace'
 import type { BetterAuthExpoStorage } from './secure-session-storage'
-import { createSessionLifecycle, type AppStatePort, type SessionLifecycleState } from './session-lifecycle'
+import { createSessionLifecycle, type AppStatePort } from './session-lifecycle'
 
 // expo-linking needs a native manifest to build the `expo-origin` header; only its
 // URL builder is used by the better-auth Expo client.
@@ -105,7 +104,7 @@ const settled = async (lifecycle: ReturnType<typeof launch>['lifecycle']) => {
   await lifecycle.start()
   // Let the signal-driven lookups (better-auth toggles its signal on a timer) land.
   await new Promise((resolve) => setTimeout(resolve, 50))
-  return lifecycle.state as SessionLifecycleState<AuthSession>
+  return lifecycle.state
 }
 
 describe('cold start on a custom server', () => {
@@ -114,7 +113,7 @@ describe('cold start on a custom server', () => {
 
   beforeEach(() => {
     servers = createServers()
-    globalThis.fetch = servers.fetchImpl as unknown as typeof fetch
+    globalThis.fetch = servers.fetchImpl
   })
 
   afterEach(() => {

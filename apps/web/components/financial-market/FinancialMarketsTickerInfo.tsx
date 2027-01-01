@@ -47,21 +47,20 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
   const formatPercentage = useFormatPercentage();
   const formatter = useFormatter();
 
-  const { data, isLoading, isError } = useCompanyInfo(ticker!, {
-    enabled: !!ticker,
-  });
+  const { data, isLoading, isError } = useCompanyInfo(ticker);
+  const company = data?.companyInformation;
   const formatCurrency = useFormatCurrency();
   // Only asked for when the source really has no quote for this symbol, so a
   // provider that starts serving live prices costs nothing here.
   const lastClose = useTickerLastClose(ticker, {
-    enabled: data?.companyInformation.price === null,
+    enabled: company?.price === null,
   });
 
   if (isLoading) {
     return <Spinner />;
   }
 
-  if (isError || !data) {
+  if (isError || !company) {
     return (
       <div>
         <Text variant="smallText" className="text-muted-foreground">
@@ -71,8 +70,8 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
     );
   }
 
-  const companyName = data.companyInformation.companyName;
-  const symbol = data.companyInformation.symbol;
+  const companyName = company.companyName;
+  const symbol = company.symbol;
   // Price and changePercentage are null because the market-data source we run
   // on carries no live quote — Intl.NumberFormat silently formats
   // null as "0.00", which would otherwise show a confidently wrong price
@@ -85,15 +84,15 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
   // is from — a close is not a quote, and this must never be dressed
   // up as one.
   const changePercentage =
-    data.companyInformation.changePercentage ?? lastClose?.changePercentage;
-  const priceValue = data.companyInformation.price ?? lastClose?.close;
+    company.changePercentage ?? lastClose?.changePercentage;
+  const priceValue = company.price ?? lastClose?.close;
   const price =
     priceValue === undefined || priceValue === null
       ? null
       : formatCurrency(
           priceValue,
-          data.companyInformation.currency,
-          unitPriceDigits(priceValue, data.companyInformation.currency),
+          company.currency,
+          unitPriceDigits(priceValue, company.currency),
         );
   const change =
     changePercentage === null || changePercentage === undefined
@@ -107,7 +106,7 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
   // Shown whenever the figures above came from the history rather than from a
   // quote, in place of the "no live price" note.
   const lastCloseNote =
-    data.companyInformation.price === null && lastClose
+    company.price === null && lastClose
       ? t("last-close-on", {
           date: formatter.dateTime(new Date(lastClose.date), {
             day: "numeric",
@@ -123,9 +122,9 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
         <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="bg-muted relative flex size-[32px] shrink-0 items-center justify-center rounded-sm">
-              {data.companyInformation.image ? (
+              {company.image ? (
                 <Image
-                  src={data.companyInformation.image}
+                  src={company.image}
                   alt={companyName}
                   sizes="32px"
                   fill
@@ -142,12 +141,12 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
               >
                 {symbol}
               </Text>
-              {data.companyInformation.industry ? (
+              {company.industry ? (
                 <Text
                   variant="smallText"
                   className="text-muted-foreground truncate text-xs"
                 >
-                  {data.companyInformation.industry}
+                  {company.industry}
                 </Text>
               ) : null}
             </div>
@@ -208,7 +207,7 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
         <div className="flex min-w-0 items-center gap-3">
           <FinancialAssetLogo
             symbol={symbol}
-            logoUrl={data.companyInformation.image}
+            logoUrl={company.image}
           />
           <div className="min-w-0">
             <h2 className="text-foreground truncate text-base font-medium">
@@ -216,8 +215,8 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
             </h2>
             <p className="text-muted-foreground truncate text-sm">
               <span className="font-mono">{symbol}</span>
-              {data.companyInformation.industry
-                ? `, ${data.companyInformation.industry}`
+              {company.industry
+                ? `, ${company.industry}`
                 : null}
             </p>
           </div>

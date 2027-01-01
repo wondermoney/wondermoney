@@ -263,7 +263,7 @@ describe('planning the Enable Banking duplicate repair', () => {
       ['the newer row was stored by a later sync', [reconnect], {}, { createdAt: minutes(60 * 6), syncedAt: [minutes(60 * 6)] }],
       ['the descriptions differ', [reconnect], {}, { descriptionDirty: 'CAFE CENTRAL PORTO' }],
       ['the merchants differ', [reconnect], {}, { merchant: 'Pingo Doce Lisboa' }],
-    ] as [string, ReconnectWindow[], Partial<DuplicateCandidate>, Partial<DuplicateCandidate>][])('leaves two rows under two content hashes for a look when %s', (_when, reconnects, oldOverrides, newOverrides) => {
+    ])('leaves two rows under two content hashes for a look when %s', (_when, reconnects, oldOverrides, newOverrides) => {
       const old = before(OLD, oldOverrides);
       const fresh = after(NEW, newOverrides);
 

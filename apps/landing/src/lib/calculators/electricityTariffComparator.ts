@@ -382,7 +382,7 @@ export function runComparator(request: ComparatorRequest): ComparatorOutcome {
   const across = compareElectricityOffers(offers, { ...base, options: TARIFF_OPTIONS });
   if (!across.ok) return across;
 
-  const best = { simple: null, biHourly: null, triHourly: null } as ComparatorView["best"];
+  const best: ComparatorView["best"] = { simple: null, biHourly: null, triHourly: null };
   for (const result of across.result.results) best[result.option] ??= result;
 
   let mine: OfferComparison | null = null;

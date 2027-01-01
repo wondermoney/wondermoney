@@ -107,7 +107,7 @@ function PlainText({ variant = 'body', tone = 'default', align, style, ...rest }
           fontSize: scale.fontSize,
           lineHeight: scale.lineHeight,
           letterSpacing: scale.letterSpacing,
-          fontWeight: scale.fontWeight as TextStyle['fontWeight'],
+          fontWeight: scale.fontWeight,
           color,
         },
         align ? { textAlign: align } : null,

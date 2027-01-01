@@ -79,7 +79,7 @@ export function decimalToUnits(decimal: string): bigint | null {
   const trimmed = fraction.replace(/0+$/, "");
   if (trimmed.length > SPLIT_AMOUNT_DECIMALS) return null;
   const units =
-    BigInt(integer!) * UNIT +
+    BigInt(integer) * UNIT +
     BigInt(trimmed.padEnd(SPLIT_AMOUNT_DECIMALS, "0") || "0");
   return minus ? -units : units;
 }
@@ -182,18 +182,18 @@ function shareByPercentages(totalUnits: bigint, percentages: readonly bigint[], 
   const whole = 100n * UNIT * step;
   const magnitude = abs(totalUnits);
   const shares = percentages.map((percentage) => ((magnitude * percentage) / whole) * step);
-  const fraction = (index: number) => (magnitude * percentages[index]!) % whole;
+  const fraction = (index: number) => (magnitude * percentages[index]) % whole;
   // A stable sort, so equal fractions keep the order of the lines.
   const order = percentages.map((_, index) => index).sort((a, b) => {
     const difference = fraction(b) - fraction(a);
     return difference > 0n ? 1 : difference < 0n ? -1 : 0;
   });
   let left = magnitude - shares.reduce((sum, share) => sum + share, 0n);
-  shares[order[0]!]! += left % step;
+  shares[order[0]] += left % step;
   left -= left % step;
   for (const index of order) {
     if (left === 0n) break;
-    shares[index]! += step;
+    shares[index] += step;
     left -= step;
   }
   return shares.map((share) => sign(totalUnits) * share);
@@ -314,7 +314,7 @@ export function rescaleSplitRequest<T extends { amount: string }>(
     const share =
       index === lines.length - 1
         ? left
-        : (sign(to) * (abs(units[index]!) * abs(to) + abs(from) / 2n)) /
+        : (sign(to) * (abs(units[index]) * abs(to) + abs(from) / 2n)) /
           abs(from);
     left -= share;
     return { ...line, amount: unitsToDecimal(share) };
@@ -337,9 +337,9 @@ export function sameSplitDraft(
     a.length === b.length &&
     a.every(
       (line, index) =>
-        line.categoryKey === b[index]!.categoryKey &&
-        line.amount.trim() === b[index]!.amount.trim() &&
-        line.notes.trim() === b[index]!.notes.trim(),
+        line.categoryKey === b[index].categoryKey &&
+        line.amount.trim() === b[index].amount.trim() &&
+        line.notes.trim() === b[index].notes.trim(),
     )
   );
 }

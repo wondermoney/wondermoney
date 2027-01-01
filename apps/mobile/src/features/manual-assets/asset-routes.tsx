@@ -44,7 +44,7 @@ import { isEstimated } from './manual-assets-view-model'
 import { useManualAsset, useManualAssets } from './use-manual-assets'
 import { ValuationScreen, type ValuationStart } from './valuation-screen'
 
-const detailHref = (assetId: number) => ({ pathname: '/assets/[assetId]', params: { assetId: String(assetId) } }) as Href
+const detailHref = (assetId: number): Href => ({ pathname: '/assets/[assetId]', params: { assetId: String(assetId) } })
 
 export function AssetsRoute() {
   const query = useManualAssets()
@@ -62,9 +62,9 @@ export function AssetsRoute() {
     state={state}
     onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
     onOpenAsset={(assetId) => router.push(detailHref(assetId))}
-    onCreateAsset={canWrite ? () => router.push('/assets/create' as Href) : undefined}
+    onCreateAsset={canWrite ? () => router.push('/assets/create') : undefined}
     // Only on a server that reads at least one chain.
-    onCreateWallet={canWrite && walletChains.length > 0 ? () => router.push('/assets/crypto-wallet' as Href) : undefined}
+    onCreateWallet={canWrite && walletChains.length > 0 ? () => router.push('/assets/crypto-wallet') : undefined}
   />
 }
 
@@ -75,12 +75,12 @@ export function AssetDetailRoute() {
   const router = useRouter()
   const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const canWrite = access === 'allowed'
-  const openValue = (params: Record<string, string>) => router.push({ pathname: '/assets/[assetId]/value', params } as Href)
+  const openValue = (params: { assetId: string; valuationId?: string }) => router.push({ pathname: '/assets/[assetId]/value', params })
   const valuationActions = useValuationActions(assetId, (id, valuationId) => openValue({ assetId: String(id), valuationId: String(valuationId) }))
-  const wallet = useCryptoWalletActions(assetId, () => router.replace('/assets' as Href))
+  const wallet = useCryptoWalletActions(assetId, () => router.replace('/assets'))
   const manage = useManualAssetManageActions(assetId, {
-    onEdit: (id) => router.push({ pathname: '/assets/[assetId]/edit', params: { assetId: String(id) } } as Href),
-    onDeleted: () => router.replace('/assets' as Href),
+    onEdit: (id) => router.push({ pathname: '/assets/[assetId]/edit', params: { assetId: String(id) } }),
+    onDeleted: () => router.replace('/assets'),
   })
   let state: AssetDetailViewState
   if (query.isInvalidId) state = { status: 'invalid-id' }
@@ -93,7 +93,7 @@ export function AssetDetailRoute() {
   else state = { status: 'error' }
   return <AssetDetailScreen
     state={state}
-    onBack={() => router.replace('/assets' as Href)}
+    onBack={() => router.replace('/assets')}
     onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
     // A household viewer and the demo are offered nothing the API refuses.
     onUpdateValue={canWrite && assetId !== null ? () => openValue({ assetId: String(assetId) }) : undefined}
@@ -189,11 +189,11 @@ function useCryptoWalletActions(assetId: number | null, onDeleted: () => void): 
 
 const useAssetHref = () => {
   const assetId = parseManualAssetId(useLocalSearchParams<{ assetId?: string | string[] }>().assetId)
-  return assetId === null ? '/assets' as Href : detailHref(assetId)
+  return assetId === null ? '/assets' : detailHref(assetId)
 }
 
-export const CryptoWalletCreateRoute = () => <WritersOnly elsewhere={'/assets' as Href}><CryptoWalletCreateForm /></WritersOnly>
-export const AssetCreateRoute = () => <WritersOnly elsewhere={'/assets' as Href}><AssetCreateForm /></WritersOnly>
+export const CryptoWalletCreateRoute = () => <WritersOnly elsewhere='/assets'><CryptoWalletCreateForm /></WritersOnly>
+export const AssetCreateRoute = () => <WritersOnly elsewhere='/assets'><AssetCreateForm /></WritersOnly>
 export const ValuationRoute = () => <WritersOnly elsewhere={useAssetHref()}><ValuationForm /></WritersOnly>
 export const AssetEditRoute = () => <WritersOnly elsewhere={useAssetHref()}><AssetEditForm /></WritersOnly>
 
@@ -209,7 +209,7 @@ function CryptoWalletCreateForm() {
     pending={mutation.isPending}
     saveCheck={saveCheck}
     onDirtyChange={guard.setDirty}
-    onBack={() => void guard.leave(() => router.replace('/assets' as Href))}
+    onBack={() => void guard.leave(() => router.replace('/assets'))}
     onCreate={async (value) => {
       try {
         const { asset } = await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
@@ -240,7 +240,7 @@ function AssetCreateForm() {
     outcome={outcome}
     saveCheck={saveCheck}
     onDirtyChange={guard.setDirty}
-    onBack={() => void guard.leave(() => router.replace('/assets' as Href))}
+    onBack={() => void guard.leave(() => router.replace('/assets'))}
     onRetryMetadata={() => { void currencies.refetch() }}
     onCreate={async (value) => {
       setOutcome(null)
@@ -267,7 +267,7 @@ function ValuationForm() {
   const correct = useCorrectValuation()
   const guard = useDiscardGuard({ busy: record.isPending || correct.isPending })
   const [outcome, setOutcome] = useState<ValuationWriteFailure | null>(null)
-  const back = () => (assetId === null ? router.replace('/assets' as Href) : router.replace(detailHref(assetId)))
+  const back = () => (assetId === null ? router.replace('/assets') : router.replace(detailHref(assetId)))
   if (query.isAccessTransition) return null
   const loadFailed = Boolean(query.error) && !query.data && !query.isLoading && !query.isNotFound && assetId !== null
   const start = query.data ? valuationStart(query.data, correcting ? valuationId : undefined) : null
@@ -324,7 +324,7 @@ function AssetEditForm() {
   else if (query.isNotFound) state = { status: 'not-found' }
   else if (query.error instanceof ApiError && query.error.code === 'invalid-response') state = { status: 'invalid-response' }
   else state = { status: 'error' }
-  const back = () => (assetId === null ? router.replace('/assets' as Href) : router.replace(detailHref(assetId)))
+  const back = () => (assetId === null ? router.replace('/assets') : router.replace(detailHref(assetId)))
   return <AssetEditScreen
     state={state}
     pending={mutation.isPending}

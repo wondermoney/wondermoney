@@ -180,8 +180,6 @@ const externalUrlFields = [
   "unsubscribeUrl",
 ] as const;
 
-type ExternalUrls = Pick<BudgetThresholdAlertProps, (typeof externalUrlFields)[number]>;
-
 /**
  * Links must be absolute web URLs. `http:` is allowed alongside `https:` so a self-hosted
  * instance on a LAN address can send working links; any other scheme (`javascript:`, `data:`,
@@ -201,7 +199,7 @@ function assertWebUrl(field: string, value: string): void {
   }
 }
 
-function validateExternalUrls(props: ExternalUrls): void {
+function validateExternalUrls(props: Pick<BudgetThresholdAlertProps, (typeof externalUrlFields)[number]>): void {
   for (const field of externalUrlFields) {
     assertWebUrl(field, props[field]);
   }

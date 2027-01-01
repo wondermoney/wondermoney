@@ -17,8 +17,6 @@ import {
   shouldShowFirstRunOnboarding,
 } from ".";
 
-type StorageMap = Map<string, string>;
-
 test("first-run follows the six-step progression and supports back navigation", () => {
   assert.deepEqual(FIRST_RUN_STEPS, [
     "welcome",
@@ -94,7 +92,7 @@ test("completion marks the six-step flow complete", () => {
 });
 
 function createStorage(initial: Record<string, string> = {}) {
-  const data: StorageMap = new Map(Object.entries(initial));
+  const data: Map<string, string> = new Map(Object.entries(initial));
 
   return {
     getItem(key: string) {

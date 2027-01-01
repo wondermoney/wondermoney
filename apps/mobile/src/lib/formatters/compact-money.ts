@@ -25,7 +25,7 @@ const COMPACT_UNITS: Readonly<Record<string, readonly (readonly [size: number, s
  * amount of the language: "2.920 €" in German, "2920 €" in Spanish.
  */
 export function formatCompactMoney(value: number, currency: string | null, locale: string, maximumFractionDigits = 2): string {
-  const units = COMPACT_UNITS[locale.split('-')[0]!] ?? COMPACT_UNITS.en!
+  const units = COMPACT_UNITS[locale.split('-')[0]] ?? COMPACT_UNITS.en
   const scaledBy = (size: number) => roundHalfUp(value / size, maximumFractionDigits)
   // Judged as rounded: 999.96 billion is a trillion, not "1,000B".
   const [divisor, suffix] = units.find(([size], at) => {

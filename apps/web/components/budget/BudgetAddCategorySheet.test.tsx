@@ -241,7 +241,7 @@ test.each([
   await submit();
 
   await waitFor(() => assert.equal(h.post.mock.calls.length, 1));
-  assert.equal(h.post.mock.calls[0]![1].amountBudgeted, sent);
+  assert.equal(h.post.mock.calls[0][1].amountBudgeted, sent);
 });
 
 test("on another month, the current month decides what is left to add", async () => {

@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict';
+
 import { RequestContext } from '@mikro-orm/core';
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -39,7 +41,8 @@ describe('changing an account while an import has rows still to settle', () => {
     household = await seedHousehold(em);
     const [type] = ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT'].map((name) => em.create(TransactionType, { displayName: name, name }, { partial: true }));
     await em.flush();
-    typeKey = type!.transactionTypeKey;
+    assert.ok(type);
+    typeKey = type.transactionTypeKey;
   });
 
   interface Rows { account: Account; first: number; second: number }
@@ -61,7 +64,7 @@ describe('changing an account while an import has rows still to settle', () => {
     const user = await DI.em.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }, { populate: ['currencyKey'] });
     const tenant = await DI.em.findOneOrFail(Tenant, { tenantKey: household.tenant.tenantKey });
     const next = vi.fn();
-    await updateTransaction({ body, householdRole: HouseholdRole.OWNER, params: { transactionId: String(transactionKey) }, query: {}, tenant, user } as unknown as Request, { json: vi.fn() } as unknown as Response, next as NextFunction);
+    await updateTransaction({ body, householdRole: HouseholdRole.OWNER, params: { transactionId: String(transactionKey) }, query: {}, tenant, user } as unknown as Request, { json: vi.fn() } as unknown as Response, next);
     expect(next).not.toHaveBeenCalled();
   });
 

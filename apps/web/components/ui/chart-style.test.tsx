@@ -22,7 +22,7 @@ beforeAll(() => {
       x: 0,
       y: 0,
       toJSON: () => ({}),
-    }) as DOMRect;
+    });
   globalThis.ResizeObserver = class {
     constructor(private readonly callback: ResizeObserverCallback) {}
     observe(target: Element) {
@@ -33,12 +33,12 @@ beforeAll(() => {
             target,
           } as unknown as ResizeObserverEntry,
         ],
-        this as unknown as ResizeObserver,
+        this,
       );
     }
     unobserve() {}
     disconnect() {}
-  } as unknown as typeof ResizeObserver;
+  };
 });
 
 afterAll(() => {

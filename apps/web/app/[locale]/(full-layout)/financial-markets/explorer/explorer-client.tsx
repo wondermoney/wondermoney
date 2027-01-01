@@ -22,11 +22,7 @@ import useWatchlist, {
 } from "@/lib/api/financial-markets/useWatchlist";
 import { cn } from "@/lib/utils";
 
-interface ExplorerClientProps {
-  initialTicker: string | null;
-}
-
-export default function ExplorerClient({ initialTicker }: ExplorerClientProps) {
+export default function ExplorerClient({ initialTicker }: { initialTicker: string | null }) {
   const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addMerchant, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { DI } from '@app/database/di';
 import { handleExchangeRateRefreshJob } from '@app/jobs/exchange-rate-refresh.worker';
 import { handleRuleApplyJob } from '@app/jobs/rule-apply.worker';
@@ -37,7 +37,7 @@ describe('a job attempt that outlives its expiry', () => {
 
   describe('an exchange-rate refresh', () => {
     const RESULT = { failed: 0, inserted: 11, mode: 'daily', skipped: 0, totalRows: 11 };
-    const delivery = (retryCount: number) => pgBossJobWithMetadata({ correlationId: 'exchange-rate.refresh:run-1' }, { id: 'job-1', retryCount, retryLimit: 2 });
+    const delivery = (retryCount: number) => pgBossJob({ correlationId: 'exchange-rate.refresh:run-1' }, { id: 'job-1', retryCount, retryLimit: 2 });
     const refresh = (refreshExchangeRates: () => Promise<unknown>) => ({ refreshExchangeRates }) as unknown as typeof exchangeRateRefreshService;
 
     it('lets its retry take the refresh over, and keeps the late failure from handing it back to the queue', async () => {
@@ -80,7 +80,7 @@ describe('a job attempt that outlives its expiry', () => {
       const { operationId } = await startRuleRun(db.em(), { appuserKey: household.appuser.appuserKey, ruleKey: rule.ruleKey, tenantKey: household.tenant.tenantKey }, { enqueue: { send: vi.fn().mockResolvedValue('job-1'), sendAfter: vi.fn() } });
       return { operationId, rows };
     }
-    const delivery = (operationId: string, retryCount: number) => pgBossJobWithMetadata({ correlationId: operationId }, { id: 'job-1', retryCount, retryLimit: 3 });
+    const delivery = (operationId: string, retryCount: number) => pgBossJob({ correlationId: operationId }, { id: 'job-1', retryCount, retryLimit: 3 });
     /** The real run, a row a batch, calling `afterBatch` after each committed batch. */
     const oneRowAtATime = (afterBatch: () => Promise<void>): typeof runRuleRun => (em, lease) => runRuleRun(em, lease, { afterBatch, batchSize: 1 });
     const hidden = async (rows: Transaction[]) => Promise.all(rows.map(async (row) => (await db.em().findOneOrFail(Transaction, { transactionKey: row.transactionKey }, { filters: false })).hidden));

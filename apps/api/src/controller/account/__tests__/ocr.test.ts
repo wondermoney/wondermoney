@@ -1,5 +1,7 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({
   aiCapabilities: vi.fn(),
@@ -73,7 +75,7 @@ import { TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 
 import { confirmTransactionOCRImportAndCreateTransaction, createTransactionOCRImport, rejectTransactionOCRImport } from '../ocr';
 
-const makeResponse = () => ({ json: vi.fn(), sendStatus: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn(), sendStatus: vi.fn() });
 
 describe('createTransactionOCRImport', () => {
   beforeEach(() => {
@@ -103,7 +105,7 @@ describe('createTransactionOCRImport', () => {
       user: { appuserKey: 1 },
     } as unknown as Request;
     const res = makeResponse();
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await createTransactionOCRImport(req, res, next);
 
@@ -124,7 +126,7 @@ describe('createTransactionOCRImport', () => {
 
   it('reports receipt scanning as disabled, before storing anything, without a vision model', async () => {
     mocks.aiCapabilities.mockReturnValue({ ocr: false });
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await createTransactionOCRImport(receiptRequest(), makeResponse(), next);
 
@@ -136,7 +138,7 @@ describe('createTransactionOCRImport', () => {
   it('still scans the receipt when file storage is not configured, recording no file', async () => {
     mocks.isStorageEnabled.mockReturnValue(false);
 
-    await createTransactionOCRImport(receiptRequest(), makeResponse(), vi.fn() as NextFunction);
+    await createTransactionOCRImport(receiptRequest(), makeResponse(), vi.fn());
 
     expect(mocks.uploadFile).not.toHaveBeenCalled();
     expect(mocks.completeJson).toHaveBeenCalled();
@@ -155,7 +157,7 @@ describe('createTransactionOCRImport', () => {
       return new Promise(() => undefined);
     });
 
-    void createTransactionOCRImport(receiptRequest(), makeResponse(), vi.fn() as NextFunction);
+    void createTransactionOCRImport(receiptRequest(), makeResponse(), vi.fn());
     await vi.waitFor(() => {
       expect(atModelCall).toBeDefined();
     });
@@ -167,7 +169,7 @@ describe('createTransactionOCRImport', () => {
 
   it('removes the stored receipt when its record cannot be saved', async () => {
     mocks.flush.mockRejectedValueOnce(new Error('database unavailable'));
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await createTransactionOCRImport(receiptRequest(), makeResponse(), next);
 
@@ -180,7 +182,7 @@ describe('createTransactionOCRImport', () => {
   it('keeps no record of a failed read when no file was stored', async () => {
     mocks.isStorageEnabled.mockReturnValue(false);
     mocks.completeJson.mockRejectedValue(new Error('model unavailable'));
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await createTransactionOCRImport(receiptRequest(), makeResponse(), next);
 
@@ -192,7 +194,7 @@ describe('createTransactionOCRImport', () => {
   it('records a failed import for a stored PDF it cannot read, so the file is deleted with the record', async () => {
     mocks.convertPDFToImage.mockRejectedValue(new Error('not a PDF'));
     const req = { file: { buffer: Buffer.from('%PDF'), mimetype: 'application/pdf' }, user: { appuserKey: 1 } } as unknown as Request;
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await createTransactionOCRImport(req, makeResponse(), next);
 
@@ -209,7 +211,7 @@ describe('createTransactionOCRImport', () => {
       object: { settlementAmount: 'not-a-number', settlementCurrency: 'EUR', transactionDate: 'bad', transactionMerchantName: 'Shop' },
       tokens: { completionTokens: 12, promptTokens: 30, totalTokens: 42 },
     });
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await createTransactionOCRImport(receiptRequest(), makeResponse(), next);
 
@@ -249,8 +251,8 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       user: { appuserKey: 1 },
     } as unknown as Request;
     const sendStatus = vi.fn();
-    const res = { json: vi.fn(), sendStatus } as unknown as Response;
-    const next = vi.fn() as NextFunction;
+    const res = mockRes({ json: vi.fn(), sendStatus });
+    const next: NextFunction = vi.fn();
 
     await confirmTransactionOCRImportAndCreateTransaction(req, res, next);
 
@@ -272,7 +274,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       user: { appuserKey: 1 },
     } as unknown as Request;
     const res = makeResponse();
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await confirmTransactionOCRImportAndCreateTransaction(req, res, next);
 
@@ -292,7 +294,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       user: { appuserKey: 1 },
     } as unknown as Request;
 
-    await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), vi.fn() as NextFunction);
+    await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), vi.fn());
 
     expect(mocks.linkReceiptAttachment).toHaveBeenCalledWith({
       key: 'wmocr/transaction_ocr_ext-user-1.123.png',
@@ -314,7 +316,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       user: { appuserKey: 1 },
     } as unknown as Request;
 
-    await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), vi.fn() as NextFunction);
+    await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), vi.fn());
 
     expect(mocks.linkReceiptAttachment).not.toHaveBeenCalled();
   });
@@ -329,7 +331,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
         tenant: { tenantKey: 42 },
         user: { appuserKey: 1 },
       } as unknown as Request;
-      const next = vi.fn() as NextFunction;
+      const next: NextFunction = vi.fn();
 
       await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), next);
 
@@ -344,7 +346,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       mocks.findOne.mockResolvedValueOnce({ transactionOCRImportKey: 5, ...receipt });
       const next = vi.fn();
       const req = { body: { ...baseBody }, params: { transactionOCRImportId: 5 }, tenant: { tenantKey: 42 }, user: { appuserKey: 1 } } as unknown as Request;
-      await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), next as NextFunction);
+      await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), next);
       return (next.mock.calls[0]?.[0] as { code?: string }).code;
     };
 
@@ -365,7 +367,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       tenant: { tenantKey: 42 },
       user: { appuserKey: 1 },
     } as unknown as Request;
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), next);
 
@@ -384,7 +386,7 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
       tenant: { tenantKey: 42 },
       user: { appuserKey: 1 },
     } as unknown as Request;
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), next);
 
@@ -411,7 +413,7 @@ describe('rejectTransactionOCRImport', () => {
 
   it('refuses with 409 Conflict instead of overwriting an already-confirmed import to FAILED', async () => {
     mocks.findOne.mockResolvedValueOnce({ status: TransactionOCRImportStatus.SUCCESS, transactionOCRImportKey: 5 });
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await rejectTransactionOCRImport(makeReq(), makeResponse(), next);
 
@@ -421,7 +423,7 @@ describe('rejectTransactionOCRImport', () => {
 
   it('says so when the receipt it is asked to reject has its transaction', async () => {
     mocks.findOne.mockResolvedValueOnce({ status: TransactionOCRImportStatus.SUCCESS, transactionKey: { transactionKey: 99 }, transactionOCRImportKey: 5 });
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await rejectTransactionOCRImport(makeReq(), makeResponse(), next);
 
@@ -431,8 +433,8 @@ describe('rejectTransactionOCRImport', () => {
   it('returns 200 idempotently when the import is already FAILED', async () => {
     mocks.findOne.mockResolvedValueOnce({ status: TransactionOCRImportStatus.FAILED, transactionOCRImportKey: 5 });
     const sendStatus = vi.fn();
-    const res = { json: vi.fn(), sendStatus } as unknown as Response;
-    const next = vi.fn() as NextFunction;
+    const res = mockRes({ json: vi.fn(), sendStatus });
+    const next: NextFunction = vi.fn();
 
     await rejectTransactionOCRImport(makeReq(), res, next);
 
@@ -446,7 +448,7 @@ describe('rejectTransactionOCRImport', () => {
       .mockResolvedValueOnce({ status: TransactionOCRImportStatus.STARTED, transactionOCRImportKey: 5 })
       .mockResolvedValueOnce({ status: TransactionOCRImportStatus.SUCCESS, transactionOCRImportKey: 5 });
     mocks.nativeUpdate.mockResolvedValueOnce(0);
-    const next = vi.fn() as NextFunction;
+    const next: NextFunction = vi.fn();
 
     await rejectTransactionOCRImport(makeReq(), makeResponse(), next);
 

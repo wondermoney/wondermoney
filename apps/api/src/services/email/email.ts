@@ -206,12 +206,6 @@ export interface BankRecoveryEmailProviderSeam {
 
 export type FeedbackType = 'bug' | 'feature_request' | 'other';
 
-interface AccountDeletedData {
-  appuserKey: number;
-  deletedAt: Date;
-  userEmail: string;
-}
-
 interface FeedbackEmailData {
   email: string;
   message: string;
@@ -222,12 +216,6 @@ interface FeedbackEmailData {
 
 interface SignupData {
   userEmail: string;
-}
-
-interface SupportEmailData {
-  email: string;
-  message: string;
-  name: string;
 }
 
 /**
@@ -253,7 +241,7 @@ const SAFE_IDENTIFIER = /^[A-Za-z0-9][\w.-]{0,127}$/u;
 /** Resend message ids are standard UUIDs. */
 const SAFE_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-export function sendAccountDeletedEmail(data: AccountDeletedData) {
+export function sendAccountDeletedEmail(data: { appuserKey: number; deletedAt: Date; userEmail: string }) {
   return sendInternalAlert({ appuserKey: data.appuserKey, deletedAt: data.deletedAt, kind: 'account_deleted', userEmail: data.userEmail });
 }
 
@@ -448,7 +436,7 @@ export function sendSignupEmail(data: SignupData, language: LANGUAGE) {
 }
 
 /** A message from the landing site's contact form, to `SUPPORT_EMAIL`. Replies go to the person who wrote it. */
-export function sendSupportEmail(data: SupportEmailData) {
+export function sendSupportEmail(data: { email: string; message: string; name: string }) {
   return sendInternalAlert(
     { email: data.email, kind: 'support_request', message: data.message, name: data.name },
     { replyTo: { email: data.email, ...(data.name.trim() ? { name: data.name.trim() } : {}) } },

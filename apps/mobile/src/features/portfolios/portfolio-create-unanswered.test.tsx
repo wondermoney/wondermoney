@@ -203,7 +203,7 @@ describe('creating a portfolio after one without an answer', () => {
     const { another, client, create, show } = await setup()
     let answer: (portfolios: typeof arrived) => void = () => undefined
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
-    mockHold = new Promise((resolve) => { answer = resolve as typeof answer })
+    mockHold = new Promise((resolve) => { answer = resolve })
     const closed = await show('form')
     await create(closed, 'Pension')
     await waitFor(() => expect(closed.getByText('Refreshing your portfolios…')).toBeOnTheScreen())
@@ -226,7 +226,7 @@ describe('creating a portfolio after one without an answer', () => {
     let answerForm: (portfolios: typeof before) => void = () => undefined
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
     const form = await show('form')
-    mockHold = new Promise((resolve) => { answerForm = resolve as typeof answerForm })
+    mockHold = new Promise((resolve) => { answerForm = resolve })
     mockList = arrived
     await create(form, 'Pension')
     await waitFor(() => expect(client.getQueryData(portfoliosKey(3))).toEqual(arrived))

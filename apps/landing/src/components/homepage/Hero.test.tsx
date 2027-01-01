@@ -28,7 +28,7 @@ it("tests the Portuguese signup copy while keeping the same signup destination",
   expect(screen.getByRole("link", { name: "Começa grátis" }).getAttribute("href")).toBe(appSignupUrl("pt"));
   expect(recordPostHogVariantExposure).not.toHaveBeenCalled();
 
-  const [key, variantChanged] = vi.mocked(subscribeToPostHogVariant).mock.calls[0]!;
+  const [key, variantChanged] = vi.mocked(subscribeToPostHogVariant).mock.calls[0];
   expect(key).toBe("pt-homepage-signup-next-step");
   act(() => variantChanged("control"));
   expect(screen.getByRole("link", { name: "Começa grátis" })).toBeDefined();

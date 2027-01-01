@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import FeatureScreenView from "./FeatureScreenView";
 
 const h = vi.hoisted(() => ({
-  consent: "granted" as string,
+  consent: "granted",
   enabled: true,
   pathname: "/accounts/123/transactions",
   track: vi.fn(),

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
@@ -14,8 +14,7 @@ export function useLoanRepaymentCandidates(loanId: number | null) {
   return {
     ...useGuardedQuery(useQuery({
       queryKey: deviceCalendarKey(loanRepaymentCandidatesKey(runtime.epochId, loanId ?? 0)),
-      queryFn: () => runtime.apiClient.read(onDeviceCalendar(createLoanRepaymentCandidatesEndpoint(loanId!))),
-      enabled: valid,
+      queryFn: valid ? () => runtime.apiClient.read(onDeviceCalendar(createLoanRepaymentCandidatesEndpoint(loanId))) : skipToken,
       retry: false,
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,

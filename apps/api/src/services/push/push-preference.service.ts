@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
+import { queryOne } from '@app/database/query-one';
 
 /**
  * The push categories. Each is its own switch beside the email one of the same name, stored on the
@@ -38,13 +39,12 @@ export class PushPreferenceService {
   constructor(private readonly injectedEm?: EntityManager) {}
 
   async getForAppuser(appuserKey: number): Promise<PushPreferences> {
-    const row = await this.em.getConnection().execute<StoredRow>(
+    const row = await queryOne<StoredRow>(
+      this.em.getConnection(),
       `select ${SELECT_COLUMNS} from "email_notification_preference" where "appuser_key" = ? and "deleted_at" is null`,
       [appuserKey],
-      'get',
     );
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- `execute(..., 'get')` resolves to undefined when there is no row
-    return toPreferences(row as StoredRow | undefined);
+    return toPreferences(row);
   }
 
   /** Whether `category` is on for this person. The send-time gate every push sender consults. */

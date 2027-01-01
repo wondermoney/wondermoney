@@ -41,6 +41,7 @@ import { findDeletedTransactionIds, findImportedTransactionIds, releaseDeletedTr
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { applyUserCategorization, learnMerchantCategories, type MerchantCategoryChoice } from '@service/transaction/user-categorization.service';
 import { isDatabaseError, safeErrorReason, scrubDatabaseError } from '@utils/database-error';
+import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
@@ -287,11 +288,17 @@ const keyOf = (ref: unknown, field: string): null | number => {
   return typeof value === 'number' ? value : null;
 };
 
-/** References to rows by key, for relations. */
-const accountRef = (em: EntityManager, accountKey: number) => em.getReference(Account, { accountKey } as unknown as Account);
-const appuserRef = (em: EntityManager, appuserKey: number) => em.getReference(Appuser, { appuserKey } as unknown as Appuser);
-const tenantRef = (em: EntityManager, tenantKey: number) => em.getReference(Tenant, { tenantKey } as unknown as Tenant);
-const transactionRef = (em: EntityManager, transactionKey: number) => em.getReference(Transaction, { transactionKey } as unknown as Transaction);
+function normalizedRow(row: TransactionImportRow) {
+  if (!row.normalized) throw new Error(`Missing normalized import row ${row.sourceRow}`);
+  return row.normalized;
+}
+
+function requiredKey(ref: unknown, field: string): number {
+  const key = keyOf(ref, field);
+  if (key === null) throw new Error(`Missing ${field} on transaction import`);
+  return key;
+}
+
 const bySession = (key: number) => ({ transactionImportSessionKey: key });
 
 /** The shared vocabulary as the entities' enums (the same strings). */
@@ -358,7 +365,7 @@ export class TransactionImportService {
     const format = resolveAccountCsvImportFormat(institution);
     const session = this.em.create(TransactionImportSession, {
       accountKey: account,
-      appuserKey: appuserRef(this.em, scope.appuserKey),
+      appuserKey: getRef(this.em, Appuser, scope.appuserKey),
       autoCommit: input.autoCommit ?? false,
       expiresAt: new Date(this.now.getTime() + SESSION_TTL_MS),
       fileName: importFileName(input.fileName),
@@ -368,7 +375,7 @@ export class TransactionImportService {
       s3Bucket: this.storage.getAccountCsvBucketName(),
       s3Key: key,
       status: input.key === undefined ? SESSION_STATUS.WAITING_FOR_UPLOAD : SESSION_STATUS.PARSING,
-      tenantKey: tenantRef(this.em, scope.tenantKey),
+      tenantKey: getRef(this.em, Tenant, scope.tenantKey),
     }, { partial: true });
     await this.em.flush();
     if (session.status === SESSION_STATUS.PARSING) await this.startJob(session, 'parse');
@@ -388,7 +395,7 @@ export class TransactionImportService {
     const presigned = await this.storage.presignAccountPdfUpload(account.accountKey, input.contentLength);
     const session = this.em.create(TransactionImportSession, {
       accountKey: account,
-      appuserKey: appuserRef(this.em, scope.appuserKey),
+      appuserKey: getRef(this.em, Appuser, scope.appuserKey),
       autoCommit: false,
       expiresAt: new Date(this.now.getTime() + SESSION_TTL_MS),
       fileName: importFileName(input.fileName),
@@ -398,7 +405,7 @@ export class TransactionImportService {
       s3Bucket: this.storage.getAccountCsvBucketName(),
       s3Key: presigned.key,
       status: SESSION_STATUS.WAITING_FOR_UPLOAD,
-      tenantKey: tenantRef(this.em, scope.tenantKey),
+      tenantKey: getRef(this.em, Tenant, scope.tenantKey),
     }, { partial: true });
     await this.em.flush();
     return { ...(await this.sessionView(session)), upload: { key: presigned.key, url: presigned.presignedUrl } };
@@ -453,7 +460,7 @@ export class TransactionImportService {
       const rows = await tx.find(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { orderBy: { sourceRow: 'asc' } });
       for (const row of rows) {
         const label = row.normalized?.sourceAccountLabel;
-        if (label !== undefined && accountMapping[label] !== undefined) row.targetAccountKey = accountRef(tx, accountMapping[label]);
+        if (label !== undefined && accountMapping[label] !== undefined) row.targetAccountKey = getRef(tx, Account, accountMapping[label]);
       }
       await this.classifyStored(scope, session, rows, { em: tx });
       session.status = transactionImport.isMappingComplete(session.sourceAccounts ?? [], accountMapping) ? SESSION_STATUS.READY : SESSION_STATUS.NEEDS_MAPPING;
@@ -614,7 +621,7 @@ export class TransactionImportService {
   // --- parse ---
 
   private async parseFile(session: TransactionImportSession, correlationId: string, queueJobId: string, retryAvailable: boolean): Promise<void> {
-    const account = await this.em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { filters: false, populate: ['currencyKey'] });
+    const account = await this.em.findOneOrFail(Account, { accountKey: requiredKey(session.accountKey, 'accountKey') }, { filters: false, populate: ['currencyKey'] });
     // A PDF is read by the model; any other file by its format's adapter. Null: the read failed (the
     // session records why) or, for a PDF, the person cancelled it.
     const result = session.format === 'pdf' ? await this.readPdf(session, account.currencyKey.code, correlationId, queueJobId) : await this.readFile(session, account.currencyKey.code, retryAvailable);
@@ -642,7 +649,8 @@ export class TransactionImportService {
     const now = this.now;
     for (let start = 0; start < result.rows.length; start += ROW_BATCH_SIZE) {
       const batch = result.rows.slice(start, start + ROW_BATCH_SIZE).map((row) => {
-        const outcome = classified.get(row.sourceRow)!;
+        const outcome = classified.get(row.sourceRow);
+        if (!outcome) throw new Error(`Missing classification for import row ${row.sourceRow}`);
         return {
           createdAt: now,
           decision: decisionOf(defaultDecision(session, outcome)),
@@ -682,7 +690,7 @@ export class TransactionImportService {
       session.format = transactionImport.detectImportFormat(bytes, session.format);
       const adapter = this.adapters[session.format];
       if (!adapter) throw new StatementUnreadableError('unreadable');
-      const language = session.format === 'statement' ? (await this.em.findOne(Appuser, { appuserKey: keyOf(session.appuserKey, 'appuserKey')! }, { fields: ['language'] }))?.language : undefined;
+      const language = session.format === 'statement' ? (await this.em.findOne(Appuser, { appuserKey: requiredKey(session.appuserKey, 'appuserKey') }, { fields: ['language'] }))?.language : undefined;
       const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await genericCsvOptions(this.em) : {}), ...(session.options ?? {}) };
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
@@ -820,7 +828,7 @@ export class TransactionImportService {
    * with no text takes the file's name), opening at the balance the file ends on for it.
    */
   private async createManualAccounts(em: EntityManager, scope: TransactionImportScope, session: TransactionImportSession, labels: string[]): Promise<{ accountKeys: Record<string, number>; owner: Appuser }> {
-    const started = await em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { populate: ['currencyKey'] });
+    const started = await em.findOneOrFail(Account, { accountKey: requiredKey(session.accountKey, 'accountKey') }, { populate: ['currencyKey'] });
     const owner = await em.findOneOrFail(Appuser, { appuserKey: scope.appuserKey }, { populate: ['currencyKey'] });
     const rows = await em.find(TransactionImportRow, { normalized: { $ne: null }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { fields: ['normalized'] });
     const balances = importAccountBalances(await this.inAccountCurrency(em, rows, started.currencyKey, scope), labels);
@@ -834,7 +842,7 @@ export class TransactionImportService {
       account.balance = balance;
       account.currencyKey = started.currencyKey;
       account.holderName = getFullName(owner.firstName, owner.lastName);
-      account.tenantKey = tenantRef(em, scope.tenantKey);
+      account.tenantKey = getRef(em, Tenant, scope.tenantKey);
       // Its rows are not written yet: the commit back-derives them from this balance, so the
       // account opens at zero before the file's first row, as the file's own account did.
       account.openingBalance = 0;
@@ -854,9 +862,9 @@ export class TransactionImportService {
    * each row's day, and 0 with no rate, since such a row counts in no balance.
    */
   private async inAccountCurrency(em: EntityManager, rows: Pick<TransactionImportRow, 'normalized'>[], currency: Currency, scope: TransactionImportScope): Promise<{ normalized?: { amount: number; sourceAccountLabel?: string } }[]> {
-    const foreign = rows.flatMap(({ normalized }) => (normalized?.currency !== undefined && normalized.currency !== currency.code ? [normalized] : []));
+    const foreign = rows.flatMap(({ normalized }) => (normalized?.currency !== undefined && normalized.currency !== currency.code ? [{ currency: normalized.currency, date: normalized.date }] : []));
     const times = foreign.map(({ date }) => new Date(date).getTime()).filter((time) => Number.isFinite(time));
-    const rates = times.length === 0 ? null : await loadRateTable(em, foreign.map((row) => ({ from: row.currency!, to: currency.code })), { from: new Date(times.reduce((a, b) => Math.min(a, b))), to: new Date(times.reduce((a, b) => Math.max(a, b))) }, rateScope(scope.tenantKey));
+    const rates = times.length === 0 ? null : await loadRateTable(em, foreign.map((row) => ({ from: row.currency, to: currency.code })), { from: new Date(times.reduce((a, b) => Math.min(a, b))), to: new Date(times.reduce((a, b) => Math.max(a, b))) }, rateScope(scope.tenantKey));
     return rows.flatMap(({ normalized }) => {
       if (!normalized) return [];
       const { amount, currency: code = currency.code, date, originalAmount, originalCurrency, sourceAccountLabel } = normalized;
@@ -956,7 +964,8 @@ export class TransactionImportService {
   private async classifyStored(scope: TransactionImportScope, session: TransactionImportSession, rows: TransactionImportRow[], { em = this.em, keepChoices = false } = {}): Promise<void> {
     const outcome = await this.classify(scope, rows.map((row) => ({ normalized: row.normalized, sourceRow: row.sourceRow, target: keyOf(row.targetAccountKey, 'accountKey') })), { em, oneStep: session.autoCommit });
     for (const row of rows) {
-      const next = outcome.get(row.sourceRow)!;
+      const next = outcome.get(row.sourceRow);
+      if (!next) throw new Error(`Missing classification for import row ${row.sourceRow}`);
       // The writer also skips an exact ID that arrived since review. An earlier Import choice
       // for a new or possible-duplicate row did not authorize importing an exact duplicate.
       if (!keepChoices || (row.status !== ROW_STATUS.DUPLICATE && next.status === 'duplicate')) {
@@ -964,7 +973,7 @@ export class TransactionImportService {
       }
       row.normalized &&= identifiedAs(row.normalized, next);
       row.status = ROW_STATUS_OF[next.status];
-      row.matchedTransactionKey = next.matched === null ? null : transactionRef(em, next.matched);
+      row.matchedTransactionKey = next.matched === null ? null : getRef(em, Transaction, next.matched);
     }
   }
 
@@ -1166,18 +1175,18 @@ export class TransactionImportService {
         contexts.set(accountKey, context);
       }
       const unmatched = (row: TransactionImportRow) => row.status === ROW_STATUS.NEW || row.status === ROW_STATUS.POSSIBLE_DUPLICATE;
-      const ids = accountRows.filter(unmatched).map((row) => row.normalized!.externalId);
+      const ids = accountRows.filter(unmatched).map((row) => normalizedRow(row).externalId);
       const stored = await findImportedTransactionIds(tx, accountKey, ids);
       const heldByDeleted = await findDeletedTransactionIds(tx, accountKey, ids);
       for (const row of accountRows) {
-        const normalized = row.normalized!;
+        const normalized = normalizedRow(row);
         const shared = resettled.get(row.transactionImportRowKey);
         const storedSince = shared && shared.matched !== keyOf(row.matchedTransactionKey, 'transactionKey') ? shared.matched : null;
         const nowStored = shared ? storedSince : stored.get(normalized.externalId);
         const arrived = unmatched(row) ? (nowStored ?? undefined) : undefined;
         if (arrived !== undefined) {
           row.status = ROW_STATUS.SKIPPED;
-          row.matchedTransactionKey = transactionRef(tx, arrived);
+          row.matchedTransactionKey = getRef(tx, Transaction, arrived);
           continue;
         }
         try {
@@ -1212,24 +1221,26 @@ export class TransactionImportService {
    */
   private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[], files: CommittedFiles, options: { recheck: boolean; sameOnly: boolean }): Promise<Map<number, SharedIdOutcome>> {
     const ids = [...new Set(rows.flatMap((row) => row.normalized?.sharedIdentity?.id ?? []))];
-    if (ids.length === 0) return new Map();
+    const [first] = rows;
+    if (!first || ids.length === 0) return new Map();
+    const session = first.transactionImportSessionKey;
     await tx.findOneOrFail(Account, { accountKey }, { fields: ['accountKey'], filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
     const rowsOf = async (normalized: object) => (await tx.find(TransactionImportRow, {
       normalized,
       targetAccountKey: accountKey,
-      transactionImportSessionKey: rows[0]!.transactionImportSessionKey,
+      transactionImportSessionKey: session,
     } as FilterQuery<TransactionImportRow>, { orderBy: { sourceRow: 'asc' } })).map((row) => {
       const matched = keyOf(row.matchedTransactionKey, 'transactionKey');
       return {
         importedAs: keyOf(row.importedTransactionKey, 'transactionKey') ?? undefined,
         key: row.transactionImportRowKey,
-        normalized: row.normalized!,
+        normalized: normalizedRow(row),
         reviewed: matched === null ? undefined : { matched, status: row.status === ROW_STATUS.POSSIBLE_DUPLICATE ? 'possible_duplicate' as const : 'duplicate' as const },
       };
     });
     const file = files.get(accountKey) ?? {};
     files.set(accountKey, file);
-    const sessionKey = keyOf(rows[0]!.transactionImportSessionKey, 'transactionImportSessionKey')!;
+    const sessionKey = requiredKey(session, 'transactionImportSessionKey');
     const decide: DecideForFile = async (isRestarted) => {
       // Rows written later take nothing from numbers that started again.
       if (file.isRestarted) return true;
@@ -1265,9 +1276,9 @@ export class TransactionImportService {
       const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return null;
       const importedRows = await tx.find(TransactionImportRow, { status: ROW_STATUS.IMPORTED, transactionImportSessionKey: bySession(sessionKey) }, { fields: ['importedTransactionKey', 'normalized', 'targetAccountKey'] });
-      const importedKeys = new Set(importedRows.flatMap((row) => (keyOf(row.importedTransactionKey, 'transactionKey') === null ? [] : [keyOf(row.importedTransactionKey, 'transactionKey')!])));
+      const importedKeys = new Set(importedRows.flatMap((row) => keyOf(row.importedTransactionKey, 'transactionKey') ?? []));
       // In key order, so two imports over the same accounts lock them in the same order.
-      const importedInto = new Set(importedRows.flatMap((row) => (keyOf(row.targetAccountKey, 'accountKey') === null ? [] : [keyOf(row.targetAccountKey, 'accountKey')!])));
+      const importedInto = new Set(importedRows.flatMap((row) => keyOf(row.targetAccountKey, 'accountKey') ?? []));
       // Someone who may no longer change an account confirms nothing on it.
       const repeated = stoppedFor ? new Map<number, RepeatedEntry[]>() : await this.waitingEntriesRepeated(tx, sessionKey);
       const accountKeys = [...new Set([...importedInto, ...repeated.keys()])].sort((left, right) => left - right);
@@ -1417,7 +1428,7 @@ export class TransactionImportService {
     if (byActor.size === 0) return;
     try {
       await tx.transactional(async (savepoint) => {
-        for (const [actorKey, choices] of byActor) await learnMerchantCategories(savepoint, appuserRef(savepoint, actorKey), choices);
+        for (const [actorKey, choices] of byActor) await learnMerchantCategories(savepoint, getRef(savepoint, Appuser, actorKey), choices);
       });
     } catch (error) {
       logger.warn({ error: scrubDatabaseError(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
@@ -1719,7 +1730,8 @@ async function otherTransactions(em: EntityManager, accountKey: number, sessionK
     'all',
     em.getTransactionContext(),
   );
-  return others!.others;
+  if (!others) throw new Error('Missing transaction counts for import');
+  return others.others;
 }
 
 /** The category a file category imports as, and whether the person chose it (`categoriesFor`). */
@@ -1762,7 +1774,7 @@ async function categorizeFromFile(tx: EntityManager, rows: readonly FileCategori
   for (const { actorKey, category, chosen, transactions } of groups.values()) {
     const wasReviewed = new Map(transactions.map((transaction) => [transaction.transactionKey, transaction.reviewed]));
     if (chosen) for (const transaction of transactions) transaction.reviewed = true;
-    const previous = await applyUserCategorization(tx, { actor: appuserRef(tx, actorKey), category, freshRows: true, transactions });
+    const previous = await applyUserCategorization(tx, { actor: getRef(tx, Appuser, actorKey), category, freshRows: true, transactions });
     if (!chosen) continue;
     for (const transaction of transactions) {
       const tenantKey = keyOf(transaction.tenantKey, 'tenantKey');

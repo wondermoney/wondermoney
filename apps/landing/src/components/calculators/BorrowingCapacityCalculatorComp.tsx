@@ -29,8 +29,6 @@ export default function BorrowingCapacityCalculatorComp({ locale }: { locale: La
 
 type Translate = ReturnType<typeof useTranslations>["t"];
 type Format = (value: number) => string;
-type OkResult = Extract<BorrowingCapacityResult, { status: "ok" }>;
-
 const k = (key: string) => `tools.borrowingCapacity.${key}`;
 const LIMITS = BORROWING_CAPACITY_LIMITS;
 
@@ -231,7 +229,7 @@ function ResultPanel({
   euros,
   pct,
 }: {
-  result: OkResult;
+  result: Extract<BorrowingCapacityResult, { status: "ok" }>;
   input: BorrowingCapacityInput;
   exact: Format;
   euros: Format;

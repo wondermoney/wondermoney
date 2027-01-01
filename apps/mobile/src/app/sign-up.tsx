@@ -1,4 +1,4 @@
-import { type Href, Link, useLocalSearchParams, useRouter } from 'expo-router'
+import { Link, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -110,7 +110,7 @@ export default function SignUpRoute() {
     <SignUpScreen
       onBack={fromIntro ? () => {
         if (router.canGoBack()) router.back()
-        else router.replace('/welcome' as Href)
+        else router.replace('/welcome')
       } : undefined}
       emailLocked={invite.status === 'valid'}
       greeting={greeting}

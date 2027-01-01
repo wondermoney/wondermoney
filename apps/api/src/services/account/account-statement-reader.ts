@@ -168,7 +168,8 @@ function dateParts(value: string): [number, number, number] | undefined {
   if (compact) return [Number(compact[1]), Number(compact[2]), Number(compact[3])];
   const match = DATE_PATTERN.exec(value.trim());
   if (!match) return undefined;
-  const [first, second, third] = [match[1]!, match[2]!, match[3]!];
+  const [, first, second, third] = match;
+  if (!first || !second || !third) return undefined;
   if (first.length === 3 || third.length === 3) return undefined;
   if (first.length === 4 && third.length === 4) return undefined;
   return [Number(first), Number(second), Number(third)];
@@ -363,8 +364,8 @@ function isTypeHeader(header: string): boolean {
 /** The row of column names: the one in the first rows whose cells most look like statement headers. */
 export function findHeaderRow(grid: StatementGrid): number {
   let best = { index: -1, score: 0 };
-  for (let index = 0; index < Math.min(HEADER_SCAN_ROWS, grid.length); index++) {
-    const row = grid[index]!;
+  for (const [index, row] of grid.entries()) {
+    if (index >= HEADER_SCAN_ROWS) break;
     if (row.some((cell) => isDateLike(cell) || isNumericCell(cell))) continue;
     const fields = new Set<string>();
     for (const cell of row) {
@@ -376,7 +377,8 @@ export function findHeaderRow(grid: StatementGrid): number {
 
   // No recognisable names: the text-only row just above the first transaction-looking row.
   const firstData = grid.findIndex((row) => row.some(isDateLike) && row.some((cell) => !isDateLike(cell) && isNumericCell(cell)));
-  if (firstData > 0 && grid[firstData - 1]!.filter((cell) => cell !== '').length >= 2 && !grid[firstData - 1]!.some(isNumericCell)) return firstData - 1;
+  const header = grid[firstData - 1];
+  if (header && header.filter((cell) => cell !== '').length >= 2 && !header.some(isNumericCell)) return firstData - 1;
   return -1;
 }
 
@@ -498,9 +500,13 @@ function fillColumnsByValues(grid: StatementGrid, headerRowIndex: number, profil
   }
   if (columns.amount === undefined && columns.debit === undefined && columns.credit === undefined) {
     const numbers = profiles.filter((profile) => !taken.has(profile.index) && profile.numberShare >= 0.9 && profile.emptyShare < 0.1);
-    if (numbers.length === 1) { columns.amount = numbers[0]!.index; taken.add(numbers[0]!.index); }
-    if (numbers.length === 2) {
-      const pair = runningBalancePair(dataRows(grid, headerRowIndex), numbers[0]!.index, numbers[1]!.index, language);
+    const [first, second, third] = numbers;
+    if (!first || third) return;
+    if (!second) {
+      columns.amount = first.index;
+      taken.add(first.index);
+    } else {
+      const pair = runningBalancePair(dataRows(grid, headerRowIndex), first.index, second.index, language);
       if (pair) { columns.amount = pair.amount; columns.balance = pair.balance; taken.add(pair.amount); taken.add(pair.balance); }
     }
   }
@@ -787,9 +793,8 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
   const mayBeCount = ids.length > 0 && ids.every(isSmallNumber);
   let lastTransactionRow = 0;
 
-  for (let index = mapping.headerRowIndex + 1; index < grid.length; index++) {
-    const cells = grid[index]!;
-    if (cells.every((cell) => cell === '')) continue;
+  for (const [index, cells] of grid.entries()) {
+    if (index <= mapping.headerRowIndex || cells.every((cell) => cell === '')) continue;
     const cell = (column: number | undefined) => (column === undefined ? '' : cells[column] ?? '');
     const date = parseStatementDate(cellText(cell(columns.date)), mapping.dateFormat);
     const amount = readAmount(cell, mapping, sign);

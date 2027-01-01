@@ -38,7 +38,7 @@ type DocsPage = (typeof source)['$inferPage'];
 
 /** The language a page's text is in: the default locale's when it stands in for a missing one. */
 export function contentLocale(page: DocsPage): Locale {
-  const locale = page.path.split('/', 1)[0]!;
+  const locale = page.path.split('/', 1)[0];
   return isLocale(locale) ? locale : defaultLocale;
 }
 

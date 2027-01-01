@@ -255,7 +255,7 @@ describe('a write the database refuses during a bank sync', () => {
         requisition: { getRequisitionById: () => Promise.resolve({ accounts: ids, institution_id: 'BANK', status: 'LN' }) },
       });
       const connection = { ...connectionRef(1, { appuserId: household.appuser.appuserKey, tenantId: household.tenant.tenantKey }), bankConnectionKey: null as unknown as number };
-      const result = await accountService.syncAccountsForRequisition({ connection }, { em: shared as unknown as NonNullable<NonNullable<Parameters<typeof accountService.syncAccountsForRequisition>[1]>['em']>, provider, reportAccountFailure: () => undefined });
+      const result = await accountService.syncAccountsForRequisition({ connection }, { em: shared, provider, reportAccountFailure: () => undefined });
       return { result, shared };
     };
 

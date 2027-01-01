@@ -10,7 +10,7 @@ it('pauses queries while the app lock covers the page, as in the background', ()
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((_event: string, listener: typeof change) => {
     change = listener
     return { remove: () => undefined }
-  }) as never)
+  }))
   const stop = wireQueryClientToDeviceState()
 
   change('background')

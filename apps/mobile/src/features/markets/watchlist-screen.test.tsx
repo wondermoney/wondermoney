@@ -62,13 +62,13 @@ describe('WatchlistScreen', () => {
     ['KWD', 1.234, 0.005, 'KWD 1.234', '+KWD 0.005'],
     [null, 0.000012, 0.000001, '0.000012', '+0.000001'],
   ])('shows a %s price of %d with the decimals the market quotes', async (currency, price, change, shownPrice, shownChange) => {
-    const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0]!, quote: { ...loadedQuote, change, changePercent: null, currency, price } }] } })
+    const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0], quote: { ...loadedQuote, change, changePercent: null, currency, price } }] } })
     const texts = within(view.getByTestId('watchlist-row-AAPL')).getAllByText(/\d/).map((node) => String(node.props.children).replace(/\u00a0/g, ' ')).filter((text) => text !== '1D')
     expect(texts).toEqual([shownPrice, shownChange])
   })
 
   it("leads each row with the ticker's logo when known, else its letters", async () => {
-    const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0]!, logoUrl: 'https://cdn.example/aapl.png' }, rows[1]!] } })
+    const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0], logoUrl: 'https://cdn.example/aapl.png' }, rows[1]] } })
     const hidden = { includeHiddenElements: true }
     expect(view.getByTestId('watchlist-mark-AAPL-image', hidden)).toBeOnTheScreen()
     expect(view.queryByTestId('watchlist-mark-ZZZZ-image', hidden)).not.toBeOnTheScreen()
@@ -155,7 +155,7 @@ describe('WatchlistScreen', () => {
 
   it('shows the last close with its day when the source has no live price', async () => {
     const { view } = await setup({ state: { status: 'loaded', rows: [{
-      ...rows[0]!,
+      ...rows[0],
       lastClose: { close: 200, changePercent: -1.5, date: '2026-08-07' },
       quote: { ...loadedQuote, change: null, changePercent: null, price: null },
     }] } })
@@ -189,7 +189,7 @@ describe('WatchlistScreen', () => {
 
   it('shows a daily percentage even when price and amount change are unavailable', async () => {
     const { view } = await setup({
-      state: { status: 'loaded', rows: [{ ...rows[0]!, quote: { ...loadedQuote, price: null, change: null } }] },
+      state: { status: 'loaded', rows: [{ ...rows[0], quote: { ...loadedQuote, price: null, change: null } }] },
     })
     expect(view.getByText('+0.45%')).toBeOnTheScreen()
   })

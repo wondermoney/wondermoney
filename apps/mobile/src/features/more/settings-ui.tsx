@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -101,7 +101,7 @@ export function SettingsPage({ section, children, backLabel, onBack, backDisable
         onClose={() => setPicking(false)}
         onSelect={(next) => {
           setPicking(false)
-          if (next !== section) router.replace(SETTINGS_HREF[next] as Href)
+          if (next !== section) router.replace(SETTINGS_HREF[next])
         }}
         title={t('settings.title')}
         value={section}

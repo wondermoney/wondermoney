@@ -31,16 +31,11 @@ export interface DataExport {
   status: DataExportStatus;
 }
 
-interface DataExportApiClient {
-  get: typeof api.get;
-  post: typeof api.post;
-}
-
 const DATA_EXPORTS_KEY = ["user", "data-exports"] as const;
 const POLL_INTERVAL_MS = 3000;
 
 async function listDataExports(
-  apiClient: DataExportApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<DataExport[]> {
   const { data } = await apiClient.get<{ exports: DataExport[] }>(
     "/v1/user/me/exports",
@@ -62,7 +57,7 @@ export function dataExportPasswordLength(password: string) {
  */
 async function startDataExport(
   options: { password?: string } = {},
-  apiClient: DataExportApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
 ): Promise<DataExport> {
   const { data } = await apiClient.post<{ export: DataExport }>(
     "/v1/user/me/exports",
@@ -77,7 +72,7 @@ async function startDataExport(
 /** The zip of a `stream` export, built by the server as it downloads. */
 export async function downloadStreamedDataExport(
   id: string,
-  apiClient: DataExportApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<Blob> {
   const { data } = await apiClient.get<Blob>(
     `/v1/user/me/exports/${encodeURIComponent(id)}/download`,

@@ -120,7 +120,7 @@ describe("MoneyInput", () => {
     const onEvaluated = vi.fn();
     renderMoneyInput(<ControlledMoneyInput onEvaluated={onEvaluated} />);
 
-    const input = screen.getByLabelText("Amount") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Amount");
     await user.type(input, "12.50");
     await user.tab();
 

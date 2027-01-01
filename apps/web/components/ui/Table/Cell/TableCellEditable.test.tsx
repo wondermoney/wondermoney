@@ -22,7 +22,7 @@ function renderCell(value: string | number, updateData: UpdateData, locale = "en
       <button type="button">elsewhere</button>
     </NextIntlClientProvider>,
   );
-  return screen.getByRole("textbox") as HTMLInputElement;
+  return screen.getByRole<HTMLInputElement>("textbox");
 }
 
 async function editAndBlur(updateData: UpdateData) {

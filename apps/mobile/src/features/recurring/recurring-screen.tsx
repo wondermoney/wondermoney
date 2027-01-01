@@ -182,7 +182,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
   const canRetryRead = scanNeedsRefresh || state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
   const showsSummary = summary !== null && (rows.length > 0 || state.itemsUnavailable)
-  const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
+  const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0] : itemCurrencies.length === 1 ? itemCurrencies[0] : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
   const agenda = state.agendaMonth ? (
     <Section title={t('recurring.calendar')} variant="open">

@@ -75,7 +75,7 @@ function renderWithClient(node: React.ReactNode) {
   client.invalidateQueries = ((filters?: Parameters<typeof original>[0]) => {
     invalidated.push(filters?.queryKey);
     return original(filters);
-  }) as typeof client.invalidateQueries;
+  });
   const tree = (content: React.ReactNode) => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={{ ...enMessages, ...budgetMessages }}>

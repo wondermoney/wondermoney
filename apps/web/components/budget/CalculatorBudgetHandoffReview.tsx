@@ -310,8 +310,8 @@ export function CalculatorBudgetHandoffReview({
       if (!row.selected) {
         return {
           amount: null,
-          amountError: null as string | null,
-          categoryError: null as string | null,
+          amountError: null,
+          categoryError: null,
         };
       }
       const validAmount = parseBudgetAmount(row.amount, locale, currencyCode);

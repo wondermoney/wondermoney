@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderBankKeyLapseRescueEmail } from '@wondermoney/react-email';
 
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
@@ -138,7 +139,8 @@ async function claimBankKeyLapseRescue(tx: EntityManager, recipient: BankKeyLaps
   const connection = tx.getConnection();
   const eligible = eligibleForLapseRescue(now);
   const cooldownCutoff = new Date(now.getTime() - BANK_KEY_LAPSE_RESCUE_COOLDOWN_MS);
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "a"."appuser_key", ?, ?, 'sending', 1, ?, ?
        from "appuser" "a"
@@ -155,9 +157,8 @@ async function claimBankKeyLapseRescue(tx: EntityManager, recipient: BankKeyLaps
       ...eligible.params,
       cooldownCutoff,
     ],
-    'get',
     tx.getTransactionContext(),
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return null;
   return {
     release: () => connection.execute('delete from "sent_email" where "sent_email_key" = ?', [claimed.sentEmailKey]),

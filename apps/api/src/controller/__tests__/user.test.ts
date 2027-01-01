@@ -1,8 +1,10 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
+import { AppuserAccountType } from '@entity/Appuser';
 import { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 
@@ -53,7 +55,7 @@ describe('user controller', () => {
       preferences: {},
     };
 
-    await getCurrentUserProfile({ user } as unknown as Request, { json } as unknown as Response);
+    await getCurrentUserProfile(mockReq({ user }), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({
       profile: {
@@ -75,7 +77,7 @@ describe('user controller', () => {
     const check = async (overrides = {}) => {
       const json = vi.fn();
       const request = { authUser: { user: { id: 'current' } }, query: { include: 'instanceAdmin' }, user, ...overrides };
-      await getCurrentUserProfile(request as unknown as Request, { json } as unknown as Response);
+      await getCurrentUserProfile(request as unknown as Request, mockRes({ json }));
       return (json.mock.calls[0]?.[0] as { profile: object }).profile;
     };
     expect(await check()).toHaveProperty('instanceAdmin', true);
@@ -93,7 +95,7 @@ describe('user controller', () => {
     const scope = async (externalUserId: string, tenantKey: number, householdRole = 'member', accountType = 'regular') => {
       const json = vi.fn();
       const request = { householdRole, tenant: { tenantKey }, user: { accountType, externalUserId } };
-      await getCurrentUserProfile(request as unknown as Request, { json } as unknown as Response);
+      await getCurrentUserProfile(request as unknown as Request, mockRes({ json }));
       return (json.mock.calls[0]?.[0] as { profile: { reviewScope?: string } }).profile.reviewScope;
     };
     const previous = await scope('first', 1);
@@ -108,9 +110,9 @@ describe('user controller', () => {
   it('tells the shared demo account apart, so clients show the demo banner', async () => {
     const { getCurrentUserProfile } = await import('../user');
     const json = vi.fn();
-    const user = { accountType: 'demo', appuserKey: 1, emailAddress: 'demo@wonder.money', firstName: 'Sofia', lastName: 'Martins', preferences: {} };
+    const user = { accountType: AppuserAccountType.DEMO, appuserKey: 1, emailAddress: 'demo@wonder.money', firstName: 'Sofia', lastName: 'Martins', preferences: {} };
 
-    await getCurrentUserProfile({ user } as unknown as Request, { json } as unknown as Response);
+    await getCurrentUserProfile(mockReq({ user }), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({ profile: expect.objectContaining({ demo: true }) });
   });
@@ -128,7 +130,7 @@ describe('user controller', () => {
       preferences: { aiHidden: true },
     };
 
-    await getCurrentUserProfile({ user } as unknown as Request, { json } as unknown as Response);
+    await getCurrentUserProfile(mockReq({ user }), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({
       profile: expect.objectContaining({
@@ -144,7 +146,7 @@ describe('user controller', () => {
     const json = vi.fn();
     const user = { appuserKey: 1, emailAddress: 'person@example.com', firstName: 'Ada', lastName: 'Lovelace', preferences: {} };
 
-    await getCurrentUserProfile({ user } as unknown as Request, { json } as unknown as Response);
+    await getCurrentUserProfile(mockReq({ user }), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({
       profile: expect.objectContaining({
@@ -159,7 +161,7 @@ describe('user controller', () => {
     const { getCurrentUserProfile } = await import('../user');
     const profileOf = (preferences: Record<string, unknown>) => {
       const json = vi.fn();
-      void getCurrentUserProfile({ user: { appuserKey: 1, emailAddress: 'person@example.com', firstName: 'Ada', lastName: 'Lovelace', preferences } } as unknown as Request, { json } as unknown as Response);
+      void getCurrentUserProfile(mockReq({ user: { appuserKey: 1, emailAddress: 'person@example.com', firstName: 'Ada', lastName: 'Lovelace', preferences } }), mockRes({ json }));
       return (json.mock.calls[0]?.[0] as { profile: { aiProviders: unknown } }).profile;
     };
     expect(profileOf({}).aiProviders).toEqual({ statementImport: { kind: 'openai-compatible', name: null } });
@@ -186,7 +188,7 @@ describe('user controller', () => {
       },
     } as unknown as Request;
 
-    await getCurrentUserProfile(req, { json } as unknown as Response);
+    await getCurrentUserProfile(req, mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({
       profile: {
@@ -210,9 +212,9 @@ describe('user controller', () => {
       const { updateData } = await import('../user');
       const sendStatus = vi.fn();
       const next = vi.fn();
-      const req = { body, params: { userId: '1' }, query: {}, user: { appuserKey: 1 } } as unknown as Request;
+      const req = mockReq({ body, params: { userId: '1' }, query: {}, user: { appuserKey: 1 } });
 
-      await updateData(req, { sendStatus } as unknown as Response, next).catch((error: unknown) => {
+      await updateData(req, mockRes({ sendStatus }), next).catch((error: unknown) => {
         next(error);
       });
 
@@ -281,8 +283,8 @@ describe('user controller', () => {
       const next = vi.fn();
 
       await updateData(
-        { body: { firstName: 'Grace' }, params: {}, query: {}, user: { appuserKey: 1 } } as unknown as Request,
-        { sendStatus } as unknown as Response,
+        mockReq({ body: { firstName: 'Grace' }, params: {}, query: {}, user: { appuserKey: 1 } }),
+        mockRes({ sendStatus }),
         next,
       );
 
@@ -295,9 +297,9 @@ describe('user controller', () => {
     it('validates the requisition id instead of passing req.params through raw', async () => {
       const { getRequisition } = await import('../user');
       const json = vi.fn();
-      const req = { params: { requisitionId: 'not a valid id!' }, query: {}, user: { appuserKey: 1 } } as unknown as Request;
+      const req = mockReq({ params: { requisitionId: 'not a valid id!' }, query: {}, user: { appuserKey: 1 } });
 
-      await expect(getRequisition(req, { json } as unknown as Response)).rejects.toMatchObject({ status: 400 });
+      await expect(getRequisition(req, mockRes({ json }))).rejects.toMatchObject({ status: 400 });
       expect(mocks.findOne).not.toHaveBeenCalled();
       expect(json).not.toHaveBeenCalled();
     });
@@ -306,13 +308,13 @@ describe('user controller', () => {
       mocks.findOne.mockResolvedValue({ accounts: { getItems: () => [] }, requisitionId: 'req-1' });
       const { getRequisition } = await import('../user');
       const json = vi.fn();
-      const req = {
+      const req = mockReq({
         params: { requisitionId: 'req-1', userId: '999' },
         query: {},
         user: { appuserKey: 1 },
-      } as unknown as Request;
+      });
 
-      await getRequisition(req, { json } as unknown as Response);
+      await getRequisition(req, mockRes({ json }));
 
       expect(mocks.findOne).toHaveBeenCalledWith(
         NordigenRequisition,
@@ -323,7 +325,7 @@ describe('user controller', () => {
   });
 
   describe('getRequisitions', () => {
-    const buildReq = () => ({ user: { appuserKey: 1 } }) as unknown as Request;
+    const buildReq = () => mockReq({ user: { appuserKey: 1 } });
 
     const mockFind = (input: {
       accountFinancialInstitutions?: unknown[];
@@ -355,7 +357,7 @@ describe('user controller', () => {
       const { getRequisitions } = await import('../user');
       const json = vi.fn();
 
-      await getRequisitions(buildReq(), { json } as unknown as Response);
+      await getRequisitions(buildReq(), mockRes({ json }));
 
       expect(json).toHaveBeenCalledWith({
         requisitions: [{
@@ -383,7 +385,7 @@ describe('user controller', () => {
       const { getRequisitions } = await import('../user');
       const json = vi.fn();
 
-      await getRequisitions(buildReq(), { json } as unknown as Response);
+      await getRequisitions(buildReq(), mockRes({ json }));
 
       const { requisitions } = json.mock.calls[0]?.[0] as { requisitions: { accounts: { accountKey: number; accountName: null | string }[] }[] };
       expect(requisitions.map((requisition) => requisition.accounts)).toEqual([
@@ -414,7 +416,7 @@ describe('user controller', () => {
       const { getRequisitions } = await import('../user');
       const json = vi.fn();
 
-      await getRequisitions(buildReq(), { json } as unknown as Response);
+      await getRequisitions(buildReq(), mockRes({ json }));
 
       expect(json).toHaveBeenCalledWith({
         requisitions: [
@@ -452,7 +454,7 @@ describe('user controller', () => {
         const { getRequisitions } = await import('../user');
         const json = vi.fn();
 
-        await getRequisitions(buildReq(), { json } as unknown as Response);
+        await getRequisitions(buildReq(), mockRes({ json }));
 
         expect(json).toHaveBeenCalledWith({
           requisitions: [
@@ -480,7 +482,7 @@ describe('user controller', () => {
       const { getRequisitions } = await import('../user');
       const json = vi.fn();
 
-      await getRequisitions(buildReq(), { json } as unknown as Response);
+      await getRequisitions(buildReq(), mockRes({ json }));
 
       expect(json).toHaveBeenCalledWith({
         requisitions: [
@@ -515,7 +517,7 @@ describe('user controller', () => {
       const { getRequisitions } = await import('../user');
       const json = vi.fn();
 
-      await getRequisitions(buildReq(), { json } as unknown as Response);
+      await getRequisitions(buildReq(), mockRes({ json }));
 
       expect(json).toHaveBeenCalledWith({
         requisitions: [
@@ -530,7 +532,7 @@ describe('user controller', () => {
       const { getRequisitions } = await import('../user');
       const json = vi.fn();
 
-      await getRequisitions(buildReq(), { json } as unknown as Response);
+      await getRequisitions(buildReq(), mockRes({ json }));
 
       expect(mocks.find).toHaveBeenCalledWith(
         EnableBankingConnection,

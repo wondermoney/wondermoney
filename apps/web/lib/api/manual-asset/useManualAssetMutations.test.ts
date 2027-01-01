@@ -18,8 +18,8 @@ function staleAfter(
     ["manual-asset", "7"],
     ["manual-asset", "8"],
     ["net-worth"],
-    reportsKeys.netWorthHistory({} as never),
-    reportsKeys.spendingByCategory({} as never),
+    reportsKeys.netWorthHistory({}),
+    reportsKeys.spendingByCategory({}),
     ["accounts"],
   ];
   for (const key of keys) client.setQueryData(key, {});
@@ -38,7 +38,7 @@ test("a change to an asset refreshes the list, that asset, and net worth today a
       ["manual-assets"],
       ["manual-asset", "7"],
       ["net-worth"],
-      reportsKeys.netWorthHistory({} as never),
+      reportsKeys.netWorthHistory({}),
     ],
   );
 });

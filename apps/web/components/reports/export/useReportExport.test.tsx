@@ -64,7 +64,7 @@ async function runExportAndReadRawCsv(
       await result.current.exportData();
     });
     assert.equal(blobs.length, 1);
-    return await readBlob(blobs[0]!);
+    return await readBlob(blobs[0]);
   } finally {
     click.mockRestore();
     URL.createObjectURL = createObjectURL;

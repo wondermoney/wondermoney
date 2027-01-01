@@ -61,7 +61,7 @@ describe("SelectField", () => {
       />,
     );
 
-    const select = screen.getByLabelText("Region") as HTMLSelectElement;
+    const select = screen.getByLabelText<HTMLSelectElement>("Region");
     expect(select.value).toBe("mainland");
     expect(select.getAttribute("aria-invalid")).toBe("true");
     expect(select.getAttribute("aria-describedby")).toBe("region-error region-help");
@@ -85,7 +85,7 @@ describe("DateField", () => {
       />,
     );
 
-    const input = screen.getByLabelText("Start date") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Start date");
     expect(input.type).toBe("date");
     expect(input.value).toBe("2026-01-15");
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -110,7 +110,7 @@ describe("Checkbox, CheckboxField and ToggleChip", () => {
       />,
     );
 
-    const box = screen.getByRole("checkbox", { name: /Joint filing/ }) as HTMLInputElement;
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: /Joint filing/ });
     expect(box.checked).toBe(false);
     expect(box.getAttribute("aria-describedby")).toBe("joint-help");
 
@@ -131,7 +131,7 @@ describe("Checkbox, CheckboxField and ToggleChip", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Standalone" }));
     expect(onCheck).toHaveBeenCalledWith(true);
 
-    const chip = screen.getByRole("checkbox", { name: "100% renewable" }) as HTMLInputElement;
+    const chip = screen.getByRole<HTMLInputElement>("checkbox", { name: "100% renewable" });
     expect(chip.checked).toBe(true);
     fireEvent.click(chip);
     expect(onChip).toHaveBeenCalledWith(false);
@@ -156,7 +156,7 @@ describe("RadioGroup", () => {
       />,
     );
 
-    const radioB = screen.getByRole("radio", { name: /Joint/ }) as HTMLInputElement;
+    const radioB = screen.getByRole<HTMLInputElement>("radio", { name: /Joint/ });
     expect(radioB.checked).toBe(false);
     fireEvent.click(radioB);
     expect(onChange).toHaveBeenCalledWith("b");

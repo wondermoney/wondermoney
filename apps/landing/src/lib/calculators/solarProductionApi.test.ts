@@ -56,7 +56,7 @@ function pvgis(respond?: (url: URL, call: number, signal: AbortSignal) => Respon
     if (url.pathname.endsWith("/seriescalc")) return ok(seriesFor(url, 400));
     throw new Error(`unexpected ${url}`);
   });
-  return { fetch: fetch as unknown as typeof globalThis.fetch, calls };
+  return { fetch: fetch as typeof globalThis.fetch, calls };
 }
 
 const CANONICAL = "lat=38.70&lon=-9.15&angle=20&aspect=-45&loss=14";

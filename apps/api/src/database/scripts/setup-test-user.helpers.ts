@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { checkLocalDbTarget } from '@config/local-db-guard';
 
 export interface SetupTestUserPassword {
@@ -9,7 +10,7 @@ export interface SetupTestUserPassword {
 
 /** Refuse to run `setup-test-user.ts` against anything other than a local database. */
 export function assertSetupTestUserTarget(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
 ): void {
   const result = checkLocalDbTarget({
     command: 'setup:test',
@@ -29,7 +30,7 @@ export function assertSetupTestUserTarget(
  * password (24 bytes -> 32 base64url characters) to be printed once in the script summary.
  */
 export function resolveSetupTestUserPassword(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
   generatePassword: () => string = () => randomBytes(24).toString('base64url'),
 ): SetupTestUserPassword {
   const configured = env['SETUP_TEST_USER_PASSWORD']?.trim();

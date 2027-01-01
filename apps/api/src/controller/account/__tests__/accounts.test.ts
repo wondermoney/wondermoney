@@ -1,8 +1,9 @@
 import { QueryOrder } from '@mikro-orm/core';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { Account } from '@entity/Account';
 import { AccountType } from '@entity/AccountType';
 import { Appuser } from '@entity/Appuser';
@@ -47,7 +48,7 @@ vi.mock('../../../app.js', () => {
 
 import { createOfflineAccount, getAccount, getAccounts, getAccountTypes, mapAccountSummary, updateAccount } from '../accounts';
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 // Partial relation shapes are intentional: these fixtures only carry the fields the controller
 // reads, so typing the override surface loosely avoids a never-cast on every nested relation.
@@ -99,7 +100,7 @@ describe('getAccount', () => {
     const res = makeResponse();
 
     await getAccount(
-      { params: { accountId: '41' }, query: {}, tenant, user } as unknown as Request,
+      mockReq({ params: { accountId: '41' }, query: {}, tenant, user }),
       res,
     );
 
@@ -144,11 +145,11 @@ describe('getAccount', () => {
     const res = makeResponse();
 
     await getAccount(
-      {
+      mockReq({
         params: { accountId: '41' }, query: {},
         tenant: { tenantKey: 113 },
         user: { appuserKey: 71 },
-      } as unknown as Request,
+      }),
       res,
     );
 
@@ -215,11 +216,11 @@ describe('getAccount', () => {
       const res = makeResponse();
 
       const result = getAccount(
-        {
+        mockReq({
           params: { accountId: '41' }, query: {},
           tenant: { tenantKey: 113 },
           user: { appuserKey: 71 },
-        } as unknown as Request,
+        }),
         res,
       );
 
@@ -240,11 +241,11 @@ describe('getAccount', () => {
 
     await expect(
       getAccount(
-        {
+        mockReq({
           params: { accountId: '41' }, query: {},
           tenant: { tenantKey: 113 },
           user: { appuserKey: 71 },
-        } as unknown as Request,
+        }),
         res,
       ),
     ).rejects.toThrow(/currency relation is unavailable/i);
@@ -259,7 +260,7 @@ describe('getAccounts', () => {
     mocks.find.mockResolvedValue([]);
     const user = { appuserKey: 7, currencyKey: { code: 'EUR' } };
     const tenant = { tenantKey: 11 };
-    const req = { query: {}, tenant, user } as unknown as Request;
+    const req = mockReq({ query: {}, tenant, user });
     const res = makeResponse();
 
     await getAccounts(req, res);
@@ -327,7 +328,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
+      mockReq({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } }),
       res,
     );
 
@@ -408,7 +409,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
+      mockReq({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } }),
       res,
     );
 
@@ -428,7 +429,7 @@ describe('getAccounts', () => {
       .mockResolvedValueOnce([{ errorCode: null, finality: 'non_terminal', requisitionId: 'req-1', updatedAt: new Date(), userVisible: true }]);
     const res = makeResponse();
 
-    await getAccounts({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
+    await getAccounts(mockReq({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } }), res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { syncStatus: unknown }[] };
     expect(payload.accounts[0]?.syncStatus).toEqual({ hasOpenIncident: true, lastError: null, lastSyncedAt: expect.any(String), staleness: 'error' });
@@ -448,7 +449,7 @@ describe('getAccounts', () => {
       .mockResolvedValueOnce([{ errorCode: 'rate_limited', finality: 'terminal_failure', requisitionId: 'req-2', updatedAt: occurredAt, userVisible: false }]);
     const res = makeResponse();
 
-    await getAccounts({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
+    await getAccounts(mockReq({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } }), res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { syncStatus: unknown }[] };
     expect(payload.accounts[0]?.syncStatus).toMatchObject({
@@ -471,7 +472,7 @@ describe('getAccounts', () => {
     mocks.findOne.mockResolvedValue({ name: 'PENDING' }); // pending status lookup
     const res = makeResponse();
 
-    await getAccounts({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
+    await getAccounts(mockReq({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } }), res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { appuserCurrencyAvailableBalance: number; availableBalance: number; balance: number }[] };
     expect(payload.accounts[0]).toMatchObject({ appuserCurrencyAvailableBalance: available, availableBalance: available, balance: 100 });
@@ -497,7 +498,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
+      mockReq({ query: {}, tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } }),
       res,
     );
 
@@ -596,8 +597,8 @@ describe('updateAccount privacy', () => {
     const sendStatus = vi.fn();
 
     await updateAccount(
-      { body: { isPrivate: true }, params: { accountId: '5' }, user: { appuserKey: 1 } } as unknown as Request,
-      { sendStatus } as unknown as Response,
+      mockReq({ body: { isPrivate: true }, params: { accountId: '5' }, user: { appuserKey: 1 } }),
+      mockRes({ sendStatus }),
     );
 
     expect(account.isPrivate).toBe(true);
@@ -608,8 +609,8 @@ describe('updateAccount privacy', () => {
     const account = { accountName: 'Cash', accountOwnerAppuserKey: { appuserKey: 1 }, isPrivate: false };
     mocks.findOne.mockResolvedValue(account);
     await expect(updateAccount(
-      { body: { isPrivate: true }, params: { accountId: '5' }, user: { appuserKey: 2 } } as unknown as Request,
-      { sendStatus: vi.fn() } as unknown as Response,
+      mockReq({ body: { isPrivate: true }, params: { accountId: '5' }, user: { appuserKey: 2 } }),
+      mockRes({ sendStatus: vi.fn() }),
     )).rejects.toBeInstanceOf(ForbiddenError);
     expect(account.isPrivate).toBe(false);
   });
@@ -645,8 +646,8 @@ describe('createOfflineAccount accountTypeId', () => {
     const next = vi.fn();
 
     await createOfflineAccount(
-      { body: { accountTypeId: '3', currencyId: 1, currentBalance: 100, name: 'Cash' }, user: { appuserKey: 7 } } as unknown as Request,
-      { sendStatus } as unknown as Response,
+      mockReq({ body: { accountTypeId: '3', currencyId: 1, currentBalance: 100, name: 'Cash' }, user: { appuserKey: 7 } }),
+      mockRes({ sendStatus }),
       next,
     );
 
@@ -662,8 +663,8 @@ describe('createOfflineAccount accountTypeId', () => {
     const next = vi.fn();
 
     await createOfflineAccount(
-      { body: { currencyId: 1, currentBalance: 100, name: 'Cash' }, user: { appuserKey: 7 } } as unknown as Request,
-      { sendStatus } as unknown as Response,
+      mockReq({ body: { currencyId: 1, currentBalance: 100, name: 'Cash' }, user: { appuserKey: 7 } }),
+      mockRes({ sendStatus }),
       next,
     );
 
@@ -678,8 +679,8 @@ describe('createOfflineAccount accountTypeId', () => {
     const before = Date.now();
 
     await createOfflineAccount(
-      { body: { currencyId: 1, currentBalance: 1000, name: 'Savings' }, user: { appuserKey: 7 } } as unknown as Request,
-      { sendStatus: vi.fn() } as unknown as Response,
+      mockReq({ body: { currencyId: 1, currentBalance: 1000, name: 'Savings' }, user: { appuserKey: 7 } }),
+      mockRes({ sendStatus: vi.fn() }),
       vi.fn(),
     );
 
@@ -695,8 +696,8 @@ describe('createOfflineAccount accountTypeId', () => {
     const next = vi.fn();
 
     await createOfflineAccount(
-      { body: { accountTypeId: '999', currencyId: 1, currentBalance: 100, name: 'Cash' }, user: { appuserKey: 7 } } as unknown as Request,
-      { sendStatus } as unknown as Response,
+      mockReq({ body: { accountTypeId: '999', currencyId: 1, currentBalance: 100, name: 'Cash' }, user: { appuserKey: 7 } }),
+      mockRes({ sendStatus }),
       next,
     );
 

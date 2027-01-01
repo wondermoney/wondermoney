@@ -228,18 +228,18 @@ describe("build-fuel-stations", () => {
       calls.push([String(url), init]);
       return new Response(JSON.stringify(body), { status: 200 });
     };
-    await fetchRows({ fetchImpl: ok({ status: true, resultado: [] }) as typeof fetch });
+    await fetchRows({ fetchImpl: ok({ status: true, resultado: [] }) });
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toContain("PesquisarPostos?idsTiposComb=2101,3201,1120&");
     expect(calls[0][0]).toContain(`qtdPorPagina=${PAGE_SIZE}`);
     expect((calls[0][1]?.headers as Record<string, string>)["User-Agent"]).toBe(USER_AGENT);
     expect(USER_AGENT).not.toMatch(/@/);
-    await expect(fetchRows({ fetchImpl: ok({ status: false, mensagem: "erro" }) as typeof fetch })).rejects.toThrow(/erro/);
+    await expect(fetchRows({ fetchImpl: ok({ status: false, mensagem: "erro" }) })).rejects.toThrow(/erro/);
     await expect(
-      fetchRows({ fetchImpl: ok({ status: true, resultado: new Array(PAGE_SIZE).fill({}) }) as typeof fetch }),
+      fetchRows({ fetchImpl: ok({ status: true, resultado: new Array(PAGE_SIZE).fill({}) }) }),
     ).rejects.toThrow(/truncated/);
     await expect(
-      fetchRows({ fetchImpl: (async () => new Response("", { status: 503 })) as typeof fetch }),
+      fetchRows({ fetchImpl: (async () => new Response("", { status: 503 })) }),
     ).rejects.toThrow(/503/);
   });
 });
@@ -255,11 +255,11 @@ describe("writing the station snapshot", () => {
     writeFileSync(join(target, "index.ts"), "old");
     writeFileSync(join(target, "stale.json"), "{}");
 
-    const bad = (async () => new Response(JSON.stringify({ status: true, resultado: apiRows().slice(0, 100) }))) as typeof fetch;
+    const bad: typeof fetch = (async () => new Response(JSON.stringify({ status: true, resultado: apiRows().slice(0, 100) })));
     await expect(refresh({ fetchImpl: bad, fetchedAt: FETCHED_AT, dir: target })).rejects.toThrow();
     expect(readFileSync(join(target, "index.ts"), "utf8")).toBe("old");
 
-    const good = (async () => new Response(JSON.stringify({ status: true, resultado: apiRows() }))) as typeof fetch;
+    const good: typeof fetch = (async () => new Response(JSON.stringify({ status: true, resultado: apiRows() })));
     await refresh({ fetchImpl: good, fetchedAt: FETCHED_AT, dir: target });
     const files = readdirSync(target).sort();
     expect(files).toEqual(["index.ts", ...DISTRICTS.map((district) => `${district.slug}.json`)].sort());

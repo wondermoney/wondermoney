@@ -1,17 +1,13 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { writableAccountToPersonSql } from '@service/account/account-visibility-sql';
-
-interface Scope {
-  appuserKey: number;
-  tenantKey: number;
-}
 
 export const RECOVERY_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 /** The CSV preview precedes staging. Keep only the time, never the object key or the error. */
-export async function noteStatementPreview(em: EntityManager, { appuserKey, tenantKey }: Scope, at: Date): Promise<void> {
+export async function noteStatementPreview(em: EntityManager, { appuserKey, tenantKey }: TenantContext, at: Date): Promise<void> {
   await em.nativeUpdate(AppuserTenant, { appuserKey: { appuserKey }, deletedAt: null, recordActive: true, tenantKey: { tenantKey } }, { statementPreviewAt: at });
 }
 
@@ -46,7 +42,7 @@ export type UnfinishedImport =
   | { format: string; id: string; kind: 'transactions'; until: string };
 
 /** Only steps the web review can reopen without the original file. Never put the id in a link. */
-export async function findUnfinishedImport(em: EntityManager, scope: Scope, now: Date): Promise<null | UnfinishedImport> {
+export async function findUnfinishedImport(em: EntityManager, scope: TenantContext, now: Date): Promise<null | UnfinishedImport> {
   const [row] = await em.getConnection().execute<{ format: string; id: string; kind: string; until: Date }[]>(
     `select i.kind, i.id, i.format, least(i.expires_at, i.updated_at + interval '48 hours') as until
        ${importMembership}

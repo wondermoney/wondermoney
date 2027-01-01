@@ -1,4 +1,4 @@
-import { type Href, useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -107,12 +107,12 @@ export function PortfoliosRoute() {
       period={period}
       onSelectPeriod={setPeriod}
       onCreatePortfolio={canWrite ? () => router.push('/portfolio/create') : undefined}
-      onAddTransaction={canWrite ? (portfolioId) => router.push(`/portfolio/${portfolioId}/transaction-create` as Href) : undefined}
-      onOpenHolding={(holding) => { if (holding.portfolioId) router.push(`/portfolio/${holding.portfolioId}/holding/${holding.id}` as Href) }}
+      onAddTransaction={canWrite ? (portfolioId) => router.push(`/portfolio/${portfolioId}/transaction-create`) : undefined}
+      onOpenHolding={(holding) => { if (holding.portfolioId) router.push(`/portfolio/${holding.portfolioId}/holding/${holding.id}`) }}
       onRefresh={refresh}
       onLogout={signOut}
       memberFilter={members.multiMember ? { model: members, value: memberFilter, onChange: setMemberChoice } : undefined}
-      onSelectPortfolio={(portfolioId) => router.push({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as unknown as Href)}
+      onSelectPortfolio={(portfolioId) => router.push({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } })}
     />
   )
 }

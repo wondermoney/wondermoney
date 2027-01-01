@@ -273,7 +273,7 @@ test("accepts the FIRE calculator's goal and an allowance's monthly twelfth", ()
     const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
     assert.deepEqual(parsed, handoff);
     assert.deepEqual(
-      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed)),
       handoff,
     );
   }
@@ -314,7 +314,7 @@ test("accepts the electricity comparison's budget line and the compound interest
     const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
     assert.deepEqual(parsed, handoff);
     assert.deepEqual(
-      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed)),
       handoff,
     );
   }
@@ -355,7 +355,7 @@ test("accepts the Porta 65 rent and the two loan instalments", () => {
     const parsed = parseCalculatorHandoffPayload(JSON.stringify(handoff));
     assert.deepEqual(parsed, handoff);
     assert.deepEqual(
-      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed!)),
+      decodeCalculatorHandoffCookie(encodeCalculatorHandoffCookie(parsed)),
       handoff,
     );
   }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, type AlertButton, AppState, Platform } from 'react-native'
+import { Alert, AppState, Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { expectAskedBeforeClosing } from '@/test/discard-question'
@@ -65,7 +65,7 @@ function spyOnAlerts() {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
   const last = () => {
     const call = alert.mock.calls.at(-1)
-    return { title: call?.[0], message: call?.[1], buttons: (call?.[2] ?? []) as AlertButton[] }
+    return { title: call?.[0], message: call?.[1], buttons: (call?.[2] ?? []) }
   }
   return { alert, last }
 }

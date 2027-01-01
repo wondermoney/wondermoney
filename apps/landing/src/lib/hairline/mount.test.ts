@@ -44,7 +44,7 @@ describe("hairline mount", () => {
     expect(svg?.querySelectorAll("path").length).toBeGreaterThan(10);
     expect(box.textContent).toBe("");
     // The kernel's stylesheet: adopted where the DOM supports it, a <style> element otherwise.
-    const adopted = (document as Document & { adoptedStyleSheets?: CSSStyleSheet[] }).adoptedStyleSheets ?? [];
+    const adopted = document.adoptedStyleSheets ?? [];
     expect(adopted.length > 0 || document.querySelector("style[data-hairline-style]") !== null).toBe(true);
 
     // A second pass over the same box draws nothing twice.

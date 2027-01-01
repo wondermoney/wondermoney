@@ -106,7 +106,7 @@ export function readShareFragment(hash: string): SharedSettings | null {
   set("total", amount(params.get("t"), 10_000_000));
   const periods = params.get("e")?.split("_").map((each) => amount(each, 10_000_000));
   if (periods && periods.length >= 1 && periods.length <= 3 && periods.every((each) => each !== undefined)) {
-    read.periods = [...(periods as number[]), ...[0, 0, 0]].slice(0, 3);
+    read.periods = [...periods, ...[0, 0, 0]].slice(0, 3);
   }
   for (const flag of FLAGS) {
     const value = params.get(flag);

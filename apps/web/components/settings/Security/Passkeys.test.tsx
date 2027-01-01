@@ -117,12 +117,12 @@ test("lists each passkey with its name, when it was added and when it was last u
 
   const items = await screen.findAllByRole("listitem");
   assert.equal(items.length, 2);
-  within(items[0]!).getByText("Laptop");
-  within(items[0]!).getByText(/^Added .*Mar/);
-  within(items[0]!).getByText(/^Last used .*May/);
+  within(items[0]).getByText("Laptop");
+  within(items[0]).getByText(/^Added .*Mar/);
+  within(items[0]).getByText(/^Last used .*May/);
   // No name: the password manager it reported, and no use yet.
-  within(items[1]!).getByText("Google Password Manager");
-  within(items[1]!).getByText(enCommon["passkeys-never-used"]);
+  within(items[1]).getByText("Google Password Manager");
+  within(items[1]).getByText(enCommon["passkeys-never-used"]);
 });
 
 test("says so when there are no passkeys", async () => {
@@ -149,7 +149,7 @@ test("adds a passkey and shows it", async () => {
 
   await screen.findByText("Laptop");
   assert.equal(authClient.passkey.addPasskey.mock.calls.length, 1);
-  assert.equal(toast.success.mock.calls[0]![0], enCommon["passkeys-added"]);
+  assert.equal(toast.success.mock.calls[0][0], enCommon["passkeys-added"]);
 });
 
 test("asks for a fresh sign-in when the API says the session is too old to add a passkey", async () => {
@@ -170,7 +170,7 @@ test("asks for a fresh sign-in when the API says the session is too old to add a
 
   await waitFor(() =>
     assert.equal(
-      toast.error.mock.calls[0]![0],
+      toast.error.mock.calls[0][0],
       enCommon["passkeys-error-session-not-fresh"],
     ),
   );
@@ -218,7 +218,7 @@ test("renames a passkey", async () => {
   await userEvent.click(screen.getByRole("button", { name: enCommon.save }));
 
   await screen.findByText("Work laptop");
-  assert.deepEqual(authClient.passkey.updatePasskey.mock.calls[0]![0], {
+  assert.deepEqual(authClient.passkey.updatePasskey.mock.calls[0][0], {
     id: "pk-laptop",
     name: "Work laptop",
   });
@@ -243,7 +243,7 @@ test("deletes a passkey after confirming", async () => {
   );
 
   await screen.findByText(enCommon["passkeys-empty"]);
-  assert.deepEqual(authClient.passkey.deletePasskey.mock.calls[0]![0], {
+  assert.deepEqual(authClient.passkey.deletePasskey.mock.calls[0][0], {
     id: "pk-laptop",
   });
 });
@@ -268,7 +268,7 @@ function answerAddWith(
   let attempt = 0;
   authClient.passkey.addPasskey.mockImplementation(() => {
     sent.push(pendingPasskeyStepUpCode());
-    const result = results[Math.min(attempt, results.length - 1)]!;
+    const result = results[Math.min(attempt, results.length - 1)];
     attempt += 1;
     return Promise.resolve(
       result.code
@@ -310,7 +310,7 @@ test("asks a two-factor account for its authenticator code and sends it with the
   await userEvent.click(proceed);
 
   await waitFor(() =>
-    assert.equal(toast.success.mock.calls[0]![0], enCommon["passkeys-added"]),
+    assert.equal(toast.success.mock.calls[0][0], enCommon["passkeys-added"]),
   );
   assert.deepEqual(sent, ["123456"]);
   // The code is not kept for any later request.
@@ -335,7 +335,7 @@ test("a wrong code is reported and the dialog asks again", async () => {
 
   await waitFor(() =>
     assert.equal(
-      toast.error.mock.calls[0]![0],
+      toast.error.mock.calls[0][0],
       enCommon["passkeys-error-invalid-totp"],
     ),
   );
@@ -361,7 +361,7 @@ test("asks for the code when the API wants one the page did not expect", async (
   await screen.findByLabelText(enCommon["passkeys-totp-label"]);
   assert.deepEqual(sent, [null]);
   assert.equal(
-    toast.error.mock.calls[0]![0],
+    toast.error.mock.calls[0][0],
     enCommon["passkeys-error-totp-required"],
   );
 });
@@ -389,7 +389,7 @@ test("too many wrong codes are reported as such", async () => {
 
   await waitFor(() =>
     assert.equal(
-      toast.error.mock.calls[0]![0],
+      toast.error.mock.calls[0][0],
       enCommon["passkeys-error-too-many-codes"],
     ),
   );
@@ -405,6 +405,6 @@ test("any other 429 gets the general too-many-requests message", async () => {
   );
 
   await waitFor(() =>
-    assert.equal(toast.error.mock.calls[0]![0], enCommon["rate-limited-title"]),
+    assert.equal(toast.error.mock.calls[0][0], enCommon["rate-limited-title"]),
   );
 });

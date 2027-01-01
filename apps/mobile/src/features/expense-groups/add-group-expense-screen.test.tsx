@@ -163,7 +163,7 @@ describe('Add shared expense', () => {
 it('asks before changed shares are lost on the way back to the list', async () => {
   serve({ transactions: [expense(41, 'Tasca')] })
   const { view, onClose } = await renderScreen()
-  const back = () => fireEvent(view.getAllByTestId('native-window')[0]!, 'requestClose')
+  const back = () => fireEvent(view.getAllByTestId('native-window')[0], 'requestClose')
   const isOpen = () => view.queryByRole('header', { name: 'Split with group' }) !== null
   const choose = async () => fireEvent.press(await view.findByRole('button', { name: /^Tasca/ }))
   await choose()

@@ -28,7 +28,7 @@ interface ZodDef {
   valueType?: z.ZodType;
 }
 
-const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: ZodDef } })._zod.def;
+const defOf = (schema: z.ZodType) => (schema as { _zod: { def: ZodDef } })._zod.def;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export interface DocumentedCase {

@@ -1,6 +1,6 @@
-import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 
@@ -16,9 +16,9 @@ vi.mock('@validators/parser', () => ({
 import { getSpendingByCategoryReport } from '../spendingByCategory';
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
-  ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } }) as unknown as Request;
+  mockReq({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } });
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 const makeCategory = (overrides: Record<string, unknown> = {}) => ({
   bgColor: '#f3f3f3',

@@ -257,7 +257,7 @@ describe('RecurringScreen', () => {
     const view = await render(screen(false))
     expect(view.getAllByRole('button', changes)).not.toHaveLength(0)
     // An editor that is open stays with what was typed; the refused save says why.
-    await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
+    await fireEvent.press(view.getAllByTestId('recurring-edit')[0])
     expect(view.getByLabelText('Display name')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Display name'), 'Choir')
     await view.rerender(screen(true))
@@ -291,7 +291,7 @@ describe('RecurringScreen', () => {
     expect(view.getAllByTestId('recurring-edit')).toHaveLength(2)
     expect(view.getByRole('button', { name: 'Scan again' })).toBeEnabled()
     // An open editor stays when the account becomes view only, and no other opens.
-    await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
+    await fireEvent.press(view.getAllByTestId('recurring-edit')[0])
     expect(view.getByLabelText('Display name')).toBeOnTheScreen()
     await view.rerender(screen([2, 3]))
     expect(view.getByLabelText('Display name')).toBeOnTheScreen()

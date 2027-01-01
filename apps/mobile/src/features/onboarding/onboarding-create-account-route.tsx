@@ -48,7 +48,7 @@ export function OnboardingCreateAccountRoute() {
   const destination = afterAccountCreated(params.then, '/')
   // Back returns to the view this screen was opened from, not to the journey's first step.
   const from = parseAccountOrigin(params.from)
-  const backTo = (from ? `/onboarding?resume=${from}` : '/onboarding') as Href
+  const backTo: Href = from ? `/onboarding?resume=${from}` : '/onboarding'
   const options = useOfflineAccountOptions()
   const manual = params.then === undefined
   const create = useCreateOfflineAccount()
@@ -110,7 +110,7 @@ export function OnboardingCreateAccountRoute() {
       // Keep both submit actions locked until this route is replaced.
       guard.release()
       router.replace(add && accountKey !== null
-        ? `/accounts/transactions/create?accountId=${accountKey}&from=onboarding` as Href
+        ? `/accounts/transactions/create?accountId=${accountKey}&from=onboarding`
         : afterAccountCreated(params.then, '/', accountKey))
       return null
     }}

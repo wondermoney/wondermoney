@@ -37,13 +37,13 @@ describe('transaction enrichment queue', () => {
   });
 
   it('sends a minimal reconstructed payload', async () => {
-    const boss = {
+    const boss: MockBoss = {
       queued: [] as [string, Record<string, unknown>, Record<string, unknown>][],
       send(this: { queued: [string, Record<string, unknown>, Record<string, unknown>][] }, queue: string, data: Record<string, unknown>, options?: { singletonKey?: string }) {
         this.queued.push([queue, data, options ?? {}]);
         return Promise.resolve(undefined);
       },
-    } as unknown as MockBoss;
+    };
 
     await enqueueTransactionEnrichmentGptJob({
       correlationId: 'corr-1',
@@ -63,13 +63,13 @@ describe('transaction enrichment queue', () => {
   });
 
   it('drops extra fields from the payload', async () => {
-    const boss = {
+    const boss: MockBoss = {
       queued: [] as [string, Record<string, unknown>, Record<string, unknown>][],
       send(this: { queued: [string, Record<string, unknown>, Record<string, unknown>][] }, queue: string, data: Record<string, unknown>, options?: { singletonKey?: string }) {
         this.queued.push([queue, data, options ?? {}]);
         return Promise.resolve(undefined);
       },
-    } as unknown as MockBoss;
+    };
 
     await enqueueTransactionEnrichmentGptJob({
       correlationId: 'corr-2',

@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -55,7 +55,7 @@ export function HouseholdJoinRoute() {
 
   const leave = useCallback(() => {
     if (router.canGoBack()) router.back()
-    else router.replace('/' as Href)
+    else router.replace('/')
   }, [router])
 
   const join = async () => {
@@ -63,7 +63,7 @@ export function HouseholdJoinRoute() {
     setFailure(null)
     try {
       await accept.mutateAsync(token)
-      router.replace('/settings/household' as Href)
+      router.replace('/settings/household')
     } catch (error) {
       setFailure(classifyAcceptInviteFailure(error))
     }

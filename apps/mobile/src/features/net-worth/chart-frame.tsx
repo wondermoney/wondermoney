@@ -31,7 +31,7 @@ export const NO_GRID = [{ lineWidth: 0 }]
  * each value through `at`. Zero stays zero, which is where bars start.
  */
 export function plotScale({ min, max, ticks }: ChartScale) {
-  const step = ticks[1]! - ticks[0]!
+  const step = ticks[1] - ticks[0]
   const domain: [number, number] = [Math.round(min / step), Math.round(max / step)]
   return { domain, at: (value: number) => value / step }
 }

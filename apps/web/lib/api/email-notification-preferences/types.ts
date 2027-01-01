@@ -1,5 +1,3 @@
-import type { AxiosError } from "axios";
-
 /**
  * `budgetAlerts`/`weeklyInsights`/`monthlyStory` are gated on account-level email
  * deliverability (language + a valid email address) in addition to the
@@ -50,10 +48,3 @@ export interface UpdateEmailNotificationPreferencesInput {
   importRemindersEnabled?: boolean;
   marketingOptOut?: boolean;
 }
-
-export interface EmailNotificationPreferencesErrorBody {
-  code?: string;
-  message?: string;
-}
-
-export type EmailNotificationPreferencesApiError = AxiosError<EmailNotificationPreferencesErrorBody>;

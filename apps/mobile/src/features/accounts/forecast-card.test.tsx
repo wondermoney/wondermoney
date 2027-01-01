@@ -149,7 +149,7 @@ describe('forecast shortfall', () => {
     // Once on the page, once in the review.
     expect(view.getAllByText('Transit')).toHaveLength(2)
     expect(view.queryByText('Later bill')).toBeNull()
-    let sheet = view.getAllByText('Transit')[0]!.parent
+    let sheet = view.getAllByText('Transit')[0].parent
     while (sheet && !sheet.props.onShow) sheet = sheet.parent
     if (!sheet) throw new Error('Missing inspection sheet')
     await fireEvent(sheet, 'show')

@@ -156,7 +156,7 @@ test("percentages: they must make exactly 100, with at most two decimals", () =>
     [person(1, "33.333"), person(2, "66.667")],
     "en", "EUR");
   assert.equal(precise.problem, "line-errors");
-  assert.equal(precise.shares[0]!.error, "too-precise");
+  assert.equal(precise.shares[0].error, "too-precise");
 });
 
 test("percentages: the rounding remainder goes on the largest percentage", () => {

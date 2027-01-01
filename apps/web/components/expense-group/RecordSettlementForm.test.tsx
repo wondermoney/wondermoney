@@ -146,7 +146,7 @@ const pickOption = async (
   await user.click(await screen.findByRole("option", { name: optionLabel }));
 };
 const amountField = () =>
-  screen.getByRole("textbox", { name: "Amount" }) as HTMLInputElement;
+  screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
 const submit = () => screen.getByRole("button", { name: "Record settlement" });
 
 test.each(["-20", "1000000%"])(
@@ -224,7 +224,7 @@ test("records a suggested payment, prefilled, linked to the money that came in",
   assert.equal(amountField().value, "25");
   assert.equal(select("Currency").textContent, "EUR");
   assert.equal(
-    (screen.getByLabelText("Date") as HTMLInputElement).value,
+    screen.getByLabelText<HTMLInputElement>("Date").value,
     formatDateInputValue(new Date()),
   );
 
@@ -253,7 +253,7 @@ test("records a suggested payment, prefilled, linked to the money that came in",
   await user.click(submit());
 
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  assert.deepEqual(apiMock.post.mock.calls[0]!.slice(0, 2), [
+  assert.deepEqual(apiMock.post.mock.calls[0].slice(0, 2), [
     "/v1/expense-groups/4/settlements",
     {
       fromMemberId: 3,
@@ -287,7 +287,7 @@ test("a blank form defaults to the group's currency, and links nothing between h
   await user.click(submit());
 
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  assert.deepEqual(apiMock.post.mock.calls[0]![1], {
+  assert.deepEqual(apiMock.post.mock.calls[0][1], {
     fromMemberId: 1,
     toMemberId: 2,
     amount: 12.5,
@@ -316,7 +316,7 @@ test("a sum is recorded in the decimals of the currency picked after it", async 
   await user.click(submit());
 
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  const body = apiMock.post.mock.calls[0]![1] as Record<string, unknown>;
+  const body = apiMock.post.mock.calls[0][1] as Record<string, unknown>;
   assert.equal(body.amount, 33);
   assert.equal(body.currencyCode, "JPY");
 });
@@ -341,7 +341,7 @@ test("blocks a payment above the linked transaction's remaining amount", async (
   await user.type(amountField(), "25");
   await user.click(submit());
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  assert.equal(apiMock.post.mock.calls[0]![1].amount, 25);
+  assert.equal(apiMock.post.mock.calls[0][1].amount, 25);
 });
 
 test("choosing another person drops the linked transaction", async () => {

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { ExchangeRate } from '@entity/ExchangeRate';
@@ -24,8 +25,8 @@ describe('editing a transaction amount', () => {
 
   async function attemptEdit(household: Household, transactionKey: number, updatedAmount: number | string): Promise<unknown> {
     const next = vi.fn();
-    const res = { json: () => res, status: () => res } as unknown as Response;
-    const req = { body: { updatedAmount }, headers: {}, params: { transactionId: String(transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
+    const res = mockRes({ json: () => res, status: () => res });
+    const req = mockReq({ body: { updatedAmount }, headers: {}, params: { transactionId: String(transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser });
     await (updateTransaction as Handler)(req, res, next);
     return next.mock.calls[0]?.[0];
   }
@@ -64,8 +65,8 @@ describe('editing a transaction amount', () => {
     const charge = await addTransaction(em, household, { amount: -100, appuserCurrencyBalance: 900, date: new Date('2026-07-30'), status: 'BOOKED' });
     const deposit = await addTransaction(em, household, { amount: 50, appuserCurrencyBalance: 950, date: new Date('2026-07-31'), status: 'BOOKED' });
     const next = vi.fn();
-    const res = { json: () => res } as unknown as Response;
-    const req = { body: { transactionDate: '2026-08-01' }, headers: {}, params: { transactionId: String(charge.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
+    const res = mockRes({ json: () => res });
+    const req = mockReq({ body: { transactionDate: '2026-08-01' }, headers: {}, params: { transactionId: String(charge.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser });
 
     await (updateTransaction as Handler)(req, res, next);
 
@@ -80,8 +81,8 @@ describe('editing a transaction amount', () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const charge = await addTransaction(em, household, { amount: -100, date: new Date('2026-07-30'), enableBankingTransactionId: 'provider-entry', status: 'BOOKED' });
-    const res = { json: () => res } as unknown as Response;
-    const req = { body: { transactionDate: '2026-09-01', updatedAmount: -50 }, headers: {}, params: { transactionId: String(charge.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
+    const res = mockRes({ json: () => res });
+    const req = mockReq({ body: { transactionDate: '2026-09-01', updatedAmount: -50 }, headers: {}, params: { transactionId: String(charge.transactionKey) }, query: {}, tenant: household.tenant, user: household.appuser });
 
     const next = vi.fn();
     await (updateTransaction as Handler)(req, res, next);

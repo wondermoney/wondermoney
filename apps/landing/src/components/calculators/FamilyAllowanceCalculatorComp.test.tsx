@@ -25,11 +25,11 @@ it("starts in 2027, on the 2026 incomes, and goes back to 2026's figures", () =>
   render(<FamilyAllowanceCalculatorComp locale="en" />);
 
   // 7 000 is band 2: 77,30 for the eldest and 166,32 + 59,31 for the younger one.
-  expect((screen.getByRole("radio", { name: "2027" }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "2027" }).checked).toBe(true);
   expect(screen.getByRole("spinbutton", { name: "Household income for 2026" })).toBeTruthy();
   expect(screen.getByText("€302.93")).toBeTruthy();
   expect(screen.getByText("€3,635.16")).toBeTruthy();
-  expect((screen.getByRole("radio", { name: "First request" }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "First request" }).checked).toBe(true);
   expect(screen.getByText(/Band 1 runs up to €3,759\.91 .* band 4 up to €18,799\.55/)).toBeTruthy();
   expect(screen.getByText(/Monthly amounts for 2027, on the 2026 incomes and that year's IAS \(€537\.13\)/)).toBeTruthy();
   expect(pushGtmEvent).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ it("counts the incomes of two years before, and their IAS, for a family that alr
   expect(screen.getByText("Band 2")).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Already received it before 2027" }));
 
-  const income = screen.getByRole("spinbutton", { name: "Household income for 2025" }) as HTMLInputElement;
+  const income = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Household income for 2025" });
   expect(income.value).toBe("22200");
   expect(screen.getByText("Band 3")).toBeTruthy();
   expect(screen.getByText("€247.73")).toBeTruthy();

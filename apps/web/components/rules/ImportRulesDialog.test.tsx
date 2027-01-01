@@ -315,19 +315,19 @@ test("only previews and imports the latest selected file", async () => {
     });
 
     const newest = { ...file, source: "third" };
-    Object.defineProperty(reads[1]!, "result", {
+    Object.defineProperty(reads[1], "result", {
       value: JSON.stringify(newest),
     });
     await act(async () => {
-      reads[1]!.dispatchEvent(new Event("load"));
+      reads[1].dispatchEvent(new Event("load"));
     });
     await screen.findByText("1 rule will be created");
 
-    Object.defineProperty(reads[0]!, "result", {
+    Object.defineProperty(reads[0], "result", {
       value: JSON.stringify({ ...file, source: "second" }),
     });
     await act(async () => {
-      reads[0]!.dispatchEvent(new Event("load"));
+      reads[0].dispatchEvent(new Event("load"));
     });
     await user.click(screen.getByRole("button", { name: "Import 1 rule" }));
     await waitFor(() =>

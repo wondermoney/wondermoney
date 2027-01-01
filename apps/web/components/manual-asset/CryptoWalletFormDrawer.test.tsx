@@ -87,9 +87,9 @@ function renderDrawer(chains: CryptoChain[] = ["bitcoin", "ethereum"]) {
 }
 
 const addressInputs = () =>
-  screen.getAllByLabelText(
+  screen.getAllByLabelText<HTMLInputElement>(
     new RegExp(`^(${w.fields.address}|${w.fields.addressOrXpub})`),
-  ) as HTMLInputElement[];
+  );
 
 test("says plainly that only public addresses are accepted", () => {
   renderDrawer();

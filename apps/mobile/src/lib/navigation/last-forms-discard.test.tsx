@@ -117,7 +117,7 @@ jest.mock('@/features/portfolios/use-portfolio-import', () => ({
 }))
 
 const type = (label: string, text: string) => () => fireEvent.changeText(screen.getByLabelText(label), text)
-const press = (name: string | RegExp, index = 0) => fireEvent.press(screen.getAllByRole('button', { name })[index]!)
+const press = (name: string | RegExp, index = 0) => fireEvent.press(screen.getAllByRole('button', { name })[index])
 const pick = (field: RegExp, option: string) => async () => {
   await press(field)
   await fireEvent.press(screen.getByRole('radio', { name: option }))
@@ -238,7 +238,7 @@ describe('after a save', () => {
   })
 
   it('leaves a receipt at once when it was added, and when it may have been, until a field changes again', async () => {
-    const fill = async () => { await pick(/^Account,/, 'Everyday')(); await press(/^Type,/); await fireEvent.press(screen.getAllByRole('radio')[0]!) }
+    const fill = async () => { await pick(/^Account,/, 'Everyday')(); await press(/^Type,/); await fireEvent.press(screen.getAllByRole('radio')[0]) }
     await open(receipt)
     await fill()
     await press('Confirm and record')

@@ -45,19 +45,13 @@ export interface HoldingPositionSummary {
 export function buildHoldingPositionSummary(
   holding: PortfolioHolding,
 ): HoldingPositionSummary {
-  const holdingWithDetails = holding as PortfolioHolding & {
-    financialAssetSymbol?: string;
-    financialAssetName?: string;
-    financialAssetType?: string;
-    financialAssetLogoUrl?: string;
-  };
   // A trade no exchange rate converts leaves the cost unknown, not partial.
   const costKnown = holding.completeness?.isComplete !== false;
   return {
-    symbol: holdingWithDetails.financialAssetSymbol,
-    name: holdingWithDetails.financialAssetName,
-    type: holdingWithDetails.financialAssetType,
-    logoUrl: holdingWithDetails.financialAssetLogoUrl,
+    symbol: holding.financialAssetSymbol,
+    name: holding.financialAssetName,
+    type: holding.financialAssetType,
+    logoUrl: holding.financialAssetLogoUrl,
     currency: holding.currency,
     quantity: holding.quantity,
     averageCost: costKnown ? holding.averageBuyPrice : null,

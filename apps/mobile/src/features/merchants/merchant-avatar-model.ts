@@ -35,5 +35,5 @@ export function merchantInitial(name: string): string {
 /** The fill and ink for a merchant's initial in one theme half. */
 export function merchantAvatarColorsFor(name: string, scheme: ColorScheme): MerchantAvatarColors {
   const palette = merchantAvatarColors[scheme]
-  return palette[merchantColorIndex(name, palette.length)]!
+  return palette[merchantColorIndex(name, palette.length)]
 }

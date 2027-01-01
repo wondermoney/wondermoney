@@ -102,7 +102,7 @@ describe('useRecurringMutations', () => {
     const counts = { created: 2, updated: 1, skipped: 4 }
     await act(async () => { commit(counts); finish(counts); await first })
     expect(invalidate).toHaveBeenCalledTimes(1)
-    const { predicate } = invalidate.mock.calls[0]![0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }
+    const { predicate } = invalidate.mock.calls[0][0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }
     expect([...affected, ...unaffected].filter((queryKey) => predicate({ queryKey }))).toEqual(affected)
     await hook.unmount()
     client.clear()

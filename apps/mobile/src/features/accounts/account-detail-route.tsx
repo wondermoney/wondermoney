@@ -1,5 +1,5 @@
 import { firstShortfall } from '@wondermoney/shared/account-shortfall'
-import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
@@ -67,7 +67,7 @@ export function AccountDetailRoute() {
   const demo = useProfileDemoFlag()
   const bankReviewAvailable = useConfirmedFeature((features) => features.bankSync && features.bankSyncProviders?.includes('enable_banking'))
   const simplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
-  const bankHref = enableBanking ? connectBankHref('add_account') : simplefin ? '/more/banking/simplefin/connect' as Href : null
+  const bankHref = enableBanking ? connectBankHref('add_account') : simplefin ? '/more/banking/simplefin/connect' : null
   // No fromDate, as web's account page: the API's default period and its
   // comparison. (A fresh `new Date()` here would also churn the query key.)
   const metrics = useAccountMetrics(accountId)
@@ -166,7 +166,7 @@ export function AccountDetailRoute() {
       onConnectBank={query.data?.account.source === 'manual' && bankHref ? () => router.push(bankHref) : undefined}
       onReviewBankConnection={state.status === 'loaded' && state.data.bankUnavailableSince
         && query.data?.canReviewBankConnection === true && bankReviewAvailable && access === 'allowed'
-        ? () => router.push('/more/banking' as Href)
+        ? () => router.push('/more/banking')
         : undefined}
       holdsPortfolio={holdsPortfolio !== false}
       onImportTransactions={importAvailable && query.data?.account.source === 'manual'

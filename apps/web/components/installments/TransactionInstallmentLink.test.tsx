@@ -224,7 +224,7 @@ describe("TransactionInstallmentLinkAction", () => {
     // Installment 3 is two months off and the paid one is never offered.
     assert.equal(options.length, 1);
     assert.match(
-      options[0]!.closest("label")?.textContent ?? "",
+      options[0].closest("label")?.textContent ?? "",
       /Laptop, installment 2 of 3/,
     );
 

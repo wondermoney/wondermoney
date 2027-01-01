@@ -390,7 +390,7 @@ describe('NetWorthRoute', () => {
       ['unknown instance', () => { mockInstanceKnown = false }],
       ['unknown profile', () => { mockDemo = undefined }],
       ['demo', () => { mockDemo = true }],
-      ['stale accounts', () => { mocks.accounts = { ...mocks.accounts!, isSuccess: false, isRefreshFailure: true } }],
+      ['stale accounts', () => { mocks.accounts = { ...mocks.accounts, isSuccess: false, isRefreshFailure: true } }],
       ['failed portfolio query', () => { mocks.portfolios = { ...idle(), error: new Error() } }],
       ['disabled analytics', () => setAnalyticsEnabled(false)],
       ['no analytics client', () => resetAnalytics()],
@@ -517,14 +517,14 @@ describe('NetWorthRoute', () => {
     expect(view.getByTestId('home-credit-cards')).toBeOnTheScreen()
     expect(within(view.getByTestId('home-credit-cards')).getByText('Visa')).toBeOnTheScreen()
     await pullToRefresh()
-    expect(mocks.creditCards!.refetch).toHaveBeenCalled()
+    expect(mocks.creditCards.refetch).toHaveBeenCalled()
   })
 
   it('asks every section again on pull to refresh, the top spending category included', async () => {
     await renderRoute()
     await pullToRefresh()
     for (const name of ['netWorth', 'history', 'accounts', 'budgets', 'cashflow', 'cashflowComparison', 'loans', 'latest', 'reviewSummary', 'insight', 'insights']) {
-      expect(mocks[name]!.refetch).toHaveBeenCalled()
+      expect(mocks[name].refetch).toHaveBeenCalled()
     }
   })
 
@@ -534,8 +534,8 @@ describe('NetWorthRoute', () => {
     beforeEach(() => {
       listeners = []
       jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-        listeners.push(listener as (state: AppStateStatus) => void)
-        return { remove: jest.fn() } as never
+        listeners.push(listener)
+        return { remove: jest.fn() }
       })
       jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'hrtime', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'] })
       jest.setSystemTime(new Date(2026, 10, 30, 21, 0))
@@ -549,7 +549,7 @@ describe('NetWorthRoute', () => {
       await renderRoute()
       expect(mockTodayArgs.cashflow?.getMonth()).toBe(10)
       expect(mockTodayArgs.insight?.getMonth()).toBe(10)
-      expect(mocks.insights!.refetch).not.toHaveBeenCalled()
+      expect(mocks.insights.refetch).not.toHaveBeenCalled()
 
       jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
       await act(() => { listeners.forEach((listener) => listener('active')) })
@@ -558,24 +558,24 @@ describe('NetWorthRoute', () => {
       expect(mockTodayArgs.cashflowComparison?.getMonth()).toBe(11)
       expect(mockTodayArgs.insight?.getMonth()).toBe(11)
       // What the server answers for "now" under keys without a date is asked again.
-      expect(mocks.history!.refetch).toHaveBeenCalled()
-      expect(mocks.budgets!.refetch).toHaveBeenCalled()
-      expect(mocks.insights!.refetch).toHaveBeenCalled()
+      expect(mocks.history.refetch).toHaveBeenCalled()
+      expect(mocks.budgets.refetch).toHaveBeenCalled()
+      expect(mocks.insights.refetch).toHaveBeenCalled()
     })
 
     it('moves this month to the new one on pull to refresh, and waits for the new month', async () => {
       await renderRoute()
       jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
       let finishHistory!: () => void
-      mocks.history!.refetch.mockReturnValue(new Promise<void>((resolve) => { finishHistory = resolve }))
+      mocks.history.refetch.mockReturnValue(new Promise<void>((resolve) => { finishHistory = resolve }))
       let settled = false
       let refresh!: Promise<void>
       await act(async () => { refresh = Promise.resolve(mockScreenProps!.onRefresh()).then(() => { settled = true }) })
       expect(mockTodayArgs.cashflow?.getMonth()).toBe(11)
       expect(mockTodayArgs.insight?.getMonth()).toBe(11)
       // Yesterday's windows are not fetched again: they load under their new keys.
-      for (const name of ['cashflow', 'cashflowComparison', 'insight']) expect(mocks[name]!.refetch).not.toHaveBeenCalled()
-      for (const name of ['netWorth', 'accounts', 'loans', 'latest', 'reviewSummary', 'budgets', 'insights']) expect(mocks[name]!.refetch).toHaveBeenCalledTimes(1)
+      for (const name of ['cashflow', 'cashflowComparison', 'insight']) expect(mocks[name].refetch).not.toHaveBeenCalled()
+      for (const name of ['netWorth', 'accounts', 'loans', 'latest', 'reviewSummary', 'budgets', 'insights']) expect(mocks[name].refetch).toHaveBeenCalledTimes(1)
       // The spinner holds until the new month's history (asked again on the new day) is in.
       expect(settled).toBe(false)
       await act(async () => { finishHistory(); await refresh })
@@ -876,7 +876,7 @@ describe('NetWorthRoute', () => {
     mocks.accounts = Object.assign({}, known, { isFetching: true })
     await view.rerender(page())
     expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
-    mocks.accounts = { ...known!, isSuccess: false, isRefreshFailure: true }
+    mocks.accounts = { ...known, isSuccess: false, isRefreshFailure: true }
     mockHouseholdMembers = { ...member, roleConfirmed: false }
     await view.rerender(page())
     expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()

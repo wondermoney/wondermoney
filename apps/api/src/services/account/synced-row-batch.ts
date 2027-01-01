@@ -1,4 +1,4 @@
-import { type EntityClass, type EntityData, type EntityManager, helper, type Primary, Utils } from '@mikro-orm/core';
+import { type EntityData, type EntityManager, helper, type Primary, Utils } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -335,5 +335,5 @@ class MerchantNotStored extends Error {}
 
 /** `changes` with each entity it names as this entity manager's own reference, which it neither reads nor writes. */
 function ownReferences(em: EntityManager, changes: EntityData<Transaction>): EntityData<Transaction> {
-  return Object.fromEntries(Object.entries(changes).map(([field, value]) => [field, Utils.isEntity<object>(value) ? em.getReference<object>(value.constructor as EntityClass<object>, helper(value).getPrimaryKey() as Primary<object>) : value]));
+  return Object.fromEntries(Object.entries(changes).map(([field, value]) => [field, Utils.isEntity<object>(value) ? em.getReference<object>(value.constructor, helper(value).getPrimaryKey() as Primary<object>) : value]));
 }

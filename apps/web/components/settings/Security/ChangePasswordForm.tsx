@@ -33,13 +33,7 @@ const createFormSchema = (t: ReturnType<typeof useTranslations>) =>
       path: ["confirmNewPassword"],
     });
 
-type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
-
-type Props = {
-  className?: string;
-};
-
-export default function ChangePasswordForm({ className }: Props) {
+export default function ChangePasswordForm({ className }: { className?: string }) {
   const user = useUser();
   const t = useTranslations();
   const form = useForm({
@@ -51,7 +45,7 @@ export default function ChangePasswordForm({ className }: Props) {
     },
   });
 
-  const onSubmit = async (values: FormSchema) => {
+  const onSubmit = async (values: z.infer<ReturnType<typeof createFormSchema>>) => {
     form.clearErrors();
     if (!user || !user.email) return;
 

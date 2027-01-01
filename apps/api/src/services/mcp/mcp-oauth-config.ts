@@ -1,7 +1,6 @@
+import type { ConfigurationSource } from '@config/configuration';
 import { isMcpOAuthRequested, mcpOAuthResource } from '@config/mcp';
 import { BACKEND_URL } from '@utils/constants';
-
-type Env = Readonly<Record<string, string | undefined>>;
 
 /** The one scope an OAuth client can be granted on the MCP server: the read tools. */
 export const MCP_OAUTH_READ_SCOPE = 'mcp:read';
@@ -29,11 +28,11 @@ export const MCP_OAUTH_ACCESS_TOKEN_SECONDS = 15 * 60;
  * switch every OAuth surface reads: the metadata documents, the better-auth plugin, the token
  * check on `POST /v1/mcp` and `GET /v1/instance`.
  */
-export function isMcpOAuthEnabled(env: Env = process.env, apiUrl: string = BACKEND_URL): boolean {
+export function isMcpOAuthEnabled(env: ConfigurationSource = process.env, apiUrl: string = BACKEND_URL): boolean {
   return mcpOAuthResourceIfEnabled(env, apiUrl) !== null;
 }
 
-export function mcpOAuthResourceIfEnabled(env: Env = process.env, apiUrl: string = BACKEND_URL): null | string {
+export function mcpOAuthResourceIfEnabled(env: ConfigurationSource = process.env, apiUrl: string = BACKEND_URL): null | string {
   return isMcpOAuthRequested(env) ? mcpOAuthResource(apiUrl) : null;
 }
 

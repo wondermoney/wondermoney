@@ -42,7 +42,7 @@ export const textStyles = Object.freeze(
           fontSize: scale.fontSize,
           lineHeight: scale.lineHeight,
           letterSpacing: scale.letterSpacing,
-          fontWeight: scale.fontWeight as TextStyle['fontWeight'],
+          fontWeight: scale.fontWeight,
         }),
       ]
     }),

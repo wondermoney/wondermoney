@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,7 +27,7 @@ const asEm = (emMock: object): Em => {
   em['isInTransaction'] ??= () => true;
   em['refresh'] ??= (entity: unknown) => Promise.resolve(entity);
   em['transactional'] ??= (work: (tx: unknown) => Promise<unknown>) => work(em);
-  return em as unknown as Em;
+  return em as Em;
 };
 
 // `account.balance` is the anchor the whole running-balance chain is rebuilt from, so which
@@ -96,7 +98,7 @@ const axiosLikeError = (status: number, data: unknown) =>
 const isOtherHouseholdLookup = (where: Record<string, unknown>) => (where['tenantKey'] as undefined | { $ne?: unknown })?.$ne !== undefined;
 
 const createEm = (overrides: Partial<{ accountType: unknown; currency: Currency | null; deletedAccount: unknown; exchangeRate: unknown; existingAccount: unknown; heldElsewhere: unknown; institution: unknown; tenant: null | Tenant }> = {}) => ({
-  create: vi.fn((_entity: unknown, data: unknown) => data),
+  create: vi.fn((_entity: unknown, data: Record<string, unknown>) => data),
   find: vi.fn().mockResolvedValue([]),
   findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
     const name = (entity as { name?: string }).name;
@@ -115,12 +117,12 @@ const createEm = (overrides: Partial<{ accountType: unknown; currency: Currency 
   persist: vi.fn().mockReturnThis(),
 });
 
-
 /** An em whose active-account lookup finds `account`, as a re-sync of a linked account does. */
 const emWithActiveAccount = (account: Record<string, unknown>) => {
   const em = createEm({ institution: { accountFinancialInstitutionKey: 1 } });
   account['accountOwnerAppuserKey'] ??= tenant().appuserKey;
-  const findOne = em.findOne.getMockImplementation()!;
+  const findOne = em.findOne.getMockImplementation();
+  assert.ok(findOne);
   em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
     if ((entity as { name?: string }).name !== 'Account') return findOne(entity, where);
     return (where['deletedAt'] as undefined | { $ne?: unknown })?.$ne === null ? null : account;
@@ -167,7 +169,7 @@ describe('account initial sync account service', () => {
   it('sets appuserCurrencyBalance to balance for same currency', async () => {
     const em = createEm({ tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'EUR' } }, tenantKey: { tenantKey: 3 } } });
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client()) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['appuserCurrencyBalance']).toBe(10);
     expect(created?.['fxStatus']).toBe('exact');
   });
@@ -175,7 +177,7 @@ describe('account initial sync account service', () => {
   it('stores no converted balance, and marks it missing, when no rate exists', async () => {
     const em = createEm({ exchangeRate: null, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD' } }, tenantKey: { tenantKey: 3 } } });
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client()) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['appuserCurrencyBalance']).toBeNull();
     expect(created?.['fxStatus']).toBe('missing');
   });
@@ -184,14 +186,14 @@ describe('account initial sync account service', () => {
     const creditCardType = { description: 'CREDIT_CARD' };
     const em = createEm({ accountType: creditCardType });
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ cashAccountType: 'CARD' })) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['accountTypeKey']).toBe(creditCardType);
   });
 
   it('leaves the account type alone when the provider reports no card', async () => {
     const em = createEm({ accountType: { description: 'CREDIT_CARD' } });
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ cashAccountType: 'CACC' })) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['accountTypeKey']).toBeUndefined();
   });
 
@@ -201,21 +203,21 @@ describe('account initial sync account service', () => {
   ])('names a new account after its institution when the bank sends an %s name', async (_label, name) => {
     const em = createEm();
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ name })) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['accountName']).toBe('bank-1');
   });
 
   it('uses the institution\'s display name, when it has one, for an account the bank sends unnamed', async () => {
     const em = createEm({ institution: { accountFinancialInstitutionKey: 1, displayName: 'Test Bank', id: 'bank-1', name: 'test-bank' } });
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ name: '' })) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['accountName']).toBe('Test Bank');
   });
 
   it('trims the name the bank sends', async () => {
     const em = createEm();
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ name: '  Current account  ' })) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['accountName']).toBe('Current account');
   });
 
@@ -322,7 +324,7 @@ describe('account initial sync account service', () => {
         const em = createEm();
         const result = await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(fake) });
         expect(result).toMatchObject({ accountsFetched: 2, balanceUnavailableAccountIds: ['acc-1'], failedAccountIds: [], status: 'partial' });
-        const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-2')?.[1];
+        const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-2')?.[1];
         expect(created?.['balance']).toBe(75.5);
       });
 
@@ -433,7 +435,7 @@ describe('account initial sync account service', () => {
   it('records the first provider balance it sees as the opening balance', async () => {
     const em = createEm();
     await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ balance: '250.5' })) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['openingBalance']).toBe(250.5);
     expect(created?.['openingBalanceDate']).toBeInstanceOf(Date);
   });
@@ -473,7 +475,7 @@ describe('account initial sync account service', () => {
     const em = createEm();
     const result = await service.syncAccountsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: providerFromClient(client({ balance: '10abc' })) });
     expect(result).toMatchObject({ accountsFailed: 0, balanceUnavailableAccountIds: ['acc-1'], status: 'partial' });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['accountId'] === 'acc-1')?.[1];
     expect(created?.['balance']).toBeUndefined();
     expect(created?.['refreshedAt']).toBeUndefined();
   });
@@ -487,7 +489,6 @@ describe('account initial sync account service', () => {
     expect(result.accountsFailed).toBe(0);
     expect(em.persist).not.toHaveBeenCalled();
   });
-
 
   it('processes accounts serially and preserves partial success', async () => {
     const em = createEm();
@@ -690,7 +691,7 @@ describe('duplicate-requisition account dedup', () => {
   function matchesWhere(row: Record<string, unknown>, where: Record<string, unknown>): boolean {
     for (const [key, val] of Object.entries(where)) {
       if (key === 'deletedAt') {
-        const isDeletedQuery = Boolean(val) && typeof val === 'object' && '$ne' in val!;
+        const isDeletedQuery = val !== null && typeof val === 'object' && '$ne' in val;
         if (isDeletedQuery ? row['deletedAt'] == null : row['deletedAt'] != null) return false;
         continue;
       }
@@ -712,7 +713,7 @@ describe('duplicate-requisition account dedup', () => {
     let nextAccountKey = 1;
 
     const em = {
-      create: vi.fn((entityClass: unknown, data: unknown) => ({ ...(data as object), __entity: (entityClass as { name: string }).name })),
+      create: vi.fn((entityClass: { name: string }, data: Record<string, unknown>) => ({ ...data, __entity: entityClass.name })),
       find: vi.fn().mockResolvedValue([]),
       findOne: vi.fn((entityClass: unknown, where: Record<string, unknown>) => {
         const name = (entityClass as { name: string }).name;
@@ -809,7 +810,7 @@ describe('account initial sync account service — Enable Banking', () => {
   });
 
   const createEbEm = (overrides: Partial<{ existingAccount: unknown; institution: unknown; tenant: null | Tenant }> = {}) => ({
-    create: vi.fn((_entity: unknown, data: unknown) => data),
+    create: vi.fn((_entity: unknown, data: Record<string, unknown>) => data),
     find: vi.fn().mockResolvedValue([]),
     findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
       const name = (entity as { name?: string }).name;
@@ -834,7 +835,7 @@ describe('account initial sync account service — Enable Banking', () => {
     const result = await service.syncAccountsForRequisition({ connection: conn(5, { externalId: 'session-1' }) }, { em: asEm(em), provider: providerFromClient(enableBankingClient()) });
 
     expect(result).toMatchObject({ accountsCreated: 1, accountsFailed: 0, requisitionId: 'session-1', requisitionKey: 5, status: 'completed' });
-    const createdInstitution = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([entity]) => (entity as { name?: string }).name === 'AccountFinancialInstitution')?.[1];
+    const createdInstitution = em.create.mock.calls.find(([entity]) => (entity as { name?: string }).name === 'AccountFinancialInstitution')?.[1];
     expect(createdInstitution?.['provider']).toBe('enable_banking');
   });
 

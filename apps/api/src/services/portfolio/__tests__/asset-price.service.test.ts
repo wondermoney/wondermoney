@@ -180,7 +180,7 @@ describe('fetchAndSaveAssetPrice', () => {
       low: 122,
       open: 122.5,
       previousClose: 122.34,
-      timestamp: timestamp as unknown as number,
+      timestamp: timestamp as number,
       volume: 6789,
     });
 

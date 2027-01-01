@@ -76,7 +76,7 @@ const typeLabel = (name: string) =>
 function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransactionEditModal>["data"]> = {}, locale = "en", localeMessages: object = messages, closeModal = () => {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <NextIntlClientProvider locale={locale} messages={localeMessages as typeof messages}>
+      <NextIntlClientProvider locale={locale} messages={localeMessages}>
         <PortfolioTransactionEditModal
           isOpen
           closeModal={closeModal}
@@ -101,7 +101,7 @@ function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransac
 async function offeredTypes(financialTransactionTypeId: number) {
   const user = userEvent.setup();
   renderEditor({ financialTransactionTypeId });
-  const current = ["BUY", "SELL", "DIVIDEND"][financialTransactionTypeId - 1]!;
+  const current = ["BUY", "SELL", "DIVIDEND"][financialTransactionTypeId - 1];
   const trigger = screen
     .getAllByRole("combobox")
     .find((element) => element.textContent === typeLabel(current));

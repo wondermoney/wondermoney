@@ -73,7 +73,7 @@ export function decimalToUnits(decimal: string): bigint | null {
   const [, minus, integer, fraction = ''] = match
   const trimmed = fraction.replace(/0+$/, '')
   if (trimmed.length > SPLIT_AMOUNT_DECIMALS) return null
-  const units = BigInt(integer!) * UNIT + BigInt(trimmed.padEnd(SPLIT_AMOUNT_DECIMALS, '0') || '0')
+  const units = BigInt(integer) * UNIT + BigInt(trimmed.padEnd(SPLIT_AMOUNT_DECIMALS, '0') || '0')
   return minus ? -units : units
 }
 
@@ -118,7 +118,7 @@ export function parseSplitLineAmount(input: string, totalUnits: bigint, locale: 
   if (text === '') return { units: null, error: null }
 
   const percent = /^(.*?)\s*%$/.exec(text)
-  const parsed = percent ? parseAmountInput(percent[1]!, locale, null) : parseAmountInput(text, locale, currency)
+  const parsed = percent ? parseAmountInput(percent[1], locale, null) : parseAmountInput(text, locale, currency)
   if (parsed === null) return { units: null, error: 'invalid' }
 
   let magnitude: bigint | null
@@ -138,7 +138,7 @@ export function parseSplitLineAmount(input: string, totalUnits: bigint, locale: 
 /** A line typed as a percentage, in units (25% is 250000); null when it is anything else. */
 function parsePercentage(input: string, locale: string): bigint | null {
   const percent = /^(.*?)\s*%$/.exec(input.trim())
-  const parsed = percent ? parseAmountInput(percent[1]!, locale, null) : null
+  const parsed = percent ? parseAmountInput(percent[1], locale, null) : null
   return parsed === null ? null : decimalToUnits(parsed.replace(/^-/, ''))
 }
 
@@ -153,18 +153,18 @@ function shareByPercentages(totalUnits: bigint, percentages: readonly bigint[], 
   const whole = 100n * UNIT * step
   const magnitude = abs(totalUnits)
   const shares = percentages.map((percentage) => ((magnitude * percentage) / whole) * step)
-  const fraction = (index: number) => (magnitude * percentages[index]!) % whole
+  const fraction = (index: number) => (magnitude * percentages[index]) % whole
   // A stable sort, so equal fractions keep the order of the lines.
   const order = percentages.map((_, index) => index).sort((a, b) => {
     const difference = fraction(b) - fraction(a)
     return difference > 0n ? 1 : difference < 0n ? -1 : 0
   })
   let left = magnitude - shares.reduce((sum, share) => sum + share, 0n)
-  shares[order[0]!]! += left % step
+  shares[order[0]] += left % step
   left -= left % step
   for (const index of order) {
     if (left === 0n) break
-    shares[index]! += step
+    shares[index] += step
     left -= step
   }
   return shares.map((share) => sign(totalUnits) * share)
@@ -246,9 +246,9 @@ export function newSplitLineId(): string {
 export function sameSplitDraft(a: readonly SplitDraftLine[], b: readonly SplitDraftLine[]): boolean {
   return a.length === b.length
     && a.every((line, index) => (
-      line.categoryId === b[index]!.categoryId
-      && line.amount.trim() === b[index]!.amount.trim()
-      && line.notes.trim() === b[index]!.notes.trim()
+      line.categoryId === b[index].categoryId
+      && line.amount.trim() === b[index].amount.trim()
+      && line.notes.trim() === b[index].notes.trim()
     ))
 }
 

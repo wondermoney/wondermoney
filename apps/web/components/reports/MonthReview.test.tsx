@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({
   demo: false,
   fetching: false,
   placeholder: false,
-  filters: {} as ReportFilters,
+  filters: {},
 }));
 vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/components/activation/McpDiscoveryCard", () => ({
@@ -174,7 +174,7 @@ test("a viewer opens December cash flow with the same filters and sees just that
   const view = render(report());
   const summary = screen.getByRole("region", { name: /December 2026/ });
   assert.match(
-    summary.textContent!,
+    summary.textContent,
     /£705\.00.*£212\.00.*lower.*November 2026/,
   );
   const original = state.filters;
@@ -191,7 +191,7 @@ test("a viewer opens December cash flow with the same filters and sees just that
     toDate: new Date(2026, 11, 31, 23, 59, 59, 999).toISOString(),
   });
   assert.equal(document.activeElement, screen.getByTestId("cashflow-report"));
-  assert.match(screen.getByTestId("cashflow-report").textContent!, /£493\.00/);
+  assert.match(screen.getByTestId("cashflow-report").textContent, /£493\.00/);
   assert.equal(screen.queryByRole("region", { name: /December 2026/ }), null);
   intersect(false);
   assert.equal(state.track.mock.calls.length, 2);

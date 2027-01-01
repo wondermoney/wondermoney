@@ -140,7 +140,7 @@ describe.each(cases)('%s', (_page, node, name, figure, variant, inset) => {
     const i18n = await initMobileI18n('de')
     const view = await render(<I18nextProvider i18n={i18n}>{node()}</I18nextProvider>)
     // The first of each: a value above a bar is also in the list below it.
-    return { name: view.getAllByText(name)[0]!, figure: view.getAllByText(figure)[0]! }
+    return { name: view.getAllByText(name)[0], figure: view.getAllByText(figure)[0] }
   }
 
   // iOS: the largest ordinary text size, and `accessibility-large`.
@@ -162,7 +162,7 @@ describe.each(cases)('%s', (_page, node, name, figure, variant, inset) => {
     const page = () => <I18nextProvider i18n={i18n}>{node()}</I18nextProvider>
     mockWindow.fontScale = from
     const view = await render(page())
-    const boxes = () => besideFigure(view.getAllByText(name)[0]!, view.getAllByText(figure)[0]!)
+    const boxes = () => besideFigure(view.getAllByText(name)[0], view.getAllByText(figure)[0])
     const before = boxes()
     mockWindow.fontScale = to
     await view.rerender(page())

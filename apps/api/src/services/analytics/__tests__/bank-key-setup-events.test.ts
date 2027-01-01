@@ -67,8 +67,8 @@ describe('bankKeyActivationProviderCode', () => {
 });
 
 describe('bankKeyEventId', () => {
-  const SECRET = { BETTER_AUTH_SECRET: 'a-test-auth-secret-of-at-least-32-characters' } as NodeJS.ProcessEnv;
-  const OTHER_SECRET = { BETTER_AUTH_SECRET: 'another-test-auth-secret-of-32-characters-or-more' } as NodeJS.ProcessEnv;
+  const SECRET: NodeJS.ProcessEnv = { BETTER_AUTH_SECRET: 'a-test-auth-secret-of-at-least-32-characters' };
+  const OTHER_SECRET: NodeJS.ProcessEnv = { BETTER_AUTH_SECRET: 'another-test-auth-secret-of-32-characters-or-more' };
 
   it('is one id per key and event', () => {
     expect(bankKeyEventId('bank_key_activated', 41, SECRET)).toBe(bankKeyEventId('bank_key_activated', 41, SECRET));

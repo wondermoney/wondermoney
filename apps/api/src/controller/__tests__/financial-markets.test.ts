@@ -1,7 +1,8 @@
-import express, { type Request, type Response } from 'express';
+import express, { type Response } from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { CompanyReport } from '@entity/CompanyReport';
 import { cacheJson, createResponseCache } from '@middleware/response-cache';
@@ -38,7 +39,7 @@ vi.mock('@service/market-data/eodhd.service', () => ({
 
 function fakeRes() {
   const json = vi.fn();
-  return { json, res: { json } as unknown as Response };
+  return { json, res: mockRes({ json }) };
 }
 
 describe('financial-markets controller (stable DTOs)', () => {
@@ -73,7 +74,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         },
       ]);
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' } });
 
       await getCompanyInformation(req, res);
 
@@ -105,7 +106,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         { Code: 'AAP', Country: 'USA', Currency: 'USD', Exchange: 'US', Name: 'Advance Auto Parts', Type: 'Common Stock' },
       ]);
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' } });
 
       await getCompanyInformation(req, res);
 
@@ -118,7 +119,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getCompanyInformation } = await import('../financial-markets');
       eodhdMocks.search.mockResolvedValue([]);
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'ZZZZZ' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'ZZZZZ' } });
 
       await getCompanyInformation(req, res);
 
@@ -144,7 +145,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         volume: 90_000_000,
       });
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'TSLA' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'TSLA' } });
 
       await getCompanyInformation(req, res);
 
@@ -161,7 +162,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       ]);
       eodhdMocks.getQuote.mockRejectedValue(new Error('provider timeout'));
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'TSLA' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'TSLA' } });
 
       await getCompanyInformation(req, res);
 
@@ -193,11 +194,11 @@ describe('financial-markets controller (stable DTOs)', () => {
       eodhdMocks.getQuote.mockResolvedValue(rawQuote);
 
       const explorerRes = fakeRes();
-      await getCompanyInformation({ params: { ticker: 'TSLA' } } as unknown as Request, explorerRes.res);
+      await getCompanyInformation(mockReq({ params: { ticker: 'TSLA' } }), explorerRes.res);
       const explorerPayload = explorerRes.json.mock.calls[0]?.[0] as { companyInformation: Record<string, unknown> };
 
       const watchlistRes = fakeRes();
-      await getQuote({ params: { ticker: 'TSLA' } } as unknown as Request, watchlistRes.res);
+      await getQuote(mockReq({ params: { ticker: 'TSLA' } }), watchlistRes.res);
       const watchlistPayload = watchlistRes.json.mock.calls[0]?.[0] as Record<string, unknown>;
 
       expect(explorerPayload.companyInformation['price']).toBe(watchlistPayload['price']);
@@ -211,7 +212,7 @@ describe('financial-markets controller (stable DTOs)', () => {
 
     it('reuses the saved report after the API restarts', async () => {
       const { getFinancials } = await import('../financial-markets');
-      const req = { params: { ticker: 'EXAMPLE' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'EXAMPLE' } });
       quoteSummary.mockResolvedValueOnce({ earnings: { financialCurrency: 'EUR', financialsChart: { yearly: [{ date: 2025, revenue: 10 }] } } });
       await getFinancials(req, fakeRes().res);
       clearMarketDataMemos();
@@ -223,7 +224,7 @@ describe('financial-markets controller (stable DTOs)', () => {
 
     it('shares a default lookup across both panels and maps the reporting currency, dates, zeroes and missing values', async () => {
       const { getEarnings, getFinancials } = await import('../financial-markets');
-      const req = { params: { ticker: 'acme.xetra' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'acme.xetra' } });
       const annual = fakeRes();
       const quarterly = fakeRes();
       quoteSummary.mockResolvedValueOnce({
@@ -262,7 +263,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         summaryDetail: { averageVolume: 3_904_585, beta: 2.413, currency: 'USD', dividendYield: 0.0098, fiftyTwoWeekHigh: 399.9, fiftyTwoWeekLow: 140.3, marketCap: 2_178_442_496, trailingPE: 24.28 },
         ...overrides,
       });
-      const at = (ticker: string) => ({ params: { ticker } }) as unknown as Request;
+      const at = (ticker: string) => mockReq({ params: { ticker } });
       const figuresOf = async (ticker: string) => {
         const { getFundamentals } = await import('../financial-markets');
         const { json, res } = fakeRes();
@@ -395,7 +396,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getFinancials } = await import('../financial-markets');
       for (const ticker of ['TEST.UNKNOWN', 'BTC-USD.CC', 'BTC-USD', 'TEST.INDX']) {
         const { json, res } = fakeRes();
-        await getFinancials({ params: { ticker } } as unknown as Request, res);
+        await getFinancials(mockReq({ params: { ticker } }), res);
         expect(json).toHaveBeenCalledWith(expect.objectContaining({ financials: [] }));
       }
       expect(quoteSummary).not.toHaveBeenCalled();
@@ -403,7 +404,7 @@ describe('financial-markets controller (stable DTOs)', () => {
 
     it('distinguishes upstream failures from an empty report and retries after failures', async () => {
       const { getEarnings } = await import('../financial-markets');
-      const req = { params: { ticker: 'TEST.US' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'TEST.US' } });
       const { json, res } = fakeRes();
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { headers: { 'Retry-After': '90' }, status: 429 })));
       quoteSummary.mockImplementationOnce((_symbol: string, _params: unknown, options: { fetch: typeof fetch }) => options.fetch('https://example.test/'))
@@ -428,7 +429,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
       const { getFinancials } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' } });
 
       await expect(getFinancials(req, res)).rejects.toBeInstanceOf(NotFoundError);
       expect(eodhdMocks.search).not.toHaveBeenCalled();
@@ -440,7 +441,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('rejects a malformed ticker before contacting Yahoo', async () => {
       const { getFinancials } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: '' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: '' } });
 
       await expect(getFinancials(req, res)).rejects.toBeInstanceOf(BadRequestError);
     });
@@ -463,7 +464,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       });
       const { getQuote } = await import('../financial-markets');
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' } });
 
       await getQuote(req, res);
 
@@ -489,12 +490,12 @@ describe('financial-markets controller (stable DTOs)', () => {
       const valid = quoteOf('EXMP');
       eodhdMocks.getQuote.mockResolvedValue(valid);
       const { json, res } = fakeRes();
-      await getQuote({ params: { ticker: 'EXMP' } } as unknown as Request, res);
+      await getQuote(mockReq({ params: { ticker: 'EXMP' } }), res);
       const asOf = new Date(valid.timestamp * 1000).toISOString();
       expect(json.mock.calls[0]?.[0]).toMatchObject({ price: 100, source: { asOf }, timestamp: asOf });
 
       eodhdMocks.getQuote.mockResolvedValue({ ...valid, code: 'OTHER', timestamp: 1e15 });
-      await getQuote({ params: { ticker: 'OTHER' } } as unknown as Request, res);
+      await getQuote(mockReq({ params: { ticker: 'OTHER' } }), res);
       expect(json.mock.calls[1]?.[0]).toMatchObject({ price: 100, source: { asOf: null }, timestamp: null });
     });
 
@@ -504,7 +505,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getQuote } = await import('../financial-markets');
       const { json, res } = fakeRes();
 
-      await getQuote({ params: { ticker: 'EXMP' } } as unknown as Request, res);
+      await getQuote(mockReq({ params: { ticker: 'EXMP' } }), res);
 
       expect(json.mock.calls[0]?.[0]).toMatchObject({ currency: 'EUR', price: 100 });
     });
@@ -515,7 +516,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getQuote } = await import('../financial-markets');
       const { json, res } = fakeRes();
 
-      await getQuote({ params: { ticker: 'EXMP.LSE' } } as unknown as Request, res);
+      await getQuote(mockReq({ params: { ticker: 'EXMP.LSE' } }), res);
 
       expect(json.mock.calls[0]?.[0]).toMatchObject({ currency: 'GBP' });
     });
@@ -526,7 +527,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getQuote } = await import('../financial-markets');
       const { json, res } = fakeRes();
 
-      await getQuote({ params: { ticker: 'EXMP' } } as unknown as Request, res);
+      await getQuote(mockReq({ params: { ticker: 'EXMP' } }), res);
 
       expect(json.mock.calls[0]?.[0]).toMatchObject({ currency: null, price: 100 });
     });
@@ -537,7 +538,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getQuote } = await import('../financial-markets');
       const { json, res } = fakeRes();
 
-      await getQuote({ params: { ticker: 'EXMP' } } as unknown as Request, res);
+      await getQuote(mockReq({ params: { ticker: 'EXMP' } }), res);
 
       expect(json.mock.calls[0]?.[0]).toMatchObject({ currency: null, price: 100 });
     });
@@ -546,7 +547,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       eodhdMocks.getQuote.mockRejectedValue(new Error('not found'));
       const { getQuote } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: 'ZZZINVALID' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'ZZZINVALID' } });
 
       await expect(getQuote(req, res)).rejects.toThrow('not found');
     });
@@ -567,10 +568,10 @@ describe('financial-markets controller (stable DTOs)', () => {
       // value in by date.
       eodhdMocks.getDividends.mockResolvedValue([{ date: '2026-01-02', value: 0.5 }]);
       const { json, res } = fakeRes();
-      const req = {
+      const req = mockReq({
         params: { ticker: 'AAPL' },
         query: { includeDividends: 'true' },
-      } as unknown as Request;
+      });
 
       await getHistoricalPrice(req, res);
 
@@ -591,10 +592,10 @@ describe('financial-markets controller (stable DTOs)', () => {
       ]);
       eodhdMocks.getDividends.mockResolvedValue([{ date: '2026-01-02', value: 0.24 }]);
       const { json, res } = fakeRes();
-      const req = {
+      const req = mockReq({
         params: { ticker: 'AAPL' },
         query: { from: '2026-01-01', includeDividends: 'true', to: '2026-01-31' },
-      } as unknown as Request;
+      });
 
       await getHistoricalPrice(req, res);
 
@@ -610,7 +611,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getHistoricalPrice } = await import('../financial-markets');
       eodhdMocks.getEndOfDayPrices.mockResolvedValue([{ close: 100, date: '2026-01-01' }]);
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' }, query: {} } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' }, query: {} });
 
       await getHistoricalPrice(req, res);
 
@@ -631,7 +632,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         { close: 103, date: '2026' },
       ]);
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' }, query: {} } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' }, query: {} });
 
       await getHistoricalPrice(req, res);
 
@@ -650,7 +651,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('returns an empty list with the source metadata for a blank search term', async () => {
       const { searchTicker } = await import('../financial-markets');
       const { json, res } = fakeRes();
-      const req = { query: { searchTerm: '  ' } } as unknown as Request;
+      const req = mockReq({ query: { searchTerm: '  ' } });
 
       await searchTicker(req, res);
 
@@ -661,7 +662,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('returns an empty list when the search term is absent', async () => {
       const { searchTicker } = await import('../financial-markets');
       const { json, res } = fakeRes();
-      const req = { query: {} } as unknown as Request;
+      const req = mockReq({ query: {} });
 
       await searchTicker(req, res);
 
@@ -681,15 +682,16 @@ describe('financial-markets controller (stable DTOs)', () => {
       eodhdMocks.search.mockResolvedValue(exchange === 'US' ? listings.reverse() : listings);
       eodhdMocks.getQuote.mockResolvedValue({ close: 27 });
       const search = fakeRes();
-      await searchTicker({ query: { searchTerm: 'DUAL' } } as unknown as Request, search.res);
+      await searchTicker(mockReq({ query: { searchTerm: 'DUAL' } }), search.res);
       const { results } = search.json.mock.calls[0]?.[0] as { results: { exchange: string; name: string; symbol: string }[] };
       const selected = results.find((row) => row.exchange === exchange);
-      expect(selected?.symbol).toBe(symbol);
+      if (!selected) throw new Error('Expected the selected listing');
+      expect(selected.symbol).toBe(symbol);
 
       const detail = fakeRes();
-      await getCompanyInformation({ params: { ticker: selected?.symbol } } as unknown as Request, detail.res);
+      await getCompanyInformation(mockReq({ params: { ticker: selected.symbol } }), detail.res);
       expect(detail.json.mock.calls[0]?.[0]).toMatchObject({
-        companyInformation: { currency, exchange, name: selected?.name, price: 27, symbol },
+        companyInformation: { currency, exchange, name: selected.name, price: 27, symbol },
       });
       expect(eodhdMocks.getQuote).toHaveBeenCalledWith(symbol);
     });
@@ -698,7 +700,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { getCompanyInformation } = await import('../financial-markets');
       eodhdMocks.search.mockResolvedValue([{ Code: 'DUAL', Currency: 'USD', Exchange: 'US', Name: 'Income ETF', Type: 'ETF' }]);
       const { json, res } = fakeRes();
-      await getCompanyInformation({ params: { ticker: 'DUAL.XETRA' } } as unknown as Request, res);
+      await getCompanyInformation(mockReq({ params: { ticker: 'DUAL.XETRA' } }), res);
       expect(eodhdMocks.search).toHaveBeenCalledWith('DUAL', { exchange: 'XETRA' });
       expect(json).toHaveBeenCalledWith({ companyInformation: null });
     });
@@ -719,7 +721,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         },
       ]);
       const { json, res } = fakeRes();
-      const req = { query: { searchTerm: 'Apple' } } as unknown as Request;
+      const req = mockReq({ query: { searchTerm: 'Apple' } });
 
       await searchTicker(req, res);
 
@@ -746,7 +748,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         },
       ]);
       const { json, res } = fakeRes();
-      const req = { query: { searchTerm: 'US0378331005' } } as unknown as Request;
+      const req = mockReq({ query: { searchTerm: 'US0378331005' } });
 
       await searchTicker(req, res);
 
@@ -762,7 +764,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       const { searchTicker } = await import('../financial-markets');
       eodhdMocks.search.mockResolvedValue([]);
       const { json, res } = fakeRes();
-      const req = { query: { searchTerm: 'ZZZNONE' } } as unknown as Request;
+      const req = mockReq({ query: { searchTerm: 'ZZZNONE' } });
 
       await searchTicker(req, res);
 
@@ -775,7 +777,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
       const { getEarnings } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' } });
 
       await expect(getEarnings(req, res)).rejects.toBeInstanceOf(NotFoundError);
       expect(eodhdMocks.search).not.toHaveBeenCalled();
@@ -787,7 +789,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('rejects a malformed ticker before contacting Yahoo', async () => {
       const { getEarnings } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: '' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: '' } });
 
       await expect(getEarnings(req, res)).rejects.toBeInstanceOf(BadRequestError);
     });
@@ -797,7 +799,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('throws NotFoundError without calling any provider', async () => {
       const { getNews } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' }, query: {} } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' }, query: {} });
 
       await expect(getNews(req, res)).rejects.toBeInstanceOf(NotFoundError);
       expect(eodhdMocks.search).not.toHaveBeenCalled();
@@ -809,7 +811,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
       const { getNews } = await import('../financial-markets');
       const { res } = fakeRes();
-      const req = { params: { ticker: '' }, query: {} } as unknown as Request;
+      const req = mockReq({ params: { ticker: '' }, query: {} });
 
       await expect(getNews(req, res)).rejects.toBeInstanceOf(BadRequestError);
     });
@@ -828,7 +830,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         { date: 'bad-date', value: 0.22 },
       ]);
       const { json, res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
+      const req = mockReq({ params: { ticker: 'AAPL' } });
 
       await getHistoricalDividend(req, res);
 
@@ -856,7 +858,7 @@ describe('provider calls behind a ticker quote', () => {
   async function quote(ticker: string) {
     const { getQuote } = await import('../financial-markets');
     const { json, res } = fakeRes();
-    await getQuote({ params: { ticker } } as unknown as Request, res);
+    await getQuote(mockReq({ params: { ticker } }), res);
     return json.mock.calls[0]?.[0] as Record<string, unknown>;
   }
 
@@ -925,7 +927,7 @@ describe('provider calls behind a ticker quote', () => {
     const [quoted] = await Promise.all([
       quote('AAPL.US'),
       quote('AAPL.US'),
-      getCompanyInformation({ params: { ticker: 'AAPL.US' } } as unknown as Request, company.res),
+      getCompanyInformation(mockReq({ params: { ticker: 'AAPL.US' } }), company.res),
     ]);
 
     expect(quoted).toMatchObject({ currency: 'USD', price: 100 });

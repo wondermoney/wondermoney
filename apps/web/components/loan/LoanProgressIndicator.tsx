@@ -3,17 +3,11 @@
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
-type Props = {
-  value: number;
-  label: string;
-  className?: string;
-};
-
 export default function LoanProgressIndicator({
   value,
   label,
   className,
-}: Props) {
+}: { value: number; label: string; className?: string }) {
   const capped = Math.max(0, Math.min(100, value));
 
   return (

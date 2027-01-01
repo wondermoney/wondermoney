@@ -497,7 +497,7 @@ describe('TransactionsRoute', () => {
   it('drops a deleted tag from the filter once the tags have loaded, not while loading or after an error', async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     const view = await render(<TransactionsRoute />)
-    const filter = () => ({ shown: (mockCapturedProps.filters as { tagIds?: number[] }).tagIds, sent: mockUseTransactions.mock.calls.at(-2)![0].tagIds })
+    const filter = () => ({ shown: (mockCapturedProps.filters as { tagIds?: number[] }).tagIds, sent: mockUseTransactions.mock.calls.at(-2)[0].tagIds })
     const show = async (query: Record<string, unknown>) => { mockTagsQuery = query; await view.rerender(<TransactionsRoute />) }
     await show({ isSuccess: false, isLoading: true })
     await act(async () => { (mockCapturedProps.onFiltersChange as (filters: object) => void)({ tagIds: [5, 6] }) })

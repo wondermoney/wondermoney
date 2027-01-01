@@ -130,7 +130,7 @@ const fixture = (): GetBudgetTemplateByYearAndMonthResponse => ({
 function setup({ adjustment = 0, menu = false } = {}) {
   const client = new QueryClient();
   const data = fixture();
-  data.budget.categories[1]!.category_adjustment = adjustment;
+  data.budget.categories[1].category_adjustment = adjustment;
   let enabled = true;
   const page = () => {
     const rows = convertBudgetTemplatesIntoRows(data.budget.categories);
@@ -162,7 +162,7 @@ function setup({ adjustment = 0, menu = false } = {}) {
                 year={2027}
                 month={1}
                 category={
-                  rows[0]!.subRows.find((row) => row.key === 11) as BudgetRow
+                  rows[0].subRows.find((row) => row.key === 11) as BudgetRow
                 }
                 currency="EUR"
                 onDelete={() => {}}
@@ -217,7 +217,7 @@ const review = () =>
 
 test("opens the actual quarterly amount, previews a month-only draft, cancels and clears on a resolved refresh", async () => {
   const { user, data, refresh } = setup();
-  assert.match(document.body.textContent!, /€5.00 over/);
+  assert.match(document.body.textContent, /€5.00 over/);
   assert.deepEqual(state.track.mock.calls, []);
   await user.click(review());
   const amount = () =>
@@ -225,7 +225,7 @@ test("opens the actual quarterly amount, previews a month-only draft, cancels an
   assert.equal(amount().value, "300");
   await user.clear(amount());
   await user.type(amount(), "345");
-  const preview = screen.getByRole("status").textContent!;
+  const preview = screen.getByRole("status").textContent;
   assert.match(preview, /125.00.*10.00.*315.00.*10.00/);
   await user.keyboard("{Escape}");
   assert.equal(state.save.mock.calls.length, 0);
@@ -258,7 +258,7 @@ test("opens the actual quarterly amount, previews a month-only draft, cancels an
       { nudge: "budget_overrun", action: "completed" },
     ],
   ]);
-  data.budget.categories[1]!.category_budgeted_amount = 345;
+  data.budget.categories[1].category_budgeted_amount = 345;
   refresh();
   assert.equal(document.body.textContent, "");
 });
@@ -277,20 +277,20 @@ test("previews the gap to the income with what the month counts for goals", asyn
   await user.type(amount, "345");
 
   // 305 of income less 315 planned less 40 for goals.
-  assert.match(screen.getByRole("status").textContent!, /315\.00.*50\.00/);
+  assert.match(screen.getByRole("status").textContent, /315\.00.*50\.00/);
 });
 
 test("the review counts an adjustment, saved or being typed, in what is available and left", async () => {
   const { user } = setup({ adjustment: 2 });
-  assert.match(document.body.textContent!, /€3.00 over/);
-  assert.match(document.body.textContent!, /Available this month €122.00/);
-  assert.match(document.body.textContent!, /\+€2.00 adjustment/);
+  assert.match(document.body.textContent, /€3.00 over/);
+  assert.match(document.body.textContent, /Available this month €122.00/);
+  assert.match(document.body.textContent, /\+€2.00 adjustment/);
   await user.click(review());
   const field = screen.getByRole("textbox", { name: messages.budgetAdjustment.label });
   await user.clear(field);
   await user.type(field, "7");
   // 100 planned + 20 carried + 7 − 125 spent. The total planned stays.
-  assert.match(screen.getByRole("status").textContent!, /125.00.*2.00.*300.00/);
+  assert.match(screen.getByRole("status").textContent, /125.00.*2.00.*300.00/);
 });
 
 test("losing edit access closes the draft and keeps the ledger scoped to category, budget accounts and UTC days", async () => {
@@ -444,8 +444,8 @@ test("unchanged, rejected and late saves after a household switch cannot complet
 
 test("moves a monthly plan in one request, with a stale snapshot requiring another confirmation", async () => {
   const { data, user, refresh } = setup();
-  const target = data.budget.categories[1]!;
-  const source = data.budget.categories[2]!;
+  const target = data.budget.categories[1];
+  const source = data.budget.categories[2];
   assert.equal(screen.queryByText(messages.budgetMove.title), null);
   Object.assign(target, {
     category_recurrency: "MONTHLY",
@@ -461,14 +461,14 @@ test("moves a monthly plan in one request, with a stale snapshot requiring anoth
     screen.getByRole("button", { name: messages.budgetMove.title }),
   );
   const amount = () =>
-    screen.getByLabelText(messages.budgetMove.amount) as HTMLInputElement;
+    screen.getByLabelText<HTMLInputElement>(messages.budgetMove.amount);
   assert.equal(amount().value, "5");
   assert.ok(screen.getByText("€30.00"));
   assert.ok(screen.getByText("€10.00"));
   const submit = () =>
-    screen.getByRole("button", {
+    screen.getByRole<HTMLButtonElement>("button", {
       name: messages.budgetMove.submit,
-    }) as HTMLButtonElement;
+    });
   await user.clear(amount());
   await user.type(amount(), "16");
   assert.equal(submit().disabled, true);
@@ -515,13 +515,13 @@ const conflict = { response: { status: 409, data: { code: "conflict" } } };
 /** Groceries is 5 over, Lunch has 600 left and both are monthly. */
 function overspend({ data, refresh }: ReturnType<typeof setup>) {
   const [, target, source] = data.budget.categories;
-  Object.assign(target!, {
+  Object.assign(target, {
     category_recurrency: "MONTHLY",
     category_budgeted_amount: 100,
   });
-  source!.category_recurrency = "MONTHLY";
+  source.category_recurrency = "MONTHLY";
   refresh();
-  return { target: target!, source: source! };
+  return { target: target, source: source };
 }
 
 async function openMove(options?: Parameters<typeof setup>[0]) {
@@ -611,8 +611,8 @@ async function openMoveOnServer() {
   const plans = { groceries: 100, lunch: 600 };
   const stored = () => {
     const month = structuredClone(data);
-    month.budget.categories[1]!.category_budgeted_amount = plans.groceries;
-    month.budget.categories[2]!.category_budgeted_amount = plans.lunch;
+    month.budget.categories[1].category_budgeted_amount = plans.groceries;
+    month.budget.categories[2].category_budgeted_amount = plans.lunch;
     return month;
   };
   const save = async (
@@ -684,7 +684,7 @@ test("a move that never arrived says that nothing moved, and can be sent again",
   assert.deepEqual(plans, { groceries: 104, lunch: 596 });
   // The same request with the same key, should the first one arrive after all.
   const [first, second] = state.move.mock.calls;
-  assert.ok(first![2].headers["Idempotency-Key"]);
+  assert.ok(first[2].headers["Idempotency-Key"]);
   assert.deepEqual(second, first);
 });
 

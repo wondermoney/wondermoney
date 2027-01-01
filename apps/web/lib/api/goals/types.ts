@@ -211,23 +211,11 @@ export interface UpdateGoalRequest {
   type?: GoalType;
 }
 
-export interface CreateGoalResponse {
+export interface GoalResponse {
   goal: Goal;
 }
 
-export interface UpdateGoalResponse {
-  goal: Goal;
-}
-
-export interface AssignGoalMoneyRequest {
-  amount: number;
-  /** What `amount` is in: the goal's. */
-  currency?: string;
-  /** One line, for everyone who sees the goal. */
-  note?: string;
-}
-
-export interface MoveGoalMoneyOutRequest {
+export interface GoalMoneyRequest {
   amount: number;
   /** What `amount` is in: the goal's. */
   currency?: string;

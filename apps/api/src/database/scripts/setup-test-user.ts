@@ -126,7 +126,7 @@ async function main() {
 
     const MAX_TRANSACTION_DAYS = 365;
     const initialBalance = 1000;
-    const unsortedTransactions: Transaction[] = [];
+    const unsortedTransactions = [];
     const totalTemplateTransactions = transactionTemplates.reduce((acc, t) => acc + t.count, 0);
     const daysInterval = Math.floor(MAX_TRANSACTION_DAYS / totalTemplateTransactions);
     let currentDate = startOfToday();
@@ -136,15 +136,13 @@ async function main() {
         const transactionAmount = Math.random() * (template.maxValue - template.minValue + 1) + template.minValue;
         const transactionDate = subDays(currentDate, daysInterval * i);
 
-        const transaction = new Transaction();
+        const transaction = Object.assign(new Transaction(), { originalAmount: transactionAmount, transactionDate });
         transaction.accountKey = account;
         transaction.tenantKey = tenant;
         transaction.appuserKey = appuser;
         const transactionType = await em.findOneOrFail(TransactionType, { name: template.type });
         transaction.transactionTypeKey = transactionType;
-        transaction.transactionDate = transactionDate;
         transaction.originalCurrencyKey = eurCurrency;
-        transaction.originalAmount = transactionAmount;
         transaction.settlementCurrencyKey = eurCurrency;
         transaction.settlementAmount = transactionAmount;
         transaction.appuserCurrencyKey = eurCurrency;
@@ -179,13 +177,12 @@ async function main() {
     }
 
     const sortedTransactions = unsortedTransactions.toSorted(
-      (a, b) => b.transactionDate!.getTime() - a.transactionDate!.getTime(),
+      (a, b) => b.transactionDate.getTime() - a.transactionDate.getTime(),
     );
 
     let runningBalance = initialBalance;
-    for (let i = sortedTransactions.length - 1; i >= 0; i--) {
-      const transaction = sortedTransactions[i]!;
-      runningBalance += transaction.originalAmount!;
+    for (const transaction of sortedTransactions.toReversed()) {
+      runningBalance += transaction.originalAmount;
       transaction.balance = runningBalance;
       transaction.appuserCurrencyBalance = runningBalance;
     }
@@ -340,12 +337,14 @@ async function main() {
     await em.persist(portfolio).flush();
 
     // Look up required entities
-    const assets: Record<string, FinancialAsset> = {};
-    for (const symbol of ['AAPL', 'GOOGL', 'NVDA', 'INTC']) {
-      const asset = await em.findOne(FinancialAsset, { symbol });
-      if (asset) assets[symbol] = asset;
-    }
-    const cashEurAsset = await em.findOne(FinancialAsset, { symbol: 'CURRENCY_EUR' });
+    const asset = (symbol: string) => em.findOneOrFail(FinancialAsset, { symbol });
+    const assets = {
+      AAPL: await asset('AAPL'),
+      GOOGL: await asset('GOOGL'),
+      INTC: await asset('INTC'),
+      NVDA: await asset('NVDA'),
+    };
+    const cashEurAsset = await asset('CURRENCY_EUR');
     const degiro = await em.findOneOrFail(FinancialBroker, { name: 'degiro' });
 
     const ftTypes: Record<string, FinancialTransactionType> = {};
@@ -365,14 +364,13 @@ async function main() {
       quantity: number;
       type: string;
     }) {
-      const ft = new FinancialTransaction();
+      const ft = Object.assign(new FinancialTransaction(), { transactionDate: startOfDay(subDays(today, params.daysAgo)) });
       ft.portfolioKey = portfolio;
       ft.tenantKey = tenant;
       ft.appuserKey = appuser;
       ft.financialAssetKey = params.asset;
       ft.financialBrokerKey = degiro;
       ft.financialTransactionTypeKey = ftTypes[params.type];
-      ft.transactionDate = startOfDay(subDays(today, params.daysAgo));
       ft.quantity = params.quantity;
       ft.originalAmount = params.originalAmount;
       ft.originalCurrencyKey = params.originalCurrency;
@@ -403,48 +401,48 @@ async function main() {
     }
 
     // Financial transactions (20 entries spread over 365 days)
-    const financialTransactions: FinancialTransaction[] = [];
+    const financialTransactions = [];
 
     // 1. DEPOSIT: 5000 EUR
-    financialTransactions.push(createFT({ asset: cashEurAsset!, daysAgo: 365, feeAmount: 5, originalAmount: 5000, originalCurrency: eurCurrency, quantity: 1, type: 'DEPOSIT' }));
+    financialTransactions.push(createFT({ asset: cashEurAsset, daysAgo: 365, feeAmount: 5, originalAmount: 5000, originalCurrency: eurCurrency, quantity: 1, type: 'DEPOSIT' }));
     // 2. BUY AAPL: 3 shares @ ~120 USD
-    financialTransactions.push(createFT({ asset: assets['AAPL']!, daysAgo: 350, feeAmount: 1.42, originalAmount: 360, originalCurrency: usdCurrency, quantity: 3, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.AAPL, daysAgo: 350, feeAmount: 1.42, originalAmount: 360, originalCurrency: usdCurrency, quantity: 3, type: 'BUY' }));
     // 3. BUY GOOGL: 5 shares @ ~80 USD
-    financialTransactions.push(createFT({ asset: assets['GOOGL']!, daysAgo: 320, feeAmount: 3.76, originalAmount: 400, originalCurrency: usdCurrency, quantity: 5, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.GOOGL, daysAgo: 320, feeAmount: 3.76, originalAmount: 400, originalCurrency: usdCurrency, quantity: 5, type: 'BUY' }));
     // 4. BUY NVDA: 4 shares @ ~132 USD
-    financialTransactions.push(createFT({ asset: assets['NVDA']!, daysAgo: 290, feeAmount: 1.32, originalAmount: 528, originalCurrency: usdCurrency, quantity: 4, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.NVDA, daysAgo: 290, feeAmount: 1.32, originalAmount: 528, originalCurrency: usdCurrency, quantity: 4, type: 'BUY' }));
     // 5. DEPOSIT: 3000 EUR
-    financialTransactions.push(createFT({ asset: cashEurAsset!, daysAgo: 270, feeAmount: 3, originalAmount: 3000, originalCurrency: eurCurrency, quantity: 1, type: 'DEPOSIT' }));
+    financialTransactions.push(createFT({ asset: cashEurAsset, daysAgo: 270, feeAmount: 3, originalAmount: 3000, originalCurrency: eurCurrency, quantity: 1, type: 'DEPOSIT' }));
     // 6. BUY INTC: 10 shares @ ~23 USD
-    financialTransactions.push(createFT({ asset: assets['INTC']!, daysAgo: 250, feeAmount: 0.23, originalAmount: 230, originalCurrency: usdCurrency, quantity: 10, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.INTC, daysAgo: 250, feeAmount: 0.23, originalAmount: 230, originalCurrency: usdCurrency, quantity: 10, type: 'BUY' }));
     // 7. BUY AAPL: 2 shares @ ~125 USD
-    financialTransactions.push(createFT({ asset: assets['AAPL']!, daysAgo: 220, feeAmount: 2.1, originalAmount: 250, originalCurrency: usdCurrency, quantity: 2, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.AAPL, daysAgo: 220, feeAmount: 2.1, originalAmount: 250, originalCurrency: usdCurrency, quantity: 2, type: 'BUY' }));
     // 8. SELL GOOGL: -2 shares @ ~85 USD
-    financialTransactions.push(createFT({ asset: assets['GOOGL']!, daysAgo: 190, feeAmount: 1.5, originalAmount: 170, originalCurrency: usdCurrency, quantity: -2, type: 'SELL' }));
+    financialTransactions.push(createFT({ asset: assets.GOOGL, daysAgo: 190, feeAmount: 1.5, originalAmount: 170, originalCurrency: usdCurrency, quantity: -2, type: 'SELL' }));
     // 9. DIVIDEND AAPL: 0.96 per share x 5 shares
-    financialTransactions.push(createFT({ asset: assets['AAPL']!, daysAgo: 180, feeAmount: 0, originalAmount: 4.8, originalCurrency: usdCurrency, quantity: 1, type: 'DIVIDEND' }));
+    financialTransactions.push(createFT({ asset: assets.AAPL, daysAgo: 180, feeAmount: 0, originalAmount: 4.8, originalCurrency: usdCurrency, quantity: 1, type: 'DIVIDEND' }));
     // 10. BUY NVDA: 3 shares @ ~140 USD
-    financialTransactions.push(createFT({ asset: assets['NVDA']!, daysAgo: 150, feeAmount: 2.8, originalAmount: 420, originalCurrency: usdCurrency, quantity: 3, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.NVDA, daysAgo: 150, feeAmount: 2.8, originalAmount: 420, originalCurrency: usdCurrency, quantity: 3, type: 'BUY' }));
     // 11. SELL NVDA: -2 shares @ ~145 USD
-    financialTransactions.push(createFT({ asset: assets['NVDA']!, daysAgo: 120, feeAmount: 2.1, originalAmount: 290, originalCurrency: usdCurrency, quantity: -2, type: 'SELL' }));
+    financialTransactions.push(createFT({ asset: assets.NVDA, daysAgo: 120, feeAmount: 2.1, originalAmount: 290, originalCurrency: usdCurrency, quantity: -2, type: 'SELL' }));
     // 12. BUY GOOGL: 3 shares @ ~90 USD
-    financialTransactions.push(createFT({ asset: assets['GOOGL']!, daysAgo: 100, feeAmount: 3.2, originalAmount: 270, originalCurrency: usdCurrency, quantity: 3, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.GOOGL, daysAgo: 100, feeAmount: 3.2, originalAmount: 270, originalCurrency: usdCurrency, quantity: 3, type: 'BUY' }));
     // 13. DEPOSIT: 2000 EUR
-    financialTransactions.push(createFT({ asset: cashEurAsset!, daysAgo: 90, feeAmount: 2, originalAmount: 2000, originalCurrency: eurCurrency, quantity: 1, type: 'DEPOSIT' }));
+    financialTransactions.push(createFT({ asset: cashEurAsset, daysAgo: 90, feeAmount: 2, originalAmount: 2000, originalCurrency: eurCurrency, quantity: 1, type: 'DEPOSIT' }));
     // 14. BUY AAPL: 2 shares @ ~130 USD
-    financialTransactions.push(createFT({ asset: assets['AAPL']!, daysAgo: 80, feeAmount: 1.8, originalAmount: 260, originalCurrency: usdCurrency, quantity: 2, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.AAPL, daysAgo: 80, feeAmount: 1.8, originalAmount: 260, originalCurrency: usdCurrency, quantity: 2, type: 'BUY' }));
     // 15. SELL INTC: -5 shares @ ~25 USD
-    financialTransactions.push(createFT({ asset: assets['INTC']!, daysAgo: 60, feeAmount: 0.5, originalAmount: 125, originalCurrency: usdCurrency, quantity: -5, type: 'SELL' }));
+    financialTransactions.push(createFT({ asset: assets.INTC, daysAgo: 60, feeAmount: 0.5, originalAmount: 125, originalCurrency: usdCurrency, quantity: -5, type: 'SELL' }));
     // 16. DIVIDEND AAPL: 0.96 per share x 7 shares
-    financialTransactions.push(createFT({ asset: assets['AAPL']!, daysAgo: 45, feeAmount: 0, originalAmount: 6.72, originalCurrency: usdCurrency, quantity: 1, type: 'DIVIDEND' }));
+    financialTransactions.push(createFT({ asset: assets.AAPL, daysAgo: 45, feeAmount: 0, originalAmount: 6.72, originalCurrency: usdCurrency, quantity: 1, type: 'DIVIDEND' }));
     // 17. BUY NVDA: 2 shares @ ~150 USD
-    financialTransactions.push(createFT({ asset: assets['NVDA']!, daysAgo: 30, feeAmount: 2.5, originalAmount: 300, originalCurrency: usdCurrency, quantity: 2, type: 'BUY' }));
+    financialTransactions.push(createFT({ asset: assets.NVDA, daysAgo: 30, feeAmount: 2.5, originalAmount: 300, originalCurrency: usdCurrency, quantity: 2, type: 'BUY' }));
     // 18. WITHDRAWAL: -1000 EUR
-    financialTransactions.push(createFT({ asset: cashEurAsset!, daysAgo: 20, feeAmount: 1, originalAmount: -1000, originalCurrency: eurCurrency, quantity: 1, type: 'WITHDRAWAL' }));
+    financialTransactions.push(createFT({ asset: cashEurAsset, daysAgo: 20, feeAmount: 1, originalAmount: -1000, originalCurrency: eurCurrency, quantity: 1, type: 'WITHDRAWAL' }));
     // 19. SELL AAPL: -3 shares @ ~135 USD
-    financialTransactions.push(createFT({ asset: assets['AAPL']!, daysAgo: 10, feeAmount: 2.2, originalAmount: 405, originalCurrency: usdCurrency, quantity: -3, type: 'SELL' }));
+    financialTransactions.push(createFT({ asset: assets.AAPL, daysAgo: 10, feeAmount: 2.2, originalAmount: 405, originalCurrency: usdCurrency, quantity: -3, type: 'SELL' }));
     // 20. DIVIDEND GOOGL: 0.20 per share x 6 shares
-    financialTransactions.push(createFT({ asset: assets['GOOGL']!, daysAgo: 5, feeAmount: 0, originalAmount: 1.2, originalCurrency: usdCurrency, quantity: 1, type: 'DIVIDEND' }));
+    financialTransactions.push(createFT({ asset: assets.GOOGL, daysAgo: 5, feeAmount: 0, originalAmount: 1.2, originalCurrency: usdCurrency, quantity: 1, type: 'DIVIDEND' }));
 
     await em.flush();
     console.log(`Portfolio created with ${financialTransactions.length} financial transactions`);
@@ -457,19 +455,17 @@ async function main() {
 
     // Load all prices upfront
     const pricesBySymbol: Record<string, { date: Date; price: number }[]> = {};
-    for (const symbol of Object.keys(assets)) {
+    for (const [symbol, financialAssetKey] of Object.entries(assets)) {
       const prices = await emSnap.find(
         FinancialAssetPrice,
-        { financialAssetKey: assets[symbol]! },
+        { financialAssetKey },
         { orderBy: { date: 'ASC' } },
       );
       pricesBySymbol[symbol] = prices.map((p) => ({ date: p.date, price: p.price }));
     }
 
     // Sort transactions by date for snapshot calculation
-    const sortedFT = financialTransactions
-      .filter((ft) => ft.transactionDate)
-      .toSorted((a, b) => a.transactionDate!.getTime() - b.transactionDate!.getTime());
+    const sortedFT = financialTransactions.toSorted((a, b) => a.transactionDate.getTime() - b.transactionDate.getTime());
 
     const earliestFTDate = sortedFT[0]?.transactionDate;
     if (earliestFTDate) {
@@ -483,11 +479,12 @@ async function main() {
       while (snapshotDate <= todayUTC) {
         // Process transactions up to this date
         const snapshotTime = snapshotDate.getTime();
-        while (ftIdx < sortedFT.length) {
-          const ftDate = sortedFT[ftIdx]!.transactionDate!;
+        for (;;) {
+          const ft = sortedFT[ftIdx];
+          if (!ft) break;
+          const ftDate = ft.transactionDate;
           const ftUTC = new Date(Date.UTC(ftDate.getFullYear(), ftDate.getMonth(), ftDate.getDate()));
           if (ftUTC.getTime() > snapshotTime) break;
-          const ft = sortedFT[ftIdx]!;
           const typeName = ft.financialTransactionTypeKey?.name;
           const assetSymbol = ft.financialAssetKey?.symbol;
 
@@ -520,13 +517,7 @@ async function main() {
             continue;
           }
 
-          let price: null | number = null;
-          for (let i = symbolPrices.length - 1; i >= 0; i--) {
-            if (symbolPrices[i]!.date.getTime() <= snapshotTime) {
-              price = symbolPrices[i]!.price;
-              break;
-            }
-          }
+          const price = symbolPrices.findLast(({ date }) => date.getTime() <= snapshotTime)?.price ?? null;
 
           if (price !== null) {
             totalValue += holding.quantity * price * EXCHANGE_RATE_USD_TO_EUR;

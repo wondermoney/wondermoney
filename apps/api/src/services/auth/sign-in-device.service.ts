@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { describeUserAgent, deviceKey } from '@service/auth/sign-in-device';
 import {
@@ -53,24 +54,24 @@ export interface SignInInput extends SignInDeviceInput {
 const UNKNOWN_DEVICE = deviceKey(undefined);
 
 const knownCount = async (em: EntityManager, appuserKey: number): Promise<number> => {
-  const row = await em.getConnection().execute<{ count: number | string }>(
+  const row = await queryOne<{ count: number | string }>(
+    em.getConnection(),
     'select count(*) as "count" from "sign_in_device" where "appuser_key" = ?',
     [appuserKey],
-    'get',
-  ) as undefined | { count: number | string };
+  );
   return Number(row?.count ?? 0);
 };
 
 /** Records `device` for the account (never `unknown`); true when it was not there before. */
 const insertDevice = async (em: EntityManager, appuserKey: number, device: string, now: Date): Promise<boolean> => {
   if (device === UNKNOWN_DEVICE) return false;
-  const inserted = await em.getConnection().execute<{ key: number }>(
+  const inserted = await queryOne<{ key: number }>(
+    em.getConnection(),
     `insert into "sign_in_device" ("appuser_key", "device", "last_seen_at", "created_at", "updated_at")
      values (?, ?, ?, ?, ?)
      on conflict ("appuser_key", "device") do nothing returning "sign_in_device_key" as "key"`,
     [appuserKey, device, now, now, now],
-    'get',
-  ) as undefined | { key: number };
+  );
   return Boolean(inserted);
 };
 
@@ -86,13 +87,13 @@ const markSeen = (em: EntityManager, appuserKey: number, device: string, now: Da
  * sessions. True for the one call that took it; once taken, it never is again.
  */
 const takeBaseline = async (em: EntityManager, appuserKey: number, input: SignInDeviceInput): Promise<boolean> => {
-  const claimed = await em.getConnection().execute<{ appuserKey: number }>(
+  const claimed = await queryOne<{ appuserKey: number }>(
+    em.getConnection(),
     `update "appuser" set "sign_in_devices_baselined_at" = ?
       where "appuser_key" = ? and "sign_in_devices_baselined_at" is null
       returning "appuser_key" as "appuserKey"`,
     [input.now, appuserKey],
-    'get',
-  ) as undefined | { appuserKey: number };
+  );
   if (!claimed) return false;
   for (const userAgent of await input.recentSessionUserAgents()) {
     await insertDevice(em, appuserKey, deviceKey(describeUserAgent(userAgent)), input.now);

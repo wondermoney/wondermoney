@@ -52,7 +52,7 @@ const locales = [
 /** French copy holds narrow no-break spaces, which a search would otherwise read as plain ones. */
 const AS_WRITTEN = { collapseWhitespace: false } as const;
 
-const holding = {
+const holding: PortfolioHolding = {
   allocation: 100,
   averageBuyPrice: 100,
   currency: "EUR",
@@ -65,7 +65,7 @@ const holding = {
   quantity: 1,
   unrealizedGains: 10,
   unrealizedGainsPercentage: 10,
-} as unknown as PortfolioHolding;
+};
 
 function renderIn(
   locale: string,
@@ -123,7 +123,7 @@ test("no stale-price hint when the API does not send the flag", () => {
   assert.equal(screen.queryByText(enMessages["holding-price-stale"], AS_WRITTEN), null);
 });
 
-const unpriced = {
+const unpriced: PortfolioHolding = {
   ...holding,
   allocation: null,
   currentPrice: null,
@@ -132,7 +132,7 @@ const unpriced = {
   financialAssetSymbol: "NOPE",
   unrealizedGains: null,
   unrealizedGainsPercentage: null,
-} as unknown as PortfolioHolding;
+};
 
 for (const { locale, messages } of locales) {
   test(`the holdings table says the symbol is not recognised, instead of waiting for a price, in ${locale}`, () => {

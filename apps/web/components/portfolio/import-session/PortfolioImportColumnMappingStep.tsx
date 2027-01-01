@@ -630,7 +630,7 @@ export function PortfolioImportColumnMappingStep({
       positions
         ? (Object.fromEntries(
             Object.entries(normalizedColumnMapping).filter(([key]) =>
-              positionFieldKeys.has(key as MappingField),
+              positionFieldKeys.has(key),
             ),
           ) as Record<MappingField, string>)
         : normalizedColumnMapping,

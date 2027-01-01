@@ -251,7 +251,7 @@ describe('NetWorthScreen (Home)', () => {
     const labels = view.getAllByTestId('latest-transaction-fx-status')
     expect(labels).toHaveLength(2)
     expect(labels[0]).toHaveTextContent('Not converted')
-    expect(labels[0]!.props.accessibilityLabel).toMatch(/No exchange rate for JPY yet/)
+    expect(labels[0].props.accessibilityLabel).toMatch(/No exchange rate for JPY yet/)
     expect(labels[1]).toHaveTextContent(/Estimated.*Rate of Nov 3, 2026/)
     expect(view.getByText(/10,000/)).toBeOnTheScreen()
   })

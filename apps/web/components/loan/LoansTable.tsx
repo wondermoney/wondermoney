@@ -196,7 +196,7 @@ export default function LoansTable({
       </ul>
       <div className="max-md:hidden">
         <Table
-          columns={columns as any}
+          columns={columns}
           data={loans}
           variant="ledger"
           withScrollAffordance

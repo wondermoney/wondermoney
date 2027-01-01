@@ -96,8 +96,8 @@ describe('goals contract', () => {
     ] })
     expect(parsed.goals[0]).toMatchObject({ status: 'unknown', summary: { status: 'unknown' } })
     expect(parsed.goals[0]).not.toHaveProperty('colour')
-    expect(parsed.goals[0]!.summary).not.toHaveProperty('forecast')
-    expect(parsed.goals[1]!.status).toBe(goalFixture.status)
+    expect(parsed.goals[0].summary).not.toHaveProperty('forecast')
+    expect(parsed.goals[1].status).toBe(goalFixture.status)
   })
 
   it('uses the endpoint-specific item schema', () => {
@@ -353,7 +353,7 @@ describe('goals contract', () => {
 
   it('reads an activity type this build does not know as unknown', () => {
     const parsed = goalActivityResponseSchema.parse({ activities: [{ goalActivityKey: 1, type: 'transferred', occurredAt: '2026-07-19T10:00:00.000Z' }], limit: 25, offset: 0, total: 1 })
-    expect(parsed.activities[0]!.type).toBe('unknown')
+    expect(parsed.activities[0].type).toBe('unknown')
   })
 })
 

@@ -46,7 +46,7 @@ describe('germanWords', () => {
 
   it('keeps different words apart', () => {
     for (const [one, other] of [['Server', 'Service'], ['Konto', 'Kontrolle'], ['Karte', 'Kartei'], ['Steuer', 'Steuerung']]) {
-      expect(stem(one!)).not.toBe(stem(other!));
+      expect(stem(one)).not.toBe(stem(other));
     }
   });
 
@@ -87,7 +87,7 @@ describe('frenchWords', () => {
 
   it('keeps different words apart', () => {
     for (const [one, other] of [['compte', 'comptable'], ['serveur', 'service'], ['part', 'partage'], ['prêt', 'prévision'], ['cours', 'courtier']]) {
-      expect(stem(one!)).not.toBe(stem(other!));
+      expect(stem(one)).not.toBe(stem(other));
     }
   });
 

@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderLastActivationNudgeEmail } from '@wondermoney/react-email';
 
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { visibleAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { recordCommsEmailSent } from '@service/analytics/service-events.service';
@@ -231,7 +232,8 @@ async function claimLastActivationNudge(em: EntityManager, appuserKey: number, n
   const connection = em.getConnection();
   const noData = nothingArrived(now);
   const withinCap = withinOptionalEmailWeeklyCap(now);
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `with "taken" as (
        update "appuser" "a" set "last_activation_email_at" = ?
         where "a"."appuser_key" = ? and "a"."last_activation_email_at" is null
@@ -245,9 +247,8 @@ async function claimLastActivationNudge(em: EntityManager, appuserKey: number, n
      select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [now, appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, ...noData.params, ...withinCap.params, LAST_ACTIVATION_NUDGE_EMAIL_TYPE],
-    'get',
     em.getTransactionContext(),
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return null;
   return {
     onRecipientRefusal: () => connection.execute(

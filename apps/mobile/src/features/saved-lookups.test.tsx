@@ -86,7 +86,7 @@ describe('whether a save without an answer arrived', () => {
 
   it('reads every page of the day of a trade', async () => {
     mockRead.mockResolvedValueOnce({ transactions: [trade('MSFT', 3)], nextCursor: 'next' }).mockResolvedValueOnce({ transactions: [trade('AAPL', 3)], nextCursor: null })
-    const { isSaved } = await lookUp(CASES[4]![1])
+    const { isSaved } = await lookUp(CASES[4][1])
     await expect(isSaved()).resolves.toBe(true)
     expect(mockRead.mock.calls[0][0].path).toContain('fromDate=')
     expect(mockRead.mock.calls[1][0].path).toContain('cursor=next')

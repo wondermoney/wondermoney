@@ -1,11 +1,8 @@
 import { startOfDay, startOfYear, subMonths } from "date-fns";
 
-export type AccountsTimeframe = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
+import type { DateRange } from "@/lib/api/date-range";
 
-export interface AccountsTimeframeRange {
-  fromDate?: Date;
-  toDate?: Date;
-}
+export type AccountsTimeframe = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
 
 /**
  * The accounts page's range for a timeframe, on the viewer's calendar: months back from today
@@ -17,7 +14,7 @@ export interface AccountsTimeframeRange {
 export function getAccountsTimeframeRange(
   timeframe: AccountsTimeframe,
   now = new Date(),
-): AccountsTimeframeRange {
+): DateRange {
   switch (timeframe) {
     case "1M":
       return { fromDate: monthsBack(now, 1), toDate: now };

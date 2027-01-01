@@ -3,7 +3,7 @@ import { routing } from "@/i18n/routing";
 import { getBaseUrl } from "../utils/url";
 
 export function resolveAuthLocale(locale: string) {
-  return routing.locales.includes(locale as (typeof routing.locales)[number])
+  return routing.locales.includes(locale)
     ? locale
     : routing.defaultLocale;
 }

@@ -20,23 +20,23 @@ test.each([
   ["de", "Tschechische Krone"],
 ])("names a currency in %s, in the server's order", (locale, name) => {
   const named = withCurrencyNames(currencies, locale);
-  assert.equal(named[0]!.description, name);
+  assert.equal(named[0].description, name);
   assert.deepEqual(named.map((currency) => currency.code), ["CZK", "EUR", "XQZ"]);
 });
 
 test("keeps the server's name for a currency the browser has none for", () => {
-  assert.equal(withCurrencyNames(currencies, "pt")[2]!.description, "House Points");
+  assert.equal(withCurrencyNames(currencies, "pt")[2].description, "House Points");
 });
 
 test("keeps a code that is not a currency's as it came, rather than losing the list", () => {
   const odd = [{ currencyKey: 4, code: "USDT", description: "Tether" }];
-  assert.equal(withCurrencyNames(odd, "pt")[0]!.description, "Tether");
+  assert.equal(withCurrencyNames(odd, "pt")[0].description, "Tether");
 });
 
 test("a currency is found without typing its name's accents", () => {
   const franc = { currencyKey: 5, code: "CHF", description: "Swiss Franc" };
   const [named] = withCurrencyNames([franc], "pt");
-  assert.deepEqual(currencyKeywords(named!), ["CHF", "Franco suíço", "Swiss Franc", "Franco suico"]);
+  assert.deepEqual(currencyKeywords(named), ["CHF", "Franco suíço", "Swiss Franc", "Franco suico"]);
 });
 
 test.each([
@@ -49,6 +49,6 @@ test.each([
 
 test("a currency is found by its code, its name in the reader's language and its English one", () => {
   const [koruna] = buildCurrencyOptions(withCurrencyNames(currencies, "pt"))!;
-  assert.equal(koruna!.label, "CZK (Coroa checa)");
-  assert.deepEqual(koruna!.keywords, ["CZK", "Coroa checa", "Czech Koruna"]);
+  assert.equal(koruna.label, "CZK (Coroa checa)");
+  assert.deepEqual(koruna.keywords, ["CZK", "Coroa checa", "Czech Koruna"]);
 });

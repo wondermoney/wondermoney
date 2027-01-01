@@ -206,9 +206,6 @@ export interface ShareExpenseInput {
   transactionKey: number;
 }
 
-/** The member asking; `householdRole` caps a viewer at read (`account-access.ts`). */
-type Actor = AccountActor;
-
 const AMOUNT_SCALE = 4;
 /** A settlement row that is live, in a group that stands (`liveGroupSettlementSql`). */
 const LIVE_IN_GROUP = { deletedAt: null, expenseGroupKey: { deletedAt: null } };
@@ -227,18 +224,18 @@ const TRANSACTION_POPULATE = ['accountKey', 'settlementCurrencyKey', 'transactio
 // ---------------------------------------------------------------------------------------------
 
 /** The household's groups, newest first, with their members and the viewer's balances. */
-export async function getExpenseGroup(em: EntityManager, actor: Actor, expenseGroupKey: number): Promise<ExpenseGroupDto> {
+export async function getExpenseGroup(em: EntityManager, actor: AccountActor, expenseGroupKey: number): Promise<ExpenseGroupDto> {
   const group = await findGroup(em, actor, expenseGroupKey);
   return toGroupDto(group, actor, await balancesOf(em, actor, group));
 }
 
-export async function listExpenseGroups(em: EntityManager, actor: Actor): Promise<ExpenseGroupDto[]> {
+export async function listExpenseGroups(em: EntityManager, actor: AccountActor): Promise<ExpenseGroupDto[]> {
   const groups = await em.find(ExpenseGroup, { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey) }, { filters: false, orderBy: { createdAt: 'desc', expenseGroupKey: 'desc' }, populate: ['currencyKey', 'members'] });
   return Promise.all(groups.map(async (group) => toGroupDto(group, actor, await balancesOf(em, actor, group))));
 }
 
 /** Create a group; the creator is its first member, then `members` in order. */
-export async function createExpenseGroup(em: EntityManager, actor: Actor, input: { currencyCode: string; members?: MemberInput[]; name: string }): Promise<ExpenseGroupDto> {
+export async function createExpenseGroup(em: EntityManager, actor: AccountActor, input: { currencyCode: string; members?: MemberInput[]; name: string }): Promise<ExpenseGroupDto> {
   const key = await em.transactional(async (tx) => {
     const currency = await findCurrency(tx, input.currencyCode);
     const creator = await tx.findOneOrFail(Appuser, { appuserKey: actor.appuserKey }, { filters: false });
@@ -265,7 +262,7 @@ export async function createExpenseGroup(em: EntityManager, actor: Actor, input:
   return getExpenseGroup(em, actor, key);
 }
 
-export async function updateExpenseGroup(em: EntityManager, actor: Actor, expenseGroupKey: number, input: { archived?: boolean; currencyCode?: string; name?: string }): Promise<ExpenseGroupDto> {
+export async function updateExpenseGroup(em: EntityManager, actor: AccountActor, expenseGroupKey: number, input: { archived?: boolean; currencyCode?: string; name?: string }): Promise<ExpenseGroupDto> {
   await em.transactional(async (tx) => {
     const group = await findGroup(tx, actor, expenseGroupKey);
     if (input.name !== undefined) group.name = input.name.trim();
@@ -277,7 +274,7 @@ export async function updateExpenseGroup(em: EntityManager, actor: Actor, expens
 }
 
 /** Delete an empty group (no shared expenses, no settlements, whoever can see them); 409 otherwise. */
-export async function addExpenseGroupMember(em: EntityManager, actor: Actor, expenseGroupKey: number, input: MemberInput): Promise<ExpenseGroupMemberDto> {
+export async function addExpenseGroupMember(em: EntityManager, actor: AccountActor, expenseGroupKey: number, input: MemberInput): Promise<ExpenseGroupMemberDto> {
   const memberKey = await em.transactional(async (tx) => {
     const group = await lockGroup(tx, actor, expenseGroupKey);
     const live = liveMembers(group);
@@ -290,10 +287,10 @@ export async function addExpenseGroupMember(em: EntityManager, actor: Actor, exp
     return member.expenseGroupMemberKey;
   });
   const group = await findGroup(em, actor, expenseGroupKey);
-  return toMemberDto(liveMembers(group).find((member) => member.expenseGroupMemberKey === memberKey)!, actor);
+  return toMemberDto(memberOf(group, memberKey), actor);
 }
 
-export async function deleteExpenseGroup(em: EntityManager, actor: Actor, expenseGroupKey: number): Promise<void> {
+export async function deleteExpenseGroup(em: EntityManager, actor: AccountActor, expenseGroupKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const group = await lockGroup(tx, actor, expenseGroupKey);
     const expenses = await tx.find(ExpenseGroupExpense, { deletedAt: null, expenseGroupKey: group }, { filters: false });
@@ -308,7 +305,7 @@ export async function deleteExpenseGroup(em: EntityManager, actor: Actor, expens
 }
 
 /** Rename a member or change their email. Whether they are of the household is fixed. */
-export async function updateExpenseGroupMember(em: EntityManager, actor: Actor, expenseGroupKey: number, expenseGroupMemberKey: number, input: { email?: null | string; name?: string }): Promise<ExpenseGroupMemberDto> {
+export async function updateExpenseGroupMember(em: EntityManager, actor: AccountActor, expenseGroupKey: number, expenseGroupMemberKey: number, input: { email?: null | string; name?: string }): Promise<ExpenseGroupMemberDto> {
   return em.transactional(async (tx) => {
     const group = await findGroup(tx, actor, expenseGroupKey);
     const member = memberOf(group, expenseGroupMemberKey);
@@ -320,7 +317,7 @@ export async function updateExpenseGroupMember(em: EntityManager, actor: Actor, 
 }
 
 /** Remove a member with no shares, payments or settlements; 409 otherwise. */
-export async function removeExpenseGroupMember(em: EntityManager, actor: Actor, expenseGroupKey: number, expenseGroupMemberKey: number): Promise<void> {
+export async function removeExpenseGroupMember(em: EntityManager, actor: AccountActor, expenseGroupKey: number, expenseGroupMemberKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const group = await lockGroup(tx, actor, expenseGroupKey);
     const member = memberOf(group, expenseGroupMemberKey);
@@ -339,14 +336,14 @@ export async function removeExpenseGroupMember(em: EntityManager, actor: Actor, 
 // ---------------------------------------------------------------------------------------------
 
 /** The group's shared expenses the viewer may see, newest first. */
-export async function getGroupExpense(em: EntityManager, actor: Actor, expenseGroupKey: number, transactionKey: number): Promise<GroupExpenseDto> {
+export async function getGroupExpense(em: EntityManager, actor: AccountActor, expenseGroupKey: number, transactionKey: number): Promise<GroupExpenseDto> {
   const group = await findGroup(em, actor, expenseGroupKey);
   const found = (await loadVisibleExpenses(em, actor, group, transactionKey))[0];
   if (!found) throw new NotFoundError('Shared expense not found');
   return toExpenseDto(found.expense, found.lines);
 }
 
-export async function listGroupExpenses(em: EntityManager, actor: Actor, expenseGroupKey: number): Promise<GroupExpenseDto[]> {
+export async function listGroupExpenses(em: EntityManager, actor: AccountActor, expenseGroupKey: number): Promise<GroupExpenseDto[]> {
   const group = await findGroup(em, actor, expenseGroupKey);
   const loaded = await loadVisibleExpenses(em, actor, group);
   return loaded
@@ -359,7 +356,7 @@ export async function listGroupExpenses(em: EntityManager, actor: Actor, expense
  * of its split, in one category, and `paidByMemberKey` paid it. See the module comment for what may
  * be shared; 404 for a transaction the member cannot see.
  */
-export async function shareGroupExpense(em: EntityManager, actor: Actor, expenseGroupKey: number, input: ShareExpenseInput): Promise<GroupExpenseDto> {
+export async function shareGroupExpense(em: EntityManager, actor: AccountActor, expenseGroupKey: number, input: ShareExpenseInput): Promise<GroupExpenseDto> {
   const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.EXPENSE_GROUP_SHARES_INVALID);
   await em.transactional(async (tx) => {
     const group = await lockGroup(tx, actor, expenseGroupKey);
@@ -376,14 +373,14 @@ export async function shareGroupExpense(em: EntityManager, actor: Actor, expense
 
     const payer = memberOf(group, input.paidByMemberKey, invalid);
     if (payer.appuserKey == null) throw invalid('The payer is someone of the household: the money left one of its accounts');
-    const members = input.shares.map((share) => memberOf(group, share.memberKey, invalid));
 
     const amount = settlementOf(transaction);
     if (amount === null || amount === 0) throw invalid('A transaction with no amount cannot be shared');
     const computed = computeShares(amount, input.method, input.shares, transaction.settlementCurrencyKey?.code ?? '');
 
+    const shares = computed.map((share) => ({ amount: share.amount, member: memberOf(group, share.memberKey, invalid) }));
     const category = await resolveCategory(tx, actor, transaction, input.categoryKey);
-    await writeGroupShareLines(tx, transaction, computed.map((share, index) => ({ amount: share.amount, category, member: members[index]! })), context);
+    await writeGroupShareLines(tx, transaction, shares.map((share) => ({ ...share, category })), context);
 
     if (existing) {
       existing.paidByMemberKey = payer;
@@ -406,7 +403,7 @@ export async function shareGroupExpense(em: EntityManager, actor: Actor, expense
  * Stop sharing a transaction: it is no longer split, and keeps the shares' category. This also
  * clears a share left in a deleted group; anything else about a deleted group is "not found".
  */
-export async function unshareGroupExpense(em: EntityManager, actor: Actor, expenseGroupKey: number, transactionKey: number): Promise<void> {
+export async function unshareGroupExpense(em: EntityManager, actor: AccountActor, expenseGroupKey: number, transactionKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const context = { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'expense-group-shares-remove' };
     const group = await lockGroup(tx, actor, expenseGroupKey, { deletedToo: true });
@@ -429,13 +426,13 @@ export async function unshareGroupExpense(em: EntityManager, actor: Actor, expen
 // ---------------------------------------------------------------------------------------------
 
 /** Who owes whom, per currency, from what the viewer may see, with the payments that would clear it. */
-export async function getGroupBalances(em: EntityManager, actor: Actor, expenseGroupKey: number): Promise<GroupBalancesDto> {
+export async function getGroupBalances(em: EntityManager, actor: AccountActor, expenseGroupKey: number): Promise<GroupBalancesDto> {
   const group = await findGroup(em, actor, expenseGroupKey);
   return { currencies: await balancesOf(em, actor, group), expenseGroupKey: group.expenseGroupKey };
 }
 
 /** The group's settlements, newest first. */
-export async function listGroupSettlements(em: EntityManager, actor: Actor, expenseGroupKey: number): Promise<GroupSettlementDto[]> {
+export async function listGroupSettlements(em: EntityManager, actor: AccountActor, expenseGroupKey: number): Promise<GroupSettlementDto[]> {
   const group = await findGroup(em, actor, expenseGroupKey);
   const settlements = await loadSettlements(em, group);
   const shared = await loadSharedAccountKeys(em, actor);
@@ -448,7 +445,7 @@ export async function listGroupSettlements(em: EntityManager, actor: Actor, expe
  * Record that `fromMemberKey` paid `toMemberKey` back, optionally linking the household
  * transaction that moved the money (see `ExpenseGroupSettlement` for what can be linked).
  */
-export async function recordGroupSettlement(em: EntityManager, actor: Actor, expenseGroupKey: number, input: SettlementInput): Promise<GroupSettlementDto> {
+export async function recordGroupSettlement(em: EntityManager, actor: AccountActor, expenseGroupKey: number, input: SettlementInput): Promise<GroupSettlementDto> {
   const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.EXPENSE_GROUP_SETTLEMENT_INVALID);
   const key = await em.transactional(async (tx) => {
     const group = await lockGroup(tx, actor, expenseGroupKey);
@@ -494,7 +491,8 @@ export async function recordGroupSettlement(em: EntityManager, actor: Actor, exp
     await tx.flush();
     return settlement.expenseGroupSettlementKey;
   });
-  const settlement = (await loadSettlements(em, await findGroup(em, actor, expenseGroupKey))).find((row) => row.settlement.expenseGroupSettlementKey === key)!;
+  const settlement = (await loadSettlements(em, await findGroup(em, actor, expenseGroupKey))).find((row) => row.settlement.expenseGroupSettlementKey === key);
+  if (!settlement) throw new NotFoundError('Settlement not found');
   return toSettlementDto(settlement, actor, await loadSharedAccountKeys(em, actor));
 }
 
@@ -503,7 +501,7 @@ export async function recordGroupSettlement(em: EntityManager, actor: Actor, exp
  * cannot see (it is not theirs to remove: its totals are someone else's), unless that transaction or
  * its account is deleted.
  */
-export async function deleteGroupSettlement(em: EntityManager, actor: Actor, expenseGroupKey: number, expenseGroupSettlementKey: number): Promise<void> {
+export async function deleteGroupSettlement(em: EntityManager, actor: AccountActor, expenseGroupKey: number, expenseGroupSettlementKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const group = await lockGroup(tx, actor, expenseGroupKey);
     const settlement = await tx.findOne(
@@ -535,7 +533,7 @@ export async function deleteGroupSettlement(em: EntityManager, actor: Actor, exp
  * household pays someone; in `currencyCode` (the group's by default), from the last 120 days or
  * matching `search`, with something left to link, and free of any other part (see the module comment).
  */
-export async function suggestSettlementTransactions(em: EntityManager, actor: Actor, expenseGroupKey: number, input: { currencyCode?: string; fromMemberKey: number; limit: number; search?: string; toMemberKey: number }): Promise<SettlementSuggestionDto[]> {
+export async function suggestSettlementTransactions(em: EntityManager, actor: AccountActor, expenseGroupKey: number, input: { currencyCode?: string; fromMemberKey: number; limit: number; search?: string; toMemberKey: number }): Promise<SettlementSuggestionDto[]> {
   const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.EXPENSE_GROUP_SETTLEMENT_INVALID);
   const group = await findGroup(em, actor, expenseGroupKey);
   const from = memberOf(group, input.fromMemberKey, invalid);
@@ -589,7 +587,7 @@ function settlementCandidateSql(alias: string): string {
 // Internals
 // ---------------------------------------------------------------------------------------------
 
-async function addMemberRow(em: EntityManager, actor: Actor, group: ExpenseGroup, input: MemberInput, position: number): Promise<ExpenseGroupMember> {
+async function addMemberRow(em: EntityManager, actor: AccountActor, group: ExpenseGroup, input: MemberInput, position: number): Promise<ExpenseGroupMember> {
   let appuser: Appuser | null = null;
   if (input.appuserKey != null) {
     const membership = await em.findOne(AppuserTenant, { appuserKey: { appuserKey: input.appuserKey }, recordActive: true, tenantKey: { tenantKey: actor.tenantKey } }, { filters: false, populate: ['appuserKey'] });
@@ -626,7 +624,7 @@ async function assertFreeForGroup(em: EntityManager, transaction: Transaction, o
   if (shares > 0) throw conflict('A shared expense cannot also settle a debt');
 }
 
-async function auditSettlement(em: EntityManager, actor: Actor, transaction: Transaction, source: string, change: { from: unknown; to: unknown }): Promise<void> {
+async function auditSettlement(em: EntityManager, actor: AccountActor, transaction: Transaction, source: string, change: { from: unknown; to: unknown }): Promise<void> {
   await TransactionAuditService.log(em, {
     accountKey: transaction.accountKey?.accountKey ?? null,
     actorAppuserKey: actor.appuserKey,
@@ -650,7 +648,7 @@ function auditValue(settlement: ExpenseGroupSettlement) {
   };
 }
 
-async function balancesOf(em: EntityManager, actor: Actor, group: ExpenseGroup): Promise<CurrencyBalances[]> {
+async function balancesOf(em: EntityManager, actor: AccountActor, group: ExpenseGroup): Promise<CurrencyBalances[]> {
   const [expenses, settlements] = await Promise.all([loadVisibleExpenses(em, actor, group), loadSettlements(em, group)]);
   const balanceExpenses: BalanceExpense[] = expenses.flatMap(({ expense, lines }) => {
     const currencyCode = expense.transactionKey.settlementCurrencyKey?.code;
@@ -658,7 +656,7 @@ async function balancesOf(em: EntityManager, actor: Actor, group: ExpenseGroup):
     return [{
       currencyCode,
       paidByMemberKey: expense.paidByMemberKey.expenseGroupMemberKey,
-      shares: lines.map((line) => ({ amount: line.amount, memberKey: line.expenseGroupMemberKey!.expenseGroupMemberKey })),
+      shares: lines.map((line) => ({ amount: line.amount, memberKey: shareMemberKey(line) })),
     }];
   });
   const balanceSettlements: BalanceSettlement[] = settlements
@@ -684,7 +682,7 @@ async function findCurrency(em: EntityManager, code: string): Promise<Currency> 
 }
 
 /** The household's live group, its members and currency loaded. 404 for anything else. */
-async function findGroup(em: EntityManager, actor: Actor, expenseGroupKey: number, options: { deletedToo?: boolean; refresh?: boolean } = {}): Promise<ExpenseGroup> {
+async function findGroup(em: EntityManager, actor: AccountActor, expenseGroupKey: number, options: { deletedToo?: boolean; refresh?: boolean } = {}): Promise<ExpenseGroup> {
   const group = await em.findOne(
     ExpenseGroup,
     { ...(options.deletedToo ? {} : { deletedAt: null }), expenseGroupKey, tenantKey: getRef(em, Tenant, actor.tenantKey) },
@@ -701,7 +699,7 @@ const groupNotFound = () => new NotFoundError('Expense group not found');
  * its members are read by a statement of their own after the lock: read with it, they would be as
  * they were before the wait.
  */
-async function lockGroup(em: EntityManager, actor: Actor, expenseGroupKey: number, options: { deletedToo?: boolean } = {}): Promise<ExpenseGroup> {
+async function lockGroup(em: EntityManager, actor: AccountActor, expenseGroupKey: number, options: { deletedToo?: boolean } = {}): Promise<ExpenseGroup> {
   await em.getConnection().execute('select 1 from expense_group where expense_group_key = ? and tenant_key = ? for update', [expenseGroupKey, actor.tenantKey], 'all', em.getTransactionContext());
   return findGroup(em, actor, expenseGroupKey, { ...options, refresh: true });
 }
@@ -724,7 +722,7 @@ async function anyLive(em: EntityManager, tenantKey: number, transactionKeys: nu
  * false, with nothing changed, when any still counts. Checked again under the rows' locks, since a
  * sync may be bringing one back.
  */
-async function dropGoneShares(em: EntityManager, actor: Actor, transactionKeys: number[], source: string): Promise<boolean> {
+async function dropGoneShares(em: EntityManager, actor: AccountActor, transactionKeys: number[], source: string): Promise<boolean> {
   if (await anyLive(em, actor.tenantKey, transactionKeys)) return false;
   await lockTransactionRows(em, actor.tenantKey, transactionKeys);
   if (await anyLive(em, actor.tenantKey, transactionKeys)) return false;
@@ -739,7 +737,7 @@ function isTransfer(transaction: Transaction): boolean {
 }
 
 /** The transaction, when the member sees it, locked after its account (`transaction-lock.ts`). */
-async function lockVisibleTransaction(em: EntityManager, actor: Actor, transactionKey: number, options: { allowExpired?: boolean } = {}): Promise<Transaction> {
+async function lockVisibleTransaction(em: EntityManager, actor: AccountActor, transactionKey: number, options: { allowExpired?: boolean } = {}): Promise<Transaction> {
   await lockTransactionRows(em, actor.tenantKey, [transactionKey]);
   const transaction = await em.findOne(
     Transaction,
@@ -756,7 +754,7 @@ async function lockVisibleTransaction(em: EntityManager, actor: Actor, transacti
  * (`account-access.ts`: shared, their own, or shared with them; `sharedAccountKeys` from
  * `loadSharedAccountKeys`).
  */
-function isVisibleTo(transaction: Transaction, actor: Actor, sharedAccountKeys: ReadonlySet<number>): boolean {
+function isVisibleTo(transaction: Transaction, actor: AccountActor, sharedAccountKeys: ReadonlySet<number>): boolean {
   const account = transaction.accountKey;
   return (
     transaction.tenantKey?.tenantKey === actor.tenantKey &&
@@ -773,7 +771,7 @@ interface AppliedSettlement {
   settlement: ExpenseGroupSettlement;
 }
 
-async function assertTransactionAccountWritable(em: EntityManager, transaction: Transaction, actor: Actor): Promise<void> {
+async function assertTransactionAccountWritable(em: EntityManager, transaction: Transaction, actor: AccountActor): Promise<void> {
   if (transaction.accountKey) await assertAccountsWritable(em, [transaction.accountKey], actor);
 }
 
@@ -806,7 +804,7 @@ async function loadSettlements(em: EntityManager, group: ExpenseGroup): Promise<
  * is live, not EXPIRED (it never moved money), and not on another member's private account. A
  * hidden transaction still counts: hiding keeps it out of spending, not out of who owes whom.
  */
-async function loadVisibleExpenses(em: EntityManager, actor: Actor, group: ExpenseGroup, transactionKey?: number): Promise<{ expense: ExpenseGroupExpense; lines: TransactionSplit[] }[]> {
+async function loadVisibleExpenses(em: EntityManager, actor: AccountActor, group: ExpenseGroup, transactionKey?: number): Promise<{ expense: ExpenseGroupExpense; lines: TransactionSplit[] }[]> {
   const expenses = await em.find(
     ExpenseGroupExpense,
     { deletedAt: null, expenseGroupKey: group, ...(transactionKey === undefined ? {} : { transactionKey: { transactionKey } }) },
@@ -843,7 +841,7 @@ async function remainingToSettle(em: EntityManager, transaction: Transaction): P
   return remainingOf(transaction, linked.reduce((sum, row) => toNumber(big(sum).plus(big(row.amount)), AMOUNT_SCALE), 0));
 }
 
-async function resolveCategory(em: EntityManager, actor: Actor, transaction: Transaction, categoryKey: null | number | undefined): Promise<Category | null> {
+async function resolveCategory(em: EntityManager, actor: AccountActor, transaction: Transaction, categoryKey: null | number | undefined): Promise<Category | null> {
   if (categoryKey === null) return null;
   if (categoryKey !== undefined) {
     const category = await findAssignableCategory(em, actor.tenantKey, categoryKey);
@@ -852,6 +850,11 @@ async function resolveCategory(em: EntityManager, actor: Actor, transaction: Tra
   }
   await em.populate(transaction, ['appuserTransactionCategories.categoryKey'], { filters: false });
   return transaction.appuserTransactionCategories.getItems().find((assignment) => !assignment.deletedAt)?.categoryKey ?? null;
+}
+
+function shareMemberKey(line: TransactionSplit): number {
+  if (!line.expenseGroupMemberKey) throw new Error('Missing group member on expense share');
+  return line.expenseGroupMemberKey.expenseGroupMemberKey;
 }
 
 /** The effective settlement amount: the user's edit when there is one. */
@@ -867,13 +870,13 @@ function toExpenseDto(expense: ExpenseGroupExpense, lines: TransactionSplit[]): 
     expenseGroupExpenseKey: expense.expenseGroupExpenseKey,
     expenseGroupKey: expense.expenseGroupKey.expenseGroupKey,
     paidByMemberKey: expense.paidByMemberKey.expenseGroupMemberKey,
-    shares: lines.map((line) => ({ amount: toNumber(big(line.amount), AMOUNT_SCALE), expenseGroupMemberKey: line.expenseGroupMemberKey!.expenseGroupMemberKey })),
+    shares: lines.map((line) => ({ amount: toNumber(big(line.amount), AMOUNT_SCALE), expenseGroupMemberKey: shareMemberKey(line) })),
     splitMethod: expense.splitMethod,
     transaction: toTransactionDto(expense.transactionKey),
   };
 }
 
-function toGroupDto(group: ExpenseGroup, actor: Actor, balances: CurrencyBalances[]): ExpenseGroupDto {
+function toGroupDto(group: ExpenseGroup, actor: AccountActor, balances: CurrencyBalances[]): ExpenseGroupDto {
   const members = liveMembers(group);
   const you = new Set(members.filter((member) => member.appuserKey?.appuserKey === actor.appuserKey).map((member) => member.expenseGroupMemberKey));
   return {
@@ -890,7 +893,7 @@ function toGroupDto(group: ExpenseGroup, actor: Actor, balances: CurrencyBalance
   };
 }
 
-function toMemberDto(member: ExpenseGroupMember, actor: Actor): ExpenseGroupMemberDto {
+function toMemberDto(member: ExpenseGroupMember, actor: AccountActor): ExpenseGroupMemberDto {
   const appuserKey = member.appuserKey?.appuserKey ?? null;
   return {
     appuserKey,
@@ -903,7 +906,7 @@ function toMemberDto(member: ExpenseGroupMember, actor: Actor): ExpenseGroupMemb
   };
 }
 
-function toSettlementDto({ appliedAmount, settlement }: AppliedSettlement, actor: Actor, sharedAccountKeys: ReadonlySet<number>): GroupSettlementDto {
+function toSettlementDto({ appliedAmount, settlement }: AppliedSettlement, actor: AccountActor, sharedAccountKeys: ReadonlySet<number>): GroupSettlementDto {
   const linked = settlement.transactionKey;
   const shown = linked && !isExpiredStatusName(linked.transactionStatusKey?.name) && isVisibleTo(linked, actor, sharedAccountKeys) ? toTransactionDto(linked) : null;
   return {

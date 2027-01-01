@@ -146,8 +146,8 @@ function open(params: Record<string, string>) {
       <NextIntlClientProvider locale="en" messages={{ ...commonMessages, ...transactionMessages }}>
         <AccountsTransactionsClient
           serverRenderedAt={Date.now()}
-          initialAccountsData={{ accounts: [] } as never}
-          initialTransactionsData={{ transactions: [] } as never}
+          initialAccountsData={{ accounts: [] }}
+          initialTransactionsData={{ transactions: [] }}
           initialAnyTransactionsData={
             { transactions: [{ transactionKey: 1 }] } as never
           }

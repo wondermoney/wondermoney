@@ -150,7 +150,7 @@ describe('SecurityRoute', () => {
       mockAddPasskey.mockResolvedValue({ status: 'added' })
       const view = await renderRoute()
 
-      await fireEvent.changeText(view.getAllByLabelText('Authenticator code')[0]!, '123456')
+      await fireEvent.changeText(view.getAllByLabelText('Authenticator code')[0], '123456')
       await fireEvent.press(view.getByRole('button', { name: 'Add a passkey' }))
 
       expect(mockAddPasskey).toHaveBeenCalledWith({ totpCode: '123456' })

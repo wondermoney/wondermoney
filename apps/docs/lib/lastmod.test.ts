@@ -70,9 +70,9 @@ describe('the lastmod manifest', () => {
 
     writeFileSync(join(root, 'content/docs/pt/budgets/index.mdx'), '# Orçamentos\n\nNovo parágrafo.');
     const updated = updateManifest(seeded, { root, today: '2026-12-16', firstSeen });
-    const moved = Object.keys(updated).filter((file) => updated[file]!.date !== seeded[file]!.date);
+    const moved = Object.keys(updated).filter((file) => updated[file].date !== seeded[file].date);
     expect(moved).toEqual(['content/docs/pt/budgets/index.mdx']);
-    expect(updated['content/docs/pt/budgets/index.mdx']!.date).toBe('2026-12-16');
+    expect(updated['content/docs/pt/budgets/index.mdx'].date).toBe('2026-12-16');
   });
 
   it('ignores line endings, dates new pages when first seen, and drops deleted ones', () => {
@@ -83,7 +83,7 @@ describe('the lastmod manifest', () => {
     rmSync(join(root, 'content/docs/es/budgets/index.mdx'));
     const updated = updateManifest(seeded, { root, today: '2026-12-16', firstSeen: () => undefined });
     expect(updated['content/docs/en/index.mdx']).toEqual(seeded['content/docs/en/index.mdx']);
-    expect(updated['content/docs/en/goals.mdx']!.date).toBe('2026-12-16');
+    expect(updated['content/docs/en/goals.mdx'].date).toBe('2026-12-16');
     expect(updated).not.toHaveProperty('content/docs/es/budgets/index.mdx');
   });
 

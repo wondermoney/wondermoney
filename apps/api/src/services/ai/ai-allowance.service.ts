@@ -1,5 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * Daily per-household allowances for the AI features a person triggers directly. Each feature
  * reads its own limit (`AI_DAILY_LIMIT_ASSISTANT`, `AI_DAILY_LIMIT_OCR`,
@@ -20,8 +22,6 @@ import type { EntityManager } from '@mikro-orm/postgresql';
  */
 export type AllowanceFeature = 'assistant' | 'csvMapping' | 'ocr' | 'statementImport';
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 const LIMIT_VARIABLE: Record<AllowanceFeature, string> = {
   assistant: 'AI_DAILY_LIMIT_ASSISTANT',
   csvMapping: 'AI_DAILY_LIMIT_CSV_MAPPING',
@@ -33,7 +33,7 @@ const LIMIT_VARIABLE: Record<AllowanceFeature, string> = {
 const DEFAULT_LIMIT: Partial<Record<AllowanceFeature, number>> = { statementImport: 10 };
 
 /** The feature's daily limit, or `null` for unlimited. A malformed value counts as unset. */
-export function aiDailyLimit(feature: AllowanceFeature, env: Env = process.env): null | number {
+export function aiDailyLimit(feature: AllowanceFeature, env: ConfigurationSource = process.env): null | number {
   const value = env[LIMIT_VARIABLE[feature]]?.trim();
   if (!value || !/^\d+$/.test(value)) return DEFAULT_LIMIT[feature] ?? null;
   return Number(value);
@@ -50,7 +50,7 @@ export async function spendAiAllowance(
   em: EntityManager,
   tenantKey: number,
   feature: AllowanceFeature,
-  { env = process.env, now = new Date() }: { env?: Env; now?: Date } = {},
+  { env = process.env, now = new Date() }: { env?: ConfigurationSource; now?: Date } = {},
 ): Promise<boolean> {
   const limit = aiDailyLimit(feature, env);
   if (limit === null) return true;

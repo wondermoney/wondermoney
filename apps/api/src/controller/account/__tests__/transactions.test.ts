@@ -1,6 +1,7 @@
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { TransactionAuditEventType } from '@entity/TransactionAuditLog';
 
 const mocks = vi.hoisted(() => ({
@@ -18,7 +19,7 @@ vi.mock('@service/transaction/transaction-audit.service', () => ({ TransactionAu
 import { createTransaction } from '../transactions';
 
 const makeRes = () => {
-  const res = { json: vi.fn(), status: vi.fn() } as unknown as Response;
+  const res = mockRes({ json: vi.fn(), status: vi.fn() });
   (res.status as unknown as ReturnType<typeof vi.fn>).mockReturnValue(res);
   return res;
 };

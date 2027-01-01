@@ -1,10 +1,6 @@
 import AssetDetailClient from "./asset-detail-client";
 
-type PageProps = {
-  params: Promise<{ assetId: string }>;
-};
-
-export default async function AssetDetailPage({ params }: PageProps) {
+export default async function AssetDetailPage({ params }: { params: Promise<{ assetId: string }> }) {
   const { assetId } = await params;
 
   return <AssetDetailClient assetId={assetId} />;

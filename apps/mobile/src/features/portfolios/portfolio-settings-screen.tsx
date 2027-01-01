@@ -327,7 +327,7 @@ function ReviewChanges({ payload, accounts, linkedAccountName }: { payload: Read
               <PortfolioReviewRow
                 key={key}
                 label={t(`portfolioSettings.allocation.classes.${PORTFOLIO_TARGET_ASSET_CLASS_I18N_KEYS[key]}`)}
-                value={t('portfolioSettings.allocation.percent', { value: formatNumber(payload.targetAllocation![key]!, locale, { maximumFractionDigits: 20 }) })}
+                value={t('portfolioSettings.allocation.percent', { value: formatNumber(payload.targetAllocation![key], locale, { maximumFractionDigits: 20 }) })}
               />
             ))
       ) : null}

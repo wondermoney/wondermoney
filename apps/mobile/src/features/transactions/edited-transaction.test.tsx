@@ -55,7 +55,7 @@ async function openList(initial: List, { filters: initialFilters = {}, ...extra 
     const [list, setList] = useState(initial)
     show = setList
     const { rows, status = 'loaded' } = list
-    const state = (status === 'loaded' || status === 'refresh-error' ? { status, refreshing: false, transactions: mapTransactions({ transactions: [...rows] }) } : { status }) as ScreenProps['state']
+    const state: ScreenProps['state'] = (status === 'loaded' || status === 'refresh-error' ? { status, refreshing: false, transactions: mapTransactions({ transactions: [...rows] }) } : { status })
     return (
       <TransactionsScreen
         categories={categories}

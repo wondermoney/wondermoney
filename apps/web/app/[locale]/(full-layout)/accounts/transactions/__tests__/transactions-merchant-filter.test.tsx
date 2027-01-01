@@ -147,7 +147,7 @@ function open(address: string, page: "household" | "account" = "household") {
         {page === "household" ? (
           <AccountsTransactionsClient
             {...seeded}
-            initialAccountsData={{ accounts: [] } as never}
+            initialAccountsData={{ accounts: [] }}
             initialAnyTransactionsData={
               { transactions: [{ transactionKey: 1 }] } as never
             }

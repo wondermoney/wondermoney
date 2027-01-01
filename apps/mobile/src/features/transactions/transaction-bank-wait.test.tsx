@@ -100,7 +100,7 @@ describe('an entry the bank has not sent', () => {
     const i18n = await initMobileI18n('en')
     const [item] = mapTransactions({ transactions: [transaction] })
     const { view } = await renderRow(transaction)
-    await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${item!.title},`) }))
+    await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${item.title},`) }))
     expect(view.getByTestId('transaction-bank-wait-state')).toHaveTextContent(i18n.t('transactions.bankWait.waiting'))
   })
 

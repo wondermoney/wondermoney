@@ -79,7 +79,7 @@ export function BudgetDetailHeader({
     ...(onManageAccounts ? [{ value: 'accounts' as const, label: accountsLabel, icon: 'link' as const, run: onManageAccounts }] : []),
     ...(onEdit ? [{ value: 'edit' as const, label: t('budgetMonth.edit'), icon: 'pencil' as const, run: onEdit }] : []),
   ]
-  const single = actions.length === 1 ? actions[0]! : null
+  const single = actions.length === 1 ? actions[0] : null
   const titleAction = single ? (
     <IconButton
       accessibilityLabel={single.label}

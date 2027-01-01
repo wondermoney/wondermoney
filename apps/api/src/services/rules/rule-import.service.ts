@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Category } from '@entity/Category';
 import { Rule } from '@entity/Rule';
@@ -22,7 +23,7 @@ import {
   rulesExportFileSchema,
 } from './rule-export.schema';
 import { type RuleAction, type RuleCondition, ruleConditionsSchema, type RuleMatch, ruleMatchSchema, savedRuleActionsSchema, UNCATEGORIZED } from './rule-schema';
-import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD, ruleLimitReached } from './rule.service';
+import { createRule, MAX_RULES_PER_HOUSEHOLD, ruleLimitReached } from './rule.service';
 
 /**
  * Import a `wondermoney-rules` file into a household.
@@ -118,7 +119,7 @@ type CategoryResolution =
   | { kind: 'missing'; name: string }
   | { kind: 'unknown'; reference: string };
 
-export async function importRules(em: EntityManager, actor: Actor, file: unknown, options: RuleImportOptions): Promise<RuleImportResult> {
+export async function importRules(em: EntityManager, actor: TenantContext, file: unknown, options: RuleImportOptions): Promise<RuleImportResult> {
   const parsed = parseImportFile(file);
   const tenant = getRef(em, Tenant, actor.tenantKey);
   const existingCount = await em.count(Rule, { deletedAt: null, tenantKey: tenant });
@@ -218,7 +219,7 @@ export function parseImportFile(file: unknown): RulesExportFile {
   return parsed.data;
 }
 
-async function loadLookups(em: EntityManager, actor: Actor): Promise<Lookups> {
+async function loadLookups(em: EntityManager, actor: TenantContext): Promise<Lookups> {
   const tenant = getRef(em, Tenant, actor.tenantKey);
   const [accounts, categories, merchants, merchantsNotListed, tags] = await Promise.all([
     // Only accounts the importer can change: a rule may name no other (`assertReferencesVisible`).

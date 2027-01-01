@@ -34,8 +34,8 @@ test("every bank-sync error code has copy and an action in en, pt and es", () =>
     const actionKey = BANK_SYNC_ERROR_ACTION_KEYS[copy.action];
 
     for (const [locale, messages] of Object.entries(catalogs)) {
-      const message = valueAt(messages as Messages, copy.messageKey);
-      const action = valueAt(messages as Messages, actionKey);
+      const message = valueAt(messages, copy.messageKey);
+      const action = valueAt(messages, actionKey);
 
       assert.equal(typeof message, "string", `${locale} is missing ${copy.messageKey}`);
       assert.notEqual((message as string).trim(), "", `${locale} has empty copy for ${copy.messageKey}`);

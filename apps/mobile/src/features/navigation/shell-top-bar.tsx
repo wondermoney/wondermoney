@@ -53,10 +53,10 @@ function ShellTopBarView({
   const { t, i18n } = useTranslation()
   const preferences = useOptionalSessionPreferences()
   const version = Constants.expoConfig?.version
-  const go = (href: string) => router.push(href as Href)
+  const go = (href: Href) => router.push(href)
 
   const navigateSection = (page: ShellSectionPage, section: ShellSection) => {
-    const href = page.href as Href
+    const href = page.href
     if (page.tabRoot) {
       // Back to a tab screen: pop to it rather than stacking a copy on top.
       router.dismissTo(href)
@@ -73,7 +73,7 @@ function ShellTopBarView({
     <TopBar
       onNavigateSection={navigateSection}
       onPressLogo={() => {
-        if (!isWithin(pathname, '/')) router.navigate('/' as Href)
+        if (!isWithin(pathname, '/')) router.navigate('/')
       }}
       pathname={pathname}
       tools={(

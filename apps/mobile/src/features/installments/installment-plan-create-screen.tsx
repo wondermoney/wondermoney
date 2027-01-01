@@ -183,8 +183,8 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
 function PreviewRows({ amounts, currency, locale }: { amounts: number[]; currency: string; locale: string }) {
   const { t } = useTranslation()
   const count = amounts.length
-  const first = amounts[0]!
-  const last = amounts[count - 1]!
+  const first = amounts[0]
+  const last = amounts[count - 1]
   const sameLast = last === first
   const run = sameLast ? count : count - 1
   return (

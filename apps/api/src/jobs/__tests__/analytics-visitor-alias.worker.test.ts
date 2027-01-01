@@ -176,12 +176,12 @@ const PG_BOSS_NAME = /^[\w./-]+$/u;
 describe('analytics visitor alias queue', () => {
   it('gives pg-boss only names it accepts', async () => {
     const names: string[] = [];
-    const boss = { createQueue: (name: string) => { names.push(name); return Promise.resolve(); } } as unknown as Pick<PgBossLike, 'createQueue'>;
+    const boss: Pick<PgBossLike, 'createQueue'> = { createQueue: (name: string) => { names.push(name); return Promise.resolve(); } };
     await ensureAnalyticsVisitorAliasQueue(boss);
-    const enqueue = {
+    const enqueue: Enqueue = {
       send: (queue: string) => { names.push(queue); return Promise.resolve('job'); },
       sendAfter: (queue: string) => { names.push(queue); return Promise.resolve('job'); },
-    } as unknown as Enqueue;
+    };
     await enqueueAnalyticsVisitorAlias({ alias: VISITOR_ID, distinctId: ACCOUNT_ID }, { enqueue });
 
     expect(names).toHaveLength(2);
@@ -191,7 +191,7 @@ describe('analytics visitor alias queue', () => {
   it('queues one link per visitor id: a second signup with the same id queues nothing', async () => {
     // pg-boss's throttle: one job per singleton key and time slot, while the job is kept.
     const jobs = new Map<string>();
-    const enqueue = {
+    const enqueue: Enqueue = {
       send: (_queue: string, payload: unknown, options?: { singletonKey?: string; singletonSeconds?: number }) => {
         const key = options?.singletonSeconds ? options.singletonKey : undefined;
         if (key === undefined) return Promise.resolve(String(jobs.set(String(jobs.size), payload).size));
@@ -200,7 +200,7 @@ describe('analytics visitor alias queue', () => {
         return Promise.resolve('job');
       },
       sendAfter: () => Promise.resolve(null),
-    } as unknown as Enqueue;
+    };
 
     await enqueueAnalyticsVisitorAlias({ alias: VISITOR_ID, distinctId: ACCOUNT_ID }, { enqueue });
     await enqueueAnalyticsVisitorAlias({ alias: VISITOR_ID, distinctId: OTHER_ACCOUNT_ID }, { enqueue });
@@ -209,7 +209,7 @@ describe('analytics visitor alias queue', () => {
   });
 
   it('never throws at the caller: a payload it would refuse is a rejected promise', async () => {
-    const enqueue = { send: vi.fn(), sendAfter: vi.fn() } as unknown as Enqueue;
+    const enqueue: Enqueue = { send: vi.fn(), sendAfter: vi.fn() };
 
     const queued = enqueueAnalyticsVisitorAlias({ alias: 'person@example.com', distinctId: ACCOUNT_ID }, { enqueue });
 

@@ -2,9 +2,7 @@ import BrandLogo from "@/components/shared/BrandLogo";
 import { useTranslations } from "@/lib/reactTranslations";
 import { usePreviewFormat } from "@/lib/usePreviewFormat";
 
-type Props = { size?: "compact" | "hero" };
-
-export default function AccountsPreview({ size = "compact" }: Props) {
+export default function AccountsPreview({ size = "compact" }: { size?: "compact" | "hero" }) {
 	const { t } = useTranslations();
 	const fmt = usePreviewFormat();
 	const isHero = size === "hero";

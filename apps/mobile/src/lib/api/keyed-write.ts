@@ -245,7 +245,7 @@ export function useKeyedWrite() {
     endpoint: KeyedWriteEndpoint<Value>,
     options: Omit<WriteOptions<Value>, 'requestKey'> & KeyedWriteOptions,
   ): Promise<Value> => {
-    const path = endpoint.path.split('?')[0]!
+    const path = endpoint.path.split('?')[0]
     const content = `${path} ${JSON.stringify(options.body)}`
     if (options.untilSeen) {
       const { untilSeen: { epochId, lookFor }, ...rest } = options

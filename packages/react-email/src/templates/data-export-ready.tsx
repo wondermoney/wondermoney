@@ -90,7 +90,7 @@ export const getDataExportReadySubject = (props: Pick<DataExportReadyEmailProps,
   COPY[props.language].subject(resolveBrandName(props.brandName));
 /** The inbox preview is the first paragraph, as the email's own preview text. */
 export const getDataExportReadyPreheader = (props: Pick<DataExportReadyEmailProps, "brandName" | "language">) =>
-  paragraphs(props.language, resolveBrandName(props.brandName))[0] as string;
+  paragraphs(props.language, resolveBrandName(props.brandName))[0];
 
 /**
  * The data export the person asked for is stored. Account mail: no unsubscribe. The email never
@@ -105,7 +105,7 @@ export default function DataExportReadyEmail(props: DataExportReadyEmailProps) {
   return (
     <LifecycleNudgeLayout
       language={props.language}
-      preview={body[0] as string}
+      preview={body[0]}
       firstName={props.firstName}
       heading={t.heading}
       body={body}

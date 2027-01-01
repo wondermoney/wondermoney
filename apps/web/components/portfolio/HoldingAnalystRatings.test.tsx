@@ -48,7 +48,7 @@ test.each([
   render(
     <NextIntlClientProvider
       locale={locale}
-      messages={messages as typeof en}
+      messages={messages}
       onError={onError}
     >
       <HoldingAnalystRatings symbol="AAPL" />

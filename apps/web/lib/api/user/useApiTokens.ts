@@ -36,16 +36,10 @@ export interface CreatedApiToken {
   token: string;
 }
 
-interface ApiTokenApiClient {
-  delete: typeof api.delete;
-  get: typeof api.get;
-  post: typeof api.post;
-}
-
 const API_TOKENS_KEY = ["user", "api-tokens"] as const;
 
 export async function listApiTokens(
-  apiClient: ApiTokenApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<ApiToken[]> {
   const { data } = await apiClient.get<{ apiTokens: ApiToken[] }>(
     "/v1/user/api-tokens",
@@ -55,7 +49,7 @@ export async function listApiTokens(
 
 export async function createApiToken(
   input: CreateApiTokenInput,
-  apiClient: ApiTokenApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
 ): Promise<CreatedApiToken> {
   const { data } = await apiClient.post<CreatedApiToken>(
     "/v1/user/api-tokens",
@@ -71,7 +65,7 @@ export async function createApiToken(
 
 export async function revokeApiToken(
   id: number,
-  apiClient: ApiTokenApiClient = api,
+  apiClient: Pick<typeof api, "delete"> = api,
 ): Promise<void> {
   await apiClient.delete(`/v1/user/api-tokens/${id}`);
 }

@@ -131,7 +131,7 @@ export default function ManualAssetsTable({
   return (
     <div className="max-sm:[&_tr>*:nth-child(2)]:hidden">
       <Table
-        columns={columns as any}
+        columns={columns}
         data={assets}
         variant="ledger"
         withScrollAffordance={hasForeign}

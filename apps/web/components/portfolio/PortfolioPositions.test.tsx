@@ -62,7 +62,7 @@ const holding = (
     quantity: 2,
     unrealizedGains: 50,
     unrealizedGainsPercentage: 25,
-  }) as unknown as PortfolioHolding;
+  });
 
 function renderPositions(
   props: {

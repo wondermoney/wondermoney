@@ -19,7 +19,7 @@ const drawn = (text: string, weight: number) => {
 
 const words = (value: unknown): string[] => typeof value === 'string'
   ? value.replace(/\{\{.*?\}\}|<[^>]+>/g, ' ').split(/\s+/).filter(Boolean)
-  : Object.values((value ?? {}) as object).flatMap(words)
+  : Object.values(value ?? {}).flatMap(words)
 
 const names = ['Consulting', 'Lebensmittel', 'CONTINENTE', 'Immobilie', 'Übersicht', 'Alimentação', 'Kindergarten-Gebühr', 'AMAZON*MARKETPLACE', 'Wohnnebenkosten', '31\u00a0de\u00a0dez.\u00a0de\u00a02026', 'Dec\u00a031,\u00a02026', '12.345,67\u00a0€']
 

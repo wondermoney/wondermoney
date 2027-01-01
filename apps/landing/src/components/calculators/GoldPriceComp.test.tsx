@@ -59,7 +59,7 @@ it("shows the dated price, the worked example, the buyers' note and metadata-onl
 
 it("handles zero, empty and very large weights, and a changed price", () => {
   render(<GoldPriceComp locale="en" />);
-  const grams = screen.getByLabelText("Weight") as HTMLInputElement;
+  const grams = screen.getByLabelText<HTMLInputElement>("Weight");
 
   fireEvent.change(grams, { target: { value: "0" } });
   expect(screen.getByText("With no weight there is no gold to value.")).toBeTruthy();
@@ -74,7 +74,7 @@ it("handles zero, empty and very large weights, and a changed price", () => {
   fireEvent.change(grams, { target: { value: "100000" } });
   expect(screen.queryByText(/Check the highlighted fields/)).toBeNull();
 
-  const price = screen.getByLabelText("Price of pure gold per gram") as HTMLInputElement;
+  const price = screen.getByLabelText<HTMLInputElement>("Price of pure gold per gram");
   fireEvent.change(price, { target: { value: "100" } });
   const reset = screen.getByRole("button", { name: /Use the latest price/ });
   fireEvent.click(reset);

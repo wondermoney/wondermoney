@@ -10,8 +10,6 @@ import { SyncDeadlineReachedError, TransactionPageLimitError } from '@service/ba
 import type { EnableBankingClient } from '../enable-banking-client.service';
 import { createEnableBankingSyncAdapter } from '../enable-banking-sync-adapter';
 
-type AdapterEm = NonNullable<NonNullable<Parameters<typeof createEnableBankingSyncAdapter>[1]>['em']>;
-
 interface FakeAccount { accountId: string; accountName?: string; accountNumber?: string; currencyKey?: { code: string }; holderName?: string }
 
 const connection = { aspspCountry: 'PT', aspspName: 'Caixa Geral de Depósitos', enableBankingCredentialKey: {} } as unknown as EnableBankingConnection;
@@ -40,7 +38,7 @@ describe('createEnableBankingSyncAdapter', () => {
   describe('account discovery (requisition.getRequisitionById)', () => {
     it('lists account ids from already-persisted Account rows, not a live provider call', async () => {
       const testEm = em([{ accountId: 'acc-1' }, { accountId: 'acc-2' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.requisition.getRequisitionById('ignored');
 
@@ -50,7 +48,7 @@ describe('createEnableBankingSyncAdapter', () => {
 
     it('filters out accounts with no accountId', async () => {
       const testEm = em([{ accountId: 'acc-1' }, { accountId: undefined as unknown as string }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.requisition.getRequisitionById('ignored');
 
@@ -59,7 +57,7 @@ describe('createEnableBankingSyncAdapter', () => {
 
     it('memoizes the accounts query across calls', async () => {
       const testEm = em([{ accountId: 'acc-1' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm });
 
       await adapter.requisition.getRequisitionById('ignored');
       await adapter.account('acc-1').getDetails();
@@ -72,7 +70,7 @@ describe('createEnableBankingSyncAdapter', () => {
   describe('account details / metadata (sourced from persisted Account rows)', () => {
     it('reads currency, name, ownerName, iban, and a stable institution id off the matching Account', async () => {
       const testEm = em([{ accountId: 'acc-1', accountName: 'Current Account', accountNumber: 'PT50000000000000000000000', currencyKey: { code: 'EUR' }, holderName: 'Jane Doe' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm });
 
       const details = await adapter.account('acc-1').getDetails();
       const metadata = await adapter.account('acc-1').getMetadata();
@@ -83,7 +81,7 @@ describe('createEnableBankingSyncAdapter', () => {
 
     it('returns undefined fields rather than throwing when no matching Account row exists yet', async () => {
       const testEm = em([]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client() as unknown as EnableBankingClient, em: testEm });
 
       const details = await adapter.account('missing').getDetails();
 
@@ -105,7 +103,7 @@ describe('createEnableBankingSyncAdapter', () => {
         ],
       };
       const testEm = em([{ accountId: 'acc-1' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ balances: raw }) as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ balances: raw }) as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.account('acc-1').getBalances();
 
@@ -122,7 +120,7 @@ describe('createEnableBankingSyncAdapter', () => {
     it('passes through an unmapped/unknown balance_type unchanged (relies on the existing "first usable" fallback)', async () => {
       const raw = { balances: [{ balance_amount: { amount: '5.00' }, balance_type: 'CLAV' }] };
       const testEm = em([{ accountId: 'acc-1' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ balances: raw }) as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ balances: raw }) as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.account('acc-1').getBalances();
 
@@ -131,7 +129,7 @@ describe('createEnableBankingSyncAdapter', () => {
 
     it('returns an empty balances array when the provider returns none', async () => {
       const testEm = em([{ accountId: 'acc-1' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ balances: {} }) as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ balances: {} }) as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.account('acc-1').getBalances();
 
@@ -165,7 +163,7 @@ describe('createEnableBankingSyncAdapter', () => {
         ],
       };
       const testEm = em([{ accountId: 'acc-1' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.account('acc-1').getTransactions({ dateFrom: '2026-01-01', dateTo: '2026-01-31' });
 
@@ -204,7 +202,7 @@ describe('createEnableBankingSyncAdapter', () => {
       ['CRDT', '-5.00', '5.00', 'credit'],
     ])('signs a %s amount of %s as %s', async (indicator, amount, signed, direction) => {
       const raw = { transactions: [{ credit_debit_indicator: indicator, status: 'BOOK', transaction_amount: { amount, currency: 'EUR' }, transaction_id: 'tx-1' }] };
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: em([]) as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: em([]) });
 
       const [row] = (await adapter.account('acc-1').getTransactions({})).transactions?.booked ?? [];
 
@@ -214,7 +212,7 @@ describe('createEnableBankingSyncAdapter', () => {
 
     it('leaves the amount as sent when the direction is unknown', async () => {
       const raw = { transactions: [{ status: 'BOOK', transaction_amount: { amount: '7.00', currency: 'EUR' }, transaction_id: 'tx-1' }] };
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: em([]) as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: em([]) });
 
       const [row] = (await adapter.account('acc-1').getTransactions({})).transactions?.booked ?? [];
 
@@ -227,7 +225,7 @@ describe('createEnableBankingSyncAdapter', () => {
       const page3 = { transactions: [{ status: 'BOOK', transaction_id: 'tx-3' }] };
       const testEm = em([{ accountId: 'acc-1' }]);
       const testClient = client({ transactionPages: [page1, page2, page3] });
-      const adapter = createEnableBankingSyncAdapter(connection, { client: testClient as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: testClient as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.account('acc-1').getTransactions({});
 
@@ -242,14 +240,14 @@ describe('createEnableBankingSyncAdapter', () => {
     it('throws rather than looping forever if continuation_key never terminates', async () => {
       const testEm = em([{ accountId: 'acc-1' }]);
       const infiniteClient = { getAccountBalances: vi.fn(), getAccountTransactions: vi.fn().mockResolvedValue({ continuation_key: 'always-more', transactions: [] }) };
-      const adapter = createEnableBankingSyncAdapter(connection, { client: infiniteClient as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: infiniteClient as unknown as EnableBankingClient, em: testEm });
 
       await expect(adapter.account('acc-1').getTransactions({})).rejects.toThrow(/did not terminate/);
     });
 
     it('names a pagination that does not terminate as the page limit, which a catch-up retries over the short window', async () => {
       const infiniteClient = { getAccountBalances: vi.fn(), getAccountTransactions: vi.fn().mockResolvedValue({ continuation_key: 'always-more', transactions: [] }) };
-      const adapter = createEnableBankingSyncAdapter(connection, { client: infiniteClient as unknown as EnableBankingClient, em: em([{ accountId: 'acc-1' }]) as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: infiniteClient as unknown as EnableBankingClient, em: em([{ accountId: 'acc-1' }]) });
 
       await expect(adapter.account('acc-1').getTransactions({})).rejects.toBeInstanceOf(TransactionPageLimitError);
     });
@@ -266,7 +264,7 @@ describe('createEnableBankingSyncAdapter', () => {
           vi.setSystemTime(Date.now() + 1_000);
           return Promise.resolve({ continuation_key: 'more', transactions: [{ status: 'BOOK', transaction_id: `tx-${getAccountTransactions.mock.calls.length}` }] });
         });
-        const adapter = createEnableBankingSyncAdapter(connection, { client: { getAccountBalances: vi.fn(), getAccountTransactions } as unknown as EnableBankingClient, em: em([{ accountId: 'acc-1' }]) as unknown as AdapterEm });
+        const adapter = createEnableBankingSyncAdapter(connection, { client: { getAccountBalances: vi.fn(), getAccountTransactions } as unknown as EnableBankingClient, em: em([{ accountId: 'acc-1' }]) });
 
         await expect(adapter.account('acc-1').getTransactions({ dateFrom: '2026-11-01', deadlineAt })).rejects.toBeInstanceOf(SyncDeadlineReachedError);
         expect(getAccountTransactions).toHaveBeenCalledTimes(1);
@@ -274,7 +272,7 @@ describe('createEnableBankingSyncAdapter', () => {
 
       it('reads every page while the deadline has not passed', async () => {
         const testClient = client({ transactionPages: [{ continuation_key: 'cursor-1', transactions: [{ status: 'BOOK', transaction_id: 'tx-1' }] }, { transactions: [{ status: 'BOOK', transaction_id: 'tx-2' }] }] });
-        const adapter = createEnableBankingSyncAdapter(connection, { client: testClient as unknown as EnableBankingClient, em: em([{ accountId: 'acc-1' }]) as unknown as AdapterEm });
+        const adapter = createEnableBankingSyncAdapter(connection, { client: testClient as unknown as EnableBankingClient, em: em([{ accountId: 'acc-1' }]) });
 
         const result = await adapter.account('acc-1').getTransactions({ deadlineAt: Date.now() + 60_000 });
 
@@ -287,7 +285,7 @@ describe('createEnableBankingSyncAdapter', () => {
     describe('status (TransactionStatus)', () => {
       const rowWith = (status: string | undefined) => ({ credit_debit_indicator: 'DBIT', status, transaction_amount: { amount: '4.20', currency: 'EUR' }, transaction_id: `tx-${status ?? 'none'}` });
       async function classify(status: string | undefined) {
-        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [{ transactions: [rowWith(status)] }] }) as unknown as EnableBankingClient, em: em([]) as unknown as AdapterEm });
+        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [{ transactions: [rowWith(status)] }] }) as unknown as EnableBankingClient, em: em([]) });
         const { transactions } = await adapter.account('acc-1').getTransactions({});
         if (transactions?.booked?.length) return 'booked';
         if (transactions?.pending?.length) return 'pending';
@@ -310,14 +308,14 @@ describe('createEnableBankingSyncAdapter', () => {
       });
 
       it('keeps the provider status on a voided row so the sync can say why it retracted it', async () => {
-        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [{ transactions: [rowWith('RJCT')] }] }) as unknown as EnableBankingClient, em: em([]) as unknown as AdapterEm });
+        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [{ transactions: [rowWith('RJCT')] }] }) as unknown as EnableBankingClient, em: em([]) });
         const { transactions } = await adapter.account('acc-1').getTransactions({});
         expect(transactions?.voided?.[0]).toMatchObject({ providerStatus: 'RJCT', transactionAmount: { amount: '-4.20', currency: 'EUR' }, transactionId: 'tx-RJCT' });
       });
 
       it('passes transaction_date through for a pending row that has no booking or value date yet', async () => {
         const raw = { transactions: [{ credit_debit_indicator: 'DBIT', status: 'PDNG', transaction_amount: { amount: '4.20', currency: 'EUR' }, transaction_date: '2026-03-05', transaction_id: 'tx-1' }] };
-        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: em([]) as unknown as AdapterEm });
+        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: em([]) });
         const { transactions } = await adapter.account('acc-1').getTransactions({});
         expect(transactions?.pending?.[0]?.transactionDate).toBe('2026-03-05');
       });
@@ -364,7 +362,7 @@ describe('createEnableBankingSyncAdapter', () => {
       };
 
       async function cardRows() {
-        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [cardPage] }) as unknown as EnableBankingClient, em: em([{ accountId: 'card-1' }]) as unknown as AdapterEm });
+        const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [cardPage] }) as unknown as EnableBankingClient, em: em([{ accountId: 'card-1' }]) });
         const { transactions } = await adapter.account('card-1').getTransactions({});
         return { booked: transactions?.booked ?? [], pending: transactions?.pending ?? [] };
       }
@@ -385,7 +383,7 @@ describe('createEnableBankingSyncAdapter', () => {
     it('produces a stable transactionId identity for dedup (Enable Banking transaction_id passthrough)', async () => {
       const raw = { transactions: [{ status: 'BOOK', transaction_id: 'unique-tx-id' }] };
       const testEm = em([{ accountId: 'acc-1' }]);
-      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: testEm as unknown as AdapterEm });
+      const adapter = createEnableBankingSyncAdapter(connection, { client: client({ transactionPages: [raw] }) as unknown as EnableBankingClient, em: testEm });
 
       const result = await adapter.account('acc-1').getTransactions({});
 
@@ -398,7 +396,7 @@ describe('createEnableBankingSyncAdapter', () => {
     vi.mocked(createEnableBankingClient).mockReturnValue(client() as unknown as EnableBankingClient);
     const testEm = em([{ accountId: 'acc-1' }]);
 
-    createEnableBankingSyncAdapter(connection, { em: testEm as unknown as AdapterEm });
+    createEnableBankingSyncAdapter(connection, { em: testEm });
 
     expect(decryptForConnection).toHaveBeenCalledWith(connection);
     expect(createEnableBankingClient).toHaveBeenCalledWith({ applicationId: 'app-1', privateKeyPem: 'pem' });

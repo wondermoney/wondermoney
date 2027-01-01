@@ -58,7 +58,7 @@ function renderForm() {
 
 function switchToBackupCode(): HTMLInputElement {
   fireEvent.click(screen.getByRole("button", { name: enMessages["mfa-use-backup-code"] }));
-  return screen.getByLabelText(enMessages["mfa-backup-code-label"]) as HTMLInputElement;
+  return screen.getByLabelText<HTMLInputElement>(enMessages["mfa-backup-code-label"]);
 }
 
 function submit() {
@@ -76,7 +76,7 @@ test("a backup code signs in through verifyBackupCode and returns to next", asyn
   await waitFor(() => assert.equal(assign.mock.calls.length, 1));
   assert.deepEqual(authClient.twoFactor.verifyBackupCode.mock.calls, [[{ code: "abcde-12345" }]]);
   assert.equal(authClient.twoFactor.verifyTotp.mock.calls.length, 0);
-  assert.equal(String(assign.mock.calls[0]![0]), `${APP_ORIGIN}/en/budgets`);
+  assert.equal(String(assign.mock.calls[0][0]), `${APP_ORIGIN}/en/budgets`);
 });
 
 test("a refused backup code is cleared and explained, and nobody is signed in", async () => {
@@ -139,7 +139,7 @@ test("a refused authenticator code is cleared and its message stays on screen", 
   });
   renderForm();
 
-  const input = screen.getByRole("textbox") as HTMLInputElement;
+  const input = screen.getByRole<HTMLInputElement>("textbox");
   fireEvent.change(input, { target: { value: "123456" } });
   submit();
 

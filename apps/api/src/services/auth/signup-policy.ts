@@ -1,6 +1,7 @@
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError } from 'better-auth/api';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { isOidcCallback } from '@service/auth/oidc-provider';
 
 /**
@@ -32,8 +33,6 @@ export interface SignupPolicyDeps {
   lockFirstUserSignup(): Promise<void>;
 }
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** What a sign-up shows for the address it claims. */
 export interface SignupProof {
   /** The identity provider verified the address (Google, Apple, OIDC); never true for a password sign-up. */
@@ -51,7 +50,7 @@ const INVITE_TOKEN_PATTERN = /^[0-9a-f]{64}$/u;
 export async function isSignupAllowed(
   email: string,
   deps: SignupPolicyDeps,
-  env: Env = process.env,
+  env: ConfigurationSource = process.env,
   proof: SignupProof = { emailVerified: false },
 ): Promise<boolean> {
   const mode = resolveSignupMode(env);
@@ -69,7 +68,7 @@ export async function isSignupAllowed(
 }
 
 /** The well-formed invite token in the sign-up request's `x-invite-token` header, if any. */
-export function resolveSignupMode(env: Env = process.env): SignupMode {
+export function resolveSignupMode(env: ConfigurationSource = process.env): SignupMode {
   const value = env['SIGNUP_MODE']?.trim().toLowerCase();
   if (!value || value === 'open') return 'open';
   if (value === 'invite' || value === 'closed') return value;
@@ -97,7 +96,7 @@ export function signupPolicy({
   oidc,
 }: {
   deps: SignupPolicyDeps;
-  env?: Env;
+  env?: ConfigurationSource;
   oidc?: null | { readonly autoSignup: boolean };
 }): BetterAuthPlugin {
   return {

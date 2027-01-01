@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderSecurityAlertEmail, type SecurityAlertDevice, type SecurityAlertEvent } from '@wondermoney/react-email';
 
+import { queryOne } from '@app/database/query-one';
 import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
@@ -125,13 +126,13 @@ export async function sendSecurityEmailOnce(
   if (!recipient || recipient.accountType === AppuserAccountType.DEMO) return 'skipped';
 
   const connection = em.getConnection();
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      values (?, ?, now(), 'sending', 1, now(), now())
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [recipient.appuserKey, securityEmailType(request.event, request.eventKey)],
-    'get',
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return 'already-sent';
 
   const record = (status: 'failed' | 'sent' | 'unknown', providerOutcome: null | RenderedEmailOutcome['type'], messageIds: null | string[], terminalReason: null | string) =>

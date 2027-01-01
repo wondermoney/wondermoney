@@ -195,7 +195,7 @@ describe('goal guarded writes', () => {
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const hook = await renderHook(() => useGoalMutations(), { wrapper })
     await act(async () => {
-      await expect(hook.result.current.mutateAsync({ kind: 'metadata', goalId: 3, value: {} as never })).rejects.toMatchObject({ name: 'ZodError' })
+      await expect(hook.result.current.mutateAsync({ kind: 'metadata', goalId: 3, value: {} })).rejects.toMatchObject({ name: 'ZodError' })
     })
     expect(mockWrite).not.toHaveBeenCalled()
     expect(invalidate).not.toHaveBeenCalled()

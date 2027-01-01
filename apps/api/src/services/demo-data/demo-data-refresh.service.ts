@@ -723,7 +723,7 @@ export class DemoDataRefreshService {
     });
     const verifiedCategoryNames = new Set<string>();
     for (const row of currentMonthCategories) {
-      const category = row.categoryKey as Category;
+      const category = row.categoryKey;
       const expectedAmount = calculateAmountBudgeted({
         category,
         numAdults: demoBudget.numAdults,

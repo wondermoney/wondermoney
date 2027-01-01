@@ -29,7 +29,7 @@ const written = (node: Rendered): string => (
 async function textOf(node: React.ReactElement, locale = 'en') {
   const i18n = await initMobileI18n(locale)
   const view = await render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>)
-  const text = written(view.toJSON() as Rendered)
+  const text = written(view.toJSON())
   await view.unmount()
   return text.replaceAll('\u00A0', ' ')
 }

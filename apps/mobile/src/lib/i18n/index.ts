@@ -21,7 +21,6 @@ export const foundationResources = Object.fromEntries(
 ) as { [Locale in keyof typeof localeResources]: { translation: (typeof localeResources)[Locale] } }
 
 type Locale = keyof typeof localeResources
-type LocaleResource = (typeof localeResources)[Locale]
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -96,17 +95,17 @@ export function validateFoundationResources(resources = localeResources): true {
   if (
     locales.length !== requiredLocales.length ||
     requiredLocales.some((locale) => !(locale in resources)) ||
-    locales.some((locale) => !requiredLocales.includes(locale as Locale))
+    locales.some((locale) => !requiredLocales.includes(locale))
   ) {
     throw new Error(`Expected locale set ${requiredLocales.join(', ')}.`)
   }
 
   const referenceLocale = requiredLocales[0] as Locale
-  const referenceResource = resources[referenceLocale] as LocaleResource
+  const referenceResource = resources[referenceLocale]
   const referenceKeys = sorted(collectLeafKeys(referenceResource))
 
   for (const locale of requiredLocales.slice(1) as Locale[]) {
-    const resource = resources[locale] as LocaleResource
+    const resource = resources[locale]
     const currentKeys = sorted(collectLeafKeys(resource))
     const missing = referenceKeys.filter((key) => !currentKeys.includes(key))
     const extra = currentKeys.filter((key) => !referenceKeys.includes(key))

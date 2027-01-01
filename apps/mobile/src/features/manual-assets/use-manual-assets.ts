@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
@@ -25,8 +25,7 @@ export function useManualAsset(assetId: number | null) {
   const valid = assetId !== null && isValidManualAssetId(assetId)
   return { ...useGuardedQuery(useQuery({
     queryKey: deviceCalendarKey(manualAssetKey(runtime.epochId, assetId ?? 0)),
-    queryFn: () => runtime.apiClient.read(onDeviceCalendar(createManualAssetEndpoint(assetId!))),
-    enabled: valid,
+    queryFn: valid ? () => runtime.apiClient.read(onDeviceCalendar(createManualAssetEndpoint(assetId))) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

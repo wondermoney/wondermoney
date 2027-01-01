@@ -226,7 +226,7 @@ export function selfHostedCellKey({ key, competitor }: SelfHostedListing, row: S
 	}
 	if (competitor.routeId && isSharedRow(row)) {
 		const { ns, rows } = getComparison(competitor.routeId)
-		if ((rows as ReadonlyArray<ComparisonRow>).includes(row)) return `lp.${ns}.rows.${row}`
+		if (rows.includes(row)) return `lp.${ns}.rows.${row}`
 	}
 	return own
 }

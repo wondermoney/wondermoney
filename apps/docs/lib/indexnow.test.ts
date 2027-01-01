@@ -54,10 +54,10 @@ describe("the docs site's IndexNow step", () => {
       [`${SITE}${INDEXNOW_KEY_PATH}`]: KEY,
       [`${SITE}/sitemap.xml`]: sitemap([['/en', '2026-11-30'], ['/pt/docs/budgets', '2026-11-14'], ['/en/docs/budgets', '2026-11-14']]),
     };
-    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+    const fetchImpl: typeof fetch = vi.fn(async (input: string | URL | Request) => {
       const body = live[String(input)];
       return body === undefined ? new Response('Not found', { status: 404 }) : new Response(body);
-    }) as unknown as typeof fetch;
+    });
     const log = { log: vi.fn(), warn: vi.fn() };
     const result = await runDocsIndexNow({ env: { VERCEL_ENV: 'production', INDEXNOW_KEY: KEY }, fetchImpl, appDir, dryRun: true, log });
     expect(result).toMatchObject({ submitted: 0, skipped: 'dry run', urls: [`${SITE}/pt/docs/budgets`] });
@@ -66,7 +66,7 @@ describe("the docs site's IndexNow step", () => {
   });
 
   it('calls nothing outside production', async () => {
-    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const fetchImpl: typeof fetch = vi.fn();
     const log = { log: vi.fn(), warn: vi.fn() };
     expect(await runDocsIndexNow({ env: { INDEXNOW_KEY: KEY }, fetchImpl, appDir: built([]), log })).toMatchObject({ submitted: 0 });
     expect(fetchImpl).not.toHaveBeenCalled();

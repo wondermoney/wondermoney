@@ -101,7 +101,7 @@ test.each([
   await waitFor(() => expect(blobs).toHaveLength(1));
 
   expect(name).toBe("realized-gains-all-years.csv");
-  expect(await bytesOf(blobs[0]!)).toBe(
+  expect(await bytesOf(blobs[0])).toBe(
     [
       `\uFEFF${header}`,
       '2026-03-02,Broker,EXMPL,"Example, Inc.",0.0000001,540.13,400.00,140.13,EUR,2024-01-15',

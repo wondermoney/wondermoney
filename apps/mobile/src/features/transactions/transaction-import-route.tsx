@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { File } from 'expo-file-system'
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -67,7 +67,7 @@ export function TransactionImportRoute() {
   const selectedAccount = accountModels.find((account) => account.accountId === selectedAccountId) ?? null
   const formatUnknown = selectedAccount?.csvImportFormat === 'unknown'
 
-  const back = useCallback(() => router.replace('/accounts' as Href), [router])
+  const back = useCallback(() => router.replace('/accounts'), [router])
   const { forget } = resume
   const { reset } = importState
   const leaveReview = useCallback(() => {

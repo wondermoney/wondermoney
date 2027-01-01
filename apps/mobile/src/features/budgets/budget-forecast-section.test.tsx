@@ -88,7 +88,7 @@ describe('BudgetForecastSection', () => {
 
   it('draws planned income and expected spending from zero, on the scale of its labels', async () => {
     await renderSection(loaded([december, month({ expectedSpend: 2300, net: -300 })]))
-    const step = chartScale([2000, 260, 2300]).ticks[1]!
+    const step = chartScale([2000, 260, 2300]).ticks[1]
     expect(mockPlotted!.data).toEqual([{ x: 0, income: 2000 / step, expectedSpend: 260 / step }, { x: 1, income: 2000 / step, expectedSpend: 2300 / step }])
     expect(mockPlotted!.domain.y[0]).toBe(0)
     // Two bars of a fixed width overlap on a narrow phone, so the chart library fits them to the month.
@@ -110,7 +110,7 @@ describe('BudgetForecastSection', () => {
     const { view } = await renderSection(loaded([december], { basis: { recurringItems: [] } }))
     expect(view.getByText(/and no recurring items, not money spent/)).toBeOnTheScreen()
     expect(view.queryByRole('button')).toBeNull()
-    expect(response([december], { basis: { recurringItems: [{ amount: 1, cadence: 'daily', name: 'Tram', recurringSeriesKey: 2 }] } }).basis.recurringItems[0]!.cadence).toBeNull()
+    expect(response([december], { basis: { recurringItems: [{ amount: 1, cadence: 'daily', name: 'Tram', recurringSeriesKey: 2 }] } }).basis.recurringItems[0].cadence).toBeNull()
   })
 
   it('marks the months that leave out what could not be converted', async () => {
@@ -125,7 +125,7 @@ describe('BudgetForecastSection', () => {
     ['KWD', 'KWD\u00a01,740.125', '-KWD\u00a00.375'],
   ])('writes %s with its own decimals, below zero too', async (currencyCode, over, under) => {
     const decimals = currencyCode === 'KWD' ? [1740.125, -0.375] : [1740, -5]
-    const { view } = await renderSection(loaded([{ ...december, net: decimals[0]! }, month({ net: decimals[1]! })], { currencyCode }))
+    const { view } = await renderSection(loaded([{ ...december, net: decimals[0] }, month({ net: decimals[1] })], { currencyCode }))
     expect(within(view.getByTestId('budget-forecast-2026-12')).getByText(over)).toBeOnTheScreen()
     const net = within(view.getByTestId('budget-forecast-2027-1')).getByText(under)
     // Red with its minus sign: more is expected to go out than to come in.

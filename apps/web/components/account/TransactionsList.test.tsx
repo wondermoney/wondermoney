@@ -35,7 +35,7 @@ const transaction = (fields: Partial<Transaction>): Transaction =>
     hidden: false,
     fxStatus: "missing",
     ...fields,
-  }) as Transaction;
+  });
 
 test("a recent transaction with no rate shows its original amount, not one labelled in the user's currency", () => {
   const { container } = render(

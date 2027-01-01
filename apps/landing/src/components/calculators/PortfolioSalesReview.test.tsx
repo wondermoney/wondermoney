@@ -81,7 +81,7 @@ it.each(['', '-', '-1'])('holds a row back while an amount is %j', async (typed)
 it('imports amounts to the cent, and leaving a field untouched keeps the confirmation', async () => {
   const apply = setup();
   await load({ ...report, sales: [{ ...report.sales[0], costBasis: 400.125, proceeds: 595.3333333 }] });
-  const basis = screen.getByRole('spinbutton', { name: /Reviewed acquisition basis/ }) as HTMLInputElement;
+  const basis = screen.getByRole<HTMLInputElement>('spinbutton', { name: /Reviewed acquisition basis/ });
   expect(basis.value).toBe('400.13');
   review();
   fireEvent.focus(basis); fireEvent.blur(basis);
@@ -105,7 +105,7 @@ it('splits a sale into separate unconfirmed lots without duplicating money', asy
   fireEvent.click(screen.getByRole('button', { name: 'Split into another lot' }));
   expect(screen.getAllByRole('checkbox', { name: /I verified/ }).every((item) => !(item as HTMLInputElement).checked)).toBe(true);
   const row = screen.getByRole('group', { name: 'Review row 2 · EXAMPLE' });
-  expect((within(row).getByLabelText('Reviewed sale proceeds (EUR)') as HTMLInputElement).value).toBe('');
+  expect(within(row).getByLabelText<HTMLInputElement>('Reviewed sale proceeds (EUR)').value).toBe('');
   expect(applyButton().hasAttribute('disabled')).toBe(true);
 });
 

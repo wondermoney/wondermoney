@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useInsightQuery } from '@/features/account-insights/use-insight-query'
@@ -55,8 +55,7 @@ export function useInstallmentPlan(planId: number | null) {
   const valid = planId !== null && isValidInstallmentPlanId(planId)
   const query = useGuardedQuery(useQuery({
     queryKey: installmentPlanDetailKey(runtime.epochId, valid ? planId : 0),
-    queryFn: () => runtime.apiClient.read(createInstallmentPlanDetailEndpoint(planId!)),
-    enabled: valid,
+    queryFn: valid ? () => runtime.apiClient.read(createInstallmentPlanDetailEndpoint(planId)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

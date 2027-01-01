@@ -13,9 +13,11 @@ markets:
     web: markets-web
   sources:
     - apps/web/components/financial-market
+    - apps/web/lib/api/financial-markets/useTickerInfo.ts
     - apps/web/app/[locale]/(full-layout)/financial-markets/page.tsx
     - apps/web/app/[locale]/(full-layout)/financial-markets/watchlist/page.tsx
     - apps/web/app/[locale]/(full-layout)/financial-markets/explorer/page.tsx
+    - apps/web/app/[locale]/(full-layout)/financial-markets/explorer/explorer-client.tsx
 native-markets-off:
   title: Follow a Financial Markets link on a server without market data
   profiles:

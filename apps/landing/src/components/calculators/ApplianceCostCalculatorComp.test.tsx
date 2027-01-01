@@ -11,14 +11,14 @@ afterEach(() => { cleanup(); pushGtmEvent.mockClear(); });
 
 const text = (id: string) => document.getElementById(id)?.textContent;
 const euros = (value: number, decimals = 2) => formatMoney("en", value, { decimals });
-const field = (name: string) => screen.getByRole("spinbutton", { name }) as HTMLInputElement;
+const field = (name: string) => screen.getByRole<HTMLInputElement>("spinbutton", { name });
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const chip = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
 it("opens on the 2000 W heater, 3 h a day every day, at ERSE's dated regulated price", () => {
   render(<ApplianceCostCalculatorComp locale="en" />);
-  expect((screen.getByRole("radio", { name: "Power (W)" }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Power (W)" }).checked).toBe(true);
   expect(chip("Heater")).toBe("true");
   expect(field("Price per kWh").value).toBe("0.2153");
   expect(text("appliance-month-cost")).toBe(euros(39.29));

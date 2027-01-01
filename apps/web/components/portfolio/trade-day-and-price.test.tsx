@@ -164,7 +164,7 @@ test("a trade without a date shows none", () => {
 
 test("a low unit price is readable, in the reader's locale and the trade's currency", () => {
   const price = (settlementUnitAmount: string, code = "EUR", locale: "en" | "pt" = "en") => {
-    const text = cells({ settlementUnitAmount, settlementCurrencyKey: { currencyKey: 1, code } }, locale)[4]!;
+    const text = cells({ settlementUnitAmount, settlementCurrencyKey: { currencyKey: 1, code } }, locale)[4];
     cleanup();
     return text.replaceAll("\u00a0", " ");
   };
@@ -207,7 +207,7 @@ test("under the asset, a phone reads the type, the quantity and which of several
         <PortfolioTransactionsTable transactions={[dividend]} serverTotal={1} {...props} />,
       ).querySelectorAll("tbody tr"),
     ].at(-1)!;
-    const text = row.querySelectorAll("td")[1]!.textContent;
+    const text = row.querySelectorAll("td")[1].textContent;
     cleanup();
     return text;
   };

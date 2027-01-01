@@ -52,5 +52,5 @@ test("says so when sending fails, and lets the user try again", async () => {
   fireEvent.click(screen.getByRole("button", { name: enMessages.emailVerification.send }));
 
   await waitFor(() => assert.ok(screen.getByRole("alert")));
-  assert.equal((screen.getByRole("button", { name: enMessages.emailVerification.send }) as HTMLButtonElement).disabled, false);
+  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: enMessages.emailVerification.send }).disabled, false);
 });

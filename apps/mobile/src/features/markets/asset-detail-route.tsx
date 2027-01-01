@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
@@ -108,7 +108,7 @@ export function AssetDetailRoute() {
       state={state}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/markets' as Href)
+        else router.replace('/markets')
       }}
       onRetry={() => { void query.refetch() }}
       watchlistToggle={watchlistToggle}

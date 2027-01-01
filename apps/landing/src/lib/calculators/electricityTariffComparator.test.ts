@@ -235,7 +235,7 @@ describe("the comparison the page shows", () => {
     const bill = (firstYear: number, laterYears = firstYear) => ({ firstYear: { total: firstYear }, laterYears: { total: laterYears } });
     // The new-client discount makes one offer the cheapest at first, and the other afterwards.
     const offers = [bill(600, 720), bill(480, 840), bill(660, 660)];
-    const view = (mine: ReturnType<typeof bill> | null, results = offers) => ({ results, mine }) as unknown as Parameters<typeof budgetCost>[0];
+    const view = (mine: ReturnType<typeof bill> | null, results = offers) => ({ results, mine }) as Parameters<typeof budgetCost>[0];
     const plain = { withSolar: false };
     for (const results of [offers, [...offers].reverse()]) {
       expect(budgetCost(view(null, results), "firstYear", plain)).toEqual({ monthly: 40, own: false });

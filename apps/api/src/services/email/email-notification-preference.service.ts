@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 
 import { DI } from '@app/database/di';
+import { queryOne } from '@app/database/query-one';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { canSendOptionalEmail, categoryEnabled, EmailCategory } from '@service/email/email-preferences';
@@ -119,7 +120,7 @@ export class EmailNotificationPreferenceService {
   }
 
   async getFreshWorkerEligibility(appuserKey: number, stream: EmailNotificationStream): Promise<FreshWorkerEmailEligibility | null> {
-    const rowResult = await this.em.getConnection().execute<{
+    const row = await queryOne<{
       accountType: Appuser['accountType'];
       analyticsObjectedAt: Date | null;
       appuserKey: number;
@@ -135,6 +136,7 @@ export class EmailNotificationPreferenceService {
       recordActive: boolean;
       weeklyInsightsEnabled: boolean | null;
     }>(
+      this.em.getConnection(),
       `select owner."appuser_key" as "appuserKey", owner."account_type" as "accountType", owner."email_address" as "emailAddress", owner."external_user_id" as "externalUserId",
               owner."analytics_objected_at" as "analyticsObjectedAt", owner."first_name" as "firstName",
               owner."language", owner."record_active" as "recordActive", owner."deleted_at" as "deletedAt", owner."marketing_opt_out" as "marketingOptOut",
@@ -145,9 +147,7 @@ export class EmailNotificationPreferenceService {
        left join "email_notification_preference" preference on preference."appuser_key" = owner."appuser_key" and preference."deleted_at" is null
        where owner."appuser_key" = ?`,
       [appuserKey],
-      'get',
     );
-    const row = rowResult as typeof rowResult | undefined;
     if (!row) return null;
     const gates = this.gates(row);
     const streamColumn = stream === 'budgetAlerts' ? row.budgetAlertsEnabled : stream === 'weeklyInsights' ? row.weeklyInsightsEnabled : row.monthlyStoryEnabled;
@@ -175,16 +175,15 @@ export class EmailNotificationPreferenceService {
       throw new BadRequestError(EMAIL_NOTIFICATION_PREFERENCE_ERROR.EMPTY_PATCH);
     }
     return this.em.transactional(async (tx) => {
-      const lockedResult = await tx.getConnection().execute<LockedAppuserRow>(
+      const appuser = await queryOne<LockedAppuserRow>(
+        tx.getConnection(),
         `select owner."appuser_key" as "appuserKey", owner."email_address" as "emailAddress", owner."language",
                 owner."record_active" as "recordActive", owner."deleted_at" as "deletedAt", owner."marketing_opt_out" as "marketingOptOut"
          from "appuser" owner
          where owner."appuser_key" = ? for update of owner`,
         [appuserKey],
-        'get',
         tx.getTransactionContext(),
       );
-      const appuser = lockedResult as LockedAppuserRow | undefined;
       if (!appuser) throw new NotFoundError(EMAIL_NOTIFICATION_PREFERENCE_ERROR.USER_NOT_FOUND);
       const enabling = categoryFields.some((field) => patch[field] === true);
       if (enabling && !this.gates(appuser).deliverySupported) {
@@ -208,21 +207,20 @@ export class EmailNotificationPreferenceService {
         // No category flag is changing (this is a marketing-opt-out-only patch): read the
         // current preference row instead of writing one, so the returned state is accurate
         // without disturbing stored category values.
-        const preferenceRow = await tx.getConnection().execute<PreferenceCategoryColumns>(
+        const preferenceRow = await queryOne<PreferenceCategoryColumns>(
+          tx.getConnection(),
           `select "account_recovery_enabled" as "accountRecoveryEnabled", "bank_sync_alerts_enabled" as "bankSyncAlertsEnabled", "budget_alerts_enabled" as "budgetAlertsEnabled",
                   "credit_card_due_reminders_enabled" as "creditCardDueRemindersEnabled", "growth_emails_enabled" as "growthEmailsEnabled", "import_reminders_enabled" as "importRemindersEnabled", "monthly_story_enabled" as "monthlyStoryEnabled",
                   "weekly_insights_enabled" as "weeklyInsightsEnabled"
            from "email_notification_preference"
            where "appuser_key" = ? and "deleted_at" is null`,
           [appuserKey],
-          'get',
           tx.getTransactionContext(),
         );
         // `execute(..., 'get')` resolves to undefined when the user has no preference row yet, but
         // MikroORM types it as the row. The widening assertion is what lets the `?? null` stand;
         // dropping it would make no-unnecessary-condition demand the fallback be removed.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- widens to admit the missing row
-        return this.toState(lockedAppuser, (preferenceRow as PreferenceCategoryColumns | undefined) ?? null);
+        return this.toState(lockedAppuser, preferenceRow ?? null);
       }
 
       const now = new Date();

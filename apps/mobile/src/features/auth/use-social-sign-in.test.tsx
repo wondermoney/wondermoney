@@ -31,7 +31,7 @@ const providers = () => ({
     isAvailable: jest.fn(async () => true),
     requestIdentity: jest.fn(async () => ({ status: 'obtained', idToken: 'google-token', nonce: 'google-nonce' })),
   },
-}) as unknown as NativeIdentityProviders & {
+}) as NativeIdentityProviders & {
   apple: { isAvailable: jest.Mock; requestIdentity: jest.Mock }
   google: { isAvailable: jest.Mock; requestIdentity: jest.Mock }
 }

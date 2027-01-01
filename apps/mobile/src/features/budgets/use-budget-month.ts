@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
@@ -17,9 +17,8 @@ export function useBudgetMonth(budgetId: number | null, year: number | null, mon
     && isValidBudgetPeriod(year, month)
   const query = useBudgetQueryState(useQuery({
     queryKey: budgetMonthKey(runtime.epochId, budgetId ?? 0, year ?? 0, month ?? 0),
-    queryFn: () => runtime.apiClient.read(createBudgetMonthEndpoint(budgetId!, year!, month!)),
+    queryFn: valid ? () => runtime.apiClient.read(createBudgetMonthEndpoint(budgetId, year, month)) : skipToken,
     meta: DROP_WHEN_REFUSED,
-    enabled: valid,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

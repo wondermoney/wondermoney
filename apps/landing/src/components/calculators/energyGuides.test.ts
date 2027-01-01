@@ -8,7 +8,7 @@ import { guideFigureFaces } from "./guideBlocks"
 import { expectFigures, expectFormulaLinks, expectStableIds, expectTerms } from "./guideTestUtils"
 
 // The strings' own values are the pages' business; these builders only pass them through.
-const VALUES = new Proxy({}, { get: () => "x" }) as Record<string, string>
+const VALUES = new Proxy({}, { get: () => "x" })
 
 const bill = (overrides: Partial<typeof ELECTRICITY_BILL_EXAMPLE>) => {
 	const outcome = computeElectricityBill({ ...ELECTRICITY_BILL_EXAMPLE, ...overrides })

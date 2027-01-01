@@ -1,5 +1,7 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({ getReport: vi.fn() }));
 
@@ -30,7 +32,7 @@ const row = {
 };
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
-  ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } }) as unknown as Request;
+  mockReq({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } });
 
 const makeResponse = () => ({ json: vi.fn(), send: vi.fn(), setHeader: vi.fn() }) as unknown as Response;
 
@@ -58,11 +60,11 @@ describe('portfolio performance report controller', () => {
 
     const csv = (res.send as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string;
     expect(csv).toContain('7,Long-term,EUR,10000.00,0.00,2535.86,25.36,0.00,12535.86,25.36,25.36,false,0');
-    expect((res as unknown as { setHeader: unknown }).setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv; charset=utf-8');
+    expect((res as { setHeader: unknown }).setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv; charset=utf-8');
   });
 
   it('refuses a request with no resolved household', async () => {
-    const req = { query: {}, user: { appuserKey: 71 } } as unknown as Request;
+    const req = mockReq({ query: {}, user: { appuserKey: 71 } });
 
     await expect(getPortfolioPerformanceReport(req, makeResponse())).rejects.toThrow();
     expect(mocks.getReport).not.toHaveBeenCalled();

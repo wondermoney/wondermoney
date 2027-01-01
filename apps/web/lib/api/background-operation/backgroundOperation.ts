@@ -29,7 +29,7 @@ export function isKnownBackgroundOperationStatus(
   return (
     !!status &&
     (["queued", "running", ...TERMINAL_BACKGROUND_OPERATION_STATUSES] as const).includes(
-      status as BackgroundOperationStatus,
+      status,
     )
   );
 }

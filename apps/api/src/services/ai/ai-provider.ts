@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * Which model provider each AI feature uses, decided from the environment.
  *
@@ -36,8 +38,6 @@ export type AiRoute =
   | { apiKey: string; kind: 'anthropic'; model: string }
   | { kind: 'disabled' };
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 const AI_FEATURES: readonly AiFeature[] = ['assistant', 'csvMapping', 'enrichment', 'monthlyStory', 'ocr', 'statementImport'];
 
 const FEATURE_MODEL_ENV: Record<AiFeature, string> = {
@@ -55,16 +55,16 @@ const VISION_FEATURES: ReadonlySet<AiFeature> = new Set<AiFeature>(['ocr', 'stat
 /** Claude families from before image input; every later Claude model reads images. */
 const TEXT_ONLY_ANTHROPIC_MODEL = /^claude-(?:2|instant)(?:[.-]|$)/iu;
 
-const read = (env: Env, key: string): null | string => env[key]?.trim() || null;
+const read = (env: ConfigurationSource, key: string): null | string => env[key]?.trim() || null;
 
 /**
  * Which features this instance can run, for `GET /v1/instance` and the client-side gates.
  */
-export function aiCapabilities(env: Env = process.env): Record<AiFeature, boolean> {
+export function aiCapabilities(env: ConfigurationSource = process.env): Record<AiFeature, boolean> {
   return Object.fromEntries(AI_FEATURES.map((feature) => [feature, resolveAiRoute(feature, env).kind !== 'disabled'])) as Record<AiFeature, boolean>;
 }
 
-export function resolveAiRoute(feature: AiFeature, env: Env = process.env): AiRoute {
+export function resolveAiRoute(feature: AiFeature, env: ConfigurationSource = process.env): AiRoute {
   return resolveAzure(feature, env) ?? resolveAnthropic(feature, env) ?? resolveOpenAiCompatible(feature, env) ?? { kind: 'disabled' };
 }
 
@@ -72,7 +72,7 @@ export function resolveAiRoute(feature: AiFeature, env: Env = process.env): AiRo
  * The Azure OpenAI deployment a feature calls by default. CSV mapping and the monthly story
  * name their deployment at the call site, so they have none here.
  */
-function azureDeployment(feature: AiFeature, env: Env): null | string {
+function azureDeployment(feature: AiFeature, env: ConfigurationSource): null | string {
   if (feature === 'ocr') return read(env, 'AZURE_OPENAI_OCR_DEPLOYMENT');
   // Receipt scanning's deployment reads images too, so a statement's pages can go to it.
   if (feature === 'statementImport') return read(env, 'AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT') ?? read(env, 'AZURE_OPENAI_OCR_DEPLOYMENT');
@@ -86,7 +86,7 @@ function azureDeployment(feature: AiFeature, env: Env): null | string {
  * `AI_MODEL_<FEATURE>` for one feature; there is no built-in default, so a missing model leaves
  * the feature off rather than guessing a name that may not exist on the account.
  */
-function resolveAnthropic(feature: AiFeature, env: Env): AiRoute | null {
+function resolveAnthropic(feature: AiFeature, env: ConfigurationSource): AiRoute | null {
   if (read(env, 'AI_PROVIDER')?.toLowerCase() !== 'anthropic') return null;
   const apiKey = read(env, 'ANTHROPIC_API_KEY');
   const model = read(env, FEATURE_MODEL_ENV[feature]) ?? read(env, 'AI_MODEL');
@@ -95,7 +95,7 @@ function resolveAnthropic(feature: AiFeature, env: Env): AiRoute | null {
   return { apiKey, kind: 'anthropic', model };
 }
 
-function resolveAzure(feature: AiFeature, env: Env): AiRoute | null {
+function resolveAzure(feature: AiFeature, env: ConfigurationSource): AiRoute | null {
   if (feature === 'enrichment') {
     const apiKey = read(env, 'AZURE_AI_FOUNDRY_API_KEY');
     const apiVersion = read(env, 'AZURE_AI_FOUNDRY_API_VERSION');
@@ -111,7 +111,7 @@ function resolveAzure(feature: AiFeature, env: Env): AiRoute | null {
   return { apiKey, apiVersion, endpoint, kind: 'azure-openai', model };
 }
 
-function resolveOpenAiCompatible(feature: AiFeature, env: Env): AiRoute | null {
+function resolveOpenAiCompatible(feature: AiFeature, env: ConfigurationSource): AiRoute | null {
   const baseURL = read(env, 'AI_BASE_URL');
   // A statement's pages need a model that reads images: only one named for the feature is trusted to.
   const model = read(env, FEATURE_MODEL_ENV[feature]) ?? (feature === 'statementImport' ? null : read(env, 'AI_MODEL'));
@@ -129,7 +129,7 @@ export interface AiProviderLabel {
   name: null | string;
 }
 
-export function aiProviderLabel(feature: AiFeature, env: Env = process.env): AiProviderLabel | null {
+export function aiProviderLabel(feature: AiFeature, env: ConfigurationSource = process.env): AiProviderLabel | null {
   switch (resolveAiRoute(feature, env).kind) {
     case 'anthropic':
       return { kind: 'anthropic', name: 'Anthropic' };

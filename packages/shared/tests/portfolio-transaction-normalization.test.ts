@@ -16,7 +16,7 @@ describe('portfolio transaction normalization', () => {
     ['WITHDRAWAL', -1, -1],
     ['OFFER', 3, 3],
   ])('normalizes %s quantity %s -> %s', (typeName, quantity, expected) => {
-    expect(normalizePortfolioTransactionQuantity(typeName as string, quantity)).toBe(expected);
+    expect(normalizePortfolioTransactionQuantity(typeName, quantity)).toBe(expected);
   });
 
   it('derives amounts from normalized quantity sign', () => {

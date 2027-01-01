@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
@@ -35,8 +35,8 @@ export function PortfolioTransactionCreateRoute() {
   const guard = useDiscardGuard({ busy: create.isPending })
 
   const back = () => {
-    if (portfolioId === null || metadata.isNotFound) { router.replace('/portfolio' as Href); return }
-    router.replace({ pathname: '/portfolio/[portfolioId]/activity', params: { portfolioId: String(portfolioId) } } as Href)
+    if (portfolioId === null || metadata.isNotFound) { router.replace('/portfolio'); return }
+    router.replace({ pathname: '/portfolio/[portfolioId]/activity', params: { portfolioId: String(portfolioId) } })
   }
 
   const queries = [metadata, currencies, transactionTypes]

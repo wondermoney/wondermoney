@@ -20,15 +20,15 @@ vi.mock('@service/bank-providers/registry', () => ({
 const em = vi.hoisted(() => ({ findOne: vi.fn() }));
 vi.mock('@app/database/di', () => ({ DI: { em } }));
 
+import type { AccountInitialSyncJobPayload } from '@app/jobs/account-initial-sync.queue';
 import { handleAccountInitialSyncJob } from '@app/jobs/account-initial-sync.worker';
 
-type AccountInitialSyncJob = Parameters<typeof handleAccountInitialSyncJob>[0];
 type AccountService = NonNullable<WorkerDeps['accountInitialSyncAccountService']>;
 type TransactionService = NonNullable<WorkerDeps['accountInitialSyncTransactionService']>;
 type WorkerDeps = NonNullable<Parameters<typeof handleAccountInitialSyncJob>[1]>;
 
-const job = (data: unknown, id: string, retryCount = 0, retryLimit = 3): AccountInitialSyncJob =>
-  pgBossJob(data, { id, retryCount, retryLimit }) as unknown as AccountInitialSyncJob;
+const job = (data: AccountInitialSyncJobPayload, id: string, retryCount = 0, retryLimit = 3) =>
+  pgBossJob(data, { id, retryCount, retryLimit });
 
 type AccountsResult = Awaited<ReturnType<AccountService['syncAccountsForRequisition']>>;
 const accountsResult = (status: AccountsResult['status']): AccountsResult => ({

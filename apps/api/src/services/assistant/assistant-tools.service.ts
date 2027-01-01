@@ -1,5 +1,4 @@
 import { tool } from 'ai';
-import type { z } from 'zod';
 
 import { DI } from '@app/app';
 import { AssistantAuditEventType } from '@entity/AssistantAuditLog';
@@ -105,6 +104,6 @@ function createTool(definition: AiToolDefinition<never>, context: AssistantToolC
       });
       return result;
     },
-    inputSchema: definition.inputSchema as unknown as z.ZodType,
+    inputSchema: definition.inputSchema,
   });
 }

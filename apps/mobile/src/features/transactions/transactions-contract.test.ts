@@ -68,26 +68,26 @@ describe('transactions endpoint contracts', () => {
       { ...transactionFixture, transactionMerchantKey: { transactionMerchantKey: 'x', name: 'Odd', website: 42, logoUrl: {}, resolvedLogoUrl: false } },
       { ...transactionFixture, transactionMerchantKey: undefined },
     ] }).transactions
-    expect(current!.transactionMerchantKey).toEqual(merchant)
-    expect(older!.transactionMerchantKey).toEqual({ name: 'Corner shop' })
+    expect(current.transactionMerchantKey).toEqual(merchant)
+    expect(older.transactionMerchantKey).toEqual({ name: 'Corner shop' })
     // A malformed logo field reads as absent rather than failing the list.
-    expect(malformed!.transactionMerchantKey).toEqual({ transactionMerchantKey: undefined, name: 'Odd', website: null, logoUrl: null, resolvedLogoUrl: null })
-    expect(none!.transactionMerchantKey).toBeUndefined()
-    expect(accountTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, transactionMerchantKey: merchant }] }).transactions[0]!.transactionMerchantKey).toEqual(merchant)
+    expect(malformed.transactionMerchantKey).toEqual({ transactionMerchantKey: undefined, name: 'Odd', website: null, logoUrl: null, resolvedLogoUrl: null })
+    expect(none.transactionMerchantKey).toBeUndefined()
+    expect(accountTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, transactionMerchantKey: merchant }] }).transactions[0].transactionMerchantKey).toEqual(merchant)
   })
 
   it('reads a bank-imported merchant name up to the 255-character column, and rejects a longer one', () => {
     // Sentry MOBILE-8: names typed in the app stop at 200, but synced ones fill varchar(255).
     const longName = 'M'.repeat(255)
     const parsed = accountTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, transactionMerchantKey: { name: longName } }] })
-    expect(parsed.transactions[0]!.transactionMerchantKey).toEqual({ name: longName })
+    expect(parsed.transactions[0].transactionMerchantKey).toEqual({ name: longName })
     expect(() => accountTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, transactionMerchantKey: { name: 'M'.repeat(256) } }] })).toThrow()
   })
 
   it('keeps the list parsing when the API adds fields or recurring values this build does not know', () => {
     const recurringSeries = { recurringSeriesKey: 4, displayName: 'Gym', type: 'membership', amountType: 'tiered', status: 'snoozed', cadence: 'monthly' }
     const [row] = aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, recurringSeries, sentiment: 'positive' }] }).transactions
-    expect(row!.recurringSeries).toEqual({ recurringSeriesKey: 4, displayName: 'Gym', type: 'unknown', amountType: 'unknown', status: 'unknown' })
+    expect(row.recurringSeries).toEqual({ recurringSeriesKey: 4, displayName: 'Gym', type: 'unknown', amountType: 'unknown', status: 'unknown' })
     expect(row).not.toHaveProperty('sentiment')
   })
 
@@ -181,7 +181,7 @@ describe('transactions endpoint contracts', () => {
   it('reads how a row stands with the bank, and none from an older server or a state it does not know', () => {
     const read = (value: object) => {
       const [row] = aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, ...value }] }).transactions
-      return [row!.bankWait ?? null, row!.bankWaitAnswerable ?? false]
+      return [row.bankWait ?? null, row.bankWaitAnswerable ?? false]
     }
     for (const state of ['waiting', 'upcoming', 'not_sent', 'in_balance']) expect(read({ bankWait: state, bankWaitAnswerable: true })).toEqual([state, true])
     for (const value of [{}, { bankWait: null }, { bankWait: 'later' }, { bankWait: 3, bankWaitAnswerable: 'yes' }]) expect(read(value)).toEqual([null, false])
@@ -294,7 +294,7 @@ describe('freezeEditTransactionAmount', () => {
 })
 
 describe('a person’s own date on a bank transaction', () => {
-  const parse = (extra: object) => aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, ...extra }] }).transactions[0]!
+  const parse = (extra: object) => aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, ...extra }] }).transactions[0]
 
   it('reads both dates', () => {
     expect(parse({ ownDateEditable: true, bankTransactionDate: '2027-01-02T00:00:00.000Z' })).toMatchObject({ ownDateEditable: true, bankTransactionDate: '2027-01-02T00:00:00.000Z' })
@@ -348,7 +348,7 @@ describe('split transactions', () => {
       { ...transactionFixture, splits: [splitLine, { ...splitLine, transactionSplitKey: 6, amount: -2.5, appuserAmount: -2.5, category: null, notes: null, position: 1 }] },
       transactionFixture,
     ] }).transactions
-    expect(split!.splits).toEqual([
+    expect(split.splits).toEqual([
       { transactionSplitKey: 5, amount: -7.5, appuserAmount: -7.5, category: { categoryKey: 3, name: 'Groceries', isSystemCategory: true }, notes: 'Food', position: 0 },
       { transactionSplitKey: 6, amount: -2.5, appuserAmount: -2.5, category: null, notes: null, position: 1 },
     ])
@@ -359,8 +359,8 @@ describe('split transactions', () => {
     const [row] = aggregateTransactionsResponseSchema.parse({ transactions: [
       { ...transactionFixture, splits: [{ ...splitLine, appuserAmount: null, sentiment: 'positive' }] },
     ] }).transactions
-    expect(row!.splits?.[0]).not.toHaveProperty('sentiment')
-    expect(row!.splits?.[0]?.appuserAmount).toBeNull()
+    expect(row.splits?.[0]).not.toHaveProperty('sentiment')
+    expect(row.splits?.[0]?.appuserAmount).toBeNull()
   })
 
   it('reads whose share an expense group line is, and treats a malformed one as none', () => {
@@ -370,9 +370,9 @@ describe('split transactions', () => {
       { ...transactionFixture, splits: [{ ...splitLine, expenseGroupMember: { name: 'Sam' } }] },
       { ...transactionFixture, splits: [{ ...splitLine, expenseGroupMember: null }] },
     ] }).transactions
-    expect(shared!.splits?.[0]?.expenseGroupMember).toEqual(person)
-    expect(malformed!.splits?.[0]?.expenseGroupMember).toBeNull()
-    expect(plain!.splits?.[0]?.expenseGroupMember).toBeNull()
+    expect(shared.splits?.[0]?.expenseGroupMember).toEqual(person)
+    expect(malformed.splits?.[0]?.expenseGroupMember).toBeNull()
+    expect(plain.splits?.[0]?.expenseGroupMember).toBeNull()
   })
 
   it('rejects a line without a finite amount or with a non-positive key', () => {
@@ -390,9 +390,9 @@ describe('split transactions', () => {
         transactionFixture,
         { ...transactionFixture, reimbursements: [] },
       ] }).transactions
-      expect(linked!.reimbursements).toEqual([link])
-      expect(plain!.reimbursements).toBeUndefined()
-      expect(empty!.reimbursements).toEqual([])
+      expect(linked.reimbursements).toEqual([link])
+      expect(plain.reimbursements).toBeUndefined()
+      expect(empty.reimbursements).toEqual([])
     })
 
     it('reads a malformed list of links as none rather than failing the ledger', () => {

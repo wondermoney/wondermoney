@@ -11,11 +11,6 @@ declare global {
 const GTM_ID = "GTM-MGJJLRNH";
 const GTM_SCRIPT_ID = "wondermoney-gtm";
 
-type GtmEvent = {
-  event: string;
-  [key: string]: unknown;
-};
-
 /**
  * Fans out to PostHog as well as the dataLayer, each under its own choice
  * (`consent.ts`): PostHog while analytics is on (the default), the dataLayer
@@ -30,7 +25,7 @@ type GtmEvent = {
  * because that is what the call sites say; the destination is an
  * implementation detail of this module.
  */
-export function pushGtmEvent(payload: GtmEvent): void {
+export function pushGtmEvent(payload: { event: string; [key: string]: unknown }): void {
   if (typeof window === "undefined") return;
   const { ads, analytics } = readConsentDecision(window.localStorage).purposes;
   if (ads && analytics) {
@@ -43,11 +38,6 @@ export function pushGtmEvent(payload: GtmEvent): void {
   capturePostHogEvent(event, properties);
 }
 
-type TrackingConsent = {
-  readonly analytics: boolean;
-  readonly ads: boolean;
-};
-
 /**
  * Google Tag Manager loads only once the visitor turns Advertising on in the
  * analytics settings, which is off by default and needs Analytics on: on-by-default analytics on this
@@ -55,7 +45,7 @@ type TrackingConsent = {
  * signals are granted together; turned off again, they are denied (the page
  * reloads on save to unload tags that already ran, `AnalyticsSettings.tsx`).
  */
-export function applyTrackingConsent(consent: TrackingConsent): void {
+export function applyTrackingConsent(consent: { readonly analytics: boolean; readonly ads: boolean }): void {
   if (typeof window === "undefined") return;
   const existingDataLayer = window.dataLayer;
   // Advertising measurement needs analytics on, as in the web app.

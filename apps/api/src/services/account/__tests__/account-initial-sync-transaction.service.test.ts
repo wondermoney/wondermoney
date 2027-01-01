@@ -72,10 +72,10 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
   // The stored rows the sync looked up, which it reads again by key once it holds them.
   const looked = new Set<unknown>();
   const em = {
-    create: vi.fn((_entity: unknown, data: unknown) => data),
-    find: vi.fn((entity: unknown, where?: Record<string, unknown>, _options?: Record<string, unknown>) => { const name = (entity as { name?: string }).name; if (name === 'Account') return (overrides.accounts ?? accounts).map((account) => Object.assign(account as object, { accountOwnerAppuserKey: tenant.appuserKey })); if (name === 'TransactionMerchant') return idsIn(where?.['normalizedName']).flatMap((id) => merchants.get(String(id)) ?? []); if (name === 'Transaction' && isIdLookup(where)) { const found = foundOneByOne(em, where); for (const row of found) looked.add(row); return found; } if (name === 'Transaction' && idsIn(where?.['transactionKey']).length > 0) return [...looked, ...overrides.pendings ?? []].filter((row, index, all) => all.indexOf(row) === index && idsIn(where?.['transactionKey']).includes((row as { transactionKey: number }).transactionKey)); if (name === 'Transaction') return isChainQuery(where) ? overrides.chainRows ?? [] : overrides.pendings ?? []; return []; }),
-    findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
-      const name = (entity as { name?: string }).name;
+    create: vi.fn((_entity: { name: string }, data: Record<string, unknown>) => data),
+    find: vi.fn((entity: { name: string }, where?: Record<string, unknown>, _options?: Record<string, unknown>) => { const name = entity.name; if (name === 'Account') return (overrides.accounts ?? accounts).map((account) => Object.assign(account as object, { accountOwnerAppuserKey: tenant.appuserKey })); if (name === 'TransactionMerchant') return idsIn(where?.['normalizedName']).flatMap((id) => merchants.get(String(id)) ?? []); if (name === 'Transaction' && isIdLookup(where)) { const found = foundOneByOne(em, where); for (const row of found) looked.add(row); return found; } if (name === 'Transaction' && idsIn(where?.['transactionKey']).length > 0) return [...looked, ...overrides.pendings ?? []].filter((row, index, all) => all.indexOf(row) === index && idsIn(where?.['transactionKey']).includes((row as { transactionKey: number }).transactionKey)); if (name === 'Transaction') return isChainQuery(where) ? overrides.chainRows ?? [] : overrides.pendings ?? []; return []; }),
+    findOne: vi.fn((entity: { name: string }, where: Record<string, unknown>) => {
+      const name = entity.name;
       if (name === 'AppuserTenant') return Object.hasOwn(overrides, 'tenant') ? overrides.tenant : tenant;
       if (name === 'Currency') return Object.hasOwn(overrides, 'currency') ? overrides.currency : { code: 'EUR', currencyKey: 1 };
       if (name === 'TransactionStatus') return Object.hasOwn(overrides, 'status') ? overrides.status : { name: String(where['name']), transactionStatusKey: 1 };
@@ -89,7 +89,7 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
     }),
     // The account's own row, for its balance chain. What a fork undoes is covered against a real
     // database in `account-initial-sync.refused-writes.test.ts`.
-    findOneOrFail: vi.fn((_entity: unknown, where: { accountKey?: number }) => (overrides.accounts ?? accounts).find((account) => (account as { accountKey?: number }).accountKey === where.accountKey)),
+    findOneOrFail: vi.fn((_entity: { name: string }, where: { accountKey?: number }) => (overrides.accounts ?? accounts).find((account) => (account as { accountKey?: number }).accountKey === where.accountKey)),
     flush,
     fork: (): unknown => em,
     getConnection: () => ({ execute }),
@@ -107,7 +107,7 @@ function idsIn(condition: unknown): unknown[] { return (condition as undefined |
 /** The rows of a batch, looked up by every id they may be stored under. */
 function isIdLookup(where: Record<string, unknown> | undefined): boolean { return idsIn(where?.['enableBankingTransactionId']).length > 0 || idsIn(where?.['nordigenInternalTransactionId']).length > 0; }
 /** Answered as the tests' `findOne` answers for each id: a row it gives for any id is stored under the first. */
-function foundOneByOne(em: { findOne: (entity: unknown, where: Record<string, unknown>) => unknown }, where: Record<string, unknown> = {}): unknown[] {
+function foundOneByOne(em: { findOne: (entity: { name: string }, where: Record<string, unknown>) => unknown }, where: Record<string, unknown> = {}): unknown[] {
   const column = idsIn(where['enableBankingTransactionId']).length > 0 ? 'enableBankingTransactionId' : 'nordigenInternalTransactionId';
   const found = new Set<Record<string, unknown>>();
   for (const id of idsIn(where[column])) {
@@ -150,7 +150,7 @@ describe('account initial sync transaction service', () => {
     const batch = { model: {}, thresholds: { minMargin: 0.2, minPosterior: 0.8 }, viewerAppuserKey: 9 };
     prepareBayesCategorization.mockResolvedValueOnce(batch);
     const em = createEm();
-    em.create.mockImplementation((_entity: unknown, data: unknown) => ({ ...(data as object), transactionKey: 1 }));
+    em.create.mockImplementation((_entity: { name: string }, data: unknown) => ({ ...(data as object), transactionKey: 1 }));
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory() });
     expect(prepareBayesCategorization).toHaveBeenCalledWith(em, { tenantKey: 3, viewerAppuserKey: 9 });
     expect(applyBayesCategorization).toHaveBeenCalledTimes(1);
@@ -160,7 +160,7 @@ describe('account initial sync transaction service', () => {
   it('maps bank ids for booked and pending rows', async () => {
     const em = createEm();
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', internalTransactionId: 'bank-internal-1', transactionId: 'bank-tx-1' }], pending: [{ amount: '5', bookingDate: '2026-01-02', currency: 'EUR', transactionId: 'bank-pending-1' }] }, 'acc-2': { booked: [], pending: [] } }) });
-    const calls = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.map(([, data]) => data);
+    const calls = em.create.mock.calls.map(([, data]) => data);
     // Enable Banking's `transaction_id` may change between fetches: kept, but the row is keyed on its content.
     expect(calls[0]).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'bank-pending-1', internalTransactionId: expect.any(String) });
     expect(calls[1]).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'bank-tx-1', internalTransactionId: expect.any(String) });
@@ -274,7 +274,7 @@ describe('account initial sync transaction service', () => {
   it('dedups sync rows on the provider id only — no undefined-external and no fingerprint branch', async () => {
     const em = createEm();
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const query = em.find.mock.calls.find((call) => (call[0] as { name?: string }).name === 'Transaction' && isIdLookup(call[1]))?.[1];
+    const query = em.find.mock.calls.find((call) => call[0].name === 'Transaction' && isIdLookup(call[1]))?.[1];
     // No `externalTransactionId` (the booked row carries no transactionId) and — because a
     // provider id is present — no synthetic `internalTransactionId` fingerprint branch
     // either, so a fingerprint collision can never skip a distinct sync row.
@@ -284,7 +284,7 @@ describe('account initial sync transaction service', () => {
   it('uses generated internal transaction ids when available', async () => {
     const em = createEm();
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { transactions: { booked: [{ bookingDate: '2026-01-01', currency: 'EUR', transactionAmount: { amount: '10', currency: 'EUR' }, transactionId: 'gen-1' }], pending: [] } }, 'acc-2': { transactions: { booked: [], pending: [] } } }) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
+    const created = em.create.mock.calls[0]?.[1];
     expect(created?.['externalTransactionId']).toBe('gen-1');
     expect(created?.['internalTransactionId']).toBe(generateInternalTransactionId(new Date('2026-01-01'), 10));
     expect(created?.['internalTransactionId']).not.toBe(created?.['externalTransactionId']);
@@ -296,7 +296,7 @@ describe('account initial sync transaction service', () => {
   it('never writes a per-batch balance onto a persisted row', async () => {
     const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 20, balance: 20 }, { accountId: 'acc-2', accountKey: 12 }], currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), from: 'EUR', rate: 1.2, to: 'USD' } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'b1' }, { amount: '5', bookingDate: '2026-01-02', currency: 'EUR', transactionId: 'b2' }], pending: [{ amount: '2', bookingDate: '2026-01-03', currency: 'EUR', transactionId: 'p1' }] }, 'acc-2': { booked: [], pending: [] } }) });
-    const calls = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.map(([, data]) => data);
+    const calls = em.create.mock.calls.map(([, data]) => data);
     expect(calls).toHaveLength(3);
     for (const call of calls) {
       expect(Object.hasOwn(call, 'balance')).toBe(false);
@@ -315,7 +315,7 @@ describe('account initial sync transaction service', () => {
     // opening = 20 - (10 + 5) = 5, then accumulate forward. The tail lands back on account.balance.
     expect(chainRows.map((row) => row.balance)).toEqual([15, 20]);
 
-    const chainCall = em.find.mock.calls.find(([entity, where]) => (entity as { name?: string }).name === 'Transaction' && isChainQuery(where));
+    const chainCall = em.find.mock.calls.find(([entity, where]) => entity.name === 'Transaction' && isChainQuery(where));
     expect(chainCall?.[1]).toMatchObject({ transactionStatusKey: { name: { $in: ['BOOKED'] } } });
     // Hidden rows are part of the physical chain. Order matches the transactions list's reverse.
     expect(chainCall?.[2]).toMatchObject({ filters: { hidden: false }, orderBy: { transactionDate: 'ASC', transactionKey: 'ASC' } });
@@ -325,7 +325,7 @@ describe('account initial sync transaction service', () => {
   // `account.balance`, because the account phase wrote a fresh provider balance and the transaction
   // phase had nothing to persist. Re-anchoring on an empty batch is what closes that gap.
   it('re-anchors the chain even when the batch is empty', async () => {
-    const chainRows = [{ settlementAmount: 10, transactionDate: new Date('2026-01-01'), transactionKey: 1 }] as { balance?: number; settlementAmount: number; transactionDate: Date; transactionKey: number }[];
+    const chainRows: { balance?: number; settlementAmount: number; transactionDate: Date; transactionKey: number }[] = [{ settlementAmount: 10, transactionDate: new Date('2026-01-01'), transactionKey: 1 }];
     const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 55, balance: 55 }], chainRows });
     const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [], pending: [] } }) });
     expect(result.transactionsFetched).toBe(0);
@@ -345,12 +345,12 @@ describe('account initial sync transaction service', () => {
   // later batch sits *between* rows the earlier batch already balanced. Rebuilding the whole account
   // in `(transactionDate, transactionKey)` order puts it in the right place and re-accumulates the rest.
   it('places a back-dated row from a later batch correctly in the chain', async () => {
-    const chainRows = [
+    const chainRows: { balance?: number; settlementAmount: number; transactionDate: Date; transactionKey: number }[] = [
       { settlementAmount: 10, transactionDate: new Date('2026-01-01'), transactionKey: 1 },
       // arrived in a later batch, so a higher key, but dated before row 3
       { settlementAmount: -4, transactionDate: new Date('2026-01-02'), transactionKey: 9 },
       { settlementAmount: 20, transactionDate: new Date('2026-01-03'), transactionKey: 3 },
-    ] as { balance?: number; settlementAmount: number; transactionDate: Date; transactionKey: number }[];
+    ];
     const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 26, balance: 26 }], chainRows });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '-4', bookingDate: '2026-01-02', currency: 'EUR', transactionId: 'backdated' }], pending: [] } }) });
     // opening = 26 - (10 - 4 + 20) = 0
@@ -359,8 +359,8 @@ describe('account initial sync transaction service', () => {
 
   it('maps provider currency exchange fields onto original and settlement data', async () => {
     const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
-    em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
-      const name = (entity as { name?: string }).name;
+    em.findOne.mockImplementation((entity: { name: string }, where: Record<string, unknown>) => {
+      const name = entity.name;
       if (name === 'Currency' && where['code'] === 'USD') return { code: 'USD', currencyKey: 2 };
       if (name === 'Currency') return { code: 'EUR', currencyKey: 1 };
       if (name === 'AppuserTenant') return tenant;
@@ -372,14 +372,14 @@ describe('account initial sync transaction service', () => {
       return null;
     });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', currencyExchange: { exchangeRate: '1.1', instructedAmount: { amount: '11', currency: 'USD' }, sourceCurrency: 'USD' }, transactionId: 'fx-1' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
+    const created = em.create.mock.calls[0]?.[1];
     expect(created).toMatchObject({ originalAmount: 11, originalCurrencyKey: { code: 'USD' }, settlementAmount: 10, settlementExchangeRate: 1.1 });
   });
 
   it('derives original amount from source currency and exchange rate when instructed amount is absent', async () => {
     const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
-    em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
-      const name = (entity as { name?: string }).name;
+    em.findOne.mockImplementation((entity: { name: string }, where: Record<string, unknown>) => {
+      const name = entity.name;
       if (name === 'Currency' && where['code'] === 'USD') return { code: 'USD', currencyKey: 2 };
       if (name === 'Currency') return { code: 'EUR', currencyKey: 1 };
       if (name === 'AppuserTenant') return tenant;
@@ -391,14 +391,14 @@ describe('account initial sync transaction service', () => {
       return null;
     });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', currencyExchange: { exchangeRate: '1.1', sourceCurrency: 'USD' }, transactionId: 'fx-1' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
+    const created = em.create.mock.calls[0]?.[1];
     expect(created).toMatchObject({ originalAmount: 11, originalCurrencyKey: { code: 'USD' }, settlementAmount: 10, settlementExchangeRate: 1.1 });
   });
 
   it('stores no user-currency amount when no exchange rate exists', async () => {
     const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: null, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'fx-2' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
+    const created = em.create.mock.calls[0]?.[1];
     expect(created).toMatchObject({ appuserCurrencyExchangeRate: undefined, appuserCurrencyKey: { code: 'USD', currencyKey: 2 }, appuserSettlementAmount: null, fxStatus: 'missing' });
   });
 
@@ -424,7 +424,7 @@ describe('account initial sync transaction service', () => {
   });
 
   it('advances transactionsRefreshedAt on successfully-synced accounts but not failed ones', async () => {
-    const synced = { accountId: 'acc-1', accountKey: 11 } as Record<string, unknown>;
+    const synced: Record<string, unknown> = { accountId: 'acc-1', accountKey: 11 };
     const em = createEm({ accounts: [synced] });
     await service.syncTransactionsForRequisition(
       { connection: conn(1) },
@@ -432,7 +432,7 @@ describe('account initial sync transaction service', () => {
     );
     expect(synced['transactionsRefreshedAt']).toBeInstanceOf(Date);
 
-    const failed = { accountId: 'acc-1', accountKey: 11 } as Record<string, unknown>;
+    const failed: Record<string, unknown> = { accountId: 'acc-1', accountKey: 11 };
     const emFailed = createEm({ accounts: [failed] });
     await service.syncTransactionsForRequisition(
       { connection: conn(1) },
@@ -452,9 +452,9 @@ describe('account initial sync transaction service', () => {
 
     it('stops at a rate limit and never advances transactionsRefreshedAt for the accounts it did not sync', async () => {
       const before = new Date('2026-01-01T00:00:00Z');
-      const first = { accountId: 'acc-1', accountKey: 11, transactionsRefreshedAt: before } as Record<string, unknown>;
-      const second = { accountId: 'acc-2', accountKey: 12, transactionsRefreshedAt: before } as Record<string, unknown>;
-      const third = { accountId: 'acc-3', accountKey: 13, transactionsRefreshedAt: before } as Record<string, unknown>;
+      const first: Record<string, unknown> = { accountId: 'acc-1', accountKey: 11, transactionsRefreshedAt: before };
+      const second: Record<string, unknown> = { accountId: 'acc-2', accountKey: 12, transactionsRefreshedAt: before };
+      const third: Record<string, unknown> = { accountId: 'acc-3', accountKey: 13, transactionsRefreshedAt: before };
       const { calls, factory } = answeringFactory({ 'acc-2': providerError(429, { retryAfter: 60 }) });
       const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(createEm({ accounts: [first, second, third] })), provider: factory });
       expect(calls).toEqual(['acc-1', 'acc-2']);
@@ -506,7 +506,7 @@ describe('account initial sync transaction service', () => {
   });
 
   it('promotes a matching stored pending in place by rewriting its provider id', async () => {
-    const storedPending = { appuserKey: { appuserKey: 9 }, enableBankingTransactionId: 'old-pending-id', externalTransactionId: undefined, settlementAmount: 10, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-01-01'), transactionKey: 55 } as Record<string, unknown>;
+    const storedPending: Record<string, unknown> = { appuserKey: { appuserKey: 9 }, enableBankingTransactionId: 'old-pending-id', externalTransactionId: undefined, settlementAmount: 10, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-01-01'), transactionKey: 55 };
     const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }], pendings: [storedPending] });
     await service.syncTransactionsForRequisition(
       { connection: conn(1) },
@@ -517,7 +517,7 @@ describe('account initial sync transaction service', () => {
   });
 
   it('expires a stored pending that dropped from the feed past the grace window', async () => {
-    const ghostPending = { appuserKey: { appuserKey: 9 }, externalTransactionId: 'gone-1', nordigenInternalTransactionId: 'gone-1', settlementAmount: 5, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2020-01-01'), transactionKey: 77, transactionStatusKey: { name: 'PENDING' } } as Record<string, unknown>;
+    const ghostPending: Record<string, unknown> = { appuserKey: { appuserKey: 9 }, externalTransactionId: 'gone-1', nordigenInternalTransactionId: 'gone-1', settlementAmount: 5, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2020-01-01'), transactionKey: 77, transactionStatusKey: { name: 'PENDING' } };
     const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }], pendings: [ghostPending] });
     await service.syncTransactionsForRequisition(
       { connection: conn(1) },
@@ -528,7 +528,7 @@ describe('account initial sync transaction service', () => {
 
   it('does not touch pendings when the kill switch (off) is set', async () => {
     vi.stubEnv('TRANSACTION_PENDING_RECONCILIATION', 'off');
-    const ghostPending = { nordigenInternalTransactionId: 'gone-1', settlementAmount: 5, settlementCurrencyKey: { code: 'EUR' }, transactionDate: new Date('2020-01-01'), transactionKey: 77, transactionStatusKey: { name: 'PENDING' } } as Record<string, unknown>;
+    const ghostPending: Record<string, unknown> = { nordigenInternalTransactionId: 'gone-1', settlementAmount: 5, settlementCurrencyKey: { code: 'EUR' }, transactionDate: new Date('2020-01-01'), transactionKey: 77, transactionStatusKey: { name: 'PENDING' } };
     const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }], pendings: [ghostPending] });
     await service.syncTransactionsForRequisition(
       { connection: conn(1) },
@@ -651,8 +651,8 @@ describe('account initial sync transaction service', () => {
     function emFailingOnTransactions(error: Error) {
       const em = createEm();
       const reads = createEm().find;
-      em.find.mockImplementation((entity: unknown, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
-        if ((entity as { name?: string }).name === 'Transaction') throw error;
+      em.find.mockImplementation((entity: { name: string }, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
+        if (entity.name === 'Transaction') throw error;
         return reads(entity, where, options);
       });
       return em;
@@ -736,7 +736,7 @@ describe('account initial sync transaction service', () => {
     try {
       const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }], });
       await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', creditorName: 'Merchant Name', currency: 'EUR', remittanceInformationUnstructured: '  Hello\nWorld  ', transactionId: 'meta-1' }], pending: [] } }) });
-      const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
+      const created = em.create.mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
       expect(created).toMatchObject({ transactionMerchantKey: { name: 'Merchant Name' } });
     } finally {
       process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED'] = prev;
@@ -747,7 +747,7 @@ describe('account initial sync transaction service', () => {
     try {
       const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }], });
       await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', creditorName: 'Merchant Name', currency: 'EUR', remittanceInformationUnstructured: '  Hello\nWorld  ', transactionId: 'meta-2' }], pending: [] } }) });
-      const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
+      const created = em.create.mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
       expect(created).toMatchObject({ descriptionDirty: 'Hello World' });
       expect(created?.['description']).toBeUndefined();
     } finally {
@@ -766,7 +766,7 @@ describe('account initial sync transaction service', () => {
     for (const [index, testCase] of cases.entries()) {
       const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }] });
       await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', remittanceInformationUnstructured: testCase.note, transactionId: `meta-${index}` }], pending: [] } }) });
-      const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
+      const created = em.create.mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
       expect(created?.['descriptionDirty']).toBe(testCase.expected);
     }
   });
@@ -826,7 +826,7 @@ describe('account initial sync transaction service', () => {
   it('converts appuser settlement amounts for different currencies when exchange rate exists', async () => {
     const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: { date: new Date('2025-12-31'), from: 'EUR', rate: 1.2, to: 'USD' }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'fx-1' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
+    const created = em.create.mock.calls[0]?.[1];
     expect(created).toMatchObject({ appuserCurrencyExchangeRate: 1.2, appuserSettlementAmount: 12 });
   });
 
@@ -855,7 +855,7 @@ describe('account initial sync transaction service — Enable Banking', () => {
     const result = await service.syncTransactionsForRequisition({ connection: conn(5, { externalId: 'session-1' }) }, { em: asEm(em), provider: enableBankingFactory() });
 
     expect(result).toMatchObject({ requisitionId: 'session-1', requisitionKey: 5, status: 'completed', transactionsCreated: 1 });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['externalTransactionId'] === 't-1')?.[1];
+    const created = em.create.mock.calls.find(([, data]) => data['externalTransactionId'] === 't-1')?.[1];
     expect(created).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/) });
     expect(created?.['nordigenInternalTransactionId']).toBeUndefined();
   });
@@ -881,7 +881,7 @@ describe('account initial sync transaction service — Enable Banking', () => {
     // undefined and the only id the lookup carries is the Enable Banking one — mirrors the
     // "dedups sync rows on the provider id only" test above.
     await service.syncTransactionsForRequisition({ connection: conn(5) }, { em: asEm(em), provider: enableBankingFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', entryReference: 'entry-1' }], pending: [] } }) });
-    const query = em.find.mock.calls.find((call) => (call[0] as { name?: string }).name === 'Transaction' && isIdLookup(call[1]))?.[1];
+    const query = em.find.mock.calls.find((call) => call[0].name === 'Transaction' && isIdLookup(call[1]))?.[1];
     expect(query).toEqual({ accountKey: expect.anything(), enableBankingTransactionId: { $in: expect.arrayContaining(['entry-1']) } });
   });
 });
@@ -899,7 +899,7 @@ describe('Enable Banking amounts through the real adapter', () => {
     const adapter = createEnableBankingSyncAdapter({ aspspCountry: 'PT', aspspName: 'Test Bank' } as unknown as EnableBankingConnection, { client: client as unknown as EnableBankingClient, em: adapterEm });
     return providerFromClient({ account: () => ({ getTransactions: (input?: { country?: string; dateFrom?: string; dateTo?: string }) => adapter.account('acc-1').getTransactions(input) }) });
   };
-  const createdRows = (em: ReturnType<typeof createEm>) => (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.filter(([entity]) => (entity as { name?: string }).name === 'Transaction').map(([, data]) => data);
+  const createdRows = (em: ReturnType<typeof createEm>) => em.create.mock.calls.filter(([entity]) => entity.name === 'Transaction').map(([, data]) => data);
   const debit: RawRow = { booking_date: '2026-03-02', credit_debit_indicator: 'DBIT', creditor: { name: 'Pingo Doce' }, status: 'BOOK', transaction_amount: { amount: '12.50', currency: 'EUR' }, transaction_id: 'eb-debit-1' };
   const credit: RawRow = { booking_date: '2026-03-01', credit_debit_indicator: 'CRDT', debtor: { name: 'Employer' }, status: 'BOOK', transaction_amount: { amount: '100.00', currency: 'EUR' }, transaction_id: 'eb-credit-1' };
   const oneAccount = [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 87.5, balance: 87.5 }];
@@ -925,14 +925,14 @@ describe('Enable Banking amounts through the real adapter', () => {
   });
 
   it('promotes a stored signed pending debit when its booked row arrives', async () => {
-    const storedPending = { appuserKey: { appuserKey: 9 }, enableBankingTransactionId: 'eb-pending-1', settlementAmount: -12.5, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-03-01'), transactionKey: 55 } as Record<string, unknown>;
+    const storedPending: Record<string, unknown> = { appuserKey: { appuserKey: 9 }, enableBankingTransactionId: 'eb-pending-1', settlementAmount: -12.5, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-03-01'), transactionKey: 55 };
     const em = createEm({ accounts: oneAccount, pendings: [storedPending] });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([debit]) });
     expect(storedPending['enableBankingTransactionId']).toEqual(expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/));
   });
 
   it('promotes a stored pending whose amount changed when the merchant normalises the same', async () => {
-    const storedPending = {
+    const storedPending: Record<string, unknown> = {
       appuserKey: { appuserKey: 9 },
       enableBankingTransactionId: 'eb-pending-1',
       settlementAmount: -20,
@@ -941,8 +941,8 @@ describe('Enable Banking amounts through the real adapter', () => {
       transactionDate: new Date('2026-03-01'),
       transactionKey: 56,
       transactionMerchantKey: { name: 'CAFE CENTRAL LISBOA' },
-    } as Record<string, unknown>;
-    const em = Object.assign(createEm({ accounts: oneAccount, pendings: [storedPending] }), { getReference: vi.fn((_entity: unknown, key: unknown) => ({ key })) });
+    };
+    const em = Object.assign(createEm({ accounts: oneAccount, pendings: [storedPending] }), { getReference: vi.fn((_entity: { name: string }, key: unknown) => ({ key })) });
     const tipped: RawRow = { booking_date: '2026-03-02', credit_debit_indicator: 'DBIT', creditor: { name: 'Cafe Central' }, status: 'BOOK', transaction_amount: { amount: '22.00', currency: 'EUR' }, transaction_id: 'eb-tipped-1' };
 
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([tipped]) });
@@ -956,7 +956,7 @@ describe('Enable Banking amounts through the real adapter', () => {
     const today = new Date();
     const pendingDate = new Date(today.getTime() - 24 * 60 * 60 * 1000);
     const bookingDate = today.toISOString().slice(0, 10);
-    const first = {
+    const first: Record<string, unknown> = {
       appuserKey: { appuserKey: 9 },
       enableBankingTransactionId: 'eb-pending-1',
       settlementAmount: -20,
@@ -965,7 +965,7 @@ describe('Enable Banking amounts through the real adapter', () => {
       transactionDate: pendingDate,
       transactionKey: 56,
       transactionMerchantKey: { name: 'CAFE CENTRAL LISBOA' },
-    } as Record<string, unknown>;
+    };
     const second = { ...first, enableBankingTransactionId: 'eb-pending-2', settlementAmount: -21, transactionKey: 57, transactionMerchantKey: { name: 'CAFE CENTRAL PORTO' } };
     const em = createEm({ accounts: oneAccount, pendings: [first, second] });
     const tipped: RawRow = { booking_date: bookingDate, credit_debit_indicator: 'DBIT', creditor: { name: 'Cafe Central' }, status: 'BOOK', transaction_amount: { amount: '22.00', currency: 'EUR' }, transaction_id: 'eb-tipped-1' };
@@ -993,17 +993,17 @@ describe('Enable Banking amounts through the real adapter', () => {
     function emHolding(stored: Record<string, unknown>) {
       const em = createEm({ accounts: oneAccount });
       const baseFindOne = em.findOne.getMockImplementation();
-      em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
-        if ((entity as { name?: string }).name !== 'Transaction') return baseFindOne?.(entity, where);
+      em.findOne.mockImplementation((entity: { name: string }, where: Record<string, unknown>) => {
+        if (entity.name !== 'Transaction') return baseFindOne?.(entity, where);
         const terms = [where, ...((where['$or'] ?? []) as Record<string, unknown>[])];
         // Its own id, or "any synced row on the account" (`{ $ne: null }`).
         return terms.some((term) => term['enableBankingTransactionId'] === stored['enableBankingTransactionId'] || (term['enableBankingTransactionId'] as undefined | { $ne?: unknown })?.$ne === null) ? stored : null;
       });
       const baseFind = em.find.getMockImplementation();
-      em.find.mockImplementation((entity: unknown, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
+      em.find.mockImplementation((entity: { name: string }, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
         const ids = (where?.['enableBankingTransactionId'] as undefined | { $in?: unknown[] })?.$in;
-        if ((entity as { name?: string }).name === 'Transaction' && ids) return ids.includes(stored['enableBankingTransactionId']) ? [stored] : [];
-        if ((entity as { name?: string }).name === 'Transaction' && idsIn(where?.['transactionKey']).includes(stored['transactionKey'])) return [stored];
+        if (entity.name === 'Transaction' && ids) return ids.includes(stored['enableBankingTransactionId']) ? [stored] : [];
+        if (entity.name === 'Transaction' && idsIn(where?.['transactionKey']).includes(stored['transactionKey'])) return [stored];
         return baseFind ? baseFind(entity, where, options) : [];
       });
       return em;
@@ -1015,7 +1015,7 @@ describe('Enable Banking amounts through the real adapter', () => {
       ['credit (CRDT)', idlessCredit, 'credit'],
       ['debit (DBTR)', idlessLegacyDebit, 'legacyDebit'],
     ] as const)('finds an id-less %s under the id it was stored under, instead of storing it again', async (_label, row, key) => {
-      const stored = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS[key], settlementAmount: 1, tenantKey: { tenantKey: 3 }, transactionKey: 501 } as Record<string, unknown>;
+      const stored: Record<string, unknown> = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS[key], settlementAmount: 1, tenantKey: { tenantKey: 3 }, transactionKey: 501 };
       const em = emHolding(stored);
       const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([row]) });
       expect(result.transactionsCreated).toBe(0);
@@ -1023,7 +1023,7 @@ describe('Enable Banking amounts through the real adapter', () => {
     });
 
     it('recognises an already-ingested positive debit and corrects it in place instead of duplicating it', async () => {
-      const stored = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS.debit, settlementAmount: 12.5, tenantKey: { tenantKey: 3 }, transactionKey: 501 } as Record<string, unknown>;
+      const stored: Record<string, unknown> = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS.debit, settlementAmount: 12.5, tenantKey: { tenantKey: 3 }, transactionKey: 501 };
       const em = emHolding(stored);
       const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([idlessDebit]) });
       expect(result.transactionsCreated).toBe(0);
@@ -1048,15 +1048,15 @@ describe('Enable Banking transaction status through the real adapter', () => {
     const adapter = createEnableBankingSyncAdapter({ aspspCountry: 'PT', aspspName: 'Test Bank' } as unknown as EnableBankingConnection, { client: client as unknown as EnableBankingClient, em: adapterEm });
     return providerFromClient({ account: () => ({ getTransactions: (input?: { country?: string; dateFrom?: string; dateTo?: string }) => adapter.account('acc-1').getTransactions(input) }) });
   };
-  const createdRows = (em: ReturnType<typeof createEm>) => (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.filter(([entity]) => (entity as { name?: string }).name === 'Transaction').map(([, data]) => data);
+  const createdRows = (em: ReturnType<typeof createEm>) => em.create.mock.calls.filter(([entity]) => entity.name === 'Transaction').map(([, data]) => data);
   const oneAccount = [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 87.5, balance: 87.5 }];
   const sync = (em: ReturnType<typeof createEm>, rows: RawRow[]) => service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter(rows) });
   /** An em whose provider-id lookup finds `stored` rows by `enableBankingTransactionId`, as the unique constraint does. */
   function emWithStored(stored: Stored[], overrides: Parameters<typeof createEm>[0] = {}) {
-    const em = Object.assign(createEm({ accounts: oneAccount, ...overrides }), { getReference: vi.fn((_entity: unknown, key: unknown) => ({ key })) });
+    const em = Object.assign(createEm({ accounts: oneAccount, ...overrides }), { getReference: vi.fn((_entity: { name: string }, key: unknown) => ({ key })) });
     const baseFindOne = em.findOne.getMockImplementation();
-    em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
-      if ((entity as { name?: string }).name !== 'Transaction') return baseFindOne?.(entity, where);
+    em.findOne.mockImplementation((entity: { name: string }, where: Record<string, unknown>) => {
+      if (entity.name !== 'Transaction') return baseFindOne?.(entity, where);
       const ids = [where['enableBankingTransactionId'], ...((where['$or'] ?? []) as Record<string, unknown>[]).map((term) => term['enableBankingTransactionId'])].filter(Boolean);
       return stored.find((row) => ids.includes(row['enableBankingTransactionId'])) ?? null;
     });
@@ -1165,7 +1165,7 @@ describe('Enable Banking transaction identity through the real adapter', () => {
     const adapter = createEnableBankingSyncAdapter({ aspspCountry: 'PT', aspspName: 'Test Bank' } as unknown as EnableBankingConnection, { client: client as unknown as EnableBankingClient, em: adapterEm });
     return providerFromClient({ account: () => ({ getTransactions: (input?: { country?: string; dateFrom?: string; dateTo?: string }) => adapter.account('acc-1').getTransactions(input) }) });
   };
-  const createdRows = (em: ReturnType<typeof createEm>) => (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.filter(([entity]) => (entity as { name?: string }).name === 'Transaction').map(([, data]) => data);
+  const createdRows = (em: ReturnType<typeof createEm>) => em.create.mock.calls.filter(([entity]) => entity.name === 'Transaction').map(([, data]) => data);
   const oneAccount = [{ accountId: 'acc-1', accountKey: 11, appuserCurrencyBalance: 87.5, balance: 87.5 }];
   const sync = (em: ReturnType<typeof createEm>, rows: RawRow[]) => service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter(rows) });
   const matches = (row: Stored, where: Record<string, unknown>): boolean => Object.entries(where).every(([key, value]) => {
@@ -1176,10 +1176,10 @@ describe('Enable Banking transaction identity through the real adapter', () => {
   });
   /** An em backed by `stored`: every Transaction lookup is answered from it, by the columns it queries. */
   function emWithStored(stored: Stored[], overrides: Parameters<typeof createEm>[0] = {}) {
-    const em = Object.assign(createEm({ accounts: oneAccount, ...overrides }), { getReference: vi.fn((_entity: unknown, key: unknown) => ({ key })) });
+    const em = Object.assign(createEm({ accounts: oneAccount, ...overrides }), { getReference: vi.fn((_entity: { name: string }, key: unknown) => ({ key })) });
     const baseFindOne = em.findOne.getMockImplementation();
-    em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
-      if ((entity as { name?: string }).name !== 'Transaction') return baseFindOne?.(entity, where);
+    em.findOne.mockImplementation((entity: { name: string }, where: Record<string, unknown>) => {
+      if (entity.name !== 'Transaction') return baseFindOne?.(entity, where);
       return stored.find((row) => matches(row, where)) ?? null;
     });
     return em;
@@ -1398,22 +1398,22 @@ describe('hidden rows through the real adapter', () => {
   /** Everything the account holds, hidden rows included, plus the rows this sync inserts. */
   function store(rows: Stored[], accounts = oneAccount()) {
     const inserted: Stored[] = [];
-    const em = Object.assign(createEm({ accounts }), { getReference: vi.fn((_entity: unknown, key: unknown) => ({ key })) });
+    const em = Object.assign(createEm({ accounts }), { getReference: vi.fn((_entity: { name: string }, key: unknown) => ({ key })) });
     const baseFindOne = em.findOne.getMockImplementation();
     const baseFind = em.find.getMockImplementation();
-    em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>, options?: Record<string, unknown>) => {
-      if ((entity as { name?: string }).name !== 'Transaction') return baseFindOne?.(entity, where);
+    em.findOne.mockImplementation((entity: { name: string }, where: Record<string, unknown>, options?: Record<string, unknown>) => {
+      if (entity.name !== 'Transaction') return baseFindOne?.(entity, where);
       return rows.find((row) => sees(row, options) && matches(row, where)) ?? null;
     });
-    em.find.mockImplementation((entity: unknown, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
-      if ((entity as { name?: string }).name !== 'Transaction') return baseFind?.(entity, where, options) ?? [];
+    em.find.mockImplementation((entity: { name: string }, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
+      if (entity.name !== 'Transaction') return baseFind?.(entity, where, options) ?? [];
       if (isChainQuery(where)) return [];
       return rows.filter((row) => sees(row, options) && matches(row, where ?? {}));
     });
     let unflushed: Stored[] = [];
-    em.create.mockImplementation((entity: unknown, data: unknown) => {
-      if ((entity as { name?: string }).name !== 'Transaction') return data;
-      const row = { ...(data as Stored) };
+    em.create.mockImplementation((entity, data) => {
+      if (entity.name !== 'Transaction') return data;
+      const row = { ...data };
       unflushed.push(row);
       return row;
     });
@@ -1509,7 +1509,7 @@ describe('account freshness', () => {
   const syncWith = (em: ReturnType<typeof createEm>, booked: TxRow[], fail: string[] = []) => service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked, pending: [] } }, fail) });
 
   it('marks an account fresh when its fetch only updated rows it already had', async () => {
-    const account = { accountId: 'acc-1', accountKey: 11 } as Record<string, unknown>;
+    const account: Record<string, unknown> = { accountId: 'acc-1', accountKey: 11 };
     const existing = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: 'known-1', settlementAmount: 10, transactionKey: 800 };
     const em = createEm({ accounts: [account], existing });
     const result = await syncWith(em, [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'known-1' }]);
@@ -1519,7 +1519,7 @@ describe('account freshness', () => {
   });
 
   it('marks an account fresh when its fetch returned nothing new', async () => {
-    const account = { accountId: 'acc-1', accountKey: 11 } as Record<string, unknown>;
+    const account: Record<string, unknown> = { accountId: 'acc-1', accountKey: 11 };
     const em = createEm({ accounts: [account] });
     await syncWith(em, []);
     expect(account['transactionsRefreshedAt']).toBeInstanceOf(Date);
@@ -1527,7 +1527,7 @@ describe('account freshness', () => {
 
   it('leaves an account stale when its fetch fails, even if it was fresh before', async () => {
     const before = new Date('2026-01-01T00:00:00Z');
-    const account = { accountId: 'acc-1', accountKey: 11, transactionsRefreshedAt: before } as Record<string, unknown>;
+    const account: Record<string, unknown> = { accountId: 'acc-1', accountKey: 11, transactionsRefreshedAt: before };
     const em = createEm({ accounts: [account] });
     const result = await syncWith(em, [], ['acc-1']);
 
@@ -1609,7 +1609,7 @@ describe('the window a sync asks the bank for', () => {
 
   /** One account, whose bank answers each asked window with `answer(dateFrom)`: an error to throw, or booked rows. */
   async function syncAnswering(fields: Record<string, unknown>, answer: (dateFrom: string) => Error | TxRow[]) {
-    const synced = account(fields) as Record<string, unknown>;
+    const synced: Record<string, unknown> = account(fields);
     const em = createEm({ accounts: [synced] });
     const asked: string[] = [];
     const provider = providerFromClient({ account: () => ({ getTransactions: (args?: { dateFrom?: string }) => {
@@ -1618,7 +1618,7 @@ describe('the window a sync asks the bank for', () => {
       return answered instanceof Error ? Promise.reject(answered) : Promise.resolve({ transactions: { booked: answered, pending: [] } });
     } }) });
     const result = await service.syncTransactionsForRequisition({ connection: conn(1), ...SCHEDULED_SYNC_WINDOW }, { em: asEm(em), provider });
-    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.map(([, data]) => data['externalTransactionId']).filter(Boolean);
+    const created = em.create.mock.calls.map(([, data]) => data['externalTransactionId']).filter(Boolean);
     return { asked, created, result, synced };
   }
   const recentRow: TxRow = { amount: '-8', bookingDate: '2026-12-04', currency: 'EUR', transactionId: 'recent-1' };

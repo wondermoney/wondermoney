@@ -23,11 +23,11 @@ function realIncidentHarness() {
   const attempts: Record<string, unknown>[] = [];
   const outbox = vi.fn();
   const tx = {
-    create: vi.fn((type: unknown, data: Record<string, unknown>) => { const row = Object.assign(new (type as new () => object)(), data) as Record<string, unknown>; (type === BankSyncIncidentAttempt ? attempts : incidents).push(row); return row; }),
+    create: vi.fn((type: unknown, data: Record<string, unknown>) => { const row = Object.assign(new (type as new () => object)(), data); (type === BankSyncIncidentAttempt ? attempts : incidents).push(row); return row; }),
     find: vi.fn(async (type: unknown, where: Record<string, unknown>) => (type === BankSyncIncidentAttempt ? attempts : incidents).filter((row) => Object.entries(where).every(([key, value]) => row[key] === value))),
     findOne: vi.fn(async (type: unknown, where: Record<string, unknown>) => (type === BankSyncIncidentAttempt ? attempts : incidents).find((row) => Object.entries(where).every(([key, value]) => row[key] === value)) ?? null),
     flush: vi.fn(), getReference: vi.fn((_type: unknown, key: unknown): unknown => key),
-    upsert: vi.fn(async (type: unknown, data: Record<string, unknown>) => { const row = Object.assign(new (type as new () => object)(), data) as Record<string, unknown>; incidents.push(row); return row; }),
+    upsert: vi.fn(async (type: unknown, data: Record<string, unknown>) => { const row = Object.assign(new (type as new () => object)(), data); incidents.push(row); return row; }),
   };
   const em = { findOne: tx.findOne, transactional: vi.fn(async (work: (transaction: typeof tx) => unknown) => work(tx)) };
   const service = new BankSyncIncidentService({ em: em as unknown as IncidentEm, getDatabaseNow: vi.fn().mockResolvedValue(new Date('2026-07-16T10:00:00Z')), recordOutbox: async (manager, input) => { outbox(manager, input); await recordAnalyticsOutboxEvent(manager, input, { ANALYTICS_OUTBOX_MODE: 'live' }); }, transitionBackgroundOperation: vi.fn() });
@@ -41,7 +41,7 @@ it.each([
   const h = realIncidentHarness();
   const correlationId = `account.auto-sync.requisition:run-real-${status}:12`;
   const incident = await h.service.allocateIncident({ appuserKey: 7, correlationId, distinctId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', environment: 'development', flow: 'scheduled-refresh', producer: 'pgboss-scheduled', requisitionId: 'raw-connection-secret', userVisible: false });
-  const run = handleAccountAutoSyncRequisitionJob(pgBossJob({ appuserKey: 7, bankConnectionKey: '12', connectionId: 'raw-connection-secret', correlationId, incidentId: incident.incidentId, provider: 'enable_banking', scheduleRunId: `run-real-${status}` }, { id: `job-${status}`, retryCount: status === 'failed' ? 3 : 0, retryLimit: 3 }) as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], {
+  const run = handleAccountAutoSyncRequisitionJob(pgBossJob({ appuserKey: 7, bankConnectionKey: '12', connectionId: 'raw-connection-secret', correlationId, incidentId: incident.incidentId, provider: 'enable_banking', scheduleRunId: `run-real-${status}` }, { id: `job-${status}`, retryCount: status === 'failed' ? 3 : 0, retryLimit: 3 }), {
     accountService: { syncAccountsForRequisition: vi.fn().mockResolvedValue({ accountsTotal: 2, institutionIds: ['safe-bank'], status }) },
     backgroundOperationService: { claimJobLease: vi.fn(async (correlationId: string, queueJobId: string, queueAttempt: number) => ({ claimed: true as const, lease: { correlationId, queueAttempt, queueJobId, token: 1 } })), releaseJobLease: vi.fn().mockResolvedValue('requeued' as const) },
     bankSyncIncidentService: h.service,

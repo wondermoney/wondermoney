@@ -46,7 +46,7 @@ async function renderRoute(locale = 'en') {
 
 /** Presses the button `text` of the last system alert. */
 const answerAlert = async (alert: jest.SpyInstance, text: string) => {
-  const buttons = alert.mock.calls.at(-1)![2] as AlertButton[]
+  const buttons = alert.mock.calls.at(-1)[2] as AlertButton[]
   await act(async () => { buttons.find((button) => button.text === text)!.onPress?.() })
 }
 
@@ -106,7 +106,7 @@ describe('TagsRoute', () => {
   ])('asks before what was typed for %s is lost', async (_form, add, typed) => {
     const view = await renderRoute()
     const open = () => fireEvent.press(add ? view.getByTestId(add) : view.getByRole('button', { name: 'Edit Trip' }))
-    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
     const isOpen = () => view.queryByTestId('tag-form') !== null
     await open()
     await expectClosedAtOnce(leave, isOpen)
@@ -185,7 +185,7 @@ describe('TagsRoute', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Delete Trip' }))
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(1))
     expect(mockCount).toHaveBeenCalledWith(1)
-    expect(alert.mock.calls[0]![1]).toMatch(new RegExp(`^${message}`))
+    expect(alert.mock.calls[0][1]).toMatch(new RegExp(`^${message}`))
     expect(mockDelete).not.toHaveBeenCalled()
   })
 

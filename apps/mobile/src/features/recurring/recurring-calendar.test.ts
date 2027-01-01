@@ -44,6 +44,6 @@ describe('recurring calendar', () => {
     ])
 
     expect(groups.map((group) => group.day)).toEqual(['2026-03-05', '2026-03-07'])
-    expect(groups[0]!.entries.map((item) => item.name)).toEqual(['Internet', 'Rent'])
+    expect(groups[0].entries.map((item) => item.name)).toEqual(['Internet', 'Rent'])
   })
 })

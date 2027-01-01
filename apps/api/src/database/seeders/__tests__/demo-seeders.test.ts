@@ -240,7 +240,7 @@ describe('demo seeders', () => {
       transactionTypes: [...new Set(demoTransactionPatterns.map((pattern) => pattern.type))].map((name) => ({ name })),
     };
 
-    await new TransactionSeeder().run(em as unknown as EntityManager, ctx);
+    await new TransactionSeeder().run(em, ctx);
 
     expect(created).toEqual(expect.arrayContaining([expect.objectContaining({ accountKey: adminAccount })]));
   });

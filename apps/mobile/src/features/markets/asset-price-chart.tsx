@@ -85,7 +85,7 @@ export function PriceLine({ points, currency, locale, palette, marked }: {
   const digits = tickDigits(scale.ticks, currency)
   const day = (time: number) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(time)
   const price = (value: number) => moneyLabel(value, { locale, currency, ...unitPriceDigits(value, currency) })
-  const from = day(points[0]!.x)
+  const from = day(points[0].x)
   const to = day(points.at(-1)!.x)
   return (
     <ChartFrame

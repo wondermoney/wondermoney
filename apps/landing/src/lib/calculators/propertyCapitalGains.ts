@@ -66,7 +66,7 @@ export const CAPITAL_GAINS_TABLES = {
     ...byYears(171, 2000), ...byYears(174, 1999), ...byYears(176, 1998), ...byYears(181, 1997),
     ...byYears(184, 1996), ...byYears(188, 1995), ...byYears(196, 1994), ...byYears(205, 1993),
     ...byYears(223, 1992), ...byYears(243, 1991), ...byYears(275, 1990), ...byYears(307, 1989),
-  ]) as Record<number, number>,
+  ]),
 } as const;
 
 /**

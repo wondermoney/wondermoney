@@ -62,7 +62,7 @@ describe("NetWorthPreview", () => {
 		// Then one marker, at the chart's right edge, and no dot per month
 		const markers = screen.getAllByTestId("net-worth-latest-point");
 		expect(markers).toHaveLength(1);
-		expect((markers[0] as HTMLElement).style.left).toBe("100%");
+		expect(markers[0].style.left).toBe("100%");
 		expect(container.querySelectorAll("circle")).toHaveLength(0);
 		expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/^Net worth, Mar to Aug, rising from €49,980 to €53,630$/);
 	});

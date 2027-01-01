@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -14,8 +14,7 @@ export function useHistoricalPrice(symbol: string | null, period: HistoricalPric
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: historicalPriceKey(runtime.epochId, validSymbol ? symbol : '', period),
-    queryFn: () => runtime.apiClient.read(createHistoricalPriceEndpoint(symbol!, period)),
-    enabled: validSymbol,
+    queryFn: validSymbol ? () => runtime.apiClient.read(createHistoricalPriceEndpoint(symbol, period)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

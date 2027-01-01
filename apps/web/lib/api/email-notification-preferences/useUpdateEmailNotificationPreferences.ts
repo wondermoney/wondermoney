@@ -6,9 +6,9 @@ import {
 } from "@tanstack/react-query";
 
 import api from "../api";
+import type { ApiError } from "../errors";
 import { emailNotificationPreferenceQueryKeys } from "./queryKeys";
 import type {
-  EmailNotificationPreferencesApiError,
   EmailNotificationPreferencesResponse,
   UpdateEmailNotificationPreferencesInput,
 } from "./types";
@@ -49,7 +49,7 @@ export function getUpdateEmailNotificationPreferencesMutationOptions(
   apiClient: EmailNotificationPreferencesPatchClient = api,
 ): UseMutationOptions<
     EmailNotificationPreferencesResponse,
-    EmailNotificationPreferencesApiError,
+    ApiError,
     UpdateEmailNotificationPreferencesInput
   > {
   return {

@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import * as Linking from 'expo-linking'
 import { useEffect, useRef } from 'react'
 
@@ -51,7 +51,7 @@ export function useInviteDeepLink(): void {
       handledLink.current = link
       Linking.clearInitialURL()
       setJoinInviteToken(result.token)
-      router.replace(HOUSEHOLD_JOIN_HREF as Href)
+      router.replace(HOUSEHOLD_JOIN_HREF)
     }
     // activating, deactivating, mfa-required, sign-out-failed: decide once it settles.
   }, [link, router, status, leaving, covered])

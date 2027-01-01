@@ -8,7 +8,7 @@ const { em, txEm } = vi.hoisted(() => ({
 
 vi.mock('@app/database/di', () => ({ DI: { em } }));
 
-import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { handlePortfolioCsvParsePreviewJob } from '@app/jobs/portfolio-csv-parse-preview.worker';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialBroker } from '@entity/FinancialBroker';
@@ -147,7 +147,7 @@ describe('portfolio import session service', () => {
     txEm.findOne.mockResolvedValue(session);
     const parseImportSession = vi.fn().mockRejectedValueOnce(new SpreadsheetBusyError());
     const run = (retryCount: number) => handlePortfolioCsvParsePreviewJob(
-      pgBossJobWithMetadata({ correlationId: 'cid', importSessionId: 456 }, { id: 'job-1', retryCount, retryLimit: 3 }),
+      pgBossJob({ correlationId: 'cid', importSessionId: 456 }, { id: 'job-1', retryCount, retryLimit: 3 }),
       { parsePreviewService: { parseImportSession } },
     );
 

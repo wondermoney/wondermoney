@@ -40,7 +40,7 @@ function fetchFor(pairStatus: number, pairBody: unknown) {
     const url = String(input)
     if (url.endsWith('/v1/instance')) return Promise.resolve(jsonResponse(instance))
     return Promise.resolve(jsonResponse(pairBody, pairStatus))
-  }) as unknown as typeof fetch
+  }) as typeof fetch
 }
 
 const storageSpy = () => ({ setItem: jest.fn(() => Promise.resolve()) })
@@ -145,7 +145,7 @@ describe('usePairing', () => {
 
   it('reports an unreachable server without storing anything', async () => {
     const storage = storageSpy()
-    const fetchImpl = jest.fn(() => Promise.reject(new Error('offline'))) as unknown as typeof fetch
+    const fetchImpl: typeof fetch = jest.fn(() => Promise.reject(new Error('offline')))
     const { result } = await renderHook(() => usePairing({ appVersion: '1.0.2', fetchImpl, storage }))
 
     await act(async () => {

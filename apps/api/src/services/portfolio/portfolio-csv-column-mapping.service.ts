@@ -128,7 +128,7 @@ class PortfolioCsvColumnMappingService {
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
     for (const [index, rawRow] of rows.entries()) {
       const rowNumber = index + 1;
-      const normalizedJson = { ...rawRow } as Record<string, unknown>;
+      const normalizedJson: Record<string, unknown> = { ...rawRow };
       // A cash, fee, tax, split or transfer row is left out, as a duplicate is: it is not a trade, so
       // it is neither read nor counted as invalid, and it carries nothing to asset matching.
       const skip = positions ? undefined : this.nonTradeSkip(rawRow, confirmed.columnMapping);

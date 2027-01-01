@@ -1,10 +1,6 @@
 import InstallmentPlanClient from "./installment-plan-client";
 
-type PageProps = {
-  params: Promise<{ planId: string }>;
-};
-
-export default async function InstallmentPlanPage({ params }: PageProps) {
+export default async function InstallmentPlanPage({ params }: { params: Promise<{ planId: string }> }) {
   const { planId } = await params;
 
   return <InstallmentPlanClient planId={planId} />;

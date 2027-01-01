@@ -132,7 +132,7 @@ describe('asset routes', () => {
 
   it.each([['EUR', 192_135.28], ['JPY', 192_135], ['KWD', 192_135.284]])("starts a new valuation in %s from today's estimate in the currency's own decimals, and a correction from what is stored", async (currency, rounded) => {
     const data = assetDetailFixture({ currency, value: 192_135.2842 })
-    const stored = { ...data.valuations[0]!, value: 184_000.1234 }
+    const stored = { ...data.valuations[0], value: 184_000.1234 }
     mockUseAsset.mockReturnValue(loaded({ ...data, valuations: [stored] }))
     mockParams = { assetId: '7' }
     const added = await render(<ValuationRoute />)

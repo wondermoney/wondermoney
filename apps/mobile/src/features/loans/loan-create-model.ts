@@ -53,7 +53,7 @@ export function buildLoanCreatePayload(draft: LoanCreateDraft): LoanCreateResult
     name: draft.name.trim(),
     // A placeholder when unset — schema validation still runs on the rest of
     // the payload below, and the real absence is already recorded above.
-    type: (draft.type ?? 'OTHER') as LoanType,
+    type: (draft.type ?? 'OTHER'),
     currencyKey: draft.currencyId ?? 0,
     openingPrincipalBalance: Number(draft.openingPrincipalBalance),
     openingBalanceDate: draft.openingBalanceDate.trim(),

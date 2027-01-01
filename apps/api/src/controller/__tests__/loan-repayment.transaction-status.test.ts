@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addMerchant, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
@@ -14,12 +15,12 @@ import { linkLoanRepayment, listLoanRepaymentCandidates } from '../loan';
 
 async function call(handler: (req: Request, res: Response) => Promise<unknown>, household: Household, request: { body?: unknown; params: Record<string, string>; query?: Record<string, string> }) {
   const result: { body?: Record<string, unknown>; status?: number } = {};
-  const res = {
+  const res = mockRes({
     json: (payload: Record<string, unknown>) => { result.body = payload; return res; },
     sendStatus: (status: number) => { result.status = status; return res; },
     status: (status: number) => { result.status = status; return res; },
-  } as unknown as Response;
-  await handler({ body: request.body ?? {}, headers: {}, params: request.params, query: request.query ?? {}, tenant: household.tenant, user: household.appuser } as unknown as Request, res);
+  });
+  await handler(mockReq({ body: request.body ?? {}, headers: {}, params: request.params, query: request.query ?? {}, tenant: household.tenant, user: household.appuser }), res);
   return result;
 }
 

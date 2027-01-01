@@ -6,6 +6,7 @@ import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
+import { isRecord } from "../is-record";
 
 export type SyncStaleness = "error" | "fresh" | "stale" | "very_stale";
 
@@ -197,10 +198,6 @@ function invalidAccountsResponse(): Error {
   return new Error(INVALID_ACCOUNTS_RESPONSE);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function normalizeNullableString(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== "string") throw invalidAccountsResponse();
@@ -253,7 +250,7 @@ function normalizeSyncStatus(value: unknown): SyncStatus | null {  if (!isRecord
   const staleness = value.staleness;
   if (
     typeof staleness !== "string" ||
-    !VALID_STALENESS.has(staleness as SyncStaleness)
+    !VALID_STALENESS.has(staleness)
   ) {
     return null;
   }
@@ -327,7 +324,7 @@ function normalizeExpectedBalance(value: unknown): ExpectedBalance | null {
   if (!isRecord(value) || !isFiniteNumber(value.balance)) return null;
   if (!Array.isArray(value.entries) || value.entries.length === 0) return null;
   const entries: ExpectedBalanceEntry[] = [];
-  for (const entry of value.entries as unknown[]) {
+  for (const entry of value.entries) {
     if (
       !isRecord(entry) ||
       !isFiniteNumber(entry.amount) ||
@@ -492,7 +489,7 @@ function normalizeAccountsCompleteness(
     currencyCode,
     isComplete,
     unconvertedAccounts,
-    unconvertedCurrencies: unconvertedCurrencies as string[],
+    unconvertedCurrencies: unconvertedCurrencies,
   };
 }
 

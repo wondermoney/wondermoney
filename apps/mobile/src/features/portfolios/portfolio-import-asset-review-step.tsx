@@ -46,7 +46,7 @@ export function PortfolioImportAssetReviewStep({ groups, existingAssets, palette
 
   const submit = async () => {
     if (!allResolved || busy) return
-    await onSubmit(groups.map((group) => decisionForChoice(group.id, choices[group.id]!)))
+    await onSubmit(groups.map((group) => decisionForChoice(group.id, choices[group.id])))
   }
 
   return (

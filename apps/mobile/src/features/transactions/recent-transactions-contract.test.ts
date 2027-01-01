@@ -14,7 +14,7 @@ describe('recent transactions contract', () => {
   })
 
   it('reads an entry type this build does not know as unknown', () => {
-    expect(recentTransactionsResponseSchema.parse({ transactions: [{ ...persisted, entryType: 'pending_transaction' }] }).transactions[0]!.entryType).toBe('unknown')
+    expect(recentTransactionsResponseSchema.parse({ transactions: [{ ...persisted, entryType: 'pending_transaction' }] }).transactions[0].entryType).toBe('unknown')
   })
 
   it('keeps null amount and currency explicit and preserves zero', () => {

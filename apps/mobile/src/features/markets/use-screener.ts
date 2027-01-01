@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -29,8 +29,7 @@ export function useScreener(filters: ScreenerFilters | null) {
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: screenerKey(runtime.epochId, filters ?? DISABLED_FILTERS),
-    queryFn: () => runtime.apiClient.read(createScreenerEndpoint(filters!)),
-    enabled,
+    queryFn: enabled ? () => runtime.apiClient.read(createScreenerEndpoint(filters)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

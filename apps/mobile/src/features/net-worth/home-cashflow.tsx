@@ -132,7 +132,7 @@ function CashflowTimeline({ days, currency, locale }: { days: readonly TimelineD
         {labels.map(({ index, side, sign }) => {
           const above = side === 'moneyIn'
           const before = index <= todayIndex
-          const day = days[index]!
+          const day = days[index]
           const depth = (above ? day.moneyIn : day.moneyOut + day.due) * unit * PLOT_HEIGHT
           // Money in is written beside its bar, on the side away from today; money out under it.
           const across = above

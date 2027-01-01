@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -28,8 +28,7 @@ export function useRedemptionEstimate(request: RedemptionEstimateRequest | null)
   if (!runtime) throw new Error('useRedemptionEstimate requires an authenticated runtime')
   const query = useQuery({
     queryKey: redemptionEstimateKey(runtime.epochId, request),
-    queryFn: () => inTime(runtime.apiClient.read(createRedemptionEstimateEndpoint(request!))),
-    enabled: request !== null,
+    queryFn: request !== null ? () => inTime(runtime.apiClient.read(createRedemptionEstimateEndpoint(request))) : skipToken,
     networkMode: 'always',
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

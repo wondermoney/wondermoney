@@ -122,13 +122,13 @@ describe('Asset detail', () => {
     }))
     // Too small a change to show, and the first valuation, which has none before it, have no figure.
     expect(view.getAllByTestId('asset-valuation-change').map((change) => within(change).getByLabelText(/¥/).props.accessibilityLabel)).toEqual(['-¥200', '+¥300'])
-    expect(view.getAllByTestId('asset-valuation-row')[1]!.props.accessibilityLabel).toBe('May 1, 2026, ¥1,000, -¥200 since the valuation before')
+    expect(view.getAllByTestId('asset-valuation-row')[1].props.accessibilityLabel).toBe('May 1, 2026, ¥1,000, -¥200 since the valuation before')
   })
 
   it('hides the difference with the other amounts, and which way it went', async () => {
     const view = await renderScreen(<PrivacyModeProvider>{detail()}</PrivacyModeProvider>)
     expect(await within(view.getByTestId('asset-valuation-change')).findByLabelText('Hidden amount')).toBeOnTheScreen()
-    expect(view.getAllByTestId('asset-valuation-row')[0]!.props.accessibilityLabel).toMatch(/, Hidden amount since the valuation before, /)
+    expect(view.getAllByTestId('asset-valuation-row')[0].props.accessibilityLabel).toMatch(/, Hidden amount since the valuation before, /)
     expect(renderedText(view.toJSON())).not.toMatch(/50,000/)
   })
 
@@ -274,7 +274,7 @@ describe('Add asset', () => {
     await fireEvent.changeText(view.getByLabelText('Current value'), '18000')
     await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
     await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
-    await view.rerender(screen([currencies[0]!]))
+    await view.rerender(screen([currencies[0]]))
     expect(view.getByRole('button', { name: 'Add asset' })).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Add asset' }))
     expect(onCreate).not.toHaveBeenCalled()

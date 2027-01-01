@@ -4,7 +4,7 @@ import api from "../api";
 import type {
   PortfolioImportAssetMappingDecision,
   PortfolioImportSessionConfirmAssetMappingsRequest,
-  PortfolioImportSessionConfirmAssetMappingsResponse,
+  PortfolioImportSessionUpdateResponse,
 } from "./importSessionTypes";
 
 // Matches the API's asset mapping request limit.
@@ -33,7 +33,7 @@ export default function useConfirmPortfolioImportAssetMappings() {
         start += MAX_DECISIONS_PER_REQUEST
       ) {
         const batch = decisions.slice(start, start + MAX_DECISIONS_PER_REQUEST);
-        await api.patch<PortfolioImportSessionConfirmAssetMappingsResponse>(
+        await api.patch<PortfolioImportSessionUpdateResponse>(
           url,
           buildConfirmPortfolioImportAssetMappingsPayload(batch),
         );

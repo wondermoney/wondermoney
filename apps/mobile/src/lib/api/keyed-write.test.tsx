@@ -218,7 +218,7 @@ describe('the key of a form', () => {
     await change()
     await pressSave()
     expect(new Set(api.keys()).size).toBe(1)
-    expect(api.sent[2]!.body).toEqual({ name: 'Boat' })
+    expect(api.sent[2].body).toEqual({ name: 'Boat' })
   })
 
   it('goes when the check found the save: the next one is a second entry, as the notice says', async () => {
@@ -251,7 +251,7 @@ describe('the key of a form', () => {
 
     await pressSave()
     expect(api.keys()[2]).not.toBe(api.keys()[0])
-    expect(api.sent[2]!.body).toEqual({ name: 'Boat' })
+    expect(api.sent[2].body).toEqual({ name: 'Boat' })
   })
 
   it('is used once for a double tap', async () => {

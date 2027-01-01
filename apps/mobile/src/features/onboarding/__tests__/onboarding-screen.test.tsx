@@ -63,8 +63,8 @@ describe('OnboardingScreen', () => {
     const onProgress = jest.fn()
     const view = await renderScreen({ ...props, onProgress })
     await fireEvent.press(view.getByLabelText('Start setup'))
-    await fireEvent.press(view.getAllByRole('checkbox')[0]!)
-    const progress = onProgress.mock.lastCall![0]
+    await fireEvent.press(view.getAllByRole('checkbox')[0])
+    const progress = onProgress.mock.lastCall[0]
     await view.unmount()
 
     const again = await renderScreen({ ...props, progress })

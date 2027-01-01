@@ -7,7 +7,7 @@ import messages from "../../messages/en/common.json";
 import { RecurringNoAccountsEmptyState } from "./RecurringNoAccountsEmptyState";
 
 const household = vi.hoisted(() => ({
-  access: "writer" as "writer" | "viewer" | "loading",
+  access: "writer",
 }));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({

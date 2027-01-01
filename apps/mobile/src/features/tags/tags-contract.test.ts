@@ -18,13 +18,13 @@ describe('tag contracts', () => {
 
   it('reads a row from a server without tags as untagged', () => {
     const [row] = aggregateTransactionsResponseSchema.parse({ transactions: [transactionFixture] }).transactions
-    expect(row!.tags).toBeUndefined()
-    expect(mapTransactions({ transactions: [row!] })[0]!.tags).toEqual([])
+    expect(row.tags).toBeUndefined()
+    expect(mapTransactions({ transactions: [row] })[0].tags).toEqual([])
   })
 
   it('carries the tags on a row through to the view model', () => {
     const [row] = aggregateTransactionsResponseSchema.parse({ transactions: [{ ...transactionFixture, tags: [{ tagKey: 4, name: 'Holiday', color: '#22c55e' }] }] }).transactions
-    expect(mapTransactions({ transactions: [row!] })[0]!.tags).toEqual([{ tagKey: 4, name: 'Holiday', color: '#22c55e' }])
+    expect(mapTransactions({ transactions: [row] })[0].tags).toEqual([{ tagKey: 4, name: 'Holiday', color: '#22c55e' }])
   })
 
   it('asks the server to filter by tag, and keys the query by the set of tags', () => {

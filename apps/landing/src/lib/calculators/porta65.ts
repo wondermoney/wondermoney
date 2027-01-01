@@ -506,7 +506,7 @@ export function computePorta65(
 			conditions,
 			eligible,
 			score,
-			band: bandRow.band as Porta65Band,
+			band: bandRow.band,
 			percentageBp,
 			subsidyCents,
 			outOfPocketCents: rentCents - (subsidyCents ?? 0),

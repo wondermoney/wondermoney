@@ -97,7 +97,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   const add = () => {
     if (!onAddTransaction) return
     if (!aggregate) onAddTransaction()
-    else if (portfolioOptions.length === 1) onAddTransaction(portfolioOptions[0]!.value)
+    else if (portfolioOptions.length === 1) onAddTransaction(portfolioOptions[0].value)
     else setPicking(true)
   }
   const visibleRows = state.rows
@@ -131,7 +131,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
               {groups.map((group, index) => (
                 <View key={group.key}>
                   <ListGroupHeading first={index === 0} title={group.title} variant="heading" />
-                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId ?? row.portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]!) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={onDeleteTransaction} onEdit={onEditTransaction} />)}
+                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId ?? row.portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={onDeleteTransaction} onEdit={onEditTransaction} />)}
                 </View>
               ))}
             </View>
@@ -188,7 +188,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
   const amount = row.amount === null ? null : row.currency ? formatMoney(row.amount, { locale, currency: row.currency }) : formatMoney(row.amount, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
   const quantity = row.quantity === null ? null : formatQuantity(row.quantity, { locale })
   const completeRatio = row.split !== null && row.split.numerator !== null && row.split.denominator !== null && row.split.ratio !== null
-  const ratio = completeRatio ? t('portfolioActivity.splitRatio', { numerator: row.split!.numerator, denominator: row.split!.denominator }) : null
+  const ratio = completeRatio ? t('portfolioActivity.splitRatio', { numerator: row.split.numerator, denominator: row.split.denominator }) : null
   const ratioDetails = row.itemType === 'STOCK_SPLIT' ? ratio ?? t('portfolioActivity.splitRatioUnavailable') : null
   const identity = row.cashCurrency ? t('portfolioActivity.cash', { currency: row.cashCurrency }) : [row.ticker, row.name].filter(Boolean).join(' · ') || t('portfolioActivity.assetUnavailable')
   const day = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('portfolioActivity.unavailable')
@@ -207,7 +207,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
         { text: t('portfolioActivity.delete'), style: 'destructive', onPress: () => {
           setDeleting(true)
           setFailure(null)
-          void onDelete!(trade!)
+          void onDelete(trade)
             .catch((error: unknown) => { setFailure(classifyDeletePortfolioTransactionFailure(error)) })
             .finally(() => setDeleting(false))
         } },

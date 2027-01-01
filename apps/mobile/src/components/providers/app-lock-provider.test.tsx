@@ -64,13 +64,13 @@ describe('AppLockProvider', () => {
     jest.mocked(authenticateWithDeviceAsync).mockResolvedValue(true)
     const { appState, emit } = createAppState()
     const { current, view } = await renderProvider(appState)
-    await act(async () => { await current()!.unlock('Unlock') })
+    await act(async () => { await current().unlock('Unlock') })
     expect(current()?.locked).toBe(false)
 
     await act(async () => { emit('background') })
     expect(current()?.locked).toBe(true)
 
-    await act(async () => { await current()!.setEnabled(false, 'Confirm') })
+    await act(async () => { await current().setEnabled(false, 'Confirm') })
     expect(current()?.enabled).toBe(false)
     await act(async () => { emit('background') })
     expect(current()?.locked).toBe(false)
@@ -82,13 +82,13 @@ describe('AppLockProvider', () => {
     jest.mocked(authenticateWithDeviceAsync).mockResolvedValue(true)
     const { appState, emit } = createAppState()
     const { current, view } = await renderProvider(appState)
-    await act(async () => { await current()!.unlock('Unlock') })
+    await act(async () => { await current().unlock('Unlock') })
     expect(current()?.locked).toBe(false)
 
     await act(async () => { emit('inactive') })
     expect(current()?.locked).toBe(true)
 
-    await act(async () => { await current()!.setEnabled(false, 'Confirm') })
+    await act(async () => { await current().setEnabled(false, 'Confirm') })
     expect(current()?.enabled).toBe(false)
     await act(async () => { emit('inactive') })
     expect(current()?.locked).toBe(false)
@@ -138,7 +138,7 @@ describe('AppLockProvider', () => {
       const { current, view } = await renderProvider(appState)
 
       let outcome
-      await act(async () => { outcome = await current()!.setEnabled(true, 'Confirm') })
+      await act(async () => { outcome = await current().setEnabled(true, 'Confirm') })
       expect(outcome).toEqual({ status: 'enabled' })
       expect(setAppLockPreference).toHaveBeenCalledWith(true)
       expect(current()?.enabled).toBe(true)
@@ -152,7 +152,7 @@ describe('AppLockProvider', () => {
       const { current, view } = await renderProvider(appState)
 
       let outcome
-      await act(async () => { outcome = await current()!.setEnabled(true, 'Confirm') })
+      await act(async () => { outcome = await current().setEnabled(true, 'Confirm') })
       expect(outcome).toEqual({ status: 'unavailable', capability: 'not-enrolled' })
       expect(authenticateWithDeviceAsync).not.toHaveBeenCalled()
       expect(setAppLockPreference).not.toHaveBeenCalled()
@@ -167,7 +167,7 @@ describe('AppLockProvider', () => {
       const { current, view } = await renderProvider(appState)
 
       let outcome
-      await act(async () => { outcome = await current()!.setEnabled(true, 'Confirm') })
+      await act(async () => { outcome = await current().setEnabled(true, 'Confirm') })
       expect(outcome).toEqual({ status: 'auth-failed' })
       expect(setAppLockPreference).not.toHaveBeenCalled()
       expect(current()?.enabled).toBe(false)
@@ -180,7 +180,7 @@ describe('AppLockProvider', () => {
       const { current, view } = await renderProvider(appState)
 
       let outcome
-      await act(async () => { outcome = await current()!.setEnabled(false, 'Confirm') })
+      await act(async () => { outcome = await current().setEnabled(false, 'Confirm') })
       expect(outcome).toEqual({ status: 'disabled' })
       expect(authenticateWithDeviceAsync).not.toHaveBeenCalled()
       expect(current()).toMatchObject({ enabled: false, locked: false })
@@ -196,7 +196,7 @@ describe('AppLockProvider', () => {
       const { current, view } = await renderProvider(appState)
 
       let outcome
-      await act(async () => { outcome = await current()!.unlock('Unlock WonderMoney') })
+      await act(async () => { outcome = await current().unlock('Unlock WonderMoney') })
       expect(outcome).toBe(true)
       expect(authenticateWithDeviceAsync).toHaveBeenCalledWith('Unlock WonderMoney')
       expect(current()?.locked).toBe(false)
@@ -210,7 +210,7 @@ describe('AppLockProvider', () => {
       const { current, view } = await renderProvider(appState)
 
       let outcome
-      await act(async () => { outcome = await current()!.unlock('Unlock WonderMoney') })
+      await act(async () => { outcome = await current().unlock('Unlock WonderMoney') })
       expect(outcome).toBe(false)
       expect(current()?.locked).toBe(true)
       await view.unmount()

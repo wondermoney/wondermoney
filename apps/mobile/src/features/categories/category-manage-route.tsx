@@ -130,7 +130,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
     }
     const input = mode === 'create'
       ? { type: 'create' as const, payload: payload as CategoryCreateWrite }
-      : { type: 'edit' as const, categoryId: categoryId!, payload: payload as CategoryEditWrite }
+      : { type: 'edit' as const, categoryId: categoryId!, payload: payload }
     try {
       await mutation.mutateAsync(input)
       guard.release()

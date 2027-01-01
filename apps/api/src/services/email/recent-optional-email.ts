@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { queryOne } from '@app/database/query-one';
 import { BANK_KEY_SETUP_LINK_EMAIL_TYPE } from '@service/email/setup-activity';
 import { WELCOME_EMAIL_TYPE } from '@service/email/welcome-email.service';
 
@@ -75,12 +76,12 @@ export async function countOptionalEmailsSince(
   options: { excludeEmailType?: string } = {},
 ): Promise<number> {
   const count = optionalEmailCountSince(since, options);
-  const row = await em.getConnection().execute<{ count: number | string }>(
+  const row = await queryOne<{ count: number | string }>(
+    em.getConnection(),
     `select ${count.sql} as "count" from (select ?::int as "appuser_key") "a"`,
     [...count.params, appuserKey],
-    'get',
     em.getTransactionContext(),
-  ) as undefined | { count: number | string };
+  );
   return Number(row?.count ?? 0);
 }
 

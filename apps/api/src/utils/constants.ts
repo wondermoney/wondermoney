@@ -7,9 +7,9 @@ import { defaultBrowserOrigins, resolveAppUrl, resolveInstanceUrls } from '@conf
 
 type EmailNotSentTemplate = (payload: { normalizedEmail: string }) => string;
 
-const emailNotSentTemplate = template(
+const emailNotSentTemplate: EmailNotSentTemplate = template(
   "Couldn't send email to ${normalizedEmail}. Please check if the email address is correct and try again.",
-) as EmailNotSentTemplate;
+);
 
 export const ERROR = {
   AUTH: {

@@ -131,7 +131,7 @@ describe("InstallmentPlanFormDialog", () => {
     assert.match(screen.getByTestId("installment-preview").textContent ?? "", /111/);
     await user.click(screen.getByRole("button", { name: "Create plan" }));
     await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
-    assert.equal(state.create.mock.calls[0]![0].totalAmount, 333);
+    assert.equal(state.create.mock.calls[0][0].totalAmount, 333);
   });
 
   test("keeps all linked suggestion rows inside the schedule", async () => {
@@ -212,7 +212,7 @@ describe("InstallmentPlanFormDialog", () => {
     assert.equal(Number(regularCount), 2);
     assert.equal(regular, "€33.33");
     assert.equal(last, "€33.34");
-    assert.equal(Number(regularCount) * cents(regular!) + cents(last!), 10000);
+    assert.equal(Number(regularCount) * cents(regular) + cents(last), 10000);
   });
 
   test("an even split shows one figure", async () => {

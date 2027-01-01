@@ -137,16 +137,16 @@ test("pre-fills goal proposal, lets user edit fields, saves only on confirm, and
 
   assert.equal(mocks.createGoal.mock.calls.length, 0);
 
-  const nameInput = screen.getByLabelText(
+  const nameInput = screen.getByLabelText<HTMLInputElement>(
     commonMessages.goals.name,
-  ) as HTMLInputElement;
+  );
   assert.equal(nameInput.value, "Annual IRS settlement");
   await user.clear(nameInput);
   await user.type(nameInput, "2026 IRS reserve");
 
-  const targetInput = screen.getByLabelText(
+  const targetInput = screen.getByLabelText<HTMLInputElement>(
     "Target amount",
-  ) as HTMLInputElement;
+  );
   assert.equal(targetInput.value, "1440");
   await user.clear(targetInput);
   await user.type(targetInput, "1600");
@@ -210,9 +210,9 @@ test("pre-fills a savings goal's target date from the calculator's period, count
       version: 1,
     });
 
-    const nameInput = screen.getByLabelText(
+    const nameInput = screen.getByLabelText<HTMLInputElement>(
       commonMessages.goals.name,
-    ) as HTMLInputElement;
+    );
     assert.equal(nameInput.value, "Savings goal");
 
     await user.click(screen.getByRole("button", { name: "Save goal" }));
@@ -241,9 +241,9 @@ test("names an allowance goal after the allowance", () => {
     target: "goal",
     version: 1,
   });
-  const nameInput = screen.getByLabelText(
+  const nameInput = screen.getByLabelText<HTMLInputElement>(
     commonMessages.goals.name,
-  ) as HTMLInputElement;
+  );
   assert.equal(nameInput.value, "Christmas allowance savings");
 });
 
@@ -264,7 +264,7 @@ test("a FIRE goal says its amounts are in today's money, and every carried figur
 
   screen.getByText(/^From the FIRE calculator\./);
   const field = (label: string) =>
-    screen.getByLabelText(label) as HTMLInputElement;
+    screen.getByLabelText<HTMLInputElement>(label);
   const name = field(commonMessages.goals.name);
   const target = field("Target amount");
   const monthly = field(commonMessages.goals["monthly-contribution"]);
@@ -314,7 +314,7 @@ test("a compound interest goal says its target counts an assumed return, and eve
 
   screen.getByText(/^From the Compound interest calculator\./);
   const field = (label: string) =>
-    screen.getByLabelText(label) as HTMLInputElement;
+    screen.getByLabelText<HTMLInputElement>(label);
   const target = field("Target amount");
   const monthly = field(commonMessages.goals["monthly-contribution"]);
   const description = field(commonMessages.goals.description);
@@ -369,7 +369,7 @@ test("an allowance in twelfths pre-fills the monthly twelfth beside the year's n
     version: 1,
   });
   const value = (label: string) =>
-    (screen.getByLabelText(label) as HTMLInputElement).value;
+    screen.getByLabelText<HTMLInputElement>(label).value;
   assert.equal(value("Target amount"), "1125");
   assert.equal(value(commonMessages.goals["monthly-contribution"]), "93.75");
   assert.equal(value(commonMessages.goals.description), "");

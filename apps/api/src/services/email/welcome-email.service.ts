@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { WelcomeCampaign } from '@wondermoney/shared';
 
+import { queryOne } from '@app/database/query-one';
 import { isInternalAccountEmail } from '@config/internal-account';
 import { type Appuser, AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
@@ -38,13 +39,13 @@ export async function sendWelcomeEmailOnce(
 ): Promise<WelcomeEmailResult> {
   if (appuser.accountType === AppuserAccountType.DEMO) return 'skipped';
   const connection = em.getConnection();
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      values (?, ?, now(), 'sending', 1, now(), now())
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [appuser.appuserKey, WELCOME_EMAIL_TYPE],
-    'get',
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return 'already-sent';
 
   // Preserve the actual link variant on the expiring claim, never a household or recipient marker.
@@ -102,7 +103,8 @@ function canMeasureWelcome(user: Appuser): boolean {
  * the owner of their own household.
  */
 async function joinedHouseholdOwnerName(em: EntityManager, appuserKey: number): Promise<null | string> {
-  const row = await em.getConnection().execute<{ emailAddress: string; firstName: null | string }>(
+  const row = await queryOne<{ emailAddress: string; firstName: null | string }>(
+    em.getConnection(),
     `select "owner"."first_name" as "firstName", "owner"."email_address" as "emailAddress"
        from "appuser_tenant" "membership"
        join "tenant" on "tenant"."tenant_key" = "membership"."tenant_key" and "tenant"."deleted_at" is null
@@ -112,8 +114,7 @@ async function joinedHouseholdOwnerName(em: EntityManager, appuserKey: number): 
       order by "membership"."appuser_tenant_key" desc
       limit 1`,
     [appuserKey],
-    'get',
-  ) as undefined | { emailAddress: string; firstName: null | string };
+  );
   if (!row) return null;
   return row.firstName?.trim() || row.emailAddress;
 }

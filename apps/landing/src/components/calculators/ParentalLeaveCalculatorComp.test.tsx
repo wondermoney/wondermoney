@@ -150,7 +150,7 @@ it("offers part-time when the days of a multiple birth run past day 120", () => 
 
 it("starts from the 2027 rules and offers that year's arrangements", () => {
   render(<ParentalLeaveCalculatorComp locale="en" />);
-  expect((screen.getByRole("radio", { name: "2027" }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "2027" }).checked).toBe(true);
   const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" });
   expect([...arrangement.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
     "150 days, unshared — 100%",
@@ -178,7 +178,7 @@ it("says the social subsidy ended instead of offering it for 2027", () => {
 
 it("keeps the chosen arrangement when the year changes", () => {
   render(<ParentalLeaveCalculatorComp locale="en" />);
-  const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" }) as HTMLSelectElement;
+  const arrangement = screen.getByRole<HTMLSelectElement>("combobox", { name: "Leave and sharing arrangement" });
   fireEvent.change(arrangement, { target: { value: "shared210Long" } });
   fireEvent.click(screen.getByRole("radio", { name: "2026" }));
   expect(arrangement.value).toBe("shared180Long");

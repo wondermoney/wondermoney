@@ -78,7 +78,7 @@ export const reportTitleKey = (report: TransactionsReport) => `reports.${REPORT_
 
 /** The ledger showing exactly the rows a report's figure counted, under the names web's link gives them. */
 export function reportTransactionsHref(report: TransactionsReport, scope: TransactionReportScope): Href {
-  return { pathname: '/accounts/transactions', params: { ...transactionReportScopeParams(scope), report } } as Href
+  return { pathname: '/accounts/transactions', params: { ...transactionReportScopeParams(scope), report } }
 }
 
 /** The report a link comes from and the filters that show its rows; null for any other link. */
@@ -128,6 +128,6 @@ export function transactionHref({ accountKey, transactionDate, transactionKey }:
     }
   }
   return accountKey
-    ? { pathname: '/accounts/[accountId]/transactions', params: { ...params, accountId: String(accountKey) } } as Href
-    : { pathname: '/accounts/transactions', params } as Href
+    ? { pathname: '/accounts/[accountId]/transactions', params: { ...params, accountId: String(accountKey) } }
+    : { pathname: '/accounts/transactions', params }
 }
