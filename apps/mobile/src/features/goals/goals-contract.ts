@@ -119,6 +119,7 @@ export const goalActivitySchema = z.object({
   // On a spent_from_goal entry: the payment, for undoing it. Null once it is undone, and never sent
   // by older servers.
   goalTransactionFundingKey: z.number().int().positive().nullable().optional(),
+  transactionKey: z.number().int().nullable().optional(),
 }).transform(({ currencyCode, currencyKey, ...activity }) => ({
   ...activity,
   currencyCode: currencyCode ?? (typeof currencyKey === 'object' && currencyKey !== null ? currencyKey.code : undefined),
@@ -325,6 +326,16 @@ export function createGoalMoveOutEndpoint(goalId: number) {
 const fundingResponseSchema = z.object({
   funding: z.object({ goalKey: z.number().int().positive(), goalTransactionFundingKey: z.number().int().positive() }).passthrough(),
 })
+
+/** Pays for a transaction from the goal, in the goal's currency. */
+export function createGoalFundTransactionEndpoint(goalId: number) {
+  if (!isValidGoalId(goalId)) throw new Error('A positive safe goal id is required.')
+  return keyedWriteEndpoint({
+    method: 'POST',
+    path: `/v1/goals/${goalId}/fund-transaction`,
+    schema: fundingResponseSchema.refine(({ funding }) => funding.goalKey === goalId),
+  })
+}
 
 /** Gives the goal back what it paid toward a transaction. The API refuses a second time. */
 export function createGoalUndoFundingEndpoint(goalId: number, fundingId: number) {

@@ -83,6 +83,19 @@ function lookForMoney(queryClient: QueryClient, epochId: number, { amount, goalI
   return () => isInActivity() || isInList()
 }
 
+/** Reads again what a change to this goal shows in. */
+export function refreshGoal(queryClient: QueryClient, epochId: number, goalId: number) {
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: goalsKey(epochId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: archivedGoalsKey(epochId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: goalDetailKey(epochId, goalId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: goalActivityKey(epochId, goalId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: debtStrategyKey(epochId), exact: true }),
+    // One budget takes what goals need off its Left to plan.
+    queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, epochId) }),
+  ])
+}
+
 type GoalMutation =
   | { kind: 'metadata'; goalId: number; value: GoalMetadataWrite }
   | { kind: 'link'; goalId: number; accountId: number }
@@ -117,17 +130,7 @@ export function useGoalMutations() {
       const lock = Symbol(`goal-${mutation.goalId}`)
       goalLocks.current.set(mutation.goalId, lock)
       setLockVersion((version) => version + 1)
-      const commit = () => {
-        void Promise.all([
-          queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true }),
-          queryClient.invalidateQueries({ queryKey: archivedGoalsKey(runtime.epochId), exact: true }),
-          queryClient.invalidateQueries({ queryKey: goalDetailKey(runtime.epochId, mutation.goalId), exact: true }),
-          queryClient.invalidateQueries({ queryKey: goalActivityKey(runtime.epochId, mutation.goalId), exact: true }),
-          queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true }),
-          // One budget takes what goals need off its Left to plan.
-          queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) }),
-        ])
-      }
+      const commit = () => refreshGoal(queryClient, runtime.epochId, mutation.goalId)
       try {
         if (mutation.kind === 'metadata') {
           const body = goalMetadataWriteSchema.parse(mutation.value)

@@ -3780,6 +3780,23 @@
     }
   },
   "goals": {
+    "fundTransaction": {
+      "action": "Aus einem Ziel bezahlen",
+      "title": "Transaktion aus einem Ziel bezahlen",
+      "submit": "Aus Ziel bezahlen",
+      "description": "Bezahlen Sie diese Ausgabe mit zurückgelegtem Geld aus einem Ziel. Die Kategorie bleibt gleich.",
+      "goal": "Ziel",
+      "chooseGoal": "Ziel auswählen",
+      "max": "Dafür verfügbar: {{amount}}",
+      "currencies": "Nur Ziele in {{currencies}} können diese Transaktion bezahlen.",
+      "noGoals": "Erstellen Sie zuerst ein Ziel, um diese Transaktion daraus zu bezahlen.",
+      "noAmount": "Diese Ausgabe kann noch nicht aus einem Ziel bezahlt werden, weil ihr Betrag in der Währung des Kontos fehlt.",
+      "amountPositive": "Der Betrag muss über 0 liegen.",
+      "amountMax": "Der Betrag darf höchstens {{amount}} sein.",
+      "wrongCurrency": "Diese Transaktion hat keinen Betrag in {{currency}}, deshalb kann dieses Ziel sie nicht bezahlen.",
+      "exceeds": "Das ist mehr, als noch offen ist. Dieses Ziel kann höchstens {{amount}} bezahlen.",
+      "nothingLeft": "Von dieser Transaktion ist für dieses Ziel nichts mehr offen."
+    },
     "heldInBudget": {
       "line": "In Ihren Budgetkategorien liegen bereits {{amount}}. Dieses Geld ist weiterhin in „Für Ziele verfügbar“ enthalten.",
       "moreThanAvailable": "In den Budgetkategorien liegen bereits {{amount}}, mehr als für Ziele verfügbar ist.",

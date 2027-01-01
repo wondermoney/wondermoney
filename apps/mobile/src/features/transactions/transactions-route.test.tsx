@@ -71,6 +71,7 @@ const mockGone = { asked: null as number | null, ids: new Set<number | null>(), 
 jest.mock('./use-transaction-gone', () => ({ useTransactionGone: (id: number | null) => { mockGone.asked = id; return { gone: mockGone.ids.has(id), check: mockGone.check } } }))
 jest.mock('./transaction-reimbursement-screen', () => ({ TransactionReimbursementScreen: (props: { transaction: { id: number } }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{`reimburse ${props.transaction.id}`}</Native.Text> } }))
 jest.mock('@/features/expense-groups/use-group-access', () => ({ useGroupAccess: () => ({ canWrite: mockCanWriteGroups, household: null, candidates: [] }) }))
+jest.mock('@/features/goals/fund-from-goal-screen', () => ({ FundFromGoalScreen: (props: { transaction: { id: number } }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{`fund ${props.transaction.id}`}</Native.Text> } }))
 jest.mock('@/features/expense-groups/split-with-group-screen', () => ({ SplitWithGroupScreen: (props: { transaction: { id: number }; canWrite: boolean }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{`share ${props.transaction.id} ${props.canWrite ? 'write' : 'read'}`}</Native.Text> } }))
 jest.mock('./use-transfer-destinations', () => ({ useTransferDestinations: () => ({ accounts: [], portfolios: [{ key: 3, name: 'ETFs' }], goals: [] }) }))
 type MockPromptProps = { suggestion: { fingerprint: string }; onCreate: (suggestion: unknown) => void }
@@ -656,6 +657,20 @@ describe('TransactionsRoute', () => {
     expect(view.queryByText('reimburse 90')).not.toBeOnTheScreen()
     await act(async () => { (mockCapturedProps.onMarkReimbursement as (row: { id: number }) => void)({ id: 90 }) })
     expect(view.getByText('reimburse 90')).toBeOnTheScreen()
+  })
+
+  it('opens "Fund from goal" over the list for the chosen row, and offers it to no household viewer', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: false, data: { transactions: [{ ...transactionFixture, transactionKey: 90 }] }, refetch: jest.fn() })
+    const view = await render(<TransactionsRoute />)
+    await act(async () => { (mockCapturedProps.onFundFromGoal as (row: { id: number }) => void)({ id: 90 }) })
+    expect(view.getByText('fund 90')).toBeOnTheScreen()
+    mockWriteAccess = 'read-only'
+    try {
+      await render(<TransactionsRoute />)
+      expect(mockCapturedProps.onFundFromGoal).toBeUndefined()
+    } finally {
+      mockWriteAccess = 'allowed'
+    }
   })
 
   it('answers whether the bank\u2019s balance has an entry, and tells a refused answer apart', async () => {

@@ -3780,6 +3780,23 @@
     }
   },
   "goals": {
+    "fundTransaction": {
+      "action": "Finanzia con l'obiettivo",
+      "title": "Finanzia la transazione con un obiettivo",
+      "submit": "Finanzia transazione",
+      "description": "Usa il denaro riservato all'obiettivo per coprire questa spesa senza cambiarne la categoria.",
+      "goal": "Obiettivo",
+      "chooseGoal": "Seleziona un obiettivo",
+      "max": "Disponibile per il finanziamento: {{amount}}",
+      "currencies": "Solo gli obiettivi in {{currencies}} possono finanziare questa transazione.",
+      "noGoals": "Crea un obiettivo prima di finanziare questa transazione.",
+      "noAmount": "Questa spesa non può ancora essere finanziata, perché non ha un importo nella valuta del conto.",
+      "amountPositive": "L'importo deve essere maggiore di 0.",
+      "amountMax": "L'importo non può superare {{amount}}.",
+      "wrongCurrency": "Questa transazione non ha un importo in {{currency}}, quindi questo obiettivo non può finanziarla.",
+      "exceeds": "È più di quanto resta da finanziare. Questo obiettivo può pagare fino a {{amount}}.",
+      "nothingLeft": "Di questa transazione non resta nulla da finanziare con questo obiettivo."
+    },
     "heldInBudget": {
       "line": "Le categorie del tuo budget hanno già da parte {{amount}}. Questo denaro è ancora incluso in Disponibile da assegnare.",
       "moreThanAvailable": "Le categorie del budget hanno già da parte {{amount}}, più di quanto è disponibile da assegnare.",
