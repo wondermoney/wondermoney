@@ -138,7 +138,7 @@ test.each([
   expect(screen.getByRole("switch", { name: messages.transferEdit.addIncoming })).toHaveProperty("ariaChecked", "true");
   await user.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText(messages.transferEdit.pairTitle)).toBeTruthy();
-  expect(screen.getByText(messages.transferEdit.pairDescription).textContent).toMatch(/count as income/);
+  expect(screen.getByText(/added for this transfer of .*\d.*it counts as income/)).toBeTruthy();
   expect(state.edit).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole("button", { name: button }));
   const request = { transactionKey: 3, transferDestination: { type: "account", key: 9 }, transferIncoming: {} };

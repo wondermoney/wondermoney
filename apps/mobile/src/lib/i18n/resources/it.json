@@ -1436,6 +1436,7 @@
       "noteOnly": "Viene salvata solo una nota. Non viene spostato denaro.",
       "pairTitle": "Mantenere il movimento in entrata?",
       "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
+      "pairDescriptionOne": "Per questo trasferimento di {{amount}} è stato aggiunto un movimento in entrata. Se lo mantieni, conta come entrata.",
       "keep": "Mantieni",
       "remove": "Elimina",
       "changed": {
@@ -4463,6 +4464,9 @@
       "message": "Non è stato possibile verificare l'attività del portafoglio ricevuta"
     },
     "emptyTitle": "Ancora nessuna attività",
+    "otherDatesTitle": "Nessuna attività in queste date",
+    "otherDates": "Ci sono attività in altre date",
+    "showAllDates": "Mostra tutte le date",
     "addTransaction": "Aggiungi transazione"
   },
   "portfolioAnalytics": {

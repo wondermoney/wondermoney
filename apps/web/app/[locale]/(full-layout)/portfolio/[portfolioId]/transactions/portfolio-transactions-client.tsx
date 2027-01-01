@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
 import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTransactionImportModal";
 import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTransactionsEmptyState";
+import PortfolioTransactionsOtherDates from "@/components/portfolio/PortfolioTransactionsOtherDates";
 import PortfolioTransactionsTable from "@/components/portfolio/PortfolioTransactionsTable";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
@@ -55,7 +56,8 @@ export default function PortfolioTransactionsClient({
     DateRange | undefined
   >({ from: defaultDateRange.from, to: defaultDateRange.to });
   const handleDateRangeChange = (dateRange?: DateRange) => {
-    setTransactionDateRange(dateRange);
+    // No dates is every date: the picker stays on screen to choose some again.
+    setTransactionDateRange(dateRange ?? { from: undefined });
     setHasUsedDateFilter(true);
   };
   // Filtered by the API, so a choice reaches trades not loaded yet.
@@ -98,13 +100,21 @@ export default function PortfolioTransactionsClient({
     !isLoadingPortfolioTransactions &&
     portfolioTransactionsData?.transactions &&
     portfolioTransactionsData.transactions.length === 0;
-  const showTransactionsEmptyState =
-    noTransactions &&
-    !hasUsedDateFilter &&
+  const noFilters =
     tickerFilter.length === 0 &&
     typeFilter.length === 0 &&
-    portfolioFilter.length === 0 &&
-    !hasAnyTransactions;
+    portfolioFilter.length === 0;
+  // The list names every asset ever traded, whatever its dates, so it also knows of trades
+  // imported after the server rendered the page.
+  const hasTrades =
+    hasAnyTransactions || (portfolioTransactionsData?.assets?.length ?? 0) > 0;
+  const showTransactionsEmptyState =
+    noTransactions && !hasUsedDateFilter && noFilters && !hasTrades;
+  const showOtherDates =
+    noTransactions &&
+    noFilters &&
+    hasTrades &&
+    (transactionDateRange?.from ?? transactionDateRange?.to) !== undefined;
 
   if (showTransactionsEmptyState) {
     return (
@@ -188,6 +198,10 @@ export default function PortfolioTransactionsClient({
               <Spinner>{t("loading")}</Spinner>
             ) : !portfolioTransactionsData && error ? (
               <DataLoadError error={error} onRetry={() => void refetch()} />
+            ) : showOtherDates ? (
+              <PortfolioTransactionsOtherDates
+                onShowAll={() => handleDateRangeChange(undefined)}
+              />
             ) : undefined
           }
           footerActions={

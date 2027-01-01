@@ -1436,6 +1436,7 @@
       "noteOnly": "This saves a note only. No money is moved.",
       "pairTitle": "Keep the incoming transaction?",
       "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
+      "pairDescriptionOne": "An incoming entry was added for this transfer of {{amount}}. If you keep it, it counts as income.",
       "keep": "Keep",
       "remove": "Delete",
       "changed": {
@@ -4463,6 +4464,9 @@
       "message": "The portfolio activity received could not be verified"
     },
     "emptyTitle": "No activity yet",
+    "otherDatesTitle": "No activity in these dates",
+    "otherDates": "There is activity on other dates",
+    "showAllDates": "Show all dates",
     "addTransaction": "Add transaction"
   },
   "portfolioAnalytics": {

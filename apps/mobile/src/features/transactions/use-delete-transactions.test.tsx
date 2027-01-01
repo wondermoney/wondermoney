@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
+import { initMobileI18n } from '@/lib/i18n'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { useDeleteTransactions } from './use-delete-transactions'
@@ -36,8 +38,9 @@ async function setup() {
     options.commit({ deleted: 1, skipped: [] })
     return { deleted: 1, skipped: [] }
   })
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const hook = await renderHook(() => useDeleteTransactions(), { wrapper })
+  const i18n = await initMobileI18n('en')
+  const wrapper = ({ children }: { children: ReactNode }) => <I18nextProvider i18n={i18n}><QueryClientProvider client={client}>{children}</QueryClientProvider></I18nextProvider>
+  const hook = await renderHook(() => useDeleteTransactions((ids) => `payment ${ids.join()}`), { wrapper })
   return { client, hook }
 }
 
@@ -66,6 +69,7 @@ describe('useDeleteTransactions', () => {
     mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_decision_required' }))
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find((button) => button.style === undefined)?.onPress?.() })
     await act(async () => { await (kind === 'single' ? hook.result.current.single.mutateAsync(42) : hook.result.current.bulk.mutateAsync({ transactionIds: [42] })) })
+    expect(alert.mock.calls[0]?.[1]).toContain('payment 42')
     expect(mockWrite).toHaveBeenCalledTimes(2)
     const [endpoint, options] = mockWrite.mock.calls[1]
     if (kind === 'single') expect(endpoint.path).toBe('/v1/account/transaction/42?pairedEntry=keep')

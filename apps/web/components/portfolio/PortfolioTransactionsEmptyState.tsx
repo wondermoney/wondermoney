@@ -10,7 +10,7 @@ import { TableCell } from "@/components/ui/Table/Cell";
 import { TableHead } from "@/components/ui/Table/Head";
 import { TableRow } from "@/components/ui/Table/Row";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
-import { cn } from "@/lib/utils";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 interface PortfolioTransactionsEmptyStateProps {
   onAddTransaction: () => void;
@@ -19,50 +19,45 @@ interface PortfolioTransactionsEmptyStateProps {
 
 const sampleTransactions = [
   {
-    date: "Feb 14, 2026",
-    type: "Buy",
+    date: new Date(2026, 1, 14),
+    type: "buy",
     ticker: "AAPL",
     qty: 10,
     unitPrice: 185.2,
     total: 1852,
   },
   {
-    date: "Feb 10, 2026",
-    type: "Buy",
+    date: new Date(2026, 1, 10),
+    type: "buy",
     ticker: "VWCE",
     qty: 15,
     unitPrice: 109.4,
     total: 1641,
   },
   {
-    date: "Feb 05, 2026",
-    type: "Buy",
+    date: new Date(2026, 1, 5),
+    type: "buy",
     ticker: "MSFT",
     qty: 5,
     unitPrice: 392.1,
     total: 1960.5,
   },
   {
-    date: "Jan 28, 2026",
-    type: "Sell",
+    date: new Date(2026, 0, 28),
+    type: "sell",
     ticker: "TSLA",
     qty: 3,
     unitPrice: 270,
     total: 810,
   },
-];
-
-const typeBadge: Record<string, string> = {
-  Buy: "bg-muted text-muted-foreground border-border",
-  Sell: "bg-muted text-muted-foreground border-border",
-  Dividend: "bg-muted text-muted-foreground border-border",
-};
+] as const;
 
 const PortfolioTransactionsEmptyState: React.FC<
   PortfolioTransactionsEmptyStateProps
 > = ({ onAddTransaction, noPortfolios = false }) => {
   const t = useTranslations();
   const formatSample = useSampleMoney();
+  const formatShortDate = useFormatShortDate();
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -120,16 +115,13 @@ const PortfolioTransactionsEmptyState: React.FC<
                   mobileLabel={t("date")}
                   className="text-muted-foreground text-xs"
                 >
-                  {tx.date}
+                  {formatShortDate(tx.date, { alwaysShowYear: true })}
                 </TableCell>
                 <TableCell mobileLabel={t("type")}>
                   <span
-                    className={cn(
-                      "inline-block rounded-sm border px-2 py-1 text-xs font-medium",
-                      typeBadge[tx.type] ?? "",
-                    )}
+                    className="bg-muted text-muted-foreground border-border inline-block rounded-sm border px-2 py-1 text-xs font-medium"
                   >
-                    {tx.type}
+                    {t(tx.type)}
                   </span>
                 </TableCell>
                 <TableCell

@@ -40,6 +40,7 @@ import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transactions'
+import { useTransferAmount } from './use-transfer-amount'
 import { useReturnVisit } from '@/features/net-worth/return-visit-provider'
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
 import { usePairedEntryQuestion } from './use-paired-entry-question'
@@ -141,12 +142,13 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const lead = useTransactionsLead({ fromDate: filters.fromDate, timeZone: filters.timeZone, toDate: filters.toDate }, !perAccount)
   const categoriesQuery = useCategories()
   const mutation = useTransactionBulkActions()
-  const deletion = useDeleteTransactions()
+  const transferAmount = useTransferAmount(query.data?.transactions)
+  const deletion = useDeleteTransactions(transferAmount)
   const pairedEntryQuestion = usePairedEntryQuestion()
   const amountMutation = useEditTransactionAmount(pairedEntryQuestion.ask)
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
-  const transferMutation = useEditTransactionTransfer()
+  const transferMutation = useEditTransactionTransfer(transferAmount)
   const attributionMutation = useEditTransactionAttribution()
   const setSplits = useSetTransactionSplits()
   const removeSplits = useRemoveTransactionSplits()

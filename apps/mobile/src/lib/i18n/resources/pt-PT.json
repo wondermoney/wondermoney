@@ -1436,6 +1436,7 @@
       "noteOnly": "Guarda apenas uma nota. Não movimenta dinheiro.",
       "pairTitle": "Manter a transação de entrada?",
       "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
+      "pairDescriptionOne": "Foi adicionada uma entrada para esta transferência de {{amount}}. Se a mantiveres, conta como receita.",
       "keep": "Manter",
       "remove": "Eliminar",
       "changed": {
@@ -4463,6 +4464,9 @@
       "message": "Não foi possível verificar a atividade do portefólio recebida"
     },
     "emptyTitle": "Ainda sem atividade",
+    "otherDatesTitle": "Sem atividade nestas datas",
+    "otherDates": "Há atividade noutras datas",
+    "showAllDates": "Mostrar todas as datas",
     "addTransaction": "Adicionar transação"
   },
   "portfolioAnalytics": {

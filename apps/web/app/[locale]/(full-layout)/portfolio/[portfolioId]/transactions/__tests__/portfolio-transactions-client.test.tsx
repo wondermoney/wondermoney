@@ -214,3 +214,45 @@ test("refetches the aggregate server seed for type and portfolio filters and ret
   assert.equal(config.params.portfolio, "9");
   assert.equal(h.table?.serverTotal, 0);
 });
+
+test.each([false, true])(
+  "says there are trades on other dates and shows them all, also after an import into an empty portfolio (aggregate: %s)",
+  async (aggregate) => {
+    h.get.mockImplementation(async (url: string, config) =>
+      url.endsWith("/holdings")
+        ? { data: { holdings: [] } }
+        : {
+            data: {
+              assets: [{ financialAssetKey: 1, symbol: "AAPL" }],
+              nextCursor: null,
+              ...(config.params.fromDate
+                ? { transactions: [], total: 0 }
+                : { transactions: [row(1)], total: 1 }),
+            },
+          },
+    );
+    // The server had seen no trades when it rendered the page.
+    renderPage(aggregate, false);
+    await userEvent.click(screen.getByRole("button", { name: "Pick 2025" }));
+    await screen.findByText(commonMessages["portfolio-transactions-other-dates"]);
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: commonMessages["portfolio-transactions-show-all"],
+      }),
+    );
+
+    await screen.findByText("1 rows of 1");
+    const { params } = h.get.mock.calls.at(-1)![1];
+    assert.deepEqual([params.fromDate, params.toDate], [undefined, undefined]);
+  },
+);
+
+test("an empty list with a filter on says nothing of other dates", async () => {
+  h.get.mockResolvedValue({
+    data: { assets: [{ financialAssetKey: 1, symbol: "AAPL" }], transactions: [], nextCursor: null, total: 0 },
+  });
+  renderPage();
+  await act(async () => h.table?.onTypeFilterChange?.(["DIVIDEND"]));
+  await screen.findByText("0 rows of 0");
+});

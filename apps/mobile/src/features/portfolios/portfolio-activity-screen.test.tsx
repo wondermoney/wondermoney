@@ -66,6 +66,23 @@ describe('portfolio date filters in a non-UTC timezone', () => {
 
 describe('portfolio activity and analytics presentation', () => {
   inTimeZone('Etc/UTC')
+  it('offers all dates when the trades are only outside the chosen ones', async () => {
+    const onApplyFilters = jest.fn()
+    const dates = { fromDate: '2026-09-06T00:00:00.000Z', toDate: '2026-11-05T23:59:59.999Z' }
+    const choices = { portfolios: [], tickers: [{ label: 'AAPL', value: '7' }] }
+    const screenWith = (props: Partial<React.ComponentProps<typeof PortfolioActivityScreen>>) => provider(
+      <PortfolioActivityScreen state={{ status: 'loaded', rows: [] }} aggregate filters={dates} filterChoices={choices} {...callbacks} onApplyFilters={onApplyFilters} {...props} />)
+    const view = await screenWith({})
+    expect(view.getByText('No activity in these dates')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Show all dates' }))
+    expect(onApplyFilters).toHaveBeenCalledWith({}, { all: true })
+    await view.unmount()
+
+    const never = await screenWith({ filterChoices: { portfolios: [], tickers: [] } })
+    expect(never.getByText('No activity yet')).toBeOnTheScreen()
+    expect(never.queryByRole('button', { name: 'Show all dates' })).toBeNull()
+  })
+
   it('formats timestamps by locale and validates real calendar boundaries', () => {
     expect(formatPortfolioActivityTimestamp('2026-07-19T10:00:00.000Z', 'en-GB', 'Unavailable')).toContain('19 Jul 2026')
     expect(activityCalendarFilters('2026-07-01', '2026-07-31')).toEqual({ fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' })

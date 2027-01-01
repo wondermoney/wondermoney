@@ -1436,6 +1436,7 @@
       "noteOnly": "Nur eine Notiz wird gespeichert. Es wird kein Geld bewegt.",
       "pairTitle": "Eingehende Transaktion behalten?",
       "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll. Eingänge, die Sie behalten, zählen als Einnahmen.",
+      "pairDescriptionOne": "Für diese Umbuchung über {{amount}} wurde ein Eingang hinzugefügt. Wenn Sie ihn behalten, zählt er als Einnahme.",
       "keep": "Behalten",
       "remove": "Löschen",
       "changed": {
@@ -4463,6 +4464,9 @@
       "message": "Die empfangenen Portfolioaktivitäten konnten nicht geprüft werden"
     },
     "emptyTitle": "Noch keine Aktivität",
+    "otherDatesTitle": "Keine Aktivität in diesem Zeitraum",
+    "otherDates": "Außerhalb davon gibt es Aktivitäten",
+    "showAllDates": "Gesamten Zeitraum anzeigen",
     "addTransaction": "Transaktion hinzufügen"
   },
   "portfolioAnalytics": {

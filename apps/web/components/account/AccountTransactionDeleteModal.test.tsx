@@ -53,6 +53,8 @@ function renderModal(overrides: Partial<Transaction> = {}) {
     transactionKey: 31,
     hidden: false,
     bankSynced: false,
+    settlementAmount: -50,
+    settlementCurrencyKey: { code: "EUR" },
     ...overrides,
   } as unknown as Transaction;
   render(
@@ -124,6 +126,7 @@ test.each(["Keep", "Delete"])(
       screen.getByRole("button", { name: "Delete 1 transaction" }),
     );
     assert.ok(await screen.findByText(enCommon.transferEdit.pairTitle));
+    assert.ok(screen.getByText(/added for this transfer of €50\.00\./));
     assert.equal(closeModal.mock.calls.length, 0);
     await user.click(screen.getByRole("button", { name: answer }));
 
