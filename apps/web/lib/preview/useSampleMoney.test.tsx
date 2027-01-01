@@ -29,6 +29,10 @@ const h = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true, checking: false }),
+}));
+
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => h.accounts }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => false,

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
 import PortfolioCreateDialog from "@/components/portfolio/PortfolioCreateDialog";
@@ -174,7 +175,7 @@ export default function PortfolioTransactionsClient({
               : undefined
         }
         actions={
-          <>
+          <WritersOnly>
             {showEmptyPage ? null : (
               <ImportTransactionsMenu
                 onImport={() => setImportTransactionModalOpen(true)}
@@ -199,7 +200,7 @@ export default function PortfolioTransactionsClient({
                 )
               }
             />
-          </>
+          </WritersOnly>
         }
       />
       {noPortfolios ? (

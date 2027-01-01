@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -289,13 +290,7 @@ function AddPersonForm({
 }
 
 /** The group's people: who is of the household, and rename, remove and add for writers. */
-export function GroupMembersSection({
-  group,
-  readOnly,
-}: {
-  group: ExpenseGroup;
-  readOnly: boolean;
-}) {
+export function GroupMembersSection({ group }: { group: ExpenseGroup }) {
   const t = useTranslations("expenseGroups");
   const tRoot = useTranslations();
   const label = useMemberLabel();
@@ -329,16 +324,18 @@ export function GroupMembersSection({
       id="group-people"
       title={t("detail.people")}
       aside={
-        readOnly || adding ? null : (
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto gap-1 p-0"
-            onClick={() => setAdding(true)}
-          >
-            <Plus className="size-4" aria-hidden />
-            {t("add-person")}
-          </Button>
+        adding ? null : (
+          <WritersOnly>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto gap-1 p-0"
+              onClick={() => setAdding(true)}
+            >
+              <Plus className="size-4" aria-hidden />
+              {t("add-person")}
+            </Button>
+          </WritersOnly>
         )
       }
     >
@@ -378,7 +375,7 @@ export function GroupMembersSection({
                     </span>
                   ) : null}
                 </span>
-                {readOnly ? null : (
+                <WritersOnly>
                   <span className="flex shrink-0 gap-1">
                     <Button
                       type="button"
@@ -411,7 +408,7 @@ export function GroupMembersSection({
                       {t(member.isYou ? "detail.leave" : "detail.remove")}
                     </Button>
                   </span>
-                )}
+                </WritersOnly>
               </>
             )}
           </li>

@@ -78,8 +78,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => h.accounts }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer,
+  }),
 }));
 vi.mock("@/components/account/AccountCreateModal", () => ({
   default: (props: Open & { onAddSyncAccountClick: () => void }) => {

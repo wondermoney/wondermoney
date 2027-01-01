@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Alert } from "@/components/ui/Alert";
 import {
@@ -29,7 +30,6 @@ import useEnableBankingCredential, {
 } from "@/lib/api/user/useEnableBankingCredential";
 import { useProfileField } from "@/lib/api/user/useProfile";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 import AuthenticatorCodeField from "./AuthenticatorCodeField";
 import {
@@ -109,7 +109,6 @@ export default function EnableBankingKeySettings() {
   // Back from signing in again to remove the key: ask again.
   useReopenAfterSignIn("remove", () => setConfirmOpen(true));
   const [wizardOpen, setWizardOpen] = useState(false);
-  const isViewer = useIsHouseholdViewer();
   const [bankListOpen, setBankListOpen] = useState(false);
 
   if (isLoading) {
@@ -220,14 +219,14 @@ export default function EnableBankingKeySettings() {
 
       <div className="flex flex-wrap items-center gap-2">
         {/* A viewer cannot link a bank, so the setup that leads to one is not offered. */}
-        {isViewer ? null : (
+        <WritersOnly>
           <Button
             className="h-9 rounded-md px-3 md:h-10 md:px-4 md:py-2"
             onClick={() => setWizardOpen(true)}
           >
             {pendingExpiresAt ? t("continueSetup") : t("createKeyCta")}
           </Button>
-        )}
+        </WritersOnly>
         <EnableBankingKeySetupDialog
           triggerLabel={hasKey ? t("updateKey") : t("haveKeyCta")}
           isUpdate={hasKey}

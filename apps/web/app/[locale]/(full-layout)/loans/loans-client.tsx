@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageHeader } from "@/components/layout/PageHeader";
 import LoanFormDrawer from "@/components/loan/LoanFormDrawer";
 import LoansLead from "@/components/loan/LoansLead";
@@ -51,13 +52,15 @@ export default function LoansClient() {
           title={t("empty.title")}
           description={t("empty.description")}
         />
-        <Button
-          className="w-fit max-sm:min-h-11"
-          onClick={() => setDrawerOpen(true)}
-        >
-          <Plus className="icon-control" />
-          {t("actions.add")}
-        </Button>
+        <WritersOnly>
+          <Button
+            className="w-fit max-sm:min-h-11"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <Plus className="icon-control" />
+            {t("actions.add")}
+          </Button>
+        </WritersOnly>
         <PreviewCard title={t("emptyPreview.subtitle")}>
           <div className="space-y-4 p-4">
             <div className="flex items-center justify-between">
@@ -102,11 +105,13 @@ export default function LoansClient() {
         <PageHeader
           title={t("page.title")}
           actions={
-            <ToolbarAction
-              label={t("actions.add")}
-              icon={<Plus aria-hidden />}
-              onClick={() => setDrawerOpen(true)}
-            />
+            <WritersOnly>
+              <ToolbarAction
+                label={t("actions.add")}
+                icon={<Plus aria-hidden />}
+                onClick={() => setDrawerOpen(true)}
+              />
+            </WritersOnly>
           }
         />
         {overview ? (

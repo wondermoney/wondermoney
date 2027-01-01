@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { SettingsHeading } from "@/components/settings/SettingsSection";
 import { TagChip } from "@/components/tags/TagChip";
 import { sameTagName } from "@/components/tags/TagPicker";
@@ -328,44 +329,48 @@ export default function Tags() {
                 className="flex min-h-11 items-center justify-between gap-3 py-2"
               >
                 <TagChip tag={tag} className="max-w-[32ch]" />
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("edit-named", { name: tag.name })}
-                    onClick={() => startEditing(tag)}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("delete-named", { name: tag.name })}
-                    onClick={() => setDeleting(tag)}
-                  >
-                    <Trash className="size-4" />
-                  </Button>
-                </div>
+                <WritersOnly>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("edit-named", { name: tag.name })}
+                      onClick={() => startEditing(tag)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("delete-named", { name: tag.name })}
+                      onClick={() => setDeleting(tag)}
+                    >
+                      <Trash className="size-4" />
+                    </Button>
+                  </div>
+                </WritersOnly>
               </li>
             ),
           )}
         </ul>
       )}
 
-      <form onSubmit={onCreate} className="space-y-4">
-        <h3 className="text-foreground text-base font-medium">{t("add")}</h3>
-        <TagFields
-          idPrefix="new-tag"
-          name={newName}
-          color={newColor}
-          onNameChange={setNewName}
-          onColorChange={setNewColor}
-          error={newError}
-        />
-        <Button type="submit" loading={createTag.isPending}>
-          {t("add")}
-        </Button>
-      </form>
+      <WritersOnly>
+        <form onSubmit={onCreate} className="space-y-4">
+          <h3 className="text-foreground text-base font-medium">{t("add")}</h3>
+          <TagFields
+            idPrefix="new-tag"
+            name={newName}
+            color={newColor}
+            onNameChange={setNewName}
+            onColorChange={setNewColor}
+            error={newError}
+          />
+          <Button type="submit" loading={createTag.isPending}>
+            {t("add")}
+          </Button>
+        </form>
+      </WritersOnly>
 
       <AlertDialog
         open={deleting !== null}

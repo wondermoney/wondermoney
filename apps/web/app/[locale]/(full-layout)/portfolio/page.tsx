@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
+import { WritersOnly } from "@/components/household/WritersOnly";
 import {
   PageActionsMenu,
   useImportTransactionsAction,
@@ -41,6 +42,7 @@ import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import usePortfoliosHoldings from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { useUser } from "@/lib/auth/user-context";
 import { getDocsLink } from "@/lib/docs-links";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import {
   cancelFirstRunHandoff,
@@ -56,6 +58,7 @@ const Portfolio = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const user = useUser();
+  const { canWrite } = useHouseholdWriteAccess();
   const portfolioMetricsHref = getDocsLink("portfolioMetrics", locale);
 
   const timeframes = useTimeframeOptions();
@@ -147,7 +150,7 @@ const Portfolio = () => {
       <>
         <PortfolioEmptyState onCreatePortfolio={openPortfolioCreateModal} />
         <PortfolioCreateDialog
-          isOpen={isCreatePortfolioModalOpen}
+          isOpen={canWrite && isCreatePortfolioModalOpen}
           setOpen={(open) => {
             setIsCreatePortfolioModalOpen(open);
             if (!open) handleFirstRunPortfolioCancel();
@@ -187,14 +190,18 @@ const Portfolio = () => {
             <>
               <MemberFilterControl className="w-40 sm:w-44" />
               <PageActionsMenu
-                actions={[
-                  {
-                    icon: FolderPlus,
-                    label: t("create-portfolio"),
-                    onSelect: openPortfolioCreateModal,
-                  },
-                  importAction,
-                ]}
+                actions={
+                  canWrite
+                    ? [
+                        {
+                          icon: FolderPlus,
+                          label: t("create-portfolio"),
+                          onSelect: openPortfolioCreateModal,
+                        },
+                        importAction,
+                      ]
+                    : []
+                }
                 timeframe={{
                   options: timeframes,
                   value: period,
@@ -203,27 +210,29 @@ const Portfolio = () => {
               />
               <PortfolioCreateDialog
                 showTrigger={false}
-                isOpen={isCreatePortfolioModalOpen}
+                isOpen={canWrite && isCreatePortfolioModalOpen}
                 setOpen={(open) => {
                   setIsCreatePortfolioModalOpen(open);
                   if (!open) handleFirstRunPortfolioCancel();
                 }}
                 onPortfolioCreated={handleFirstRunPortfolioCreated}
               />
-              <PortfolioTransactionAddModal
-                isOpen={isAddTransactionModalOpen}
-                setOpen={setIsAddTransactionModalOpen}
-                onImportTransactions={createPortfolioImportHandoff(
-                  setIsAddTransactionModalOpen,
-                  setIsImportTransactionModalOpen,
-                )}
-                trigger={
-                  <ToolbarAction
-                    label={t("add-transaction")}
-                    icon={<Plus className="size-4" />}
-                  />
-                }
-              />
+              <WritersOnly>
+                <PortfolioTransactionAddModal
+                  isOpen={isAddTransactionModalOpen}
+                  setOpen={setIsAddTransactionModalOpen}
+                  onImportTransactions={createPortfolioImportHandoff(
+                    setIsAddTransactionModalOpen,
+                    setIsImportTransactionModalOpen,
+                  )}
+                  trigger={
+                    <ToolbarAction
+                      label={t("add-transaction")}
+                      icon={<Plus className="size-4" />}
+                    />
+                  }
+                />
+              </WritersOnly>
             </>
           }
         />

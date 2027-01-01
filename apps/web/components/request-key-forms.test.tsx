@@ -619,7 +619,7 @@ const FORMS: Record<string, FormCase> = {
     submit: "Create group",
   },
   "a person in a group": {
-    form: () => <GroupMembersSection group={group} readOnly={false} />,
+    form: () => <GroupMembersSection group={group} />,
     fill: async () => {
       await press("Add person");
       fireEvent.change(

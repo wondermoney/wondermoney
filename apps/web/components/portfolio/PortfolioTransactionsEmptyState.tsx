@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/Table/Cell";
@@ -63,12 +64,14 @@ const PortfolioTransactionsEmptyState: React.FC<
     <div className="flex flex-col gap-4 sm:gap-6">
       {/* CTA */}
       <div>
-        <Button className="max-sm:min-h-11" onClick={onAddTransaction}>
-          <Plus className="size-4" />
-          {noPortfolios
-            ? t("portfolio-empty-create-first")
-            : t("portfolio-transactions-empty-add-first")}
-        </Button>
+        <WritersOnly>
+          <Button className="max-sm:min-h-11" onClick={onAddTransaction}>
+            <Plus className="size-4" />
+            {noPortfolios
+              ? t("portfolio-empty-create-first")
+              : t("portfolio-transactions-empty-add-first")}
+          </Button>
+        </WritersOnly>
       </div>
 
       {/* Preview */}

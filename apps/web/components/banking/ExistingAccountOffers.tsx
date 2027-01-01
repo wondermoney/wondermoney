@@ -17,7 +17,7 @@ import {
   isExistingAccountOfferConnectionEndedError,
   isExistingAccountUnavailableError,
 } from "@/lib/api/errors";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 /**
  * Everything the person's bank links hold back for them to decide, shown
@@ -49,7 +49,7 @@ export default function ExistingAccountOffers({
 function HouseholdAccountOffers({ className }: { className?: string }) {
   const t = useTranslations("existing-account-offers");
   const { data } = useExistingAccountOffers();
-  const readOnly = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const offers = data?.offers ?? [];
   if (offers.length === 0) return null;
 
@@ -63,7 +63,7 @@ function HouseholdAccountOffers({ className }: { className?: string }) {
         <p>{t("description")}</p>
         <ul className="divide-border flex flex-col divide-y">
           {offers.map((offer) => (
-            <OfferRow key={offer.offerId} offer={offer} readOnly={readOnly} />
+            <OfferRow key={offer.offerId} offer={offer} canWrite={canWrite} />
           ))}
         </ul>
       </AlertDescription>
@@ -73,10 +73,10 @@ function HouseholdAccountOffers({ className }: { className?: string }) {
 
 function OfferRow({
   offer,
-  readOnly,
+  canWrite,
 }: {
   offer: ExistingAccountOffer;
-  readOnly: boolean;
+  canWrite: boolean;
 }) {
   const t = useTranslations("existing-account-offers");
   const decide = useDecideExistingAccountOffer();
@@ -112,7 +112,7 @@ function OfferRow({
               member,
             })}
       </p>
-      {readOnly ? null : (
+      {!canWrite ? null : (
         <>
           <div className="flex flex-wrap gap-2">
             <Button

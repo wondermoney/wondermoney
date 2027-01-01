@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { type DragEvent, useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { ApplyRulesDialog } from "@/components/rules/ApplyRulesDialog";
 import { ImportRulesDialog } from "@/components/rules/ImportRulesDialog";
 import { RuleEditorDialog } from "@/components/rules/RuleEditorDialog";
@@ -64,6 +65,7 @@ import useRules, {
   useReorderRules,
   useUpdateRule,
 } from "@/lib/api/rule/useRules";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { summarizeRule, targetCategory } from "@/lib/rules/rule-summary";
 
 const ALL_CATEGORIES = "all";
@@ -121,7 +123,8 @@ export default function Rules() {
   const rules = useMemo(() => data?.rules ?? [], [data]);
   const filtering =
     search.trim().length > 0 || categoryFilter !== ALL_CATEGORIES;
-  const canReorder = !filtering && !savingOrder;
+  const { canWrite, viewer } = useHouseholdWriteAccess();
+  const canReorder = canWrite && !filtering && !savingOrder;
   const visible = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
     return rules.filter(
@@ -247,13 +250,17 @@ export default function Rules() {
       <SettingsHeading
         title={t("title")}
         description={t("description")}
-        action={<Button
-            disabled={atLimit}
-            onClick={() => setEditor({ key: `new-${Date.now()}` })}
-          >
-            <Plus className="size-4" />
-            {t("create")}
-          </Button>}
+        action={
+          <WritersOnly>
+            <Button
+              disabled={atLimit}
+              onClick={() => setEditor({ key: `new-${Date.now()}` })}
+            >
+              <Plus className="size-4" />
+              {t("create")}
+            </Button>
+          </WritersOnly>
+        }
       />
       <div className="grid grid-cols-2 gap-2 sm:-ml-4 sm:flex sm:flex-wrap">
           <Button
@@ -266,32 +273,36 @@ export default function Rules() {
             <Download className="size-4" />
             {t("export.action")}
           </Button>
-          <Button variant="ghost" onClick={() => setImporting(true)}>
-            <Upload className="size-4" />
-            {t("import.action")}
-          </Button>
+          <WritersOnly>
+            <Button variant="ghost" onClick={() => setImporting(true)}>
+              <Upload className="size-4" />
+              {t("import.action")}
+            </Button>
+          </WritersOnly>
           {!atLimit ? (
             <RulePresetsButton onInstalled={onPresetInstalled} />
           ) : null}
           {rules.some((rule) => rule.active) ? (
-            <Button
-              variant="secondary"
-              className="max-sm:col-span-2"
-              title={t("apply.action-all-hint")}
-              onClick={() =>
-                setApplying({
-                  key: `all-${Date.now()}`,
-                  offer: false,
-                  target: "all",
-                })
-              }
-            >
-              <ListChecks className="size-4" />
-              {t("apply.action-all")}
-            </Button>
+            <WritersOnly>
+              <Button
+                variant="secondary"
+                className="max-sm:col-span-2"
+                title={t("apply.action-all-hint")}
+                onClick={() =>
+                  setApplying({
+                    key: `all-${Date.now()}`,
+                    offer: false,
+                    target: "all",
+                  })
+                }
+              >
+                <ListChecks className="size-4" />
+                {t("apply.action-all")}
+              </Button>
+            </WritersOnly>
           ) : null}
       </div>
-      {atLimit ? (
+      {atLimit && !viewer ? (
         <Text className="text-muted-foreground text-sm">
           {t("limit-reached", { max: MAX_RULES_PER_HOUSEHOLD })}
         </Text>
@@ -338,9 +349,11 @@ export default function Rules() {
               </SelectContent>
             </Select>
           </div>
-          <Text className="text-muted-foreground text-xs">
-            {filtering ? t("order-filtered") : t("order-hint")}
-          </Text>
+          {viewer ? null : (
+            <Text className="text-muted-foreground text-xs">
+              {filtering ? t("order-filtered") : t("order-hint")}
+            </Text>
+          )}
 
           {visible.length === 0 ? (
             <Text className="text-muted-foreground text-sm">
@@ -377,13 +390,15 @@ export default function Rules() {
                     onDrop={(event) => onDrop(event, rule)}
                   >
                     {!filtering ? (
-                      <span
-                        className="text-muted-foreground hidden h-11 cursor-grab items-center sm:flex"
-                        title={t("drag-named", { name: rule.name })}
-                        aria-hidden="true"
-                      >
-                        <GripVertical className="size-4" />
-                      </span>
+                      <WritersOnly>
+                        <span
+                          className="text-muted-foreground hidden h-11 cursor-grab items-center sm:flex"
+                          title={t("drag-named", { name: rule.name })}
+                          aria-hidden="true"
+                        >
+                          <GripVertical className="size-4" />
+                        </span>
+                      </WritersOnly>
                     ) : null}
                     <span className="text-muted-foreground w-6 shrink-0 pt-3 text-right font-mono text-xs">
                       {index + 1}
@@ -410,61 +425,63 @@ export default function Rules() {
                         {summarizeRule(rule, t, lookups)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-8">
-                      <Switch
-                        checked={rule.active}
-                        onCheckedChange={(active) =>
-                          void onToggle(rule, active)
-                        }
-                        aria-label={t("toggle-named", { name: rule.name })}
-                        className="mr-1"
-                      />
-                      {!filtering ? (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={index === 0 || !canReorder}
-                            aria-label={t("move-up-named", { name: rule.name })}
-                            onClick={() => move(rule, index - 1)}
-                          >
-                            <ArrowUp className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={index === rules.length - 1 || !canReorder}
-                            aria-label={t("move-down-named", {
-                              name: rule.name,
-                            })}
-                            onClick={() => move(rule, index + 1)}
-                          >
-                            <ArrowDown className="size-4" />
-                          </Button>
-                        </>
-                      ) : null}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("edit-named", { name: rule.name })}
-                        onClick={() =>
-                          setEditor({
-                            key: `rule-${rule.ruleKey}-${Date.now()}`,
-                            rule,
-                          })
-                        }
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("delete-named", { name: rule.name })}
-                        onClick={() => setDeleting(rule)}
-                      >
-                        <Trash className="size-4" />
-                      </Button>
-                    </div>
+                    <WritersOnly>
+                      <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-8">
+                        <Switch
+                          checked={rule.active}
+                          onCheckedChange={(active) =>
+                            void onToggle(rule, active)
+                          }
+                          aria-label={t("toggle-named", { name: rule.name })}
+                          className="mr-1"
+                        />
+                        {!filtering ? (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={index === 0 || !canReorder}
+                              aria-label={t("move-up-named", { name: rule.name })}
+                              onClick={() => move(rule, index - 1)}
+                            >
+                              <ArrowUp className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={index === rules.length - 1 || !canReorder}
+                              aria-label={t("move-down-named", {
+                                name: rule.name,
+                              })}
+                              onClick={() => move(rule, index + 1)}
+                            >
+                              <ArrowDown className="size-4" />
+                            </Button>
+                          </>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("edit-named", { name: rule.name })}
+                          onClick={() =>
+                            setEditor({
+                              key: `rule-${rule.ruleKey}-${Date.now()}`,
+                              rule,
+                            })
+                          }
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("delete-named", { name: rule.name })}
+                          onClick={() => setDeleting(rule)}
+                        >
+                          <Trash className="size-4" />
+                        </Button>
+                      </div>
+                    </WritersOnly>
                   </li>
                 );
               })}

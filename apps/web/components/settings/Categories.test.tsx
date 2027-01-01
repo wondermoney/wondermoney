@@ -12,6 +12,20 @@ const { query, refetch } = vi.hoisted(() => ({
   query: { data: undefined as unknown },
   refetch: vi.fn(),
 }));
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/category/useCategories", () => ({
   default: () => ({
     data: query.data,
@@ -104,4 +118,19 @@ test("what was typed stays when the categories are fetched again", async () => {
   rerender(page());
   expect(name.value).toBe("Transport cost");
   vi.unstubAllGlobals();
+});
+
+test.each(["viewer", "loading"] as const)("offers no category to add while the reader is: %s", (access) => {
+  household.access = access;
+  query.data = { categories: [] };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <Categories />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  expect(
+    screen.queryByRole("button", { name: messages["add-category"] }),
+  ).toBeNull();
 });

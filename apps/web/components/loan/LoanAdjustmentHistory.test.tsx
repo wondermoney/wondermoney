@@ -24,6 +24,20 @@ const mock = vi.hoisted(() => ({
     isError: false,
   },
 }));
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/loan/useLoanHistory", () => ({
   useLoanAdjustments: () => ({
     data: { adjustments: mock.state.adjustments },
@@ -168,4 +182,12 @@ it.each([
   expect(
     screen.queryAllByRole("button", { name: "Delete adjustment" }),
   ).toHaveLength(adjustments.length);
+});
+
+it.each(["viewer", "loading"] as const)("only lists the adjustments while the reader is: %s", (access) => {
+  household.access = access;
+  mock.state.adjustments = [correction];
+  renderHistory();
+  expect(screen.getByRole("listitem")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
 });
