@@ -20,6 +20,7 @@ import {
 	countryBankCount,
 } from "./countryApps"
 import { FRANCE_APPS } from "./franceApps"
+import { GERMANY_APPS } from "./germanyApps"
 import { ITALY_APPS } from "./italyApps"
 import { PORTUGAL_APPS } from "./portugalApps"
 import { SUPPORTED_LANGS, getLocalizedSlug, toLocalizedPath, toLocalizedPathname, type Lang } from "./routes"
@@ -141,6 +142,33 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 		local: { names: /cr[ée]dit agricole|banque populaire|caisse d'[ée]pargne/iu, share: 0.5 },
 		renewal: {},
 	},
+	{
+		page: GERMANY_APPS,
+		ownPages: {
+			finanzblick: ["www.buhl.de/", "apps.apple.com/de/app/finanzblick-online-banking/", "play.google.com/store/apps/details?id=de.buhl.finanzblick"],
+			Finanzguru: ["finanzguru.de/", "apps.apple.com/de/app/finanzguru-konten-vertr%C3%A4ge/", "play.google.com/store/apps/details?id=de.dwins.financeguru"],
+			Outbank: ["outbankapp.com/", "apps.apple.com/de/app/outbank-banking-finanzen/"],
+			Spendee: ["www.spendee.com/", "apps.apple.com/de/app/spendee-haushaltsbuch-budget/"],
+			Toshl: ["toshl.com/", "apps.apple.com/de/app/toshl-finanzen-haushaltsbuch/"],
+			"Wallet by BudgetBakers": ["budgetbakers.com/", "apps.apple.com/de/app/wallet-pers%C3%B6nliche-finanzen/"],
+			"1822direkt": ["apps.apple.com/de/app/1822direkt-banking-app/"],
+			"C24 Bank": ["apps.apple.com/de/app/c24-bank/"],
+			"Sparda-Banken": ["www.sparda.de/", "apps.apple.com/de/app/spardabanking-app/"],
+			Sparkassen: ["www.sparkasse.de/", "apps.apple.com/de/app/sparkasse-ihre-mobile-filiale/"],
+			"Volksbanken Raiffeisenbanken": ["www.vr.de/", "apps.apple.com/de/app/vr-banking-einfach-sicher/"],
+			"comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken, Targobank": [
+				"apps.apple.com/de/app/",
+			],
+			Finary: ["finary.com/"],
+			MoneyMoney: ["moneymoney-app.com/"],
+			StarMoney: ["apps.apple.com/de/app/starmoney-banking-finanzen/"],
+			YNAB: ["apps.apple.com/de/app/ynab-budget-money-planner/"],
+		},
+		banks: ["Deutsche Bank", "Commerzbank", "ING", "DKB", "HypoVereinsbank", "N26", "C24"],
+		missingBank: /comdirect|postbank|trade republic/iu,
+		local: { names: /sparkasse|volksbank|raiffeisen/iu, share: 0.5 },
+		renewal: {},
+	},
 ]
 
 /** The number words the copy uses, in lower case. */
@@ -156,7 +184,7 @@ const WORDS: Record<Lang, Record<number, string>> = {
 it("expects something of every country with a page", () => {
 	expect(EXPECTED.map(({ page }) => page)).toEqual(COUNTRY_APPS)
 	expect(countryAppsOf("ES")).toBe(SPAIN_APPS)
-	expect(countryAppsOf("DE")).toBeUndefined()
+	expect(countryAppsOf("DE")).toBe(GERMANY_APPS)
 })
 
 describe.each(EXPECTED)("$page.ns", ({ page, ownPages, banks, missingBank, local, renewal }) => {

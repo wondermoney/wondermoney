@@ -61,6 +61,7 @@ const LP_PAGES = [
 	"howToCalculateNetWorth",
 	"italyApps",
 	"franceApps",
+	"germanyApps",
 	"netWorthTracker",
 	"openBankingApp",
 	"personalFinanceApp",
