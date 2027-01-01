@@ -1,0 +1,94 @@
+---
+title: Ajouter des transactions au portefeuille
+description: Ajoutez à un portefeuille des achats, des ventes et d’autres transactions, avec leurs frais.
+---
+
+Ajoutez des transactions quand vous voulez que la performance du portefeuille reflète ce qui s’est vraiment passé sur le marché et dans votre compte chez le courtier.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/add-portfolio-transactions-modal.png"
+  alt="Fenêtre Ajouter une transaction avec les champs du portefeuille, de la date et du type, les onglets du type d’actif (action, ETF ou fonds, ou certificat d’épargne) et les champs du courtier, du symbole, de la quantité, du prix unitaire et des notes."
+  caption="La fenêtre Ajouter une transaction enregistre les détails d’un achat, d’une vente, d’un dividende ou de frais."
+  width={1440}
+  height={900}
+/>
+
+## Types de transaction possibles [#supported-transaction-types]
+
+Choisissez **Ajouter une transaction** sur la page des portefeuilles ou sur la page d’un portefeuille. La liste **Type de transaction** propose :
+
+- Achat
+- Vente
+- Dividende
+- Dépôt
+- Retrait
+- Offre
+
+Les positions, le prix de revient et les plus-values réalisées sont calculés à partir des achats et des ventes. Un dépôt, un retrait ou une offre est gardé dans la liste des transactions du portefeuille et nulle part ailleurs : il ne change ni vos positions, ni la valeur ou l’historique du portefeuille, ni les flux à partir desquels se mesurent les rendements. Un portefeuille n’a pas de solde en liquidités. Les repères **Dépôt** et **Retrait** du graphique de la valeur sur le web, et les points de celui de l’application mobile, marquent les jours où les achats ou les ventes l’emportent, pas ces transactions.
+
+Pour un dividende, saisissez le nombre d’actions et le **Dividende par action** dans la devise du versement. Par exemple, 10 actions à 0,25 enregistrent 2,50 de dividende sans changer le nombre d’actions que vous détenez. Si vous ne connaissez que le versement total, utilisez la quantité 1 et saisissez le versement comme dividende par action. Des frais s’enregistrent sur la transaction à laquelle ils appartiennent.
+
+## Ce qu’il faut indiquer [#what-to-include]
+
+- Le portefeuille
+- La date, du 1er janvier 1900 à aujourd’hui
+- L’actif ou son symbole
+- La quantité
+- Le prix unitaire et sa devise
+- Les frais, s’il y en a : activez **Ajouter des frais** et saisissez le montant et sa devise
+
+Vous pouvez aussi ajouter des notes. Sur le web, vous pouvez en plus choisir le courtier et, pour un ordre passé dans une autre devise, activer **Ajouter la devise et le montant d’origine** pour garder le prix d’origine. Le formulaire de l’application mobile n’a pas de champs pour le courtier, les frais ou la devise d’origine.
+
+## Modifier ou corriger une transaction [#edit-or-correct-a-transaction]
+
+- Une vente de plus de titres que n’en détient le portefeuille est refusée.
+- Une transaction enregistrée peut passer d’un achat à une vente et inversement. Pour en faire un autre type, supprimez-la et ajoutez-en une nouvelle.
+
+## Certificats d’épargne [#savings-certificates]
+
+Les certificats d’épargne portugais (Certificados de Aforro) n’ont pas de symbole boursier. Sur le web, sous **Type d’actif** dans la fenêtre Ajouter une transaction, choisissez **Certificat d’épargne** au lieu de **Action, ETF ou fonds**. Ensuite :
+
+1. Choisissez la **Série**, de A à F.
+2. Saisissez la **Date de souscription** et le **Montant du capital**.
+3. Pour les séries C à F, cochez **Exonéré d’impôt (65 ans et plus)** si l’exonération de la retenue à la source s’applique à vous. C’est votre propre déclaration : WonderMoney ne vérifie ni votre âge ni votre droit.
+
+Pour les séries D à F, WonderMoney estime la valeur actuelle avec son propre modèle du produit. Tous les trois mois à partir de la date de souscription, il crédite des intérêts au taux de base qu’il a pour la série ce trimestre-là, plus une prime de fidélité selon les années de détention, déduit une retenue de 28 % sauf si vous avez coché l’exonération, et ajoute le résultat au solde. Avant d’ajouter la prime, l’application limite le taux de base à 3,5 % pour les séries D et E et à 2,5 % pour la série F. Elle cesse de créditer des intérêts 10 ans après la date de souscription pour les séries D et E, et 15 ans après pour la série F.
+
+Ces taux, ces limites et ces conditions sont ceux qu’applique l’application. Ils ne sont pas un énoncé des conditions officielles en vigueur : vérifiez-les donc avec les informations de l’IGCP. Les séries A et B n’ont pas de formule publiée : leur valeur est celle qu’indiquent vos transactions. WonderMoney ne peut pas évaluer la série C, dont les derniers certificats sont arrivés à échéance en 2025 : l’IGCP ne publie plus les conditions nécessaires, et une position de la série C est donc listée sans valeur. Les totaux la laissent de côté, et les gains du portefeuille s’affichent comme inconnus tant que vous la détenez. Une fois le remboursement enregistré comme une vente, les chiffres reviennent.
+
+Les détails de la position montrent **Détail des intérêts** : le taux actuel, les années de détention, le palier de prime, la prochaine capitalisation et la valeur actuelle de chaque souscription. Les chiffres sont une estimation, pas une garantie de la valeur de remboursement.
+
+### Enregistrer un remboursement [#record-a-redemption]
+
+Sur le web, ajoutez une transaction de type **Vente**, choisissez **Certificat d’épargne** et la **Série**, puis saisissez :
+
+1. La **Date** du remboursement.
+2. Le **Capital remboursé** : la part du montant souscrit que vous avez retirée, sans les intérêts.
+3. Le **Montant reçu** : ce qui vous a été versé. WonderMoney y inscrit sa propre estimation pour ce capital et cette date : remplacez-la par le montant exact. Les séries A, B et C n’ont pas d’estimation : saisissez donc le montant.
+
+La plus-value réalisée est le montant reçu moins le capital remboursé. Par exemple, le remboursement de 10 000 € de capital avec 10 500,50 € reçus enregistre un gain de 500,50 €. Si vous ne demandez le remboursement que d’une partie, la souscription la plus ancienne est utilisée en premier et le reste demeure dans vos positions.
+
+Si vous laissez **Montant reçu** vide, le remboursement est enregistré à son capital, sans gain. Les remboursements enregistrés avant l’existence de ce champ le sont aussi de cette façon : modifiez-les pour ajouter le montant.
+
+L’application mobile a les mêmes champs : choisissez **Vente**, puis le certificat parmi ceux que détient le portefeuille, listés sous **Actif**. Si vous changez le capital d’un remboursement enregistré, le montant est rempli à nouveau : vérifiez-le avant d’enregistrer. Si votre application n’affiche pas de champ **Montant reçu**, mettez-la à jour : y changer la quantité d’un remboursement efface le montant.
+
+Vous pouvez aussi [importer des remboursements depuis un fichier](/fr/docs/portfolio-investments/import-portfolio-csv#savings-certificates).
+
+## À quoi cela sert [#why-this-matters]
+
+Les transactions servent à suivre l’évolution de vos positions dans le temps. Elles aident à expliquer le prix de revient, les plus-values réalisées et l’évolution de la valeur de votre portefeuille.
+
+## Erreurs courantes [#common-mistakes]
+
+- Ne saisir que le dernier ordre et oublier les précédents.
+- Ignorer les frais.
+- Utiliser une transaction qui appartient à un autre portefeuille.
+- Prendre des virements d’argent pour de la performance d’investissement.
+
+
+## Pages liées [#related-pages]
+
+- [Portefeuille et investissements](/fr/docs/portfolio-investments)
+- [Créer un portefeuille](/fr/docs/portfolio-investments/create-portfolio)
+- [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv)
+- [Positions et répartition](/fr/docs/portfolio-investments/holdings-allocation)

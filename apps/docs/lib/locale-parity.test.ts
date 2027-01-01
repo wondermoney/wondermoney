@@ -109,6 +109,16 @@ describe('Italian, translated page by page', () => {
     expect(found('5\u202f001')[0]).toContain('numbers: missing 5000; not in en: 5001');
   });
 
+  it('reads the French name of the period "Year to Date", which has a number in it', () => {
+    const found = (period: string) =>
+      failures({
+        'en/budgets.mdx': ENGLISH.replace('Wait 3 days', 'Pick Year to Date, wait 3 days'),
+        'fr/budgets.mdx': ITALIAN.replaceAll('/it/', '/fr/').replace('3 giorni', `${period}, 3 jours`),
+      });
+    expect(found('Depuis le 1er janvier')).toEqual([]);
+    expect(found('Le 1er janvier')[0]).toContain('numbers: not in en: 1');
+  });
+
   it('fails when a heading has no English anchor, so links to it would break', () => {
     expect(italianPage(' [#common-issues]', '')[0]).toContain('headings: missing ## #common-issues');
   });
