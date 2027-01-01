@@ -4214,7 +4214,7 @@
     "previewAllocation": "Exemple de répartition",
     "emptyMessage": "Vos portefeuilles et vos positions apparaîtront ici une fois ajoutés",
     "description": "Un résumé de vos portefeuilles : évolution de la valeur, dernières transactions et observations.",
-    "helpHint": "En savoir plus sur les portefeuilles (en anglais)",
+    "helpHint": "En savoir plus sur les portefeuilles",
     "period": "Période",
     "periods": {
       "1M": "1 mois",

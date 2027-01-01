@@ -1,0 +1,79 @@
+---
+title: Logements, véhicules et autres actifs
+description: Comptez un logement, une voiture ou un objet de valeur dans votre patrimoine net à la valeur que vous fixez, et gardez l’historique de ce qu’il valait.
+---
+
+Une partie de ce que vous possédez n’a ni connexion bancaire ni cours de marché : un logement, une voiture, un bijou. Ajoutez-le comme un actif, indiquez ce qu’il vaut et mettez la valeur à jour quand elle change. Il compte dans votre patrimoine net à partir du jour de sa première évaluation.
+
+## Ajouter un actif [#add-an-asset]
+
+1. Ouvrez Actifs. La page se trouve sous Investissements dans le menu latéral ; sur un téléphone, sous Plus.
+2. Choisissez Ajouter un actif.
+3. Saisissez un nom et choisissez la sorte : Immobilier, Véhicule, Objet de valeur ou Autre.
+4. Saisissez la valeur actuelle, sa devise et le jour de l’évaluation.
+5. Si vous le voulez, ajoutez le prix et la date d’achat, une variation annuelle, des notes, et indiquez si l’actif est privé.
+6. Enregistrez.
+
+Avec un prix d’achat et une date d’achat antérieure à l’évaluation, l’achat est aussi enregistré comme une évaluation. L’historique commence alors à l’achat, et votre patrimoine net ne bondit pas de toute la valeur le jour où vous ajoutez l’actif.
+
+La devise ne peut plus être changée une fois l’actif créé, car toutes les évaluations sont dans cette devise.
+
+Pour du Bitcoin ou de l’Ethereum, ajoutez plutôt un portefeuille crypto : sa valeur est lue chaque jour à partir de ses adresses publiques. Consultez [Portefeuilles crypto](/fr/docs/portfolio-investments/crypto-wallets).
+
+## Importer plusieurs actifs depuis un fichier [#import-several-assets-from-a-file]
+
+Sur la page Actifs, choisissez **Importer un CSV** et téléchargez le modèle : une ligne par actif avec son nom, sa sorte, sa valeur, la date d’évaluation, la devise et s’il est privé. Chaque actif est créé avec cette valeur comme première évaluation, comme si vous l’aviez ajouté à la main, ou aucun ne l’est quand une ligne a un problème. Consultez [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv#import-manual-assets).
+
+## Mettre à jour la valeur [#update-the-value]
+
+Ouvrez l’actif et choisissez Mettre à jour la valeur. Saisissez ce qu’il vaut et à quel jour.
+
+Enregistrer une valeur ne crée jamais de transaction. Cela ne touche ni votre flux de trésorerie, ni vos budgets, ni vos rapports de revenus et de dépenses : seuls la valeur de l’actif et votre patrimoine net changent.
+
+- Un actif a une évaluation par jour. Une valeur pour un jour qui en a déjà une la remplace.
+- Modifiez ou supprimez une évaluation dans la liste Évaluations de la page de l’actif. Un actif garde toujours au moins une évaluation ; pour ne plus le compter, archivez-le ou supprimez-le. Sous sa valeur, chaque évaluation montre sa différence avec la précédente ; la première, et une évaluation inchangée, n’en montrent pas.
+
+## Dans l’application mobile [#in-the-mobile-app]
+
+Actifs se trouve sous Plus dans l’application mobile. Vous pouvez y voir vos actifs et l’historique de leur valeur, ajouter un actif, mettre sa valeur à jour, le modifier, l’archiver ou le rétablir, et le supprimer. À partir de la version 1.0.31, vous pouvez aussi corriger ou supprimer une évaluation et voir de combien chacune diffère de la précédente. Les portefeuilles crypto peuvent aussi y être ajoutés et gérés. L’import d’actifs depuis un fichier se fait sur le web.
+
+## Comment la valeur est calculée [#how-the-value-is-worked-out]
+
+- La valeur un jour donné est la dernière évaluation de ce jour ou d’avant. Entre deux évaluations, elle reste la même : le graphique avance donc par marches, le jour de chaque évaluation.
+- Avec une variation annuelle, la valeur évolue de ce pourcentage par an à partir de la dernière évaluation (ou de la date Varie à partir du, quand elle est plus tardive), en proportion des jours écoulés. À 5 % par an, 100 000 deviennent 105 000 après un an et 110 250 après deux. Utilisez un pourcentage négatif pour ce qui perd de la valeur, comme une voiture.
+- Une valeur calculée à partir de la variation annuelle est marquée comme estimée sur la page de l’actif. L’évaluation suivante que vous enregistrez remplace l’estimation, et la variation annuelle repart de là.
+
+## Les actifs dans votre patrimoine net [#assets-in-your-net-worth]
+
+- Les actifs comptent du côté des actifs de votre patrimoine net, sur l’accueil, dans l’historique de votre patrimoine net et dans le rapport correspondant.
+- Un actif dans une autre devise est converti dans la vôtre avec les taux quotidiens de la Banque centrale européenne. Chaque jour de l’historique utilise le taux en vigueur ce jour-là. Quand aucun taux n’existe pour la devise de l’actif, celui-ci garde sa propre valeur mais reste hors des totaux, et les totaux l’indiquent. Il n’est jamais ajouté comme si le montant était déjà dans votre devise.
+- **Archiver** sert pour un actif que vous avez vendu ou n’avez plus. Il cesse de compter à partir du jour où vous l’archivez, et l’historique antérieur de votre patrimoine net le garde. Rétablissez-le pour le compter à nouveau.
+- **Supprimer** retire l’actif et toutes ses évaluations, y compris de l’historique de votre patrimoine net. Cette action est irréversible.
+
+## Actifs privés dans un foyer [#private-assets-in-a-household]
+
+Un actif est partagé avec votre foyer sauf si vous le rendez privé. Tout le monde dans le foyer peut voir un actif partagé, et tout le monde sauf un lecteur peut le réévaluer, le modifier, l’archiver et le supprimer.
+
+Un actif privé n’est visible que par le membre à qui il appartient. Les autres membres ne le voient pas sur la page Actifs, et il n’est ni dans leur patrimoine net d’aujourd’hui ni dans leur historique. Seul le membre à qui il appartient peut rendre un actif privé ou partagé.
+
+## Si vous utilisiez un compte manuel pour cela [#if-you-used-a-manual-account-for-this]
+
+Avant l’existence des actifs, un compte manuel de type Autre était la façon de compter un logement, mais son solde ne bouge que par des transactions : une nouvelle valeur apparaissait donc comme un revenu ou une dépense. Si vous ajoutez le même logement comme un actif, clôturez ce compte : sinon, votre patrimoine net compte le logement deux fois. WonderMoney ne le détecte pas pour vous.
+
+## Prêts [#loans]
+
+Un prêt immobilier ou un prêt auto reste un prêt. Le patrimoine net compte le logement ou la voiture du côté des actifs et le prêt du côté du passif.
+
+Pour voir la valeur nette de votre logement, associez-lui le prêt immobilier : dans le formulaire du prêt, choisissez le logement sous **Garanti par**. La page de l’actif montre alors sa valeur, ce qui reste dû sur les prêts qu’il garantit et la valeur nette entre les deux, dans la devise de l’actif. L’association ne change rien à votre patrimoine net. Consultez [Vue d’ensemble des prêts](/fr/docs/goals-loans/loans-overview).
+
+## Exporter et restaurer [#export-and-restore]
+
+L’export complet de données comprend vos actifs et leurs évaluations : ceux qui sont partagés et vos propres actifs privés, et lesquels de vos prêts chacun garantit. Restaurer un export les ramène. Consultez [Confidentialité des données](/fr/docs/settings-security-privacy/data-privacy).
+
+## Pages liées [#related-pages]
+
+- [Portefeuilles crypto](/fr/docs/portfolio-investments/crypto-wallets)
+- [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv)
+- [Vue d’ensemble des prêts](/fr/docs/goals-loans/loans-overview)
+- [Compte manuel](/fr/docs/accounts-transactions/manual-offline-account)
+- [Confidentialité des comptes](/fr/docs/household/account-privacy)
