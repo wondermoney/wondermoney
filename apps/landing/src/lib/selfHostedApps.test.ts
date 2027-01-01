@@ -64,7 +64,9 @@ describe("the registry", () => {
 	it("prints the comparison pages' cell where they have the row, and says so where an app's pages don't settle it", () => {
 		const app = (key: string) => selfHostedListings().find((listing) => listing.key === key)!
 		expect(selfHostedCellKey(app("sure"), "household")).toBe("lp.compareSure.rows.household")
-		expect(selfHostedCellKey(app("actualBudget"), "household")).toBe(k("apps.actualBudget.rows.household"))
+		expect(selfHostedCellKey(app("actualBudget"), "household")).toBe("lp.compareActualBudget.rows.household")
+		expect(selfHostedCellKey(app("fireflyIii"), "household")).toBe("lp.compareFireflyIii.rows.household")
+		expect(selfHostedCellKey(app("ghostfolio"), "household")).toBe(k("apps.ghostfolio.rows.household"))
 		expect(selfHostedCellKey(app("fava"), "household")).toBeNull()
 		expect(selfHostedCellKey(app(SELF_HOSTED_WONDERMONEY_KEY), "bankSync")).toBe("lp.comparison.rows.europeanBanks.wonderMoney")
 		expect(selfHostedCellKey(app(SELF_HOSTED_WONDERMONEY_KEY), "needs")).toBe(k("apps.wonderMoney.rows.needs"))

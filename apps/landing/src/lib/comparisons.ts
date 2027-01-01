@@ -65,7 +65,15 @@ function inTableOrder(rows: ReadonlyArray<ComparisonRow>): ReadonlyArray<Compari
 	return COMPARISON_ROWS.filter((row) => rows.includes(row))
 }
 
-export type ComparisonSource = Readonly<{ title: string; url: string }>
+export type ComparisonSource = Readonly<{
+	title: string
+	url: string
+	/**
+	 * The day this page was read, when that is later than the entry's own `checked` (a row added
+	 * between two full checks): the page prints it beside the link. Drop it at the next full check.
+	 */
+	checked?: string
+}>
 
 /**
  * The headings the roundup ("The best budgeting apps for Europe", `bestBudgetingApps.ts`) lists
@@ -125,10 +133,9 @@ export const COMPARISONS = {
 	compareActualBudget: {
 		ns: "compareActualBudget",
 		competitor: "Actual Budget",
-		// No household row: its docs don't settle sharing a budget between people.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
-			"budgeting", "rules", "reports", "investments", "multiCurrency", "importExport", "api",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
 		]),
 		ahead: ["since", "offline", "reports"],
 		checked: "2026-12-11",
@@ -152,6 +159,7 @@ export const COMPARISONS = {
 			{ title: "Actual Budget docs: Migration", url: "https://actualbudget.org/docs/migration/" },
 			{ title: "Actual Budget docs: Settings (export)", url: "https://actualbudget.org/docs/settings/" },
 			{ title: "Actual Budget docs: API", url: "https://actualbudget.org/docs/api/" },
+			{ title: "Actual Budget docs: Managing Multi-User Support", url: "https://actualbudget.org/docs/config/multi-user", checked: "2027-01-01" },
 		],
 		// Open source (MIT) and run on your own server, or on one device: hosting cell.
 		availableInEurope: true,
@@ -161,11 +169,10 @@ export const COMPARISONS = {
 	compareFireflyIii: {
 		ns: "compareFireflyIii",
 		competitor: "Firefly III",
-		// No household row: its docs don't settle sharing between people. No offline row: its docs
-		// don't say how it behaves without a connection.
+		// No offline row: its docs don't say how it behaves without a connection.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
-			"budgeting", "rules", "reports", "investments", "multiCurrency", "importExport", "api",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
 		]),
 		ahead: ["since", "rules", "api"],
 		checked: "2026-12-11",
@@ -188,6 +195,7 @@ export const COMPARISONS = {
 			{ title: "Firefly III docs: Exporting data", url: "https://docs.firefly-iii.org/tutorials/firefly-iii/exporting-data/" },
 			{ title: "Firefly III docs: The API", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/api/" },
 			{ title: "Firefly III docs: Webhooks", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/webhooks/" },
+			{ title: "Firefly III docs: Multi-user", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/multi-user/", checked: "2027-01-01" },
 		],
 		// AGPL, on your own server or a third-party host: openSource and hosting cells.
 		availableInEurope: true,

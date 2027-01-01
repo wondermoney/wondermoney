@@ -11476,6 +11476,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reports": "Relatórios de fluxo de caixa, património líquido e gastos, relatórios personalizados em tabela ou gráfico, e tantos painéis quantos quiseres",
         "investments": "Contas fora do orçamento acompanham saldos ao longo do tempo, sem posições nem cotações",
         "multiCurrency": "Não: um orçamento funciona numa só moeda; a documentação descreve uma alternativa com regras e uma taxa de câmbio que escreves à mão",
+        "household": "Várias pessoas podem ter acesso, cada uma aos orçamentos que escolheres; é preciso um fornecedor de identidade OpenID",
         "importExport": "Importa ficheiros CSV, QIF, OFX, QFX e CAMT e orçamentos do YNAB; exporta todos os teus dados num ficheiro zip, para cópia de segurança ou para mudar de servidor",
         "api": "Um pacote Node.js com acesso total aos teus dados e uma ferramenta de linha de comandos; sem API HTTP"
       },
@@ -11505,6 +11506,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "reports": "Relatórios financeiro, de auditoria, de orçamento, de categoria, de etiqueta e de despesas e receitas, para qualquer período de um dia a 20 anos, com gráficos",
         "investments": "Contas de ativos acompanham saldos, sem posições nem cotações de mercado",
         "multiCurrency": "Contas em qualquer moeda, um valor em moeda estrangeira em cada transação e conversão opcional para a tua moeda principal",
+        "household": "Várias pessoas podem ter acesso, mas as finanças de cada uma ficam separadas e não podem ser partilhadas",
         "importExport": "Importa ficheiros CSV, CAMT.052 e CAMT.053 e dados bancários através do Data Importer; exporta todas as transações em CSV, que não consegue voltar a importar",
         "api": "Uma API REST com OAuth2 e tokens de acesso pessoais, e webhooks"
       },
@@ -11737,7 +11739,6 @@ self.__WM_TRANSLATIONS__.pt = {
             "update": "Descarregas a nova imagem e voltas a iniciar o contentor",
             "needs": "Um contentor e uma pasta para os dados, ou só um computador, com a app de computador; a documentação não indica a memória necessária",
             "bankSync": "Enable Banking com credenciais que registas, num servidor com HTTPS; só sincroniza enquanto o Actual está aberto. A documentação não diz quanto custa a Enable Banking",
-            "household": "Várias pessoas podem ter acesso, cada uma aos orçamentos que escolheres; é preciso um fornecedor de identidade OpenID",
             "languages": "Traduzido por voluntários; um idioma é incluído quando pelo menos metade está traduzida"
           }
         },
@@ -11767,7 +11768,6 @@ self.__WM_TRANSLATIONS__.pt = {
             "update": "Fazes uma cópia de segurança, descarregas as novas imagens e voltas a iniciá-las",
             "needs": "A app e uma base de dados, por omissão o MariaDB, e uma segunda instalação para o Data Importer; a documentação não indica a memória necessária",
             "bankSync": "Enable Banking através do Data Importer, uma ferramenta à parte, grátis para as tuas próprias contas; a GoCardless só para quem já tem conta",
-            "household": "Várias pessoas podem ter acesso, mas as finanças de cada uma ficam separadas e não podem ser partilhadas",
             "languages": "Mais de 30, entre eles inglês, português (de Portugal e do Brasil), espanhol, francês, alemão e italiano"
           }
         },

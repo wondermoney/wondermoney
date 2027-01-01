@@ -2,10 +2,13 @@ import { getContainerRenderer } from "@astrojs/react"
 import { experimental_AstroContainer as AstroContainer } from "astro/container"
 import { loadRenderers } from "astro:container"
 import { beforeAll, describe, expect, it } from "vitest"
+import { getComparison } from "@/lib/comparisons"
 import { SUPPORTED_LANGS } from "@/lib/i18nLocale"
 import { selfHostingDocsUrl } from "@/lib/openSource"
 import { toLocalizedPath } from "@/lib/routes"
 import { SELF_HOSTED_COMPETITORS, SELF_HOSTED_ROWS, selfHostedListings } from "@/lib/selfHostedApps"
+import { inLanguage } from "@/lib/structuredData"
+import { getTranslations } from "@/lib/translations"
 import BestBudgetingAppsPage from "./BestBudgetingAppsPage.astro"
 import ComparisonPage from "./ComparisonPage.astro"
 import FeaturePage from "./FeaturePage.astro"
@@ -31,6 +34,9 @@ function jsonLd(html: string): Array<Record<string, unknown>> {
 /** The text of every element a pattern matches, without its tags. */
 const texts = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].map(([, inner]) => inner!.replace(/<[^>]+>/gu, "").trim())
 
+/** The markup with the apostrophes and quotes its texts hold as they were written. */
+const decode = (html: string) => html.replaceAll("&#39;", "'").replaceAll("&#34;", '"').replaceAll("&quot;", '"')
+
 describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 	const path = toLocalizedPath("pageSelfHostedApps", locale)
 
@@ -54,6 +60,23 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		const page = jsonLd(html).find((entry) => entry["@type"] === "WebPage")
 		expect(page).toMatchObject({ url: `https://wonder.money${path}` })
 		expect((page?.about as Array<{ name: string }>).map(({ name }) => name)).toEqual(names)
+	})
+
+	it.each([
+		["compareActualBudget", "https://actualbudget.org/docs/config/multi-user"],
+		["compareFireflyIii", "https://docs.firefly-iii.org/how-to/firefly-iii/features/multi-user/"],
+	] as const)("says the same about sharing on %s and here, with the day its source was read", async (routeId, url) => {
+		const t = getTranslations(locale)
+		const sharing = t(`lp.${routeId}.rows.household`)
+		const date = new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(
+			new Date(`${getComparison(routeId).sources.find((source) => source.url === url)?.checked}T00:00:00Z`),
+		)
+		const comparison = decode(await container.renderToString(ComparisonPage, { props: { locale, routeId } }))
+		expect(comparison).toContain(sharing)
+		expect(comparison.slice(comparison.indexOf(`href="${url}"`)).split("</li>")[0]).toContain(
+			t("lp.bestBudgetingApps.checkedOn", { date }),
+		)
+		expect(decode(await container.renderToString(SelfHostedAppsPage, { props: { locale } }))).toContain(sharing)
 	})
 
 	it("links it from the Europe roundup, a self-hosted app's comparison and the self-hosting page, and from no other comparison", async () => {

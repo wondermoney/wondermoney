@@ -1,6 +1,7 @@
 ---
 // The end of a roundup page: every other app's own pages its facts were read on, with the date,
 // where to report a mistake, and the trademark lines.
+import SourceList from "./SourceList.astro";
 import type { ComparisonSource } from "@/lib/comparisons";
 import type { Lang } from "@/lib/i18nLocale";
 import { getTranslations } from "@/lib/translations";
@@ -38,13 +39,7 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
               {entry.link && <a href={entry.link.href} class={link}>{entry.link.label}</a>}
               <span class="text-muted-foreground">{entry.link ? " · " : ""}{t("lp.bestBudgetingApps.checkedOn", { date: entry.checkedOn })}</span>
             </p>
-            <ul class="mt-3 space-y-2">
-              {entry.sources.map((source) => (
-                <li>
-                  <a href={source.url} rel="noopener" class={link}>{source.title}</a>
-                </li>
-              ))}
-            </ul>
+            <SourceList locale={locale} sources={entry.sources} class="mt-3 space-y-2" />
           </div>
         </details>
       ))}

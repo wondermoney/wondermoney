@@ -11472,6 +11472,7 @@
         "reports": "Report su flusso di cassa, patrimonio netto e spese, report personalizzati in tabella o grafico, e tutte le dashboard che vuoi",
         "investments": "I conti fuori budget seguono i saldi nel tempo, senza posizioni né quotazioni",
         "multiCurrency": "No: un budget funziona in una sola valuta; la documentazione descrive un ripiego con regole e un tasso di cambio inserito a mano",
+        "household": "Più persone possono avere un accesso, ognuna ai budget che scegli; serve un provider di identità OpenID",
         "importExport": "Importa file CSV, QIF, OFX, QFX e CAMT e budget di YNAB; esporta tutti i tuoi dati in un file zip, per un backup o per cambiare server",
         "api": "Un pacchetto Node.js con accesso completo ai tuoi dati e uno strumento da riga di comando; nessuna API HTTP"
       },
@@ -11501,6 +11502,7 @@
         "reports": "Report finanziario, di audit, di budget, di categoria, di tag e di spese e entrate, per qualsiasi periodo da un giorno a 20 anni, con grafici",
         "investments": "I conti di attività seguono i saldi, senza posizioni né quotazioni di mercato",
         "multiCurrency": "Conti in qualsiasi valuta, un importo in valuta estera su ogni transazione e conversione facoltativa nella tua valuta principale",
+        "household": "Più persone possono avere un accesso, ma le finanze di ognuna restano separate e non si possono condividere",
         "importExport": "Importa file CSV, CAMT.052 e CAMT.053 e dati bancari tramite il Data Importer; esporta tutte le transazioni in CSV, che non sa reimportare",
         "api": "Un'API REST con OAuth2 e token di accesso personali, e webhook"
       },
@@ -11733,7 +11735,6 @@
             "update": "Scarichi la nuova immagine e riavvii il container",
             "needs": "Un container e una cartella per i dati, o solo un computer con l'app desktop; la documentazione non indica quanta memoria serve",
             "bankSync": "Enable Banking con credenziali che registri tu, su un server con HTTPS; sincronizza solo mentre Actual è aperto. La documentazione non dice quanto costa Enable Banking",
-            "household": "Più persone possono avere un accesso, ognuna ai budget che scegli; serve un provider di identità OpenID",
             "languages": "Tradotto da volontari; una lingua viene aggiunta quando almeno metà è tradotta"
           }
         },
@@ -11763,7 +11764,6 @@
             "update": "Fai un backup, scarichi le nuove immagini e le riavvii",
             "needs": "L'app e un database, MariaDB se non cambi nulla, più una seconda installazione per il Data Importer; la documentazione non indica quanta memoria serve",
             "bankSync": "Enable Banking tramite il Data Importer, uno strumento separato, gratis per i tuoi conti; GoCardless solo per chi ha già un account",
-            "household": "Più persone possono avere un accesso, ma le finanze di ognuna restano separate e non si possono condividere",
             "languages": "Più di 30, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
           }
         },

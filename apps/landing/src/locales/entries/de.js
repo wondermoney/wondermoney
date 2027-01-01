@@ -11474,6 +11474,7 @@ self.__WM_TRANSLATIONS__.de = {
         "reports": "Berichte zu Cashflow, Nettovermögen und Ausgaben, eigene Berichte als Tabelle oder Diagramm und beliebig viele Dashboards",
         "investments": "Konten außerhalb des Budgets bilden Salden über die Zeit ab, ohne Positionen oder Kurse",
         "multiCurrency": "Nein: Ein Budget arbeitet in einer Währung; die Dokumentation beschreibt einen Umweg über Regeln und einen Wechselkurs, den Sie selbst eintragen",
+        "household": "Mehrere Personen können einen Zugang haben, jede zu den Budgets, die Sie auswählen; dafür ist ein OpenID-Anbieter nötig",
         "importExport": "Importiert CSV-, QIF-, OFX-, QFX- und CAMT-Dateien sowie YNAB-Budgets; exportiert alle Ihre Daten als ZIP-Datei, zur Sicherung oder für den Umzug auf einen anderen Server",
         "api": "Ein Node.js-Paket mit vollem Zugriff auf Ihre Daten und ein Kommandozeilenwerkzeug; keine HTTP-API"
       },
@@ -11503,6 +11504,7 @@ self.__WM_TRANSLATIONS__.de = {
         "reports": "Finanz-, Prüf-, Budget-, Kategorie-, Tag- sowie Ausgaben- und Einnahmenberichte für jeden Zeitraum von einem Tag bis zu 20 Jahren, mit Diagrammen",
         "investments": "Vermögenskonten bilden Salden ab, ohne Positionen oder Marktkurse",
         "multiCurrency": "Konten in jeder Währung, ein Fremdwährungsbetrag je Buchung und auf Wunsch die Umrechnung in Ihre Hauptwährung",
+        "household": "Mehrere Personen können einen Zugang haben, aber die Finanzen jeder Person bleiben getrennt und lassen sich nicht teilen",
         "importExport": "Importiert CSV-, CAMT.052- und CAMT.053-Dateien und Bankdaten über den separaten Data Importer; exportiert alle Buchungen als CSV, das es nicht wieder importieren kann",
         "api": "Eine REST-API mit OAuth2 und persönlichen Zugriffstokens, dazu Webhooks"
       },
@@ -11735,7 +11737,6 @@ self.__WM_TRANSLATIONS__.de = {
             "update": "Sie laden das neue Image und starten den Container neu",
             "needs": "Ein Container und ein Ordner für die Daten, oder nur ein Computer mit der Desktop-App; die Dokumentation nennt keinen Speicherbedarf",
             "bankSync": "Enable Banking mit Zugangsdaten, die Sie registrieren, auf einem Server mit HTTPS; synchronisiert nur, während Actual geöffnet ist. Die Dokumentation sagt nicht, was Enable Banking kostet",
-            "household": "Mehrere Personen können einen Zugang haben, jede zu den Budgets, die Sie auswählen; dafür ist ein OpenID-Anbieter nötig",
             "languages": "Von Freiwilligen übersetzt; eine Sprache kommt dazu, sobald mindestens die Hälfte übersetzt ist"
           }
         },
@@ -11765,7 +11766,6 @@ self.__WM_TRANSLATIONS__.de = {
             "update": "Sie sichern die Daten, laden die neuen Images und starten sie neu",
             "needs": "Die App und eine Datenbank, standardmäßig MariaDB, dazu eine zweite Installation für den Data Importer; die Dokumentation nennt keinen Speicherbedarf",
             "bankSync": "Enable Banking über den separaten Data Importer, kostenlos für Ihre eigenen Konten; GoCardless nur für bestehende Konten",
-            "household": "Mehrere Personen können einen Zugang haben, aber die Finanzen jeder Person bleiben getrennt und lassen sich nicht teilen",
             "languages": "Mehr als 30, darunter Englisch, Portugiesisch (Portugal und Brasilien), Spanisch, Französisch, Deutsch und Italienisch"
           }
         },

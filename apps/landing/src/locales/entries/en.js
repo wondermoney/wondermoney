@@ -11474,6 +11474,7 @@ self.__WM_TRANSLATIONS__.en = {
         "reports": "Cash flow, net worth and spending reports, custom reports as tables or graphs, and as many dashboards as you like",
         "investments": "Off-budget accounts track balances over time, with no holdings or prices",
         "multiCurrency": "No: a budget works in one currency; its docs describe a workaround with rules and an exchange rate you type in",
+        "household": "Several people can have a login, each with access to the budgets you choose; this needs an OpenID sign-in provider",
         "importExport": "Imports CSV, QIF, OFX, QFX and CAMT files and YNAB budgets; exports all your data as a zip file, for backup or moving to another server",
         "api": "A Node.js package with full access to your data, and a command-line tool; no HTTP API"
       },
@@ -11503,6 +11504,7 @@ self.__WM_TRANSLATIONS__.en = {
         "reports": "Default financial, audit, budget, category, tag and expense and revenue reports, for any period from a day to 20 years, with charts",
         "investments": "Asset accounts track balances, with no holdings or market prices",
         "multiCurrency": "Accounts in any currency, a foreign amount on each transaction, and optional conversion to your primary currency",
+        "household": "Several people can have a login, but each one's finances stay separate and can't be shared",
         "importExport": "Imports CSV, CAMT.052 and CAMT.053 files and bank data through the separate Data Importer; exports all transactions as CSV, which it can't import back",
         "api": "A REST API with OAuth2 and personal access tokens, and webhooks"
       },
@@ -11735,7 +11737,6 @@ self.__WM_TRANSLATIONS__.en = {
             "update": "Pull the new image and start the container again",
             "needs": "One container and a folder for its data, or just a computer for the desktop app; its docs give no memory figure",
             "bankSync": "Enable Banking with credentials you register, on a server with HTTPS; it syncs only while Actual is open. Its docs don't say what Enable Banking costs",
-            "household": "Several people can have a login, each with access to the budgets you choose; this needs an OpenID sign-in provider",
             "languages": "Translated by volunteers; a language is added once at least half of it is translated"
           }
         },
@@ -11765,7 +11766,6 @@ self.__WM_TRANSLATIONS__.en = {
             "update": "Back up, pull the new images and start them again",
             "needs": "The app and a database, MariaDB by default, and a second install for the Data Importer; its docs give no memory figure",
             "bankSync": "Enable Banking through the separate Data Importer, free for your own accounts; GoCardless only for those who already have an account",
-            "household": "Several people can have a login, but each one's finances stay separate and can't be shared",
             "languages": "More than 30, with English, Portuguese (Portugal and Brazil), Spanish, French, German and Italian among them"
           }
         },
