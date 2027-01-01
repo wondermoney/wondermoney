@@ -141,19 +141,50 @@ describe('FundFromGoalScreen', () => {
 
   it('without an answer looks for a payment that still stands before it pays again', async () => {
     mockWrite.mockRejectedValue(new ApiError('network'))
+    const entry = { goalActivityKey: 1, type: 'spent_from_goal', amount: 25, transactionKey: 41 }
+    let activities: object[] = []
+    await open([goal(3, 'Reserve')], expense(), () => activities)
+    await screen.findByRole('button', { name: 'Goal, Reserve' })
+    await pay('25')
+    const check = await screen.findByRole('button', { name: 'Check now' })
+    activities = [{ ...entry, goalTransactionFundingKey: null }, { ...entry, goalActivityKey: 2, transactionKey: 42, goalTransactionFundingKey: 6 }]
+    await fireEvent.press(check)
+    expect(await screen.findByText("We didn't find it")).toBeOnTheScreen()
+    await fireEvent.press(submit())
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    expect(mockWrite.mock.calls[1]![1].requestKey).toBe(mockWrite.mock.calls[0]![1].requestKey)
+    activities = [{ ...entry, goalActivityKey: 3, goalTransactionFundingKey: 7 }]
+    await fireEvent.press(await screen.findByRole('button', { name: 'Check now' }))
+    expect(await screen.findByText("It's already there")).toBeOnTheScreen()
+    await act(async () => undefined)
+  })
+
+  it('without an answer doesn’t take a payment from before for the one it sent', async () => {
+    mockWrite.mockRejectedValue(new ApiError('network'))
     const entry = { type: 'spent_from_goal', amount: 25, transactionKey: 41 }
-    let activities: object[] = [{ ...entry, goalTransactionFundingKey: null }, { ...entry, transactionKey: 42, goalTransactionFundingKey: 6 }]
+    let activities: object[] = [{ ...entry, goalActivityKey: 1, goalTransactionFundingKey: 6 }]
     await open([goal(3, 'Reserve')], expense(), () => activities)
     await screen.findByRole('button', { name: 'Goal, Reserve' })
     await pay('25')
     await fireEvent.press(await screen.findByRole('button', { name: 'Check now' }))
     expect(await screen.findByText("We didn't find it")).toBeOnTheScreen()
+    // It arrives after all, before the form sends it again.
+    activities = [{ ...entry, goalActivityKey: 2, goalTransactionFundingKey: 7 }, ...activities]
     await fireEvent.press(submit())
-    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
-    expect(mockWrite.mock.calls[1]![1].requestKey).toBe(mockWrite.mock.calls[0]![1].requestKey)
-    activities = [{ ...entry, goalTransactionFundingKey: 7 }]
     await fireEvent.press(await screen.findByRole('button', { name: 'Check now' }))
     expect(await screen.findByText("It's already there")).toBeOnTheScreen()
+    // The next one is a second payment: the first is now one from before.
+    await fireEvent.press(submit())
+    await fireEvent.press(await screen.findByRole('button', { name: 'Check now' }))
+    expect(await screen.findByText("We didn't find it")).toBeOnTheScreen()
     await act(async () => undefined)
+  })
+
+  it('pays also when the goal’s activity can’t be read first', async () => {
+    mockWrite.mockResolvedValue(undefined)
+    await open([goal(3, 'Reserve')], expense(), () => { throw new ApiError('network') })
+    await screen.findByRole('button', { name: 'Goal, Reserve' })
+    await pay('25')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 })
