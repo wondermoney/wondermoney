@@ -26,6 +26,7 @@ import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import type {
   ManualAsset,
   ManualAssetValuation,
+  SaveValuationRequest,
 } from "@/lib/api/manual-asset/types";
 import { useSaveValuation } from "@/lib/api/manual-asset/useManualAssetMutations";
 import { calendarDay, dayString } from "@/lib/manual-assets/asset-view";
