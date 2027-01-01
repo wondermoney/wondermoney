@@ -82,7 +82,8 @@ const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8')
 // Only report fixed categories. Never interpolate a match or the command.
 function failureHint(error) {
   const output = String(error?.stderr ?? '') + '\n' + String(error?.stdout ?? '')
-  const missing = /Landed on the wrong screen: "([^"]+)" is missing/.exec(output)
+  // The quotes are escaped once for each JSON text the message is wrapped in.
+  const missing = /Landed on the wrong screen: \\*"([^"\\]+)\\*" is missing/.exec(output)
   if (missing) {
     for (const [screen, landmark] of Object.values(signedOut).flat()) {
       if (missing[1] === landmark) return 'missing ' + screen + ' landmark'

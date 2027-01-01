@@ -381,6 +381,16 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
       'Landed on the wrong screen: "Continue" is missing.',
       'sign-in capture (missing sign-in landmark)',
     ],
+    [
+      // As it arrives: Atlas puts Trazo's JSON in its own.
+      'capture',
+      JSON.stringify({
+        error:
+          'Trazo run failed. ' +
+          JSON.stringify({ error: 'Landed on the wrong screen: "Send reset email" is missing.' }, null, 2),
+      }),
+      'sign-in capture (missing password-email landmark)',
+    ],
     ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
     ['capture', 'Device discovery failed. Check xcrun', 'sign-in capture (device discovery)'],
     ['capture', '{"required":{"maestro":false}}', 'sign-in capture (Maestro version probe)'],
