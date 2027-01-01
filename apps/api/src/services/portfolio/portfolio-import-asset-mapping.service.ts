@@ -1,3 +1,5 @@
+import { LockMode } from '@mikro-orm/core';
+
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialAsset } from '@entity/FinancialAsset';
@@ -35,7 +37,9 @@ export type PortfolioImportAssetMappingDecision =
 class PortfolioImportAssetMappingService {
   async confirmAssetMappings(input: ConfirmPortfolioImportAssetMappingsInput): Promise<ConfirmPortfolioImportAssetMappingsResult> {
     return DI.em.transactional(async (em) => {
-      const session = await portfolioImportSessionService.getOwnedSession({ appuser: input.appuser, importSessionId: input.importSessionId, tenant: input.tenant }, { em });
+      // Locked, as the confirm does: a save whose answer got lost may still be running when the
+      // import is confirmed, and would set the status back from importing.
+      const session = await portfolioImportSessionService.getOwnedSession({ appuser: input.appuser, importSessionId: input.importSessionId, tenant: input.tenant }, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
       if (
         ![PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW, PortfolioImportSessionStatus.PARTIAL, PortfolioImportSessionStatus.READY_TO_IMPORT].includes(session.status)
         || (session.status === PortfolioImportSessionStatus.PARTIAL && session.summaryJson?.['terminalKind'] !== undefined)

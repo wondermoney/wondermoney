@@ -1,3 +1,4 @@
+import { LockMode } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
@@ -150,7 +151,7 @@ describe('portfolio import asset mapping service', () => {
     const result = await service.confirmAssetMappings({ appuser, decisions: [{ action: 'use_candidate', candidateId: 201, groupId: 101 }], importSessionId: 10, tenant });
 
     expect(resolveOrCreateFinancialAssetMock).toHaveBeenCalledWith('AAPL', { skipStockSplitSync: true });
-    expect(getOwnedSessionMock).toHaveBeenCalledWith({ appuser, importSessionId: 10, tenant }, { em: expect.anything() });
+    expect(getOwnedSessionMock).toHaveBeenCalledWith({ appuser, importSessionId: 10, tenant }, { em: expect.anything(), lockMode: LockMode.PESSIMISTIC_WRITE });
     expect((DI.em.findOne as unknown as { mock: { calls: unknown[][] } }).mock.calls.some(([entity, criteria]) => entity === PortfolioImportAssetCandidate && (criteria as { portfolioImportAssetCandidateKey?: number; portfolioImportAssetGroupKey?: PortfolioImportAssetGroup }).portfolioImportAssetCandidateKey === 201 && (criteria as { portfolioImportAssetGroupKey?: PortfolioImportAssetGroup }).portfolioImportAssetGroupKey === state.fixtures.group1)).toBe(true);
     expect(state.groups[0]).toMatchObject({ resolutionReason: 'user_selected_candidate', selectedAction: PortfolioImportAssetGroupSelectedAction.USE_CANDIDATE, selectedFinancialAssetKey: state.fixtures.asset, status: PortfolioImportAssetGroupStatus.SELECTED });
     expect(state.rows[0]).toMatchObject({ financialAssetKey: state.fixtures.asset, status: PortfolioImportRowStatus.READY });
