@@ -9860,7 +9860,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "search": "Rechercher parmi {{count}} banques",
       "empty": "Aucune banque trouvée. Essayez un nom plus court.",
       "setup": "Configurez une seule fois votre clé gratuite Enable Banking. Connectez-vous ensuite à votre banque et choisissez les comptes à partager.",
-      "guide": "Connecter un compte bancaire (en anglais)",
+      "guide": "Connecter un compte bancaire",
       "missing": "Votre banque ou votre compte manque à la liste ? Consultez la liste à jour ou créez un compte manuel et importez un relevé.",
       "source": "Source",
       "checked": "Vérifié le {{date}}",
@@ -11840,7 +11840,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "memory": "Il ne tient pas sur les plus petits serveurs : il lui faut environ 2 Go de mémoire libre."
       },
       "installTitle": "Faites tourner WonderMoney chez vous",
-      "installBody": "Le guide, en anglais, explique l'installation, le HTTPS, les mises à jour, les sauvegardes et la synchronisation bancaire.",
+      "installBody": "Le guide explique l'installation, le HTTPS, les mises à jour, les sauvegardes et la synchronisation bancaire.",
       "installLink": "Lire le guide d'auto-hébergement",
       "sourcesNote": "Tout ce que cette page dit des autres applications a été lu sur leurs propres pages, listées ici avec la date. Les fonctionnalités et les prix changent : vérifiez-les là-bas avant de décider."
     },
@@ -12909,9 +12909,9 @@ self.__WM_TRANSLATIONS__.fr = {
       "googlePlay": "Application Android",
       "googlePlayDescription": "WonderMoney pour Android sur Google Play",
       "docs": "Documentation",
-      "docsDescription": "Utiliser WonderMoney, l'installer sur votre serveur et utiliser l'API (en anglais)",
+      "docsDescription": "Utiliser WonderMoney, l'installer sur votre serveur et utiliser l'API",
       "selfHosting": "Guide d'auto-hébergement",
-      "selfHostingDescription": "Installer WonderMoney sur votre serveur avec Docker Compose (en anglais)",
+      "selfHostingDescription": "Installer WonderMoney sur votre serveur avec Docker Compose",
       "source": "Code source",
       "sourceDescription": "Le dépôt public sur GitHub, sous licence AGPL"
     }
