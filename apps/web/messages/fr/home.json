@@ -147,7 +147,7 @@
       "more": "{count, plural, one {Et # autre connexion est à vérifier.} other {Et # autres connexions sont à vérifier.}}",
       "reconnect": "Reconnecter",
       "open-bank-provider": "Réglages du fournisseur de connexion bancaire",
-      "setup-guide": "Guide de configuration (en anglais)",
+      "setup-guide": "Guide de configuration",
       "dismiss": "Masquer"
     },
     "net-worth": {

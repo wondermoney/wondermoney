@@ -1,0 +1,234 @@
+---
+title: Glossaire
+description: Définitions simples des termes de WonderMoney sur les comptes, les budgets, le portefeuille, les marchés, le foyer, la sécurité et la confidentialité.
+---
+
+## Comptes et transactions [#accounts-and-transactions]
+
+### Compte [#account]
+
+Un compte est un endroit où de l’argent est détenu ou suivi.
+
+**Dans WonderMoney :** Un compte est l’endroit où se trouve de l’argent, comme un compte bancaire ou un compte manuel que vous ajoutez vous-même.
+
+**À voir aussi :** [Transaction](/fr/docs/glossary#transaction), [Accès en lecture seule](/fr/docs/glossary#read-only-access)
+
+### Transaction [#transaction]
+
+Une transaction est la trace d’un mouvement d’argent, entrant ou sortant.
+
+**Dans WonderMoney :** Une transaction est un mouvement d’argent importé, synchronisé ou saisi à la main.
+
+**À voir aussi :** [Catégorie](/fr/docs/glossary#category), [Compte](/fr/docs/glossary#account)
+
+### Catégorie [#category]
+
+Une catégorie est un libellé qui regroupe des mouvements d’argent semblables.
+
+**Dans WonderMoney :** Une catégorie est le libellé qui range les dépenses et les revenus dans des groupes clairs.
+
+**À voir aussi :** [Budget](/fr/docs/glossary#budget), [Méthode des enveloppes](/fr/docs/glossary#envelope-method)
+
+### Fiabilité de la catégorie [#categorization-confidence]
+
+La fiabilité de la catégorie indique à quel point une attribution automatique est sûre.
+
+**Dans WonderMoney :** La fiabilité de la catégorie est un niveau, d’élevé à nul, donné à chaque transaction dont la catégorie a été attribuée automatiquement. Les attributions très fiables quittent d’elles-mêmes la liste à vérifier ; les autres y restent pour que vous les contrôliez.
+
+**À voir aussi :** [Catégorie](/fr/docs/glossary#category), [Transaction](/fr/docs/glossary#transaction)
+
+### Empreinte de transaction [#transaction-fingerprint]
+
+Une empreinte de transaction est une valeur qui identifie une transaction pour repérer les doublons.
+
+**Dans WonderMoney :** L’empreinte d’une transaction est formée de sa date et de son montant. Elle identifie une transaction sans référence de la banque, par exemple saisie à la main ou importée d’un fichier. Une ligne de fichier déjà présente dans le compte n’est pas ajoutée une seconde fois ; une transaction saisie à la main qui en répète une autre est ajoutée quand même, et l’application web affiche un avertissement. Une transaction synchronisée depuis une banque est identifiée par la référence de la banque : deux achats identiques le même jour restent donc séparés.
+
+**À voir aussi :** [Transaction](/fr/docs/glossary#transaction), [Attente fantôme](/fr/docs/glossary#ghost-pending), [Journal d’audit](/fr/docs/glossary#audit-log)
+
+### Attente fantôme [#ghost-pending]
+
+Une attente fantôme est une transaction en attente qui n’est jamais comptabilisée.
+
+**Dans WonderMoney :** Une attente fantôme est une transaction en attente enregistrée qui ne figure plus parmi celles que transmet la banque. Quand elle a plus de 7 jours, la synchronisation suivante la marque comme expirée au lieu de la laisser en place, pour qu’elle ne reste pas indéfiniment en attente. Le changement est consigné dans le journal d’audit.
+
+**À voir aussi :** [Transaction](/fr/docs/glossary#transaction), [Empreinte de transaction](/fr/docs/glossary#transaction-fingerprint)
+
+### Journal d’audit [#audit-log]
+
+Un journal d’audit est une trace des modifications apportées à des données.
+
+**Dans WonderMoney :** Le journal d’audit consigne ce qui arrive à une transaction : création, modifications, attribution d’une catégorie, décisions sur les doublons. Les entrées sont seulement ajoutées, jamais modifiées ni supprimées, et l’historique reste donc vérifiable.
+
+**À voir aussi :** [Transaction](/fr/docs/glossary#transaction), [Empreinte de transaction](/fr/docs/glossary#transaction-fingerprint)
+
+## Budgets [#budgets]
+
+### Budget [#budget]
+
+Un budget est un plan mensuel pour votre argent.
+
+**Dans WonderMoney :** Un budget est votre plan mensuel : combien d’argent vous voulez affecter à chaque catégorie.
+
+**À voir aussi :** [Montant mensuel](/fr/docs/glossary#monthly-target), [Restant](/fr/docs/glossary#remaining)
+
+### Méthode des enveloppes [#envelope-method]
+
+La méthode des enveloppes répartit votre budget en limites distinctes par catégorie.
+
+**Dans WonderMoney :** La méthode des enveloppes est une façon de faire un budget où chaque catégorie a sa propre limite mensuelle.
+
+**À voir aussi :** [Budget](/fr/docs/glossary#budget), [Catégorie](/fr/docs/glossary#category)
+
+### Montant mensuel [#monthly-target]
+
+Le montant mensuel est la somme fixée pour une catégorie sur un mois.
+
+**Dans WonderMoney :** Le montant mensuel est la somme que vous voulez accorder à une catégorie pendant un mois.
+
+**À voir aussi :** [Restant](/fr/docs/glossary#remaining), [Budget](/fr/docs/glossary#budget)
+
+### Restant [#remaining]
+
+Le restant est la somme qu’il reste dans une catégorie une fois les dépenses comptées.
+
+**Dans WonderMoney :** Le restant est la somme qu’il reste une fois les transactions déduites du montant de la catégorie.
+
+**À voir aussi :** [Montant mensuel](/fr/docs/glossary#monthly-target), [Transaction](/fr/docs/glossary#transaction)
+
+## Flux de trésorerie [#cash-flow]
+
+### Taux d’épargne [#savings-rate]
+
+Le taux d’épargne est la part de vos revenus que vous gardez après vos dépenses.
+
+**Dans WonderMoney :** Votre taux d’épargne est égal aux revenus moins les dépenses, divisés par les revenus, sur le mois. Il s’affiche en pourcentage ; un mois sans revenus n’a pas de taux et montre donc un tiret au lieu de zéro. Le tableau de bord de l’accueil le compare au même moment du mois précédent, pour ne jamais opposer un mois en cours à un mois entier.
+
+**À voir aussi :** [Transaction](/fr/docs/glossary#transaction), [Budget](/fr/docs/glossary#budget)
+
+## Objectifs et prêts [#goals-and-loans]
+
+### Disponible à affecter [#available-to-assign]
+
+Le montant disponible à affecter est l’argent que vous pouvez encore mettre de côté pour un objectif.
+
+**Dans WonderMoney :** Le montant disponible à affecter est ce qu’il reste des soldes de vos comptes une fois déduites les sommes déjà affectées. Vous ne pouvez pas affecter plus que ce plafond à un objectif.
+
+**À voir aussi :** [Budget](/fr/docs/glossary#budget), [Remboursement de dette](/fr/docs/glossary#debt-pay-down)
+
+### Remboursement de dette [#debt-pay-down]
+
+Le remboursement de dette est l’objectif de réduire ce que vous devez.
+
+**Dans WonderMoney :** Un objectif de remboursement de dette suit une seule dette. À partir de son solde, de son taux d’intérêt et de la mensualité, il montre une date de fin de remboursement et le total des intérêts. Avec deux objectifs de ce type ou plus, la page des objectifs compare leur remboursement par la méthode avalanche et par la méthode boule de neige.
+
+**À voir aussi :** [Disponible à affecter](/fr/docs/glossary#available-to-assign), [Budget](/fr/docs/glossary#budget)
+
+## Portefeuille et investissements [#portfolio-and-investments]
+
+### Portefeuille [#portfolio]
+
+Un portefeuille est un groupe d’investissements que vous suivez ensemble.
+
+**Dans WonderMoney :** Un portefeuille est un ensemble d’investissements que vous suivez ensemble.
+
+**À voir aussi :** [Position](/fr/docs/glossary#holding), [Répartition](/fr/docs/glossary#allocation)
+
+### Position [#holding]
+
+Une position est un investissement dans un portefeuille.
+
+**Dans WonderMoney :** Une position est un investissement détenu dans un portefeuille, comme une action, un fonds ou un ETF.
+
+**À voir aussi :** [Portefeuille](/fr/docs/glossary#portfolio), [Valeur de marché](/fr/docs/glossary#market-value)
+
+### Répartition [#allocation]
+
+La répartition montre comment un portefeuille est divisé.
+
+**Dans WonderMoney :** La répartition montre comment un portefeuille se distribue entre actifs, secteurs ou types d’investissement.
+
+**À voir aussi :** [Portefeuille](/fr/docs/glossary#portfolio), [Indice de référence](/fr/docs/glossary#benchmark)
+
+### Valeur de marché [#market-value]
+
+La valeur de marché est ce que vaut un investissement en ce moment.
+
+**Dans WonderMoney :** La valeur de marché est la valeur actuelle d’un investissement d’après son dernier cours.
+
+**À voir aussi :** [Prix de revient](/fr/docs/glossary#cost-basis), [Rendement](/fr/docs/glossary#return)
+
+### Prix de revient [#cost-basis]
+
+Le prix de revient est ce que vous avez payé pour un investissement.
+
+**Dans WonderMoney :** Le prix de revient est la somme payée pour acquérir un investissement : le prix d’achat et, s’ils sont suivis, les frais ajoutés.
+
+**À voir aussi :** [Valeur de marché](/fr/docs/glossary#market-value), [Rendement](/fr/docs/glossary#return)
+
+### Rendement [#return]
+
+Le rendement est le gain ou la perte sur un investissement.
+
+**Dans WonderMoney :** Le rendement est le gain ou la perte sur un investissement par rapport à ce que vous l’avez payé.
+
+**À voir aussi :** [Prix de revient](/fr/docs/glossary#cost-basis), [Indice de référence](/fr/docs/glossary#benchmark)
+
+### Indice de référence [#benchmark]
+
+Un indice de référence sert de point de comparaison.
+
+**Dans WonderMoney :** Un indice de référence est un résultat auquel vous comparez la performance de votre portefeuille.
+
+**À voir aussi :** [Rendement](/fr/docs/glossary#return), [Répartition](/fr/docs/glossary#allocation)
+
+### Dividende [#dividend]
+
+Un dividende est de l’argent versé aux investisseurs sur les bénéfices.
+
+**Dans WonderMoney :** Un dividende est une somme versée par un investissement à ceux qui le détiennent, en général sur les bénéfices de l’entreprise.
+
+**À voir aussi :** [Position](/fr/docs/glossary#holding), [Rendement](/fr/docs/glossary#return)
+
+### Effet de change [#currency-effect]
+
+L’effet de change est la variation de valeur due aux taux de change.
+
+**Dans WonderMoney :** L’effet de change est la variation de valeur causée par le mouvement des taux de change quand un investissement est dans une autre devise.
+
+**À voir aussi :** [Valeur de marché](/fr/docs/glossary#market-value), [Rendement](/fr/docs/glossary#return)
+
+## Sécurité et confidentialité [#security-and-privacy]
+
+### Accès en lecture seule [#read-only-access]
+
+L’accès en lecture seule permet à WonderMoney de voir des données sans toucher à l’argent.
+
+**Dans WonderMoney :** L’accès en lecture seule permet à WonderMoney de voir les données d’un compte sans pouvoir déplacer d’argent.
+
+**À voir aussi :** [Compte](/fr/docs/glossary#account), [Authentification à deux facteurs](/fr/docs/glossary#two-factor-authentication)
+
+### Authentification à deux facteurs [#two-factor-authentication]
+
+L’authentification à deux facteurs ajoute une vérification à la connexion.
+
+**Dans WonderMoney :** L’authentification à deux facteurs ajoute une seconde vérification quand vous vous connectez et aide à protéger votre compte.
+
+**À voir aussi :** [Accès en lecture seule](/fr/docs/glossary#read-only-access), [Compte](/fr/docs/glossary#account)
+
+## Foyer [#household]
+
+### Foyer [#household-1]
+
+Un foyer est un groupe de personnes qui partagent leurs finances.
+
+**Dans WonderMoney :** Un foyer vous permet de partager des comptes, des budgets et des objectifs avec les personnes avec qui vous vivez. Chaque membre a son propre accès et un rôle, et les comptes que vous marquez comme privés ne sont visibles que par vous et par les membres avec qui vous les partagez.
+
+**À voir aussi :** [Compte](/fr/docs/glossary#account), [Confidentialité](/fr/docs/glossary#privacy)
+
+### Confidentialité [#privacy]
+
+La confidentialité permet de garder une partie de vos données visible uniquement par vous.
+
+**Dans WonderMoney :** La confidentialité se règle compte par compte dans un foyer. Un compte partagé est visible par tous les membres. Un compte privé n’est visible que par la personne à qui il appartient et par les membres avec qui il est partagé, chacun avec **Peut voir** ou **Peut modifier** ; pour tous les autres, il est **Masqué**. Les paiements récurrents suivent la confidentialité de leur compte, et les actifs évalués à la main ont leur propre réglage.
+
+**À voir aussi :** [Compte](/fr/docs/glossary#account), [Foyer](/fr/docs/glossary#household)

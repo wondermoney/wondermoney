@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { germanWords, italianWords } from './search-tokenizer';
+import { frenchWords, germanWords, italianWords } from './search-tokenizer';
 
 describe('italianWords', () => {
   it('finds a word behind an elided article or preposition', () => {
@@ -62,5 +62,48 @@ describe('germanWords', () => {
   it('finds the parts of a word with hyphens', () => {
     expect(germanWords('Enable-Banking-Schlüssel, API-Token')).toEqual(['enabl', 'banking', 'schlussel', 'api', 'tok']);
     expect(germanWords('')).toEqual([]);
+  });
+});
+
+describe('frenchWords', () => {
+  const stem = (word: string) => frenchWords(word).join(' ');
+
+  it('gives the forms of a word one stem', () => {
+    for (const forms of [
+      ['compte', 'comptes', 'Comptes'],
+      ['budget', 'budgets'],
+      ['réseau', 'réseaux'],
+      ['total', 'totaux', 'totale', 'totales'],
+      ['mensuel', 'mensuelle', 'mensuels', 'mensuelles'],
+      ['connecté', 'connectée', 'connectés', 'connectées'],
+      ['partagé', 'partagée', 'partage'],
+      ['catégorie', 'catégories', 'categorie'],
+      ['bancaire', 'bancaires'],
+      ['action', 'actions'],
+    ]) {
+      expect(new Set(forms.map(stem)).size, forms.join(', ')).toBe(1);
+    }
+  });
+
+  it('keeps different words apart', () => {
+    for (const [one, other] of [['compte', 'comptable'], ['serveur', 'service'], ['part', 'partage'], ['prêt', 'prévision'], ['cours', 'courtier']]) {
+      expect(stem(one!)).not.toBe(stem(other!));
+    }
+  });
+
+  it('finds a word behind an elided one, with either apostrophe', () => {
+    expect(frenchWords("L'autorisation d’un jeton, jusqu’ici aujourd’hui")).toEqual([
+      'autorisation',
+      'un',
+      'jeton',
+      'ici',
+      'aujourd',
+      'hui',
+    ]);
+  });
+
+  it('finds the parts of a word with hyphens, and reads œ as oe', () => {
+    expect(frenchWords('auto-hébergé, e-mail, cœur')).toEqual(['auto', 'heberg', 'e', 'mail', 'coeur']);
+    expect(frenchWords('')).toEqual([]);
   });
 });

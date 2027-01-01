@@ -43,16 +43,16 @@ const legalPaths = new Set(
 // has no prefix, so redirect there.
 const englishLegalPaths = new Set(legalPages.map((page) => `/en/about/${page}`));
 
-// The legal pages are not in Italian or German: the English ones stand in until a reviewed
+// The legal pages are not in Italian, German or French: the English ones stand in until a reviewed
 // translation ships, so this redirect is temporary and the pages that link to them say they are in
 // English.
 const untranslatedLegalPaths = new Map<string, string>(
-  legalPages.flatMap((page) => ['it', 'de'].map((locale) => [`/${locale}/about/${page}`, `/about/${page}`] as const)),
+  legalPages.flatMap((page) => ['it', 'de', 'fr'].map((locale) => [`/${locale}/about/${page}`, `/about/${page}`] as const)),
 );
 
 /**
  * Where `?lang=<locale>` goes: the same docs page, or the front page, in that locale. The web app
- * links Italian and German readers to `/en/docs/...?lang=it`, which a docs deployment without their
+ * links Italian, German and French readers to `/en/docs/...?lang=it`, which a docs deployment without their
  * language answers with the English page and this one with theirs (or its English stand-in).
  */
 function requestedLanguageUrl(url: NextRequest['nextUrl']) {
