@@ -10,14 +10,18 @@ import { SelectField } from "@/components/ui/selectField";
 import {
 	PORTA65_EXAMPLE,
 	PORTA65_INPUT_LIMITS,
-	PORTA65_LIMITS_2026,
+	PORTA65_LIMITS,
 	PORTA65_MUNICIPALITIES,
 	PORTA65_TYPOLOGIES,
 	computePorta65,
 	type Porta65ConditionStatus,
 	type Porta65Field,
 	type Porta65Input,
+	PORTA65_YEARS,
+	referenceRentUpdateBp,
+	type Porta65Year,
 } from "@/lib/calculators/porta65";
+import { RMMG_CENTS } from "@/lib/calculators/data/minimumWage";
 import { PORTA65_REFERENCE_RENTS_SOURCE } from "@/lib/calculators/data/porta65ReferenceRents";
 import { buildPorta65BudgetHandoff } from "@/lib/calculatorHandoff";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
@@ -76,6 +80,7 @@ function Porta65Calculator() {
 			otherAges: current.otherAges.filter((_, position) => position !== index),
 		}));
 
+	const act = locale === "pt" ? PORTA65_REFERENCE_RENTS_SOURCE.act : PORTA65_REFERENCE_RENTS_SOURCE.actNumber;
 	const money = (cents: number, decimals = 2) => formatMoney(locale, cents / 100, { decimals });
 	const percent = (basisPoints: number, decimals = 1) =>
 		formatPercent(locale, basisPoints / 100, { decimals });
@@ -103,27 +108,36 @@ function Porta65Calculator() {
 				effortLimitAmount: money(result.effortLimitCents),
 				incomeRmmgLimit: money(result.incomeLimitRmmgCents),
 				incomeReferenceLimit: money(result.incomeLimitReferenceCents),
-				rmmgMultiple: String(PORTA65_LIMITS_2026.incomeRmmgMultiple),
-				referenceMultiple: String(PORTA65_LIMITS_2026.incomeReferenceMultiple),
-				rmmg: money(PORTA65_LIMITS_2026.rmmgCents),
-				monthsPerApplication: String(PORTA65_LIMITS_2026.monthsPerApplication),
-				maxMonths: String(PORTA65_LIMITS_2026.maxMonths),
+				rmmgMultiple: String(PORTA65_LIMITS.incomeRmmgMultiple),
+				referenceMultiple: String(PORTA65_LIMITS.incomeReferenceMultiple),
+				rmmg: money(RMMG_CENTS[input.year]),
+				monthsPerApplication: String(PORTA65_LIMITS.monthsPerApplication),
+				maxMonths: String(PORTA65_LIMITS.maxMonths),
 				score: formatNumber(locale, result.score.totalPoints, 1),
 				percentage: percent(result.percentageBp, 0),
 				band: t(k(`bands.${result.band}`)),
-				minAge: String(PORTA65_LIMITS_2026.minAge),
-				maxAge: String(PORTA65_LIMITS_2026.maxAge),
-				coupleMaxAge: String(PORTA65_LIMITS_2026.coupleMaxAge),
+				minAge: String(PORTA65_LIMITS.minAge),
+				maxAge: String(PORTA65_LIMITS.maxAge),
+				coupleMaxAge: String(PORTA65_LIMITS.coupleMaxAge),
 				members: String(result.household.members),
-				year: String(PORTA65_REFERENCE_RENTS_SOURCE.year),
-				date: PORTA65_REFERENCE_RENTS_SOURCE.readOn,
-				act: PORTA65_REFERENCE_RENTS_SOURCE.act,
+				year: String(input.year),
+				date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(PORTA65_REFERENCE_RENTS_SOURCE.readOn)),
+				act,
+				update: percent(referenceRentUpdateBp(input.year), 2),
 			}
 		: {};
 
 	return (
 		<CalculatorLayout>
 			<div className="space-y-6 rounded-card border border-border bg-background p-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
+				<SelectField
+					id="porta65-year"
+					label={t(k("fields.year"))}
+					value={String(input.year)}
+					options={PORTA65_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+					onChange={(value) => update("year", Number(value) as Porta65Year)}
+					help={t(k("help.year"))}
+				/>
 				<fieldset className="space-y-4">
 					<legend className="mb-1 text-lg font-semibold text-foreground">{t(k("household.title"))}</legend>
 					<CalculatorInput
@@ -154,8 +168,8 @@ function Porta65Calculator() {
 								/>
 								<div className="flex flex-wrap items-center justify-between gap-2">
 									<FieldMessage>
-										{age >= PORTA65_LIMITS_2026.minAge
-											? age <= PORTA65_LIMITS_2026.maxAge
+										{age >= PORTA65_LIMITS.minAge
+											? age <= PORTA65_LIMITS.maxAge
 												? t(k("household.roleCandidate"))
 												: t(k("household.roleOther"))
 											: t(k("household.roleDependent"))}
@@ -208,10 +222,7 @@ function Porta65Calculator() {
 							...PORTA65_MUNICIPALITIES.map((name) => ({ value: name, label: name })),
 						]}
 						onChange={(value) => update("municipality", value === MANUAL ? null : value)}
-						help={t(k("help.municipality"), {
-						year: String(PORTA65_REFERENCE_RENTS_SOURCE.year),
-						act: PORTA65_REFERENCE_RENTS_SOURCE.act,
-					})}
+						help={t(k("help.municipality"), { act })}
 					/>
 					{input.municipality === null && (
 						<CalculatorInput
@@ -312,7 +323,7 @@ function Porta65Calculator() {
 											<style.Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${style.className}`} />
 											<div>
 												<p className="text-sm font-medium text-foreground">
-													{t(k(`conditions.${condition.id}.label`))}
+													{t(k(`conditions.${condition.id}.label`), values)}
 												</p>
 												<p className={`text-sm ${style.className}`}>
 													{t(k(`conditions.${condition.id}.${condition.status}`), values)}
@@ -327,7 +338,7 @@ function Porta65Calculator() {
 						<div className="space-y-2">
 							<p id="porta65-reference-source" className="text-xs text-muted-foreground">
 								{result.referenceSource === "table"
-									? t(k("result.tableNote"), values)
+									? t(k(input.year === 2026 ? "result.tableNote" : "result.tableNoteUpdated"), values)
 									: t(k("result.manualNote"), values)}
 							</p>
 							<p className="text-xs text-muted-foreground">{t(k("result.periodNote"), values)}</p>

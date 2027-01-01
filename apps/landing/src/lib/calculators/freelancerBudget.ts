@@ -1,15 +1,16 @@
 /**
  * Twelve months of a freelancer's variable income (recibos verdes, simplified regime), January to
- * December of the rules' year. Every sum is in integer cents.
+ * December of the chosen year, 2026 or 2027, on that year's rules: the contributions from
+ * recibosVerdes.ts and the brackets from the Category B rules. Every sum is in integer cents.
  *
  * - Social Security follows the real quarterly schedule (recibosVerdes.ts): the contribution of
  *   each month is 21.4% of a third of 70% of the services received in the quarter before, with
- *   the €20 minimum and the 12 × IAS cap. January–March therefore rest on October–December of
+ *   the €20 minimum and the 12 × IAS cap of the year's IAS. January–March therefore rest on October–December of
  *   the year before. Each month's contribution is paid between the 10th and the 20th of the next
  *   month. A first year of activity (the first 12 months, ISS guide 1009, section D1) owes none.
  * - The IRS estimate: the year's receipts times the activity's coefficient (CIRS art. 31(1)(b) and
  *   (c)), less the year's contributions above 10% of the receipts (art. 31(2), through the
- *   Category B engine), taxed on the 2026 brackets (art. 68, payroll.ts). It leaves out deductions
+ *   Category B engine), taxed on the year's brackets (art. 68, payroll.ts). It leaves out deductions
  *   from tax, joint filing, other income, the art. 31(10) start-of-activity cuts (their
  *   conditions, the tax year of the start and no employment or pension income, are not the Social
  *   Security exemption's) and the art. 31(13) add-back: it is a reserve, not the assessment.
@@ -20,12 +21,24 @@
  *   threshold, and none below it. Withholding is cash that never arrives: it comes off each
  *   month, counts against the estimate, and only the rest is reserved, spread evenly over the
  *   twelve months. Withholding above the estimate is the refund of the next year's assessment.
+ *   These are the rates of art. 101, not the withholding tables for employment income. Lei n.º
+ *   71-D/2026, art. 92, adds n.º 14 from 2027: the 23% is adjusted to the income of the year, "nos
+ *   termos a definir por portaria". None was found on 2027-01-01, so 2027 keeps the 23%, and the
+ *   planner says so. Update it when that order is published.
  * - The headline is the monthly set-aside: the year's contributions plus the IRS reserve, over 12.
  *   The opening buffer covers the lowest cumulative balance after the baseline expenses.
  */
 import { toBudgetAmount, type HouseholdBudgetParams } from "./householdBudget";
+import { IAS_SOURCES } from "./data/ias";
 import { annualBracketTaxCents } from "./payroll";
-import { contributionsAboveFloorCents } from "./categoryBRegime";
+import {
+  CATEGORY_B_INCOME_YEARS,
+  CATEGORY_B_REGIME_SOURCES,
+  CATEGORY_B_REGIME_YEAR,
+  CATEGORY_B_RULES,
+  contributionsAboveFloorCents,
+  type CategoryBIncomeYear,
+} from "./categoryBRegime";
 import { computeRecibosVerdes, RECIBOS_VERDES_2026 } from "./recibosVerdes";
 import { VAT_EXEMPTION } from "./vatExemption";
 
@@ -50,12 +63,17 @@ export function defaultWithholding(receiptsCents: number, activity: FreelancerAc
   return activity === "other" ? "reduced" : "full";
 }
 
-/** The year the contribution rules and the IRS brackets are for. */
-export const FREELANCER_BUDGET_YEAR = RECIBOS_VERDES_2026.year;
+/** The years the planner covers: the contribution rules and the IRS brackets follow the one chosen. */
+export const FREELANCER_BUDGET_YEARS = CATEGORY_B_INCOME_YEARS;
+export type FreelancerBudgetYear = CategoryBIncomeYear;
+/** The year the planner starts from. */
+export const FREELANCER_BUDGET_YEAR: FreelancerBudgetYear = CATEGORY_B_REGIME_YEAR;
 /** The largest receipt a month counts, far above the Social Security cap. */
 export const FREELANCER_MAX_MONTHLY = 1_000_000;
 
 export type FreelancerBudgetParams = {
+  /** The calendar year of the twelve months. */
+  year: FreelancerBudgetYear;
   /** January to December: services received, before IRS withholding and excluding VAT, in euros. */
   receipts: readonly number[];
   /** Services received in October–December of the year before, in euros. */
@@ -71,6 +89,7 @@ export type FreelancerBudgetParams = {
 
 /** €6,000 of services a quarter, received €1,000, €2,000 and €3,000 across its three months. */
 export const FREELANCER_BUDGET_EXAMPLE: Readonly<FreelancerBudgetParams> = {
+  year: FREELANCER_BUDGET_YEAR,
   receipts: [1000, 2000, 3000, 1000, 2000, 3000, 1000, 2000, 3000, 1000, 2000, 3000],
   previousQuarter: 6000,
   expenses: 1400,
@@ -78,7 +97,7 @@ export const FREELANCER_BUDGET_EXAMPLE: Readonly<FreelancerBudgetParams> = {
   exempt: false,
 };
 
-export const FREELANCER_BUDGET_REVIEWED = "2026-12-03";
+export const FREELANCER_BUDGET_REVIEWED = "2027-01-01";
 
 const CIRS = "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages";
 export const FREELANCER_BUDGET_SOURCES = {
@@ -87,6 +106,12 @@ export const FREELANCER_BUDGET_SOURCES = {
   brackets: `${CIRS}/irs68.aspx`,
   withholding: `${CIRS}/irs101.aspx`,
 } as const;
+
+/** The acts behind one year's own figures: the 2027 budget and the order that sets the IAS. */
+export function freelancerYearSources(year: FreelancerBudgetYear): ReadonlyArray<{ readonly act: string; readonly url: string }> {
+  const ias = IAS_SOURCES[year];
+  return year === 2027 ? [{ act: "Lei n.º 71-D/2026", url: CATEGORY_B_REGIME_SOURCES.budget2027 }, ias] : [ias];
+}
 
 const cents = (value: number) => Math.round(Math.min(toBudgetAmount(value), FREELANCER_MAX_MONTHLY) * 100);
 
@@ -99,11 +124,11 @@ export function spreadQuarterly(quarter: number): number[] {
 }
 
 /** The monthly contribution owed for a quarter's services, through the Recibos Verdes engine. */
-function quarterlyContributionCents(servicesCents: number, declarationMonth: number): number {
+function quarterlyContributionCents(year: FreelancerBudgetYear, servicesCents: number, declarationMonth: number): number {
   const calculation = computeRecibosVerdes({
-    year: RECIBOS_VERDES_2026.year,
+    year,
     declarationMonth,
-    // Above about €27,600 a quarter the 12 × IAS cap binds, so the engine's €1M limit changes nothing.
+    // Above about €28,600 a quarter the 12 × IAS cap binds, so the engine's €1M limit changes nothing.
     services: Math.min(servicesCents, 100_000_000) / 100,
     goods: 0,
     category: "independent",
@@ -115,6 +140,7 @@ function quarterlyContributionCents(servicesCents: number, declarationMonth: num
 }
 
 export function computeFreelancerBudget(params: FreelancerBudgetParams) {
+  const year = FREELANCER_BUDGET_YEARS.includes(params.year) ? params.year : FREELANCER_BUDGET_YEAR;
   const receipts = Array.from({ length: 12 }, (_, index) => cents(params.receipts[index] ?? 0));
   const expenses = cents(params.expenses);
   const activity: FreelancerActivity = FREELANCER_ACTIVITIES.includes(params.activity) ? params.activity : "listed";
@@ -126,14 +152,14 @@ export function computeFreelancerBudget(params: FreelancerBudgetParams) {
   ];
   // The quarter declared in January, April, July and October sets that quarter's contributions.
   const contributions = [1, 4, 7, 10].map((declarationMonth, quarter) =>
-    params.exempt ? 0 : quarterlyContributionCents(quarterServices[quarter], declarationMonth));
+    params.exempt ? 0 : quarterlyContributionCents(year, quarterServices[quarter], declarationMonth));
   const socialSecurityTotal = contributions.reduce((sum, value) => sum + value * 3, 0);
 
   const receiptsTotal = receipts.reduce((sum, value) => sum + value, 0);
   const grossTaxable = Math.round((receiptsTotal * coefficientBp) / 10_000);
   const contributionsDeduction = contributionsAboveFloorCents(receiptsTotal, grossTaxable, socialSecurityTotal);
   const taxableIncome = grossTaxable - contributionsDeduction;
-  const irsTax = annualBracketTaxCents(taxableIncome);
+  const irsTax = annualBracketTaxCents(taxableIncome, CATEGORY_B_RULES[year].irs.brackets);
 
   const withholding = params.withholding && FREELANCER_WITHHOLDINGS.includes(params.withholding)
     ? params.withholding
@@ -171,6 +197,7 @@ export function computeFreelancerBudget(params: FreelancerBudgetParams) {
   });
 
   return {
+    year,
     months,
     receipts: receiptsTotal / 100,
     /** Receipts times the coefficient, before the art. 31(2) deduction. */

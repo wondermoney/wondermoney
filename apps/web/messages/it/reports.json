@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Stima delle imposte sugli investimenti in Portogallo",
-  "portfolio-tax-description": "Seleziona il 2026 e scarica queste vendite, poi apri il calcolatore e scegli il file. Ogni riga richiede la verifica di lotti fiscali, date, commissioni e conversioni storiche in EUR. Il file contiene dati finanziari privati.",
+  "portfolio-tax-description": "Seleziona l’anno ({years}) e scarica queste vendite, poi apri il calcolatore e scegli il file. Ogni riga richiede la verifica di lotti fiscali, date, commissioni e conversioni storiche in EUR. Il file contiene dati finanziari privati.",
   "portfolio-tax-download": "Scarica vendite per verifica fiscale",
   "portfolio-tax-open": "Apri calcolatore e verifica file",
-  "portfolio-tax-year": "Scegli il 2026 con 1–500 vendite. Il calcolatore attuale non copre altri anni fiscali."
+  "portfolio-tax-year": "Scegli un anno ({years}) con 1–500 vendite. Il calcolatore attuale non copre altri anni fiscali."
 }

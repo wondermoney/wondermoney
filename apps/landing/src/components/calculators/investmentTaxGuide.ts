@@ -8,7 +8,10 @@ import { BadgePercent, Banknote, Landmark, Receipt, Scale, TrendingDown, Trendin
 import {
   INVESTMENT_TAX,
   INVESTMENT_TAX_EXAMPLE,
+  INVESTMENT_TAX_YEAR,
+  compulsoryAggregationCents,
   computeInvestmentTax,
+  surchargeSteps,
 } from "@/lib/calculators/investmentTax";
 import { formatMoney, formatPercent } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
@@ -45,7 +48,8 @@ export function buildInvestmentTaxGuide(locale: Lang) {
   const percent = (value: number) => formatPercent(locale, value, { decimals: 0 });
   const chosen = result.chosen?.kind ?? "none";
   const values = {
-    year: String(INVESTMENT_TAX.incomeYear),
+    year: String(INVESTMENT_TAX_YEAR),
+    previousYear: "2026",
     gains: money(result.gains),
     losses: money(result.losses),
     balance: money(result.net),
@@ -56,7 +60,11 @@ export function buildInvestmentTaxGuide(locale: Lang) {
     aggregated: money(result.aggregatedTax),
     difference: money(Math.abs(result.difference)),
     income: money(INVESTMENT_TAX_EXAMPLE.otherIncome),
-    threshold: money(INVESTMENT_TAX.compulsoryAggregationCents / 100),
+    threshold: money(compulsoryAggregationCents(INVESTMENT_TAX_YEAR) / 100),
+    previousThreshold: money(compulsoryAggregationCents(2026) / 100),
+    surchargeFrom: money(surchargeSteps(INVESTMENT_TAX_YEAR).fromCents / 100),
+    previousSurchargeFrom: money(surchargeSteps(2026).fromCents / 100),
+    surchargeTop: money(surchargeSteps(INVESTMENT_TAX_YEAR).topFromCents / 100),
     short: money(result.compulsory.shortBalance),
     rate: percent(INVESTMENT_TAX.autonomousRateBp / 100),
     effective: percent(result.effectivePercent),
@@ -65,7 +73,7 @@ export function buildInvestmentTaxGuide(locale: Lang) {
     thirty: percent(30),
     chosen: guide(`labels.${chosen}`),
     deadline: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-      new Date(Date.UTC(INVESTMENT_TAX.incomeYear + 1, 7, 31)),
+      new Date(Date.UTC(INVESTMENT_TAX_YEAR + 1, 7, 31)),
     ),
     reviewed: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
       new Date(INVESTMENT_TAX.reviewed),

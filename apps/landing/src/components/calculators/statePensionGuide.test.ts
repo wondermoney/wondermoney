@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { formatAgeInText } from "@/lib/calculators/retirementDateFormat"
 import { formatMoney } from "@/lib/numberFormat"
 import { SUPPORTED_LANGS } from "@/lib/routes"
 import { expectFormulaLinks, expectStableIds, expectTerms } from "./guideTestUtils"
@@ -61,7 +62,7 @@ describe("state pension guide content", () => {
 		expect(guide.values.enteredTotal).toBe(money(comparison.entered.cumulativeCents))
 		expect(guide.values.horizon).toBe("85")
 		expect(comparison.breakEvenAgeMonths).not.toBeNull()
-		expect(guide.values.breakEvenYears).toBe(String(Math.floor(comparison.breakEvenAgeMonths / 12)))
+		expect(guide.values.breakEvenAge).toBe(formatAgeInText(lang, comparison.breakEvenAgeMonths))
 		expect(guide.notes.some((note) => note.id === STATE_PENSION_GUIDE_IDS.compare)).toBe(true)
 	})
 

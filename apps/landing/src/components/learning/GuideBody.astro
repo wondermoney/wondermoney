@@ -10,13 +10,15 @@ type ReferenceItem = {
 interface Props {
 	/** The guide's sources, listed under its text. */
 	references?: ReadonlyArray<ReferenceItem>
+	/** The references' heading, in the page's language. */
+	referencesTitle: string
 }
 
 /**
  * A learn guide's article: its Markdown body (the default slot) set in the
  * article prose, then its references.
  */
-const { references = [] } = Astro.props
+const { references = [], referencesTitle } = Astro.props
 const referenceItems = references.filter((reference) => Boolean(reference.title || reference.url))
 ---
 
@@ -25,5 +27,5 @@ const referenceItems = references.filter((reference) => Boolean(reference.title 
 		<slot />
 	</section>
 
-	{referenceItems.length > 0 && <ReferenceList references={referenceItems} />}
+	{referenceItems.length > 0 && <ReferenceList title={referencesTitle} references={referenceItems} />}
 </div>

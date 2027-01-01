@@ -9,9 +9,10 @@ import {
   FREELANCER_ACTIVITIES,
   FREELANCER_BUDGET_EXAMPLE,
   FREELANCER_BUDGET_SOURCES,
-  FREELANCER_BUDGET_YEAR,
+  FREELANCER_BUDGET_YEARS,
   FREELANCER_MAX_MONTHLY,
   FREELANCER_WITHHOLDINGS,
+  freelancerYearSources,
   spreadQuarterly,
   type FreelancerBudgetParams,
 } from "@/lib/calculators/freelancerBudget";
@@ -29,7 +30,6 @@ type Props = {
 };
 
 const EXAMPLE_QUARTER = FREELANCER_BUDGET_EXAMPLE.previousQuarter;
-const year = FREELANCER_BUDGET_YEAR;
 const k = (key: string) => `tools.householdBudget.freelancer.${key}`;
 
 type Month = ReturnType<typeof computeFreelancerBudget>["months"][number];
@@ -42,7 +42,7 @@ function useFormats(locale: Lang): Formats {
     const number = new Intl.NumberFormat(intl, { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const names = (month: "short" | "long") => {
       const format = new Intl.DateTimeFormat(intl, { month, timeZone: "UTC" });
-      return Array.from({ length: 12 }, (_, index) => format.format(new Date(Date.UTC(year, index, 1))));
+      return Array.from({ length: 12 }, (_, index) => format.format(new Date(Date.UTC(2027, index, 1))));
     };
     return { money: (value: number) => number.format(value), short: names("short"), long: names("long") };
   }, [locale]);
@@ -54,6 +54,7 @@ function FreelancerBudgetPlanner({ onUseMonth, onEdit }: Props) {
   const [quarterly, setQuarterly] = useState(EXAMPLE_QUARTER);
   const [loaded, setLoaded] = useState<number | null>(null);
   const result = useMemo(() => computeFreelancerBudget(params), [params]);
+  const { year } = result;
   const formats = useFormats(locale);
   const { money } = formats;
   const monthName = (month: number, style: "short" | "long") => formats[style][month - 1];
@@ -103,6 +104,9 @@ function FreelancerBudgetPlanner({ onUseMonth, onEdit }: Props) {
         </div>
 
         <div className="space-y-5 lg:order-1 lg:col-span-7">
+          <RadioGroup name="freelancer-year" legend={t(k("year"))} variant="segmented" value={String(year)}
+            options={FREELANCER_BUDGET_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+            onChange={(value) => change({ year: FREELANCER_BUDGET_YEARS.find((option) => String(option) === value) ?? year })} />
           <div className="flex flex-wrap items-end gap-3">
             <Field id="freelancer-quarterly" label={t(k("quarterly"))} className="w-56">
               {amountInput("freelancer-quarterly", quarterly, setQuarterly, FREELANCER_MAX_MONTHLY * 3)}
@@ -136,12 +140,15 @@ function FreelancerBudgetPlanner({ onUseMonth, onEdit }: Props) {
           <RadioGroup name="freelancer-withholding" legend={t(k("withholding"))} variant="segmented" value={result.withholding}
             options={FREELANCER_WITHHOLDINGS.map((value) => ({ value, label: t(k(`withholdings.${value}`)) }))}
             onChange={(withholding) => change({ withholding })} />
+          {year === 2027 && result.withholding === "full" && (
+            <p id="freelancer-withholding-note" className="text-sm text-muted-foreground">{t(k("withholdingNote"))}</p>
+          )}
           <CheckboxField id="freelancer-exempt" label={t(k("exempt"))} checked={params.exempt}
             onChange={(exempt) => change({ exempt })} />
         </div>
       </div>
 
-      <MonthTable months={result.months} formats={formats} onUse={useMonth} />
+      <MonthTable year={year} months={result.months} formats={formats} onUse={useMonth} />
       <p role="status" className="text-sm text-muted-foreground">{loaded === null ? "" : t(k("loaded"), { month: monthName(loaded, "long") })}</p>
 
       <div className="space-y-2 text-sm text-muted-foreground">
@@ -154,6 +161,9 @@ function FreelancerBudgetPlanner({ onUseMonth, onEdit }: Props) {
           <a className="text-primary underline" href={FREELANCER_BUDGET_SOURCES.coefficients}>{t(k("coefficientsSource"))}</a>{" · "}
           <a className="text-primary underline" href={FREELANCER_BUDGET_SOURCES.brackets}>{t(k("bracketsSource"))}</a>{" · "}
           <a className="text-primary underline" href={FREELANCER_BUDGET_SOURCES.withholding}>{t(k("withholdingSource"))}</a>
+          {freelancerYearSources(year).map(({ act, url }) => (
+            <span key={url}>{" · "}<a className="text-primary underline" href={url}>{act}</a></span>
+          ))}
         </p>
         <p><a className="font-medium text-primary underline" href={toLocalizedPath("toolRecibosVerdes", locale)}>{t(k("recibosLink"))}</a></p>
       </div>
@@ -163,7 +173,8 @@ function FreelancerBudgetPlanner({ onUseMonth, onEdit }: Props) {
 
 // Memoized: the planner re-renders on every keystroke, but the twelve rows change only when the
 // figures do (a quarterly figure being typed, before "Fill", leaves them alone).
-const MonthTable = memo(function MonthTable({ months, formats, onUse }: {
+const MonthTable = memo(function MonthTable({ year, months, formats, onUse }: {
+  year: number;
   months: readonly Month[];
   formats: Formats;
   onUse: (row: Month) => void;

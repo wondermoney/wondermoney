@@ -15,7 +15,7 @@ import { formatMoney, formatPercent } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 import type { GuideFigure, GuideFlowOperator } from "./guideBlocks";
-import { DEFAULT_CONTRIBUTION_SCHEDULE, projectContributions } from "@/lib/calculators/accountContributions";
+import { DEFAULT_CONTRIBUTION_SCHEDULE, FIRST_START_MONTH, projectContributions } from "@/lib/calculators/accountContributions";
 
 const find = (id: string) => {
   const account = REMUNERATED_ACCOUNTS.find((item) => item.id === id);
@@ -33,7 +33,7 @@ export const REMUNERATED_ACCOUNTS_CAPPED_AMOUNT = 50_000;
 
 export function recurringAccountsExample() {
   const projection = projectContributions(find("bankinter-conta-mais-ordenado"), 9_000, {
-    ...DEFAULT_CONTRIBUTION_SCHEDULE, contribution: 200, months: 24,
+    ...DEFAULT_CONTRIBUTION_SCHEDULE, startMonth: FIRST_START_MONTH, contribution: 200, months: 24,
   });
   if (!projection?.single) throw new Error("Invalid recurring savings example");
   return projection.single;

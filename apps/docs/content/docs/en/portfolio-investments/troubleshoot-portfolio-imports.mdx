@@ -29,6 +29,10 @@ If an import fails or the numbers do not look right, work through the checks bel
 4. Fix the source file if dates, quantities, or currencies are wrong.
 5. Re-run the import only after the preview looks correct.
 
+## Sales saved as buys
+
+Some brokers mark a sale only with a plus or minus sign. Before the January 2027 update, WonderMoney could read that sign the wrong way and save sales as buys. Trades already saved aren't corrected. Delete the wrong ones first, then import the file again: if you import it without deleting them, the sales are added beside the wrong buys.
+
 ## When to contact support
 
 Contact support if the file is valid but the importer still rejects it, or if rows import successfully but the resulting holdings are clearly wrong.

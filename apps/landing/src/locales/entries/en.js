@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.en = {
       "pageTitle": "Portugal family allowance calculator 2027",
       "pageDescription": "Estimate the 2027 abono de família from your household income and your children's ages: the band, each child's amount and the monthly and yearly totals.",
       "fields": {
-        "year": "Year of the first request",
+        "year": "Year of the allowance",
+        "situation": "Your case",
         "income": "Household income for {{year}}",
         "singleParent": "One adult is responsible for the children"
       },
+      "situations": {
+        "firstRequest": "First request",
+        "receiving": "Already received it before {{year}}"
+      },
       "help": {
-        "income": "Every member's gross annual income, before tax and contributions. A first request counts the income of the year before. If you already received the allowance before {{year}}, {{receivingYear}}'s income counts and the band can be another one.",
+        "income": "Every member's gross annual income, before tax and contributions.",
         "singleParent": "Tick if the children live with you alone or with a single responsible adult. Each child is then worth 50% more."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "guide": {
         "exampleTitle": "Worked example",
-        "example": "A household with {{income}} of income in {{incomeYear}} and {{count}} children divides that by {{divisor}}: the reference income is {{reference}}, which puts it in band {{band}}. The children bring {{monthly}} a month, or {{annual}} in a year.",
+        "example": "On a first request, a household with {{income}} of income in {{incomeYear}} and {{count}} children divides that by {{divisor}}: the reference income is {{reference}}, which puts it in band {{band}}. The children bring {{monthly}} a month, or {{annual}} in a year.",
         "breakdownCaption": "What each child brings a month in the example, and what that adds up to over a month and a year.",
         "methodTitle": "How it is worked out",
         "formulasLabel": "Formulas",
         "terms": {
           "reference": "Reference income",
+          "incomes": "The income that counts",
           "bands": "Bands",
           "amounts": "Each child's amount",
           "secondChild": "Second child and later ones",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.en = {
         },
         "method": {
           "reference": "Every member's annual income is added up and divided by the number of children entitled to the allowance plus one. It is the step Social Security describes in the allowance's practical guide.",
-          "bands": "The result is compared with 0,5, 1, 1,7 and 2,5 times the IAS times 14. With the {{incomeYear}} IAS of {{ias}}, band 1 runs to {{firstLimit}} and band 4 to {{fourthLimit}}; above that, band 5 pays nothing.",
+          "incomes": "A first request made in {{year}} counts the {{incomeYear}} income. If you already received the allowance before {{year}}, the {{receivingYear}} income counts: the yearly proof of income is made in October, on the year before, and the band it gives applies from 1 January (article 40.º of Decreto-Lei n.º 176/2003).",
+          "bands": "The result is compared with 0,5, 1, 1,7 and 2,5 times the IAS times 14. With the {{incomeYear}} IAS of {{ias}}, band 1 runs to {{firstLimit}} and band 4 to {{fourthLimit}}; above that, band 5 pays nothing. For a household that already received the allowance before {{year}}, with the {{receivingYear}} IAS of {{receivingIas}}, those limits are {{receivingFirstLimit}} and {{receivingFourthLimit}}.",
           "amounts": "Each child gets the band's amount for their age: up to 36 months, 37 to 72 months, or over 72 months. In band 4 there is nothing from 72 months on.",
           "secondChild": "The second child and the ones after, while they are 36 months or younger, add the increase in the table further down. The amount depends on whether the household has two children or more than two, and the eldest child is the first holder, so does not count towards it.",
           "singleParent": "In a single-parent household each child is worth 50% more: in band 1, up to 36 months, {{singleBase}} becomes {{singleTotal}}. The increase applies to the second child's increase too. Since 2027, an adult child with a disability who is no longer entitled to the allowance can stay in the household without this increase being lost, under article 8.º-A of Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.en = {
         "increaseMore": "With more than 2 children",
         "scopeTitle": "What the estimate covers",
         "scopeSupportedTerm": "It covers",
-        "scopeSupportedBody": "A household with children in Portugal, on the previous year's income and that year's IAS, with the 2026 or 2027 amounts by band and age, the second child's increase and the single-parent one.",
+        "scopeSupportedBody": "A household with children in Portugal, on a first request or when it already received the allowance, with the income that counts in each case and that year's IAS, with the 2026 or 2027 amounts by band and age, the second child's increase and the single-parent one.",
         "scopeUnsupportedTerm": "It leaves out",
         "scopeUnsupportedBody": "The disability bonus, the child guarantee (with a reference value of {{guarantee}} a year), September's double payment, arrears, and how the allowance interacts with the social insertion income, which follows other rules.",
         "scopePrenatalTerm": "Pre-natal allowance",
         "scopePrenatalBody": "It still exists in 2027, with the same amounts as the up-to-36-months line and 35% more in a single-parent household, but it is paid to the pregnant woman from the 13th week and not to a child, so it is not part of this estimate.",
         "scopeIncomeTerm": "Income that changes, and savings",
-        "scopeIncomeBody": "If the income changes during the year the band is reassessed; a household that already received the allowance before {{year}} is assessed on the {{receivingYear}} income and that year's IAS of {{receivingIas}}, which can give another band. The household's savings, shares and other financial assets may also not exceed {{patrimony}}.",
+        "scopeIncomeBody": "If the income changes during the year the band can be reassessed, which this estimate leaves out. The household's savings, shares and other financial assets may also not exceed {{patrimony}}.",
         "sourcesTitle": "Sources",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, of 31 December, which sets the 2027 amounts (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, of 5 February, which sets the 2026 amounts (Diário da República)",
@@ -700,14 +707,15 @@ self.__WM_TRANSLATIONS__.en = {
       "shortName": "Shares and ETF tax",
       "subtitle": "Estimate the IRS on the shares and ETFs you sold in Portugal, sale by sale, and see whether the 28% rate or aggregating with your income leaves less tax to pay.",
       "description": "Estimate the IRS on share and ETF sales, with the holding-period exclusion, the commissions and the choice between 28% and aggregation.",
-      "pageTitle": "Shares and ETF tax calculator Portugal 2026",
-      "pageDescription": "Estimate the 2026 IRS on share and ETF sales in Portugal: gains, losses, commissions, the holding-period exclusion, the 28% rate and aggregation.",
+      "pageTitle": "Shares and ETF tax calculator Portugal 2026-2027",
+      "pageDescription": "Estimate the 2026 or 2027 IRS on share and ETF sales in Portugal: gains, losses, commissions, the holding-period exclusion, the 28% rate and aggregation.",
       "sections": {
         "sales": "Sales in the year",
         "income": "Your other income",
         "broker": "Where you hold the assets"
       },
       "fields": {
+        "year": "Year of the sales",
         "asset": "Asset",
         "days": "Days held",
         "daysUnit": "days",
@@ -748,6 +756,7 @@ self.__WM_TRANSLATIONS__.en = {
         "negative": "Enter a positive amount.",
         "tooLarge": "Enter an amount up to {{amount}}.",
         "days": "Enter the days as a whole number, up to {{days}}.",
+        "year": "This sale is from another year. Choose that year above, or remove it.",
         "empty": "Add at least one sale to see the estimate.",
         "summary": "Check the highlighted fields to see your estimate."
       },
@@ -793,7 +802,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "guide": {
         "exampleTitle": "Worked example",
-        "example": "{{gains}} of gains and {{losses}} of losses in the year leave a balance of {{balance}}. The holding period leaves {{excluded}} out of tax and the {{fees}} of commissions and sale costs are already inside each gain, so {{taxable}} are taxed. At the 28% that is {{standalone}}; added to other income of {{income}} it is {{aggregated}}, so {{chosen}} pays less.",
+        "example": "{{gains}} of gains and {{losses}} of losses in {{year}} leave a balance of {{balance}}. The holding period leaves {{excluded}} out of tax and the {{fees}} of commissions and sale costs are already inside each gain, so {{taxable}} are taxed. At the 28% that is {{standalone}}; added to other income of {{income}} it is {{aggregated}}, so {{chosen}} pays less.",
         "exampleNote": "The tax is settled with the return for {{year}} and paid by {{deadline}}, with nothing withheld at source.",
         "methodTitle": "How the estimate works",
         "formulasLabel": "Formulas",
@@ -831,13 +840,13 @@ self.__WM_TRANSLATIONS__.en = {
         "methodFees": "Commissions and other costs necessary to buy and to sell are added to the acquisition value of each operation (art. 51(1)(b)), so they come off that sale's gain. Account maintenance fees and platform subscriptions are not costs of the operation.",
         "methodRate": "A positive balance is taxed at the autonomous rate of {{rate}} (art. 72(1)(c)). It is not withheld at source: it is settled with the annual return.",
         "methodAggregation": "You may instead aggregate the balance with the rest of your income (art. 72(13)), and then every gain of category G of the year comes in too, and pay the general rates of art. 68 plus the solidarity surcharge of art. 68-A. The estimate shows the IRS with the balance less the IRS without it: the extra tax the gain causes.",
-        "methodCompulsory": "Aggregation is compulsory for the balance coming from assets held less than 365 days when your taxable income including it reaches the last bracket of the general rates: {{threshold}} for {{year}} (art. 72(14)). The rest stays at 28%.",
+        "methodCompulsory": "Aggregation is compulsory for the balance coming from assets held less than 365 days when your taxable income including it reaches the last bracket of the general rates: {{threshold}} for {{year}} and {{previousThreshold}} for {{previousYear}} (art. 72(14)). The rest stays at 28%.",
         "methodLosses": "A negative balance pays no tax. It can be carried forward five years only when you opt, or are obliged, to aggregate (art. 55(1)(d)); otherwise the loss dies with the year. For the same reason, a loss you bring from an earlier year only counts in the aggregation.",
-        "methodSurcharge": "The solidarity surcharge adds 2.5% to the part of the taxable income between 80 000 and 250 000 and 5% above that (art. 68-A). It only matters for the aggregation, and only from 80 000 of income.",
+        "methodSurcharge": "The solidarity surcharge adds 2.5% to the part of the taxable income between {{surchargeFrom}} ({{previousSurchargeFrom}} for {{previousYear}} income) and {{surchargeTop}}, and 5% above that (art. 68-A). It only matters for the aggregation.",
         "methodMinimum": "The minimum existence of art. 70 lowers the tax of those whose income comes mostly from work or pensions. It never reaches income taxed at the autonomous rate, and it is not modelled here: aggregating a low income is already cheaper because the first brackets are below 28%.",
         "methodDeclaration": "Sales held at a Portuguese broker go in Anexo G, quadro 9, of the return; sales held abroad go in Anexo J, quadro 9.2A, with the country of the counterparty. The option for aggregation is marked in quadro 15 of Anexo G or 9.2C of Anexo J.",
         "scopeTitle": "What is covered",
-        "scopeSupported": "Individuals who are Portuguese tax residents, selling listed shares or units of open investment funds held as a private asset, in {{year}}.",
+        "scopeSupported": "Individuals who are Portuguese tax residents, selling listed shares or units of open investment funds held as a private asset, in {{previousYear}} or {{year}}.",
         "scopeUnsupportedTerm": "Not supported",
         "scopeUnsupportedBody": "Unlisted shareholdings, where only half of the balance counts (art. 43(3)); the monetary correction of art. 50; foreign-currency conversion; the credit for tax paid abroad; the assets of art. 10(1)(k), with their own regime since 2023; dividends and other distributions; direct redemptions with a fund; non-residents; and the reduced rates of the Azores and Madeira.",
         "assumptionsTitle": "Assumptions",
@@ -851,30 +860,32 @@ self.__WM_TRANSLATIONS__.en = {
         "sourceExpenses": "CIRS, article 51: commissions and costs of the acquisition and the sale (consulted 1 December 2026)",
         "sourceLosses": "CIRS, article 55: deduction of losses and the five-year carry-forward (consulted 1 December 2026)",
         "sourceRates": "CIRS, article 72: the 28%, the option and the compulsory aggregation (consulted 1 December 2026)",
-        "sourceBrackets": "CIRS, article 68: the {{year}} brackets, Decreto-Lei n.º 212/2026 (consulted 1 December 2026)",
-        "sourceSurcharge": "CIRS, article 68-A: the solidarity surcharge (consulted 1 December 2026)",
+        "sourceBrackets": "CIRS, article 68: the {{previousYear}} brackets, Decreto-Lei n.º 212/2026 (consulted 1 December 2026)",
+        "sourceSurcharge": "CIRS, article 68-A: the solidarity surcharge for {{previousYear}} (consulted 1 December 2026)",
+        "sourceBudget2027": "Lei n.º 71-D/2026 (State Budget for {{year}}), article 92: the {{year}} brackets and surcharge (consulted 1 January 2027)",
         "sourcePayment": "CIRS, article 97: the tax is paid by 31 August of the following year (consulted 1 December 2026)",
         "sourceAnexoG": "Anexo G of the return: quadro 9 and the holding-period column (consulted 1 December 2026)",
         "sourceOficio": "Ofício Circulado n.º 20278/2025: the exclusions of art. 43(5) from 2024 income on",
         "sourceGuide": "Taxing financial products under the IRS, the Tax Authority's guide (consulted 1 December 2026)",
-        "reviewed": "Rules and rates for {{year}} income reviewed on {{reviewed}}."
+        "reviewed": "Rules and rates for {{previousYear}} and {{year}} income reviewed on {{reviewed}}. For these sales, the {{year}} State Budget only changes the brackets and where the surcharge starts. The 28%, the holding periods and the loss rules stay."
       },
       "nextStepHeadline": "Register the sale and keep the tax apart",
       "nextStepDescription": "Nothing was withheld, so the tax only leaves your account next year. Import your broker's export into WonderMoney, record the sale and set the amount aside before the return is due.",
       "nextStepCta": "Set the tax aside in WonderMoney",
       "portfolio": {
         "title": "Review portfolio sales",
-        "intro": "In the app, open Portfolio → Realized gains, select 2026 and download the tax-review file. Import it here to reconcile sales before adding them to the estimate.",
+        "intro": "In the app, open Portfolio → Realized gains, select 2026 or 2027 and download the tax-review file. Import it here to reconcile sales before adding them to the estimate.",
         "appLink": "Open my portfolio",
         "file": "Choose the portfolio tax-review file",
         "privacy": "The file is read in this browser, without uploading or saving its contents. Reloading clears the review. Keep the downloaded file private.",
-        "invalid": "Choose a valid WonderMoney 2026 tax-review JSON file (1–500 sales, up to 1 MB).",
+        "invalid": "Choose a valid WonderMoney tax-review JSON file for 2026 or 2027. Each file holds one year of sales (1–500 sales, up to 1 MB).",
         "duplicate": "This file includes sales already added. Choose Replace to use a corrected copy, or exclude those rows before appending.",
+        "otherYear": "This file has sales from {{file}} and the estimate is for {{year}}. Each year has its own balance: choose Replace to estimate {{file}}.",
         "applied": "Reviewed rows added. Check the sales, other taxable income, prior losses and broker settings below.",
         "lots": "Lots and dates: Portuguese FIFO applies per custodian, which may differ from the portfolio method. The oldest consumed lot is not every lot. Enter the actual acquisition date; split sales across acquisition lots and reconcile transfers and corporate actions with broker records.",
         "fees": "Fees: the draft basis includes purchase fees and proceeds are already net of sale fees. Leave additional costs at zero unless absent from those amounts, or enter gross proceeds and the sale fee separately. Never deduct a fee twice.",
         "fx": "Currency: even an EUR report may convert the purchase basis at the sale date. Check acquisition, sale and fee amounts separately against the official exchange rates and dates applicable under article 23. No tax FX is calculated here.",
-        "scope": "Scope: listed shares and eligible open-ended ETFs, mainland Portuguese residents, 2026 only. Use one taxpayer’s sales. Exclude cryptoassets, derivatives, unlisted shares, fund redemptions and cases needing special regimes, foreign tax credits or monetary correction. The estimator does not calculate article 50 corrections.",
+        "scope": "Scope: listed shares and eligible open-ended ETFs, mainland Portuguese residents, 2026 and 2027, one year at a time. Use one taxpayer’s sales. Exclude cryptoassets, derivatives, unlisted shares, fund redemptions and cases needing special regimes, foreign tax credits or monetary correction. The estimator does not calculate article 50 corrections.",
         "row": "Review row {{number}}",
         "ready": "Ready to add",
         "needsReview": "Needs review — not included in the estimate",
@@ -882,6 +893,7 @@ self.__WM_TRANSLATIONS__.en = {
         "currencyWarning": "Currency needs reconciliation: enter verified EUR acquisition, sale and fee amounts. Do not convert only the gain.",
         "feeWarning": "Some fees were omitted from the report because conversion was missing. Rebuild the EUR amounts from supporting records.",
         "dateWarning": "The report has no acquisition date. Find the tax lot’s date and documented basis before including it.",
+        "yearWarning": "This report is for {{year}}. Enter a sale date in that year.",
         "chooseAsset": "Choose a supported asset",
         "acquiredOn": "Acquisition date of this lot",
         "soldOn": "Sale date",
@@ -1750,6 +1762,7 @@ self.__WM_TRANSLATIONS__.en = {
         "plannersLabel": "Year planners",
         "intro": "Twelve months of variable income in {{year}}: what to set aside for Social Security and IRS, and the buffer for lean months. The figures stay in your browser.",
         "reset": "Restore freelancer example",
+        "year": "Year",
         "quarterly": "Receipts per quarter",
         "fill": "Fill the 12 months",
         "receiptsLegend": "Receipts per month (gross, without VAT)",
@@ -1767,6 +1780,7 @@ self.__WM_TRANSLATIONS__.en = {
           "full": "23%",
           "reduced": "11.5%"
         },
+        "withholdingNote": "From 2027 the law adjusts the 23% to what you receive in the year, but the order with the rules is still missing. Until then the planner uses the 23% of 2026.",
         "setAside": "Set aside each month",
         "socialSecurityYear": "Social Security in {{year}}",
         "irsYear": "Estimated IRS for {{year}}",
@@ -4381,7 +4395,7 @@ self.__WM_TRANSLATIONS__.en = {
       "fields": {
         "year": "Year the benefit is paid",
         "grossMonthly": "Gross monthly salary",
-        "allowances": "Allowances",
+        "allowances": "Holiday and Christmas allowances",
         "age": "Age when you became unemployed",
         "contributionMonths": "Months with registered pay",
         "years20": "Years with registered pay in the last 20",
@@ -4389,14 +4403,14 @@ self.__WM_TRANSLATIONS__.en = {
         "dependants": "Children or dependants"
       },
       "allowanceOptions": {
-        "fourteen": "14 payments (holiday and Christmas paid separately)",
-        "twelfths": "In twelfths (the salary already includes them)"
+        "fourteen": "Paid separately (14 payments)",
+        "twelfths": "In twelfths (already in the salary)"
       },
       "households": {
-        "alone": "I live alone or my partner has no right to the increase",
+        "alone": "Alone, or no right to the increase",
         "partnerWorking": "My partner is working",
-        "partnerUnemployed": "My partner is also unemployed (registered at IEFP)",
-        "singleParent": "I am the only parent in the household"
+        "partnerUnemployed": "My partner is also unemployed",
+        "singleParent": "I am the only parent"
       },
       "help": {
         "year": "The limits follow the IAS of the year each month is paid, even if the benefit started the year before.",
@@ -4425,7 +4439,8 @@ self.__WM_TRANSLATIONS__.en = {
         "total": "Estimated total over the whole period",
         "netBefore": "Estimated net reference pay per month",
         "drop": "Monthly income drop for your budget",
-        "increaseApplied": "The 10% increase for households with children is included.",
+        "increaseApplied": "That is before the 10% increase for households with children, which is added afterwards. The law does not say whether the limits also cover the increase, so the real amount can be lower.",
+        "increaseCapped": "The 10% increase for households with children is added afterwards, but only up to the maximum of 2.5 times the IAS ({{max}} a month). The law does not say whether the other limits also cover the increase, so the real amount can be lower.",
         "estimate": "An estimate for planning, not a decision. Segurança Social calculates the real amount from your registered pay.",
         "limit": {
           "none": "The amount is 65% of your reference pay; no limit applied.",
@@ -4452,7 +4467,7 @@ self.__WM_TRANSLATIONS__.en = {
         "methodAmount": "The daily benefit is 65% of the RR. The monthly figure is 30 days of it.",
         "methodLimits": "The monthly benefit cannot exceed 2.5 times the IAS ({{max}} in 2027, {{max2026}} in 2026) or 75% of the net RR, and cannot be below 1 IAS ({{ias}} in 2027, {{ias2026}} in 2026), except when the net RR is lower than the IAS. The 1 IAS minimum prevails over the 75% cap, but the benefit never exceeds the net RR itself (art. 29 of Decreto-Lei n.º 220/2006). When the pay used is at least the minimum wage ({{rmmg}} in 2027, {{rmmg2026}} in 2026), the minimum is 1.15 IAS. A new IAS counts from the day it takes effect (art. 35), so a benefit that began in 2026 has the 2027 limits from January 2027. The total keeps the limits of the year you choose until the end.",
         "methodNet": "The net RR is the RR minus 11% Social Security and the IRS withholding rate (art. 29 n.º 4 of Decreto-Lei n.º 220/2006). The rate comes from the withholding tables for your household, according to the net RR. The calculator looks up the 2026 mainland tables at the RR minus 11% and applies that rate to the whole RR, as a single holder, or as married with two earners if your partner is in the household. The 2027 tables were not published on 1 January 2027, so the 2026 tables are used for both years.",
-        "methodIncrease": "The benefit goes up 10% when both partners are unemployed and registered, or you are the only parent, and there are children or dependants. It must be requested. The calculator applies it to the limited amount and never above 2.5 IAS.",
+        "methodIncrease": "The benefit goes up 10% when both partners are unemployed and registered, or you are the only parent, and there are children or dependants. It must be requested. The calculator applies it to the limited amount and never above 2.5 IAS. If the limits also covered the increase, the cap of 75% of net pay would leave at most 2.7% of it, and nothing for most salaries.",
         "methodDuration": "The duration depends on your age and months with registered pay, plus extra days for every full 5 years with registered pay in the last 20: 30 days up to age 39, 45 days from 40 to 49 and 60 days from 50.",
         "methodNoReduction": "The old 10% cut after 180 days of payment is not applied: art. 28 of the consolidated Decreto-Lei n.º 220/2006 no longer has it.",
         "methodTax": "The Segurança Social guide says the benefit does not have to be declared for IRS. Confirm your own case with the Tax Authority.",
@@ -4482,30 +4497,31 @@ self.__WM_TRANSLATIONS__.en = {
         "sourceIncrease": "Decreto-Lei n.º 119/2021: the 10% increase for households with children and the 1.15 IAS minimum",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): the 2027 IAS of 555.39 euros",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027",
-        "reviewed": "Rules and values reviewed on 1 January 2027 against the consolidated text of Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 and 37) in the Diário da República, and on 19 November 2026 against the Segurança Social guide (v. October 2026) and the gov.pt service page (updated 19 October 2026). Segurança Social's 2027 guide was not checked. The order of the limits follows art. 29. Art. 28-A applies the 10% to the amount of art. 28 and does not say how the limits then act, so applying it after them is our simplification. The gov.pt page works one example with a 9.4% IRS rate that we cannot reproduce from the 2026 tables, so the real cap can be lower than shown."
+        "reviewed": "Rules and values reviewed on 1 January 2027 against the consolidated text of Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 and 37) in the Diário da República, and on 19 November 2026 against the Segurança Social guide (v. October 2026) and the gov.pt service page (updated 19 October 2026). Segurança Social's 2027 guide was not checked. The order of the limits follows art. 29. Art. 28-A applies the 10% to the amount of art. 28 and does not say how the limits of art. 29 then act, so applying it after them is our simplification. Earlier laws did say it, in different ways (Lei n.º 5/2010, art. 2, and Lei n.º 83-C/2013, art. 116), and we found no official worked example. The gov.pt page works one example with a 9.4% IRS rate that we cannot reproduce from the 2026 tables, so the real cap can be lower than shown."
       },
       "nextStepHeadline": "Before the income drops, plan the cushion",
       "nextStepDescription": "WonderMoney shows your cash, your monthly spending and how long your savings last on a lower income.",
       "nextStepCta": "Estimate how long your cash buffer will last"
     },
     "sickPay": {
-      "title": "Portugal sick pay calculator 2026 (subsídio de doença)",
+      "title": "Portugal sick pay calculator 2027 (subsídio de doença)",
       "shortName": "Sick pay",
       "subtitle": "Estimate the subsídio de doença for a baixa médica: amount by duration band, waiting days and the income gap.",
       "description": "Estimate sick pay in Portugal: daily amount, total, waiting days and the gap against your net pay.",
-      "pageTitle": "Sick pay calculator Portugal 2026: subsídio de doença",
-      "pageDescription": "Estimate sick pay in Portugal: reference pay over 180 days, 55% to 75% by duration, the 3 waiting days, the 9.20 minimum and your income gap on sick leave.",
+      "pageTitle": "Sick pay calculator Portugal 2027: subsídio de doença",
+      "pageDescription": "Estimate sick pay in Portugal: reference pay over 180 days, 55% to 75% by duration, the 3 waiting days, the 9.70 minimum and your income gap on sick leave.",
       "fields": {
         "grossMonthly": "Gross monthly salary",
-        "allowances": "Allowances",
+        "year": "Year of the sick leave",
+        "allowances": "Holiday and Christmas allowances",
         "sickDays": "Days of sick leave",
         "dependants": "Children up to 16 (or 24 with child benefit)",
         "disabilityBonus": "Does your household receive the disability bonus for a child or dependant?",
         "hospitalisation": "Hospital stay or outpatient surgery"
       },
       "allowanceOptions": {
-        "fourteen": "14 payments (holiday and Christmas paid separately)",
-        "twelfths": "In twelfths (the salary already includes them)"
+        "fourteen": "Paid separately (14 payments)",
+        "twelfths": "In twelfths (already in the salary)"
       },
       "disabilityBonusOptions": {
         "no": "No",
@@ -4513,6 +4529,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "help": {
         "gross": "The base salary in the months counted, before Social Security and IRS. Holiday and Christmas allowances are not part of the reference pay.",
+        "year": "It sets the daily minimum. The law does not say which year's minimum applies to a leave that runs into January.",
         "allowances": "In twelfths, the calculator takes out the two allowances to get the base salary the reference pay uses.",
         "sickDays": "Total days on the sick note (CIT), counted from the first day. Employees can receive up to 1,095 days.",
         "dependants": "Used for the 5-point increase, which applies with 3 or more children, with the disability bonus, or when the reference pay is 500 euros a month or less.",
@@ -4566,9 +4583,9 @@ self.__WM_TRANSLATIONS__.en = {
         "methodReference": "The reference pay (RR) is the pay registered in the 6 oldest of the 8 months before the month the sick leave starts, without holiday and Christmas allowances, divided by 180. The calculator uses your monthly salary divided by 30.",
         "methodBands": "The daily benefit is a percentage of the RR that grows with the length of the leave: 55% up to 30 days, 60% from day 31 to 90, 70% from day 91 to 365 and 75% beyond that, up to 1,095 days for employees. The days count from the first day of the leave, waiting days included.",
         "methodWaiting": "Employees have a waiting period of 3 days that Segurança Social does not pay. With a hospital stay or outpatient surgery, tuberculosis, or an illness that starts during parental benefit and goes beyond it, payment starts on day 1.",
-        "methodMinimum": "The daily benefit cannot be below {{min}} (30% of the {{rmmg}} minimum wage). If the RR itself is lower, the benefit equals the RR.",
+        "methodMinimum": "The daily benefit cannot be below 30% of the daily minimum wage (art. 19): {{min}} in 2027 (minimum wage of {{rmmg}}) and {{min2026}} in 2026 ({{rmmg2026}}). If the RR itself is lower, the benefit equals the RR.",
         "methodIncrease": "At 55% and 60%, the percentage goes up 5 points when any one of these applies (art. 17(1) of Decree-Law 28/2004): the RR is at most 500 euros a month, the household has 3 or more children up to 16 (or 24 with child benefit), or the household has children who receive the disability bonus on child benefit. The conditions are alternatives, and the 5 points are added once even when more than one applies (art. 17(3)). The calculator asks about all three.",
-        "methodNetCap": "The daily benefit also cannot exceed the net value of the RR. The calculator estimates it with 11% Social Security and the 2026 mainland IRS withholding rate for a single holder.",
+        "methodNetCap": "The daily benefit also cannot exceed the net value of the RR. The calculator estimates it with 11% Social Security and the 2026 mainland IRS withholding rate for a single holder. The 2027 withholding tables were not published on 1 January 2027, so both years use the 2026 rate.",
         "methodGap": "The income gap compares your normal net pay (14 or 12 payments averaged over 12 months) with what Segurança Social pays. For a leave under 30 days, only the pay for the days on leave counts. Holiday and Christmas allowances are not recreated for the days on leave.",
         "methodBudget": "The gap is the income you have to cover from savings or by cutting spending while you are on leave. Use it to size your cushion.",
         "methodFormulasLabel": "Formulas",
@@ -4593,7 +4610,8 @@ self.__WM_TRANSLATIONS__.en = {
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Doença (ISS 5001, v4.55, 23 October 2026), with the 2026 minimum wage of 920 euros",
         "sourceLaw": "Decreto-Lei n.º 28/2004, consolidated version in the Diário da República: the sickness protection regime (art. 17 in the wording of art. 9 of Decreto-Lei n.º 133/2012, with the disability bonus condition in art. 17(1)(c))",
-        "reviewed": "Rules and 2026 values reviewed on 20 November 2026 against the Segurança Social guide and the consolidated text of Decreto-Lei n.º 28/2004 in the Diário da República. The three alternative conditions for the 5-point increase and the floor above 500 euros come from art. 17. Art. 17(4) says the 500 euro figure is updated with the IAS, but we found no act that publishes an updated figure, and the guide in force (ISS 5001 v4.55, 23 October 2026) still gives 500,00 euros, so we keep 500. The estimate of net pay behind the net cap is our simplification.",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027",
+        "reviewed": "Rules and 2026 values reviewed on 20 November 2026 against the Segurança Social guide and the consolidated text of Decreto-Lei n.º 28/2004 in the Diário da República. The three alternative conditions for the 5-point increase and the floor above 500 euros come from art. 17. Art. 17(4) says the 500 euro figure is updated with the IAS, but we found no act that publishes an updated figure, and the guide in force (ISS 5001 v4.55, 23 October 2026) still gives 500,00 euros, so we keep 500. The estimate of net pay behind the net cap is our simplification. On 1 January 2027 we read the limits of art. 19 again and added the 2027 minimum wage. Segurança Social's 2027 guide was not checked.",
         "methodFloor": "Above a reference pay of 500 euros a month, the daily benefit at 55% and 60% cannot be lower than the increased benefit computed on 500 euros: 60% and 65% of 500 divided by 30, which is {{floor55}} and {{floor60}} a day (art. 17(2) of Decree-Law 28/2004). It only matters for a reference pay a little above 500 euros, up to about 545 euros, when no increase applies. It does not apply to the 70% and 75% bands."
       },
       "nextStepHeadline": "Plan for the temporary income gap",
@@ -5334,7 +5352,6 @@ self.__WM_TRANSLATIONS__.en = {
       "description": "Estimate your state pension in Portugal: monthly amount, replacement rate and gap.",
       "pageTitle": "State pension calculator Portugal 2027: old-age pension",
       "pageDescription": "Rough estimate of the Portuguese old-age pension for careers from 2002, with two retirement dates side by side and their break-even age.",
-      "ageValue": "{{years}} years and {{months}} months",
       "fields": {
         "grossMonthly": "Average gross monthly salary (today's euros)",
         "year": "Year the pension starts",
@@ -5404,7 +5421,7 @@ self.__WM_TRANSLATIONS__.en = {
         "sameDate": "The two dates are the same. Change the other date to see them side by side.",
         "unreachable": "With {{years}} years of contributions this date is too early: you would have started contributing before 16.",
         "notOpen": "Early retirement in the general regime needs 40 years of contributions, so this age is not open with {{years}}. The normal age is {{normal}}.",
-        "breakEven": "The later date catches up at {{years}} years and {{months}} months: from then on it has paid out more in total.",
+        "breakEven": "The later date catches up at {{age}}: from then on it has paid out more in total.",
         "noBreakEven": "By age {{age}} the later date has not made up the payments it went without.",
         "aheadEarlier": "By age {{age}} the earlier date has paid out {{more}} more.",
         "aheadLater": "By age {{age}} the later date has paid out {{more}} more.",
@@ -5432,8 +5449,8 @@ self.__WM_TRANSLATIONS__.en = {
         "unsupportedOther": "Early retirement for very long careers (48 years of contributions, or 46 if you started before 17: no penalty and no factor), for long-term unemployment and for physically demanding professions, where the factor can still apply, and disability pensions. Nor the update of a pension already being paid: one awarded in 2026 keeps its calculation and rises from January 2027 under Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Two dates side by side",
         "methodCompareBody": "The comparison prices the same career at two retirement dates, so it leaves out the years of contributions that working longer would add. It adds 14 payments a year from each date up to age {{age}} and stays at the gross pension, in today's euros: no IRS and no update of the pension after retirement. The break-even is the age at which the later date's total reaches the earlier one's.",
-        "compareExample": "Side by side, retiring at {{ageYears}} years and {{ageMonths}} months pays {{monthly}} a month, and at {{otherYears}} years and {{otherMonths}} months it pays {{otherMonthly}}.",
-        "compareExampleTotals": "Up to age {{horizon}} the first receives {{enteredTotal}} in total and the second {{otherTotal}}, and from {{breakEvenYears}} years and {{breakEvenMonths}} months on the second has paid out more.",
+        "compareExample": "Side by side, retiring at {{age}} pays {{monthly}} a month, and at {{otherAge}} it pays {{otherMonthly}}.",
+        "compareExampleTotals": "Up to age {{horizon}} the first receives {{enteredTotal}} in total and the second {{otherTotal}}, and from {{breakEvenAge}} on the second has paid out more.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social guide: old-age pension",
         "sourceLaw": "Decreto-Lei n.º 187/2007, consolidated (Diário da República)",
@@ -8375,7 +8392,7 @@ self.__WM_TRANSLATIONS__.en = {
         "quote": "The monthly fee the creche quoted, before any support. Leave the nappies, the transport and the optional activities out.",
         "coverage": "A creche in the programme is one of the rede solidária with a cooperation agreement, or a private creche in the bolsa de creches aderentes.",
         "birthDate": "It decides both the age limit and the income test: a child born on or after 1 September 2021 is covered whatever the household earns.",
-        "startDate": "The first day of attendance, in {{year}}. A start in the middle of a month is billed for the days attended, and the twelve months run from the month the creche starts.",
+        "startDate": "The first day of attendance, in 2026 or 2027. A start in the middle of a month is billed for the days attended, and the twelve months run from the month the creche starts.",
         "partMonth": "The law sets no rule for a part month: a creche bills either the days attended or the whole month.",
         "income": "The household's income a month, after the taxes that form it, up to {{incomeLimit}}.",
         "householdSize": "The people who share the income, up to {{people}}: the income test divides it by them.",
@@ -8395,7 +8412,7 @@ self.__WM_TRANSLATIONS__.en = {
         "tooLarge": "Enter an amount up to {{max}}.",
         "whole": "Enter a whole number of people.",
         "invalidDate": "Enter a valid date.",
-        "outOfYear": "This estimate covers {{year}}: enter a start date in that year.",
+        "outOfYear": "This estimate covers 2026 and 2027: enter a start date in one of those years.",
         "beforeBirth": "The creche cannot start before the child is born.",
         "tooOld": "A creche takes children up to {{ageLimit}} years, so the start has to come before the third birthday.",
         "summary": "Check the marked fields to see the estimate."
@@ -8425,7 +8442,7 @@ self.__WM_TRANSLATIONS__.en = {
         "monthsTitle": "The creche's twelve months",
         "monthPartial": "Billed for {{days}} of the month's {{total}} days",
         "assumptions": "The estimate starts from {{income}} a month, deducts {{deductible}} of rent or mortgage — never more than the income or the minimum wage — and divides the rest by {{people}} people: {{rc}} a head. It then applies the band's percentage and ends the creche in {{ageLimitMonth}}, the month the child turns {{ageLimit}}. Each month is rounded to the cent.",
-        "coverage": "Estimate for the creche's monthly fee, on the 2026 comparticipação familiar tables and the {{stateValue}} a month the State pays for a free place. Not tax or legal advice."
+        "coverage": "Estimate for the creche's monthly fee, on the comparticipação familiar tables with the {{year}} minimum wage ({{rmmg}}) and the {{stateValue}} a month the State paid for a free place in 2026 (we found no 2027 value). Not tax or legal advice."
       },
       "guide": {
         "exampleTitle": "Worked example",
@@ -8443,15 +8460,15 @@ self.__WM_TRANSLATIONS__.en = {
         },
         "method": {
           "perCapita": "The household's income less its fixed expenses, divided by the people who share it: {{income}} less {{deductible}}, divided by {{people}}, gives {{rc}} a head. The expenses the rule deducts are the taxes that form the net income, the rent or the mortgage, the transport and the health costs; the estimate starts from the income already net, deducts the rent you enter and deducts no more than the income or the minimum wage ({{rmmg}}).",
-          "band": "The band's ceiling is a share of the minimum wage: up to 30 %, 50 %, 70 %, 100 % and 150 % of it, and an open sixth band above. The per-capita income of {{rc}} puts this household in {{escalao}}.",
+          "band": "The band's ceiling is a share of the minimum wage: up to 30 %, 50 %, 70 %, 100 % and 150 % of it, and an open sixth band above. The per-capita income of {{rc}} puts this household in {{escalao}}. The bands use the minimum wage of the year the child starts; the creche normally reviews the amount at the start of the school or calendar year.",
           "familyShare": "The creche's percentage applies to the per-capita income: {{cf}} a month at your band. The table's percentages, which each creche's own rules may set differently, are 15 %, 22.5 %, 27.5 %, 30 %, 32.5 % and 35 %. The estimate never charges more than the creche's own monthly fee.",
-          "free": "Since 1 September 2021 the programme covers every child born from that date, whatever the household earns, in the creches of the rede solidária and in the private ones that joined the bolsa de creches aderentes; a child born before it is covered in the first two bands only. The State pays the creche {{stateValue}} a month for a free place and the family pays nothing of the fee. In the rede solidária, Portaria n.º 198/2022 leaves out only the optional activities and the uniforms; in the adherent private creches, Portaria n.º 305/2022 also leaves out the nappies, the transport and a caução of at most 25 euros.",
+          "free": "Since 1 September 2021 the programme covers every child born from that date, whatever the household earns, in the creches of the rede solidária and in the private ones that joined the bolsa de creches aderentes; a child born before it is covered in the first two bands only. The State paid the creche {{stateValue}} a month for a free place in 2026 (we found no 2027 value) and the family pays nothing of the fee. In the rede solidária, Portaria n.º 198/2022 leaves out only the optional activities and the uniforms; in the adherent private creches, Portaria n.º 305/2022 also leaves out the nappies, the transport and a caução of at most 25 euros. For 2027, art. 214 of Lei n.º 71-D/2026 treats self-employed childminders (amas) like private creches, where the social creches of the area have no free place.",
           "months": "The first year is the twelve months counted from the month the creche starts, not the calendar year: nothing before the first day, the days attended in a part month when the creche bills them, and the whole fee from then on. A part month divides the fee by the month's calendar days. The total sums those twelve months and the average divides it by twelve.",
           "ageLimit": "A creche takes children up to 3 years of age, so the estimate ends the attendance in {{ageLimitMonth}} and counts that month up to the day before the birthday."
         },
         "scopeTitle": "What the estimate covers",
         "scopeSupportedTerm": "Covered",
-        "scopeSupportedBody": "A creche of the rede solidária with a cooperation agreement, or a private creche in the bolsa de creches aderentes, for a child under 3 in 2026, with the fee the creche asks, the household's net income, its size and its rent or mortgage.",
+        "scopeSupportedBody": "A creche of the rede solidária with a cooperation agreement, or a private creche in the bolsa de creches aderentes, for a child under 3 in 2026 or 2027, with the fee the creche asks, the household's net income, its size and its rent or mortgage.",
         "scopeUnsupportedTerm": "Out of the estimate",
         "scopeUnsupportedBody": "The IRS deduction for education expenses, the reduction for a second child in the same creche, a creche's own percentages, the meals and extras it may charge, the caução, the transport, the nappies, the regional regimes of the Azores and Madeira, and the waiting list. Not tax or legal advice.",
         "incomeTestTitle": "The income test",
@@ -8465,8 +8482,9 @@ self.__WM_TRANSLATIONS__.en = {
         "sourceCreche": "Portaria n.º 262/2011: the creche, its services and the age limit",
         "sourceProgramme": "Segurança Social: Creche Feliz, the network of free creches",
         "sourceMinimumWage": "Portal da Habitação: the minimum wage of each year",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027",
         "sourceStateValue": "Government: the value of a free place, raised to 551,50 euros in 2026",
-        "reviewed": "Figures read on {{reviewed}}."
+        "reviewed": "Figures read on {{reviewed}}. The 2027 minimum wage was added on 1 January 2027."
       },
       "nextStepHeadline": "From the creche to the month's budget",
       "nextStepDescription": "Take the net cost to WonderMoney's household budget and see what is left after every expense.",
@@ -8618,12 +8636,13 @@ self.__WM_TRANSLATIONS__.en = {
       "title": "Porta 65 Jovem calculator",
       "shortName": "Porta 65 Jovem",
       "description": "See which Porta 65 Jovem conditions your household meets, how much monthly support you could get and what the rent would leave you to pay.",
-      "pageTitle": "Porta 65 Jovem calculator 2026",
+      "pageTitle": "Porta 65 Jovem calculator 2027",
       "pageDescription": "Estimate Portugal's Porta 65 Jovem rent support: the programme's conditions, your effort rate, the municipal reference rent, the band and the rent left for you.",
       "subtitle": "Enter your age, household, income, municipality and the rent you expect to pay. See each condition in turn, an indicative grant and what the rent leaves in your pocket.",
       "years": "years",
       "fields": {
         "applicantAge": "Your age",
+        "year": "Year of the application",
         "monthlyIncome": "The household's gross monthly income",
         "municipality": "Municipality",
         "referenceRent": "Reference rent for the municipality",
@@ -8632,9 +8651,10 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "help": {
         "applicantAge": "Your age on the first day of the month you apply in (article 7, paragraph 6 of Portaria n.º 277-A/2010).",
+        "year": "It sets the minimum wage and the reference rents.",
         "household": "Only the young applicants count (18 to 35, and in a couple one of them up to 37) and their dependents: children, stepchildren and siblings with no income. Leave out anyone else who lives with you.",
         "monthlyIncome": "Every member's gross category A and B income added up, per month. Income from services on green receipts counts at 70% of the value.",
-        "municipality": "The municipality of the home you want to rent. The official {{year}} table ({{act}}) covers all 308 municipalities, by typology.",
+        "municipality": "The municipality of the home you want to rent. The official table ({{act}}) covers all 308 municipalities, by typology.",
         "referenceRent": "The reference rent for your typology in your municipality. If the application was decided on the table from before September 2026, enter that figure.",
         "typology": "The home's T. A household this size may rent up to {{maxTypology}}.",
         "rent": "The rent you expect to pay, without bills or the building's charges."
@@ -8651,7 +8671,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "municipalities": {
         "manual": "Another municipality",
-        "manualOption": "Another municipality (I'll enter the reference rent)"
+        "manualOption": "Another municipality (enter it)"
       },
       "typologies": {
         "t0": "T0",
@@ -8731,9 +8751,10 @@ self.__WM_TRANSLATIONS__.en = {
         "score": "Estimated score",
         "band": "Band and percentage",
         "tableNote": "Reference rent for {{municipality}} ({{typology}}): {{referenceRent}}. It is the {{act}} ceiling for {{year}}, read on {{date}}.",
+        "tableNoteUpdated": "Reference rent for {{municipality}} ({{typology}}) in {{year}}: {{referenceRent}}. It is the {{act}} ceiling raised by {{update}}, the rent update coefficient (article 3). The official figure may be rounded differently.",
         "manualNote": "The reference rent you entered: {{referenceRent}}. It does not come from the official table, which covers all 308 municipalities by typology.",
         "periodNote": "{{percentage}} is the {{band}} percentage for the first {{monthsPerApplication}} months of support; the programme pays up to {{maxMonths}} months, with the percentage falling every 12.",
-        "coverage": "An indicative estimate. The reference rent is the ceiling the {{act}} fixes for each municipality and typology in {{year}}; since September 2026 it has replaced the earlier Programa de Apoio ao Arrendamento table, which the Portal da Habitação still publishes with lower values and which you can enter by hand. The IHRU decides the application, the score and the allocation, by income and household and up to the year's budget. It does not cover the waiting lists, the landlord's conditions, the increases for historic areas, the interior or single-parent households, the extra 0,25 per person with a disability in the equivalence scale, or the annual renewal. It is not a guarantee of support."
+        "coverage": "An indicative estimate. The reference rent is the ceiling the {{act}} fixes for each municipality and typology, updated each January; since September 2026 it has replaced the earlier Programa de Apoio ao Arrendamento table, which the Portal da Habitação still publishes with lower values and which you can enter by hand. The IHRU decides the application, the score and the allocation, by income and household and up to the year's budget. It does not cover the waiting lists, the landlord's conditions, the increases for historic areas, the interior or single-parent households, the extra 0,25 per person with a disability in the equivalence scale, or the annual renewal. It is not a guarantee of support."
       },
       "guide": {
         "exampleTitle": "A worked example",
@@ -8754,7 +8775,7 @@ self.__WM_TRANSLATIONS__.en = {
           "typology": "Typology"
         },
         "method": {
-          "base": "The programme applies the percentage to the lower of two rents: the one you will pay and the highest reference rent of the municipality for the typology. A rent above the reference does not raise the grant.",
+          "base": "The programme applies the percentage to the lower of two rents: the one you will pay and the highest reference rent of the municipality for the typology. A rent above the reference does not raise the grant. For 2027 we raise the table of the Portaria by {{update}}, the rent update coefficient: its article 3 applies it from 1 January when no revision is published, and we found none. It sets no rounding and we found no 2027 list from the IHRU, so the official figure can differ by cents or round to the euro.",
           "percentage": "The percentage comes from Quadro I of Portaria n.º 277-A/2010: 50%, 40% or 30% for the first 12 months, by the band the application's score falls in.",
           "band": "Quadro V's score adds four criteria, up to 240 points: the household (up to 90), the effort rate (up to 90), the income (up to 30) and the rent (up to 30). From 120 points it is the 1st band, from 90 to 120 the 2nd, and below 90 the 3rd.",
           "household": "The household's own sum is 1 for the first young applicant, 0,7 for each other applicant and 0,25 for each dependent, plus 0,25 for a single-parent household. Each point is worth 30 score points, up to 90. In the example, {{members}} people give {{householdPoints}} points.",
@@ -8790,11 +8811,13 @@ self.__WM_TRANSLATIONS__.en = {
         "sourcePortaria": "Portaria n.º 277-A/2010, consolidated: Quadros I, III and V",
         "sourcePortariaPdf": "Portaria n.º 277-A/2010, on the Portal da Habitação: the scoring table",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: the RSAA and where the rent limits now point (article 14)",
-        "sourceReferenceRents": "Portaria n.º 454/2026/1, of 13 October: the highest rent per municipality and typology for {{year}}",
-        "sourceReferenceRentsEarlier": "Portal da Habitação: the {{year}} ceilings of the earlier programme, which applied until October 2026",
-        "sourceRmmg": "Portal da Habitação: the {{year}} minimum wage",
+        "sourceReferenceRents": "Portaria n.º 454/2026/1, of 13 October: the highest rent per municipality and typology, for 2026",
+        "sourceRentUpdate": "Portal da Habitação: rent update coefficients (1.0256 for 2027)",
+        "sourceReferenceRentsEarlier": "Portal da Habitação: the 2026 ceilings of the earlier programme, which applied until October 2026",
+        "sourceRmmg": "Portal da Habitação: the minimum wage of each year",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027",
         "sourceProgramme": "Portal da Habitação: the Porta 65 Jovem questions and answers",
-        "reviewed": "Rules, table and limits reviewed on {{reviewed}}."
+        "reviewed": "Rules, table and limits reviewed on {{reviewed}}. The 2027 minimum wage and rent update were added on 1 January 2027."
       },
       "nextStepHeadline": "From the grant to the month's budget",
       "nextStepDescription": "Take the rent you are left paying into WonderMoney's household budget and see what is left after everything else.",
@@ -9024,8 +9047,8 @@ self.__WM_TRANSLATIONS__.en = {
       "shortName": "VAT exemption (art. 53)",
       "description": "Check whether you qualify for Portugal's article 53 VAT exemption and when your turnover means charging VAT.",
       "subtitle": "Enter last year's and this year's turnover in Portugal. See whether you invoice without VAT, how much room is left and the dates to file.",
-      "pageTitle": "Portugal VAT exemption checker (article 53) 2026",
-      "pageDescription": "Check Portugal's article 53 VAT exemption: €15,000 last year, the €18,750 limit this year, exports, restarts and the dates to file.",
+      "pageTitle": "Portugal VAT exemption checker (article 53) 2027",
+      "pageDescription": "Check Portugal's article 53 VAT exemption for 2027: €15,000 in 2026, the €18,750 limit in 2027, exports, restarts and the dates to file.",
       "nextStepHeadline": "Plan for VAT and tax in your budget",
       "nextStepDescription": "Use the result to plan a tax reserve in WonderMoney alongside your other household expenses.",
       "nextStepCta": "Plan my budget in the app",
@@ -9043,6 +9066,10 @@ self.__WM_TRANSLATIONS__.en = {
         "exempt": "Exempt (art. 53)",
         "normal": "Charging VAT",
         "starting": "Starting now"
+      },
+      "januarySwitch": {
+        "text": "To return to the exemption this January, your {{previous}} turnover is what counts. The change declaration is due by {{deadline}}.",
+        "action": "Check {{previous}}"
       },
       "circumstances": {
         "title": "Your circumstances",
@@ -11847,7 +11874,7 @@ self.__WM_TRANSLATIONS__.en = {
     },
     "freelancerBudget": {
       "title": "A Freelancer Budget for Variable Income: What to Set Aside Each Month",
-      "description": "On variable income, the budget starts from your baseline spending, reserves Social Security and IRS before you spend, and keeps a buffer for lean months. A worked Portuguese example with €6,000 a quarter, on the 2026 figures."
+      "description": "On variable income, the budget starts from your baseline spending, reserves Social Security and IRS before you spend, and keeps a buffer for lean months. A worked Portuguese example with €6,000 a quarter, on the 2027 figures."
     }
   },
   "learnGuideNextSteps": {

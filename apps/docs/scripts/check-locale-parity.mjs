@@ -35,6 +35,13 @@ const COMPLETE_LOCALES = ['en', 'pt', 'es'];
 /** Locales that ship page by page. */
 const PARTIAL_LOCALES = ['it'];
 const DEFAULT_LOCALE = 'en';
+/**
+ * Marketing-site pages whose address is translated, as `locale path: English path`. A docs page
+ * links to the page in its own language, and this says which English link that is.
+ */
+const TRANSLATED_PATHS = {
+  '/it/tools/calcolatore-plusvalenze-azioni-etf-portogallo': '/en/tools/portugal-shares-etf-capital-gains-calculator',
+};
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -74,7 +81,9 @@ export function pageOutline(source, locale) {
     const code = matches(prose, /`([^`\n]+)`/g);
     const noCode = prose.replace(/`[^`\n]+`/g, '');
     const links = matches(noCode, /\]\(([^)\s]+)\)/g).map((href) =>
-      href.replace(new RegExp(`^(https://(?:[a-z]+\\.)?wonder\\.money)?/${locale}(?=[/#?]|$)`), `$1/${DEFAULT_LOCALE}`),
+      href
+        .replace(/^(https:\/\/wonder\.money)(\/[^#?]*)/, (_, site, path) => site + (TRANSLATED_PATHS[path] ?? path))
+        .replace(new RegExp(`^(https://(?:[a-z]+\\.)?wonder\\.money)?/${locale}(?=[/#?]|$)`), `$1/${DEFAULT_LOCALE}`),
     );
     const words = noCode.replace(/\]\([^)\s]+\)/g, ']').replace(/^\s*\d+\.\s/gm, '');
     return {

@@ -146,7 +146,7 @@ export function buildParentalLeaveGuide(locale: Lang) {
 	];
 
 	const note = (key: string, id: string, params: Record<string, string> = values): GuideTerm => ({
-		term: guide(`${key}Term`),
+		term: guide(`${key}Term`, params),
 		body: guide(key, params),
 		id,
 	});

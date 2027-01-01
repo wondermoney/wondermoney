@@ -38,7 +38,7 @@ const values = {
   reviewed: date(VAT_EXEMPTION.reviewed),
 };
 // The January deadline after each year the check covers, so the table shows real dates.
-const yearEndDeadlines = [year - 1, ...VAT_EXEMPTION.years].map((covered) => ({
+const yearEndDeadlines = VAT_EXEMPTION.years.map((covered) => ({
   year: String(covered),
   date: date(addWorkingDays(`${covered}-12-31`, VAT_EXEMPTION.declarationWorkingDays)),
 }));

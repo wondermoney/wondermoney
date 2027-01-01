@@ -11,6 +11,7 @@ if (!calculation.ok) throw new Error("invalid example")
 const result = calculation.result
 const oneOperation = (operation: { days: number; acquisition: number; realisation: number }) =>
 	computeInvestmentTax({
+		year: 2027,
 		operations: [{ asset: "shares", expenses: 0, ...operation }],
 		priorLosses: 0,
 		otherIncome: 0,
@@ -68,6 +69,13 @@ describe("shares and ETF tax guide content", () => {
 		const sale = oneOperation({ days: 800, acquisition: 1_000, realisation: 2_000 })
 		if (!sale.ok) throw new Error("sale")
 		expect(cents(sale.result.excluded)).toBe(10_000)
+	})
+
+	it("names the limits of both years", () => {
+		const text = JSON.stringify(buildInvestmentTaxGuide("en").notes)
+		for (const figure of ["€89,995 for 2027 and €86,634 for 2026", "between €89,995 (€80,000 for 2026 income) and €250,000"]) {
+			expect(text).toContain(figure)
+		}
 	})
 
 	it("names the route the example takes", () => {
