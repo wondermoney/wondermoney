@@ -200,7 +200,8 @@ describe("cash at closing print summary", () => {
     expectRow(node, k("result.total"), money(calculation.result.totalFinanced));
     expectRow(node, k("result.imt"), money(calculation.result.imt));
     expectRow(node, k("result.cashTotal"), money(calculation.result.totalCash));
-    expect(sourceRows(node)).toEqual(purchaseTaxesSources(t).map(({ label, url }) => [label, url]));
+    // The summary prints the sources of the year of the deed it was worked out for.
+    expect(sourceRows(node)).toEqual(purchaseTaxesSources(t, [HOME_PURCHASE_EXAMPLE.year]).map(({ label, url }) => [label, url]));
   });
 
   it("drops the mortgage and the bank from a cash purchase", () => {
