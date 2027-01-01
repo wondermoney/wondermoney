@@ -9,8 +9,9 @@
  *   (`lp.bestBudgetingApps.leftOut.<ns>`);
  * - it groups them by what each does best (`roundupGroup`, backed by the comparison's `ahead` rows),
  *   in ROUNDUP_GROUPS order and alphabetically within a group, never ranked;
- * - its table prints the comparison pages' cells for ROUNDUP_TABLE_ROWS, and the oldest `checked`
- *   date among the comparisons it uses.
+ * - its table prints the comparison pages' cells for ROUNDUP_TABLE_ROWS, with a shorter price where
+ *   the comparison asks for one (`shortRoundupPrice`), and the oldest `checked` date among the
+ *   comparisons it uses.
  *
  * Its own copy is the criteria, the group headings and one "best for" and one "pick something else
  * if" line per app (`lp.bestBudgetingApps.apps.<ns>`), each restating facts from that app's
@@ -99,10 +100,12 @@ export function oldestChecked(): string {
 
 /**
  * The copy key of an app's cell in a table row: WonderMoney's shared cell, or the comparison
- * page's own; null when that page leaves the row out because the competitor's pages don't settle it.
+ * page's own, or the roundup's shorter price (`shortRoundupPrice`); null when that page leaves the
+ * row out because the competitor's pages don't settle it.
  */
 export function roundupCellKey(app: RoundupApp, row: ComparisonRow): string | null {
 	if (!app.routeId) return `lp.comparison.rows.${row}.wonderMoney`
-	const { ns, rows } = getComparison(app.routeId)
+	const { ns, rows, shortRoundupPrice } = getComparison(app.routeId)
+	if (row === "price" && shortRoundupPrice) return `lp.${ROUNDUP_NS}.apps.${ns}.price`
 	return (rows as ReadonlyArray<ComparisonRow>).includes(row) ? `lp.${ns}.rows.${row}` : null
 }

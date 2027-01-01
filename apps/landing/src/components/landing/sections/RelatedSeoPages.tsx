@@ -10,11 +10,14 @@ const SEO_PAGE_ADJACENCY: Partial<Record<RouteId, ReadonlyArray<RouteId>>> = {
   pageEtfTracker: ["pagePortfolioTracker", "pageNetWorthTracker", "compareGhostfolio"],
   pagePersonalFinanceApp: ["pageBudgetApp", "pageOpenBankingApp", "pageNetWorthTracker"],
   pageOpenBankingApp: ["featureAccounts", "pagePersonalFinanceApp", "pageBudgetApp"],
-  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageOpenBankingApp"],
+  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageOpenBankingApp", "compareToshl", "compareSpendee", "compareWalletBudgetbakers"],
 };
 
 const TITLE_KEY_BY_ROUTE_ID: Partial<Record<RouteId, string>> = {
   compareGhostfolio: "lp.compareGhostfolio.heroTitle",
+  compareSpendee: "lp.compareSpendee.heroTitle",
+  compareToshl: "lp.compareToshl.heroTitle",
+  compareWalletBudgetbakers: "lp.compareWalletBudgetbakers.heroTitle",
   compareYnab: "lp.compareYnab.heroTitle",
   pageNetWorthTracker: "lp.netWorthTracker.heroTitle",
   pagePortfolioTracker: "lp.portfolioTracker.heroTitle",

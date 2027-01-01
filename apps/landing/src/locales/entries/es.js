@@ -11706,6 +11706,16 @@ self.__WM_TRANSLATIONS__.es = {
         "compareGnucash": {
           "bestFor": "Contabilidad por partida doble en tu ordenador, sin servidor y sin necesitar conexión, en más de cien monedas, con informes que puedes cambiar y guardar. Gratis con la GNU GPL, y desarrollado desde 1997.",
           "skipIf": "Quieres una app web o para el móvil, varias personas usándola a la vez, o sincronizar una cuenta personal fuera de Alemania: GnuCash es un programa de ordenador para una persona cada vez."
+        },
+        "compareToshl": {
+          "bestFor": "Dinero en muchas divisas: unas 200, a tipos actualizados cada hora o a uno que fijas tú, con presupuestos para casi cualquier periodo. Su plan Medici conecta bancos de más de 30 países europeos sin nada que registrar.",
+          "skipIf": "Quieres más de dos cuentas o dos presupuestos, o conexión bancaria, sin suscripción, o un acceso propio para cada persona: en Toshl todos usan el mismo.",
+          "price": "Gratis para dos cuentas y dos presupuestos. En EE. UU., Pro cuesta 2,99 USD al mes o 19,99 USD al año, y Medici, que tiene la conexión bancaria, 4,99 USD o 39,99 USD. En la App Store portuguesa cuestan 2,99 € y 4,99 € al mes; los precios dependen del país"
+        },
+        "compareSpendee": {
+          "bestFor": "Carteras en monedas distintas con un solo total, tu propio tipo de cambio en una compra, y un presupuesto que muestra lo que te queda por gastar cada día. Premium conecta bancos de 31 países europeos sin nada que registrar antes.",
+          "skipIf": "Quieres conexión bancaria, más de una cartera o más de un presupuesto sin suscripción, o compartir una cuenta bancaria conectada o un presupuesto: Spendee solo comparte carteras de efectivo.",
+          "price": "Gratis para una cartera de efectivo y un presupuesto. En la página de precios de Spendee, en los países del euro que hemos mirado, Plus cuesta 2,99 € al mes o 29,99 € al año, y Premium, que tiene la conexión bancaria, 6,99 € o 7,99 € al mes o 39,99 € al año; los precios dependen del país y de la tienda"
         }
       },
       "leftOut": {
@@ -11951,6 +11961,66 @@ self.__WM_TRANSLATIONS__.es = {
       "chooseUs2": "Quieres sincronizar cuentas de bancos de Europa, más allá de Alemania, mediante Open Banking, o presupuestos por sobres con traspaso ya incluido",
       "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso, a la vez, y comparte solo las cuentas que elige",
       "verdict": "Para contabilidad, GnuCash va por delante: tiene partida doble, conciliación con extractos, facturas, informes que puedes cambiar y guardar, más monedas y uso sin conexión, en un programa desarrollado desde 1997. WonderMoney no tiene herramientas de partida doble, informes personalizados guardados ni uso sin conexión. WonderMoney encaja con quien prefiere seguir gastos, presupuestos e inversiones antes que llevar una contabilidad, en el móvil o en el navegador, con sincronización con bancos europeos y un hogar que lo usa en conjunto. En tu propio servidor necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareToshl": {
+      "metaTitle": "Toshl vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Toshl es una app de presupuestos con plan gratis, planes de pago y unas 200 monedas; WonderMoney es gratis y de código abierto. Precio y bancos.",
+      "heroTitle": "WonderMoney vs Toshl",
+      "heroSubtitle": "Toshl es una app de presupuestos para el móvil y la web, que existe desde 2010. Su plan gratis llega a dos cuentas, y la conexión bancaria viene con el plan más caro. WonderMoney es gratis y de código abierto, con tus inversiones junto al presupuesto. Cuántas monedas usas, y cuánto pagarías por una conexión bancaria sin nada que registrar, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis para dos cuentas y dos presupuestos, con movimientos añadidos a mano o desde un archivo. En EE. UU., Pro cuesta 2,99 USD al mes o 19,99 USD al año y añade cuentas y presupuestos ilimitados, movimientos repetidos, gráficos de planificación, fotos de recibos y exportación a PDF y Excel. Medici cuesta 4,99 USD al mes o 39,99 USD al año y añade la conexión bancaria. En la App Store portuguesa cuestan 2,99 € y 4,99 € al mes. Los precios dependen del país. Los dos planes empiezan con un periodo de prueba gratis de 30 días, que pide tus datos de pago",
+        "openSource": "No",
+        "since": "Desde abril de 2010, creado por un equipo de Eslovenia; lo hace Toshl Inc., una empresa de EE. UU. cuya filial eslovena presta las conexiones bancarias en la Unión Europea",
+        "hosting": "Solo en el servicio de Toshl",
+        "platforms": "Android, iPhone y una app web; para iPad y otras tabletas, sus preguntas frecuentes remiten a la app web",
+        "europeanBanks": "Incluida en el plan Medici, sin nada que registrar, a través de Salt Edge o Plaid; su lista de bancos abarca más de 30 países europeos, Suiza y Reino Unido incluidos",
+        "northAmericanBanks": "Incluida en el plan Medici, sobre todo a través de Plaid, para bancos de EE. UU. y Canadá",
+        "budgeting": "Presupuestos para todos tus gastos, o para las categorías, etiquetas o cuentas que elijas, por día, semana, mes, año o un periodo que fijas tú, en cualquier moneda, con traspaso opcional del saldo; el importe puede seguir a tus ingresos. El plan gratis tiene dos",
+        "rules": "Pone sola una categoría y etiquetas a las transacciones de los bancos conectados, y aprende de las que corriges; no indica reglas que escribas tú",
+        "reports": "Un gráfico de cómo se mueve tu dinero, un resumen mensual y gráficos por categoría y etiqueta; informes semanales, mensuales y anuales por correo. Los gráficos de planificación, con el patrimonio neto y estimaciones de los meses siguientes, y los informes en PDF necesitan Pro o Medici",
+        "investments": "No indica posiciones ni carteras; Medici también conecta algunos brókeres, como Charles Schwab, y plataformas de criptomonedas, como Coinbase y Bitstamp, e importa sus saldos y transacciones",
+        "multiCurrency": "Unas 200 monedas, para cualquier transacción, cuenta o presupuesto, a tipos de cambio actualizados cada hora o a un tipo que fijas tú; para la mayoría de las monedas, los tipos pasados llegan hasta 1999. Los totales están en tu moneda principal",
+        "household": "Un solo acceso para todos: varias personas pueden usar la misma cuenta a la vez, y comparten todos sus datos",
+        "importExport": "Importa archivos CSV, TSV, Excel, OFX, QFX y QIF en la app web; exporta CSV en todos los planes, y PDF y Excel con Pro o Medici",
+        "api": "Una API REST para tu propia cuenta, con un token que creas tú"
+      },
+      "chooseThem1": "Usas monedas más allá de las 30 que publica el Banco Central Europeo: Toshl convierte unas 200, y puedes fijar el tipo tú",
+      "chooseThem2": "Quieres conexión bancaria sin registrar nada antes, en Europa, EE. UU. o Canadá, y el plan Medici te compensa",
+      "chooseThem3": "Haces el presupuesto por día, por semana o por un periodo propio, o para una sola etiqueta, o quieres la app en esloveno, ruso o chino",
+      "chooseUs1": "Prefieres no pagar por la conexión bancaria, ni por más de dos cuentas y dos presupuestos: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige",
+      "verdict": "Toshl va por delante si tu dinero está en muchas monedas, o si quieres conexión bancaria sin nada que registrar: convierte unas 200 monedas a tipos actualizados cada hora, conecta bancos de Europa, EE. UU. y Canadá en su plan Medici y te deja hacer el presupuesto para casi cualquier periodo. Existe desde 2010. Su plan gratis se queda en dos cuentas y dos presupuestos, y deja fuera la conexión bancaria, los movimientos repetidos, los gráficos de planificación y la exportación a PDF y Excel. WonderMoney hace el presupuesto por mes y convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, un acceso para cada persona de tu hogar y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Spendee es una app de presupuestos que vende la conexión bancaria en planes de pago; WonderMoney es gratis y de código abierto. Precio, bancos y más.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee es una app de presupuestos de una empresa de Praga, que existe desde 2013. Su plan gratis tiene una cartera de efectivo, y la conexión bancaria viene con el plan Premium. WonderMoney es gratis y de código abierto, con tus inversiones junto al presupuesto, y puedes instalarlo en tu propio servidor. Cuánto quieres pagar, y si compartes algo más que una cartera de efectivo, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis para una cartera de efectivo y un presupuesto. En la página de precios de Spendee, Plus cuesta 2,49 USD al mes o 27,99 USD al año en EE. UU., y 2,99 € o 29,99 € en los países del euro que hemos mirado; añade carteras y presupuestos ilimitados, y carteras compartidas. Premium cuesta 6,99 USD al mes o 35,99 USD al año, y 6,99 € o 7,99 € al mes, según el país, o 39,99 € al año; añade la conexión bancaria y las categorías automáticas. Los precios dependen del país y de la tienda. A veces, la app ofrece Premium en un pago único",
+        "openSource": "No",
+        "since": "Desde 2013, por SPENDEE a.s., una empresa de Praga",
+        "hosting": "Solo en el servicio de Spendee, en Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch y una app web",
+        "europeanBanks": "Incluida en Premium, sin nada que registrar antes, a través de Salt Edge o Plaid; su lista de bancos abarca 31 países europeos. Spendee dice que necesita la nacionalidad, la identificación personal y la dirección permanente de sus usuarios, por la ley contra el blanqueo de capitales",
+        "northAmericanBanks": "Incluida en Premium, a través de Salt Edge o Plaid; su lista de bancos abarca EE. UU. y Canadá",
+        "budgeting": "Un presupuesto total, semanal o mensual desde el día que elijas, con lo que te queda por gastar cada día. El plan gratis tiene un presupuesto, que en su lugar puede ser personalizado. Plus y Premium añaden presupuestos por categoría y presupuestos personalizados ilimitados, para las categorías, cuentas o etiquetas que elijas; no indica traspaso del saldo",
+        "rules": "Premium pone sola una categoría a los pagos del banco, y aprende cuando cambias uno; no indica reglas que escribas tú",
+        "reports": "Un resumen con gráficos de ingresos y gastos, por categoría y a lo largo del tiempo, para una semana, un mes, un año o el periodo que elijas, filtrados por cartera o categoría; no indica informes que puedas guardar",
+        "investments": "No indica posiciones ni carteras de inversión; Premium también conecta monederos de criptomonedas, como Coinbase, y monederos electrónicos",
+        "multiCurrency": "Cada cartera tiene su moneda, y puedes añadir una transacción en cualquier moneda a un tipo que fijas tú. En tu moneda principal, los saldos usan el tipo de hoy, mientras que el resumen y los presupuestos mantienen el valor que tenía la transacción cuando se registró; los totales pasados aún pueden variar un poco si tu moneda principal no es el dólar estadounidense. El plan gratis tiene una sola cartera, así que tener carteras en varias monedas necesita Plus o Premium",
+        "household": "Carteras compartidas: cada persona tiene su propio acceso, y solo el dueño necesita Plus o Premium. Funcionan con carteras de efectivo que rellenas a mano; las cuentas bancarias conectadas aún no se pueden compartir, y los presupuestos son personales",
+        "importExport": "Importa archivos CSV, Excel, TSV y ODS a una cartera de efectivo, en la app web, en todos los planes. Exporta CSV de los últimos 30, 90 o 365 días en el plan gratis; Excel y el historial completo necesitan Plus o Premium",
+        "api": "Ninguna indicada"
+      },
+      "chooseThem1": "Quieres un presupuesto sencillo que te diga cuánto puedes gastar todavía hoy, con pagos con Apple Pay (en iOS 27) y Google Wallet que se registran solos, y te va bien anotar el resto a mano",
+      "chooseThem2": "Quieres conexión bancaria sin registrar nada antes, en EE. UU., Canadá o uno de 31 países europeos, y Premium te compensa",
+      "chooseThem3": "Quieres añadir gastos desde un Apple Watch, o usar la app en uno de los 21 idiomas que tiene y WonderMoney no, como polaco, checo o neerlandés",
+      "chooseUs1": "Prefieres no pagar por la conexión bancaria, ni por más de una cartera o de un presupuesto: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, también las cuentas bancarias conectadas, y podéis llevar un presupuesto en común",
+      "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "verdict": "Spendee va por delante si quieres conexión bancaria sin nada que registrar, o tu propio tipo de cambio en una compra: su plan Premium conecta bancos de 31 países europeos, EE. UU. y Canadá, y la app acepta transacciones en cualquier moneda. Existe desde 2013, tiene una app para Apple Watch y está en 27 idiomas. Su plan gratis se queda en una cartera de efectivo y un presupuesto, y deja fuera la conexión bancaria, compartir una cartera tuya y la exportación del historial completo. WonderMoney convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, cuentas bancarias y presupuestos compartidos, y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",

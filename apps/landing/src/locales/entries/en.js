@@ -11706,6 +11706,16 @@ self.__WM_TRANSLATIONS__.en = {
         "compareGnucash": {
           "bestFor": "Double-entry accounting on your own computer, with no server and no connection needed, in more than a hundred currencies, with reports you can change and save. Free under the GNU GPL, and developed since 1997.",
           "skipIf": "You want a phone or web app, several people using it at the same time, or sync with a personal account outside Germany: GnuCash is a desktop program for one person at a time."
+        },
+        "compareToshl": {
+          "bestFor": "Money in many currencies: about 200, at rates updated every hour or one you set yourself, with budgets for almost any period. Its Medici plan connects banks in more than 30 European countries with nothing to register.",
+          "skipIf": "You want more than two accounts or two budgets, or bank sync, without a subscription, or a separate login for each person: in Toshl everyone uses the same one.",
+          "price": "Free for two accounts and two budgets. In the US, Pro costs US$2.99 a month or US$19.99 a year, and Medici, which has bank sync, US$4.99 or US$39.99. In the Portuguese App Store they cost €2.99 and €4.99 a month; prices depend on the country"
+        },
+        "compareSpendee": {
+          "bestFor": "Wallets in different currencies with one total, your own exchange rate for a purchase, and a budget that shows what's left to spend each day. Premium connects banks in 31 European countries with nothing to register first.",
+          "skipIf": "You want bank sync, more than one wallet or more than one budget without a subscription, or to share a connected bank account or a budget: Spendee shares only cash wallets.",
+          "price": "Free for one cash wallet and one budget. On Spendee's pricing page, in the euro countries we checked, Plus costs €2.99 a month or €29.99 a year, and Premium, which has bank sync, €6.99 or €7.99 a month or €39.99 a year; prices depend on the country and the store"
         }
       },
       "leftOut": {
@@ -11951,6 +11961,66 @@ self.__WM_TRANSLATIONS__.en = {
       "chooseUs2": "You want accounts at banks in Europe, beyond Germany, synced through Open Banking, or envelope budgets with rollover built in",
       "chooseUs3": "You share your finances: each person has their own login, at the same time, and shares only the accounts they choose",
       "verdict": "For accounting, GnuCash is ahead: it has double-entry books, statement reconciliation, invoices, reports you can change and save, more currencies and offline use, in a program developed since 1997. WonderMoney has none of its double-entry tools, no saved custom reports and no offline use. WonderMoney suits someone who would rather follow spending, budgets and investments than keep books, on a phone or in a browser, with European bank sync and a household using it together. On your own server it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
+    },
+    "compareToshl": {
+      "metaTitle": "Toshl vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Toshl is a budgeting app with a free plan, paid plans and about 200 currencies; WonderMoney is free and open source. Price, banks and budgets compared.",
+      "heroTitle": "WonderMoney vs Toshl",
+      "heroSubtitle": "Toshl is a budgeting app for phones and the web, around since 2010. Its free plan covers two accounts, and bank sync comes with its dearest plan. WonderMoney is free and open source, with your investments beside your budget. How many currencies you use, and what you'd pay for bank sync with nothing to register, decide most of this comparison.",
+      "rows": {
+        "price": "Free for two accounts and two budgets, with entries added by hand or from a file. In the US, Pro costs US$2.99 a month or US$19.99 a year and adds unlimited accounts and budgets, repeating entries, planning graphs, receipt photos and exports to PDF and Excel. Medici costs US$4.99 a month or US$39.99 a year and adds bank sync. In the Portuguese App Store they cost €2.99 and €4.99 a month. Prices depend on the country. Both plans start with a 30-day free trial that asks for your payment details",
+        "openSource": "No",
+        "since": "Since April 2010, started by a team in Slovenia; made by Toshl Inc., a US company whose Slovenian subsidiary provides the bank connections in the European Union",
+        "hosting": "Toshl's own service only",
+        "platforms": "Android, iPhone and a web app; for iPads and other tablets, its FAQ points to the web app",
+        "europeanBanks": "Built into the Medici plan, with nothing to register, through Salt Edge or Plaid; its bank list covers more than 30 European countries, Switzerland and the UK included",
+        "northAmericanBanks": "Built into the Medici plan, mostly through Plaid, for banks in the US and Canada",
+        "budgeting": "Budgets for all your spending, or for the categories, tags or accounts you pick, by day, week, month, year or a period you set, in any currency, with optional rollover; the amount can follow your income. The free plan has two",
+        "rules": "Gives transactions from connected banks a category and tags by itself, and learns from the ones you correct; no rules you write yourself listed",
+        "reports": "A graph of how your money flows, a monthly overview, and graphs by category and tag; weekly, monthly and yearly reports by email. Planning graphs, with net worth and estimates for the months ahead, and PDF reports need Pro or Medici",
+        "investments": "No holdings or portfolios listed; Medici also connects some brokers, such as Charles Schwab, and crypto exchanges, such as Coinbase and Bitstamp, and imports their balances and transactions",
+        "multiCurrency": "About 200 currencies, for any transaction, account or budget, at exchange rates updated every hour or a rate you set yourself; for most currencies its past rates go back to 1999. Totals are in your main currency",
+        "household": "One login for everyone: several people can use the same account at once, and they share all its data",
+        "importExport": "Imports CSV, TSV, Excel, OFX, QFX and QIF files in the web app; exports CSV on every plan, and PDF and Excel with Pro or Medici",
+        "api": "A REST API for your own account, with a token you create"
+      },
+      "chooseThem1": "You use currencies beyond the 30 the European Central Bank publishes: Toshl converts about 200, and you can set the rate yourself",
+      "chooseThem2": "You want bank sync with nothing to register first, in Europe, the US or Canada, and the Medici plan is worth it to you",
+      "chooseThem3": "You budget by the day, the week or a period of your own, or for a single tag, or you want the app in Slovenian, Russian or Chinese",
+      "chooseUs1": "You'd rather not pay for bank sync, or for more than two accounts and two budgets: WonderMoney is free at wonder.money and on your own server, with no paid tier",
+      "chooseUs2": "You have investments: WonderMoney values the holdings you add or import daily, and counts them in your net worth",
+      "chooseUs3": "You share your finances: each person has their own login and shares only the accounts they choose",
+      "verdict": "Toshl is ahead if your money is in many currencies, or if you want bank sync with nothing to register: it converts about 200 currencies at rates updated every hour, connects banks in Europe, the US and Canada on its Medici plan, and lets you budget for almost any period. It has been around since 2010. Its free plan stops at two accounts and two budgets, and leaves out bank sync, repeating entries, planning graphs and exports to PDF and Excel. WonderMoney budgets by the month and converts 30 currencies, and its European bank sync asks you to register a free Enable Banking key once; banks in the US and Canada need SimpleFIN on a server you run. In return it's free and open source, with investments, a login for each person in your household and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Spendee is a budgeting app that sells bank sync and extra wallets in paid plans; WonderMoney is free and open source. Price, banks and sharing compared.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee is a budgeting app from a company in Prague, around since 2013. Its free plan has one cash wallet, and bank sync comes with its Premium plan. WonderMoney is free and open source, with your investments beside your budget, and you can run it on your own server. What you want to pay, and whether you share more than a cash wallet, decide most of this comparison.",
+      "rows": {
+        "price": "Free for one cash wallet and one budget. On Spendee's pricing page, Plus costs US$2.49 a month or US$27.99 a year in the US, and €2.99 or €29.99 in the euro countries we checked; it adds unlimited wallets and budgets, and shared wallets. Premium costs US$6.99 a month or US$35.99 a year, and €6.99 or €7.99 a month, depending on the country, or €39.99 a year; it adds bank sync and automatic categories. Prices depend on the country and the store. The app sometimes offers Premium as a one-off payment",
+        "openSource": "No",
+        "since": "Since 2013, by SPENDEE a.s., a company in Prague",
+        "hosting": "Spendee's own service only, on Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch and a web app",
+        "europeanBanks": "Built into Premium, with nothing to register first, through Salt Edge or Plaid; its bank list covers 31 European countries. Spendee says it needs its users' nationality, personal ID and permanent address, under anti-money-laundering law",
+        "northAmericanBanks": "Built into Premium, through Salt Edge or Plaid; its bank list covers the US and Canada",
+        "budgeting": "One total budget, weekly or monthly from the day you choose, with what's left to spend each day. The free plan has one budget, which can be a custom one instead. Plus and Premium add category budgets and unlimited custom ones, for the categories, accounts or labels you choose; no rollover listed",
+        "rules": "Premium gives bank payments a category by itself, and learns when you move one; no rules you write yourself listed",
+        "reports": "An overview with charts of income and spending, by category and over time, for a week, month, year or period you choose, filtered by wallet or category; no reports you can save listed",
+        "investments": "No holdings or portfolios listed; Premium also connects crypto wallets, such as Coinbase, and e-wallets",
+        "multiCurrency": "Each wallet has its own currency, and you can add a transaction in any currency at a rate you set yourself. In your main currency, balances use today's rate, while the overview and budgets keep the value a transaction had when it was recorded; past totals can still move a little if your main currency isn't the US dollar. The free plan has one wallet, so wallets in several currencies need Plus or Premium",
+        "household": "Shared wallets: each person has their own login, and only the owner needs Plus or Premium. They work for cash wallets you fill in by hand; connected bank accounts can't be shared yet, and budgets are personal",
+        "importExport": "Imports CSV, Excel, TSV and ODS files into a cash wallet, in the web app, on every plan. Exports CSV of the last 30, 90 or 365 days on the free plan; Excel and your full history need Plus or Premium",
+        "api": "None listed"
+      },
+      "chooseThem1": "You want one simple budget that tells you what you can still spend today, with Apple Pay payments (on iOS 27) and Google Wallet payments that log themselves, and entering the rest by hand suits you",
+      "chooseThem2": "You want bank sync with nothing to register first, in the US, Canada or one of 31 European countries, and Premium is worth it to you",
+      "chooseThem3": "You want to add expenses from an Apple Watch, or use the app in one of the 21 languages it has and WonderMoney doesn't, such as Polish, Czech or Dutch",
+      "chooseUs1": "You'd rather not pay for bank sync, or for more than one wallet or one budget: WonderMoney is free at wonder.money and on your own server, with no paid tier",
+      "chooseUs2": "You share your finances: each person has their own login and shares only the accounts they choose, connected bank accounts included, and you can keep a budget together",
+      "chooseUs3": "You have investments: WonderMoney values the holdings you add or import daily, and counts them in your net worth",
+      "verdict": "Spendee is ahead if you want bank sync with nothing to register, or your own exchange rate for a purchase: its Premium plan connects banks in 31 European countries, the US and Canada, and it takes transactions in any currency. It has been around since 2013, has an Apple Watch app and comes in 27 languages. Its free plan stops at one cash wallet and one budget, and leaves out bank sync, sharing a wallet of your own and export of your full history. WonderMoney converts 30 currencies, and its European bank sync asks you to register a free Enable Banking key once; banks in the US and Canada need SimpleFIN on a server you run. In return it's free and open source, with investments, shared bank accounts and budgets, and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",

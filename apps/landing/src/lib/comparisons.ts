@@ -130,6 +130,11 @@ export type Comparison = Readonly<{
 	 * has no budgets to be a budgeting app. The roundup then says why it leaves it out.
 	 */
 	roundupGroup: RoundupGroup | null
+	/**
+	 * Set when the page's price cell is too long for the roundup's table, which then prints
+	 * `lp.bestBudgetingApps.apps.<ns>.price`: the same amounts, fewer of them.
+	 */
+	shortRoundupPrice?: true
 }>
 
 /** The translation key of the trademark line under a page's sources. */
@@ -539,6 +544,87 @@ export const COMPARISONS = {
 		openSource: true,
 		selfHostable: false,
 		roundupGroup: "openSource",
+	},
+	compareToshl: {
+		ns: "compareToshl",
+		competitor: "Toshl",
+		// No offline row: its pages don't say how it behaves without a connection. Its support site refuses
+		// automated reading, so nothing here rests on it. Older posts on its blog give lower prices than its
+		// pricing page and its US store listings, which agree; its Portuguese App Store page differs.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "budgeting", "multiCurrency"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Toshl: Pricing (plans, trial and file formats)", url: "https://toshl.com/pricing/" },
+			{ title: "Toshl on the US App Store (prices, brokers and platforms)", url: "https://apps.apple.com/us/app/toshl-finance-budget-planner/id921590251" },
+			{ title: "Toshl on the Portuguese App Store (prices)", url: "https://apps.apple.com/pt/app/toshl-finance/id921590251" },
+			{ title: "Toshl on Google Play (prices)", url: "https://play.google.com/store/apps/details?id=com.thirdframestudios.android.expensoor" },
+			{ title: "Toshl: Bank connections (list by country)", url: "https://toshl.com/bank-connections/" },
+			{ title: "Toshl: Budgeting", url: "https://toshl.com/budgeting/" },
+			{ title: "Toshl: Currencies", url: "https://toshl.com/currencies/" },
+			{ title: "Toshl: Terms of Service (Toshl Inc. and its Slovenian subsidiary)", url: "https://toshl.com/terms/" },
+			{ title: "Toshl blog: Press kit (history)", url: "https://toshl.com/blog/toshl-finance-press-kit/" },
+			{ title: "Toshl blog: Frequently Asked Questions (banks, tablets, several people, API, languages)", url: "https://toshl.com/blog/frequently-asked-questions-faq/" },
+			{ title: "Toshl blog: How to Set Up Your Finances with Bank Connections", url: "https://toshl.com/blog/how-to-set-up-your-finances-with-bank-connections-web-app/" },
+			{ title: "Toshl blog: How to Set Up Your Budgets", url: "https://toshl.com/blog/how-to-set-up-your-budgets-and-control-your-spending-web-app/" },
+			{ title: "Toshl blog: Spending Categories That Learn from You", url: "https://toshl.com/blog/spending-categories-that-learn-from-you/" },
+			{ title: "Toshl blog: The River Flow Graph", url: "https://toshl.com/blog/the-river-flow-graph-how-your-money-flows-each-month-web-app/" },
+			{ title: "Toshl blog: Financial Planning (estimates and net worth, in Pro)", url: "https://toshl.com/blog/financial-planning-web-app/" },
+			{ title: "Toshl blog: Email Reports and File Exports", url: "https://toshl.com/blog/email-reports-file-exports-and-the-unbearable-lightness-of-being-informed/" },
+			{ title: "Toshl blog: How to Import Financial Data", url: "https://toshl.com/blog/how-to-import-financial-data-web-app/" },
+			{ title: "Toshl Developer: API documentation", url: "https://developer.toshl.com/docs/" },
+		],
+		// Bank sync for more than 30 European countries: europeanBanks cell. Listed for currencies: it
+		// converts about 200 (its own pages say from "almost 200" to "300+").
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
+		shortRoundupPrice: true,
+	},
+	compareSpendee: {
+		ns: "compareSpendee",
+		competitor: "Spendee",
+		// No offline row: its pages don't say how it behaves without a connection. Bank sync covers the
+		// countries of its bank list, 31 of them European, not the higher count its About page gives.
+		// Its pricing page and the US App Store give different monthly prices: the cell quotes the first.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "multiCurrency"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Spendee: Pricing (United States)", url: "https://www.spendee.com/pricing/" },
+			{ title: "Spendee: Pricing (Germany)", url: "https://www.spendee.com/de/preise/" },
+			{ title: "Spendee: Pricing (Portugal)", url: "https://www.spendee.com/pt/precos/" },
+			{ title: "Spendee Help: Is Spendee free?", url: "https://www.spendee.com/help/is-spendee-free/" },
+			{ title: "Spendee Help: Lifetime Premium", url: "https://www.spendee.com/help/lifetime-premium/" },
+			{ title: "Spendee: About (history)", url: "https://www.spendee.com/about/" },
+			{ title: "Spendee: Terms of use", url: "https://www.spendee.com/terms-of-use/" },
+			{ title: "Spendee Help: Security (hosting)", url: "https://www.spendee.com/help/security/" },
+			{ title: "Spendee on the US App Store (platforms, languages and Apple Pay)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
+			{ title: "Spendee on Google Play (Google Wallet)", url: "https://play.google.com/store/apps/details?id=com.cleevio.spendee" },
+			{ title: "Spendee: Banks by country", url: "https://www.spendee.com/banks/" },
+			{ title: "Spendee Help: Anti-money laundering law", url: "https://www.spendee.com/help/anti-money-laundering/" },
+			{ title: "Spendee Help: Budgets", url: "https://www.spendee.com/help/budgets/" },
+			{ title: "Spendee Help: Automatic categorization", url: "https://www.spendee.com/help/automatic-categorization/" },
+			{ title: "Spendee Help: All Wallets Overview", url: "https://www.spendee.com/help/all-wallets-overview/" },
+			{ title: "Spendee Help: Currency and exchange rate", url: "https://www.spendee.com/help/currency-exchange-rate/" },
+			{ title: "Spendee Help: Shared wallets", url: "https://www.spendee.com/help/shared-wallets/" },
+			{ title: "Spendee Help: Import transactions", url: "https://www.spendee.com/help/import-transactions/" },
+			{ title: "Spendee Help: Export data", url: "https://www.spendee.com/help/export-data/" },
+		],
+		// Bank sync for 31 European countries: europeanBanks cell. Listed for currencies: each wallet
+		// has its own, and a transaction can use a rate you set.
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
+		shortRoundupPrice: true,
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

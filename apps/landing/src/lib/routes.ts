@@ -1050,6 +1050,22 @@ const ROUTE_SLUGS = {
 		de: "wondermoney-vs-gnucash",
 		it: "wondermoney-vs-gnucash",
 	},
+	compareToshl: {
+		pt: "wondermoney-vs-toshl",
+		en: "wondermoney-vs-toshl",
+		es: "wondermoney-vs-toshl",
+		fr: "wondermoney-vs-toshl",
+		de: "wondermoney-vs-toshl",
+		it: "wondermoney-vs-toshl",
+	},
+	compareSpendee: {
+		pt: "wondermoney-vs-spendee",
+		en: "wondermoney-vs-spendee",
+		es: "wondermoney-vs-spendee",
+		fr: "wondermoney-vs-spendee",
+		de: "wondermoney-vs-spendee",
+		it: "wondermoney-vs-spendee",
+	},
 	toolChildcare: {
 	
 		pt: "simulador-custo-creche",
@@ -1263,6 +1279,8 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareLunchMoney",
 	"compareGhostfolio",
 	"compareGnucash",
+	"compareToshl",
+	"compareSpendee",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]
