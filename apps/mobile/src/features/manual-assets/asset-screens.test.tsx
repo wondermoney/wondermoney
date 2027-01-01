@@ -4,6 +4,7 @@ import { Alert } from 'react-native'
 
 import { plotScale } from '@/features/net-worth/chart-frame'
 import { chartScale } from '@/features/net-worth/home-model'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { initMobileI18n } from '@/lib/i18n'
 import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
@@ -655,5 +656,48 @@ describe('Edit asset', () => {
     const view = await renderScreen(<AssetEditScreen state={{ status: 'not-found' }} pending={false} outcome={null} onBack={jest.fn()} onRetry={jest.fn()} onSave={jest.fn()} />)
     expect(view.getByText('This asset no longer exists, or it is private to another member of your household.')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()
+  })
+})
+
+describe('what the asset forms report as changed', () => {
+  const MAYBE_SAVED: SaveCheck = { status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() }
+
+  it('is nothing for the kind, date and currency a new asset starts with', async () => {
+    const i18n = await initMobileI18n('en')
+    const onDirtyChange = jest.fn()
+    const screen = (props: Partial<React.ComponentProps<typeof AssetCreateScreen>>) => <I18nextProvider i18n={i18n}><AssetCreateScreen currencies={[{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US Dollar' }]} userCurrency="EUR" loading={false} metadataError={false} pending={false} outcome={null} onBack={jest.fn()} onCreate={jest.fn()} onDirtyChange={onDirtyChange} {...props} /></I18nextProvider>
+    const view = await render(screen({ currencies: [], loading: true, userCurrency: null }))
+    await view.rerender(screen({}))
+    expect(view.getByRole('button', { name: 'Currency, EUR · Euro' })).toBeOnTheScreen()
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Current value'), '18000')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Current value'), '')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await view.rerender(screen({ saveCheck: MAYBE_SAVED }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it("is nothing for today's value that fills in on Update value, nor while the new one may be saved", async () => {
+    const i18n = await initMobileI18n('en')
+    const onDirtyChange = jest.fn()
+    const screen = (props: Partial<React.ComponentProps<typeof ValuationScreen>>) => <I18nextProvider i18n={i18n}><ValuationScreen assetName="Family home" currency="EUR" start={{ kind: 'new', value: 360000, valuedOn: '2026-01-31', estimated: false }} pending={false} outcome={null} onBack={jest.fn()} onDirtyChange={onDirtyChange} onSave={jest.fn()} {...props} /></I18nextProvider>
+    const view = await render(screen({ assetName: null, start: null }))
+    await view.rerender(screen({}))
+    const opened = view.getByLabelText('Value').props.value as string
+    expect(opened).not.toBe('')
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Value'), '365000')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Value'), opened)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Value'), '365000')
+    await view.rerender(screen({ outcome: 'demo' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await view.rerender(screen({ outcome: 'network-ambiguous' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
 })

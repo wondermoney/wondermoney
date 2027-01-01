@@ -12,7 +12,7 @@ import { loanFixture } from './test-fixtures'
 
 const mockReplace = jest.fn()
 let mockApiClient: ApiClient
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ usePreventRemove: () => jest.fn(), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: mockApiClient }, blockAccess: jest.fn() }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'EUR' } }) }))
 jest.mock('@/features/manual-assets/use-manual-assets', () => ({ useManualAssets: () => ({ data: undefined }) }))

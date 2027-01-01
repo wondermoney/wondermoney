@@ -149,6 +149,7 @@ native-funding:
     - apps/mobile/src/app/(app)/more/banking/history.tsx
     - apps/mobile/src/app/(app)/more/banking/simplefin/connect.tsx
     - apps/mobile/src/app/(app)/assets/crypto-wallet.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-finances:
   title: Review additional account and debt forms
   profiles:

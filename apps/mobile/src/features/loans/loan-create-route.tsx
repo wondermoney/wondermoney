@@ -5,6 +5,7 @@ import { useAccounts } from '@/features/accounts/use-accounts'
 import { useManualAssets } from '@/features/manual-assets/use-manual-assets'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { useSaveCheck } from '@/lib/api/use-save-check'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { LoanCreateScreen } from './loan-create-screen'
 import { securedAssetOptions } from './loan-secured-asset'
@@ -22,6 +23,7 @@ export function LoanCreateRoute() {
   const assets = useManualAssets()
   const [outcome, setOutcome] = useState<LoanCreateFailure | null>(null)
 
+  const guard = useDiscardGuard({ busy: mutation.isPending })
   const back = () => router.replace('/loans' as Href)
 
   return <LoanCreateScreen
@@ -33,12 +35,14 @@ export function LoanCreateRoute() {
     saveCheck={saveCheck}
     outcome={outcome}
     securedAssets={securedAssetOptions(assets.data?.assets, null)}
-    onBack={back}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(back)}
     onRetryMetadata={async () => { await currencies.refetch() }}
     onCreate={async (value: LoanCreateWrite) => {
       setOutcome(null)
       try {
         await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
+        guard.release()
         back()
       } catch (error) {
         if (!mayHaveBeenSaved(error)) setOutcome(classifyLoanCreateFailure(error))

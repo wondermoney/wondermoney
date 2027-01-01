@@ -207,6 +207,7 @@ native-income:
   sources:
     - apps/mobile/src/features/budgets
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 calculator-budget-review:
   title: Review calculator amounts before saving a budget
   profiles: [desktop, phone]
