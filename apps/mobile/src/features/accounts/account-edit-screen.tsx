@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -9,7 +9,9 @@ import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRowNote, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text as UiText } from '@/components/ui/text'
+import { useUnansweredFields } from '@/lib/api/use-unanswered-fields'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
@@ -126,12 +128,14 @@ export function createCreditCardChanges(
 export function createAccountMetadataChanges(
   original: Pick<AccountEditModel, 'name' | 'isPrivate' | 'isOwnedByViewer' | 'isJoint'>,
   current: { name: string; isPrivate: boolean; isJoint?: boolean },
+  /** A field to send though it is unchanged: an earlier save of it got no answer. */
+  resend: (field: keyof AccountUpdateWrite) => boolean = () => false,
 ): AccountUpdateWrite | null {
   const changes: AccountUpdateWrite = {}
-  if (current.name !== original.name) changes.accountName = current.name
-  if (original.isOwnedByViewer && current.isPrivate !== original.isPrivate) changes.isPrivate = current.isPrivate
+  if (current.name !== original.name || resend('accountName')) changes.accountName = current.name
+  if (original.isOwnedByViewer && (current.isPrivate !== original.isPrivate || resend('isPrivate'))) changes.isPrivate = current.isPrivate
   // Owner only, like privacy; an account whose joint state the API didn't send is never changed.
-  if (original.isOwnedByViewer && original.isJoint !== undefined && current.isJoint !== undefined && current.isJoint !== original.isJoint) changes.isJoint = current.isJoint
+  if (original.isOwnedByViewer && original.isJoint !== undefined && current.isJoint !== undefined && (current.isJoint !== original.isJoint || resend('isJoint'))) changes.isJoint = current.isJoint
   return Object.keys(changes).length > 0 ? changes : null
 }
 
@@ -159,13 +163,18 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const shares = sharing.status === 'loaded' ? sharing.shares : null
   const [shareOverrides, setShareOverrides] = useState<ShareChoices>({})
   const [privateOverride, setPrivateOverride] = useState<boolean | null>(null)
-  const [sharingFailure, setSharingFailure] = useState<AccountSharingFailure | null>(null)
+  const [sharingFailure, setSharingFailure, sharingTurn] = useRefusal<AccountSharingFailure>()
+  const unanswered = useUnansweredFields<keyof AccountUpdateWrite | 'creditCard' | 'sharing'>()
   const initialChoices = shares ? initialShareChoices(shares) : {}
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
   const privateToggle = privateOverride ?? shares?.isPrivate ?? false
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
-  const sharingChanges = shares && sharingEditable && (shareChoicesDiffer(shares, initialChoices, choices) || privateToggle !== shares.isPrivate)
-    ? buildAccountSharesWrite(shares, choices, privateToggle)
+  // As it was when the editor opened, whatever is read again after a save without an answer.
+  const [openedShares, setOpenedShares] = useState(shares)
+  if (shares && !openedShares) setOpenedShares(shares)
+  const staysPrivate = Boolean(openedShares?.isPrivate && unanswered.has('sharing') && !shareChoicesDiffer(openedShares, initialShareChoices(openedShares), choices))
+  const sharingChanges = shares && sharingEditable && (shareChoicesDiffer(shares, initialChoices, choices) || privateToggle !== shares.isPrivate || unanswered.has('sharing'))
+    ? buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate)
     : null
   const [saved, setSaved] = useState(model)
   const [name, setName] = useState(model.name)
@@ -177,11 +186,15 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const [paymentDueDay, setPaymentDueDay] = useState(String(model.creditCard?.paymentDueDay ?? 1))
   const [creditLimit, setCreditLimit] = useState(model.creditCard?.creditLimit == null ? '' : formatNumberInput(model.creditCard.creditLimit, locale))
   const [minimumPaymentPercent, setMinimumPaymentPercent] = useState(model.creditCard?.minimumPaymentPercent == null ? '' : formatNumberInput(model.creditCard.minimumPaymentPercent, locale))
-  const [failure, setFailure] = useState<AccountWriteFailure | null>(null)
-  const [deleteFailure, setDeleteFailure] = useState<AccountDeleteFailure | null>(null)
-  const changes = readOnly ? null : createAccountMetadataChanges(saved, { name, isPrivate: legacyPrivacy ? isPrivate : saved.isPrivate, isJoint: showJoint ? isJoint : saved.isJoint })
+  const [failure, setFailure, turn] = useRefusal<AccountWriteFailure>()
+  const [deleteFailure, setDeleteFailure, deleteTurn] = useRefusal<AccountDeleteFailure>()
+  const changes = readOnly ? null : createAccountMetadataChanges(saved, { name, isPrivate: legacyPrivacy ? isPrivate : saved.isPrivate, isJoint: showJoint ? isJoint : saved.isJoint }, unanswered.has)
+  // Null for a card whose last save got no answer, so that it is sent again.
+  const savedCard = unanswered.has('creditCard') ? null : saved.creditCard ?? null
+  // A card stays one: no save turns it back into a plain account.
+  const mayBeCard = Boolean(model.creditCard || saved.creditCard) || unanswered.has('creditCard')
   const cardForm: CreditCardForm = { creditLimit, enabled: cardEnabled, minimumPaymentPercent, paymentDueDay, statementCloseDay }
-  const cardChanges = readOnly ? null : createCreditCardChanges(saved.creditCard ?? null, cardForm, locale)
+  const cardChanges = readOnly ? null : createCreditCardChanges(savedCard, cardForm, locale)
   const dirty = changes !== null || cardChanges !== null || sharingChanges !== null
   const locked = pending || creditCardPending || deletePending || sharingPending
   const saving = pending || creditCardPending || sharingPending
@@ -213,9 +226,9 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
     setSharingFailure(null)
     try {
       if (cardChanges) {
-        const cycleChanged = saved.creditCard?.statementCloseDay !== cardChanges.statementCloseDay
-          || saved.creditCard.paymentDueDay !== cardChanges.paymentDueDay
-        await onSaveCreditCard(cardChanges, cycleChanged)
+        const cycleChanged = savedCard?.statementCloseDay !== cardChanges.statementCloseDay
+          || savedCard.paymentDueDay !== cardChanges.paymentDueDay
+        await unanswered.watch(['creditCard'], () => onSaveCreditCard(cardChanges, cycleChanged))
         setSaved((current) => ({
           ...current,
           creditCard: {
@@ -227,7 +240,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
         }))
       }
       if (changes) {
-        await onSaveAccount(changes)
+        await unanswered.watch(Object.keys(changes) as (keyof AccountUpdateWrite)[], () => onSaveAccount(changes))
         setSaved((current) => ({
           ...current,
           name: changes.accountName ?? current.name,
@@ -241,7 +254,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
     }
     if (sharingChanges && onSaveSharing) {
       try {
-        await onSaveSharing(sharingChanges)
+        await unanswered.watch(['sharing'], () => onSaveSharing(sharingChanges))
       } catch (error) {
         setSharingFailure(classifyAccountSharingFailure(error))
         return
@@ -262,7 +275,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   ) : sharing.status === 'loading' || sharing.status === 'error'
     ? <AccountSharingPlaceholder onRetry={onRetrySharing} status={sharing.status} />
     : null
-  const sharingFailureNotice = sharingFailure ? <Notice message={t(`accountEdit.sharing.failures.${sharingFailure}`)} tone="destructive" /> : null
+  const sharingFailureNotice = sharingFailure ? <Notice key={`sharing-${sharingTurn}`} scrollIntoView message={t(`accountEdit.sharing.failures.${sharingFailure}`)} tone="destructive" /> : null
 
   if (readOnly) {
     return (
@@ -277,14 +290,14 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
           saving={saving}
           title={t('accountEdit.sharing.screenTitle')}
         />
-        <ScrollView contentContainerStyle={styles.content}>
+        <FormScrollView contentContainerStyle={styles.content}>
           <View style={styles.page}>
             <Notice message={t('common.accountReadOnly')} testID="account-edit-read-only" />
             {refreshNotice}
             {sharingFailureNotice}
             {sharingSection}
           </View>
-        </ScrollView>
+        </FormScrollView>
       </SafeAreaView>
     )
   }
@@ -303,10 +316,9 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       />
       <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          <UiText tone="muted" variant="meta">{t('accountEdit.helper')}</UiText>
           {refreshNotice}
-          {failure ? <Notice message={t(`accountEdit.failures.${failure}`)} tone="destructive" /> : null}
-          {deleteFailure ? <Notice message={t(`accountEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={`save-${turn}`} scrollIntoView message={t(`accountEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {deleteFailure ? <Notice key={`delete-${deleteTurn}`} scrollIntoView message={t(`accountEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           {sharingFailureNotice}
           <FormGroup>
             <FormTextRow
@@ -350,7 +362,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
               <FormSwitchRow
                 accessibilityHint={t('accountEdit.creditCardHelper')}
                 accessibilityLabel={t('accountEdit.creditCardTitle')}
-                disabled={locked || Boolean(model.creditCard)}
+                disabled={locked || mayBeCard}
                 hint={t('accountEdit.creditCardHelper')}
                 label={t('accountEdit.creditCardTitle')}
                 onValueChange={setCardEnabled}

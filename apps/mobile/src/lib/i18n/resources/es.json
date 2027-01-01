@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Editar cuenta",
-    "helper": "Actualiza el nombre y la privacidad de esta cuenta",
     "back": "Volver",
     "loading": "Cargando el editor de cuenta",
     "stale": "No se pudo actualizar. Se muestran los datos de la cuenta cargados anteriormente.",
@@ -1009,7 +1008,7 @@
         "cancelled": "El guardado se canceló porque tu contexto de sesión cambió.",
         "not-found": "Esta cuenta ya no existe.",
         "invalid": "Alguien se unió al hogar o lo dejó desde que se cargó esta lista. Actualiza e inténtalo de nuevo.",
-        "network-ambiguous": "Se perdió la conexión al guardar. El resultado es incierto, por lo que esta aplicación no reintentará automáticamente. Actualiza antes de volver a intentarlo.",
+        "network-ambiguous": "No se sabe si se guardó el uso compartido. Puedes volver a guardar sin problema.",
         "general": "No se pudo guardar el uso compartido."
       }
     },
@@ -1023,7 +1022,7 @@
       "access": "Ya no tienes acceso para cambiar esta cuenta.",
       "cancelled": "El guardado se canceló porque tu contexto de sesión cambió. Revisa el formulario actual antes de volver a intentarlo.",
       "not-found": "Esta cuenta ya no existe. Tu formulario no se ha borrado.",
-      "network-ambiguous": "Se perdió la conexión al guardar. El resultado es incierto, por lo que esta aplicación no reintentará automáticamente. Actualiza antes de volver a intentarlo.",
+      "network-ambiguous": "No se sabe si se guardaron los cambios. Puedes volver a guardar sin problema.",
       "invalid": "Introduce un nombre de cuenta y comprueba los valores enviados.",
       "general": "No se pudo guardar el cambio. Tu formulario no se ha borrado."
     },

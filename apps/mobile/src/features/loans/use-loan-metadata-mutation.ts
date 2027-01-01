@@ -5,7 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite, type LoanRateWrite } from './loan-history-contract'
@@ -21,9 +21,8 @@ export function classifyLoanWriteFailure(error: unknown): LoanWriteFailure {
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
-  if (error.code === 'network') return 'network-ambiguous'
+  if (mayHaveBeenSaved(error)) return error.code === 'network' ? 'network-ambiguous' : 'invalid-response'
   if (error.code === 'http' && error.status === 404) return 'not-found'
-  if (error.code === 'invalid-response') return 'invalid-response'
   if (error.code === 'http' && error.serverCode === 'loan_balance_below_zero') return 'below-zero'
   return 'general'
 }
@@ -93,7 +92,7 @@ export function useLoanMetadataMutation() {
         }
         return await runtime.apiClient.write(onDeviceCalendar(createLoanWriteEndpoint(loanId)), { body: loanWriteSchema.parse(value), commit })
       } catch (error) {
-        if (error instanceof ApiError && (error.code === 'network' || error.code === 'invalid-response')) {
+        if (mayHaveBeenSaved(error)) {
           refreshRequired.current.add(loanId)
           setGuardVersion((version) => version + 1)
         }

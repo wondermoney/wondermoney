@@ -6,6 +6,7 @@ import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-contro
 
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { longestWordWidth } from '@/components/ui/text-width'
+import { AccountEditScreen } from '@/features/accounts/account-edit-screen'
 import { AccountsScreen } from '@/features/accounts/accounts-screen'
 import { OfflineAccountCreateScreen } from '@/features/accounts/offline-account-create-screen'
 import { AssistantScreen, type AssistantScreenProps } from '@/features/assistant/assistant-screen'
@@ -27,6 +28,7 @@ import { planDetailFixture } from '@/features/installments/test-fixtures'
 import type { InstallmentLinking } from '@/features/installments/use-installment-linking'
 import { LoanCreateScreen } from '@/features/loans/loan-create-screen'
 import { LoanDetailScreen } from '@/features/loans/loan-detail-screen'
+import { LoanEditScreen } from '@/features/loans/loan-edit-screen'
 import { LoanHistory } from '@/features/loans/loan-history'
 import { mapLoan, mapRepayments } from '@/features/loans/loans-view-model'
 import { loanFixture, repaymentCandidateFixture, repaymentFixture } from '@/features/loans/test-fixtures'
@@ -48,8 +50,8 @@ import { RecurringScreen } from '@/features/recurring/recurring-screen'
 import { mapRecurringItems, mapRecurringSummary } from '@/features/recurring/recurring-view-model'
 import { recurringItemFixture, recurringSummaryFixture } from '@/features/recurring/test-fixtures'
 import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
-import { ruleToEditorForm } from '@/features/rules/rules-view-model'
 import { ruleSchema } from '@/features/rules/rules-contract'
+import { ruleToEditorForm } from '@/features/rules/rules-view-model'
 import { TransactionImportColumnsScreen } from '@/features/transactions/transaction-import-columns-screen'
 import type { TransactionImportColumnsPhase } from '@/features/transactions/use-transaction-import'
 import { ApiError } from '@/lib/api/errors'
@@ -280,6 +282,58 @@ describe("a budget's settings", () => {
     await press('Delete budget')
     expectShown(/no longer have access to delete/)
   })
+})
+
+describe("an account's settings", () => {
+  const refuse = (code = 403) => () => Promise.reject(new ApiError('http', code))
+  const member = { appuserKey: 4, firstName: 'Rui', lastName: null, role: 'member', isAccountOwner: false, share: null, access: 'write' } as const
+  const settings = (props: Partial<React.ComponentProps<typeof AccountEditScreen>> = {}, myAccess?: 'read') => (
+    <AccountEditScreen creditCardPending={false} deletePending={false} onBack={noop} onDeleteAccount={refuse()} onRetry={noop} onSaveAccount={refuse()} onSaveCreditCard={refuse(404)} onSaved={noop} pending={false} state={{ status: 'loaded', model: { id: 7, name: 'Everyday', isPrivate: false, isOwnedByViewer: true, myAccess } }} {...props} />
+  )
+  const sharing = { onSaveSharing: refuse(), sharing: { status: 'loaded' as const, shares: { accountKey: 7, isPrivate: false, canManage: true, members: [member] } } }
+
+  it('bring a refused save into view, each time', async () => {
+    await open(settings())
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    for (let time = 0; time < 2; time++) {
+      await scrollDown()
+      await press('Save details')
+      expectShown(/no longer have access to change this account/)
+    }
+  })
+
+  it.each([['the account', undefined], ['only the sharing', 'read']] as const)('bring a refused sharing into view for someone who can change %s', async (_what, myAccess) => {
+    await open(settings(sharing, myAccess))
+    await press('Access for Rui, Can edit')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hidden' }))
+    await scrollDown()
+    await press('Save details')
+    expectShown(/no longer have access to change this account's sharing/)
+  })
+
+  it('bring a refused delete, from the end of the page, into view, beside a refused save', async () => {
+    const error = jest.spyOn(console, 'error')
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
+    await open(settings())
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    await press('Save details')
+    await scrollDown()
+    await press('Delete account')
+    expectShown(/delete/)
+    expect(screen.getAllByRole('alert')).toHaveLength(2)
+    expect(error).not.toHaveBeenCalled()
+  })
+})
+
+it('brings a refused save of a loan into view, each time', async () => {
+  const loan = { id: 7, name: 'Home loan', providerName: null, notes: null, includeInNetWorth: true, type: 'MORTGAGE', openingPrincipalBalance: 1000, openingBalanceDate: '2026-01-01', regularPaymentAmount: 100, annualInterestRateBps: 450, termMonths: 12 } as const
+  await open(<LoanEditScreen onBack={noop} onDetailsSaved={noop} onRefreshAuthoritative={async () => null} onRetry={noop} onSaveLoan={() => Promise.reject(new ApiError('http', 403))} pending={false} refreshRequired={false} state={{ status: 'loaded', model: loan }} />)
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+  for (let time = 0; time < 2; time++) {
+    await scrollDown()
+    await press('Save details')
+    expectShown(/no longer have access/)
+  }
 })
 
 it('brings a refused save of an income into view', async () => {
