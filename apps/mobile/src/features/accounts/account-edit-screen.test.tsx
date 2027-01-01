@@ -240,7 +240,7 @@ describe('per-member sharing', () => {
     const { view } = await renderEditor({ state: { status: 'loaded', model: sharedModel }, sharing: loadedSharing({ canManage: false }), onSaveSharing: jest.fn() })
     expect(view.queryByRole('button', { name: /^Access for/ })).not.toBeOnTheScreen()
     expect(view.getByLabelText('Rui, Can edit')).toBeOnTheScreen()
-    expect(view.getByLabelText('Eva, Can view')).toBeOnTheScreen()
+    expect(view.getByLabelText('Eva, Can view, Viewers can only view, never edit.')).toBeOnTheScreen()
     expect(view.getByText(/Only the account's owner or the household owner can change/)).toBeOnTheScreen()
   })
 
