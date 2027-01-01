@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
@@ -18,6 +18,8 @@ import {
   createGoalRestoreEndpoint,
   goalMetadataWriteSchema,
   goalReserveWriteSchema,
+  type GoalActivityDto,
+  type GoalActivityResponseDto,
   type GoalMetadataWrite,
 } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
@@ -36,6 +38,27 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
   return 'general'
+}
+
+const shownActivities = (queryClient: QueryClient, epochId: number, goalId: number): GoalActivityDto[] | undefined => (
+  queryClient.getQueryData<InfiniteData<GoalActivityResponseDto>>(goalActivityKey(epochId, goalId))?.pages?.flatMap(({ activities }) => activities)
+)
+
+/**
+ * Notes the goal's activity before money is moved. What it returns says whether an entry of this kind
+ * and amount was added since. The API sends the newest first, a page at a time, so an entry older than
+ * the last one loaded now may only have been loaded later: that one doesn't count.
+ */
+function lookForMoney(queryClient: QueryClient, epochId: number, { amount, goalId, kind }: { amount: number; goalId: number; kind: 'assign' | 'move-out' }): () => boolean {
+  const before = shownActivities(queryClient, epochId, goalId)
+  if (!before) return () => false
+  const known = new Set(before.map(({ goalActivityKey: id }) => id))
+  const oldest = Math.min(...before.map(({ occurredAt }) => Date.parse(occurredAt)))
+  const type = kind === 'assign' ? 'assigned' : 'moved_out'
+  return () => shownActivities(queryClient, epochId, goalId)?.some((entry) => (
+    entry.type === type && entry.amount === amount && !known.has(entry.goalActivityKey)
+      && (before.length === 0 || Date.parse(entry.occurredAt) > oldest)
+  )) ?? false
 }
 
 type GoalMutation =
@@ -114,7 +137,7 @@ export function useGoalMutations() {
         return await keyedWrite(runtime.apiClient, endpoint, {
           body,
           commit,
-          staysOpen: true,
+          untilSeen: { epochId: runtime.epochId, lookFor: () => lookForMoney(queryClient, runtime.epochId, { ...reserveMutation, amount: body.amount }) },
           lists: [goalActivityKey(runtime.epochId, reserveMutation.goalId), goalDetailKey(runtime.epochId, reserveMutation.goalId), goalsKey(runtime.epochId)],
         })
       } catch (error) {

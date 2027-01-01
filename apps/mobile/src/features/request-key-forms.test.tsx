@@ -297,7 +297,7 @@ const FORMS: Record<string, FormCase> = {
 
 type Saved = Promise<unknown>
 /** The ones that take no second save after a lost answer until the person has gone to look. */
-const ONE_TRY: Record<string, Readonly<{ path: string; useSave: () => () => Saved; cache?: (client: QueryClient) => void; /** It stays open after a server error, over this list. */ staysOpenOver?: QueryKey }>> = {
+const ONE_TRY: Record<string, Readonly<{ path: string; useSave: () => () => Saved; cache?: (client: QueryClient) => void; /** It stays open after a server error, over this list. */ staysOpenOver?: QueryKey; /** It keeps its key until the goal's activity shows an entry of this type. */ seenAs?: string }>> = {
   'an account': {
     path: '/v1/account/offline',
     useSave: () => { const { mutateAsync } = useCreateOfflineAccount(); return () => mutateAsync({ name: 'Cash', currencyId: 1, currentBalance: 10 }) },
@@ -321,12 +321,12 @@ const ONE_TRY: Record<string, Readonly<{ path: string; useSave: () => () => Save
   },
   'money for a goal': {
     path: '/v1/goals/2/assign',
-    staysOpenOver: goalActivityKey(EPOCH, 2),
+    seenAs: 'assigned',
     useSave: () => { const { mutateAsync } = useGoalMutations(); return () => mutateAsync({ kind: 'assign', goalId: 2, amount: 50 }) },
   },
   'money out of a goal': {
     path: '/v1/goals/2/move-out',
-    staysOpenOver: goalActivityKey(EPOCH, 2),
+    seenAs: 'moved_out',
     useSave: () => { const { mutateAsync } = useGoalMutations(); return () => mutateAsync({ kind: 'move-out', goalId: 2, amount: 50 }) },
   },
   "a loan's adjustment": {
@@ -432,6 +432,31 @@ describe.each(Object.entries(ONE_TRY).flatMap(([name, { staysOpenOver, ...form }
     expect(sent[1]).toEqual(sent[0])
     await act(async () => { await queryClient.invalidateQueries({ queryKey: staysOpenOver }) })
     await attempt()
+    expect(sent[2]!.key).not.toBe(sent[0]!.key)
+  })
+})
+
+describe.each(Object.entries(ONE_TRY).flatMap(([name, { seenAs, ...form }]) => (seenAs ? [{ ...form, name, seenAs }] : [])))('$name after a server error', ({ path, seenAs, useSave }) => {
+  it("is sent again with the same key until the goal's activity shows it", async () => {
+    const { sent } = serve(path, true)
+    let activities: object[] = []
+    const Form = () => {
+      const save = useSave()
+      useQuery({ queryKey: goalActivityKey(EPOCH, 2), queryFn: async () => ({ pages: [{ activities }], pageParams: [0] }) })
+      return <Button label="Save" onPress={() => { void save().catch(noop) }} />
+    }
+    const { queryClient } = await show(<Form />)
+    const attempt = async () => { await press('Save'); await act(async () => undefined) }
+    const read = () => act(async () => { await queryClient.invalidateQueries({ queryKey: goalActivityKey(EPOCH, 2) }) })
+    await attempt()
+    await read()
+    await attempt()
+    expect(sent).toHaveLength(2)
+    expect(sent[1]).toEqual(sent[0])
+    activities = [{ goalActivityKey: 1, type: seenAs, amount: 50, occurredAt: '2026-07-10T12:00:00.000Z' }]
+    await read()
+    await attempt()
+    expect(sent[2]).toEqual({ ...sent[0], key: expect.stringMatching(KEY) })
     expect(sent[2]!.key).not.toBe(sent[0]!.key)
   })
 })

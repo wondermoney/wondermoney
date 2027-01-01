@@ -129,6 +129,7 @@ export const goalActivityResponseSchema = z.object({
 
 export type GoalDetailResponseDto = z.infer<typeof goalDetailResponseSchema>
 export type GoalActivityDto = z.infer<typeof goalActivitySchema>
+export type GoalActivityResponseDto = z.infer<typeof goalActivityResponseSchema>
 
 const positiveMoneySchema = z.number().finite().positive().refine((value) => (
   Math.round(value * 10000) / 10000 === value

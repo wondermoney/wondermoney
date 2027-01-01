@@ -33,7 +33,44 @@ type KeyedWriteOptions = Readonly<{
    * again before the lists were read, it is the same save: nobody can have seen the first one there.
    */
   staysOpen?: boolean
+  /**
+   * The form has no save check, but what is read tells whether a save without an answer arrived. Its
+   * key is then kept until the save is confirmed or seen there. See `UntilSeen`.
+   */
+  untilSeen?: UntilSeen
 }>
+
+/**
+ * How to tell that a save without an answer has arrived. A read that doesn't show it proves nothing:
+ * the server may still be working on it. So the key stays with what this form sends next, for as long
+ * as the session lasts, also when the page was left and opened again.
+ */
+export type UntilSeen = Readonly<{
+  /** The runtime's `epochId`: the key never passes to another session. */
+  epochId: number
+  /**
+   * Called just before a save is sent, to note what is there. What it returns says whether that save is
+   * there now, going by what the person was shown. Unsure, such as without a list to compare with, is no.
+   */
+  lookFor: () => () => boolean
+}>
+
+/** `seen`: for each body sent with the key, whether it has arrived. */
+type OpenSave = { key: string; seen: Map<string, () => boolean>; unread: UnreadSave }
+type OpenSaves = Readonly<{ open: Map<string, OpenSave>; sending: Map<string, Readonly<{ content: string; request: Promise<unknown> }>> }>
+
+/** In the query cache, which outlives the page and is cleared with the session. */
+const OPEN_SAVES = 'open-saves'
+function openSavesOf(queryClient: QueryClient, epochId: number): OpenSaves {
+  const queryKey = [OPEN_SAVES, epochId]
+  const saves = queryClient.getQueryData<OpenSaves>(queryKey)
+  if (saves) return saves
+  // Nothing observes it, so the cache would drop it after a few minutes.
+  queryClient.setQueryDefaults([OPEN_SAVES], { gcTime: Infinity, structuralSharing: false })
+  const none: OpenSaves = { open: new Map(), sending: new Map() }
+  queryClient.setQueryData(queryKey, none)
+  return none
+}
 
 // Beside the error and not on it, so that no report of the error can hold a key.
 const lostSaves = new WeakMap<object, LostSave>()
@@ -88,6 +125,7 @@ const wasRead = (queryClient: QueryClient, { before, lists }: UnreadSave) => (
  * - Changed since, the save goes with the kept key. The API refuses it if the first one did arrive:
  *   the save check then says that it is there, and the next save gets a key of its own.
  * - A form that stays open after a server error (`staysOpen`) keeps it until the lists were read.
+ * - A form that can tell whether the save arrived (`untilSeen`) keeps it until it did.
  * - Anything else is a new entry with a new key: the form was closed and opened again, or it has no
  *   way to send a lost save again. First the lists on screen must have been read since the lost
  *   answer. A form with a save check has the person look; for the others they are read here.
@@ -97,6 +135,11 @@ export function useKeyedWrite() {
   const queryClient = useQueryClient()
   const kept = useRef(new Map<string, KeptSave>())
   const sending = useRef(new Map<string, Promise<unknown>>())
+
+  const readLists = async (since: UnreadSave) => {
+    await Promise.all(since.lists.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+    if (!wasRead(queryClient, since)) throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
+  }
 
   const unanswered = (path: string, save: KeptSave, error: ApiError, about: Pick<LostSave, 'hasArrived' | 'isUnsaved'> = {}) => {
     const drop = () => { if (kept.current.get(path) === save) kept.current.delete(path) }
@@ -119,10 +162,6 @@ export function useKeyedWrite() {
 
   const send = async <Value>(apiClient: ApiClient, endpoint: KeyedWriteEndpoint<Value>, path: string, content: string, { lists, staysOpen, ...options }: WriteOptions<Value> & KeyedWriteOptions): Promise<Value> => {
     const unread = unreadOf(queryClient)
-    const readLists = async (since: UnreadSave) => {
-      await Promise.all(lists.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-      if (!wasRead(queryClient, since)) throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
-    }
     let save = kept.current.get(path)
     if (save && !save.isHeld) {
       const lostSave = unread.get(path)
@@ -172,6 +211,34 @@ export function useKeyedWrite() {
     }
   }
 
+  const sendUntilSeen = async <Value>(apiClient: ApiClient, endpoint: KeyedWriteEndpoint<Value>, path: string, content: string, { open }: OpenSaves, { lists, lookFor, ...options }: WriteOptions<Value> & Pick<KeyedWriteOptions, 'lists'> & Pick<UntilSeen, 'lookFor'>): Promise<Value> => {
+    let save = open.get(path)
+    // Before anything is read here: what the person hasn't seen yet is not why they save again.
+    if (save && [...save.seen.values()].some((isThere) => isThere())) {
+      open.delete(path)
+      save = undefined
+    }
+    if (save && !save.seen.has(content) && !wasRead(queryClient, save.unread)) await readLists(save.unread)
+
+    const key = save?.key ?? uuid.v4()
+    const seen = new Map(save?.seen)
+    if (!seen.has(content)) seen.set(content, lookFor())
+    try {
+      const value = await apiClient.write(endpoint as unknown as WriteEndpoint<Value>, { ...options, requestKey: key })
+      open.delete(path)
+      return value
+    } catch (error: unknown) {
+      if (isRequestKeyReused(error)) {
+        // An earlier one arrived, and this one was not saved: as for any lost answer, the person looks first.
+        open.delete(path)
+        throw new ApiError('network')
+      }
+      // A refusal leaves everything as it was before this try.
+      if (mayHaveBeenSaved(error)) open.set(path, { key, seen, unread: unreadSave(queryClient, lists) })
+      throw error
+    }
+  }
+
   return <Value>(
     apiClient: ApiClient,
     endpoint: KeyedWriteEndpoint<Value>,
@@ -179,6 +246,19 @@ export function useKeyedWrite() {
   ): Promise<Value> => {
     const path = endpoint.path.split('?')[0]!
     const content = `${path} ${JSON.stringify(options.body)}`
+    if (options.untilSeen) {
+      const { untilSeen: { epochId, lookFor }, ...rest } = options
+      const saves = openSavesOf(queryClient, epochId)
+      const current = saves.sending.get(path)
+      if (current?.content === content) return current.request as Promise<Value>
+      const start = () => sendUntilSeen(apiClient, endpoint, path, content, saves, { ...rest, lookFor })
+      // Another amount waits: whether it goes with the same key depends on what becomes of the first.
+      const request = (current ? current.request.then(start, start) : start()).finally(() => {
+        if (saves.sending.get(path)?.request === request) saves.sending.delete(path)
+      })
+      saves.sending.set(path, { content, request })
+      return request
+    }
     const current = sending.current.get(content)
     if (current) return current as Promise<Value>
     const request = send(apiClient, endpoint, path, content, options).finally(() => { sending.current.delete(content) })

@@ -1,4 +1,4 @@
-import { focusManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { focusManager, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { useEffect, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -338,6 +338,88 @@ describe('a form without a check that stays open after a server error', () => {
     await act(async () => { await queryClient.invalidateQueries({ queryKey: ['loans'] }) })
     await pressSave()
     expect(new Set(api.keys()).size).toBe(2)
+  })
+})
+
+/** A form over a list that tells whether the save arrived. */
+function LoanFormUntilSeen({ api, epochId = 1 }: { api: Api; epochId?: number }) {
+  const [value, setValue] = useState('Car')
+  const keyedWrite = useKeyedWrite()
+  const queryClient = useQueryClient()
+  const shown = () => queryClient.getQueryData<string[]>(['loans'])
+  const lookFor = () => {
+    const before = shown()
+    return () => before !== undefined && !before.includes(value) && shown()?.includes(value) === true
+  }
+  const submit = () => {
+    void keyedWrite(api.client, add, { body: { name: value }, commit: () => undefined, lists: LISTS, untilSeen: { epochId, lookFor } })
+      .catch((error: unknown) => { errors.push(error) })
+  }
+  return <FormBar closeLabel="Close" onClose={() => setValue('Boat')} onSave={submit} testID="form" />
+}
+
+describe('a form whose list tells whether the save arrived', () => {
+  beforeEach(() => { errors = [] })
+  const lostOnce = (second: HttpResponse = saved) => server((_request, nth) => (nth === 1 ? lost() : Promise.resolve(nth === 2 ? second : saved)))
+  const readList = (queryClient: QueryClient) => act(async () => { await queryClient.invalidateQueries({ queryKey: ['loans'] }) })
+
+  it('keeps the key when the list was read without it, and goes once it shows', async () => {
+    const api = server((_request, nth) => (nth < 3 ? lost() : Promise.resolve(saved)))
+    const { queryClient } = await show(<LoanFormUntilSeen api={api} />, undefined, <Screen api={api} />)
+    await pressSave()
+    await readList(queryClient)
+    await pressSave()
+    api.state.there = ['Car']
+    await readList(queryClient)
+    await pressSave()
+    const [first, second, third] = api.keys()
+    expect(second).toBe(first)
+    expect(third).not.toBe(first)
+  })
+
+  it('reads the list before a changed one, and keeps the key although the first shows now: nobody had seen it', async () => {
+    const api = lostOnce(reused)
+    await show(<LoanFormUntilSeen api={api} />, undefined, <Screen api={api} />)
+    await pressSave()
+    await change()
+    api.state.there = ['Car']
+    const before = api.state.lists
+    await pressSave()
+    expect(api.state.lists).toBe(before + 1)
+    expect(api.keys()[1]).toBe(api.keys()[0])
+    expect(errors[1]).toEqual(new ApiError('network'))
+    await pressSave()
+    expect(api.keys()[2]).not.toBe(api.keys()[0])
+  })
+
+  it('sends no changed one while the list cannot be read', async () => {
+    const api = lostOnce()
+    await show(<LoanFormUntilSeen api={api} />, undefined, <Screen api={api} />)
+    await pressSave()
+    await change()
+    api.state.listFails = true
+    await pressSave()
+    expect(api.sent).toHaveLength(1)
+    expect(isUnsentWrite(errors[1])).toBe(true)
+    api.state.listFails = false
+    await pressSave()
+    expect(api.keys()[1]).toBe(api.keys()[0])
+  })
+
+  it('keeps the key for a page opened again in the same session, and for no other', async () => {
+    const api = server(() => lost())
+    const { queryClient, showing } = await show(<LoanFormUntilSeen api={api} key="1" />)
+    await pressSave()
+    await showing(<LoanFormUntilSeen api={api} key="2" />)
+    await pressSave()
+    await showing(<LoanFormUntilSeen api={api} epochId={2} key="3" />)
+    await pressSave()
+    await act(async () => { queryClient.clear() })
+    await showing(<LoanFormUntilSeen api={api} epochId={2} key="4" />)
+    await pressSave()
+    const [first, second, third, fourth] = api.keys()
+    expect(second).toBe(first)
+    expect(new Set([first, third, fourth]).size).toBe(3)
   })
 })
 
