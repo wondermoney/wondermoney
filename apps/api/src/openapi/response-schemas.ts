@@ -2138,7 +2138,9 @@ export function itemResponse<T extends z.ZodType>(refId: string, key: string, it
 }
 
 export const marketSchemas = {
-  companyInformation: companyInformationResponseSchema.openapi('CompanyInformation'),
+  companyInformation: z.object({
+    companyInformation: companyInformationResponseSchema.openapi('CompanyInformation').nullable().openapi({ description: 'Null when no listing matches the ticker. `beta`, `ceo`, `description`, `employees`, `image`, `industry`, `sector` and `website` are null for now: no provider sends them.' }),
+  }).openapi('CompanyInformationResponse'),
   earnings: earningsResponseSchema.openapi('Earnings'),
   financials: financialsResponseSchema.openapi('Financials'),
   fundamentals: fundamentalsResponseSchema.openapi('Fundamentals'),

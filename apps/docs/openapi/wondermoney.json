@@ -3023,7 +3023,10 @@
         "additionalProperties": {}
       },
       "CompanyInformation": {
-        "type": "object",
+        "type": [
+          "object",
+          "null"
+        ],
         "properties": {
           "beta": {
             "type": [
@@ -3132,7 +3135,19 @@
           "symbol",
           "website"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Null when no listing matches the ticker. `beta`, `ceo`, `description`, `employees`, `image`, `industry`, `sector` and `website` are null for now: no provider sends them."
+      },
+      "CompanyInformationResponse": {
+        "type": "object",
+        "properties": {
+          "companyInformation": {
+            "$ref": "#/components/schemas/CompanyInformation"
+          }
+        },
+        "required": [
+          "companyInformation"
+        ]
       },
       "Config": {
         "type": "object",
@@ -22244,7 +22259,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/earnings": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nEarnings per share by quarter. `revenue` and `revenueEstimated` are null for now: no provider sends them.",
         "security": [
           {
             "bearerAuth": []
@@ -22326,7 +22341,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/financials": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nRevenue and net income per year. `grossProfit` and `operatingIncome` are null for now: no provider sends them.",
         "security": [
           {
             "bearerAuth": []
@@ -22408,7 +22423,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/fundamentals": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nAlways answers 404 with code `not_found` for now: no market-data provider covers it.",
         "security": [
           {
             "bearerAuth": []
@@ -22490,7 +22505,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/historical-dividend": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nDividends per share. `adjAmount` is the same figure as `amount`.",
         "security": [
           {
             "bearerAuth": []
@@ -22572,7 +22587,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/historical-price": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nThe daily prices, in the order the provider gives them. `adjClose` is not an adjusted price: it is the dividend per share paid that day, sent only with `includeDividends`, and null otherwise.",
         "security": [
           {
             "bearerAuth": []
@@ -22717,7 +22732,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompanyInformation"
+                  "$ref": "#/components/schemas/CompanyInformationResponse"
                 }
               }
             }
@@ -22767,7 +22782,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/news": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nAlways answers 404 with code `not_found` for now: no market-data provider covers it.",
         "security": [
           {
             "bearerAuth": []
@@ -22879,7 +22894,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/quote": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nThe latest price, with the currency of the listing, null when that is unknown or ambiguous. `marketState` and `name` are null for now: no provider sends them.",
         "security": [
           {
             "bearerAuth": []
