@@ -780,7 +780,7 @@
   "portfolio-import-use-external-symbol": "Usar ticker",
   "portfolio-import-selected-external-symbol": "Ticker selecionado",
   "portfolio-import-ticker-isin-mismatch": "{symbol} tem o ISIN {found}, mas o ficheiro indica {expected}. Escolhe outro ticker.",
-  "portfolio-import-ticker-currency-warning": "{symbol} é negociado em {found}, mas o ficheiro usa {expected}. Confirma que é a cotação certa.",
+  "portfolio-import-ticker-currency-warning": "{symbol} é negociado em {found} e o ficheiro indica {expected}. Pode estar certo, porque algumas corretoras liquidam noutra moeda. Confirma que é a cotação que compraste.",
   "portfolio-import-skip-group": "Ignorar grupo",
   "portfolio-import-skip-group-description": "As linhas deste grupo não serão importadas.",
   "portfolio-import-affected-rows": "Linhas afetadas",

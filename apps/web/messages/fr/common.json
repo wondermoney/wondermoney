@@ -779,7 +779,7 @@
   "portfolio-import-use-external-symbol": "Utiliser ce symbole",
   "portfolio-import-selected-external-symbol": "Symbole choisi",
   "portfolio-import-ticker-isin-mismatch": "{symbol} a l’ISIN {found}, mais le fichier indique {expected}. Choisissez un autre symbole.",
-  "portfolio-import-ticker-currency-warning": "{symbol} est coté en {found}, mais le fichier utilise {expected}. Vérifiez que c’est la bonne cotation.",
+  "portfolio-import-ticker-currency-warning": "{symbol} est coté en {found} et le fichier indique {expected}. Cela peut être correct, car certains courtiers règlent dans une autre devise. Vérifiez que c’est bien la cotation que vous avez achetée.",
   "portfolio-import-skip-group": "Ignorer le groupe",
   "portfolio-import-skip-group-description": "Les lignes de ce groupe ne seront pas importées.",
   "portfolio-import-affected-rows": "Lignes concernées",

@@ -5897,7 +5897,7 @@
       "change": "Change",
       "resolvedAs": "Mapped to {{symbol}}",
       "otherIsin": "{{symbol}} has the ISIN {{found}}, but the file says {{expected}}. Choose another ticker.",
-      "otherCurrency": "{{symbol}} trades in {{found}}, but the file uses {{expected}}. Check that it's the right listing.",
+      "otherCurrency": "{{symbol}} trades in {{found}} and the file says {{expected}}. That can be right, because some brokers settle in another currency. Check that it's the listing you bought.",
       "resolvedSkipped": "Skipped — no transactions will be imported for this group",
       "submit": "Confirm asset mappings",
       "submitting": "Confirming…"

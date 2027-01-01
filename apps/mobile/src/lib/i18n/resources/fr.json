@@ -5897,7 +5897,7 @@
       "change": "Changer",
       "resolvedAs": "Associé à {{symbol}}",
       "otherIsin": "{{symbol}} a l’ISIN {{found}}, mais le fichier indique {{expected}}. Choisissez un autre symbole.",
-      "otherCurrency": "{{symbol}} est coté en {{found}}, mais le fichier utilise {{expected}}. Vérifiez que c’est la bonne cotation.",
+      "otherCurrency": "{{symbol}} est coté en {{found}} et le fichier indique {{expected}}. Cela peut être correct, car certains courtiers règlent dans une autre devise. Vérifiez que c’est bien la cotation que vous avez achetée.",
       "resolvedSkipped": "Ignoré : aucune transaction de ce groupe ne sera importée",
       "submit": "Confirmer les associations",
       "submitting": "Confirmation…"

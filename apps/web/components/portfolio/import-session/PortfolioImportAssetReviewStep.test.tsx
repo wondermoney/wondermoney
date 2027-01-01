@@ -48,23 +48,28 @@ const AIRBUS = listing("AIR.PA", "Airbus SE", {
   exchange: "XPAR",
   isin: "NL0000235190",
 });
+const LONDON = listing("LSE.L", "London Example plc", { currency: "GBX" });
 
 type Identity = { brokerAssetName: string; currency?: string; isin?: string };
 
 /** A review on a server without market data, which has AIR and AIR.PA. */
 function renderReview(...identities: Identity[]) {
+  return renderGroups(identities.map((identity) => ({ identity })));
+}
+
+function renderGroups(groups: { candidates?: object[]; identity: Identity }[]) {
   const get = vi.spyOn(api, "get").mockImplementation(async (url, config) => {
     if (!url.endsWith("/known")) throw noMarketData;
     const symbol = (config?.params as { symbol: string }).symbol.toUpperCase();
-    const results = [AIR, AIRBUS].filter(
+    const results = [AIR, AIRBUS, LONDON].filter(
       (item) => item.symbol === symbol || item.symbol.startsWith(`${symbol}.`),
     );
     return { data: { results } };
   });
   const patch = vi.spyOn(api, "patch").mockResolvedValue({ data: {} });
   const preview = {
-    assetGroups: identities.map((identity, index) => ({
-      candidates: [],
+    assetGroups: groups.map(({ candidates = [], identity }, index) => ({
+      candidates,
       id: index + 1,
       identity,
       status: "unmatched",
@@ -134,13 +139,40 @@ test("refuses a listing with another ISIN than the file's", async () => {
   expect(save()).toHaveProperty("disabled", true);
 });
 
+test.each(["portfolio-import-use-candidate", "portfolio-import-skip-group"] as const)(
+  "forgets the refused listing after %s",
+  async (action) => {
+    const { user } = renderGroups([
+      {
+        candidates: [{ id: 5, name: "Airbus SE", provider: "eodhd", symbol: "AIR.DE" }],
+        identity: { brokerAssetName: "Airbus", isin: "NL0000235190" },
+      },
+    ]);
+    await user.type(fields()[0]!, "air");
+    await user.click(await screen.findByText("aar corp."));
+    expect(screen.getByRole("alert")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: messages[action] }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(save()).toHaveProperty("disabled", false);
+  },
+);
+
+test("takes pence and pounds as one currency", async () => {
+  const { user } = renderReview({ brokerAssetName: "London", currency: "GBP" });
+  await user.type(fields()[0]!, "lse.l");
+  await user.click(await screen.findByText("london example plc"));
+  expect(screen.getByText("London Example plc · GBX")).toBeTruthy();
+  expect(screen.queryByText(/trades in/)).toBeNull();
+});
+
 test("warns about another currency, and takes a pick back when the text changes", async () => {
   const { user } = renderReview({ brokerAssetName: "Airbus", currency: "USD" });
   await user.type(fields()[0]!, "air.pa");
   await user.click(await screen.findByText("airbus se"));
   expect(
     screen.getByText(
-      "AIR.PA trades in EUR, but the file uses USD. Check that it's the right listing.",
+      "AIR.PA trades in EUR and the file says USD. That can be right, because some brokers settle in another currency. Check that it's the listing you bought.",
     ),
   ).toBeTruthy();
   expect(save()).toHaveProperty("disabled", false);

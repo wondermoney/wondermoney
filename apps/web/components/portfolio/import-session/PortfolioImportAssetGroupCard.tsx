@@ -65,6 +65,11 @@ const isOther = (found: string, expected: string | undefined) =>
   Boolean(expected?.trim()) &&
   found.trim().toUpperCase() !== expected?.trim().toUpperCase();
 
+/** Prices in a currency's hundredths, as London's in pence, and the currency they are in. */
+const MINOR_UNITS: Record<string, string> = { GBX: "GBP", ILA: "ILS", ZAC: "ZAR" };
+const wholeCurrency = (code: string) =>
+  MINOR_UNITS[code.trim().toUpperCase()] ?? code;
+
 export function PortfolioImportAssetGroupCard({
   affectedRows,
   decision,
@@ -93,7 +98,9 @@ export function PortfolioImportAssetGroupCard({
     decision?.action === "use_external_symbol" ? decision.listing : undefined;
   const fileCurrency = group.identity.currency;
   const otherCurrency =
-    chosenListing?.currency && isOther(chosenListing.currency, fileCurrency)
+    chosenListing?.currency &&
+    fileCurrency &&
+    isOther(wholeCurrency(chosenListing.currency), wholeCurrency(fileCurrency))
       ? chosenListing.currency
       : undefined;
   const skipReason =
@@ -110,6 +117,14 @@ export function PortfolioImportAssetGroupCard({
     onSelectExternalSymbol(
       symbol && !isOtherAsset ? { listing, symbol } : undefined,
     );
+  };
+  const selectCandidate = (candidateId: number) => {
+    setRefused(undefined);
+    onSelectCandidate(candidateId);
+  };
+  const skipGroup = () => {
+    setRefused(undefined);
+    onSkipGroup();
   };
   const reviewReasonKey = getPortfolioImportReviewReasonMessageKey(
     group.resolutionReason,
@@ -222,7 +237,7 @@ export function PortfolioImportAssetGroupCard({
                 : "outline"
             }
             className="gap-2"
-            onClick={() => onSelectCandidate(recommendedCandidate.id)}
+            onClick={() => selectCandidate(recommendedCandidate.id)}
             aria-pressed={chosenCandidateId === recommendedCandidate.id}
           >
             {chosenCandidateId === recommendedCandidate.id ? (
@@ -313,7 +328,7 @@ export function PortfolioImportAssetGroupCard({
                 size="sm"
                 variant={isSelected ? "secondary" : "outline"}
                 className="shrink-0 gap-2"
-                onClick={() => onSelectCandidate(candidate.id)}
+                onClick={() => selectCandidate(candidate.id)}
                 aria-pressed={isSelected}
               >
                 {isSelected ? (
@@ -496,7 +511,7 @@ export function PortfolioImportAssetGroupCard({
                 ? "border-destructive bg-destructive/10 text-destructive-text hover:bg-destructive/15 hover:text-destructive-text"
                 : "border-destructive/40 text-destructive-text hover:bg-destructive/10 hover:text-destructive-text",
             )}
-            onClick={onSkipGroup}
+            onClick={skipGroup}
             aria-pressed={
               decision?.action === "skip_group" ||
               group.selectedAction === "skip_group"

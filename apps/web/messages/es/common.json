@@ -1098,7 +1098,7 @@
   "portfolio-import-use-external-symbol": "Usar ticker",
   "portfolio-import-selected-external-symbol": "Ticker seleccionado",
   "portfolio-import-ticker-isin-mismatch": "{symbol} tiene el ISIN {found}, pero el archivo indica {expected}. Elige otro ticker.",
-  "portfolio-import-ticker-currency-warning": "{symbol} cotiza en {found}, pero el archivo usa {expected}. Comprueba que es la cotización correcta.",
+  "portfolio-import-ticker-currency-warning": "{symbol} cotiza en {found} y el archivo indica {expected}. Puede ser correcto, porque algunos brókeres liquidan en otra moneda. Comprueba que es la cotización que compraste.",
   "portfolio-import-skip-group": "Omitir grupo",
   "portfolio-import-skip-group-description": "Las filas de este grupo no se importarán.",
   "portfolio-import-affected-rows": "Filas afectadas",
