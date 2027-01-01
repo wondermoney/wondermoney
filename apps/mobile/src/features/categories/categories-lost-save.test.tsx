@@ -114,6 +114,24 @@ describe('the list of categories after a save without an answer', () => {
     client.clear()
   })
 
+  it('lets categories be changed again by itself when the connection is back', async () => {
+    const { client, create, open } = await setup()
+    mockRead.mockRejectedValue(new ApiError('network'))
+    const form = await open(<CategoryCreateRoute />)
+    await create(form)
+    await waitFor(() => expect(form.getByText(/^Your categories could not be refreshed/)).toBeOnTheScreen())
+    await form.unmount()
+
+    onlineManager.setOnline(false)
+    mockRead.mockResolvedValue(before)
+    const list = await open(<CategoriesRoute />)
+    await waitFor(() => expect(client.getQueryState(categoriesKey(3))?.fetchStatus).toBe('paused'))
+    expect(list.getByText(PAUSED)).toBeOnTheScreen()
+    await act(async () => { onlineManager.setOnline(true) })
+    await waitFor(() => expect(list.getByRole('button', { name: 'Create category' })).toBeEnabled())
+    client.clear()
+  })
+
   it('does not wait for the connection before a second create', async () => {
     const { client, create, open } = await setup()
     const first = await open(<CategoryCreateRoute />)

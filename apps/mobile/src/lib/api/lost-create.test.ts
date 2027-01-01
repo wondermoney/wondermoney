@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { onlineManager, type QueryClient, QueryObserver } from '@tanstack/react-query'
 import { waitFor } from '@testing-library/react-native'
 
 import { createQueryClient } from '@/lib/query/query-client'
@@ -66,4 +66,27 @@ it('reads a list anew: a read that began earlier neither answers nor counts as a
   await Promise.resolve()
   expect(client.getQueryData(['list'])).toBe('new')
   client.clear()
+})
+
+it('reads a list anew once the connection is back, also when the page renders meanwhile', async () => {
+  const client = createQueryClient()
+  client.mount()
+  client.setQueryData(['list'], 'old')
+  const read = () => Promise.resolve('new')
+  const observer = new QueryObserver(client, { queryKey: ['list'], queryFn: read })
+  const close = observer.subscribe(() => undefined)
+  try {
+    onlineManager.setOnline(false)
+    const now = readAnew(client, { queryKey: ['list'], queryFn: read })
+    await waitFor(() => expect(client.getQueryState(['list'])?.fetchStatus).toBe('paused'))
+    // A render gives the query the page's own function again.
+    observer.setOptions({ queryKey: ['list'], queryFn: () => read() })
+    onlineManager.setOnline(true)
+    await expect(now).resolves.toBe('new')
+  } finally {
+    onlineManager.setOnline(true)
+    close()
+    client.unmount()
+    client.clear()
+  }
 })
