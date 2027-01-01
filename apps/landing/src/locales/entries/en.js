@@ -11721,7 +11721,8 @@ self.__WM_TRANSLATIONS__.en = {
       "leftOut": {
         "compareMonarch": "Monarch Money isn't on this list: it's available in the United States and Canada only.",
         "compareGhostfolio": "Ghostfolio isn't on this list: it follows investments and net worth, and its pages list no budgets.",
-        "compareFinanzguru": "Finanzguru isn't on this list: it's made for Germany, with the larger banks in Austria. It's on our page about apps in Germany."
+        "compareFinanzguru": "Finanzguru isn't on this list: it's made for Germany, with the larger banks in Austria. It's on our page about apps in Germany.",
+        "compareBankin": "Bankin' isn't on this list: it's made for France, with banks in a few other countries. It's on our page about apps in France."
       },
       "tableTitle": "Side by side",
       "tableSubtitle": "Each app as its own pages describe it; the oldest check was on {{date}}. Where an app's pages don't settle a row, the cell says so.",
@@ -12583,12 +12584,8 @@ self.__WM_TRANSLATIONS__.en = {
           "chooseIf": "You want your French banks linked without paying or registering a key, BNP Paribas included, or cashback on what you buy.",
           "skipIf": "You want your own categories, your savings accounts linked or an export without paying.",
           "rows": {
-            "price": "Free, with ads. In the French App Store, Plus costs €4.99 a month or €39.99 a year and adds savings and investment accounts, your own categories and an export. Pro, for business accounts, costs €19.99 a month or €99.99 a year",
-            "banks": "On the free plan. It cites more than 350 banks in several countries, among them BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank and Nickel",
             "language": "French, in the app and on its site",
-            "local": "A French company, independent of the banks. Cashback at brands such as Fnac and Franprix",
-            "platforms": "iPhone, iPad and Android. Its terms say you can also use it on its site, without saying what works there",
-            "budgeting": "A budget you set for each spending category, a forecast of your balance at the end of the month and a warning before you go overdrawn. Past budgets come with Plus"
+            "local": "A French company, independent of the banks. Cashback at brands such as Fnac and Franprix"
           }
         },
         "linxo": {
@@ -12826,6 +12823,34 @@ self.__WM_TRANSLATIONS__.en = {
       "chooseUs2": "You share your finances: each person has their own login and shares only the accounts they choose, and you can keep a budget together",
       "chooseUs3": "You have investments, or want your finances in the browser: WonderMoney values the holdings you add or import daily, counts them in your net worth and has a web app",
       "verdict": "Finanzguru is ahead if you bank in Germany and want your accounts linked with nothing to register: its free plan covers comdirect, Postbank and Trade Republic too. It finds your contracts and insurance and can cancel them, sends transfers and has been around since at least 2017. Budgets, what is left until your next salary and anything older than three months need Plus, and there is no web app listed. WonderMoney shows your recurring payments, but it can't cancel a contract or send a transfer. Its bank sync asks you to register a free Enable Banking key once, and comdirect, Postbank and Trade Republic aren't on that list: for those you import a file. In return it's free and open source, with budgets, shared accounts, investments valued daily and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
+    },
+    "compareBankin": {
+      "metaTitle": "Bankin' vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Bankin' is a French app that links your banks for free, with ads; WonderMoney is free and open source, with shared budgets. Price, banks and more compared.",
+      "heroTitle": "WonderMoney vs Bankin'",
+      "heroSubtitle": "Bankin' is a French app that links your bank accounts on its free plan, with ads, and gives you cashback on what you buy. Your own categories, savings accounts and an export come with its Plus plan. WonderMoney is free and open source, with budgets for the whole household and your investments beside them, and you can run it on your own server. Which bank you use, and how much you want to change yourself, decide most of this comparison.",
+      "rows": {
+        "price": "Free, with ads. In the French App Store, Plus costs €4.99 a month or €39.99 a year and adds savings and investment accounts, your own categories and an export. Pro, for business accounts, costs €19.99 a month or €99.99 a year",
+        "openSource": "No: its terms forbid access to its source code",
+        "since": "Since 2011, by Bankin' SAS, a company in Paris",
+        "hosting": "Bankin's own service only, on Amazon Web Services, with servers in Europe",
+        "platforms": "iPhone, iPad and Android. Its terms say you can also use it on its site, without saying what works there",
+        "europeanBanks": "On the free plan, with nothing to register first: you enter your bank login. It cites more than 350 banks in France and a few other European countries, among them BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank and Nickel",
+        "budgeting": "A budget you set for each spending category, a forecast of your balance at the end of the month and a warning before you go overdrawn. Past budgets come with Plus",
+        "rules": "Gives transactions a category by itself. Your own categories, linking a refund to an expense and ticking off transactions come with Plus; no rules to write yourself listed",
+        "reports": "Interactive charts of your spending. This month against last month, your budget history and how your savings accounts change come with Plus; no saved reports listed",
+        "investments": "Plus links savings and investment accounts, and its site says crypto is coming soon; no holdings or performance listed",
+        "household": "None listed",
+        "importExport": "Exports all your transactions, with Plus; no import listed",
+        "api": "None listed"
+      },
+      "chooseThem1": "You bank in France and want your accounts linked with nothing to register first, BNP Paribas, Hello bank!, BforBank and Nickel included",
+      "chooseThem2": "You want cashback on what you buy, at brands such as Fnac and Franprix",
+      "chooseThem3": "You want a warning before you go overdrawn, or to send transfers from the app, and you don't mind ads on the free plan",
+      "chooseUs1": "You want your own categories, past budgets and an export without paying, and no ads: WonderMoney is free at wonder.money and on your own server, with no paid tier",
+      "chooseUs2": "You share your finances: each person has their own login and shares only the accounts they choose, and you can keep a budget together",
+      "chooseUs3": "You have investments: WonderMoney values the holdings you add or import daily, and counts them in your net worth",
+      "verdict": "Bankin' is ahead if you bank in France and want your accounts linked with nothing to register: its free plan covers BNP Paribas, Hello bank!, BforBank and Nickel too. It has been around since 2011, warns you before you go overdrawn, sends transfers and pays cashback. The free plan shows ads, and your own categories, savings and investment accounts, past budgets and an export need Plus. WonderMoney only reads your accounts and has no cashback. Its bank sync asks you to register a free Enable Banking key once, and those four banks aren't on that list: for them you import a file. In return it's free and open source, without ads, with shared accounts and budgets, investments valued daily and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     }
   },
   "article": {

@@ -1122,6 +1122,14 @@ const ROUTE_SLUGS = {
 		de: "wondermoney-vs-finanzguru",
 		it: "wondermoney-vs-finanzguru",
 	},
+	compareBankin: {
+		pt: "wondermoney-vs-bankin",
+		en: "wondermoney-vs-bankin",
+		es: "wondermoney-vs-bankin",
+		fr: "wondermoney-vs-bankin",
+		de: "wondermoney-vs-bankin",
+		it: "wondermoney-vs-bankin",
+	},
 	toolChildcare: {
 	
 		pt: "simulador-custo-creche",
@@ -1344,6 +1352,7 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareToshl",
 	"compareSpendee",
 	"compareFinanzguru",
+	"compareBankin",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]

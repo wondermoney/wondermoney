@@ -14,7 +14,8 @@ export const FRANCE_APPS: CountryApps = {
 			key: "bankin",
 			name: "Bankin'",
 			url: "https://bankin.com",
-			routeId: null,
+			routeId: "compareBankin",
+			comparisonCells: { price: "price", banks: "europeanBanks" },
 			notStated: [],
 			checked: "2027-01-01",
 			sources: [

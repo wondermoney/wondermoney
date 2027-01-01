@@ -675,6 +675,33 @@ export const COMPARISONS = {
 		selfHostable: false,
 		roundupGroup: null,
 	},
+	compareBankin: {
+		ns: "compareBankin",
+		competitor: "Bankin'",
+		// No offline or multiCurrency row: its pages say nothing about either. Its blog and its help
+		// centre refuse automated reading, so nothing here rests on them. Price, banks, platforms and
+		// budgets are also its column on the France page, which prints these cells. Its two store
+		// listings disagree on the countries (four or five), so the cell gives no number.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks",
+			"budgeting", "rules", "reports", "investments", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Bankin': Plus and Pro (in French)", url: "https://bankin.com/fr/pluspro.html" },
+			{ title: "Bankin': Terms of use (free services, its website, transfers, source code, in French)", url: "https://bankin.com/fr/cgu.html" },
+			{ title: "Bankin': Commitments (history, servers, in French)", url: "https://bankin.com/fr/nos-engagements.html" },
+			{ title: "Bankin': Legal notice (company, hosting, in French)", url: "https://bankin.com/public/cgu/cgu-ml.html" },
+			{ title: "Bankin' on the French App Store (prices, banks, features)", url: "https://apps.apple.com/fr/app/bankin-g%C3%A9rer-son-budget/id447040033" },
+			{ title: "Bankin' on Google Play (ads, cashback, countries)", url: "https://play.google.com/store/apps/details?id=com.bankeen" },
+		],
+		// Made for France, with banks in a few other countries: the France page lists it, the roundup doesn't.
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: null,
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {

@@ -11721,7 +11721,8 @@ self.__WM_TRANSLATIONS__.es = {
       "leftOut": {
         "compareMonarch": "Monarch Money no está en esta lista: solo está disponible en Estados Unidos y Canadá.",
         "compareGhostfolio": "Ghostfolio no está en esta lista: sigue inversiones y patrimonio neto, y sus páginas no mencionan presupuestos.",
-        "compareFinanzguru": "Finanzguru no está en esta lista: está hecha para Alemania, con los bancos más grandes de Austria. Está en nuestra página sobre apps en Alemania."
+        "compareFinanzguru": "Finanzguru no está en esta lista: está hecha para Alemania, con los bancos más grandes de Austria. Está en nuestra página sobre apps en Alemania.",
+        "compareBankin": "Bankin' no está en esta lista: está hecha para Francia, con bancos en algunos otros países. Está en nuestra página sobre apps en Francia."
       },
       "tableTitle": "Lado a lado",
       "tableSubtitle": "Cada app tal como la describen sus propias páginas; la comprobación más antigua fue el {{date}}. Cuando las páginas de una app no aclaran una fila, la celda lo indica.",
@@ -12583,12 +12584,8 @@ self.__WM_TRANSLATIONS__.es = {
           "chooseIf": "Quieres tus bancos franceses conectados sin pagar ni registrar una clave, BNP Paribas incluido, o cashback en lo que compras.",
           "skipIf": "Quieres tus propias categorías, las cuentas de ahorro conectadas o una exportación sin pagar.",
           "rows": {
-            "price": "Gratis, con anuncios. En la App Store francesa, Plus cuesta 4,99 € al mes o 39,99 € al año y añade cuentas de ahorro y de inversión, tus propias categorías y una exportación. Pro, para cuentas profesionales, cuesta 19,99 € al mes o 99,99 € al año",
-            "banks": "En el plan gratuito. Cita más de 350 bancos en varios países, entre ellos BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank y Nickel",
             "language": "Francés, en la app y en su sitio",
-            "local": "Una empresa francesa, independiente de los bancos. Cashback en marcas como Fnac y Franprix",
-            "platforms": "iPhone, iPad y Android. Sus condiciones dicen que también puedes usarla en su sitio, sin decir qué funciona ahí",
-            "budgeting": "Un presupuesto que fijas para cada categoría de gasto, una previsión del saldo a fin de mes y un aviso antes de quedarte en descubierto. Los presupuestos pasados vienen con Plus"
+            "local": "Una empresa francesa, independiente de los bancos. Cashback en marcas como Fnac y Franprix"
           }
         },
         "linxo": {
@@ -12826,6 +12823,34 @@ self.__WM_TRANSLATIONS__.es = {
       "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, y podéis llevar un presupuesto en común",
       "chooseUs3": "Tienes inversiones, o quieres ver tus finanzas en el navegador: WonderMoney valora cada día las posiciones que añades o importas, las suma a tu patrimonio neto y tiene una app web",
       "verdict": "Finanzguru va por delante si tienes cuentas en bancos de Alemania y quieres conectarlas sin nada que registrar: su plan gratuito incluye también comdirect, Postbank y Trade Republic. Encuentra tus contratos y seguros y puede cancelarlos, hace transferencias y existe desde al menos 2017. Los presupuestos, lo que te queda hasta la próxima nómina y todo lo que tenga más de tres meses necesitan Plus, y no indica una app web. WonderMoney muestra tus pagos recurrentes, pero no cancela contratos ni hace transferencias. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y comdirect, Postbank y Trade Republic no están en esa lista: para esos importas un archivo. A cambio, es gratis y de código abierto, con presupuestos, cuentas compartidas, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareBankin": {
+      "metaTitle": "Bankin' vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Bankin' es una app francesa que conecta tus bancos gratis, con anuncios; WonderMoney es gratis y de código abierto. Precio, bancos y hogar comparados.",
+      "heroTitle": "WonderMoney vs Bankin'",
+      "heroSubtitle": "Bankin' es una app francesa que conecta tus cuentas en su plan gratuito, con anuncios, y te da cashback en lo que compras. Tus propias categorías, las cuentas de ahorro y una exportación vienen con su plan Plus. WonderMoney es gratis y de código abierto, con presupuestos para todo el hogar y tus inversiones al lado, y puedes instalarlo en tu propio servidor. Qué banco usas, y cuánto quieres cambiar a tu manera, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis, con anuncios. En la App Store francesa, Plus cuesta 4,99 € al mes o 39,99 € al año y añade cuentas de ahorro y de inversión, tus propias categorías y una exportación. Pro, para cuentas profesionales, cuesta 19,99 € al mes o 99,99 € al año",
+        "openSource": "No: sus condiciones prohíben el acceso a su código fuente",
+        "since": "Desde 2011, de Bankin' SAS, una empresa de París",
+        "hosting": "Solo en el servicio de Bankin', en Amazon Web Services, con servidores en Europa",
+        "platforms": "iPhone, iPad y Android. Sus condiciones dicen que también puedes usarla en su sitio, sin decir qué funciona ahí",
+        "europeanBanks": "En el plan gratuito, sin nada que registrar antes: introduces los datos de acceso de tu banco. Cita más de 350 bancos en Francia y en algunos otros países europeos, entre ellos BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank y Nickel",
+        "budgeting": "Un presupuesto que fijas para cada categoría de gasto, una previsión del saldo a fin de mes y un aviso antes de quedarte en descubierto. Los presupuestos pasados vienen con Plus",
+        "rules": "Pone sola una categoría a los movimientos. Tus propias categorías, vincular un reembolso a un gasto y marcar movimientos como revisados vienen con Plus; no indica reglas que escribas tú",
+        "reports": "Gráficos interactivos de tus gastos. Este mes frente al anterior, el historial del presupuesto y la variación de las cuentas de ahorro vienen con Plus; no indica informes guardados",
+        "investments": "Plus conecta cuentas de ahorro y de inversión, y su sitio dice que las criptomonedas llegarán pronto; no indica posiciones ni rentabilidad",
+        "household": "Ninguna indicada",
+        "importExport": "Exporta todos tus movimientos, con Plus; no indica importación",
+        "api": "Ninguna indicada"
+      },
+      "chooseThem1": "Tienes cuentas en bancos de Francia y quieres conectarlas sin registrar nada antes, también en BNP Paribas, Hello bank!, BforBank y Nickel",
+      "chooseThem2": "Quieres cashback en lo que compras, en marcas como Fnac y Franprix",
+      "chooseThem3": "Quieres un aviso antes de quedarte en descubierto, o hacer transferencias desde la app, y no te molestan los anuncios del plan gratuito",
+      "chooseUs1": "Quieres categorías propias, presupuestos pasados y una exportación sin pagar, y sin anuncios: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, y podéis llevar un presupuesto en común",
+      "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "verdict": "Bankin' va por delante si tienes cuentas en bancos de Francia y quieres conectarlas sin nada que registrar: su plan gratuito incluye también BNP Paribas, Hello bank!, BforBank y Nickel. Existe desde 2011, te avisa antes de quedarte en descubierto, hace transferencias y paga cashback. El plan gratuito muestra anuncios, y tus propias categorías, las cuentas de ahorro y de inversión, los presupuestos pasados y una exportación necesitan Plus. WonderMoney solo lee tus cuentas y no tiene cashback. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y esos cuatro bancos no están en esa lista: para ellos importas un archivo. A cambio, es gratis y de código abierto, sin anuncios, con cuentas y presupuestos compartidos, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     }
   },
   "article": {
