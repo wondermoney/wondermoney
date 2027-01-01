@@ -18,8 +18,12 @@ investments:
     - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/page.tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId].tsx
     - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/[portfolioId]/transactions/portfolio-transactions-client.tsx
+    - apps/web/lib/api/portfolio/useHoldingPriceOverrides.ts
+    - apps/web/lib/api/portfolio/portfolioInvalidation.ts
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/activity.tsx
     - apps/web/app/[locale]/(full-layout)/portfolio/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/portfolio/transactions/portfolio-transactions-client.tsx
     - apps/mobile/src/app/(app)/portfolio/activity.tsx
 upcoming-dividends:
   title: See upcoming dividends after a failed and a partial lookup
