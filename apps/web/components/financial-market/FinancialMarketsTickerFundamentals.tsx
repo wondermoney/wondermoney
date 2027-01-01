@@ -77,9 +77,9 @@ const FinancialMarketsTickerFundamentals: React.FC<
     isLoading: isLoadingInfoData,
     isError: isInfoError,
   } = useTickerInfo(ticker);
-  // Fundamentals sit behind a market-data tier this plan does not have, so this
-  // panel falls back to the statistics a year of end-of-day prices can answer
-  // on its own rather than rendering an empty box.
+  // Without a provider for them, or without figures for this symbol, the panel
+  // falls back to the statistics a year of end-of-day prices can answer on its
+  // own rather than rendering an empty box.
   const isFundamentalsNotCovered = isMarketDataNotCovered(fundamentalsError);
   const { statistics, isLoading: isLoadingStatistics } = useTickerPriceStatistics(
     ticker,
@@ -192,7 +192,14 @@ const FinancialMarketsTickerFundamentals: React.FC<
       <div className="flex flex-col">
         <MetricRow
           label={t("market-cap")}
-          value={quote.marketCap != null ? formatNumber(quote.marketCap) : "-"}
+          value={
+            quote.marketCap != null
+              ? formatNumber(quote.marketCap, {
+                  notation: "compact",
+                  maximumFractionDigits: 1,
+                })
+              : "-"
+          }
         />
         {/* A ReactNode, not JSX interpolated into a template literal, which
             would render the markup as text: `$<Amount value={quote.yearLow} .../>`. */}
@@ -257,7 +264,14 @@ const FinancialMarketsTickerFundamentals: React.FC<
         />
         <MetricRow
           label={t("beta-5y-monthly")}
-          value={infoData.companyInformation?.beta ?? "-"}
+          value={
+            infoData.companyInformation?.beta != null
+              ? formatNumber(infoData.companyInformation.beta, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              : "-"
+          }
         />
         <MetricRow
           label={t("next-earnings")}

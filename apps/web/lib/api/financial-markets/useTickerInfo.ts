@@ -5,8 +5,7 @@ import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
 
-// Only the profile + price-snapshot fields the info card / fundamentals block
-// render; the API's strict info DTO carries nothing else.
+// The fields the info card, the fundamentals block and the company section render.
 export interface CompanyInformation {
   symbol: string;
   companyName: string;
@@ -14,6 +13,11 @@ export interface CompanyInformation {
   industry: string;
   image: string;
   beta: number | null;
+  /** What the company does, in the provider's English. Null without a provider for it, like the three after it. */
+  description: string | null;
+  employees: number | null;
+  sector: string | null;
+  website: string | null;
   // Nullable on purpose. The provider's current plan returns no live quote,
   // so these arrive as null and the info card is written to show "—" for them.
   price: number | null;
@@ -33,6 +37,10 @@ interface CompanyInfoDto {
   industry: string | null;
   image: string | null;
   beta: number | null;
+  description: string | null;
+  employees: number | null;
+  sector: string | null;
+  website: string | null;
   price: number | null;
   changePercentage: number | null;
 }
@@ -66,6 +74,10 @@ async function getCompanyInfo(
           industry: info.industry ?? "",
           image: info.image ?? FALLBACK_LOGO,
           beta: info.beta,
+          description: info.description,
+          employees: info.employees,
+          sector: info.sector,
+          website: info.website,
           // The API returns null for both while the provider has no live
           // quote. Never coerce to zero: that would make the info card's own
           // `=== null` guard unreachable and render "Price US$0.00" next to a

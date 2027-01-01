@@ -5569,6 +5569,19 @@
         "ALL": "Max."
       }
     },
+    "notCovered": "Dieser Bereich gehört nicht zu den Marktdaten, die dieser Server bezieht. Kurse und Kursverlauf sind nicht betroffen.",
+    "keyStatistics": {
+      "heading": "Wichtige Kennzahlen",
+      "lastClose": "Letzter Schlusskurs",
+      "yearChange": "Veränderung (1 Jahr)",
+      "basis_one": "Aus dem Kursverlauf von {{count}} Handelstag",
+      "basis_other": "Aus dem Kursverlauf von {{count}} Handelstagen"
+    },
+    "company": {
+      "heading": "Über das Unternehmen",
+      "employees": "Beschäftigte",
+      "website": "Website"
+    },
     "fundamentals": {
       "heading": "Fundamentaldaten",
       "loading": "Kennzahlen werden geladen…",

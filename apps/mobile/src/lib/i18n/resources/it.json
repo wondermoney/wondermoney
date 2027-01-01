@@ -5569,6 +5569,19 @@
         "ALL": "Tutto"
       }
     },
+    "notCovered": "Questa sezione non fa parte dei dati di mercato che riceve questo server. Prezzi e storico dei prezzi non sono interessati.",
+    "keyStatistics": {
+      "heading": "Statistiche chiave",
+      "lastClose": "Ultima chiusura",
+      "yearChange": "Variazione (1 anno)",
+      "basis_one": "Da {{count}} seduta di storico dei prezzi",
+      "basis_other": "Da {{count}} sedute di storico dei prezzi"
+    },
+    "company": {
+      "heading": "Informazioni sulla società",
+      "employees": "Dipendenti",
+      "website": "Sito web"
+    },
     "fundamentals": {
       "heading": "Fondamentali",
       "loading": "Caricamento dei fondamentali…",

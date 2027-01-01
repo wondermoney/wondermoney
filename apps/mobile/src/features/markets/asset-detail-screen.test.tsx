@@ -257,4 +257,24 @@ describe('AssetDetailScreen', () => {
     const failed = await setup({ earnings: { status: 'error' } })
     expect(failed.view.getByText('Could not load earnings')).toBeOnTheScreen()
   })
+
+  describe('what the company does', () => {
+    const company = {
+      beta: null, ceo: null, changePercentage: null, country: 'USA', currency: 'USD', description: 'Example Inc makes examples.', employees: 21_367,
+      exchange: 'US', image: null, industry: 'Example Goods', name: 'Example Inc', price: null, sector: null, symbol: 'AAPL', website: 'https://www.example.test/',
+    }
+
+    it('is described in the provider’s English, with the facts it gives', async () => {
+      const { view } = await setup({ company })
+      expect(view.getByRole('header', { name: 'About the company' })).toBeOnTheScreen()
+      expect(view.getByText('Example Inc makes examples.')).toHaveProp('accessibilityLanguage', 'en')
+      for (const label of ['Industry, Example Goods', 'Employees, 21,367', 'Website, example.test']) expect(view.getByLabelText(label)).toBeOnTheScreen()
+      expect(view.queryByText('Sector')).toBeNull()
+    })
+
+    it('is left out when the server does not know', async () => {
+      const { view } = await setup({ company: { ...company, description: null, employees: null, industry: null, website: null } })
+      expect(view.queryByRole('header', { name: 'About the company' })).toBeNull()
+    })
+  })
 })
