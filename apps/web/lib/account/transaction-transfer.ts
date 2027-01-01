@@ -1,3 +1,5 @@
+import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
+
 /**
  * "Mark as transfer": a row the bank sent as a payment or deposit that is
  * really money moving between the user's own money (a savings pot, a broker,
@@ -113,4 +115,25 @@ export function buildTransferEdit(
     edit.transferDestination = next.destination;
   }
   return edit;
+}
+
+/**
+ * Why the API refused where a transfer went, where trying again cannot help: a message key under
+ * `transferEdit`, or `null` for any other error.
+ */
+export function transferRefusalKey(
+  error: unknown,
+): "alreadyLinked" | "ambiguous" | "notFound" | "notManual" | null {
+  switch (getApiErrorCode(error)) {
+    case API_ERROR_CODE.TRANSFER_ALREADY_LINKED:
+      return "alreadyLinked";
+    case API_ERROR_CODE.TRANSFER_DESTINATION_NOT_FOUND:
+      return "notFound";
+    case API_ERROR_CODE.TRANSFER_DESTINATION_NOT_MANUAL:
+      return "notManual";
+    case API_ERROR_CODE.TRANSFER_MATCH_REVIEW:
+      return "ambiguous";
+    default:
+      return null;
+  }
 }

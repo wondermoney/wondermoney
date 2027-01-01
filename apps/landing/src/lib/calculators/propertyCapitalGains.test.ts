@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { annualBracketTaxCents } from "./payroll";
+import { ANNUAL_IRS_BRACKETS_2026, ANNUAL_IRS_BRACKETS_2027, annualBracketTaxCents } from "./payroll";
 import {
   CAPITAL_GAINS_EXAMPLE, CAPITAL_GAINS_LIMITS, CAPITAL_GAINS_TABLES, computeCapitalGains, type CapitalGainsInput,
 } from "./propertyCapitalGains";
 
+/** The worked example sold in 2026: these results stay as they were before the 2027 rules. */
+const SALE_2026: CapitalGainsInput = { ...CAPITAL_GAINS_EXAMPLE, saleYear: 2026 };
+
 function resultFor(overrides: Partial<CapitalGainsInput> = {}) {
-  const calculation = computeCapitalGains({ ...CAPITAL_GAINS_EXAMPLE, ...overrides });
+  const calculation = computeCapitalGains({ ...SALE_2026, ...overrides });
   if (!calculation.ok) throw new Error(JSON.stringify(calculation.errors));
   return calculation.result;
 }
 const errorsFor = (overrides: Partial<CapitalGainsInput>) => {
-  const calculation = computeCapitalGains({ ...CAPITAL_GAINS_EXAMPLE, ...overrides });
+  const calculation = computeCapitalGains({ ...SALE_2026, ...overrides });
   return calculation.ok ? {} : calculation.errors;
 };
 
@@ -157,5 +160,93 @@ describe("property capital gains", () => {
     expect(errorsFor({ purchaseMonth: 13 }).purchaseMonth).toBe("month");
     expect(errorsFor({ purchaseYear: 2026, purchaseMonth: 8, saleMonth: 3 }).purchaseMonth).toBe("afterSale");
     expect(computeCapitalGains({ ...CAPITAL_GAINS_EXAMPLE, saleValue: NaN }).ok).toBe(false);
+  });
+});
+
+describe("property capital gains for sales in 2027", () => {
+  const sale2027 = (overrides: Partial<CapitalGainsInput> = {}) => resultFor({ saleYear: 2027, ...overrides });
+  const tax2027 = (value: number) => annualBracketTaxCents(value, ANNUAL_IRS_BRACKETS_2027);
+
+  it("keeps the 2026 rates on the 2027 limits, and meets the average rate the law prints", () => {
+    expect(ANNUAL_IRS_BRACKETS_2027.map((row) => row.rateBp)).toEqual(ANNUAL_IRS_BRACKETS_2026.map((row) => row.rateBp));
+    // Lei n.º 71-D/2026, art. 92.º: 26.104% is the average rate at 48,373 euros.
+    expect(tax2027(4_837_300) / 4_837_300).toBeCloseTo(0.26104, 5);
+  });
+
+  it("taxes a December 2026 sale by the 2026 brackets and a January 2027 sale by the 2027 ones", () => {
+    const december = resultFor({ saleYear: 2026, saleMonth: 12 });
+    const january = sale2027({ saleMonth: 1 });
+    expect(january.gain).toBe(december.gain);
+    expect(december.extraTax).toBe((annualBracketTaxCents(7_525_000) - annualBracketTaxCents(3_000_000)) / 100);
+    expect(january.extraTax).toBe((tax2027(7_525_000) - tax2027(3_000_000)) / 100);
+    expect(january.extraTax).toBeLessThan(december.extraTax);
+  });
+
+  it("uses the coefficients published for 2026 and flags them", () => {
+    expect(sale2027()).toMatchObject({ coefficient: 1.23, coefficientFromEarlierYear: true });
+    expect(resultFor()).toMatchObject({ coefficient: 1.23, coefficientFromEarlierYear: false });
+    // Without a coefficient there's nothing to replace: bought in 2026, or exactly 24 months before.
+    expect(sale2027({ purchaseYear: 2026, purchaseMonth: 1, saleMonth: 12 })).toMatchObject({
+      monthsHeld: 23, coefficientApplied: false, coefficientFromEarlierYear: false,
+    });
+    expect(sale2027({ purchaseYear: 2025, purchaseMonth: 6, saleMonth: 6 }).coefficientFromEarlierYear).toBe(false);
+  });
+
+  it("accepts a purchase in 2027 only for a sale in 2027", () => {
+    expect(errorsFor({ saleYear: 2027, purchaseYear: 2027, purchaseMonth: 1 })).toEqual({});
+    expect(errorsFor({ saleYear: 2027, purchaseYear: 2027, purchaseMonth: 8, saleMonth: 3 }).purchaseMonth).toBe("afterSale");
+    expect(errorsFor({ saleYear: 2027, purchaseYear: 2028 }).purchaseYear).toBe("yearTooNew");
+  });
+
+  describe("home for the buyer or a tenant (art. 10(32) and (33) CIRS)", () => {
+    it("excludes the gain up to 300,000 euros and counts 25% of it up to 500,000", () => {
+      expect(sale2027({ relief: "homeUse", saleValue: 300_000 })).toMatchObject({
+        reliefOutcome: "excluded", gain: 90_500, excludedGain: 90_500, taxableGain: 0, includedIncome: 0, extraTax: 0,
+      });
+      expect(sale2027({ relief: "homeUse", saleValue: 300_000.01 })).toMatchObject({
+        reliefOutcome: "reduced", inclusionPercent: 25, taxableGain: 90_500.01, includedIncome: 22_625,
+      });
+      // 500,000 - 184,500 - 25,000 = 290,500; a quarter is 72,625.
+      const top = sale2027({ relief: "homeUse", saleValue: 500_000 });
+      expect(top).toMatchObject({ reliefOutcome: "reduced", taxableGain: 290_500, includedIncome: 72_625 });
+      expect(top.extraTax).toBe((tax2027(3_000_000 + 7_262_500) - tax2027(3_000_000)) / 100);
+      expect(sale2027({ relief: "homeUse", saleValue: 500_000.01 })).toMatchObject({
+        reliefOutcome: "aboveLimit", inclusionPercent: 50, excludedGain: 0,
+      });
+    });
+
+    it("checks the limits on the realisation value, the VPT when it is above the price", () => {
+      expect(sale2027({ relief: "homeUse", taxValue: 350_000 })).toMatchObject({ reliefOutcome: "reduced", realizationValue: 350_000 });
+      expect(sale2027({ relief: "loanAll", taxValue: 350_000 }).reliefOutcome).toBe("aboveLimit");
+    });
+  });
+
+  describe("money used on a home loan (art. 10(37) and (38) CIRS)", () => {
+    it("excludes up to 50,000 euros of the gain when all the money left repays the loan", () => {
+      const over = sale2027({ relief: "loanAll" });
+      expect(over).toMatchObject({ reliefOutcome: "loanExcluded", excludedGain: 50_000, taxableGain: 40_500, includedIncome: 20_250 });
+      // 259,500 - 184,500 - 25,000 = 50,000 exactly.
+      expect(sale2027({ relief: "loanAll", saleValue: 259_500 })).toMatchObject({ gain: 50_000, excludedGain: 50_000, extraTax: 0 });
+      expect(sale2027({ relief: "loanAll", saleValue: 259_500.02 })).toMatchObject({ excludedGain: 50_000, taxableGain: 0.02 });
+      expect(sale2027({ relief: "loanAll", saleValue: 300_000.01 })).toMatchObject({ reliefOutcome: "aboveLimit", excludedGain: 0 });
+    });
+
+    it("says that a part payment isn't calculated, and excludes nothing", () => {
+      const { reliefOutcome, ...part } = sale2027({ relief: "loanPart" });
+      const { reliefOutcome: none, ...general } = sale2027();
+      expect(reliefOutcome).toBe("loanPartNotCalculated");
+      expect(none).toBe("none");
+      expect(part).toEqual(general);
+      expect(sale2027({ relief: "loanPart", saleValue: 300_000.01 }).reliefOutcome).toBe("aboveLimit");
+    });
+  });
+
+  it("ignores the new rules for a 2026 sale, the own permanent home and a loss", () => {
+    for (const relief of ["homeUse", "loanAll", "loanPart"] as const) {
+      expect(resultFor({ saleYear: 2026, saleMonth: 12, relief })).toEqual(resultFor({ saleYear: 2026, saleMonth: 12 }));
+      const ownHome = { ownPermanentHome: true, reinvested: 100_000 } as const;
+      expect(sale2027({ ...ownHome, relief })).toEqual(sale2027(ownHome));
+      expect(sale2027({ saleValue: 120_000, relief })).toMatchObject({ isLoss: true, reliefOutcome: "none", extraTax: 0 });
+    }
   });
 });

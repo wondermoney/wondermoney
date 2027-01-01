@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/core';
 
-import { ManualTransferRole } from '@entity/Transaction';
+import { FxStatus, ManualTransferRole } from '@entity/Transaction';
+import { ConflictError } from '@utils/errors';
 
 /**
  * The order in which a database transaction locks what a household's transactions hang on. Every
@@ -111,6 +112,47 @@ export async function addedEntryOf(em: EntityManager, tenantKey: number, payment
     em.getTransactionContext(),
   );
   return row ? { accountKey: row.account_key, transactionKey: row.transaction_key } : null;
+}
+
+/** How often a write starts over because a transfer was linked while it waited for the accounts. */
+const MAX_RESTARTS = 3;
+
+/**
+ * Run `write` in a database transaction that holds the account, to work its amounts out again
+ * (`restateForeignRows`). The entry added for a payment follows a better rate, so the accounts of those
+ * entries are locked with it, and then each payment and its entry: only for payments whose amount is an
+ * estimate now, never the household's other accounts. A transfer is linked under the payment's account, so
+ * none is added once that is held; one linked while this waited starts it over, before `write` has run.
+ */
+export async function withEstimatedAccountLocked<E extends EntityManager, T>(em: E, accountKey: number, write: (tx: E) => Promise<T>): Promise<T> {
+  for (let restarts = 0; restarts <= MAX_RESTARTS; restarts += 1) {
+    const done = await em.transactional(async (tx) => {
+      const [account] = await tx.getConnection().execute<{ tenant_key: number }[]>('select tenant_key from account where account_key = ?', [accountKey], 'all', tx.getTransactionContext());
+      if (account) {
+        const held = new Set([accountKey, ...(await estimatedPairsOf(tx, account.tenant_key, accountKey)).map((pair) => pair.entry_account)]);
+        await lockAccounts(tx, account.tenant_key, [...held]);
+        const pairs = await estimatedPairsOf(tx, account.tenant_key, accountKey);
+        if (pairs.some((pair) => !held.has(pair.entry_account))) return null;
+        await lockTransactionRows(tx, account.tenant_key, pairs.flatMap((pair) => [pair.payment, pair.entry]));
+      }
+      return { result: await write(tx) };
+    });
+    if (done) return done.result;
+  }
+  throw new ConflictError('A transfer was linked while the account waited. Try again');
+}
+
+/** The account's payments at an estimated amount (the `estimates` of `restateForeignRows`) that an entry was added for, as {@link addedEntryOf} finds it. */
+function estimatedPairsOf(em: EntityManager, tenantKey: number, accountKey: number): Promise<{ entry: number; entry_account: number; payment: number }[]> {
+  return em.getConnection().execute(
+    `select payment.transaction_key as payment, entry.transaction_key as entry, entry.account_key as entry_account
+       from "transaction" payment join "transaction" entry on entry.transaction_key = payment.transfer_counterpart_key and entry.transfer_counterpart_key = payment.transaction_key and entry.tenant_key = payment.tenant_key
+      where payment.tenant_key = ? and payment.account_key = ? and payment.manual_transfer_role = ? and payment.deleted_at is null and payment.fx_status in (?) and payment.settlement_exchange_rate is not null
+        and entry.manual_transfer_role = ? and entry.deleted_at is null and entry.account_key is not null`,
+    [tenantKey, accountKey, ManualTransferRole.OUTGOING, [FxStatus.MISSING, FxStatus.PROVISIONAL], ManualTransferRole.CREATED],
+    'all',
+    em.getTransactionContext(),
+  );
 }
 
 /** Run `write` in a database transaction that holds these accounts of the household. */

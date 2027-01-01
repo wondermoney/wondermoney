@@ -189,6 +189,19 @@ describe("ISV, €100 minimum (art. 7.º, n.º 4)", () => {
   });
 });
 
+describe("ISV, from 2026 to 2027", () => {
+  it("is the same on 31 December 2026 and 1 January 2027: the 2027 budget changes only art. 54.º", () => {
+    for (const patch of [{}, DIESEL, PHEV]) {
+      expect(isv(patch, "2027-01-01")).toEqual(isv(patch, "2026-12-31"));
+    }
+    const imported = (day: string) => {
+      const calculation = computeIsv(ISV_IMPORT_EXAMPLE, day);
+      return calculation.ok && calculation.result.total;
+    };
+    expect(imported("2027-01-01")).toBe(imported("2026-12-31"));
+  });
+});
+
 describe("ISV, electric cars and the budget", () => {
   it("charges an electric car nothing: it is outside the tax (art. 2.º, n.º 2, a))", () => {
     const result = isv({ powertrain: "electric", cc: Number.NaN, co2: Number.NaN, scenario: "euImport", firstRegistration: "" });

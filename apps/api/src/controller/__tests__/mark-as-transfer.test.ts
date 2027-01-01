@@ -225,6 +225,79 @@ describe('marking a transaction as a transfer', () => {
       expect(await incoming(partnerPrivate)).toHaveLength(0);
     });
 
+    describe('says with a code why a destination was refused', () => {
+      const MISSING = 2_000_000_000;
+      const answer = ({ body, status }: { body: unknown; status: number }) => ({ body, status });
+
+      it('when matching already linked the transfer', async () => {
+        const { owner, savings, types } = await households();
+        const elsewhere = await addAccount(db.em(), owner, { name: 'Emergency fund' });
+        const payment = await synced(owner, { amount: -42 }, types);
+        await synced(owner, { account: savings, amount: 42 }, types);
+        await reconcile(owner.tenant.tenantKey);
+
+        for (const account of [savings, elsewhere]) {
+          expect(answer(await patch(owner.appuser, payment.transactionKey, pair(account.accountKey)))).toEqual({ body: { code: 'transfer_already_linked', message: 'This transfer is already linked' }, status: 409 });
+        }
+        expect(await incoming(elsewhere)).toHaveLength(0);
+        // Without the incoming side, the destination is saved.
+        await patch(owner.appuser, payment.transactionKey, { transferDestination: { key: elsewhere.accountKey, type: 'account' } }).expect(200);
+      });
+
+      it('when the account was closed or connected to a bank', async () => {
+        const { owner, savings, types } = await households();
+        const em = db.em();
+        const bank = await addAccount(em, owner, { name: 'Bank account' });
+        bank.nordigenRequisitionKey = em.create(NordigenRequisition, {
+          appuserKey: owner.appuser, expiresAt: JULY_10, internalReference: 'bank', requisitionId: 'bank', status: NordigenRequisitionStatus.LN, tenantKey: owner.tenant,
+        }, { partial: true });
+        await em.flush();
+        await db.em().nativeUpdate(Account, { accountKey: savings.accountKey }, { closed: true }, { filters: false });
+        const payment = await manual(owner, types.PAYMENT);
+
+        for (const account of [savings, bank]) {
+          expect(answer(await patch(owner.appuser, payment.transactionKey, pair(account.accountKey)))).toEqual({ body: { code: 'transfer_destination_not_manual', message: 'Choose an open manual account' }, status: 400 });
+        }
+        expect((await stored(payment.transactionKey)).transactionTypeKey?.name).toBe('PAYMENT');
+      });
+
+      it('the same for an account that does not exist as for one that is private to somebody else', async () => {
+        const { neighbour, owner, partner, types } = await households();
+        const hidden = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private to the owner' });
+        const deleted = await addAccount(db.em(), owner, { name: 'Deleted' });
+        await db.em().nativeUpdate(Account, { accountKey: deleted.accountKey }, { deletedAt: new Date() }, { filters: false });
+        const payment = await manual(owner, types.PAYMENT);
+        // One that already went to the private account, which must not show either.
+        const linked = await manual(owner, types.PAYMENT);
+        await patch(owner.appuser, linked.transactionKey, pair(hidden.accountKey)).expect(200);
+
+        const notFound = { body: { code: 'transfer_destination_not_found', message: 'Transfer destination not found' }, status: 404 };
+        for (const key of [MISSING, hidden.accountKey, neighbour.account.accountKey, deleted.accountKey]) {
+          const { transactionType, transferDestination } = pair(key);
+          for (const { transactionKey } of [payment, linked]) {
+            expect(answer(await http.as(partner).get(`/v1/account/transaction/${transactionKey}/transfer-preview`).query({ accountKey: key }))).toEqual(notFound);
+            expect(answer(await patch(partner, transactionKey, pair(key)))).toEqual(notFound);
+            expect(answer(await patch(partner, transactionKey, { transactionType, transferDestination }))).toEqual(notFound);
+          }
+        }
+        // The one who can see it is not refused.
+        await patch(owner.appuser, payment.transactionKey, { transactionType: 'TRANSFER_OUT', transferDestination: { key: hidden.accountKey, type: 'account' } }).expect(200);
+      });
+
+      it.each(['goal', 'portfolio'] as const)('the same for a %s that does not exist as for another household\'s', async (type) => {
+        const { neighbour, owner, theirPortfolio, types } = await households();
+        const theirGoal = db.em().create(Goal, { appuserKey: neighbour.appuser, currencyKey: neighbour.currency, name: 'Theirs', targetAmount: 100, tenantKey: neighbour.tenant }, { partial: true });
+        await db.em().persist(theirGoal).flush();
+        const payment = await manual(owner, types.PAYMENT);
+
+        for (const key of [MISSING, type === 'goal' ? theirGoal.goalKey : theirPortfolio.portfolioKey]) {
+          expect(answer(await patch(owner.appuser, payment.transactionKey, { transactionType: 'TRANSFER_OUT', transferDestination: { key, type } }))).toEqual({
+            body: { code: 'transfer_destination_not_found', message: 'Transfer destination not found' }, status: 404,
+          });
+        }
+      });
+    });
+
     it('links private and shared sides without exposing the private account to another member', async () => {
       const { owner, partner, types } = await households();
       const privateAccount = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private destination' });
