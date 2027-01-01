@@ -3890,7 +3890,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "What the member wrote when they assigned the money or moved it out; null without one."
           },
           "occurredAt": {
             "type": "string"
@@ -19884,6 +19885,15 @@
                     "type": "string",
                     "pattern": "^[A-Z]{3}$",
                     "description": "The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in."
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$/u",
+                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Spaces around it are dropped; empty or null is no note."
                   }
                 },
                 "required": [
@@ -20128,6 +20138,15 @@
                     "type": "string",
                     "pattern": "^[A-Z]{3}$",
                     "description": "The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in."
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200,
+                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$/u",
+                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Spaces around it are dropped; empty or null is no note."
                   }
                 },
                 "required": [

@@ -19,6 +19,7 @@ import { lockGoals } from '@service/transaction/transaction-lock';
 import { EXPIRED_TRANSACTION_STATUS, isExpiredStatusName } from '@service/transaction/transaction-status';
 import { getEffectiveAppuserAmount } from '@utils/account-amounts';
 import { accountNameOrNull } from '@utils/account-name';
+import { scrubDatabaseError } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { convertMoney, Money, roundDownDisplay, subtractMoney, sumMoney } from '@utils/money';
@@ -97,8 +98,7 @@ export class GoalService {
         if (exchangeRateMissing) throw new BadRequestError('An exchange rate from or to the goal currency is missing, so not all money can be assigned', ERROR_CODE.GOAL_EXCHANGE_RATE_MISSING);
         throw new BadRequestError('Assigned amount cannot exceed money available to assign', ERROR_CODE.GOAL_AMOUNT_NOT_AVAILABLE);
       }
-      em.persist([goal, activity]);
-      await em.flush();
+      await this.saveMoneyEntry(em, goal, activity);
       return { goal, summary: await this.buildSummary(goal, [...existing, activity], new Date(), input, em) };
     });
   }
@@ -341,8 +341,7 @@ export class GoalService {
       const rawAmount = new Big(input.amount);
       if (balance.lt(rawAmount)) throw new BadRequestError('Goal balance cannot go negative');
       const activity = this.buildGoalActivity(em, goal, input, GoalActivityType.MOVED_OUT, amount);
-      em.persist([goal, activity]);
-      await em.flush();
+      await this.saveMoneyEntry(em, goal, activity);
       return { goal, summary: await this.buildSummary(goal, [...existing, activity], new Date(), input, em) };
     });
   }
@@ -451,6 +450,7 @@ export class GoalService {
     return activity;
   }
 
+  /** A refused insert is thrown without the row: its text quotes the member's note, and the error is logged. */
   private async buildSummary(goal: Goal, activities: GoalActivity[], now: Date, input: GoalContext, em: EntityManager = this.em, spending?: SpendingByGoal) {
     const thisMonth = activities.filter(({ occurredAt }) => occurredAt.getUTCFullYear() === now.getUTCFullYear() && occurredAt.getUTCMonth() === now.getUTCMonth());
     const isDebt = goal.type === GoalType.DEBT_PAYDOWN;
@@ -479,6 +479,11 @@ export class GoalService {
       targetAmount: goal.targetAmount,
       targetDate: goal.targetDate ?? null,
     });
+  }
+
+  private async saveMoneyEntry(em: EntityManager, goal: Goal, activity: GoalActivity): Promise<void> {
+    em.persist([goal, activity]);
+    await em.flush().catch((error: unknown) => { throw scrubDatabaseError(error); });
   }
 
   /** A balance is always written with what it includes: everything spent by now, and payments until a day. */

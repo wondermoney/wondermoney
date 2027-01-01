@@ -71,6 +71,7 @@ describe('GET /v1/instance', () => {
         feedback: false,
         fileStorage: false,
         goalAmountCurrency: true,
+        goalMoneyNotes: true,
         googleSignIn: false,
         marketData: false,
         marketDataCapabilities: ['reports'],

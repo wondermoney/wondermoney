@@ -130,6 +130,13 @@ const currencyCodeSchema = z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes
 const goalAmountCurrencySchema = currencyCodeSchema.optional()
   .describe('The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in.');
 
+/** One line: a control character has no place in it, and Postgres refuses a NUL. */
+const goalMoneyNoteSchema = z.string().trim().max(200).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, 'note must be a single line')
+  .nullable()
+  .optional()
+  .transform((note) => note || undefined)
+  .describe('What the money is for: one line, shown in the goal’s activity to everyone in the household. Spaces around it are dropped; empty or null is no note.');
+
 export const availableToAssignRequestSchema = z.object({
   query: z.object({
     currency: currencyCodeSchema.optional()
@@ -141,6 +148,7 @@ export const assignGoalMoneyRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
     currency: goalAmountCurrencySchema,
+    note: goalMoneyNoteSchema,
   }).strict(),
   params: z.object({
     goalKey: positiveKeySchema,
@@ -151,6 +159,7 @@ export const moveGoalMoneyOutRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
     currency: goalAmountCurrencySchema,
+    note: goalMoneyNoteSchema,
   }).strict(),
   params: z.object({
     goalKey: positiveKeySchema,
