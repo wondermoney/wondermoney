@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { usePreventRemove, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalCreateScreen } from './goal-create-screen'
 import { createGoalDetailEndpoint, goalCreateFitsCurrency, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
@@ -19,7 +20,6 @@ export function GoalCreateRoute() {
   const router = useRouter()
   const submissionGate = useRef(false)
   const [navigationLocked, setNavigationLocked] = useState(false)
-  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
   const detailFlight = useRef(false)
   const didNavigate = useRef(false)
   const unknownRefreshAttempted = useRef(false)
@@ -29,8 +29,7 @@ export function GoalCreateRoute() {
   const [confirmedGoalId, setConfirmedGoalId] = useState<number | null>(null)
   const [detailState, setDetailState] = useState<'idle' | 'loading' | 'unavailable'>('idle')
 
-  const disablePrevention = usePreventRemove((navigationLocked || mutation.isPending) && !navigationUnlocked)
-  const unlockNavigation = () => { setNavigationUnlocked(true); disablePrevention() }
+  const guard = useDiscardGuard({ busy: navigationLocked || mutation.isPending })
 
   const refreshGoals = async () => {
     if (refreshingGoals) return
@@ -69,7 +68,7 @@ export function GoalCreateRoute() {
       })
       if (didNavigate.current) return
       didNavigate.current = true
-      unlockNavigation()
+      guard.release()
       router.replace({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })
     } catch {
       setNavigationLocked(false)
@@ -105,11 +104,6 @@ export function GoalCreateRoute() {
     }
   }
 
-  const returnToGoals = () => {
-    unlockNavigation()
-    router.replace('/goals')
-  }
-
   return <GoalCreateScreen
     currencyCode={accounts.data?.currencyCode}
     pending={mutation.isPending || navigationLocked || detailState === 'loading'}
@@ -119,7 +113,8 @@ export function GoalCreateRoute() {
     goalsRefreshFailed={goalsRefreshFailed}
     confirmedGoalId={confirmedGoalId}
     detailState={detailState}
-    onBack={returnToGoals}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/goals'))}
     onSubmit={submit}
     onRefreshGoals={refreshGoals}
     onRetryDetails={async () => { if (confirmedGoalId !== null) await loadCreatedDetail(confirmedGoalId) }}

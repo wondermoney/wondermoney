@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { AccountEditScreen, type AccountEditViewState } from './account-edit-screen'
 import type { AccountSharingViewState } from './account-sharing-section'
@@ -23,6 +24,7 @@ export function AccountEditRoute() {
   const sharesMutation = useAccountSharesMutation()
   const members = useHouseholdMembers()
   const router = useRouter()
+  const guard = useDiscardGuard({ busy: mutation.isPending || creditCardMutation.isPending || deleteMutation.isPending || sharesMutation.isPending, copy: 'accountEdit' })
   let state: AccountEditViewState
 
   if (detail.isInvalidId) state = { status: 'invalid-id' }
@@ -58,7 +60,8 @@ export function AccountEditRoute() {
 
   return <AccountEditScreen
     state={state}
-    onBack={back}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(back)}
     onRetry={async () => { await detail.refetch() }}
     pending={mutation.isPending}
     creditCardPending={creditCardMutation.isPending}
@@ -70,6 +73,6 @@ export function AccountEditRoute() {
     multiMember={members.multiMember}
     onSaveAccount={async (value) => { if (accountId === null) return; await mutation.mutateAsync({ accountId, value }) }}
     onSaveCreditCard={async (value, cycleChanged) => { if (accountId === null) return; await creditCardMutation.mutateAsync({ accountId, value, cycleChanged }) }}
-    onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); router.replace('/accounts' as Href) }}
+    onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); guard.release(); router.replace('/accounts' as Href) }}
   />
 }

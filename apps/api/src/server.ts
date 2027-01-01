@@ -47,5 +47,7 @@ const startServer = async () => {
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);
+  // With Sentry on, its handler for rejections keeps Node from ending the process with 1 itself.
+  process.exitCode = 1;
   throw err;
 });

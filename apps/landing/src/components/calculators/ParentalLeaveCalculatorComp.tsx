@@ -3,6 +3,7 @@ import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
+import { RadioGroup } from "@/components/ui/radioGroup";
 import { SelectField } from "@/components/ui/selectField";
 import {
   PARENTAL_LEAVE_ARRANGEMENTS,
@@ -10,8 +11,11 @@ import {
   PARENTAL_LEAVE_FLEXIBILITIES,
   PARENTAL_LEAVE_INPUT_LIMITS,
   PARENTAL_LEAVE_REGIMES,
+  PARENTAL_LEAVE_RULES,
+  PARENTAL_LEAVE_YEARS,
   computeParentalLeave,
   findParentalLeaveArrangement,
+  matchingParentalLeaveArrangement,
   partTimeAvailableFor,
   type ParentalLeaveArrangementId,
   type ParentalLeaveFlexibility,
@@ -41,9 +45,15 @@ function ParentalLeaveCalculator() {
   const valid = calculation.ok;
   const errors = calculation.ok ? {} : calculation.errors;
   const result = calculation.ok ? calculation.result : null;
-  // Every arrangement that runs past day 120 — the days a multiple birth adds included — may be
-  // taken with part-time work, so the option has to follow the children too.
-  const partTimeAvailable = partTimeAvailableFor(findParentalLeaveArrangement(input.arrangement), input.children);
+  const rules = PARENTAL_LEAVE_RULES[input.year];
+  // Every arrangement that runs past day 120 (150 from 2027) — the days a multiple birth adds
+  // included — may be taken with part-time work, so the option has to follow the children too.
+  const fullTimeDays = { day: String(rules.partTimeFromDay - 1), from: String(rules.partTimeFromDay) };
+  const partTimeAvailable = partTimeAvailableFor(
+    findParentalLeaveArrangement(input.arrangement, input.year),
+    input.children,
+    input.year,
+  );
 
   useEffect(() => {
     if (input === PARENTAL_LEAVE_EXAMPLE || !valid || used.current) return;
@@ -63,7 +73,7 @@ function ParentalLeaveCalculator() {
   const rate = (basisPoints: number) => formatPercent(locale, basisPoints / 100, { decimals: 0 });
 
   const parentFieldset = (parent: "mother" | "father") => {
-    const regime = parent === "mother" ? input.motherRegime : input.fatherRegime;
+    const regime = !rules.socialTier ? "general" : parent === "mother" ? input.motherRegime : input.fatherRegime;
     const referenceField = parent === "mother" ? "motherReference" : "fatherReference";
     const netField = parent === "mother" ? "motherNet" : "fatherNet";
     return (
@@ -72,16 +82,18 @@ function ParentalLeaveCalculator() {
           {t(k(`parents.${parent}`))}
         </legend>
         <div className="clear-left space-y-4 pt-3">
-          <SelectField<ParentalLeaveRegime>
-            id={`parentalLeave-${parent}-regime`}
-            label={t(k("fields.regime"))}
-            value={regime}
-            options={PARENTAL_LEAVE_REGIMES.map((value) => ({ value, label: t(k(`regimeOptions.${value}`)) }))}
-            onChange={(value) =>
-              update(parent === "mother" ? "motherRegime" : "fatherRegime", value)
-            }
-            help={t(k("help.regime"))}
-          />
+          {rules.socialTier && (
+            <SelectField<ParentalLeaveRegime>
+              id={`parentalLeave-${parent}-regime`}
+              label={t(k("fields.regime"))}
+              value={regime}
+              options={PARENTAL_LEAVE_REGIMES.map((value) => ({ value, label: t(k(`regimeOptions.${value}`)) }))}
+              onChange={(value) =>
+                update(parent === "mother" ? "motherRegime" : "fatherRegime", value)
+              }
+              help={t(k("help.regime"))}
+            />
+          )}
           {regime === "general" && (
             <CalculatorInput
               id={`parentalLeave-${parent}-reference`}
@@ -124,11 +136,28 @@ function ParentalLeaveCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <RadioGroup
+          name="parentalLeave-year"
+          legend={t(k("fields.year"))}
+          value={String(input.year)}
+          options={PARENTAL_LEAVE_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+          onChange={(value) =>
+            setInput((current) => {
+              const year = PARENTAL_LEAVE_YEARS.find((entry) => String(entry) === value) ?? current.year;
+              return {
+                ...current,
+                year,
+                arrangement: matchingParentalLeaveArrangement(current.arrangement, current.year, year),
+              };
+            })
+          }
+          help={t(k("help.year"))}
+        />
         <SelectField<ParentalLeaveArrangementId>
           id="parentalLeave-arrangement"
           label={t(k("fields.arrangement"))}
           value={input.arrangement}
-          options={PARENTAL_LEAVE_ARRANGEMENTS.map((entry) => ({
+          options={PARENTAL_LEAVE_ARRANGEMENTS[input.year].map((entry) => ({
             value: entry.id,
             label: t(k(`arrangementOptions.${entry.id}`), {
               days: String(entry.days),
@@ -136,7 +165,7 @@ function ParentalLeaveCalculator() {
             }),
           }))}
           onChange={(value) => update("arrangement", value)}
-          help={t(k("help.arrangement"))}
+          help={t(k(`help.arrangement${input.year}`))}
         />
         <CalculatorInput
           id="parentalLeave-children"
@@ -151,18 +180,23 @@ function ParentalLeaveCalculator() {
         {partTimeAvailable && (
           <SelectField<ParentalLeaveFlexibility>
             id="parentalLeave-flexibility"
-            label={t(k("fields.flexibility"))}
+            label={t(k("fields.flexibility"), fullTimeDays)}
             value={input.flexibility}
             options={PARENTAL_LEAVE_FLEXIBILITIES.map((value) => ({
               value,
-              label: t(k(`flexibilityOptions.${value}`)),
+              label: t(k(`flexibilityOptions.${value}`), fullTimeDays),
             }))}
             onChange={(value) => update("flexibility", value)}
-            help={t(k("help.flexibility"))}
+            help={t(k("help.flexibility"), fullTimeDays)}
           />
         )}
         {parentFieldset("mother")}
         {parentFieldset("father")}
+        {!rules.socialTier && (
+          <p id="parentalLeave-noContributions" className="text-xs text-muted-foreground">
+            {t(k("help.noContributions"))}
+          </p>
+        )}
       </div>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
         <div id="parentalLeave-result" aria-live="polite">
@@ -236,7 +270,7 @@ function ParentalLeaveCalculator() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-muted-foreground">{t(k("result.tableNote"))}</p>
+              <p className="text-xs text-muted-foreground">{t(k("result.tableNote"), { year: String(result.year) })}</p>
             </div>
             <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
@@ -245,13 +279,15 @@ function ParentalLeaveCalculator() {
                   motherDaily: money(result.mother.arrangementDailyCents),
                   motherFullDaily: money(result.mother.fullDailyCents),
                   fatherDaily: money(result.father.fullDailyCents),
+                  compulsory: String(result.fatherCompulsoryDays),
+                  optional: String(result.fatherOptionalDays),
                 })}
               </p>
               {(result.mother.arrangementDailyCents === result.minimumDailyCents ||
                 result.father.fullDailyCents === result.minimumDailyCents) && (
                 <p id="parentalLeave-floor">{t(k("result.floor"), { minimum: money(result.minimumDailyCents) })}</p>
               )}
-              {(result.mother.regime === "social" || result.father.regime === "social") && (
+              {result.socialDailyCents !== null && (result.mother.regime === "social" || result.father.regime === "social") && (
                 <p id="parentalLeave-social">{t(k("result.social"), { amount: money(result.socialDailyCents) })}</p>
               )}
               {result.partTime && (
@@ -259,11 +295,19 @@ function ParentalLeaveCalculator() {
                   {t(k("result.partTime"), {
                     days: String(result.partTimeWindowDays),
                     halfDays: String(result.partTimeWindowDays * 2),
+                    day: String(result.fullTimeDays),
                   })}
                 </p>
               )}
               {result.mother.leaveDays + result.father.leaveDays + result.mother.partTimeDays / 2 + result.father.partTimeDays / 2 >
-                result.totalDays && <p id="parentalLeave-days-overlap">{t(k("result.daysOverlap"))}</p>}
+                result.totalDays && (
+                <p id="parentalLeave-days-overlap">
+                  {t(k("result.daysOverlap"), {
+                    compulsory: String(result.fatherCompulsoryDays),
+                    optional: String(result.fatherOptionalDays),
+                  })}
+                </p>
+              )}
               {result.children > 1 && (
                 <p id="parentalLeave-multiple">
                   {t(k("result.multiple"), { days: String(result.multipleDays) })}

@@ -22,6 +22,7 @@ import { applyCategorizationOutcome } from '@service/transaction/categorization-
 import { assignableCategoryWhere } from '@service/transaction/household-category';
 import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { transactionScopeWhere } from '@service/transaction/transaction-scope';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
@@ -113,7 +114,7 @@ export async function applyBayesCategorization(
         } catch (error) {
           // A row a concurrent writer already categorized is skipped; anything else is logged.
           if (error instanceof UniqueConstraintViolationException) continue;
-          logger.warn({ error: error instanceof Error ? error.message : 'unknown', transactionKey: transaction.transactionKey }, 'Bayes categorization failed for a transaction');
+          logger.warn({ error: errorText(error), transactionKey: transaction.transactionKey }, 'Bayes categorization failed for a transaction');
         }
       }
     }

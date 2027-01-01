@@ -126,6 +126,7 @@ it('offers no more than a converted balance holds, and shows it in cents', async
   expect(view.getByLabelText('Amount').props.value).toBe('12.34')
   await fireEvent.changeText(view.getByLabelText('Amount'), '12.35')
   await press('Assign to goal')
+  expect(view.getByText('Enter up to €12.34, the contribution suggested for this month.')).toBeOnTheScreen()
   expect(alert).not.toHaveBeenCalled()
   // Confirming "€12.34" must not save 12.3399.
   await fireEvent.changeText(view.getByLabelText('Amount'), '12.3399')

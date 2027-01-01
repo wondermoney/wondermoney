@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import type { SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -38,6 +39,8 @@ export type LoanCreateScreenProps = Readonly<{
   pending: boolean
   saveCheck?: SaveCheck
   outcome: LoanCreateFailure | null
+  /** Something differs from what the form opened with. A loan that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => Promise<void>
   onCreate: (value: LoanCreateWrite) => Promise<void>
@@ -56,7 +59,7 @@ const localToday = () => {
  * until the required fields are valid; an error shows under a row only for
  * what was entered and is wrong.
  */
-export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadataError, pending, saveCheck, outcome, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
+export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadataError, pending, saveCheck, outcome, onDirtyChange, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -66,7 +69,8 @@ export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadat
   const [rateType, setRateType] = useState<LoanRateType>('FIXED')
   const [originalPrincipal, setOriginal] = useState('')
   const [selectedCurrencyId, setCurrencyId] = useState<number | null>(null)
-  const currencyId = selectedCurrencyId ?? currencies.find((item) => item.code === defaultCurrency)?.currencyKey ?? null
+  const defaultCurrencyId = currencies.find((item) => item.code === defaultCurrency)?.currencyKey ?? null
+  const currencyId = selectedCurrencyId ?? defaultCurrencyId
   const [openingPrincipalBalance, setOpeningPrincipalBalance] = useState('')
   const [openingBalanceDate, setOpeningBalanceDate] = useState(localToday)
   const [providerName, setProviderName] = useState('')
@@ -78,6 +82,10 @@ export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadat
   const [notes, setNotes] = useState('')
   const [securedAssetKey, setSecuredAssetKey] = useState<number | null>(null)
   const locked = pending
+  const typed = useChangedSinceOpening([name, type, amortizationMethod, rateType, originalPrincipal, openingPrincipalBalance, openingBalanceDate, providerName, paymentDayOfMonth, regularPaymentAmount, annualInterestRateBps, termMonths, includeInNetWorth, notes, securedAssetKey])
+  // The currency can fill itself in after the form opens.
+  const changed = typed || currencyId !== defaultCurrencyId
+  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
 
   if (loading) return <StatePage palette={palette} title={t('loanCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage palette={palette} title={t('loanCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />

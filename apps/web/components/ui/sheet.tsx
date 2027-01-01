@@ -82,7 +82,8 @@ const SheetHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col gap-2 pr-8 text-left",
+      // The close button's room is a margin, so a sheet that pads its own header keeps it.
+      "mr-8 flex flex-col gap-2 text-left",
       className,
     )}
     {...props}

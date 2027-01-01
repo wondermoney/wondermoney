@@ -296,6 +296,8 @@ export const MEAL_ALLOWANCE_EXEMPT_PER_DAY_CENTS = { cash: 615, card: 615 * 1.7 
 export const MANY_DEPENDANTS_THRESHOLD = 3;
 export const MANY_DEPENDANTS_RATE_REDUCTION_BP = 100;
 
+type AnnualIrsBrackets = ReadonlyArray<{ upToCents: number | null; rateBp: number }>;
+
 /** Annual IRS brackets for 2026 income (CIRS art. 68(1), as amended by Decreto-Lei n.º 212/2026). */
 export const ANNUAL_IRS_BRACKETS_2026 = [
   { upToCents: 834_200, rateBp: 1220 },
@@ -307,13 +309,32 @@ export const ANNUAL_IRS_BRACKETS_2026 = [
   { upToCents: 4_656_600, rateBp: 4310 },
   { upToCents: 8_663_400, rateBp: 4460 },
   { upToCents: null, rateBp: 4800 },
-] as const satisfies ReadonlyArray<{ upToCents: number | null; rateBp: number }>;
+] as const satisfies AnnualIrsBrackets;
 
-/** IRS on an annual taxable income (rendimento coletável) before deductions from tax, in cents. */
-export function annualBracketTaxCents(taxableIncomeCents: number): number {
+/** Annual IRS brackets for 2027 income: the 2026 rates on the limits of Lei n.º 71-D/2026, art. 92.º (CIRS art. 68(1)). */
+export const ANNUAL_IRS_BRACKETS_2027 = [
+  { upToCents: 866_600, rateBp: 1220 },
+  { upToCents: 1_307_500, rateBp: 1520 },
+  { upToCents: 1_853_000, rateBp: 2070 },
+  { upToCents: 2_398_500, rateBp: 2360 },
+  { upToCents: 3_053_800, rateBp: 3060 },
+  { upToCents: 4_476_200, rateBp: 3460 },
+  { upToCents: 4_837_300, rateBp: 4310 },
+  { upToCents: 8_999_500, rateBp: 4460 },
+  { upToCents: null, rateBp: 4800 },
+] as const satisfies AnnualIrsBrackets;
+
+/**
+ * IRS on an annual taxable income (rendimento coletável) before deductions from tax, in cents, by
+ * the 2026 brackets unless another year's are given.
+ */
+export function annualBracketTaxCents(
+  taxableIncomeCents: number,
+  brackets: AnnualIrsBrackets = ANNUAL_IRS_BRACKETS_2026,
+): number {
   let tax = 0;
   let lower = 0;
-  for (const bracket of ANNUAL_IRS_BRACKETS_2026) {
+  for (const bracket of brackets) {
     const upper = bracket.upToCents ?? Infinity;
     if (taxableIncomeCents > lower) tax += ((Math.min(taxableIncomeCents, upper) - lower) * bracket.rateBp) / 10_000;
     if (taxableIncomeCents <= upper) break;

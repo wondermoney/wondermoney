@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -10,6 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { confirmAlert, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
 
 import { budgetMetadataWriteSchema, type BudgetMetadataWrite } from './budgets-contract'
@@ -42,6 +43,8 @@ export type BudgetEditViewState =
 
 type Props = Readonly<{
   state: BudgetEditViewState
+  /** Something differs from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveMetadata: (value: BudgetMetadataWrite) => Promise<void>
@@ -50,13 +53,6 @@ type Props = Readonly<{
   pending: boolean
 }>
 
-
-const confirmDiscard = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
-  Alert.alert(title, message, [
-    { text: cancel, style: 'cancel', onPress: () => resolve(false) },
-    { text: proceed, style: 'destructive', onPress: () => resolve(true) },
-  ], { cancelable: true, onDismiss: () => resolve(false) })
-})
 
 export function BudgetEditScreen(props: Props) {
   const { t } = useTranslation()
@@ -67,7 +63,7 @@ export function BudgetEditScreen(props: Props) {
   return <BudgetEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} refreshing={props.state.refreshing} palette={palette} />
 }
 
-function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
+function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
   const { t } = useTranslation()
   const [savedName, setSavedName] = useState(model.name)
   const [savedDescription, setSavedDescription] = useState(model.description ?? '')
@@ -88,7 +84,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
 
   const deleteBudget = async () => {
     if (!onDeleteBudget || locked) return
-    const confirmed = await confirmDiscard(t('budgetEdit.deleteConfirmTitle'), t('budgetEdit.deleteConfirmMessage'), t('common.cancel'), t('budgetEdit.deleteConfirmAction'))
+    const confirmed = await confirmAlert({ title: t('budgetEdit.deleteConfirmTitle'), message: t('budgetEdit.deleteConfirmMessage'), cancel: t('common.cancel'), proceed: t('budgetEdit.deleteConfirmAction') })
     if (!confirmed) return
     setDeleteFailure(null)
     try {
@@ -98,13 +94,11 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
     }
   }
 
-  const requestExit = async () => {
-    if (locked) return
-    if (!dirty || await confirmDiscard(t('budgetEdit.discardTitle'), t('budgetEdit.discardMessage'), t('common.cancel'), t('budgetEdit.discard'))) onBack()
-  }
+  const requestExit = () => { if (!locked) onBack() }
+  useReportDirty(dirty, onDirtyChange)
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      void requestExit()
+      requestExit()
       return true
     })
     return () => subscription.remove()
@@ -141,7 +135,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       <FormBar
         closeDisabled={locked}
         closeLabel={t('common.close')}
-        onClose={() => void requestExit()}
+        onClose={requestExit}
         onSave={() => void saveMetadata()}
         saveDisabled={!dirty || locked}
         saveLabel={pending ? t('budgetEdit.saving') : t('budgetEdit.saveDetails')}

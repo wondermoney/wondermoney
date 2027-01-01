@@ -17,6 +17,7 @@ import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { formatNumber } from '@/lib/formatters/number-format'
 import type { SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -33,7 +34,7 @@ export type AssetCurrencyOption = Readonly<{ currencyKey: number; code: string; 
  * has loaded, and is fixed once the asset exists. The ✓ stays disabled until the required fields
  * are valid; an error shows under a row only for what was entered and is wrong.
  */
-export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, saveCheck, outcome, onBack, onRetryMetadata, onCreate }: Readonly<{
+export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, saveCheck, outcome, onDirtyChange, onBack, onRetryMetadata, onCreate }: Readonly<{
   currencies: readonly AssetCurrencyOption[]
   /** The viewer's currency code, when known: the one a new asset starts in. */
   userCurrency: string | null
@@ -42,6 +43,8 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   pending: boolean
   saveCheck?: SaveCheck
   outcome: ManualAssetWriteFailure | null
+  /** Something differs from what the form opened with. An asset that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => void
   onCreate: (value: ManualAssetCreateWrite) => Promise<void>
@@ -61,10 +64,14 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   const [isPrivate, setIsPrivate] = useState(false)
   const [notes, setNotes] = useState('')
   // Keep the viewer's currency as a default until they make an explicit selection.
+  const defaultCurrency = currencies.find((option) => option.code === userCurrency)
   const currency = chosenCurrencyId === null
-    ? currencies.find((option) => option.code === userCurrency)
+    ? defaultCurrency
     : currencies.find((option) => option.currencyKey === chosenCurrencyId)
   const currencyId = currency?.currencyKey ?? null
+  const typed = useChangedSinceOpening([name, kind, value, valuationDate, purchasePrice, purchaseDate, growthRatePercent, growthStartDate, isPrivate, notes])
+  const changed = typed || currencyId !== (defaultCurrency?.currencyKey ?? null)
+  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
 
   if (loading) return <StatePage title={t('manualAssetCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage title={t('manualAssetCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />

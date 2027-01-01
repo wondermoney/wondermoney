@@ -52,7 +52,9 @@ it("starts with one car and no name or remove controls, as before", () => {
   expect(screen.getByText("Estimated annual IUC")).toBeTruthy();
   expect(annualTax()).toBe("€158.29");
   expect(screen.getByText("Year coefficient")).toBeTruthy();
-  expect(screen.getByText(/In March, the month of your registration anniversary/)).toBeTruthy();
+  // Nothing about 2026, which is over, nor about the year of registration.
+  expect(screen.queryByText(/2026/)).toBeNull();
+  expect(screen.queryByText(/In the year of registration/)).toBeNull();
 });
 
 it("adds a vehicle, moves focus to it and shows each car's IUC, the total and the grouped months", () => {
@@ -73,7 +75,6 @@ it("adds a vehicle, moves focus to it and shows each car's IUC, the total and th
   expect(screen.getByText("Estimated annual IUC, all vehicles")).toBeTruthy();
   expect(annualTax()).toBe("€198.24");
   expect(listItems("IUC per vehicle")).toEqual(["Car 1 (category B)€158.29", "Old Fiat (category A)€39.95"]);
-  expect(listItems("2026: due in each car's registration anniversary month")).toEqual(["MarchCar 1 and Old Fiat€198.24"]);
   expect(listItems("2027 (transitional): payment schedule")).toEqual(["October€198.24"]);
   // 39.95 alone would be one April payment; the total of 198.24 splits it in two.
   expect(listItems("From 2028: payment schedule")).toEqual(["April€99.11", "October€99.13"]);
@@ -124,4 +125,47 @@ it("labels the vehicles in pt-PT", () => {
   fireEvent.click(screen.getByRole("button", { name: "Adicionar outro veículo" }));
   expect(screen.getByRole("group", { name: "Carro 2" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Remover Carro 2" })).toBeTruthy();
+});
+
+const registered = (group: HTMLElement | null, year: string, month: string) => {
+  const within_ = group ? within(group) : screen;
+  fireEvent.change(within_.getByRole("spinbutton", { name: "Year of first registration" }), { target: { value: year } });
+  fireEvent.change(within_.getByRole("combobox", { name: /month/i }), { target: { value: month } });
+};
+
+it("gives a car registered in December 2026 the full 2027 tax in October", () => {
+  render(<VehicleTaxCalculatorComp locale="en" />);
+  registered(null, "2026", "12");
+  expect(listItems("2027 (transitional): payment schedule")).toEqual(["October€158.29"]);
+  expect(screen.queryByText(/In the year of registration/)).toBeNull();
+});
+
+it("gives a car registered in 2027 its months of that year, apart from the schedules", () => {
+  render(<VehicleTaxCalculatorComp locale="en" />);
+  registered(null, "2027", "7");
+  expect(annualTax()).toBe("€158.29");
+  expect(screen.getByText("IUC for 2027 (6/12 of the year)")).toBeTruthy();
+  // Half the year in 2027, and the second of the two 2028 instalments.
+  expect(screen.getAllByText("€79.15")).toHaveLength(2);
+  expect(screen.getByText(/^In the year of registration you pay only for the months left/)).toBeTruthy();
+  expect(screen.queryByText("2027 (transitional): payment schedule")).toBeNull();
+  expect(scheduleMonths("From 2028: payment schedule")).toEqual(["April", "October"]);
+
+  // A petrol car of up to 1250 cm3 registered in December: 9.29 euros, which is not charged.
+  fireEvent.change(screen.getByRole("combobox", { name: "Fuel" }), { target: { value: "petrol" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Engine size" }), { target: { value: "1200" } });
+  registered(null, "2027", "12");
+  expect(screen.getByText("IUC for 2027 (1/12 of the year)").nextElementSibling?.textContent).toBe("€9.29");
+  expect(screen.getByText(/Under €10, nothing is charged\.$/)).toBeTruthy();
+});
+
+it("lists a 2027 car apart when there are several, and gives the 2027 total without it", () => {
+  render(<VehicleTaxCalculatorComp locale="en" />);
+  addVehicle();
+  registered(screen.getByRole("group", { name: "Car 2" }), "2027", "1");
+  expect(annualTax()).toBe("€316.58");
+  expect(listItems("Registered in 2027: this year's tax")).toEqual(["Car 2 (12/12)€158.29"]);
+  expect(screen.getByText(/In 2027 the total is €158\.29, without the cars registered this year\./)).toBeTruthy();
+  expect(listItems("2027 (transitional): payment schedule")).toEqual(["October€158.29"]);
+  expect(listItems("From 2028: payment schedule")).toEqual(["April€158.28", "October€158.30"]);
 });

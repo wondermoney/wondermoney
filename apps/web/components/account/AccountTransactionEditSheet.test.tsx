@@ -7,13 +7,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
 
+import de from "../../messages/de/common.json";
 import messages from "../../messages/en/common.json";
 import groups from "../../messages/en/expense-groups.json";
 import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
+import es from "../../messages/es/common.json";
+import fr from "../../messages/fr/common.json";
+import it from "../../messages/it/common.json";
+import pt from "../../messages/pt/common.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ preview: vi.fn(), refetch: vi.fn(), edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), tags: vi.fn(), toast: vi.fn(), desktop: true }));
+const state = vi.hoisted(() => ({ preview: vi.fn(), refetch: vi.fn(), edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn(), tags: vi.fn(), previewError: vi.fn(), toast: vi.fn(), desktop: true }));
 vi.mock("sonner", () => ({ toast: { error: state.toast } }));
 vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => state.desktop }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
@@ -30,7 +35,11 @@ vi.mock("./TransactionAttachments", () => ({ TransactionAttachments: () => null 
 vi.mock("./TransactionReimbursementField", () => ({ TransactionReimbursementField: () => null }));
 vi.mock("./TransactionSpentByField", () => ({ TransactionSpentByField: () => null }));
 vi.mock("@/lib/api/account/useTransferPreview", () => ({
-  useTransferPreview: (_id: number, account?: number) => ({ data: account ? state.preview() : undefined, refetch: state.refetch }),
+  useTransferPreview: (_id: number, account?: number) => ({
+    data: account ? state.preview() : undefined,
+    ...(account && state.previewError() ? { error: state.previewError(), isError: true } : {}),
+    refetch: state.refetch,
+  }),
 }));
 vi.mock("./TransactionTransferFields", () => ({
   TransactionTransferFields: ({ onDestinationChange, onTransferChange }: {
@@ -52,6 +61,7 @@ afterEach(() => {
   state.desktop = true;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+  state.previewError.mockReset();
 });
 
 const transaction: Transaction = {
@@ -293,6 +303,72 @@ test("looks at the destination again when a deposit there turns up while saving"
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(state.refetch).toHaveBeenCalled());
   expect(state.close).not.toHaveBeenCalled();
+});
+
+const refusal = (status: number, code: string, message: string) =>
+  Object.assign(new Error(`${status}`), { isAxiosError: true, response: { status, data: { code, message } } });
+
+describe.each([["en", messages], ["de", de], ["es", es], ["fr", fr], ["it", it], ["pt", pt]] as const)("a refused destination in %s", (_locale, locale) => {
+  test.each([
+    ["alreadyLinked", 409, "transfer_already_linked", "This transfer is already linked"],
+    ["notManual", 400, "transfer_destination_not_manual", "Choose an open manual account"],
+    ["notFound", 404, "transfer_destination_not_found", "Transfer destination not found"],
+  ] as const)("says why (%s), and keeps what was typed", async (key, status, code, apiText) => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "EUR", differentCurrency: true });
+    state.edit.mockRejectedValueOnce(refusal(status, code, apiText));
+    // Only the reason is in the other language, so the fields are found by their English names.
+    const transferEdit = { ...messages.transferEdit, [key]: locale.transferEdit[key] };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NextIntlClientProvider locale="en" messages={{ ...messages, ...rules, ...transactions, transferEdit }}>
+          <AccountTransactionEditSheet categories={[]} transaction={transaction} isOpen onFundGoal={state.fund} onOpenChange={state.close} />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Savings pot" }));
+    const received = screen.getByRole("textbox", { name: "Amount received (EUR)" });
+    await user.clear(received);
+    await user.type(received, "65.25");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(state.toast.mock.calls).toEqual([[locale.transferEdit[key], { duration: 9000 }]]));
+    // The account is looked at again, and the form stays as it was.
+    expect(state.refetch).toHaveBeenCalledOnce();
+    expect(received).toHaveProperty("value", "65.25");
+    expect(state.close).not.toHaveBeenCalled();
+  });
+});
+
+test("keeps the general message for a refusal it does not know", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "USD", differentCurrency: false });
+  state.edit.mockRejectedValueOnce(refusal(409, "a_code_from_a_newer_server", "A new reason"));
+  renderEditor();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.toast).toHaveBeenCalledWith(messages["toast-edit-transaction-error"], { duration: 9000 }));
+  expect(state.close).not.toHaveBeenCalled();
+});
+
+test("says that a destination is gone when choosing it, and offers to try again for any other failure", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  state.previewError.mockReturnValue(refusal(404, "transfer_destination_not_found", "Transfer destination not found"));
+  renderEditor();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  expect(screen.getByRole("alert").textContent).toBe(messages.transferEdit.notFound);
+  expect(screen.queryByRole("button", { name: messages.transferEdit.previewError })).toBeNull();
+  expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+
+  cleanup();
+  state.previewError.mockReturnValue(refusal(500, "internal", "Internal Server Error"));
+  renderEditor();
+  await user.click(screen.getByRole("button", { name: "Savings pot" }));
+  await user.click(screen.getByRole("button", { name: messages.transferEdit.previewError }));
+  expect(state.refetch).toHaveBeenCalledOnce();
 });
 
 test("saves the transaction note independently of the bank description", async () => {
@@ -612,16 +688,34 @@ describe("a refused edit", () => {
   });
 });
 
-test("offers goal funding for the saved amount in the viewer's currency", async () => {
-  renderEditor();
-  await userEvent.click(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] }));
+const fundButton = () => screen.getByRole("button", { name: messages.goals["fund-transaction-action"] });
 
-  expect(state.fund).toHaveBeenCalledWith({ transactionKey: 3, currencyCode: "EUR", maxAmount: 90 });
+test("offers goal funding for the saved amounts, in the main currency and the account's", async () => {
+  renderEditor({ ...transaction, editedSettlementAmount: -80, appuserSettlementAmount: -72 });
+  await userEvent.click(fundButton());
+
+  expect(state.fund).toHaveBeenCalledWith({
+    transactionKey: 3,
+    amounts: [{ currencyCode: "EUR", maxAmount: 72 }, { currencyCode: "USD", maxAmount: 80 }],
+  });
 });
 
-test("withholds goal funding when the transaction has no amount in the viewer's currency", () => {
+test("offers goal funding in the account's currency alone while the amount is not converted", async () => {
   renderEditor({ ...transaction, appuserSettlementAmount: null });
-  expect(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] })).toHaveProperty("disabled", true);
+  await userEvent.click(fundButton());
+
+  expect(state.fund).toHaveBeenCalledWith({ transactionKey: 3, amounts: [{ currencyCode: "USD", maxAmount: 100 }] });
+});
+
+test("withholds goal funding, and says why, from money in and from an expense with no amount in the account's currency", () => {
+  renderEditor({ ...transaction, appuserSettlementAmount: 90, settlementAmount: 100 });
+  expect(fundButton()).toHaveProperty("disabled", true);
+  expect(screen.getByText(messages.goals["fund-transaction-disabled"])).toBeTruthy();
+  cleanup();
+
+  renderEditor({ ...transaction, accountKey: { ...transaction.accountKey, currencyKey: { code: "EUR" } }, appuserSettlementAmount: null, fxStatus: "missing" });
+  expect(fundButton()).toHaveProperty("disabled", true);
+  expect(screen.getByText(messages.goals["fund-transaction-no-amount"])).toBeTruthy();
 });
 
 test("does not close the transaction editor while a save is in flight", async () => {

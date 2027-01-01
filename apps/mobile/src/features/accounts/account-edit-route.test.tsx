@@ -12,7 +12,7 @@ const mockDeleteMutation = { isPending: false, mutateAsync: jest.fn() }
 const mockSharesMutation = { isPending: false, mutateAsync: jest.fn() }
 const mockUseAccountShares = jest.fn()
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, usePreventRemove: () => jest.fn(), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-account', () => ({ useAccount: (...args: unknown[]) => mockUseAccount(...args) }))
 jest.mock('./use-account-metadata-mutation', () => ({ useAccountMetadataMutation: () => mockMutation }))
 jest.mock('./use-account-delete-mutation', () => ({ useAccountDeleteMutation: () => mockDeleteMutation }))

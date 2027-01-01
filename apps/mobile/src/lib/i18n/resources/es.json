@@ -960,6 +960,11 @@
       "general": "No se pudo iniciar el recálculo. Vuelve a intentarlo."
     }
   },
+  "newForm": {
+    "discardTitle": "¿Descartar los cambios sin guardar?",
+    "discardMessage": "Se perderán los cambios no guardados.",
+    "discard": "Descartar cambios"
+  },
   "accountEdit": {
     "title": "Editar cuenta",
     "helper": "Actualiza el nombre y la privacidad de esta cuenta",
@@ -1206,6 +1211,9 @@
     "reviewResult": {
       "busy": "Se están vinculando transferencias en este momento. Inténtalo de nuevo en unos instantes.",
       "ambiguous": "Un ingreso de esa cuenta puede ser el otro lado, pero está oculto, en una categoría de Ingresos, vinculado como reembolso, o hay más de uno. Cámbialo en esa cuenta o añade tú la transacción de entrada.",
+      "transfer-linked": "Esta transferencia ya está vinculada a una transacción de entrada, así que no se puede añadir otra. Guarda sin añadirla.",
+      "destination-not-manual": "Esta cuenta está cerrada o conectada a un banco, así que no se le puede añadir una transacción de entrada. Elige otra cuenta o guarda sin añadirla.",
+      "destination-not-found": "Este destino ya no está disponible. Elige otro.",
       "demo": "Los perfiles de demostración son de solo lectura. Las transacciones seleccionadas no se han modificado",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -3362,7 +3370,7 @@
     "linkAccount": "Vincular cuenta",
     "accountsLinked_one": "Cuenta vinculada",
     "accountsLinked_other": "Cuentas vinculadas",
-    "measureLabel": "{{name}}: {{spent}} gastados de {{planned}} previstos",
+    "measureLabel": "{{name}}: {{spent}} gastados de {{available}} disponibles",
     "rolledOverSurplus": "+{{amount}} del mes pasado",
     "rolledOverOverspent": "−{{amount}} de más el mes pasado",
     "rolledOverIncomplete": "Puede ser demasiado alto: parte del gasto del mes pasado no se pudo convertir a la moneda de este presupuesto.",
@@ -3653,7 +3661,7 @@
     "incomplete": "Algunos importes no se pudieron convertir a la moneda del presupuesto, así que los meses marcados se quedan cortos.",
     "incompleteCurrencies": "Algunos importes en {{currencies}} no se pudieron convertir a la moneda del presupuesto, así que los meses marcados se quedan cortos.",
     "chartLabel": "Ingresos previstos y gasto esperado por mes",
-    "chartCaption": "Ingresos previstos frente al gasto esperado por mes. El gasto esperado es el plan de cada categoría, o más cuando lo gastado y los pagos recurrentes por venir ya lo superan.",
+    "chartCaption": "Ingresos previstos frente al gasto esperado por mes. El gasto esperado es el plan de cada categoría más lo arrastrado y los ajustes, o un importe mayor cuando lo gastado y los pagos recurrentes por venir ya lo superan.",
     "planned": "Planificado",
     "carried": "Arrastrado",
     "adjustments": "Ajustes",
@@ -3753,7 +3761,7 @@
       "why": "La vista previa usa el menor de los tres importes. Puedes reducirlo para dejar margen para otros gastos.",
       "reserve": "La asignación reserva dinero en WonderMoney. No se realiza ninguna transferencia bancaria.",
       "stale": "Revisa los importes actualizados antes de asignar dinero.",
-      "limit": "Introduce un importe de hasta {{amount}}."
+      "limit": "Introduce hasta {{amount}}, la aportación sugerida para este mes."
     },
     "title": "Objetivos",
     "create": "Crear objetivo",
@@ -7099,7 +7107,9 @@
     "leftLineYear": "por gastar en {{year}}",
     "overLineYear": "por encima del plan en {{year}}",
     "planSpent": "{{share}} del plan gastado",
+    "availableSpent": "{{share}} del importe disponible gastado",
     "nothingPlanned": "Nada previsto",
+    "nothingAvailable": "Nada disponible",
     "monthPassed": "{{share}} del mes transcurrido",
     "yearPassed": "{{share}} del año transcurrido",
     "today": "Hoy, {{day}}",

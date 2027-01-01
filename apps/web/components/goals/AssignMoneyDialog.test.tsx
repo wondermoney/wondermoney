@@ -236,7 +236,19 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: messages.goals["add-note"] }));
   expect(screen.getByText(messages.goals["note-readers"])).toBeTruthy();
   expect(document.activeElement).toBe(note());
-  expect(note()!.maxLength).toBe(200);
+
+  // A pasted one that is too long stays whole, and says so before anything is sent.
+  const tooLong = messages.goals["note-too-long"].replace("{max}", "200").replace("{count}", "212");
+  const pasted = `${"a".repeat(211)}b`;
+  fireEvent.change(note()!, { target: { value: pasted } });
+  expect(await screen.findByText(tooLong)).toBeTruthy();
+  expect(note()!.value).toBe(pasted);
+  fireEvent.click(screen.getByRole("button", { name: messages.submit }));
+  await waitFor(() => expect(note()!.getAttribute("aria-invalid")).toBe("true"));
+  expect(state.save).not.toHaveBeenCalled();
+  // Spaces around it don't count.
+  fireEvent.change(note()!, { target: { value: ` ${"a".repeat(200)} ` } });
+  await waitFor(() => expect(screen.queryByText(tooLong)).toBeNull());
 
   fireEvent.change(note()!, { target: { value: "  Holiday pay " } });
   fireEvent.click(screen.getByRole("button", { name: messages.submit }));

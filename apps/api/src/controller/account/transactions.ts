@@ -54,6 +54,7 @@ import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf
 import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, maybePaired, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
+import { errorText } from '@utils/database-error';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney, big, convertMoney, roundMoney } from '@utils/money';
@@ -178,7 +179,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
     // it, as a synced one does. Best-effort: the row is already stored.
     if (created.tenantKey) {
       await linkPostedInstallments(DI.em, { accountKeys: [accountId], tenantKey: created.tenantKey.tenantKey }).catch((error: unknown) => {
-        logger.warn({ error: error instanceof Error ? error.message : String(error) }, 'Installment linking failed');
+        logger.warn({ error: errorText(error) }, 'Installment linking failed');
       });
     }
     return res.status(201).json({ possibleDuplicate: duplicateMatch !== null });
@@ -820,7 +821,7 @@ async function rereadEditedTransaction(transaction: Transaction, { tenant }: Aut
   try {
     stored = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true });
   } catch (error) { // no-excuse-ok: catch -- the edit has committed; answer with the row in hand
-    logger.warn({ error: error instanceof Error ? error.message : String(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
+    logger.warn({ error: errorText(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
     return transaction;
   }
   if (!stored) throw new NotFoundError('Transaction not found');

@@ -31,7 +31,7 @@ import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { zLocaleNumber } from "@/lib/utils/number";
 
 import { Input } from "../ui/input";
-import { GoalNoteField } from "./GoalNoteField";
+import { GoalNoteField, useGoalNoteSchema } from "./GoalNoteField";
 
 type FormValues = { amount: string | number; note: string };
 type Submitted = { amount: number; note: string };
@@ -75,8 +75,9 @@ export default function MoveGoalMoneyDialog({
         return z.NEVER;
       }),
   );
+  const noteSchema = useGoalNoteSchema();
   const form = useForm<FormValues, undefined, Submitted>({
-    resolver: zodResolver(z.object({ amount: amountSchema, note: z.string().trim() })),
+    resolver: zodResolver(z.object({ amount: amountSchema, note: noteSchema })),
     defaultValues: { amount: "", note: "" },
   });
 

@@ -4,6 +4,7 @@ import type { Appuser } from '@entity/Appuser';
 import type { Category } from '@entity/Category';
 import { Source } from '@entity/TransactionCategoryStats';
 import type { TransactionMerchant } from '@entity/TransactionMerchant';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 /**
@@ -100,7 +101,7 @@ export async function learnAppuserMerchantCategory(
       {
         appuserKey,
         categoryKey,
-        errorMessage: error instanceof Error ? error.message : 'Unknown error',
+        errorMessage: errorText(error),
         merchantKey,
       },
       'merchant-category mapping write failed',

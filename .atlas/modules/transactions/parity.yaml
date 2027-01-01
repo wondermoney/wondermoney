@@ -306,6 +306,7 @@ manual-transfer-choice:
     - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.
     - When a deposit there is hidden, income, a reimbursement or one of several, both show the same note instead of the switch. The owner fixture has no such deposit, so component tests cover it.
     - Once saved, both list the added entry as "Incoming transfer", since it has no description. An outgoing transfer without one is "Transfer to" its destination, or "Outgoing transfer" when the reader can't see that account.
+    - A refused destination (gone, closed, connected to a bank or already linked) says why and what to do. Web says it in a toast, native in the sheet, and both keep the amount typed. A destination that is gone when it is chosen shows the reason in the web editor and in a native alert. No flow captures a refusal.
 manual-transfer-decision:
   checks:
     - label: Keep
@@ -316,4 +317,32 @@ manual-transfer-decision:
       any: [Cancel]
   notes:
     - Asked before undoing, choosing another destination or deleting either side. The text says an entry you keep counts as income. Cancel saves nothing and goes back to the open sheet with everything typed still there. Web uses a dialog, native the system alert.
-    - A new amount or date that the added entry can't follow asks too, with the reason and both amounts. The answers are Update, Keep or Delete, or only Save when the entry has to stay. In another currency it takes the amount received, on web in the dialog and on native in a sheet. "Keep" is the secondary button beside "Update". The fixture's payment keys move with the date, so component tests cover this question.
+    - A new amount or date that the added entry can't follow asks too, with the reason and both amounts. The answers are Update, Keep or Delete, or only Save when the entry has to stay. In another currency it takes the amount received, on web in the dialog and on native in a sheet. "Keep" is the secondary button beside "Update". `transfer-amount-question` captures Update and Keep in one currency. Component tests cover the other reasons and the amount received.
+transfer-amount-question:
+  checks:
+    - label: Update the incoming transaction?
+      any: [Update the incoming transaction?]
+    - label: Keep
+      any: [Keep]
+    - label: Update
+      any: [Update]
+    - label: Cancel
+      any: [Cancel]
+  notes:
+    - The text names the €195.00 the entry was corrected to and the €150.00 the payment will be. Web uses a dialog with "Keep" as the secondary button beside "Update", native the system alert.
+transfer-amount-draft:
+  checks:
+    - label: Cancel
+      any: [Cancel]
+    - label: Save
+      any: [Save, Save changes]
+  notes:
+    - Cancel saved nothing. The editor is open with 150 still in the amount.
+transfer-amount-updated:
+  checks:
+    - label: Incoming transfer
+      any: [Incoming transfer]
+    - label: Monthly savings
+      any: [Monthly savings]
+  notes:
+    - Both sides show 150. Savings holds €650.00, its opening €500.00 and the entry.

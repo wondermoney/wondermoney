@@ -49,7 +49,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { Button } from "../ui/button";
+import { Button, buttonVariants } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import {
   Form,
@@ -474,9 +474,9 @@ export function BudgetCategoryEditSheet({
                 </Button>
               </div>
             ) : suggestion ? (
-              <Text variant="smallText" className="text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 {t("budget-suggestion-not-enough-data")}
-              </Text>
+              </p>
             ) : null}
             <FormField
               control={form.control}
@@ -607,6 +607,7 @@ export function BudgetCategoryEditSheet({
             <AlertDialogFooter>
               <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
               <AlertDialogAction
+                className={buttonVariants({ variant: "destructive" })}
                 onClick={() =>
                   void handleSubmit((values) => save(values, true))()
                 }
