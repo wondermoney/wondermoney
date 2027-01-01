@@ -53,7 +53,7 @@ jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockRe
 jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => mockRead(undefined) }))
 
 jest.mock('@/features/household/use-household', () => ({ useHousehold: () => mockRead({ viewerAppuserKey: 1, maxMembers: 6, pendingInvites: [], members: [{ appuserKey: 1, emailAddress: 'ana@example.test', firstName: 'Ana', role: 'owner' }] }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleConfirmed: true, readOnly: false, viewerRole: 'owner' }) }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: true, refetch: jest.fn(), readOnly: false, viewerRole: 'owner' }) }))
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', refetch: jest.fn() }) }))
 jest.mock('@/features/household/use-invite-household-member', () => ({ useInviteHouseholdMember: () => mockForm() }))
 jest.mock('@/features/household/use-household-invite-actions', () => ({ useHouseholdInviteActions: () => ({ resend: mockOther, revoke: mockOther }) }))

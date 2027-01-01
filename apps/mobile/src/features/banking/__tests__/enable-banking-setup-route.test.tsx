@@ -26,7 +26,8 @@ const mockRetryValues = jest.fn()
 let mockCredential: { data: unknown; isLoading: boolean } = { data: null, isLoading: false }
 let mockCertificate: { certificatePem: string; expiresAt: string } | undefined
 let mockViewerRole: string | null = 'owner'
-let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false, isError: false }
+let mockHousehold = { isLoading: false }
+let mockRoleKnown = true
 let mockWebAppUrl: string | null = null
 const mockShareLink = jest.fn().mockResolvedValue(true)
 let mockFeatures: { bankKeySetupEmail?: boolean } = {}
@@ -60,7 +61,7 @@ jest.mock('@/features/household/use-household', () => ({
   useHousehold: () => mockHousehold,
 }))
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ viewerRole: mockViewerRole }),
+  useHouseholdMembers: () => ({ viewerRole: mockViewerRole, roleKnown: mockRoleKnown }),
 }))
 jest.mock('@/lib/server/use-instance', () => ({
   useWebAppUrl: () => mockWebAppUrl,
@@ -127,7 +128,8 @@ describe('EnableBankingSetupRoute', () => {
     mockCredential = { data: null, isLoading: false }
     mockCertificate = undefined
     mockViewerRole = 'owner'
-    mockHousehold = { isLoading: false, isError: false }
+    mockHousehold = { isLoading: false }
+    mockRoleKnown = true
     mockWebAppUrl = null
     mockFeatures = {}
     mockEmailLink.mockReset().mockResolvedValue({ emailAddress: 'person@example.test' })
@@ -251,13 +253,14 @@ describe('EnableBankingSetupRoute', () => {
   })
 
   it('waits for the household before showing any step', async () => {
-    mockHousehold = { isLoading: true, isError: false }
+    mockHousehold = { isLoading: true }
     const { view } = await renderRoute(jest.fn(), { waitForScreen: false })
     expect(view.queryByTestId(/^enable-banking-setup-/)).not.toBeOnTheScreen()
   })
 
   it('shows the read-only notice when the household can\'t be read', async () => {
-    mockHousehold = { isLoading: false, isError: true }
+    mockHousehold = { isLoading: false }
+    mockRoleKnown = false
     const { view } = await renderRoute()
     expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
   })

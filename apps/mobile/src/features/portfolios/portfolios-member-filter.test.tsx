@@ -43,8 +43,12 @@ jest.mock('./use-portfolios', () => ({
   },
 }))
 
+<<<<<<< HEAD
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed' }) }))
 jest.mock('./use-create-portfolio', () => ({ useLostPortfolio: () => ({ blocked: null, reviewList: jest.fn() }) }))
+=======
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', refetch: jest.fn() }) }))
+>>>>>>> origin/fix/server-unreachable-pages
 jest.mock('./use-dividends-available', () => ({ useDividendsAvailable: () => true }))
 
 /** Every section read the route asks for: its query key (at epoch 1) and the path it reads. */

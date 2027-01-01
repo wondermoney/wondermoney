@@ -295,9 +295,15 @@ export function NetWorthRoute() {
   const reviewReady = instanceKnown && dashboardLayout.settled && members.roleConfirmed && bankAlerts.settled &&
     onboarding.isSuccess && !onboarding.isFetching && accounts.isSuccess && !accounts.isFetching &&
     (!enableBanking || (bankKey.isSuccess && !bankKey.isFetching && bankLink.status !== 'loading'))
-  const reviewBlocked = !focused || !!noAccounts || memberChoice !== null || members.readOnly || dashboardLayout.isLoadError ||
-    bankAlerts.failed || !!bankAlerts.banner || !!waiting || !visible('latest-transactions') ||
-    (reviewReady && (onboarding.data?.onboarding.completed !== true || !canPromoteReview(members.viewerRole, accounts.data?.accounts)))
+  const reviewUnfit = onboarding.data?.onboarding.completed !== true || !canPromoteReview(members.viewerRole, accounts.data?.accounts)
+  const homeBlocked = !!noAccounts || members.readOnly || dashboardLayout.isLoadError ||
+    bankAlerts.failed || !!bankAlerts.banner || !!waiting || !visible('latest-transactions')
+  const reviewBlocked = !focused || memberChoice !== null || homeBlocked || (reviewReady && reviewUnfit)
+  // While a read runs or after one failed, the weekly summary stays only if it belonged on the page when
+  // everything was last known, and whatever is known now that speaks against it counts at once.
+  const weeklyFits = !homeBlocked && !reviewUnfit
+  const [weeklyFitted, setWeeklyFitted] = useState(false)
+  if (reviewReady && weeklyFits !== weeklyFitted) setWeeklyFitted(weeklyFits)
   const weeklyReady = linkDismissal.loaded && latest.isSuccess && !latest.isFetching &&
     state.status === 'loaded' && !state.refreshing && (!visible('insights') || (insights.isSuccess && !insights.isFetching))
   const weeklyBlocked = latestState.status !== 'loaded' || !hasRealTransaction(latestState.data.transactions) ||
@@ -316,7 +322,7 @@ export function NetWorthRoute() {
   ))
   const sections: HomeSections = {
     firstAnswer: showAnswer,
-    weeklySummaryBlocked: !reviewReady || reviewBlocked,
+    weeklySummaryBlocked: reviewBlocked || !weeklyFits || !(reviewReady || (weeklyFitted && members.roleKnown)),
     catchUp: returning?.offeredAt || (!spendingPreview && returning?.weekly) ? {
       visit: returning.visit,
       role: members.viewerRole,

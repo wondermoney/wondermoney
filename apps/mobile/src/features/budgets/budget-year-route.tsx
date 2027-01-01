@@ -26,7 +26,7 @@ export function BudgetYearRoute() {
   // Web's default. The forecast stands apart from the year: its failure takes nothing else away.
   const [forecastMonths, setForecastMonths] = useState<BudgetForecastMonths>(6)
   const forecast = useBudgetForecast(budgetId, forecastMonths)
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
+  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
   const toDateMonth = year === null || !detail.data ? null : budgetYearToDateMonth(year, detail.data.budget.periodStartDay)
   const toDate = useBudgetYearToDate(budgetId, year, toDateMonth)
   const hasToDate = toDateMonth !== null
@@ -57,10 +57,10 @@ export function BudgetYearRoute() {
     state={state}
     startsWithTheYear={(detail.data?.budget.periodStartDay ?? 1) === 1}
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
-    onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), forecast.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
+    onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), forecast.refetch(), hasToDate ? toDate.refetch() : undefined, refetchRole()]) }}
     onRetryToDate={async () => { if (hasToDate) await toDate.refetch() }}
     forecast={{ state: forecastState, months: forecastMonths, onSelectMonths: setForecastMonths, onRetry: async () => { await forecast.refetch() } }}
-    accountsReadOnly={!roleConfirmed || readOnly}
+    accountsReadOnly={!roleKnown || readOnly}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     // Web's layout keeps the selected month (the current one) when switching back to Month. The
     // current one is the budget month, which the start day decides; the switch shows only once

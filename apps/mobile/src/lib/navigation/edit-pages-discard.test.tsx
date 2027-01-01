@@ -18,7 +18,7 @@ const mockForm = () => ({ mutateAsync: mockSave, isPending: mockSaving, variable
 const mockOther = { mutateAsync: jest.fn(), mutate: jest.fn(), isPending: false, isError: false }
 const mockRead = (data: unknown) => ({ data, isFetchedAfterMount: true, refetch: jest.fn(async () => ({ data })) })
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn(), blockAccess: jest.fn() }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleConfirmed: true, readOnly: false }) }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: true, refetch: jest.fn(), readOnly: false }) }))
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', refetch: jest.fn() }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockRead({ accounts: [{ accountKey: 1, accountName: 'Everyday', isPrivate: false }, { accountKey: 2, accountName: 'Savings', isPrivate: false }] }) }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => mockRead({ categories: [] }) }))

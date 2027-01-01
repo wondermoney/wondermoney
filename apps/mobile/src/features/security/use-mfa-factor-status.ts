@@ -18,6 +18,8 @@ export function useMfaFactorStatus() {
     queryKey: mfaFactorsKey(runtime.epochId),
     queryFn: async (): Promise<MfaFactorStatusValue> => {
       const result = await mfaListFactors()
+      // Not for `keepsLastRead`, which would keep the last answer after this plain error: when the read
+      // after a change fails, that answer is wrong ("off" just after turning it on).
       if (result.status !== 'available') throw new Error('mfa-factors-unavailable')
       const verified = result.totpFactors.find((factor) => factor.status === 'verified') ?? null
       return { hasVerifiedFactor: verified !== null, verifiedFactorId: verified?.id ?? null }

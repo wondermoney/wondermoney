@@ -13,8 +13,8 @@ import { useLostGoal } from './use-create-goal'
 
 export function GoalsRoute() {
   // Archived ones too: the page's filters show them without another request.
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
-  const canWrite = roleConfirmed && !readOnly
+  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
+  const canWrite = roleKnown && !readOnly
   const query = useGoals(true)
   const goalMutation = useGoalMutations()
   const lost = useLostGoal()
@@ -28,6 +28,7 @@ export function GoalsRoute() {
   // form then shows again, and the lock on a goal whose money was moved without one, as the list shows what
   // each goal holds.
   const refresh = async () => {
+    void refetchRole()
     const open = (query.data?.goals ?? []).map((goal) => goal.goalKey).filter((goalId) => goalMutation.isGoalUnknown(goalId))
     setCheckFor(needsReview)
     if (!needsReview && open.length === 0) { await query.refetch(); return }

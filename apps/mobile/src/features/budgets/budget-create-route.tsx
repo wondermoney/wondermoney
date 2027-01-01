@@ -10,6 +10,7 @@ import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useIsDemoAccount } from '@/features/navigation/demo-banner'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCreateScreen } from './budget-create-screen'
@@ -68,12 +69,12 @@ export function BudgetCreateRoute() {
       const list = firstBudget ? { pathname: '/budgets' as const, params: { firstBudget: visit } } : '/budgets'
       const [fullResult] = await Promise.allSettled([
         queryClient.fetchQuery({ queryKey: budgetsKey(runtime.epochId), queryFn: () => runtime.apiClient.read(budgetsEndpoint), staleTime: 0 }),
-        queryClient.fetchQuery({ queryKey: budgetDetailKey(runtime.epochId, response.budgetKey), queryFn: () => runtime.apiClient.read(createBudgetDetailEndpoint(response.budgetKey)), staleTime: 0 }),
+        queryClient.fetchQuery({ queryKey: budgetDetailKey(runtime.epochId, response.budgetKey), queryFn: () => runtime.apiClient.read(createBudgetDetailEndpoint(response.budgetKey)), meta: DROP_WHEN_REFUSED, staleTime: 0 }),
       ])
       const period = fullResult.status === 'fulfilled' ? fullResult.value.budgets.find((budget) => budget.budgetKey === response.budgetKey) : undefined
       if (!period) { router.replace(list); return }
       const monthResult = await Promise.allSettled([
-        queryClient.fetchQuery({ queryKey: budgetMonthKey(runtime.epochId, response.budgetKey, period.year, period.month), queryFn: () => runtime.apiClient.read(createBudgetMonthEndpoint(response.budgetKey, period.year, period.month)), staleTime: 0 }),
+        queryClient.fetchQuery({ queryKey: budgetMonthKey(runtime.epochId, response.budgetKey, period.year, period.month), queryFn: () => runtime.apiClient.read(createBudgetMonthEndpoint(response.budgetKey, period.year, period.month)), meta: DROP_WHEN_REFUSED, staleTime: 0 }),
       ])
       if (monthResult[0].status === 'fulfilled') router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(response.budgetKey), year: String(period.year), month: String(period.month), ...(firstBudget ? { firstBudget: visit } : {}) } })
       else router.replace(list)

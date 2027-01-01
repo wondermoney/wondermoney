@@ -56,7 +56,8 @@ export function PortfoliosRoute() {
   }, [needsReview, query.listUpdatedAt]))
   const { signOut } = useProductRuntime()
   const router = useRouter()
-  const canWrite = useHouseholdWriteAccess().access === 'allowed'
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const dividendsAvailable = useDividendsAvailable()
   const hasPortfolios = (query.data?.portfolios.portfolios.length ?? 0) > 0
 
@@ -95,8 +96,12 @@ export function PortfoliosRoute() {
   }
 
   const refresh = async () => {
+<<<<<<< HEAD
     if (needsReview) await review()
     await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
+=======
+    await Promise.all([refetchAccess(), query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
+>>>>>>> origin/fix/server-unreachable-pages
   }
 
   return (

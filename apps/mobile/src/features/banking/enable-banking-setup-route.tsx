@@ -120,7 +120,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const certificatePem = madeHere ?? pendingCertificatePem(credential.data ?? undefined)
 
   // A household that can't be read gets the read-only notice, not steps the API may refuse.
-  const gate: EnableBankingSetupGate = householdQuery.isError || !canAddBankKey(household.viewerRole)
+  const gate: EnableBankingSetupGate = !household.roleKnown || !canAddBankKey(household.viewerRole)
     ? 'read-only'
     : sessionTooOldForSetup(session.data ?? null) ? 'sign-in-again' : 'steps'
 

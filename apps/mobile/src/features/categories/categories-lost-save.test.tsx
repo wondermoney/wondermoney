@@ -111,9 +111,10 @@ describe('the list of categories after a save without an answer', () => {
     const list = await open(<CategoriesRoute />)
     await fireEvent(list.getByRole('switch'), 'valueChange', false)
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    // What was saved first: until the write fails, nothing is paused and the button is still enabled.
+    await waitFor(() => expect(list.getByRole('switch').props.value).toBe(false))
     await waitFor(() => expect(list.getByRole('button', { name: 'Create category' })).toBeEnabled())
     expect(list.getByRole('switch')).toBeEnabled()
-    expect(list.getByRole('switch').props.value).toBe(false)
     client.clear()
   })
 
@@ -147,6 +148,7 @@ describe('the list of categories after a save without an answer', () => {
     client.clear()
   })
 
+<<<<<<< HEAD
   it('stays paused when it was closed before its list was read', async () => {
     const { client, create, open } = await setup()
     mockRead.mockRejectedValue(new ApiError('network'))
@@ -221,6 +223,19 @@ describe('the list of categories after a save without an answer', () => {
     await edit.unmount()
     await create(await open(<CategoryCreateRoute />))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+=======
+  it('says that it may have been saved when the form is left', async () => {
+    const { client, create, open } = await setup()
+    const form = await open(<CategoryCreateRoute />)
+    await fireEvent.changeText(form.getByLabelText('Name'), 'Travel')
+    await fireEvent.press(form.getByRole('button', { name: 'Close' }))
+    expect(Alert.alert).toHaveBeenLastCalledWith('Discard category changes?', 'Your reviewed category details will not be saved.', expect.any(Array), expect.any(Object))
+    await act(async () => { (Alert.alert as jest.Mock).mock.calls.at(-1)[2][0].onPress() })
+    await create(form)
+    await waitFor(() => expect(form.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
+    await fireEvent.press(form.getByRole('button', { name: 'Close' }))
+    expect(Alert.alert).toHaveBeenLastCalledWith('Leave this form?', 'These details may already have been saved. Check your categories before you try again.', [expect.any(Object), expect.objectContaining({ text: 'Leave' })], expect.any(Object))
+>>>>>>> origin/fix/server-unreachable-pages
     client.clear()
   })
 

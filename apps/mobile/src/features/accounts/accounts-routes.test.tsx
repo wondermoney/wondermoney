@@ -34,7 +34,8 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 jest.mock('./use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
 jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { bankSync: boolean; fileStorage: boolean; bankSyncProviders?: string[] }) => boolean) => select({ bankSync: true, fileStorage: mockFileStorage, bankSyncProviders: mockProviders }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, readOnly: mockReadOnly }) }))
+const mockRefetchRole = jest.fn()
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, readOnly: mockReadOnly, refetch: mockRefetchRole }) }))
 jest.mock('./use-reorder-accounts', () => ({ useReorderAccounts: () => ({ mutateAsync: jest.fn() }) }))
 jest.mock('./use-account', () => ({ useAccount: (id: number | null) => mockUseAccount(id) }))
 const mockHoldsPortfolio = jest.fn((_id: number | null, _enabled: boolean): boolean | null => false)
@@ -143,7 +144,10 @@ describe('accounts route adapters', () => {
       })
 
       jest.setSystemTime(new Date(2027, 0, 1, 0, 5))
+      mockRefetchRole.mockClear()
       await act(async () => { await mockRefreshAccounts() })
+      // Without the role there is no "Add account", so a refresh reads it too.
+      expect(mockRefetchRole).toHaveBeenCalledTimes(1)
 
       const latest = {
         fromDate: new Date(2027, 0, 1).toISOString(),

@@ -104,6 +104,7 @@ export function AccountsRoute() {
       onEditAccount={(accountId) => router.push({ pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountId) } } as unknown as Href)}
       onLogout={signOut}
       onRefresh={async () => {
+        void members.refetch()
         if (refreshToday()) await query.refetch()
         else await Promise.all([query.refetch(), ...insightQueries.map((item) => item.refetch())])
       }}

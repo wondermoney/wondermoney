@@ -35,7 +35,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({ useProduct
 const mockDelete = jest.fn()
 const mockEdit = jest.fn()
 let mockAccess: 'allowed' | 'refused' = 'allowed'
-jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 jest.mock('./use-delete-portfolio-transaction', () => ({ ...jest.requireActual('./use-delete-portfolio-transaction'), useDeletePortfolioTransaction: () => ({ mutateAsync: mockDelete }) }))
 jest.mock('./use-edit-portfolio-transaction', () => ({ ...jest.requireActual('./use-edit-portfolio-transaction'), useEditPortfolioTransaction: () => ({ mutateAsync: mockEdit }) }))
 jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({}) }))

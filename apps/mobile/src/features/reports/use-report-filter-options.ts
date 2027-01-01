@@ -86,7 +86,7 @@ export function useReportFilterOptions(): ReportFilterOptions {
         setSelectedMerchants((previous) => [...new Map([...previous, ...merchants].map((option) => [option.id, option])).values()].filter((option) => selected.includes(option.id)))
       },
       isLoading: merchantsQuery.isSearching,
-      isError: merchantsQuery.isError,
+      isError: !merchantsQuery.data && merchantsQuery.isError,
       onRetry: () => { void merchantsQuery.refetch() },
     },
   }

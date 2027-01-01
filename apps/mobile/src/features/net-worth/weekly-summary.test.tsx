@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { WeekCommand, WeekEntry, WeekOverview } from '@wondermoney/shared/first-answer'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { createQueryClient } from '@/lib/query/query-client'
 
 import { WeeklySummary } from './weekly-summary'
 
@@ -131,6 +132,69 @@ test('revoked access hides an open summary on the next refresh', async () => {
   await waitFor(() => expect(view.queryByText('Groceries')).toBeNull())
   expect(view.queryByText('Finish review')).toBeNull()
 })
+const only = (part: string) => ({ predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey.includes(part) })
+
+test('an open week stays when the server cannot be reached, with one message', async () => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValue(new ApiError('network'))
+  await client.invalidateQueries({ predicate: () => true })
+  await waitFor(() => expect(view.getAllByRole('alert')).toHaveLength(1))
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+  expect(view.getAllByRole('button', { name: 'Try again' })).toHaveLength(1)
+  expect(view.getByRole('button', { name: 'Finish review' })).toBeDisabled()
+})
+
+test.each([500, 503])('an open week stays after a %i on its numbers alone', async status => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValueOnce(new ApiError('http', status))
+  await client.invalidateQueries(only('detail'))
+  expect(await view.findByRole('alert')).toBeOnTheScreen()
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+})
+
+test.each([401, 403, 404])('the numbers go after a %i', async status => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValueOnce(new ApiError('http', status))
+  await client.invalidateQueries(only('detail'))
+  await waitFor(() => expect(view.queryByText('Groceries')).toBeNull())
+  expect(view.queryByText('Finish review')).toBeNull()
+  expect(view.getAllByRole('alert')).toHaveLength(1)
+})
+
+test.each(['list', 'detail'])('what a 403 on the %s took away does not come back with a network error', async part => {
+  const client = createQueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValueOnce(new ApiError('http', 403))
+  await client.invalidateQueries(only(part))
+  await waitFor(() => expect(view.queryByText('Groceries')).toBeNull())
+  mockRead.mockRejectedValue(new ApiError('network'))
+  await act(async () => { await client.invalidateQueries({ predicate: () => true }); await new Promise(done => setTimeout(done, 20)) })
+  expect(view.queryByText('Groceries')).toBeNull()
+  client.clear()
+})
+
+test('a week opened from a reminder stays when the server cannot be reached', async () => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client, entry.ref)
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValue(new ApiError('network'))
+  await client.invalidateQueries({ predicate: () => true })
+  expect(await view.findByRole('alert')).toBeOnTheScreen()
+  expect(view.queryByText('Returned home')).toBeNull()
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+})
+
 test('Reports keeps a historical completion even after its data is gone', async () => {
   const view = await mount(true)
   await fireEvent.press(await view.findByText(/Dec 29/))

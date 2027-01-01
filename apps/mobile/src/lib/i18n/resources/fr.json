@@ -2332,6 +2332,11 @@
     "editTitle": "Modifier la catégorie",
     "editHelper": "Modifiez cette catégorie personnelle. Les catégories système ne peuvent pas être changées.",
     "back": "Retour aux catégories",
+    "unanswered": {
+      "discardTitle": "Quitter ce formulaire ?",
+      "discardMessage": "Ces informations ont peut-être déjà été enregistrées. Vérifiez vos catégories avant de réessayer.",
+      "discard": "Quitter"
+    },
     "discardTitle": "Abandonner les changements de la catégorie ?",
     "discardMessage": "Les détails de la catégorie ne seront pas enregistrés.",
     "discard": "Abandonner les modifications",

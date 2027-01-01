@@ -166,7 +166,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
   const groupAccess = useGroupAccess()
-  const { access } = useHouseholdWriteAccess()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
   const tagsMutation = useSetTransactionTags()
@@ -396,7 +396,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
     onFiltersChange={setFilters}
-    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch(), keptRow.check()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch(), keptRow.check(), refetchAccess()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}
     onBulkReview={(scope) => runAction({ type: 'review', ...selectionOf(scope) })}
     onAssignCategory={(scope, categoryId) => runAction({ type: 'category', categoryId, ...selectionOf(scope) })}

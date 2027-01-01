@@ -2332,6 +2332,11 @@
     "editTitle": "Edit category",
     "editHelper": "Update this personal category. System categories cannot be changed.",
     "back": "Back to Categories",
+    "unanswered": {
+      "discardTitle": "Leave this form?",
+      "discardMessage": "These details may already have been saved. Check your categories before you try again.",
+      "discard": "Leave"
+    },
     "discardTitle": "Discard category changes?",
     "discardMessage": "Your reviewed category details will not be saved.",
     "discard": "Discard changes",

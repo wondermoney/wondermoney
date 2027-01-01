@@ -28,7 +28,8 @@ export function HoldingDetailRoute() {
   const deleteMutation = useDeletePortfolioTransaction()
   const editMutation = useEditPortfolioTransaction()
   // Someone who can only read is offered no edit or delete, as the API refuses them.
-  const canWrite = useHouseholdWriteAccess().access === 'allowed'
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const router = useRouter()
   const { signOut } = useProductRuntime()
 
@@ -68,6 +69,7 @@ export function HoldingDetailRoute() {
       state={state}
       onBack={back}
       onRefresh={async () => {
+        void refetchAccess()
         if (holding) await Promise.all([detail.refetch(), activity.refetch(), totals.refetch()])
         else await detail.refetch()
       }}
