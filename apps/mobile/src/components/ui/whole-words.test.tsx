@@ -81,6 +81,35 @@ describe('words with larger text', () => {
     expect(sizeOf(label())).toBe(size)
   })
 
+  // The spinner took the room of a word that only just fitted, and the label stayed small once it was gone.
+  it('are as large as before once a button has loaded', async () => {
+    const button = (loading: boolean) => <Button label="Aktualisieren" loading={loading} onPress={() => undefined} />
+    const view = await render(button(false))
+    const label = () => view.getByText('Aktualisieren')
+    const before = sizeOf(label())
+    await view.rerender(button(true))
+    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Aktualisiere', 290), line('n', 30)] } })
+    expect(sizeOf(label())).toBeLessThan(before)
+    await view.rerender(button(false))
+    expect(sizeOf(label())).toBe(before)
+  })
+
+  // Bold text on Android draws letters wider than the estimate, which then says the word fits.
+  it('get a step smaller each time one is reported broken, whatever the estimate says', async () => {
+    const view = await render(<Button label="Aktualisieren" onPress={() => undefined} />)
+    const label = () => view.getByText('Aktualisieren')
+    let size = sizeOf(label())
+    for (let times = 0; times < 3; times += 1) {
+      await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Aktualisiere', 360), line('n', 30)] } })
+      expect(sizeOf(label())).toBeLessThan(size)
+      size = sizeOf(label())
+    }
+    for (let times = 0; times < 60; times += 1) {
+      await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Aktualisiere', 360), line('n', 30)] } })
+    }
+    expect(sizeOf(label()) * LARGEST).toBeCloseTo(14)
+  })
+
   it('leave a text alone that only breaks between words or after a hyphen', async () => {
     const view = await render(<Button label="E-Mail-Adresse ändern" onPress={jest.fn()} />)
     const label = () => view.getByText('E-Mail-Adresse ändern')

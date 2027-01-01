@@ -52,7 +52,7 @@ export function linesIn(text: string, variant: TextRole, width: number, fontScal
   return lines
 }
 
-const STEP = 0.05
+export const STEP = 0.05
 
 /** The largest text scale, from the person's own down to the normal one, in which every word fits a width and the text these lines. */
 export function scaleThatFits(text: string, variant: TextRole, width: number, fontScale: number, lines = Number.MAX_VALUE): number {

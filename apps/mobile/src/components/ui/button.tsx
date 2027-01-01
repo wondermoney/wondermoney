@@ -106,7 +106,7 @@ export function Button({
   const drawn = quiet ? themeTokens.touchTarget.minimum : size === 'sm' ? themeTokens.size.controlSmall : themeTokens.size.control
   const slop = Math.max(0, (themeTokens.touchTarget.minimum - drawn) / 2)
   const iconOnly = size === 'icon'
-  const whole = useWholeWords(label, 'action', themeTokens.layout.screenPadding * 2 + themeTokens.spacing[4] * 2)
+  const whole = useWholeWords(label, 'action', themeTokens.layout.screenPadding * 2 + themeTokens.spacing[4] * 2, loading && !icon)
 
   return (
     <Pressable
