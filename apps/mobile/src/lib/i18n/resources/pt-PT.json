@@ -3955,6 +3955,7 @@
       "helper": "Ajusta a alocação de planeamento no WonderMoney. Isto nunca inicia uma transferência bancária",
       "amount": "Montante",
       "amountHint": "Introduz um montante positivo em {{currency}}. A unidade mínima é {{amount}}",
+      "note": { "add": "Adicionar uma nota", "label": "Nota", "hint": "Todos no teu agregado que veem este objetivo podem ler a nota" },
       "assign": "Atribuir ao objetivo",
       "move-out": "Retirar do objetivo",
       "working": "A atualizar reserva",

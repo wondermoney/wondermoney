@@ -85,7 +85,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
   if (announcement) return <Text accessibilityLiveRegion="polite" tone="success" variant="meta">{announcement}</Text>
   if (!visible || !offer) return null
 
-  const assign = async (before: Contribution, amount: number) => {
+  const assign = async (before: Contribution, amount: number, note?: string) => {
     checking.current = true
     try {
       const [list, balance, person] = await Promise.all([goals.refetch(), capacity.refetch(), profile.refetch()])
@@ -96,7 +96,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
         setStale(true)
         throw new Error('Contribution changed')
       }
-      await mutation.mutateAsync({ kind: 'assign', goalId: before.goalKey, amount, currency: before.currencyCode })
+      await mutation.mutateAsync({ kind: 'assign', goalId: before.goalKey, amount, currency: before.currencyCode, note })
     } finally {
       checking.current = false
     }
@@ -135,7 +135,8 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
             pending={mutation.isGoalPending(preview.goalKey)}
             disabled={mutation.isGoalWriteBlocked(preview.goalKey)}
             isGoalWriteBlocked={() => checking.current || mutation.isGoalWriteBlocked(preview.goalKey)}
-            onWrite={amount => assign(preview, amount)}
+            takesNote={mutation.takesNote}
+            onWrite={(amount, note) => assign(preview, amount, note)}
             onCancel={close}
             onSuccess={message => { editor?.assigned(); setAnnouncement(message); close(); dismiss() }}
           />

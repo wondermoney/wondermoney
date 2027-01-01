@@ -3955,6 +3955,7 @@
       "helper": "Ajustez l’argent réservé dans WonderMoney. Cela ne lance jamais de virement bancaire",
       "amount": "Montant",
       "amountHint": "Saisissez un montant positif en {{currency}}. La plus petite unité est {{amount}}",
+      "note": { "add": "Ajouter une note", "label": "Note", "hint": "Toutes les personnes de votre foyer qui voient cet objectif peuvent lire la note" },
       "assign": "Affecter à l’objectif",
       "move-out": "Retirer de l’objectif",
       "working": "Mise à jour de la réserve",
