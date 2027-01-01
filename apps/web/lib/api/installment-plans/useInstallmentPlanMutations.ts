@@ -10,6 +10,7 @@ import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { creditCardSummariesRootKey } from "../account/creditCardSummariesKeys";
 import api from "../api";
 import { getApiErrorCode, isDemoReadOnlyError } from "../errors";
+import type { KeyedRequestConfig } from "../request-key";
 import type {
   CreateInstallmentPlanRequest,
   GetInstallmentPlanResponse,
@@ -58,10 +59,12 @@ export async function invalidateInstallmentPlans(
 
 export async function createInstallmentPlan(
   request: CreateInstallmentPlanRequest,
+  keyed: KeyedRequestConfig,
 ): Promise<InstallmentPlanDetail> {
   const { data } = await api.post<GetInstallmentPlanResponse>(
     "/v1/installment-plans",
     request,
+    keyed,
   );
   return data.installmentPlan;
 }

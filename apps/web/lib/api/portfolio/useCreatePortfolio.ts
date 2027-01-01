@@ -24,13 +24,15 @@ const useCreatePortfolio = () => {
 
   return useAdditiveMutation({
     lists: [["portfolios"]],
-    mutationFn: ({ name, currencyId, broker, accountLink }: CreatePortfolioRequest) =>
-      api.post<CreatePortfolioResponse>(`/v1/portfolio/`, {
-        name,
-        currencyId,
-        broker,
-        ...(accountLink ? { accountLink } : {}),
-      }),
+    mutationFn: (
+      { name, currencyId, broker, accountLink }: CreatePortfolioRequest,
+      keyed,
+    ) =>
+      api.post<CreatePortfolioResponse>(
+        `/v1/portfolio/`,
+        { name, currencyId, broker, ...(accountLink ? { accountLink } : {}) },
+        keyed,
+      ),
     // Returned, so `mutateAsync` resolves once the list holds the new
     // portfolio and the caller need not refetch it again.
     onSuccess: () => invalidateAfterPortfolioCreate(queryClient),

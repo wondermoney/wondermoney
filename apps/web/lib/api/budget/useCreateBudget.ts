@@ -1,5 +1,6 @@
 import type { AxiosInstance } from "axios";
 
+import type { KeyedRequestConfig } from "@/lib/api/request-key";
 import { useUser } from "@/lib/auth/user-context";
 import { rememberFirstBudget } from "@/lib/budget/first-budget";
 import type { BudgetVisibility } from "@/lib/budget/visibility";
@@ -37,13 +38,13 @@ export function createBudget(
     visibility = "household",
   }: BudgetCreateRequest,
   apiClient: BudgetCreateClient = api,
+  keyed?: KeyedRequestConfig,
 ) {
-  return apiClient.post<BudgetCreateResponse>(`/v1/budget`, {
-    houseHoldSize,
-    dependentsNum,
-    incomes,
-    visibility,
-  });
+  return apiClient.post<BudgetCreateResponse>(
+    `/v1/budget`,
+    { houseHoldSize, dependentsNum, incomes, visibility },
+    keyed,
+  );
 }
 
 const useCreateBudget = () => {
@@ -53,7 +54,8 @@ const useCreateBudget = () => {
     onSuccess: ({ data }) => {
       if (data.firstBudget && user) rememberFirstBudget(user.id, data.budgetKey);
     },
-    mutationFn: (request: BudgetCreateRequest) => createBudget(request),
+    mutationFn: (request: BudgetCreateRequest, keyed: KeyedRequestConfig) =>
+      createBudget(request, api, keyed),
   });
 };
 

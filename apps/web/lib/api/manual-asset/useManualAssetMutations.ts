@@ -42,10 +42,11 @@ export function useCreateManualAsset() {
   const queryClient = useQueryClient();
   return useAdditiveMutation({
     lists: [["manual-assets"]],
-    mutationFn: async (payload: CreateManualAssetRequest) => {
+    mutationFn: async (payload: CreateManualAssetRequest, keyed) => {
       const { data } = await api.post<{ asset: ManualAsset }>(
         "/v1/manual-assets",
         payload,
+        keyed,
       );
       return data.asset;
     },
@@ -149,10 +150,10 @@ export function useImportManualAssets() {
   const queryClient = useQueryClient();
   return useAdditiveMutation({
     lists: [["manual-assets"]],
-    mutationFn: async (assets: ImportManualAssetRequestRow[]) => {
+    mutationFn: async (assets: ImportManualAssetRequestRow[], keyed) => {
       const { data } = await api.post<{
         assets: { manualAssetKey: number; name: string }[];
-      }>("/v1/manual-assets/import", { assets });
+      }>("/v1/manual-assets/import", { assets }, keyed);
       return data.assets;
     },
     onSuccess: () => invalidateManualAssets(queryClient),
