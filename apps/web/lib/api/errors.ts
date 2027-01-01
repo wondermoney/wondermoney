@@ -151,6 +151,10 @@ export const API_ERROR_CODE = {
    * it for that reason; normalising it needs a coordinated release.
    */
   RATE_LIMITED: "RATE_LIMITED",
+  /** The first request with this `Idempotency-Key` is still being worked on (409); send it again with the same key. */
+  REQUEST_KEY_IN_PROGRESS: "request_key_in_progress",
+  /** This `Idempotency-Key` already saved something else (422): the earlier save did arrive. */
+  REQUEST_KEY_REUSED: "request_key_reused",
   /** Linking a reimbursement whose two transactions are already linked (409); unlink first. */
   REIMBURSEMENT_LINK_EXISTS: "reimbursement_link_exists",
   /** A reimbursement link larger than what is left on the expense or on the reimbursement (400). */
@@ -271,11 +275,26 @@ export interface ApiErrorResponse {
   };
 }
 
-/** A write whose answer never arrived, or that failed on the server: it may have been saved. */
+/**
+ * A write whose answer never arrived, that failed on the server, or that the server is still working
+ * on: it may have been saved.
+ */
 export function isAnswerLost(error: unknown): boolean {
   const status = (error as ApiErrorResponse | undefined)?.response?.status;
 
-  return typeof status !== "number" || status >= 500;
+  return (
+    typeof status !== "number" ||
+    status >= 500 ||
+    isRequestKeyInProgressError(error)
+  );
+}
+
+export function isRequestKeyInProgressError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.REQUEST_KEY_IN_PROGRESS);
+}
+
+export function isRequestKeyReusedError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.REQUEST_KEY_REUSED);
 }
 
 /**

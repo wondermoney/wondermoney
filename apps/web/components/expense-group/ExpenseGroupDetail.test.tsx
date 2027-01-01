@@ -318,7 +318,7 @@ test("a household member is offered and added by their full name", async () => {
   await user.click(screen.getByRole("button", { name: "Add person" }));
 
   await waitFor(() =>
-    assert.deepEqual(apiMock.post.mock.calls[0], [
+    assert.deepEqual(apiMock.post.mock.calls[0]!.slice(0, 2), [
       "/v1/expense-groups/4/members",
       { name: "Rui Costa Lima", householdMemberId: 11 },
     ]),

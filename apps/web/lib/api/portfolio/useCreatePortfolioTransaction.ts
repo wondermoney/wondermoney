@@ -33,9 +33,9 @@ const useCreatePortfolioTransaction = () => {
       ["portfolios-transactions"],
       ["portfolio-holdings"],
     ],
-    mutationFn: (params: CreatePortfolioTransactionRequest) => {
+    mutationFn: (params: CreatePortfolioTransactionRequest, keyed) => {
       const { portfolioId, ...rest } = params;
-      return api.post(`/v1/portfolio/${portfolioId}/transaction`, rest);
+      return api.post(`/v1/portfolio/${portfolioId}/transaction`, rest, keyed);
     },
     // Returned, so the mutation is not done until every affected query has
     // been marked stale and its refetch started.

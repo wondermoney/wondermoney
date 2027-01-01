@@ -208,8 +208,12 @@ export function useCreateExpenseGroup() {
   const qc = useQueryClient();
   return useAdditiveMutation({
     lists: [expenseGroupKeys.list()],
-    mutationFn: async (input: CreateExpenseGroupInput) => {
-      const { data } = await api.post<{ group: ExpenseGroup }>(base, input);
+    mutationFn: async (input: CreateExpenseGroupInput, keyed) => {
+      const { data } = await api.post<{ group: ExpenseGroup }>(
+        base,
+        input,
+        keyed,
+      );
       return data.group;
     },
     onSuccess: () =>
@@ -253,10 +257,11 @@ export function useAddExpenseGroupMember(groupId: number) {
   const qc = useQueryClient();
   return useAdditiveMutation({
     lists: [expenseGroupKeys.group(groupId)],
-    mutationFn: async (input: ExpenseGroupMemberInput) => {
+    mutationFn: async (input: ExpenseGroupMemberInput, keyed) => {
       const { data } = await api.post<{ member: ExpenseGroupMember }>(
         `${base}/${groupId}/members`,
         input,
+        keyed,
       );
       return data.member;
     },
@@ -350,10 +355,11 @@ export function useRecordSettlement(groupId: number) {
   const qc = useQueryClient();
   return useAdditiveMutation({
     lists: [expenseGroupKeys.group(groupId)],
-    mutationFn: async (input: RecordSettlementInput) => {
+    mutationFn: async (input: RecordSettlementInput, keyed) => {
       const { data } = await api.post<{ settlement: GroupSettlement }>(
         `${base}/${groupId}/settlements`,
         input,
+        keyed,
       );
       return data.settlement;
     },

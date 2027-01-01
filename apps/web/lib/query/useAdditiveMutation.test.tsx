@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
 import { SaveUnconfirmedError } from "@/lib/api/errors";
+import type { KeyedRequestConfig } from "@/lib/api/request-key";
 
 import { useAdditiveMutation } from "./useAdditiveMutation";
 
@@ -30,7 +31,8 @@ const answered = (status: number, code?: string) =>
 
 /** The hook beside the list it adds to, both against fakes of the API. */
 function setup() {
-  const send = vi.fn<(name: string) => Promise<string>>();
+  const send =
+    vi.fn<(name: string, keyed: KeyedRequestConfig) => Promise<string>>();
   const readList = vi.fn<() => Promise<string[]>>().mockResolvedValue([]);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -54,7 +56,10 @@ function setup() {
     });
     return outcome;
   };
-  return { client, readList, result, save, send };
+  /** The key of each request, in the order they were sent. */
+  const keys = () =>
+    send.mock.calls.map(([, { headers }]) => headers["Idempotency-Key"]);
+  return { client, keys, readList, result, save, send };
 }
 
 const listIsRead = (client: QueryClient) =>
@@ -70,8 +75,8 @@ for (const [name, lost] of [
   ["a proxy's 504", answered(504)],
   ["a server error", answered(500, "internal_error")],
 ] as const) {
-  test(`after ${name} the save is unconfirmed, the list is read again, and only then it saves`, async () => {
-    const { client, readList, save, send } = setup();
+  test(`after ${name} the save is unconfirmed, the list is read again, and a repeat has the same key`, async () => {
+    const { client, keys, readList, save, send } = setup();
     await listIsRead(client);
     send.mockRejectedValueOnce(lost).mockResolvedValue("saved");
 
@@ -82,26 +87,39 @@ for (const [name, lost] of [
     await listIsRead(client);
 
     assert.equal(await save(), "saved");
-    assert.equal(send.mock.calls.length, 2);
+    const [first, second] = keys();
+    assert.match(first!, /^[\w-]{16,100}$/);
+    assert.equal(second, first);
+
+    // Confirmed: the same thing again is a save of its own.
+    assert.equal(await save(), "saved");
+    assert.equal(keys().length, 3);
+    assert.notEqual(keys()[2], first);
   });
 }
 
-test("while the list cannot be read, saving again reads it instead of sending", async () => {
-  const { client, readList, save, send } = setup();
+test("while the list cannot be read, the same save is sent again, and a changed one reads it instead", async () => {
+  const { client, keys, readList, save, send } = setup();
   await listIsRead(client);
-  send.mockRejectedValueOnce(networkError()).mockResolvedValue("saved");
+  send
+    .mockRejectedValueOnce(networkError())
+    .mockRejectedValueOnce(networkError())
+    .mockResolvedValue("saved");
   readList.mockRejectedValue(networkError());
 
   await save();
   assert.ok((await save()) instanceof SaveUnconfirmedError);
-  assert.equal(send.mock.calls.length, 1);
+  assert.equal(send.mock.calls.length, 2);
+  assert.ok((await save("rent 2")) instanceof SaveUnconfirmedError);
+  assert.equal(send.mock.calls.length, 2);
 
   // The list is back. This press shows it, and the next one saves.
   readList.mockResolvedValue(["rent"]);
-  assert.ok((await save()) instanceof SaveUnconfirmedError);
-  assert.equal(send.mock.calls.length, 1);
-  assert.equal(await save(), "saved");
+  assert.ok((await save("rent 2")) instanceof SaveUnconfirmedError);
   assert.equal(send.mock.calls.length, 2);
+  assert.equal(await save("rent 2"), "saved");
+  assert.deepEqual(new Set(keys()).size, 1);
+  assert.equal(keys().length, 3);
 });
 
 test("a list the server refuses does not hold the next save back", async () => {
@@ -114,27 +132,30 @@ test("a list the server refuses does not hold the next save back", async () => {
   await waitFor(() =>
     assert.equal(client.getQueryState(listKey)?.status, "error"),
   );
-  assert.equal(await save(), "saved");
+  assert.equal(await save("food"), "saved");
 });
 
-test("a connection still down after the save holds the next one back", async () => {
-  const { client, save, send } = setup();
+test("a connection still down after the save holds a changed one back, and never calls a repeat unsaved", async () => {
+  const { client, keys, save, send } = setup();
   await listIsRead(client);
   send.mockImplementationOnce(() => {
     onlineManager.setOnline(false);
     return Promise.reject(networkError());
   });
-  send.mockResolvedValue("saved");
+  send.mockRejectedValueOnce(networkError()).mockResolvedValue("saved");
 
   await save();
-  assert.ok((await save()) instanceof SaveUnconfirmedError);
+  assert.ok((await save("food")) instanceof SaveUnconfirmedError);
   assert.equal(send.mock.calls.length, 1);
+  assert.ok((await save()) instanceof SaveUnconfirmedError);
+  assert.equal(send.mock.calls.length, 2);
 
   act(() => onlineManager.setOnline(true));
   await listIsRead(client);
-  await save();
-  await save();
-  assert.equal(send.mock.calls.length, 2);
+  await save("food");
+  assert.equal(await save("food"), "saved");
+  assert.equal(keys().length, 3);
+  assert.equal(new Set(keys()).size, 1);
 });
 
 test("offline it fails at once, as not saved, and is not sent later", async () => {
@@ -150,8 +171,8 @@ test("offline it fails at once, as not saved, and is not sent later", async () =
   assert.equal(send.mock.calls.length, 1);
 });
 
-test("an answer that refuses the save is passed on, and the next save is sent", async () => {
-  const { client, save, send } = setup();
+test("an answer that refuses the save is passed on, and the next save has a new key", async () => {
+  const { client, keys, save, send } = setup();
   await listIsRead(client);
   for (const refusal of [
     answered(400),
@@ -162,11 +183,59 @@ test("an answer that refuses the save is passed on, and the next save is sent", 
     send.mockRejectedValueOnce(refusal);
     assert.equal(await save(), refusal);
   }
-  assert.equal(send.mock.calls.length, 4);
+  assert.equal(new Set(keys()).size, 4);
 });
 
-test("the same save pressed twice at once is sent once; another one is sent too", async () => {
-  const { client, result, send } = setup();
+test("a refused repeat keeps the key: the first save may still be there", async () => {
+  const { client, keys, save, send } = setup();
+  await listIsRead(client);
+  const refusal = answered(429);
+  send
+    .mockRejectedValueOnce(networkError())
+    .mockRejectedValueOnce(refusal)
+    .mockResolvedValue("saved");
+
+  await save();
+  assert.equal(await save(), refusal);
+  assert.equal(await save(), "saved");
+  assert.equal(keys().length, 3);
+  assert.equal(new Set(keys()).size, 1);
+});
+
+test("changed after a lost answer, it keeps the key, and gets its own only once the API says the first was saved", async () => {
+  const { client, keys, readList, save, send } = setup();
+  await listIsRead(client);
+  send
+    .mockRejectedValueOnce(networkError())
+    .mockRejectedValueOnce(answered(422, "request_key_reused"))
+    .mockResolvedValue("saved");
+
+  await save();
+  await waitFor(() => assert.equal(readList.mock.calls.length, 2));
+  await listIsRead(client);
+  assert.ok((await save("rent 2")) instanceof SaveUnconfirmedError);
+  assert.equal(keys()[1], keys()[0]);
+  await waitFor(() => assert.equal(readList.mock.calls.length, 3));
+  await listIsRead(client);
+
+  assert.equal(await save("rent 2"), "saved");
+  assert.equal(keys().length, 3);
+  assert.notEqual(keys()[2], keys()[0]);
+});
+
+test("while the API works on the first one, the same key is sent again by itself", async () => {
+  const { client, keys, save, send } = setup();
+  await listIsRead(client);
+  send
+    .mockRejectedValueOnce(answered(409, "request_key_in_progress"))
+    .mockResolvedValueOnce("saved");
+  assert.equal(await save(), "saved");
+  assert.equal(keys().length, 2);
+  assert.equal(new Set(keys()).size, 1);
+});
+
+test("the same save pressed twice at once is sent once; another one is sent too, with its own key", async () => {
+  const { client, keys, result, send } = setup();
   await listIsRead(client);
   let answer!: (value: string) => void;
   send.mockImplementationOnce(
@@ -191,5 +260,5 @@ test("the same save pressed twice at once is sent once; another one is sent too"
   await act(async () => {
     await result.current.mutateAsync("rent");
   });
-  assert.equal(send.mock.calls.length, 3);
+  assert.equal(new Set(keys()).size, 3);
 });

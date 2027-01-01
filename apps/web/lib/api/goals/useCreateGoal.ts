@@ -13,7 +13,8 @@ const useCreateGoal = () => {
 
   return useAdditiveMutation({
     lists: [goalsQueryKey],
-    mutationFn: (body: CreateGoalRequest) => api.post<CreateGoalResponse>("/v1/goals", withBalanceTimeZone(body)),
+    mutationFn: (body: CreateGoalRequest, keyed) =>
+      api.post<CreateGoalResponse>("/v1/goals", withBalanceTimeZone(body), keyed),
     onSuccess: () => {
       void invalidateGoals(queryClient);
     },

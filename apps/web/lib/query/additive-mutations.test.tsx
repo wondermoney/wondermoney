@@ -113,7 +113,7 @@ const ADDITIVE: [string, () => unknown, QueryKey][] = [
 ];
 
 test.each(ADDITIVE)(
-  "%s whose answer is lost may be saved, and is read again",
+  "%s whose answer is lost may be saved, is read again, and is sent again with its key",
   async (_name, useHook, listKey) => {
     const client = new QueryClient();
     client.setQueryData(listKey, {});
@@ -128,12 +128,16 @@ test.each(ADDITIVE)(
       },
     );
 
-    let error: unknown;
-    await act(async () => {
-      error = await result.current.mutateAsync({}).catch((e: unknown) => e);
-    });
+    const save = () =>
+      act(() => result.current.mutateAsync({}).catch((e: unknown) => e));
+    const error = await save();
     assert.equal(api.post.mock.calls.length, 1);
     assert.ok(isSaveUnconfirmedError(error), String(error));
     assert.equal(client.getQueryState(listKey)?.isInvalidated, true);
+
+    await save();
+    const [first, second] = api.post.mock.calls;
+    assert.match(first![2].headers["Idempotency-Key"], /^[\w-]{16,100}$/);
+    assert.deepEqual(second, first);
   },
 );

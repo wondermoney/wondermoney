@@ -12,7 +12,7 @@ const useAssignGoalMoney = (goalKey: number) => {
 
   return useAdditiveMutation({
     lists: [goalsQueryKey, goalQueryKey(goalKey), goalActivityListQueryKey(goalKey)],
-    mutationFn: (body: AssignGoalMoneyRequest) => api.post(`/v1/goals/${goalKey}/assign`, body),
+    mutationFn: (body: AssignGoalMoneyRequest, keyed) => api.post(`/v1/goals/${goalKey}/assign`, body, keyed),
     onSuccess: () => {
       void invalidateGoals(queryClient);
       queryClient.invalidateQueries({ queryKey: goalQueryKey(goalKey) });
