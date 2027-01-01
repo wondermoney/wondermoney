@@ -12,6 +12,7 @@ import { IMPORTED_WITHIN, reviewsReadFrom } from '@service/email/import-reminder
 import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 import { RECOVERY_WINDOW_MS } from '@service/transaction-import/import-recovery';
 import { importedAtSql } from '@service/transaction-import/reached-accounts';
+import { errorText } from '@utils/database-error';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
 import { retentionCutoff } from './retention-period';
@@ -136,7 +137,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     } catch (error) {
       result.failed.push(name);
       // The message alone: an error from a row-level query can quote the row.
-      input.logger?.warn({ error: error instanceof Error ? error.message : String(error), step: name }, 'Retention purge step failed');
+      input.logger?.warn({ error: errorText(error), step: name }, 'Retention purge step failed');
     }
   }
   return result;

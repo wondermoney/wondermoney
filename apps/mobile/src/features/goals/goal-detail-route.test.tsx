@@ -18,6 +18,7 @@ let captured: { state: { status: string; data?: { goal: { editable: boolean } } 
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ replace: mockReplace }),
 }))
 jest.mock('./use-goal-detail', () => ({ useGoalDetail: (goalId: number | null) => mockUseGoalDetail(goalId) }))

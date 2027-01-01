@@ -65,7 +65,7 @@ export function BudgetLead({ name, span = 'month', planned, available = planned,
         )}
         {stats}
       </LeadStats>
-      <PaceBar available={available} locale={locale} over={over} pace={pace} span={span} spent={spent} />
+      <PaceBar available={available} currency={currency} locale={locale} over={over} pace={pace} planned={planned} span={span} spent={spent} />
     </View>
   )
 }
@@ -74,10 +74,12 @@ export function BudgetLead({ name, span = 'month', planned, available = planned,
  * The plan as one bar, with a mark where today falls in the period: spending short of the mark is
  * slower than the calendar, past it is faster.
  */
-function PaceBar({ spent, available, over, pace, span, locale }: { spent: number; available: number; over: boolean; pace: BudgetPace | null; span: 'month' | 'year'; locale: string }) {
+function PaceBar({ planned, spent, available, currency, over, pace, span, locale }: { planned: number; spent: number; available: number; currency: string; over: boolean; pace: BudgetPace | null; span: 'month' | 'year'; locale: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const share = shareOf(spent, available)
+  // Carried money and adjustments make what a month can spend more or less than its plan.
+  const differs = zeroIfUnshown(available - planned, currency) !== 0
   const width = over ? 100 : Math.min(Math.max((share ?? 0) * 100, 0), 100)
   const day = pace ? new Intl.DateTimeFormat(locale, { day: 'numeric', ...(span === 'year' ? { month: 'short' } : {}), timeZone: 'UTC' }).format(pace.today) : ''
   return (
@@ -98,8 +100,8 @@ function PaceBar({ spent, available, over, pace, span, locale }: { spent: number
       </View>
       <View style={styles.captions}>
         {share === null
-          ? <Text tone="muted" variant="meta">{t('budgetPage.nothingPlanned')}</Text>
-          : <FigurePhrase figure={formatPercent(share, locale)} phrase={(slot) => t('budgetPage.planSpent', { share: slot })} />}
+          ? <Text tone="muted" variant="meta">{t(planned > 0 ? 'budgetPage.nothingAvailable' : 'budgetPage.nothingPlanned')}</Text>
+          : <FigurePhrase figure={formatPercent(share, locale)} phrase={(slot) => t(differs ? 'budgetPage.availableSpent' : 'budgetPage.planSpent', { share: slot })} />}
         {pace ? <FigurePhrase figure={formatPercent(pace.passed, locale)} phrase={(slot) => t(span === 'year' ? 'budgetPage.yearPassed' : 'budgetPage.monthPassed', { share: slot })} /> : null}
       </View>
     </View>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CAPITAL_GAINS_EXAMPLE, computeCapitalGains } from "@/lib/calculators/propertyCapitalGains"
+import { CAPITAL_GAINS_EXAMPLE, LETTING_RENT_LIMIT, computeCapitalGains } from "@/lib/calculators/propertyCapitalGains"
 import { formatMoney } from "@/lib/numberFormat"
 import { SUPPORTED_LANGS } from "@/lib/routes"
 import { formulaHrefs } from "./guideBlocks"
@@ -53,6 +53,7 @@ describe("property capital gains guide content", () => {
 		for (const value of [300_000, 500_000, 50_000]) {
 			expect(body(PROPERTY_CAPITAL_GAINS_GUIDE_IDS.relief)).toContain(money(value))
 		}
+		expect(body(PROPERTY_CAPITAL_GAINS_GUIDE_IDS.letting)).toContain(money(LETTING_RENT_LIMIT))
 		for (const text of ["2026", "2027", "457/2026/1"]) {
 			expect(body(PROPERTY_CAPITAL_GAINS_GUIDE_IDS.coefficient)).toContain(text)
 		}

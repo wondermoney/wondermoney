@@ -64,6 +64,10 @@ export const API_ERROR_CODE = {
   BUDGET_ADJUSTMENT_LEFT_UNKNOWN: "budget_adjustment_left_unknown",
   /** Turning rollover off for months with an adjustment (409): ask, then send `removeAdjustments`. */
   BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED: "budget_adjustment_removal_unconfirmed",
+  /** Paying for a transaction from a goal in a currency the transaction has no amount in (400). */
+  GOAL_CURRENCY_NOT_PAYABLE: "goal_currency_not_payable",
+  /** Paying more from a goal than is left of the transaction (400); see `getApiAmountLimit`. */
+  GOAL_FUNDING_EXCEEDS_TRANSACTION: "goal_funding_exceeds_transaction",
   BAD_REQUEST: "bad_request",
   BANK_CREDENTIAL_INVALID: "bank_credential_invalid",
   /** Enable Banking does not know this application ID with the generated or pasted key (400). */

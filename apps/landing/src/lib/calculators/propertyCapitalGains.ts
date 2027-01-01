@@ -13,17 +13,23 @@
  * excluded when the realisation value, net of the loan repaid, is reinvested in another one (art.
  * 10(5)(a)), in proportion to the amount reinvested (art. 10(12)). Not supported: non-residents,
  * properties acquired before 1989, companies, inheritances and gifts, proof of a lower price under
- * art. 44(5)-(6), the reinvestment in homes for affordable letting (art. 10(7)), solidarity surcharge
- * and deductions from tax.
+ * art. 44(5)-(6), solidarity surcharge and deductions from tax.
+ *
+ * Sales from 1 January 2026 to 31 December 2029 can also reinvest in homes to let, whether or not the
+ * home sold was the own permanent home (art. 10(7)-(9), Decreto-Lei n.º 97/2026, arts. 5.º and 18.º(3)).
+ * The share excluded is the one of art. 10(12), and with the own permanent home it adds to the share
+ * reinvested in the next one (AT, informação vinculativa 30696 of 11 July 2026).
  *
  * Sales in 2027 (Lei n.º 71-D/2026, art. 92.º, read on 2027-01-01 in the Diário da República) use the
  * 2027 brackets and can use three new rules, all for a property that isn't the seller's own permanent
- * home (art. 10(32), (33) and (37)). The 2027 coefficients aren't published yet, so the 2026 ones
+ * home (art. 10(32), (33) and (37)). The law doesn't say how these three combine with art. 10(7), so
+ * the seller picks one. The 2027 coefficients aren't published yet, so the 2026 ones
  * apply and the page says so next to the result. A sale in 2026 keeps the 2026 rules.
  *
  * Money is handled in integer cents internally and returned in euros.
  */
 import { ANNUAL_IRS_BRACKETS_2026, ANNUAL_IRS_BRACKETS_2027, annualBracketTaxCents } from "./payroll";
+import { RENT_UPDATE_LIMITS_2026 } from "./rentUpdate";
 
 /** Hundredths of the coefficient for each acquisition year (sales in 2026), Portaria n.º 457/2026/1. */
 function byYears(hundredths: number, from: number, to = from): Array<[number, number]> {
@@ -70,17 +76,23 @@ export const CAPITAL_GAINS_RELIEF = {
   loan: { upTo: 300_000, maxExcludedGain: 50_000 },
 } as const;
 
+/**
+ * Highest monthly rent of the homes to let (art. 10(7)(a)), in euros: 2.5 times the 2026 minimum wage, by
+ * Decreto-Lei n.º 97/2026, art. 2.º(2)(a). Art. 2.º(3) lets a portaria update it; none found on 2027-01-01.
+ */
+export const LETTING_RENT_LIMIT = RENT_UPDATE_LIMITS_2026.moderateRentLimitCents / 100;
+
 /** What the seller says will happen to the property or to the money. `loanPart` is not calculated (art. 10(38)). */
-export type CapitalGainsRelief = "none" | "homeUse" | "loanAll" | "loanPart";
+export type CapitalGainsRelief = "none" | "homeUse" | "loanAll" | "loanPart" | "letting";
 /** What the rule did to the result. */
 export type CapitalGainsReliefOutcome =
-  | "none" | "excluded" | "reduced" | "loanExcluded" | "loanPartNotCalculated" | "aboveLimit";
+  | "none" | "excluded" | "reduced" | "loanExcluded" | "loanPartNotCalculated" | "aboveLimit" | "lettingNothingLeft";
 
 export const CAPITAL_GAINS_LIMITS = { amount: 100_000_000 } as const;
 
 export type CapitalGainsField =
   | "saleValue" | "taxValue" | "purchaseValue" | "purchaseYear" | "purchaseMonth" | "saleMonth" | "purchaseExpenses"
-  | "worksExpenses" | "saleExpenses" | "otherIncome" | "reinvested" | "loanRepaid";
+  | "worksExpenses" | "saleExpenses" | "otherIncome" | "reinvested" | "lettingReinvested" | "loanRepaid";
 type FieldError =
   | "required" | "zero" | "negative" | "tooLarge" | "yearTooOld" | "yearTooNew" | "month"
   | "afterSale" | "loanTooLarge";
@@ -109,10 +121,15 @@ export interface CapitalGainsInput {
   otherIncome: number;
   joint: boolean;
   ownPermanentHome: boolean;
-  /** One of the rules for sales from 2027. Ignored for a 2026 sale and for the own permanent home. */
+  /**
+   * One rule for a property that isn't the own permanent home. `letting` is for sales from 2026, the others
+   * from 2027. Ignored for the own permanent home.
+   */
   relief: CapitalGainsRelief;
   /** Amount reinvested in another own permanent home. */
   reinvested: number;
+  /** Price of the homes bought to let (art. 10(7)), for the own permanent home or with the `letting` rule. */
+  lettingReinvested: number;
   /** Loan capital repaid with the proceeds of the sale. */
   loanRepaid: number;
 }
@@ -120,7 +137,7 @@ export interface CapitalGainsInput {
 export const CAPITAL_GAINS_EXAMPLE: CapitalGainsInput = {
   saleValue: 300_000, purchaseValue: 150_000, purchaseYear: 2012, purchaseMonth: 5, saleYear: 2027, saleMonth: 6,
   purchaseExpenses: 6_000, worksExpenses: 10_000, saleExpenses: 9_000, otherIncome: 30_000,
-  joint: false, ownPermanentHome: false, relief: "none", reinvested: 0, loanRepaid: 0,
+  joint: false, ownPermanentHome: false, relief: "none", reinvested: 0, lettingReinvested: 0, loanRepaid: 0,
 };
 
 const cents = (euros: number) => Math.round(euros * 100);
@@ -144,7 +161,7 @@ function extraIrsCents(otherCents: number, addedCents: number, joint: boolean, s
 }
 
 /** Gain excluded and share of the rest that counts, by the rules for sales from 2027. */
-function applyRelief(relief: CapitalGainsRelief, realizationCents: number, gainCents: number): {
+function applyRelief(relief: Exclude<CapitalGainsRelief, "letting">, realizationCents: number, gainCents: number): {
   outcome: CapitalGainsReliefOutcome; excludedCents: number; inclusionBp: number;
 } {
   const general = { excludedCents: 0, inclusionBp: CAPITAL_GAINS_TABLES.inclusionBp };
@@ -162,6 +179,12 @@ function applyRelief(relief: CapitalGainsRelief, realizationCents: number, gainC
   return { ...general, outcome: "loanExcluded", excludedCents: Math.min(gainCents, cents(loan.maxExcludedGain)) };
 }
 
+/** The rule that applies to this sale: none for the own permanent home, and only `letting` before 2027. */
+export function effectiveRelief({ relief, saleYear, ownPermanentHome }: CapitalGainsInput): CapitalGainsRelief {
+  if (ownPermanentHome) return "none";
+  return saleYear >= 2027 || relief === "letting" ? relief : "none";
+}
+
 export function computeCapitalGains(input: CapitalGainsInput) {
   const errors: Partial<Record<CapitalGainsField, FieldError>> = {};
   const set = (field: CapitalGainsField, error: FieldError | undefined) => {
@@ -174,8 +197,11 @@ export function computeCapitalGains(input: CapitalGainsInput) {
   for (const field of ["purchaseExpenses", "worksExpenses", "saleExpenses", "otherIncome"] as const) {
     set(field, checkAmount(input[field], { allowZero: true }));
   }
-  if (input.ownPermanentHome) {
-    set("reinvested", checkAmount(input.reinvested, { allowZero: true }));
+  const relief = effectiveRelief(input);
+  const reinvests = input.ownPermanentHome || relief === "letting";
+  if (input.ownPermanentHome) set("reinvested", checkAmount(input.reinvested, { allowZero: true }));
+  if (reinvests) {
+    set("lettingReinvested", checkAmount(input.lettingReinvested, { allowZero: true }));
     set("loanRepaid", checkAmount(input.loanRepaid, { allowZero: true }));
     if (!errors.loanRepaid && input.loanRepaid > input.saleValue) errors.loanRepaid = "loanTooLarge";
   }
@@ -207,20 +233,23 @@ export function computeCapitalGains(input: CapitalGainsInput) {
   const expensesCents = cents(input.purchaseExpenses) + cents(input.worksExpenses) + cents(input.saleExpenses);
   const gainCents = realizationCents - adjustedPurchaseCents - expensesCents;
 
-  const loanCents = input.ownPermanentHome ? cents(input.loanRepaid) : 0;
-  // Art. 10(5)(a): the realisation value net of the loan repaid is what has to be reinvested.
+  const loanCents = reinvests ? cents(input.loanRepaid) : 0;
+  // Art. 10(5)(a) and (7)(a): the realisation value net of the loan repaid is what has to be reinvested.
   const reinvestableCents = realizationCents - loanCents;
   let exemptBp = 0;
-  if (input.ownPermanentHome) {
+  // With only homes to let and no money left, the law doesn't say that the gain is excluded.
+  const lettingNothingLeft = relief === "letting" && reinvestableCents <= 0 && gainCents > 0;
+  if (reinvests && !lettingNothingLeft) {
+    const reinvestedCents = (input.ownPermanentHome ? cents(input.reinvested) : 0) + cents(input.lettingReinvested);
     exemptBp = reinvestableCents <= 0
       ? 10_000
-      : Math.min(10_000, Math.round((cents(input.reinvested) * 10_000) / reinvestableCents));
+      : Math.min(10_000, Math.round((reinvestedCents * 10_000) / reinvestableCents));
   }
-  const relief = applyRelief(saleYear >= 2027 && !input.ownPermanentHome ? input.relief : "none", realizationCents, gainCents);
+  const applied = applyRelief(relief === "letting" ? "none" : relief, realizationCents, gainCents);
   const taxableGainCents = gainCents > 0
-    ? Math.round(((gainCents - relief.excludedCents) * (10_000 - exemptBp)) / 10_000)
+    ? Math.round(((gainCents - applied.excludedCents) * (10_000 - exemptBp)) / 10_000)
     : 0;
-  const includedCents = Math.round((taxableGainCents * relief.inclusionBp) / 10_000);
+  const includedCents = Math.round((taxableGainCents * applied.inclusionBp) / 10_000);
   const extraTaxCents = extraIrsCents(cents(input.otherIncome), includedCents, input.joint, saleYear);
   const cashAfterCents = saleCents - cents(input.saleExpenses) - loanCents - extraTaxCents;
 
@@ -239,10 +268,10 @@ export function computeCapitalGains(input: CapitalGainsInput) {
       gain: euros(gainCents),
       isLoss: gainCents < 0,
       exemptPercent: exemptBp / 100,
-      reliefOutcome: relief.outcome,
-      excludedGain: euros(relief.excludedCents),
+      reliefOutcome: lettingNothingLeft ? ("lettingNothingLeft" as const) : applied.outcome,
+      excludedGain: euros(applied.excludedCents),
       taxableGain: euros(taxableGainCents),
-      inclusionPercent: relief.inclusionBp / 100,
+      inclusionPercent: applied.inclusionBp / 100,
       includedIncome: euros(includedCents),
       extraTax: euros(extraTaxCents),
       cashAfter: euros(cashAfterCents),

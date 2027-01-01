@@ -1,4 +1,4 @@
-import { usePreventRemove, useRoute, useRouter } from 'expo-router'
+import { useRoute, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { useAccounts } from '@/features/accounts/use-accounts'
 import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useIsDemoAccount } from '@/features/navigation/demo-banner'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCreateScreen } from './budget-create-screen'
@@ -38,7 +39,7 @@ export function BudgetCreateRoute() {
   const [generation, setGeneration] = useState(0)
   const [candidates, setCandidates] = useState<readonly { id: number; name: string }[] | null>(null)
   const [reconciliationFailed, setReconciliationFailed] = useState(false)
-  usePreventRemove(mutation.isPending)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
 
   const submit = async (payload: BudgetCreateWrite) => {
     if (submissionGate.current || mutation.isPending || failure === 'unknown' || candidates !== null || reconciliationFailed) return
@@ -47,6 +48,7 @@ export function BudgetCreateRoute() {
     const before = new Set((inventory.data?.budgets ?? []).map((budget) => budget.budgetKey))
     try {
       const response = await mutation.mutateAsync(payload)
+      guard.release()
       // A partner may have shared a budget before this member made their own. Keep the push
       // offer restricted to an empty inventory, also the fallback for older servers.
       const offer = inventory.data?.budgets.length === 0 && !inventory.isError && !inventory.isFetching
@@ -83,5 +85,5 @@ export function BudgetCreateRoute() {
   if (readOnly || demo) return <BudgetFailure title={t('budgetCreate.title')} message={t(demo ? 'budgetCreate.failures.demo' : 'budgetCreate.failures.read-only')} onBack={() => router.replace('/budgets')} palette={palette} />
   if (inventory.isLoading) return <BudgetLoading label={t('budgetCreate.inventoryLoading')} palette={palette} />
   if (!inventory.data && inventory.isError) return <BudgetFailure title={t('budgetCreate.inventoryErrorTitle')} message={t('budgetCreate.inventoryErrorMessage')} onRetry={async () => { await inventory.refetch() }} onBack={() => router.replace('/budgets')} palette={palette} />
-  return <BudgetCreateScreen key={generation} currency={currency} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onBack={() => router.replace('/budgets')} onSubmit={submit} onCreateAnother={() => { submissionGate.current = false; setFailure(null); setCandidates(null); setReconciliationFailed(false); setGeneration((value) => value + 1) }} />
+  return <BudgetCreateScreen key={generation} currency={currency} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onDirtyChange={guard.setDirty} onBack={() => void guard.leave(() => router.replace('/budgets'))} onSubmit={submit} onCreateAnother={() => { submissionGate.current = false; setFailure(null); setCandidates(null); setReconciliationFailed(false); setGeneration((value) => value + 1) }} />
 }

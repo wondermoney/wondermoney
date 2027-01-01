@@ -4905,6 +4905,7 @@ self.__WM_TRANSLATIONS__.es = {
         "joint": "Tributación conjunta (pareja)",
         "ownHome": "Era mi vivienda habitual y pienso reinvertir el importe",
         "reinvested": "Importe reinvertido en otra vivienda habitual",
+        "lettingReinvested": "Importe reinvertido en viviendas para alquilar",
         "loanRepaid": "Capital del préstamo amortizado con la venta",
         "taxValue": "Valor patrimonial tributário (VPT), opcional"
       },
@@ -4916,6 +4917,7 @@ self.__WM_TRANSLATIONS__.es = {
         "otherIncome": "Los demás ingresos del hogar sujetos a IRS en el año, tras las deducciones específicas y antes de las deducciones de la cuota. Indica 0 si no hay.",
         "joint": "Divide los ingresos entre dos, como en la tributación conjunta. Déjalo apagado para una declaración individual.",
         "reinvested": "Cuenta compras desde 24 meses antes hasta 36 meses después de la venta, en Portugal o en la UE/EEE.",
+        "lettingReinvested": "El precio de las viviendas ya construidas que compras en Portugal para alquilar por hasta {{rentLimit}} al mes. Terreno, construcción y obras no cuentan.",
         "loanRepaid": "La parte del importe de la venta que paga la hipoteca del inmueble vendido.",
         "taxValue": "El valor patrimonial tributário que figura en la caderneta predial en la fecha de la venta. Si supera el precio, la plusvalía se calcula sobre él. Déjalo vacío si no lo sabes.",
         "purchaseValue": "El valor sobre el que pagaste el IMT en la compra: el precio, o el VPT de entonces si era mayor (art. 46.1 del CIRS)."
@@ -4952,9 +4954,10 @@ self.__WM_TRANSLATIONS__.es = {
         "taxValueApplied": "El VPT es mayor que el precio, así que la plusvalía se calcula sobre él, el valor sobre el que se paga el IMT de la venta (art. 44.2 del CIRS). Lo que te queda usa el precio que recibes."
       },
       "relief": {
-        "title": "Nuevas reglas para ventas en 2027",
-        "help": "Solo cuentan para un inmueble que no sea tu vivienda habitual.",
+        "title": "Otras exenciones",
+        "help": "Para un inmueble que no sea tu vivienda habitual. Elige solo una: no calculamos dos juntas.",
         "none": "Ninguna de estas situaciones",
+        "letting": "Compraré viviendas para alquilar por hasta {{rentLimit}} al mes",
         "homeUse": "Será la vivienda habitual de quien la compra, o de un inquilino con renta asequible",
         "loan": "Usaré el dinero de la venta para amortizar la hipoteca de una vivienda habitual",
         "loanAmount": "¿Cuánto va a esa hipoteca?",
@@ -4965,12 +4968,19 @@ self.__WM_TRANSLATIONS__.es = {
         "loanExcluded": "Quedan exentos {{excluded}} de la plusvalía. El máximo es {{maxExcluded}} (CIRS, artículo 10, n.º 37). El dinero que queda no descuenta lo que pones en la hipoteca.",
         "loanPartNotCalculated": "No calculamos la exención cuando solo una parte va a la hipoteca. La ley grava el resto por las reglas generales, pero no muestra cómo se hace el cálculo (CIRS, artículo 10, n.º 38). El IRS de arriba no incluye ninguna exención.",
         "aboveLimit": "El valor de venta supera {{limit}}, así que esta regla no se aplica.",
+        "lettingNothingLeft": "El préstamo amortizado se lleva todo el valor de venta, así que no queda nada por reinvertir. La ley no dice si hay exención en este caso. El IRS de arriba no incluye ninguna exención.",
         "conditionsTitle": "Condiciones que debes comprobar para esta regla",
         "conditionUse": "El inmueble debe usarse como vivienda habitual en los seis meses posteriores a la venta y durante al menos cinco años. Si no, la plusvalía tributa en ese año.",
         "conditionRent": "Si se alquila, la renta debe respetar los límites del alquiler asequible (Decreto-Lei n.º 97/2026).",
         "conditionPayer": "Si deja de ser vivienda habitual antes de los cinco años, el impuesto lo pagas tú. Solo lo paga quien compró si el régimen fiscal consta en la escritura de venta.",
         "conditionDeadline": "La hipoteca debe amortizarse en los seis meses posteriores a la venta.",
-        "conditionLoan": "Debe ser la hipoteca de la vivienda habitual: la tuya, la de tu hogar o la de tus descendientes."
+        "conditionLoan": "Debe ser la hipoteca de la vivienda habitual: la tuya, la de tu hogar o la de tus descendientes.",
+        "conditionsLettingTitle": "Condiciones que debes comprobar para las viviendas para alquilar",
+        "conditionLettingBuy": "El inmueble que vendes debe ser para vivienda. Las viviendas para alquilar se compran entre 24 meses antes y 36 meses después de la venta.",
+        "conditionLettingLet": "La vivienda debe estar alquilada como residencia en los seis meses posteriores a la compra, o a la venta si es más tarde, y durante al menos 36 meses en los primeros cinco años.",
+        "conditionLettingKeep": "En esos cinco años, la renta no puede superar {{rentLimit}} al mes y la vivienda no puede venderse ni donarse.",
+        "conditionLettingDeclare": "Declara la intención de reinvertir, y el importe, en la declaración del IRS del año de la venta.",
+        "conditionLettingLost": "Si incumples una de estas condiciones, la plusvalía tributa, más un importe igual a los intereses compensatorios."
       },
       "checklist": {
         "title": "Condiciones que conviene comprobar para la exclusión por reinversión",
@@ -4990,6 +5000,7 @@ self.__WM_TRANSLATIONS__.es = {
         "methodExpenses": "Los gastos deben ser necesarios, efectivamente pagados y justificados: IMT e Imposto do Selo de la compra, comisiones de agencia y obras de los últimos 12 años con factura.",
         "methodHalf": "Solo el {{inclusion}} de una plusvalía positiva se suma a los demás ingresos del año y tributa en los tramos progresivos del IRS del año de la venta. El IRS adicional mostrado es el impuesto con la plusvalía menos el impuesto sin ella.",
         "methodExemption": "La plusvalía de la vivienda habitual se excluye cuando el importe de la venta, neto del préstamo amortizado, se reinvierte en otra dentro de los plazos legales. Si solo se reinvierte una parte, se excluye la misma proporción de la plusvalía.",
+        "methodLetting": "En las ventas entre el 1 de enero de 2026 y el 31 de diciembre de 2029, la plusvalía de una vivienda también queda exenta cuando el valor de venta, neto del préstamo amortizado, se reinvierte en la compra de viviendas en Portugal para alquilar por hasta {{rentLimit}} al mes (CIRS, artículo 10, n.os 7 a 9). El límite es 2,5 veces el salario mínimo de 2026 y una orden del Gobierno puede actualizarlo. Si solo se reinvierte una parte, se excluye la misma proporción (n.º 12). Si la vivienda vendida era tu vivienda habitual, puedes repartir el dinero entre la nueva y las viviendas para alquilar, y las dos partes se suman. Según la autoridad tributaria, solo cuenta la compra de viviendas ya construidas, no el terreno, la construcción ni las obras.",
         "methodCash": "El dinero que queda resta del valor de venta los gastos de venta, el préstamo amortizado y el IRS estimado. No resta lo que gastes en la siguiente vivienda.",
         "scopeTitle": "Qué cubre",
         "scopeSupported": "Personas físicas residentes fiscales en Portugal que venden en {{coefficientsYear}} o {{saleYear}} un inmueble de su patrimonio privado comprado desde {{firstYear}}.",
@@ -5000,6 +5011,8 @@ self.__WM_TRANSLATIONS__.es = {
         "sourcesTitle": "Fuentes",
         "sourceGains": "CIRS, artículo 43: ganancias y pérdidas (consultado el 20 de noviembre de 2026)",
         "sourceExemption": "CIRS, artículo 10: exclusión por reinversión en la vivienda habitual (consultado el 20 de noviembre de 2026)",
+        "sourceLetting": "Decreto-Lei n.º 97/2026, de 20 de mayo, artículos 2, 5 y 18: reinversión en viviendas para alquilar y límite de la renta",
+        "sourceLettingRuling": "Autoridad tributaria, información vinculante 30696, de 11 de julio de 2026: repartir el dinero entre la nueva vivienda y viviendas para alquilar",
         "sourceCoefficients": "{{portaria}}: coeficientes de devaluación para {{coefficientsYear}}",
         "reviewed": "Reglas de {{coefficientsYear}} y {{saleYear}} y coeficientes de {{coefficientsYear}} revisados el {{reviewed}}.",
         "methodTaxValue": "El valor de venta es el precio, salvo que el valor sobre el que se paga el IMT de la venta sea mayor (art. 44.2 del CIRS). El IMT se paga sobre el mayor entre el precio y el VPT (art. 12.1 del CIMT), así que un VPT por encima del precio aumenta la plusvalía y el importe que hay que reinvertir para la exclusión. Puedes probar que el precio real fue menor mediante el procedimiento del art. 139 del CIRC (art. 44.5 y 44.6 del CIRS); la calculadora no modela esa prueba.",
@@ -5009,7 +5022,7 @@ self.__WM_TRANSLATIONS__.es = {
         "sourceExpenses": "CIRS, artículo 51: obras de los últimos 12 años y gastos de adquisición y de venta (consultado el 20 de noviembre de 2026)",
         "sourceImt": "CIMT, artículo 12: el IMT se paga sobre el mayor entre el precio y el VPT (consultado el 20 de noviembre de 2026)",
         "scopeUnsupportedTerm": "No cubre",
-        "scopeUnsupportedBody": "No residentes, inmuebles comprados antes de {{firstYear}}, empresas e inmuebles afectos a una actividad, herencias y donaciones, viviendas con ayuda pública superior al 30% de su valor tributario, la reinversión en viviendas para alquiler asequible, el recargo de solidaridad y las deducciones de la cuota.",
+        "scopeUnsupportedBody": "No residentes, inmuebles comprados antes de {{firstYear}}, empresas e inmuebles afectos a una actividad, herencias y donaciones, viviendas con ayuda pública superior al 30% de su valor tributario, dos de las otras exenciones en la misma venta, el recargo de solidaridad y las deducciones de la cuota.",
         "labels": {
           "included": "Sumado a los ingresos",
           "irsWith": "IRS con la plusvalía",
@@ -5028,7 +5041,8 @@ self.__WM_TRANSLATIONS__.es = {
           "notModelled": "Lo que no se comprueba",
           "educational": "Estimación educativa",
           "supported": "Cubierto",
-          "relief": "Nuevas reglas de 2027"
+          "relief": "Nuevas reglas de 2027",
+          "letting": "Viviendas para alquilar"
         },
         "formulasLabel": "Fórmulas",
         "methodRelief": "Valen para ventas entre el 1 de enero de 2027 y el 31 de diciembre de 2029 de una casa que no sea tu vivienda habitual, si pasa a ser la vivienda habitual de quien compra o de un inquilino con renta asequible. Hasta {{excludedLimit}}, la plusvalía queda exenta. Por encima y hasta {{reducedLimit}}, cuenta el {{reducedInclusion}} en vez del {{inclusion}}. Otra regla cubre ventas de hasta {{loanLimit}}: si todo el dinero que queda amortiza, en seis meses, la hipoteca de una vivienda habitual, quedan exentos hasta {{maxExcluded}} de la plusvalía. Si solo una parte va a la hipoteca, la calculadora avisa de que no calcula la exención.",
@@ -9475,7 +9489,7 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "monthly": {
         "title": "Novedades mensuales",
-        "description": "Descubre qué ha cambiado en los principales indicadores y cómo se calculan."
+        "description": "Lo que cambia cada mes en tu dinero en Portugal: impuestos, salarios, vivienda, ahorro y energía."
       },
       "household_budget": {
         "title": "Calculadora de presupuesto familiar",
@@ -9799,8 +9813,8 @@ self.__WM_TRANSLATIONS__.es = {
     "monthlySeries": {
       "readUpdate": "Leer actualización",
       "badge": "Nueva serie",
-      "title": "Actualizaciones mensuales de mercado y economía",
-      "description": "Visita el centro mensual para conocer la metodología, los cambios mes a mes y las fuentes de datos que rastrean indicadores clave.",
+      "title": "Lo que cambia en tu dinero cada mes",
+      "description": "Impuestos, salarios, pensiones, vivienda, ahorro y energía en Portugal: lo que cambia cada mes, con la fecha y la fuente oficial.",
       "cta": "Explorar actualizaciones"
     },
     "guide": {

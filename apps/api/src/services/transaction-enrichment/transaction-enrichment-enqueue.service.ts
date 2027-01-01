@@ -16,6 +16,7 @@ import { Tenant } from '@entity/Tenant';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import { TransactionEnrichment, TransactionEnrichmentStatus } from '@entity/TransactionEnrichment';
 import type { Enqueue } from '@service/queue/enqueue';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
@@ -183,7 +184,7 @@ export async function enqueueTransactionEnrichmentForTenant(
     }
   } catch (error) {
     log.warn(
-      { error: error instanceof Error ? error.message : 'unknown', source, tenantKey },
+      { error: errorText(error), source, tenantKey },
       'Transaction enrichment enqueue failed',
     );
   } finally { /* fail-open producer never owns the queue lifecycle */ }

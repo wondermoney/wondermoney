@@ -13,6 +13,7 @@ import { isEmailConfigured } from '@service/email/email-transport';
 import { EnableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { resolveStorageConfig } from '@service/storage/s3';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 /**
@@ -40,7 +41,7 @@ export async function handleBankSyncAlertSweepJob(deps: {
       onLapsed: (keys) => { lapsedAppuserKeys = keys; },
     });
   } catch (error) {
-    log.warn({ error: error instanceof Error ? error.message : String(error), queue: 'bank-sync-alert.sweep' }, 'Purging lapsed pending Enable Banking keys failed');
+    log.warn({ error: errorText(error), queue: 'bank-sync-alert.sweep' }, 'Purging lapsed pending Enable Banking keys failed');
   }
 
   let lapseRescueEmails: ClaimedEmailRun | null = null;
@@ -56,7 +57,7 @@ export async function handleBankSyncAlertSweepJob(deps: {
         ...(deps.spacingMs === undefined ? {} : { spacingMs: deps.spacingMs }),
       });
     } catch (error) {
-      log.warn({ error: error instanceof Error ? error.message : String(error), queue: 'bank-sync-alert.sweep' }, 'Sending bank key lapse rescue emails failed');
+      log.warn({ error: errorText(error), queue: 'bank-sync-alert.sweep' }, 'Sending bank key lapse rescue emails failed');
     }
   }
 

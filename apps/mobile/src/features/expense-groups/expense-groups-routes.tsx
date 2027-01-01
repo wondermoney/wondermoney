@@ -11,6 +11,7 @@ import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { SettingsLoading } from '@/features/more/settings-ui'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { useSaveCheck } from '@/lib/api/use-save-check'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import type { CreateGroupDraft } from './expense-groups-contract'
@@ -66,12 +67,16 @@ function CreateGroup({ candidates }: Readonly<{ candidates: ReturnType<typeof us
   const saveCheck = useSaveCheck()
   const currencies = useLoanCurrencies()
   const accounts = useAccounts()
+  const guard = useDiscardGuard({ busy: create.isPending })
   const [error, setError] = useState<string | null>(null)
   const defaultCurrency = viewerCurrencyCode(accounts.data)
   const submit = (draft: CreateGroupDraft) => {
     setError(null)
     saveCheck.watch(() => create.mutateAsync(draft), () => saved.group(draft))
-      .then(({ group }) => router.replace({ pathname: '/groups/[groupId]', params: { groupId: String(group.expenseGroupKey) } } as Href))
+      .then(({ group }) => {
+        guard.release()
+        router.replace({ pathname: '/groups/[groupId]', params: { groupId: String(group.expenseGroupKey) } } as Href)
+      })
       .catch((caught: unknown) => mayHaveBeenSaved(caught) || setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)))
   }
   return (
@@ -80,7 +85,8 @@ function CreateGroup({ candidates }: Readonly<{ candidates: ReturnType<typeof us
       currencies={currencies.data?.currencies ?? []}
       defaultCurrency={defaultCurrency}
       error={error}
-      onClose={() => (router.canGoBack() ? router.back() : router.replace('/groups' as Href))}
+      onDirtyChange={guard.setDirty}
+      onClose={() => void guard.leave(() => (router.canGoBack() ? router.back() : router.replace('/groups' as Href)))}
       onSubmit={submit}
       pending={create.isPending}
       saveCheck={saveCheck}

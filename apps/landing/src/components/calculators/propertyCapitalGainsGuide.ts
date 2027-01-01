@@ -9,6 +9,7 @@ import {
   CAPITAL_GAINS_EXAMPLE,
   CAPITAL_GAINS_RELIEF,
   CAPITAL_GAINS_TABLES,
+  LETTING_RENT_LIMIT,
   computeCapitalGains,
 } from "@/lib/calculators/propertyCapitalGains";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -24,6 +25,7 @@ export const PROPERTY_CAPITAL_GAINS_GUIDE_IDS = {
   expenses: "capital-gains-note-expenses",
   half: "capital-gains-note-half",
   exemption: "capital-gains-note-exemption",
+  letting: "capital-gains-note-letting",
   relief: "capital-gains-note-relief",
   cash: "capital-gains-note-cash",
   brackets: "capital-gains-note-brackets",
@@ -63,6 +65,7 @@ export function buildPropertyCapitalGainsGuide(locale: Lang) {
     excludedLimit: money(CAPITAL_GAINS_RELIEF.homeUse.excludedUpTo),
     reducedLimit: money(CAPITAL_GAINS_RELIEF.homeUse.reducedUpTo),
     loanLimit: money(CAPITAL_GAINS_RELIEF.loan.upTo),
+    rentLimit: money(LETTING_RENT_LIMIT),
     maxExcluded: money(CAPITAL_GAINS_RELIEF.loan.maxExcludedGain),
     firstYear: String(CAPITAL_GAINS_TABLES.firstYear),
     portaria: CAPITAL_GAINS_TABLES.portaria,
@@ -151,6 +154,7 @@ export function buildPropertyCapitalGainsGuide(locale: Lang) {
     note("expenses", "methodExpenses"),
     note("half", "methodHalf"),
     note("exemption", "methodExemption"),
+    note("letting", "methodLetting"),
     note("relief", "methodRelief"),
     note("cash", "methodCash"),
   ];

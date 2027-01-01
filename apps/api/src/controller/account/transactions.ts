@@ -54,6 +54,7 @@ import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf
 import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, maybePaired, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
+import { errorText } from '@utils/database-error';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney, big, convertMoney, roundMoney } from '@utils/money';
@@ -178,7 +179,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
     // it, as a synced one does. Best-effort: the row is already stored.
     if (created.tenantKey) {
       await linkPostedInstallments(DI.em, { accountKeys: [accountId], tenantKey: created.tenantKey.tenantKey }).catch((error: unknown) => {
-        logger.warn({ error: error instanceof Error ? error.message : String(error) }, 'Installment linking failed');
+        logger.warn({ error: errorText(error) }, 'Installment linking failed');
       });
     }
     return res.status(201).json({ possibleDuplicate: duplicateMatch !== null });
@@ -513,15 +514,16 @@ async function applyTransactionUpdate(
   }
   if (updatedAmount !== undefined) await assertRepaymentsStayCovered(em, transaction, tenantKey, updatedAmount);
   const reply = { amount: pairedEntryAmount, answer: pairedEntry, asks: asksAboutEntry, question: pairedEntryQuestion };
-  const ends = lockedEdit !== null && updatedAmount !== undefined && !retypes
+  // The type the row already has, sent along with the amount, changes nothing.
+  const newType = transactionType === transaction.transactionTypeKey?.name ? undefined : transactionType;
+  const ends = lockedEdit !== null && updatedAmount !== undefined && newType === undefined && !transferIncoming
     && await endsTransfer(em, transaction, { before: amountBefore, now: { ...paymentAmountOf(transaction), amount: updatedAmount } }, actor, reply);
-  const typeName = ends ? 'PAYMENT' : transactionType;
   // "Mark as transfer" first: it validates everything it was given before changing anything.
   if (retypes || ends) {
     // One transaction for the re-type and its flush (an amount edit already runs in one): clearing a
     // hidden destination writes the row directly, and must not stand without the type and audit entry.
     const retype = async (tx: EntityManager) => {
-      const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName });
+      const outcome = await retypeTransaction(tx, { actor: user, tenant, transaction, ...(ends ? { endsTransfer: true } : { destination: transferDestination, typeName: newType }) });
       if (transaction.manualTransferRole && (outcome.typeChanged || outcome.destinationChanged)) {
         const remove = await detachManualPair(tx, actor, transaction, pairedEntry === 'update' ? undefined : pairedEntry);
         // Matching waits for the rest of the edit: the payment, unlinked for now, could pair elsewhere.
@@ -819,7 +821,7 @@ async function rereadEditedTransaction(transaction: Transaction, { tenant }: Aut
   try {
     stored = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true });
   } catch (error) { // no-excuse-ok: catch -- the edit has committed; answer with the row in hand
-    logger.warn({ error: error instanceof Error ? error.message : String(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
+    logger.warn({ error: errorText(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
     return transaction;
   }
   if (!stored) throw new NotFoundError('Transaction not found');

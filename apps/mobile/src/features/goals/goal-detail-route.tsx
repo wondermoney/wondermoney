@@ -4,6 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalDetailScreen, type GoalDetailViewState } from './goal-detail-screen'
 import { mapGoalActivities, mapGoalDetail } from './goal-detail-view-model'
@@ -57,6 +58,7 @@ export function GoalDetailRoute() {
     accounts: [],
   }
   const goalWritePending = goalId !== null && mutation.isGoalPending(goalId)
+  const guard = useDiscardGuard({ busy: goalWritePending, copy: 'goalDetail.editor' })
   const goalWriteUnknown = goalId !== null && mutation.isGoalUnknown(goalId)
   const refresh = async () => {
     void refetchAccess()
@@ -69,7 +71,8 @@ export function GoalDetailRoute() {
       state={state}
       assignable={query.assignable}
       onCheckAvailable={() => { void query.checkAvailable() }}
-      onBack={() => router.replace('/goals')}
+      onDirtyChange={guard.setDirty}
+      onBack={() => void guard.leave(() => router.replace('/goals'))}
       onRefresh={refresh}
       onRetryActivity={async () => { await query.retryActivity() }}
       onLoadMore={query.loadMore}
@@ -88,6 +91,7 @@ export function GoalDetailRoute() {
       onArchive={async () => {
         if (goalId === null) return
         await mutation.mutateAsync({ kind: 'archive', goalId })
+        guard.release()
         router.replace('/goals')
       }}
     />

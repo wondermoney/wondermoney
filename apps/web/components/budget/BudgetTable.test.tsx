@@ -78,7 +78,7 @@ test("a category with a surplus carried in says so under its plan, and measures 
   assert.equal(screen.queryAllByText(commonMessages["over-budget"]).length, 0);
   assert.ok(
     screen.getAllByRole("img", {
-      name: "Groceries: €120.00 spent of €140.00 planned",
+      name: "Groceries: €120.00 spent of €140.00 available",
     }).length > 0,
   );
 });
@@ -108,7 +108,7 @@ test("an adjustment has a line of its own beside the carry, and counts in what i
   assert.match(pageText(), /\+€30\.00 adjustment/);
   assert.ok(
     screen.getAllByRole("img", {
-      name: "Groceries: €150.00 spent of €170.00 planned",
+      name: "Groceries: €150.00 spent of €170.00 available",
     }).length > 0,
   );
 });

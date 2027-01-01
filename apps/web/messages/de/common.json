@@ -2460,7 +2460,7 @@
       "why": "Die Vorschau nimmt den niedrigsten dieser drei Beträge. Sie können ihn senken, um Platz für andere Ausgaben zu lassen.",
       "reserve": "Beim Zuweisen wird das Geld in WonderMoney reserviert. Es wird keine Überweisung ausgeführt.",
       "stale": "Prüfen Sie die neuesten Werte, bevor Sie Geld zuweisen.",
-      "limit": "Geben Sie höchstens {amount} ein."
+      "limit": "Geben Sie höchstens {amount} ein. Das ist die für diesen Monat vorgeschlagene Einzahlung."
     },
     "type-label": "Art des Ziels",
     "type-save_up": "Ansparen",
@@ -2547,6 +2547,11 @@
     "fund-transaction-amount-max": "Der Betrag darf höchstens {amount} sein.",
     "fund-transaction-no-goals": "Erstellen Sie zuerst ein Ziel, um diese Transaktion daraus zu bezahlen.",
     "fund-transaction-max": "Dafür verfügbar: {amount}",
+    "fund-transaction-currencies": "Nur Ziele in {currencies} können diese Transaktion bezahlen.",
+    "fund-transaction-wrong-currency": "Diese Transaktion hat keinen Betrag in {currency}, deshalb kann dieses Ziel sie nicht bezahlen.",
+    "fund-transaction-exceeds": "Das ist mehr, als noch offen ist. Dieses Ziel kann höchstens {amount} bezahlen.",
+    "fund-transaction-nothing-left": "Von dieser Transaktion ist für dieses Ziel nichts mehr offen.",
+    "fund-transaction-no-amount": "Diese Ausgabe kann noch nicht aus einem Ziel bezahlt werden, weil ihr Betrag in der Währung des Kontos fehlt.",
     "goal": "Ziel",
     "action": "Aktion",
     "view": "Ansehen",
@@ -2630,6 +2635,7 @@
     "assign-money-no-rate": "Sie können diesem Ziel noch nicht Ihr ganzes Geld zuweisen, weil ein Wechselkurs von oder nach {currency} fehlt.",
     "add-note": "Notiz hinzufügen",
     "note-readers": "Alle in Ihrem Haushalt, die dieses Ziel sehen, können die Notiz lesen.",
+    "note-too-long": "Die Notiz darf höchstens {max} Zeichen haben. Sie hat {count}.",
     "move-money-insufficient": "Geben Sie höchstens {amount} ein.",
     "move-money-error": "Das Geld konnte nicht aus diesem Ziel entnommen werden. Versuchen Sie es erneut.",
     "confirm-archive-with-balance": "Entnehmen Sie die restlichen {amount}, bevor Sie dieses Ziel archivieren.",
