@@ -78,7 +78,7 @@ import { TransactionsLead } from './transactions-lead'
 import { TransactionsReportPanel, type TransactionsReportSource } from './transactions-report-panel'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
-import { editedCurrency, useEditedRow, withKeptRow, type EditedRow } from './use-edited-row'
+import { editedCurrency, useEditedRow, withKeptRow, type EditedRow, type EditField } from './use-edited-row'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
 export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'busy' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | TransferRefusal | 'error'
@@ -326,7 +326,7 @@ type EditingBundle = Readonly<{
   onAmountChange: (value: string) => void
   onDescriptionChange: (value: string) => void
   onDateChange: (value: string | null) => void
-  onTypingChange: (typing: boolean) => void
+  onTypingChange: (field: EditField | null) => void
   onCancel: () => void
   onSave: () => void
 }>
@@ -1827,9 +1827,9 @@ const TransactionRow = memo(function TransactionRow({
                 {...expressionKeyboard}
                 label={editing.row.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: editing.row.chargedCurrency }) : t('transactions.editAmountInput')}
                 invalid={editing.amountInvalid}
-                onFocus={() => editing.onTypingChange(true)}
+                onFocus={() => editing.onTypingChange('amount')}
                 onBlur={() => {
-                  editing.onTypingChange(false)
+                  editing.onTypingChange(null)
                   const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(editing.row))
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
@@ -1843,8 +1843,8 @@ const TransactionRow = memo(function TransactionRow({
                 label={t('transactions.editDescriptionInput')}
                 maxLength={255}
                 multiline
-                onBlur={() => editing.onTypingChange(false)}
-                onFocus={() => editing.onTypingChange(true)}
+                onBlur={() => editing.onTypingChange(null)}
+                onFocus={() => editing.onTypingChange('description')}
                 onChangeText={editing.onDescriptionChange}
                 placeholder={t('transactions.descriptionPlaceholder')}
                 value={editing.descriptionDraft}

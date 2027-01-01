@@ -445,6 +445,25 @@ describe('what an edit sends', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
+  it.each<[FieldName, (view: View) => Parameters<typeof fireEvent>[0], (view: View, text: string) => unknown, string, unknown[]]>([
+    ['amount', (view) => view.getByTestId('transaction-edit-amount'), typeAmount, '10', [41, '-12.5', undefined]],
+    ['description', (view) => view.getByLabelText('Transaction description'), typeDescription, 'Team lunch', [41, undefined, 'Card purchase']],
+  ])('sends the %s put back over what someone else made of it, with the keyboard still open', async (name, field, type, typed, sent) => {
+    for (const leave of [false, true]) {
+      const { view, save, change } = await openManual()
+      const opened = String(fields[name].value(view))
+      await fireEvent(field(view), 'focus')
+      await type(view, typed)
+      await change(fields[name].theirs)
+      await type(view, opened)
+      if (leave) await fireEvent(field(view), 'blur')
+      expect(fields[name].value(view)).toBe(opened)
+      await saveChanges(view)
+      expect(save.mock.calls).toEqual([sent])
+      await view.unmount()
+    }
+  })
+
   it('has nothing to discard when what was typed was put back and the transaction is the same', async () => {
     const { view, save, dirty, change } = await openManual()
     for (const text of ['10', '12.5']) { await typeAmount(view, text); await change({}) }
