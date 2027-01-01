@@ -936,7 +936,14 @@ export async function deleteTransactions(req: Request, res: Response) {
   return res.json(result);
 }
 
-/** `DELETE /v1/account/transaction/:transactionId`: 204, or 409 `transaction_bank_synced` for a row the bank sent. */
+/** What a delete of one transaction refuses with 400, though every other change to a pair says it with 409. */
+const DELETE_REFUSED_AS_BAD_REQUEST: readonly string[] = [ERROR_CODE.TRANSFER_DECISION_REQUIRED, ERROR_CODE.TRANSFER_MATCHING_BUSY];
+
+/**
+ * `DELETE /v1/account/transaction/:transactionId`: 204, or 409 `transaction_bank_synced` for a row the bank sent.
+ * Phone apps up to 1.0.30 take any 409 here for that and tell the person to hide the row, so the other two
+ * refusals, `transfer_decision_required` and `transfer_matching_busy`, are a 400.
+ */
 export async function deleteTransaction(req: Request, res: Response) {
   const {
     params: { transactionId },
@@ -944,7 +951,12 @@ export async function deleteTransaction(req: Request, res: Response) {
   } = await zParse(deleteTransactionRequestSchema, req);
   const { appuserKey, tenant } = authedContext(req);
   const transactions = await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, { transactionIds: [transactionId] }, { populate: ['accountKey'] });
-  await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions, pairedEntry);
+  try {
+    await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions, pairedEntry);
+  } catch (error) {
+    if (error instanceof ConflictError && DELETE_REFUSED_AS_BAD_REQUEST.includes(error.code)) throw new BadRequestError(error.message, error.code, error.details);
+    throw error;
+  }
   return res.sendStatus(204);
 }
 
