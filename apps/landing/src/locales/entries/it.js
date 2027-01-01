@@ -3387,8 +3387,8 @@ self.__WM_TRANSLATIONS__.it = {
       "shortName": "Denaro per comprare",
       "subtitle": "Somma tutto quello che costa il giorno del rogito, non solo l'IMT e l'imposta di bollo: l'anticipo, la trascrizione, la perizia della banca e le sue commissioni, ognuna modificabile.",
       "description": "Somma il denaro necessario al rogito: IMT, imposta di bollo, trascrizione, perizia e spese bancarie.",
-      "pageTitle": "Denaro per comprare casa in Portogallo (2026)",
-      "pageDescription": "Il denaro che serve al rogito: IMT e imposta di bollo 2026, trascrizione, perizia e spese bancarie.",
+      "pageTitle": "Denaro per comprare casa in Portogallo (2027)",
+      "pageDescription": "Il denaro che serve al rogito: IMT e imposta di bollo 2027, trascrizione, perizia e spese bancarie.",
       "propertyTitle": "Immobile",
       "financingTitle": "Anticipo e perizia",
       "chargesTitle": "Trascrizione e spese bancarie",
@@ -3410,7 +3410,8 @@ self.__WM_TRANSLATIONS__.it = {
         "dossier": "Commissione di istruttoria",
         "appraisalFee": "Commissione di perizia",
         "otherCharges": "Altre spese bancarie",
-        "young": "Ho i requisiti per i giovani"
+        "young": "Ho i requisiti per i giovani",
+        "year": "Anno del rogito"
       },
       "help": {
         "price": "Il prezzo che compare nell'atto.",
@@ -3491,7 +3492,9 @@ self.__WM_TRANSLATIONS__.it = {
         "tableNote": "Fino a {{exempt}} il primo scaglione è allo 0 %. Le seconde case hanno una tabella propria, con l'1 % dal primo euro. Azzorre e Madeira hanno tabelle proprie, con limiti più alti.",
         "sourcesTitle": "Fonti:",
         "sourceImt": "CIMT, articolo 17 (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026: tabelle IMT (Agenzia delle entrate)",
+        "sourceCircular": "Ofício Circulado 40129/2026: tabelle IMT 2026 (Agenzia delle entrate)",
+        "sourceLaw2027": "Legge n. 71-D/2026, art. 110: scaglioni IMT 2027 (Diário da República)",
+        "sourceIslands": "Legge n. 21/90: coefficiente di Azzorre e Madeira (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Costi dei servizi (IRN)",
         "sourceCgd": "Foglio informativo CGD: mutui casa (2.1)",
@@ -3505,7 +3508,7 @@ self.__WM_TRANSLATIONS__.it = {
         "assumptionCharges": "Le spese bancarie partono dal foglio informativo di Caixa Geral de Depósitos in vigore dal {{cgdDate}}: istruttoria {{dossierDefault}}, perizia {{appraisalDefault}}, formalizzazione del contratto {{otherChargesDefault}}. Millennium bcp chiede {{millenniumAppraisalDefault}} per la perizia di un immobile residenziale (foglio informativo in vigore dal {{millenniumDate}}). Ogni banca pubblica il suo foglio informativo: modifica ogni campo. L'imposta di bollo sulle commissioni è del 4 % (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Non incluso",
         "assumptionNotIncludedBody": "L'atto in sé (rogito o documento particolare autenticato) e l'onorario del notaio o dell'avvocato, il trasloco e i mobili, l'IMI che inizi a pagare l'anno successivo, le assicurazioni, le spese condominiali e l'imposta di bollo sugli interessi o su altri servizi bancari.",
-        "assumptionIslands": "Nelle Azzorre e a Madeira il calcolatore usa i limiti regionali delle tabelle da IV a VI dell'Ofício Circulado 40129/2026, con le stesse aliquote del continente.",
+        "assumptionIslands": "Nelle Azzorre e a Madeira i limiti sono quelli del continente moltiplicati per 1,25 (Legge n. 21/90), con le stesse aliquote. Quelli del 2026 sono nelle tabelle da IV a VI dell'Ofício Circulado 40129/2026. Al {{date}} l'autorità fiscale portoghese non aveva ancora pubblicato le tabelle 2027, quindi abbiamo arrotondato i limiti all'euro, come in quelle del 2026.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Imposta di bollo dell'acquisto",
@@ -3543,12 +3546,12 @@ self.__WM_TRANSLATIONS__.it = {
       "subtitle": "Scopri quali condizioni della garanzia pubblica rispettano le tue risposte, poi stima la rata, le imposte di acquisto e il denaro necessario al rogito.",
       "description": "Stima un mutuo per giovani in Portogallo: rata, imposte e denaro al rogito.",
       "pageTitle": "Mutuo giovani in Portogallo: garanzia pubblica e rata",
-      "pageDescription": "Mutuo giovani in Portogallo 2026: verifica la garanzia pubblica e stima rata, IMT e imposta di bollo con e senza esenzione, e il denaro necessario al rogito.",
+      "pageDescription": "Mutuo giovani in Portogallo 2027: verifica la garanzia pubblica e stima rata, IMT e imposta di bollo con e senza esenzione, e il denaro necessario al rogito.",
       "checkTitle": "1. Garanzia pubblica: quali condizioni rispettano le tue risposte",
       "checkIntro": "Solo a scopo informativo. Questo elenco mostra quali condizioni rispettano le risposte qui sotto; non dice se hai diritto alla garanzia. Decidono la banca e lo Stato.",
       "checkSummary": "{{met}} condizioni su {{total}} rispettate dalle tue risposte.",
       "checkNote": "Condizioni verificate il {{date}}. La garanzia copre fino al {{percent}}% del valore della transazione, quindi il finanziamento può arrivare al 100%. Non cambia il tasso di interesse.",
-      "deadlineNotice": "La garanzia dello Stato per gli acquirenti fino a 35 anni copre solo i contratti di mutuo firmati entro il 31 dicembre 2026. Aggiorneremo questa pagina quando saranno note le regole per il 2027.",
+      "deadlineNotice": "La garanzia dello Stato per gli acquirenti fino a 35 anni copre i contratti di mutuo firmati entro il 31 dicembre 2027 (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Stima il mutuo e il denaro necessario",
       "years": "anni",
       "fields": {
@@ -3559,14 +3562,18 @@ self.__WM_TRANSLATIONS__.it = {
         "price": "Prezzo di acquisto",
         "deposit": "Anticipo",
         "annualRate": "Tasso di interesse (TAN)",
-        "termYears": "Durata del mutuo"
+        "termYears": "Durata del mutuo",
+        "applicationYear": "Anno in cui chiedi il mutuo alla banca",
+        "year": "Anno del rogito"
       },
       "help": {
         "income": "Usato solo per l'elenco delle condizioni. Il limite è la soglia superiore dell'8º scaglione IRS.",
         "price": "Il prezzo dell'atto. Anche l'elenco delle condizioni usa questo valore.",
         "deposit": "Il denaro che metti di tasca tua. Può essere zero.",
         "annualRate": "Tasso annuo nominale. La garanzia non lo riduce.",
-        "termYears": "Fino a 40 anni."
+        "termYears": "Fino a 40 anni.",
+        "applicationYear": "Conta il limite di reddito in vigore il giorno della richiesta, anche se il rogito è l'anno dopo.",
+        "year": "Determina la tabella IMT."
       },
       "status": {
         "met": "Rispettata",
@@ -3578,7 +3585,7 @@ self.__WM_TRANSLATIONS__.it = {
         "ownHome": "La casa è la tua abitazione principale e permanente.",
         "otherProperty": "Non possedere, in tutto o in parte, un altro immobile abitativo.",
         "price": "La casa costa fino a {{maxPrice}}.",
-        "income": "Reddito imponibile annuo fino all'8º scaglione IRS ({{maxIncome}} nel 2026)."
+        "income": "Reddito imponibile annuo fino all'8º scaglione IRS ({{maxIncome}} per le richieste di mutuo fatte nel {{year}})."
       },
       "errors": {
         "required": "Inserisci un numero valido.",
@@ -3607,7 +3614,7 @@ self.__WM_TRANSLATIONS__.it = {
         "example": "Comprare una casa da {{price}} senza anticipo, con tasso {{rate}} e durata di {{years}} anni significa chiedere {{loan}} con una rata di circa {{monthly}} al mese. IMT e imposta di bollo ammontano a {{taxesWithout}} senza esenzione giovani e {{taxesWith}} con essa (resta solo il bollo sul mutuo). Con l'esenzione, il denaro necessario al rogito è {{cash}}.",
         "methodTitle": "Come funziona la stima",
         "methodPayment": "Mutuo = prezzo meno anticipo. La rata mensile è quella di un mutuo a tasso fisso con rate costanti, lo stesso motore del calcolatore del mutuo. L'LTV è il mutuo diviso per il prezzo.",
-        "methodTaxes": "IMT e imposta di bollo derivano dal calcolatore delle imposte di acquisto, per abitazione principale e permanente nel Portogallo continentale: l'esenzione giovani le azzera entrambe fino al limite totale e applica l'8% di IMT sull'eccedenza fino al limite parziale.",
+        "methodTaxes": "IMT e imposta di bollo derivano dal calcolatore delle imposte di acquisto, per abitazione principale e permanente nel Portogallo continentale: l'esenzione giovani le azzera entrambe fino al limite totale e applica l'8% di IMT sull'eccedenza fino al limite parziale. L'esempio usa la tabella IMT {{year}}.",
         "methodCash": "Il denaro al rogito è l'anticipo più le imposte. Lo mostriamo con e senza esenzione giovani.",
         "methodGuarantee": "La garanzia non entra nella rata: aiuta solo la banca ad accettare un LTV più alto, fino al 100%, e il tasso lo decide la banca.",
         "conditionsTitle": "Condizioni della garanzia pubblica verificate (Decreto-Lei n.º 44/2024)",
@@ -3615,11 +3622,13 @@ self.__WM_TRANSLATIONS__.it = {
         "conditionHome": "La casa è acquistata come abitazione principale e permanente.",
         "conditionProperty": "Non possedere, in tutto o in parte, un altro immobile abitativo.",
         "conditionPrice": "La casa costa fino a {{maxPrice}} (la perizia della banca può ridurre il valore della transazione).",
-        "conditionIncome": "Reddito fino all'8º scaglione IRS: {{maxIncome}} all'anno nel 2026 (nel 2025 erano 83.696 euro).",
-        "conditionDate": "Solo i contratti di mutuo firmati entro il 31 dicembre 2026 possono beneficiarne (art. 5, n. 4, della Portaria n.º 236-A/2024/1), e la garanzia copre fino al {{percent}}% del valore della transazione per al massimo 10 anni.",
+        "conditionIncome": "Reddito fino all'8º scaglione IRS in vigore alla data della richiesta di mutuo (art. 4, n. 1, della Portaria n.º 236-A/2024/1): {{maxIncome}} all'anno per le richieste fatte nel 2027 e {{maxIncome2026}} per quelle fatte nel 2026.",
+        "conditionDate": "Solo i contratti di mutuo firmati entro il 31 dicembre 2027 possono beneficiarne (art. 5, n. 4, della Portaria n.º 236-A/2024/1, modificato dalla Portaria n.º 564/2026/1), e la garanzia copre fino al {{percent}}% del valore della transazione per al massimo 10 anni.",
         "sourceGovernment": "Governo portoghese: Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, art. 5, n. 4, versione consolidata nel Diário da República: contratti firmati entro il 31 dicembre 2026",
-        "review": "Condizioni verificate l'ultima volta il {{date}}. Il limite di reddito 2026 è la soglia superiore dell'8º scaglione IRS dell'articolo 68 del codice IRS, aggiornata del 3,51% dalla Legge 73-A/2025 (Bilancio dello Stato 2026). Le banche decidono su ogni richiesta.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1: condizioni e calcolo del reddito (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1: contratti firmati entro il 31 dicembre 2027",
+        "sourceBrackets": "Legge n. 71-D/2026, art. 92: scaglioni IRS 2027",
+        "review": "Condizioni verificate l'ultima volta il {{date}}. Il limite di reddito è la soglia superiore dell'8º scaglione IRS dell'articolo 68 del codice IRS: quello del 2027 viene dalla Legge n. 71-D/2026 (Bilancio dello Stato 2027) e quello del 2026 dalla Legge n. 73-A/2025. Le banche decidono su ogni richiesta.",
         "assumptionsTitle": "Ipotesi e limiti",
         "assumptionBanks": "Le banche valutano il tuo rischio di credito e possono rifiutare il mutuo o proporre condizioni diverse, a prescindere dall'elenco. In un mutuo cointestato entrambi devono rispettare le condizioni.",
         "assumptionRate": "Il tasso è quello che inserisci. La garanzia non cambia il tasso di interesse.",

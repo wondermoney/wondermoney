@@ -3389,8 +3389,8 @@ self.__WM_TRANSLATIONS__.pt = {
       "shortName": "Dinheiro para comprar casa",
       "subtitle": "Soma tudo o que o dia da escritura leva, não só o IMT e o Imposto do Selo: a entrada, o registo predial, a avaliação do banco e as comissões dele, cada uma editável.",
       "description": "Soma o dinheiro necessário no dia da escritura: IMT, Imposto do Selo, registo, avaliação e encargos do banco.",
-      "pageTitle": "Dinheiro para comprar casa em Portugal (2026)",
-      "pageDescription": "O dinheiro que precisas no dia da escritura: IMT e Imposto do Selo de 2026, registo, avaliação e encargos do banco.",
+      "pageTitle": "Dinheiro para comprar casa em Portugal (2027)",
+      "pageDescription": "O dinheiro que precisas no dia da escritura: IMT e Imposto do Selo de 2027, registo, avaliação e encargos do banco.",
       "propertyTitle": "Imóvel",
       "financingTitle": "Entrada e avaliação",
       "chargesTitle": "Registo e encargos do banco",
@@ -3412,7 +3412,8 @@ self.__WM_TRANSLATIONS__.pt = {
         "dossier": "Comissão de dossier",
         "appraisalFee": "Comissão de avaliação",
         "otherCharges": "Outros encargos do banco",
-        "young": "Cumpro as condições para jovens"
+        "young": "Cumpro as condições para jovens",
+        "year": "Ano da escritura"
       },
       "help": {
         "price": "O preço que fica na escritura.",
@@ -3493,7 +3494,9 @@ self.__WM_TRANSLATIONS__.pt = {
         "tableNote": "Até {{exempt}} o primeiro escalão é 0%. As habitações secundárias têm tabela própria, com 1% desde o primeiro euro. Os Açores e a Madeira têm tabelas próprias, com limites mais altos.",
         "sourcesTitle": "Fontes:",
         "sourceImt": "CIMT, artigo 17.º (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026: tabelas do IMT (Autoridade Tributária)",
+        "sourceCircular": "Ofício Circulado 40129/2026: tabelas do IMT de 2026 (Autoridade Tributária)",
+        "sourceLaw2027": "Lei n.º 71-D/2026, art. 110.º: escalões do IMT de 2027 (Diário da República)",
+        "sourceIslands": "Lei n.º 21/90: coeficiente dos Açores e da Madeira (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Custos dos serviços (IRN)",
         "sourceCgd": "Preçário da CGD: crédito à habitação (2.1)",
@@ -3507,7 +3510,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "assumptionCharges": "Os encargos do banco partem do preçário da Caixa Geral de Depósitos em vigor desde {{cgdDate}}: estudo {{dossierDefault}}, avaliação {{appraisalDefault}}, formalização do contrato {{otherChargesDefault}}. O Millennium bcp cobra {{millenniumAppraisalDefault}} pela avaliação de um imóvel residencial (preçário em vigor desde {{millenniumDate}}). Cada banco publica o seu preçário, por isso edita cada campo. O Imposto do Selo sobre as comissões é 4% (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Não incluído",
         "assumptionNotIncludedBody": "A escritura em si (escritura pública ou documento particular autenticado) e os honorários do notário ou do advogado, mudanças e mobiliário, o IMI que começas a pagar no ano seguinte, seguros, condomínio e o Imposto do Selo sobre juros ou sobre outros serviços do banco.",
-        "assumptionIslands": "Nos Açores e na Madeira a calculadora usa os limites regionais das tabelas IV a VI do Ofício Circulado 40129/2026, com as mesmas taxas do continente.",
+        "assumptionIslands": "Nos Açores e na Madeira os limites são os do continente multiplicados por 1,25 (Lei n.º 21/90), com as mesmas taxas. Os de 2026 são os das tabelas IV a VI do Ofício Circulado 40129/2026. A Autoridade Tributária ainda não tinha publicado as tabelas de 2027 a {{date}}, por isso arredondámos os limites ao euro, como nas de 2026.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Imposto do Selo da compra",
@@ -3545,12 +3548,12 @@ self.__WM_TRANSLATIONS__.pt = {
       "subtitle": "Vê que condições da garantia pública as tuas respostas cumprem e estima a prestação, os impostos da compra e o dinheiro necessário na escritura.",
       "description": "Estima um crédito habitação jovem: prestação, impostos e dinheiro na escritura.",
       "pageTitle": "Simulador de crédito habitação jovem: garantia e prestação",
-      "pageDescription": "Crédito habitação jovem 2026: vê as condições da garantia pública e estima a prestação, o IMT e o Selo com e sem isenção jovem e o dinheiro para a escritura.",
+      "pageDescription": "Crédito habitação jovem 2027: vê as condições da garantia pública e estima a prestação, o IMT e o Selo com e sem isenção jovem e o dinheiro para a escritura.",
       "checkTitle": "1. Garantia pública: que condições as tuas respostas cumprem",
       "checkIntro": "Apenas informativo. Esta lista mostra que condições as respostas abaixo cumprem; não diz se tens direito à garantia. Quem decide são o banco e o Estado.",
       "checkSummary": "{{met}} de {{total}} condições cumpridas pelas tuas respostas.",
       "checkNote": "Condições revistas em {{date}}. A garantia cobre até {{percent}}% do valor da transação, pelo que o financiamento pode chegar a 100%. Não altera a taxa de juro.",
-      "deadlineNotice": "A garantia do Estado para compradores até aos 35 anos só cobre contratos de crédito celebrados até 31 de dezembro de 2026. Vamos atualizar esta página quando forem conhecidas as regras para 2027.",
+      "deadlineNotice": "A garantia do Estado para compradores até aos 35 anos cobre contratos de crédito celebrados até 31 de dezembro de 2027 (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Estima o crédito e o dinheiro necessário",
       "years": "anos",
       "fields": {
@@ -3561,14 +3564,18 @@ self.__WM_TRANSLATIONS__.pt = {
         "price": "Preço de compra",
         "deposit": "Entrada",
         "annualRate": "Taxa de juro (TAN)",
-        "termYears": "Prazo do crédito"
+        "termYears": "Prazo do crédito",
+        "applicationYear": "Ano do pedido de crédito ao banco",
+        "year": "Ano da escritura"
       },
       "help": {
         "income": "Usado apenas na lista de condições. O limite é o topo do 8.º escalão de IRS.",
         "price": "O preço da escritura. A lista de condições também usa este valor.",
         "deposit": "O dinheiro que sai do teu bolso. Pode ser zero.",
         "annualRate": "Taxa anual nominal. A garantia não a reduz.",
-        "termYears": "Até 40 anos."
+        "termYears": "Até 40 anos.",
+        "applicationYear": "Conta o limite de rendimento em vigor no dia do pedido, mesmo que a escritura seja no ano seguinte.",
+        "year": "Define a tabela do IMT."
       },
       "status": {
         "met": "Cumprida",
@@ -3580,7 +3587,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "ownHome": "A casa destina-se a habitação própria e permanente.",
         "otherProperty": "Não ser proprietário, total ou parcial, de outro imóvel para habitação.",
         "price": "A casa custa até {{maxPrice}}.",
-        "income": "Rendimento coletável anual até ao 8.º escalão de IRS ({{maxIncome}} em 2026)."
+        "income": "Rendimento coletável anual até ao 8.º escalão de IRS ({{maxIncome}} em pedidos de crédito feitos em {{year}})."
       },
       "errors": {
         "required": "Introduz um número válido.",
@@ -3609,7 +3616,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "example": "Comprar uma casa de {{price}} sem entrada, com taxa de {{rate}} e prazo de {{years}} anos, implica pedir {{loan}} e pagar cerca de {{monthly}} por mês. O IMT e o Imposto do Selo somam {{taxesWithout}} sem isenção jovem e {{taxesWith}} com ela (fica só o selo do crédito). Com a isenção, o dinheiro necessário na escritura é {{cash}}.",
         "methodTitle": "Como funciona a estimativa",
         "methodPayment": "Crédito = preço menos entrada. A prestação mensal é a de um crédito de taxa fixa com prestações constantes, o mesmo motor do simulador de crédito habitação. O LTV é o crédito a dividir pelo preço.",
-        "methodTaxes": "O IMT e o Imposto do Selo vêm do simulador de impostos de compra de casa, para habitação própria e permanente no continente: a isenção jovem elimina ambos até ao limite total e cobra IMT a 8% sobre o excedente até ao limite parcial.",
+        "methodTaxes": "O IMT e o Imposto do Selo vêm do simulador de impostos de compra de casa, para habitação própria e permanente no continente: a isenção jovem elimina ambos até ao limite total e cobra IMT a 8% sobre o excedente até ao limite parcial. O exemplo usa a tabela do IMT de {{year}}.",
         "methodCash": "O dinheiro na escritura é a entrada mais os impostos. Mostramos com e sem isenção jovem.",
         "methodGuarantee": "A garantia não entra na prestação: apenas ajuda o banco a aceitar um LTV mais alto, até 100%, e a taxa é definida pelo banco.",
         "conditionsTitle": "Condições da garantia pública verificadas (Decreto-Lei n.º 44/2024)",
@@ -3617,11 +3624,13 @@ self.__WM_TRANSLATIONS__.pt = {
         "conditionHome": "A casa é comprada como habitação própria e permanente.",
         "conditionProperty": "Não ser proprietário, total ou parcial, de outro imóvel para habitação.",
         "conditionPrice": "A casa custa até {{maxPrice}} (a avaliação do banco pode reduzir o valor da transação).",
-        "conditionIncome": "Rendimento até ao 8.º escalão de IRS: {{maxIncome}} por ano em 2026 (eram 83 696 euros em 2025).",
-        "conditionDate": "Só contratos de crédito celebrados até 31 de dezembro de 2026 podem beneficiar (n.º 4 do art. 5.º da Portaria n.º 236-A/2024/1), e a garantia cobre até {{percent}}% do valor da transação durante um máximo de 10 anos.",
+        "conditionIncome": "Rendimento até ao 8.º escalão de IRS em vigor na data do pedido de crédito (n.º 1 do art. 4.º da Portaria n.º 236-A/2024/1): {{maxIncome}} por ano em pedidos feitos em 2027 e {{maxIncome2026}} em pedidos feitos em 2026.",
+        "conditionDate": "Só contratos de crédito celebrados até 31 de dezembro de 2027 podem beneficiar (n.º 4 do art. 5.º da Portaria n.º 236-A/2024/1, alterado pela Portaria n.º 564/2026/1), e a garantia cobre até {{percent}}% do valor da transação durante um máximo de 10 anos.",
         "sourceGovernment": "Governo de Portugal: Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, n.º 4 do art. 5.º, versão consolidada no Diário da República: contratos celebrados até 31 de dezembro de 2026",
-        "review": "Condições revistas pela última vez em {{date}}. O limite de rendimento de 2026 é o limite superior do 8.º escalão de IRS do artigo 68.º do Código do IRS, atualizado em 3,51% pela Lei n.º 73-A/2025 (Orçamento do Estado para 2026). Os bancos decidem cada pedido.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1: condições e apuramento do rendimento (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1: contratos celebrados até 31 de dezembro de 2027",
+        "sourceBrackets": "Lei n.º 71-D/2026, art. 92.º: escalões de IRS de 2027",
+        "review": "Condições revistas pela última vez em {{date}}. O limite de rendimento é o limite superior do 8.º escalão de IRS do artigo 68.º do Código do IRS: o de 2027 vem da Lei n.º 71-D/2026 (Orçamento do Estado para 2027) e o de 2026 da Lei n.º 73-A/2025. Os bancos decidem cada pedido.",
         "assumptionsTitle": "Pressupostos e limites",
         "assumptionBanks": "Os bancos avaliam o teu risco de crédito e podem recusar o crédito ou propor outras condições, independentemente da lista. Num crédito com dois titulares, ambos têm de cumprir as condições.",
         "assumptionRate": "A taxa é a que introduzires. A garantia não altera a taxa de juro.",

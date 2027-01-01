@@ -91,9 +91,9 @@ describe("cash to buy a home guide", () => {
     // The full exemption limit is the end of the calculator's first young band (mainland), which
     // the guide states in words; the partial limit is where the exemption stops.
     for (const locale of ["pt", "en"] as const) {
-      expect(amount(locale, 330_539).test(guides[locale].body), `${locale} full limit`).toBe(true);
-      expect(amount(locale, 660_982).test(guides[locale].body), `${locale} partial limit`).toBe(true);
-      expect(amount(locale, 106_346).test(guides[locale].body), `${locale} first IMT band`).toBe(true);
+      expect(amount(locale, 338_141).test(guides[locale].body), `${locale} full limit`).toBe(true);
+      expect(amount(locale, 676_185).test(guides[locale].body), `${locale} partial limit`).toBe(true);
+      expect(amount(locale, 108_792).test(guides[locale].body), `${locale} first IMT band`).toBe(true);
     }
   });
 
@@ -128,6 +128,7 @@ describe("cash to buy a home guide", () => {
         expect(urls.some((url) => url.includes(host)), `${locale} cites ${host}`).toBe(true);
       }
       expect(guides[locale].body).toMatch(/2026-12-01|1 de dezembro de 2026|1 December 2026/);
+      expect(guides[locale].body).toMatch(/1 de janeiro de 2027|1 January 2027/);
     }
   });
 
