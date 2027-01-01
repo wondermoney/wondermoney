@@ -146,13 +146,14 @@ async function movedPayment(em: EntityManager, payment: Transaction, before: Pay
  */
 export async function followPayment(em: EntityManager, payment: Transaction, before: PaymentAmount, actorAppuserKey?: number): Promise<boolean> {
   const moved = await movedPayment(em, payment, before);
-  return moved !== null && follow(moved, actorAppuserKey);
+  if (!moved || !(await canFollow(moved))) return false;
+  await follow(moved, actorAppuserKey);
+  return true;
 }
 
-async function follow(moved: MovedPayment, actorAppuserKey?: number): Promise<boolean> {
-  if (moved.now.amount === null || !(await canFollow(moved))) return false;
-  await writeEntry(moved, { actorAppuserKey, amount: -moved.now.amount });
-  return true;
+/** Give the entry the payment's amount, once {@link canFollow} says it can take it. */
+async function follow(moved: MovedPayment, actorAppuserKey?: number): Promise<void> {
+  if (moved.now.amount !== null) await writeEntry(moved, { actorAppuserKey, amount: -moved.now.amount });
 }
 
 /**
@@ -161,20 +162,26 @@ async function follow(moved: MovedPayment, actorAppuserKey?: number): Promise<bo
  * who can't see the entry's account is never asked, and their edit is saved as for a payment without one.
  *
  * Everything is read again under the locks. An answer counts only for the question it was given to, so
- * when the payment, the entry or what the person may do has changed since, they are asked again; and when
- * the entry can follow by itself by now, it does. Returns the entry the person asked to delete.
+ * when the payment, the entry or what the person may do has changed since, they are asked again. When the
+ * entry can follow by itself by now, it does, unless they said to keep it: that is never overridden.
+ * Returns the entry the person asked to delete.
  */
 export async function followOrAsk(em: EntityManager, payment: Transaction, before: PaymentAmount, actor: AccountActor, reply: EntryReply): Promise<null | Transaction> {
   const moved = await movedPayment(em, payment, before);
-  if (!moved || await follow(moved, actor.appuserKey) || holdsAlready(moved)) return null;
-  // One that neither asks nor answers a question is an older client, or a program: the entry stays.
-  if (!reply.asks && reply.question === undefined && reply.answer !== 'update') return null;
+  if (!moved) return null;
   const account = moved.entry.accountKey;
   const access = account ? await accountAccessOf(em, account.accountKey, actor) : null;
-  if (!account || !access) return null;
+  // Someone who can't see the entry has nothing to say about it.
+  const answer = access ? reply.answer : undefined;
+  if (await canFollow(moved)) {
+    if (answer !== 'keep') await follow(moved, actor.appuserKey);
+    return null;
+  }
+  // One that neither asks nor answers a question is an older client, or a program: the entry stays.
+  const canAsk = reply.asks || reply.question !== undefined || answer === 'update';
+  if (!account || !access || !canAsk || holdsAlready(moved)) return null;
 
   const { answers, id, reason } = await questionFor(moved, canWrite(access));
-  const { answer } = reply;
   if (answer === undefined || reply.question !== id || !answers.includes(answer)) {
     throw new ConflictError('What should happen to the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED, await detailsOf(moved, account, { answers, id, reason }));
   }

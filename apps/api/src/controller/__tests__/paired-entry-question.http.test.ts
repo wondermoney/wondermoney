@@ -217,6 +217,21 @@ describe('asking about the entry added for a transfer when its payment\'s amount
     expect(await state(one)).toMatchObject({ balance: 140, entry: { amount: 40 }, payment: { amount: -35 } });
   });
 
+  it.each([['keep', 42], ['update', 30]])('does what was answered when the entry could follow by itself by then: %s', async (pairedEntry, amount) => {
+    const one = await world();
+    await patch(one.owner.appuser, one.entry, { updatedAmount: 41 }).expect(200);
+    const { question } = await one.asked({ updatedAmount: -30 });
+    await patch(one.owner.appuser, one.entry, { updatedAmount: 42 }).expect(200);
+    await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry, pairedEntryQuestion: question, updatedAmount: -30 }).expect(200);
+    expect(await state(one)).toMatchObject({ balance: 100 + amount, entry: { amount, linked: true }, payment: { amount: -30, linked: true } });
+  });
+
+  it('lets an entry follow whatever a member who can\'t see it answers', async () => {
+    const one = await world({ isPrivate: true });
+    await patch(one.partner, one.payment, { pairedEntry: 'keep', pairedEntryQuestion: 'x', updatedAmount: -30 }).expect(200);
+    expect(await state(one)).toMatchObject({ balance: 130, entry: { amount: 30 } });
+  });
+
   it('asks for a new date that works the amount out again', async () => {
     const one = await world();
     const em = db.em();
