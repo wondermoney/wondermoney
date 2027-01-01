@@ -97,7 +97,8 @@ it("names the year of the coefficients next to a 2027 result, and not for a 2026
   if (!sale2026.ok) throw new Error("2026");
   expect(note()).toBeUndefined();
   expect(screen.getByText(money(sale2026.result.extraTax), { selector: "#capitalGains-extraTax" })).toBeTruthy();
-  expect(screen.queryByText("New rules for sales in 2027")).toBeNull();
+  expect(screen.queryByRole("radio", { name: /permanent home of the buyer/ })).toBeNull();
+  expect(screen.queryByRole("radio", { name: /repay the loan on a permanent home/ })).toBeNull();
 });
 
 it("applies the 2027 rules and lists their conditions", () => {
@@ -118,7 +119,7 @@ it("applies the 2027 rules and lists their conditions", () => {
 
   // The own permanent home has its own rule, so the new ones aren't offered.
   fireEvent.click(screen.getByRole("checkbox", { name: /permanent home/ }));
-  expect(screen.queryByText("New rules for sales in 2027")).toBeNull();
+  expect(screen.queryByText("Other exemptions")).toBeNull();
   expect(note()).toBeUndefined();
 });
 
@@ -134,4 +135,35 @@ it("says next to the result that a part payment on a home loan isn't calculated"
   expect(note()).toContain("The IRS above includes no exemption");
   expect(screen.queryByText("Exempt gain")).toBeNull();
   expect(screen.getByText(money(example.result.extraTax), { selector: "#capitalGains-extraTax" })).toBeTruthy();
+});
+
+it("works out the gain reinvested in homes to let, for sales in both years", () => {
+  render(<PropertyCapitalGainsCalculatorComp locale="en" />);
+  const tax = () => document.getElementById("capitalGains-extraTax")?.textContent;
+  const expected = (overrides: Partial<typeof CAPITAL_GAINS_EXAMPLE>) => {
+    const calculation = computeCapitalGains({ ...CAPITAL_GAINS_EXAMPLE, ...overrides });
+    if (!calculation.ok) throw new Error("letting");
+    return money(calculation.result.extraTax);
+  };
+  expect(screen.getByText(/we don't calculate two together/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "I'll buy homes to let for up to €2,300 a month" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Amount reinvested in homes to let" }), { target: { value: "100000" } });
+  const loan = screen.getByRole("spinbutton", { name: "Loan capital repaid with the sale" });
+  fireEvent.change(loan, { target: { value: "100000" } });
+  const choice = { relief: "letting", lettingReinvested: 100_000, loanRepaid: 100_000 } as const;
+  expect(tax()).toBe(expected(choice));
+  expect(screen.getByText("50.00%")).toBeTruthy();
+  expect(screen.getByText(/the rent can't go above €2,300 a month/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(tax()).toBe(expected({ ...choice, saleYear: 2026 }));
+
+  fireEvent.change(loan, { target: { value: "300000" } });
+  expect(document.getElementById("capitalGains-reliefNote")?.textContent).toContain("nothing is left to reinvest");
+
+  // The own permanent home takes both amounts, and the conditions stay on the page.
+  fireEvent.change(loan, { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: /my permanent home/ }));
+  expect(tax()).toBe(expected({ ...choice, saleYear: 2026, loanRepaid: 0, ownPermanentHome: true }));
+  expect(screen.getByText("Conditions to check for the homes to let")).toBeTruthy();
 });

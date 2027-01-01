@@ -363,7 +363,9 @@ test("turning rollover off asks before it removes an adjustment, and only remove
   await screen.findByText(texts["remove-title"]);
   assert.equal(sentTo().removeAdjustments, undefined);
   assert.equal(mocks.onOpenChange.mock.calls.length, 0);
-  await userEvent.click(screen.getByRole("button", { name: texts["remove-confirm"] }));
+  const remove = screen.getByRole("button", { name: texts["remove-confirm"] });
+  assert.ok(remove.classList.contains("bg-destructive"));
+  await userEvent.click(remove);
 
   await vi.waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
   assert.equal(sentTo(1).removeAdjustments, true);

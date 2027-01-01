@@ -4,6 +4,7 @@ import { ApiToken } from '@entity/ApiToken';
 import { Appuser } from '@entity/Appuser';
 import { AssistantAuditEventType, AssistantAuditLog, AssistantAuditSource } from '@entity/AssistantAuditLog';
 import { Tenant } from '@entity/Tenant';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
@@ -47,7 +48,7 @@ export class AssistantAuditService {
       await auditEm.persist(auditLog).flush();
       return auditLog;
     } catch (error) {
-      logger.warn({ errorMessage: error instanceof Error ? error.message : 'Unknown error', errorName: error instanceof Error ? error.name : 'UnknownError', eventType: input.eventType, toolName: input.toolName }, 'Assistant audit log write failed');
+      logger.warn({ errorMessage: errorText(error), errorName: error instanceof Error ? error.name : 'UnknownError', eventType: input.eventType, toolName: input.toolName }, 'Assistant audit log write failed');
       return null;
     }
   }

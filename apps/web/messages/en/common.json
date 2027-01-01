@@ -2462,7 +2462,7 @@
       "why": "The preview uses the lowest of these three amounts. You can lower it to leave room for other expenses.",
       "reserve": "Assigning reserves money in WonderMoney. No bank transfer is made.",
       "stale": "Review the latest figures before assigning money.",
-      "limit": "Enter an amount up to {amount}."
+      "limit": "Enter up to {amount}, the contribution suggested for this month."
     },
     "type-label": "Goal type",
     "type-save_up": "Save up",

@@ -55,6 +55,7 @@ budget-change:
     - apps/web/components/budget/BudgetsTable.tsx
     - apps/web/components/budget/BudgetEditModal.tsx
     - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 budget-page-change:
   title: Edit a budget's details and add a category from its page
   profiles:
@@ -207,6 +208,7 @@ native-income:
   sources:
     - apps/mobile/src/features/budgets
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 calculator-budget-review:
   title: Review calculator amounts before saving a budget
   profiles: [desktop, phone]

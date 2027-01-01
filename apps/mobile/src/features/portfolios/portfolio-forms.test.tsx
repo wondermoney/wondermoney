@@ -208,3 +208,31 @@ describe('portfolio forms', () => {
     })
   })
 })
+
+describe('what the portfolio form reports as changed', () => {
+  const screen = (props: Partial<React.ComponentProps<typeof PortfolioCreateScreen>>) => <PortfolioCreateScreen {...commonCreate} defaultCurrencyId={null} onSubmit={jest.fn()} {...props} />
+
+  it('is a name or another currency, on the review too, and nothing once the portfolio is or may be saved', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const view = await provider(screen({ onDirtyChange }))
+    const show = (props: Partial<React.ComponentProps<typeof PortfolioCreateScreen>>) => view.rerender(<I18nextProvider i18n={i18n}>{screen({ defaultCurrencyId: 151, onDirtyChange, ...props })}</I18nextProvider>)
+    await show({})
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: /^Portfolio currency/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: /^Portfolio currency/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Portfolio name'), 'Long term')
+    await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await show({ confirmedPortfolioId: 7 })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await show({})
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await show({ unknownPayload: { name: 'Long term', currencyId: 151 } })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+})

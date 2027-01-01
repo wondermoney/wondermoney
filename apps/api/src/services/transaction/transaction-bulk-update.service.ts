@@ -11,6 +11,7 @@ import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/
 import { lockAccountsOf, lockTransactionRows } from '@service/transaction/transaction-lock';
 import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 /** What `applyBulkTransactionChange` needs loaded on each transaction. */
@@ -138,7 +139,7 @@ export async function applyBulkTransactionChange(
         await tx.flush();
       });
     } catch (error) {
-      logger.warn({ audited: entries.length, errorMessage: error instanceof Error ? error.message : 'Unknown error' }, 'Bulk update audit log write failed');
+      logger.warn({ audited: entries.length, errorMessage: errorText(error) }, 'Bulk update audit log write failed');
     }
   }
   const recategorized = category

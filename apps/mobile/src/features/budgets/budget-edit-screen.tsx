@@ -10,7 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import { confirmAlert, confirmDiscard } from '@/lib/navigation/discard-guard'
+import { confirmAlert, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
 
 import { budgetMetadataWriteSchema, type BudgetMetadataWrite } from './budgets-contract'
@@ -43,6 +43,8 @@ export type BudgetEditViewState =
 
 type Props = Readonly<{
   state: BudgetEditViewState
+  /** Something differs from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveMetadata: (value: BudgetMetadataWrite) => Promise<void>
@@ -61,7 +63,7 @@ export function BudgetEditScreen(props: Props) {
   return <BudgetEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} refreshing={props.state.refreshing} palette={palette} />
 }
 
-function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
+function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
   const { t } = useTranslation()
   const [savedName, setSavedName] = useState(model.name)
   const [savedDescription, setSavedDescription] = useState(model.description ?? '')
@@ -92,13 +94,11 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
     }
   }
 
-  const requestExit = async () => {
-    if (locked) return
-    if (!dirty || await confirmDiscard(t, 'budgetEdit')) onBack()
-  }
+  const requestExit = () => { if (!locked) onBack() }
+  useReportDirty(dirty, onDirtyChange)
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      void requestExit()
+      requestExit()
       return true
     })
     return () => subscription.remove()
@@ -135,7 +135,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       <FormBar
         closeDisabled={locked}
         closeLabel={t('common.close')}
-        onClose={() => void requestExit()}
+        onClose={requestExit}
         onSave={() => void saveMetadata()}
         saveDisabled={!dirty || locked}
         saveLabel={pending ? t('budgetEdit.saving') : t('budgetEdit.saveDetails')}

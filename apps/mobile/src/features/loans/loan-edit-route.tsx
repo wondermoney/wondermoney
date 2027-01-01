@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useManualAssets } from '@/features/manual-assets/use-manual-assets'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { LoanEditScreen, type LoanEditViewState } from './loan-edit-screen'
 import { securedAssetOptions } from './loan-secured-asset'
@@ -60,10 +61,12 @@ export function LoanEditRoute() {
     : router.replace({ pathname: '/loans/[loanId]', params: { loanId: String(loanId) } })
 
   const pending = loanId !== null && mutation.isLoanPending(loanId)
+  const guard = useDiscardGuard({ busy: pending, copy: 'loanEdit' })
   const refreshRequired = loanId !== null && mutation.requiresAuthoritativeRefresh(loanId)
   return <LoanEditScreen
     state={state}
-    onBack={back}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(back)}
     onRetry={async () => { await detail.refetch() }}
     onRefreshAuthoritative={async () => {
       if (loanId === null) return null

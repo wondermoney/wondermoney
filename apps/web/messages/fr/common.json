@@ -2460,7 +2460,7 @@
       "why": "L’aperçu utilise le plus petit des trois montants. Vous pouvez le réduire pour garder une marge pour d’autres dépenses.",
       "reserve": "L’affectation réserve de l’argent dans WonderMoney. Aucun virement bancaire n’est effectué.",
       "stale": "Vérifiez les montants à jour avant d’affecter de l’argent.",
-      "limit": "Saisissez un montant de {amount} maximum."
+      "limit": "Saisissez {amount} maximum, la contribution suggérée pour ce mois-ci."
     },
     "type-label": "Type d’objectif",
     "type-save_up": "Épargner",

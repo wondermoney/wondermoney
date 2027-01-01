@@ -40,6 +40,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import type { TransactionStatus } from '@entity/TransactionStatus';
 import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 import { bankDateOf } from './bank-transaction-date';
@@ -337,7 +338,7 @@ export async function logDryRunPromotions(
     if (plan.length > 0) logger.info({ accountKey: params.account.accountKey, promotions: plan.length }, 'Pending reconciliation (dry-run): intended promotions logged');
     return plan;
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : 'unknown' }, 'Pending reconciliation dry-run failed');
+    logger.warn({ error: errorText(error) }, 'Pending reconciliation dry-run failed');
     return [];
   }
 }

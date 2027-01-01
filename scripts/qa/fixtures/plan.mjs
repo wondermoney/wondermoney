@@ -55,6 +55,7 @@ export const fixtures = {
   unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
+  'transfer-edited': { balance: 1000, separatePhone: true },
   candidate: { balance: 1000 },
 }
 

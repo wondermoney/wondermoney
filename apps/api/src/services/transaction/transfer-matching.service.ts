@@ -10,6 +10,7 @@ import { TransactionType } from '@entity/TransactionType';
 import { loadAccountAudiences } from '@service/account/account-access';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
@@ -519,7 +520,7 @@ export async function rematchTransfersAfterEdit(em: EntityManager, input: { date
   } catch (error) {
     await queueTransferRematch(em, input.tenantKey, dates);
     const days = dayRanges(ranges);
-    logger.warn({ error: error instanceof Error ? error.message : String(error), firstDay: days[0]?.first, lastDay: days.at(-1)?.last, tenantKey: input.tenantKey }, 'Transfer matching after an edit failed');
+    logger.warn({ error: errorText(error), firstDay: days[0]?.first, lastDay: days.at(-1)?.last, tenantKey: input.tenantKey }, 'Transfer matching after an edit failed');
     return null;
   }
 }

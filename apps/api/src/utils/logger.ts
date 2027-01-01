@@ -2,10 +2,19 @@ import pino, { type LoggerOptions } from 'pino';
 
 import { SHOULD_PRETTY_LOGS } from '@config/env';
 
+import { scrubLogArgument } from './database-error';
+
 // Configure logger options
 const options: LoggerOptions = {
   formatters: {
     level: (label) => ({ level: label }),
+  },
+  // A database error can quote the row it refused (amounts, merchants, notes). Every error of every
+  // log call passes here, under any key, and Sentry's pino integration sends what is written.
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, args.map(scrubLogArgument) as typeof args);
+    },
   },
   level: SHOULD_PRETTY_LOGS ? 'debug' : 'info',
   // BYOK provider credentials (Enable Banking) are stored encrypted and decrypted

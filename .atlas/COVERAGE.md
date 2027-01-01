@@ -120,6 +120,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `recurring-change`<br>Inspect a changed recurring charge | `recurring-change` → `recurring-series` | [Desktop + Phone web](modules/transactions/flows/recurring-change-web.flow.yaml) · [iOS + Android](modules/transactions/flows/recurring-change.flow.yaml) |
 | `manual-transfer`<br>Offer the incoming side of a transfer to a manual account | `manual-transfer-choice` | [Desktop + Phone web](modules/transactions/flows/manual-transfer-web.flow.yaml) · [iOS + Android](modules/transactions/flows/manual-transfer.flow.yaml) |
 | `manual-transfer-undo`<br>Decide about the entry added with a transfer when undoing it | `manual-transfer-decision` | [Desktop + Phone web](modules/transactions/flows/manual-transfer-undo-web.flow.yaml) · [iOS + Android](modules/transactions/flows/manual-transfer-undo.flow.yaml) |
+| `transfer-amount-question`<br>Decide about the added entry when the amount of its transfer changes | `transfer-amount-question` → `transfer-amount-draft` → `transfer-amount-updated` | [Desktop + Phone web](modules/transactions/flows/transfer-amount-question-web.flow.yaml) · [iOS + Android](modules/transactions/flows/transfer-amount-question.flow.yaml) |
 
 ## Budgets
 

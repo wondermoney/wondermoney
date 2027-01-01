@@ -84,7 +84,7 @@ function SpentBar({
             ? t(getCategoryTranslationKey(row.name))
             : row.name,
           spent: formatCurrency(row.spent, currency),
-          planned: formatCurrency(available, currency),
+          available: formatCurrency(available, currency),
         })}
       />
       <span className="text-muted-foreground w-12 text-right font-mono text-sm">

@@ -261,7 +261,7 @@ export function SpentBar({ line, currency, locale, testID }: { line: BudgetCateg
     <View style={styles.bar}>
       <View style={styles.barTrack}>
         <Measure
-          label={t('budgetMonth.measureLabel', { name: line.name, spent: money(line.spent), planned: money(line.planned) })}
+          label={t('budgetMonth.measureLabel', { name: line.name, spent: money(line.spent), available: money(line.planned) })}
           planned={line.planned}
           spent={line.spent}
           testID={testID}

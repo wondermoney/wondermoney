@@ -15,6 +15,7 @@ import { hasReferenceData, ReferenceDataSeeder } from './database/seeders/Refere
 import config from './mikro-orm.config.js';
 import { backfillAccountOpeningBalances } from './services/account/account-opening-balance.service.js';
 import { backfillBankConnections } from './services/bank-providers/bank-connection-backfill.service.js';
+import { databaseErrorsIn, driverMessageOf, scrubDatabaseError } from './utils/database-error.js';
 
 /**
  * Advisory-lock key for the migration runner.
@@ -217,6 +218,28 @@ export function shouldSeedReferenceData(referenceDataPresent: boolean, env: Node
   return !referenceDataPresent;
 }
 
+/** The migration that is running, for the message when it fails. */
+let running: string | undefined;
+
+/**
+ * Syntax and names in the SQL itself (class 42), and a refusal a migration words for whoever upgrades
+ * (`raise exception` with P0001). Both speak of the schema; any other message can quote a row.
+ */
+const SAYS_NO_ROW = /^(?:42|P0001$)/;
+
+/**
+ * What a failed start prints, in the log of the API's container: the migration, Postgres' own words where
+ * they quote no row, and the error by its SQLSTATE, table, constraint and place (`scrubDatabaseError`).
+ */
+export function migrationFailure(error: unknown, migration?: string): unknown[] {
+  const refusal = (databaseErrorsIn(error) as { code?: unknown; message?: unknown }[]).find(({ code }) => typeof code === 'string' && SAYS_NO_ROW.test(code));
+  return [
+    `[migrate] failed${migration ? ` in ${migrationName(migration)}` : ''}`,
+    ...(typeof refusal?.message === 'string' ? [driverMessageOf(refusal.message)] : []),
+    scrubDatabaseError(error),
+  ];
+}
+
 async function main() {
   const lockClient = await createLockClient();
   try {
@@ -232,12 +255,14 @@ async function main() {
       if (baseline.action === 'mark') {
         await orm.em.transactional(async (em) => {
           for (const { name, sql: statements } of CHAIN_AFTER_1_0_0.filter(({ name }) => baseline.replay.includes(name))) {
+            running = name;
             for (const sql of statements) await em.execute(sql);
             await em.execute('insert into mikro_orm_migrations (name, executed_at) values (?, now())', [name]);
             console.log(`[migrate] applied ${name} (from the chain ${BASELINE_MIGRATION} replaced)`);
           }
           await em.execute('insert into mikro_orm_migrations (name, executed_at) values (?, now())', [BASELINE_MIGRATION]);
         });
+        running = undefined;
         console.log(`[migrate] recorded ${BASELINE_MIGRATION} as applied: this database ran the migrations it replaced`);
       }
 
@@ -250,6 +275,8 @@ async function main() {
       });
 
       if (plan.apply !== 'none') {
+        migrator.on('migrating', ({ name }) => { running = name; });
+        migrator.on('migrated', () => { running = undefined; });
         const applied = await migrator.up(plan.apply === 'upTo' ? { to: plan.upTo } : undefined);
         for (const migration of applied) {
           console.log(`[migrate] applied ${migration.name}`);
@@ -328,7 +355,7 @@ const isDirectRun = entrypoint !== undefined
 
 if (isDirectRun) {
   main().catch((err) => {
-    console.error('[migrate] failed', err);
+    console.error(...migrationFailure(err, running));
     process.exit(1);
   });
 }

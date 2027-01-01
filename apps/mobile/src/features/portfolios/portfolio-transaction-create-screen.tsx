@@ -20,6 +20,7 @@ import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatCategoryName } from '@/lib/formatters/category-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import type { SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -83,6 +84,8 @@ export type PortfolioTransactionCreateScreenProps = Readonly<{
   saveCheck?: SaveCheck
   outcome: CreatePortfolioTransactionFailure | null
   palette: PortfolioPalette
+  /** Something differs from what the form opened with. A transaction that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => Promise<void>
   onCreate: (draft: PortfolioTransactionCreateDraftState) => Promise<void>
@@ -97,10 +100,11 @@ const NO_CERTIFICATES: HeldCertificates = { certificates: [], isUnavailable: fal
  * portfolio holds redeems it: the principal and what was paid, in euros. Mirrors
  * web's fields except the optional broker, fee and original currency.
  */
-export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates = NO_CERTIFICATES, transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, saveCheck, outcome, palette, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
+export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates = NO_CERTIFICATES, transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, saveCheck, outcome, palette, onDirtyChange, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [assetSymbol, setAssetSymbol] = useState('')
+  const [assetQuery, setAssetQuery] = useState('')
   // Buy is chosen up front, as Expense is on Add transaction. The types can
   // arrive after the first render, so the default is derived (BUY by name,
   // else the first type) until the person picks one.
@@ -131,6 +135,13 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
   })
 
   const overRedeemed = useOverRedeemedMessage({ held: isRedemption ? heldCertificates.certificates.find(({ symbol }) => symbol === assetSymbol)?.principal : undefined, locale, principal: decimal(quantity) })
+
+  const typed = useChangedSinceOpening([assetSymbol, assetQuery, quantity, unitPrice, transactionDate, notes])
+  // The type and the currency can fill themselves in after the form opens.
+  const changed = typed
+    || (chosenTypeId !== null && chosenTypeId !== defaultType?.financialTransactionTypeKey)
+    || (chosenCurrencyId !== null && chosenCurrencyId !== defaultCurrencyId)
+  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
 
   if (loading) return <StatePage palette={palette} title={t('portfolioTransactionCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage palette={palette} title={t('portfolioTransactionCreate.metadataError')} onBack={onBack} retrying={retryingMetadata} onRetry={onRetryMetadata} />
@@ -212,7 +223,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
                 value={financialTransactionTypeId}
               />
             ) : null}
-            <AssetRow key="asset" held={isSale ? heldCertificates : NO_CERTIFICATES} disabled={locked} label={t('portfolioTransactionCreate.asset')} onChange={setAssetSymbol} symbol={assetSymbol} />
+            <AssetRow key="asset" held={isSale ? heldCertificates : NO_CERTIFICATES} disabled={locked} label={t('portfolioTransactionCreate.asset')} onChange={setAssetSymbol} onQueryChange={setAssetQuery} query={assetQuery} symbol={assetSymbol} />
             <FormTextRow key="quantity" editable={!locked} error={quantityError ?? overRedeemed} keyboardType="decimal-pad" label={t(isRedemption ? 'portfolioRedemption.principal' : 'portfolioTransactionCreate.quantity')} maxLength={20} onChangeText={setQuantity} placeholder="0" value={quantity} />
             {isRedemption ? <RedemptionAmountRow key="amountReceived" editable={!locked} locale={locale} redemption={redemption} /> : (
               <FormSelectRow
@@ -241,9 +252,8 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
  * under it, and once one is picked, a row showing it (tap to change). The
  * search doesn't know savings certificates, so the ones held are listed too.
  */
-function AssetRow({ held, label, symbol, onChange, disabled }: { held: HeldCertificates; label: string; symbol: string; onChange: (symbol: string) => void; disabled: boolean }) {
+function AssetRow({ held, label, query, symbol, onChange, onQueryChange, disabled }: { held: HeldCertificates; label: string; query: string; symbol: string; onChange: (symbol: string) => void; onQueryChange: (query: string) => void; disabled: boolean }) {
   const { t } = useTranslation()
-  const [query, setQuery] = useState('')
   const search = useTickerSearch(symbol ? '' : query)
   const trimmed = query.trim()
   const results = search.data?.results ?? []
@@ -268,7 +278,7 @@ function AssetRow({ held, label, symbol, onChange, disabled }: { held: HeldCerti
         autoCorrect={false}
         editable={!disabled}
         label={label}
-        onChangeText={setQuery}
+        onChangeText={onQueryChange}
         placeholder={t('portfolioTickerSearch.placeholder')}
         value={query}
       />
@@ -276,10 +286,10 @@ function AssetRow({ held, label, symbol, onChange, disabled }: { held: HeldCerti
       {trimmed.length > 0 && !search.isFetching && results.length === 0 && certificates.length === 0 ? <FormRowNote>{t('portfolioTickerSearch.noResults')}</FormRowNote> : null}
       {held.isUnavailable ? <FormRowNote>{t('portfolioRedemption.holdingsUnavailable')}</FormRowNote> : null}
       {certificates.map((certificate) => (
-        <AssetResult key={certificate.symbol} disabled={disabled} onPress={() => { setQuery(''); onChange(certificate.symbol) }} result={certificate} />
+        <AssetResult key={certificate.symbol} disabled={disabled} onPress={() => { onQueryChange(''); onChange(certificate.symbol) }} result={certificate} />
       ))}
       {results.map((result: TickerSearchResultDto) => (
-        <AssetResult key={`${result.symbol}-${result.exchange ?? ''}`} disabled={disabled} onPress={() => { setQuery(''); onChange(result.symbol) }} result={result} />
+        <AssetResult key={`${result.symbol}-${result.exchange ?? ''}`} disabled={disabled} onPress={() => { onQueryChange(''); onChange(result.symbol) }} result={result} />
       ))}
     </View>
   )

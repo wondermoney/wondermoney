@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -32,6 +33,8 @@ export type BudgetAddCategoryScreenProps = Readonly<{
   pending: boolean
   failure: AddBudgetCategoryFailure | null
   reconciliation: Reconciliation
+  /** Something differs from what the form opened with. A category that is or may be in the budget has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRefresh: () => void | Promise<void>
   onSubmit: (value: { categoryKey: number; amountBudgeted: number; recurrency: BudgetRecurrence }) => Promise<void>
@@ -46,6 +49,9 @@ export function BudgetAddCategoryScreen(props: BudgetAddCategoryScreenProps) {
   const [amount, setAmount] = useState('')
   const [recurrence, setRecurrence] = useState<BudgetRecurrence>('MONTHLY')
   const [review, setReview] = useState(false)
+  const changed = useChangedSinceOpening([categoryId, amount, recurrence])
+  const mayBeThere = props.failure === 'unknown' || props.failure === 'duplicate'
+  useReportDirty(changed && (!mayBeThere || props.reconciliation === 'absent'), props.onDirtyChange)
   useEffect(() => {
     if (!props.pending) return
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true)

@@ -16,6 +16,7 @@ import { sendWelcomeEmailOnce } from '@service/email/welcome-email.service';
 import { consumeInvite, validateInviteForEmail } from '@service/household/household-invite.service';
 import { joinScope } from '@service/household/join-scope';
 import { ERROR } from '@utils/constants';
+import { errorText } from '@utils/database-error';
 import { BadRequestError, ERROR_CODE, InternalServerError } from '@utils/errors';
 import { fireAndForget } from '@utils/fire-and-forget';
 import logger from '@utils/logger';
@@ -182,7 +183,7 @@ export async function authCallback(req: Request, res: Response) {
         'Error creating user during auth callback',
       );
       throw new InternalServerError(
-        error instanceof Error ? error.message : 'Unknown error occurred during user creation',
+        errorText(error),
       );
     }
   }
