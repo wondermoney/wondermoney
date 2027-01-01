@@ -1,14 +1,16 @@
 /**
  * A competitor's own cells on a comparison page (`/{locale}/compare/<slug>`): its column of the
  * table (`lp.compare<Name>.rows.<row>`), the reasons to choose it (`lp.compare<Name>.chooseThem<n>`)
- * and the verdict. They describe another product, as its own pages state it, so the claims and
+ * and the verdict, and its column on the self-hosted apps page
+ * (`lp.selfHostedApps.apps.<app>.rows.<row>`, every app but WonderMoney). They describe another product, as its own pages state it, so the claims and
  * offer checks, which guard what WonderMoney says about itself, let them say what that product
  * does: that it tracks crypto or links investment accounts, where it stores data, how long its
  * free trial lasts.
  * WonderMoney's column (`lp.comparison.rows.*`), the reasons to choose WonderMoney and every other
  * key keep every rule.
  */
-const competitorCellKey = /^lp\.compare[A-Z]\w*\.(?:rows\.\w+|chooseThem\d+|verdict)$/u;
+const competitorCellKey =
+  /^lp\.(?:compare[A-Z]\w*\.(?:rows\.\w+|chooseThem\d+|verdict)|selfHostedApps\.apps\.(?!wonderMoney\.)\w+\.rows\.\w+)$/u;
 
 /** Whether a catalogue key (`lp.compareFinary.rows.investments`) is a competitor's cell. */
 export function isCompetitorCell(key) {

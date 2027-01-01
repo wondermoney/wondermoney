@@ -92,6 +92,16 @@ describe("comparison pages", () => {
 		expect(age, `${routeId}: checked ${checked} is in the future`).toBeGreaterThanOrEqual(0)
 	})
 
+	it.each(COMPARISON_ROUTE_IDS)("%s dates a source on its own only when it was read after the rest", (routeId) => {
+		const { sources, checked } = getComparison(routeId)
+		for (const source of sources) {
+			if (source.checked === undefined) continue
+			expect(source.checked, source.url).toMatch(/^\d{4}-\d{2}-\d{2}$/u)
+			expect(source.checked > checked, `${source.url}: drop its date, the whole entry was checked since`).toBe(true)
+			expect(daysSinceChecked(source.checked, new Date()), source.url).toBeGreaterThanOrEqual(0)
+		}
+	})
+
 	it("counts the days since a check in whole UTC days", () => {
 		expect(daysSinceChecked("2026-12-11", new Date("2026-12-11T23:59:00Z"))).toBe(0)
 		expect(daysSinceChecked("2026-12-11", new Date("2027-03-21T00:00:00Z"))).toBe(100)

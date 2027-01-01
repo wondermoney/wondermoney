@@ -1,0 +1,58 @@
+---
+// A roundup page's table, one column per app: a table from `md`, and one closed block per app on a
+// phone. A cell the app's own pages don't settle is set apart in the muted ink.
+interface Props {
+  caption: string;
+  featureLabel: string;
+  /** The apps' names, in column order. */
+  apps: ReadonlyArray<string>;
+  /** One cell per app, in the same order. */
+  rows: ReadonlyArray<Readonly<{ label: string; cells: ReadonlyArray<Readonly<{ text: string; stated: boolean }>> }>>;
+}
+
+const { caption, featureLabel, apps, rows } = Astro.props;
+---
+
+<div class="mt-8 hidden overflow-x-auto rounded-card border border-border bg-background md:block">
+  <table class="min-w-full divide-y divide-border text-left text-sm">
+    <caption class="sr-only">{caption}</caption>
+    <thead class="bg-paper-2">
+      <tr>
+        <th scope="col" class="sticky left-0 z-10 w-40 min-w-40 bg-paper-2 px-4 py-3 font-semibold text-foreground">
+          {featureLabel}
+        </th>
+        {apps.map((name) => (
+          <th scope="col" class="min-w-56 px-4 py-3 align-bottom font-semibold text-foreground">{name}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-border">
+      {rows.map((row) => (
+        <tr>
+          <th scope="row" class="sticky left-0 z-10 bg-background px-4 py-3 align-top font-medium text-foreground">{row.label}</th>
+          {row.cells.map((cell) => (
+            <td class={`px-4 py-3 align-top leading-6 ${cell.stated ? "text-ink-2" : "text-muted-foreground"}`}>{cell.text}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<div class="mt-8 space-y-3 md:hidden">
+  {apps.map((name, column) => (
+    <details class="rounded-card border border-border bg-background">
+      <summary class="cursor-pointer p-4 text-base font-semibold text-foreground">{name}</summary>
+      <dl class="divide-y divide-border border-t border-border">
+        {rows.map((row) => (
+          <div class="p-4">
+            <dt class="text-sm font-semibold text-foreground">{row.label}</dt>
+            <dd class={`mt-1 text-sm leading-6 ${row.cells[column]?.stated ? "text-ink-2" : "text-muted-foreground"}`}>
+              {row.cells[column]?.text}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  ))}
+</div>

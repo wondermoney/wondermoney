@@ -11332,7 +11332,7 @@ self.__WM_TRANSLATIONS__.it = {
       "schemaName": "WonderMoney Self-hosting",
       "schemaDescription": "Software open source di finanza personale con licenza AGPL che gira sul tuo server con Docker Compose o Kubernetes, con single sign-on e un'API REST con token personali.",
       "whatTitle": "La stessa app, sulla tua macchina",
-      "whatBody": "Un server self-hosted ha la stessa app di wonder.money: conti, sincronizzazione bancaria, budget, obiettivi, prestiti, famiglie e portafogli. Gli extra facoltativi si attivano quando li configuri e restano nascosti altrimenti.",
+      "whatBody": "Un server self-hosted ha la stessa app di wonder.money: conti, sincronizzazione bancaria, budget, obiettivi, prestiti, famiglie e portafogli. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Gli altri extra facoltativi si attivano quando li configuri e restano nascosti altrimenti.",
       "whatPoint1": "Un solo file Docker Compose esegue Postgres, l'API, un worker in background e l'app web",
       "whatPoint2": "Circa 2 GB di memoria libera: un piccolo VPS, un server di casa o un NAS",
       "whatPoint3": "Funzioni IA con qualsiasi endpoint compatibile con OpenAI, incluso un Ollama locale",
@@ -11346,6 +11346,7 @@ self.__WM_TRANSLATIONS__.it = {
       "step2Body": "Lo script di installazione configura i container e genera i segreti. Aggiungi un dominio e HTTPS per usarlo fuori dalla tua rete.",
       "step3Title": "Comincia a usarlo",
       "step3Body": "Crea il tuo account, o ripristina un'esportazione da wonder.money: un'esportazione si carica in una famiglia vuota su un altro server.",
+      "compareLine": "Stai ancora scegliendo? Abbiamo confrontato WonderMoney con altre app da ospitare in proprio:",
       "apiTitle": "Un'API per i tuoi script",
       "apiBody": "Dai a uno script, a un foglio di calcolo o a una dashboard di casa l'accesso alle tue finanze con un token API personale, su wonder.money o sul tuo server.",
       "apiPoint1": "Un'API REST con documentazione di riferimento pubblica",
@@ -11449,6 +11450,7 @@ self.__WM_TRANSLATIONS__.it = {
       "howFree": "Il maintainer paga i server, e chi vuole può contribuire. Non ci sono pubblicità né piani a pagamento, e i tuoi dati non vengono venduti. Se un giorno cambiasse, usarlo sul tuo server resterebbe gratis.",
       "moreTitle": "Altri confronti",
       "roundup": "Tutte le app che abbiamo confrontato, raggruppate in base a ciò che ognuna fa meglio:",
+      "selfHosted": "Le app che puoi eseguire sul tuo server, fianco a fianco:",
       "trademark": "{{name}} è un marchio del rispettivo titolare. WonderMoney non è affiliato a {{name}} né da esso approvato.",
       "ctaHeadline": "Prova WonderMoney con i tuoi conti",
       "ctaBody": "È gratis e open source. Usalo su wonder.money o installalo sul tuo server."
@@ -11472,6 +11474,7 @@ self.__WM_TRANSLATIONS__.it = {
         "reports": "Report su flusso di cassa, patrimonio netto e spese, report personalizzati in tabella o grafico, e tutte le dashboard che vuoi",
         "investments": "I conti fuori budget seguono i saldi nel tempo, senza posizioni né quotazioni",
         "multiCurrency": "No: un budget funziona in una sola valuta; la documentazione descrive un ripiego con regole e un tasso di cambio inserito a mano",
+        "household": "Più persone possono avere un accesso, ognuna ai budget che scegli; serve un provider di identità OpenID",
         "importExport": "Importa file CSV, QIF, OFX, QFX e CAMT e budget di YNAB; esporta tutti i tuoi dati in un file zip, per un backup o per cambiare server",
         "api": "Un pacchetto Node.js con accesso completo ai tuoi dati e uno strumento da riga di comando; nessuna API HTTP"
       },
@@ -11501,6 +11504,7 @@ self.__WM_TRANSLATIONS__.it = {
         "reports": "Report finanziario, di audit, di budget, di categoria, di tag e di spese e entrate, per qualsiasi periodo da un giorno a 20 anni, con grafici",
         "investments": "I conti di attività seguono i saldi, senza posizioni né quotazioni di mercato",
         "multiCurrency": "Conti in qualsiasi valuta, un importo in valuta estera su ogni transazione e conversione facoltativa nella tua valuta principale",
+        "household": "Più persone possono avere un accesso, ma le finanze di ognuna restano separate e non si possono condividere",
         "importExport": "Importa file CSV, CAMT.052 e CAMT.053 e dati bancari tramite il Data Importer; esporta tutte le transazioni in CSV, che non sa reimportare",
         "api": "Un'API REST con OAuth2 e token di accesso personali, e webhook"
       },
@@ -11650,6 +11654,7 @@ self.__WM_TRANSLATIONS__.it = {
         "investments": "Investimenti e patrimonio netto"
       },
       "criteriaNote": "Le app sono raggruppate in base a ciò che ognuna fa meglio e, in ogni gruppo, in ordine alfabetico, senza classifica.",
+      "selfHosted": "Vuoi eseguire l'app sul tuo server?",
       "groupsTitle": "Quale fa per te",
       "groups": {
         "budgetingMethod": "La migliore per seguire un metodo di budget",
@@ -11703,6 +11708,124 @@ self.__WM_TRANSLATIONS__.it = {
       "checkedOn": "verificato il {{date}}",
       "correctionNote": "Anche le correzioni dei team di queste app sono benvenute.",
       "trademark": "{{names}} sono marchi dei rispettivi titolari. WonderMoney non è affiliato a nessuna delle altre app di questa pagina né da esse approvato."
+    },
+    "selfHostedApps": {
+      "metaTitle": "App di finanza self-hosted a confronto — WonderMoney",
+      "metaDescription": "Sei app di finanza per il tuo server, fianco a fianco: installazione, banche europee, budget, investimenti e telefono. Di WonderMoney, che è una di queste.",
+      "heroTitle": "App di finanza personale self-hosted a confronto",
+      "heroSubtitle": "Sei app open source che puoi eseguire sul tuo server: cosa fa ognuna, di cosa ha bisogno e a chi è adatta. Sono in ordine alfabetico, senza classifica.",
+      "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app è stato letto sul sito, nella documentazione o nel repository dell'app stessa; i link e le date sono in Fonti.",
+      "answerTitle": "La risposta breve",
+      "tableSubtitle": "Ogni app come la descrivono le sue pagine, lette il {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
+      "rows": {
+        "install": "Come si installa",
+        "update": "Come si aggiorna",
+        "needs": "Di cosa ha bisogno",
+        "bankSync": "Sincronizzazione bancaria in Europa e costo",
+        "languages": "Lingue"
+      },
+      "textsTitle": "A chi è adatta ogni app",
+      "chooseOther": "Meglio di WonderMoney se",
+      "chooseUs": "Una buona scelta se",
+      "apps": {
+        "actualBudget": {
+          "answer": "Un budget a buste che funziona offline, con o senza server",
+          "chooseIf": "Vuoi un budget a buste che funziona offline, o su un solo computer senza alcun server, con report che costruisci tu. Su un server è un unico container.",
+          "skipIf": "Vuoi seguire azioni e fondi ai prezzi di mercato, tenere più valute in un solo budget o installare un'app per telefono già finita: quelle per iOS e Android sono ancora in test.",
+          "rows": {
+            "install": "Con Docker o lo strumento a riga di comando del server; oppure un'app desktop per Windows, macOS o Linux, senza server",
+            "update": "Scarichi la nuova immagine e riavvii il container",
+            "needs": "Un container e una cartella per i dati, o solo un computer con l'app desktop; la documentazione non indica quanta memoria serve",
+            "bankSync": "Enable Banking con credenziali che registri tu, su un server con HTTPS; sincronizza solo mentre Actual è aperto. La documentazione non dice quanto costa Enable Banking",
+            "languages": "Tradotto da volontari; una lingua viene aggiunta quando almeno metà è tradotta"
+          }
+        },
+        "fava": {
+          "answer": "Contabilità in partita doppia in un file di testo che scrivi tu",
+          "chooseIf": "Vuoi i tuoi conti in un semplice file di testo che apri con qualsiasi editor, in partita doppia e senza database. Beancount tiene i conti e Fava li mostra nel browser.",
+          "skipIf": "Vuoi la sincronizzazione bancaria, o un'app da usare senza scrivere tu le registrazioni e gli script di importazione.",
+          "rows": {
+            "openSource": "Sì: Fava con licenza MIT, Beancount con GPL-2.0",
+            "install": "Un comando con pip o uv, di Python; il repository contiene anche una configurazione Docker fornita da collaboratori",
+            "update": "Aggiorni il pacchetto Python",
+            "needs": "Python 3.11 o successivo e un file di testo; nessun database",
+            "bankSync": "Nessuna; scrivi in Python gli importatori per i file che ti dà la banca",
+            "budgeting": "Un importo per conto per un giorno, una settimana, un mese, un trimestre o un anno, confrontato con quanto hai speso",
+            "investments": "Posizioni per lotto con il loro costo; un comando separato recupera i prezzi",
+            "platforms": "Un'app web, servita sul tuo computer se non la configuri diversamente; le sue pagine non parlano di un'app per telefono",
+            "languages": "17, tra cui inglese, portoghese, spagnolo, francese e tedesco, ma non l'italiano",
+            "importExport": "I tuoi dati sono già un file di testo; importa con importatori che scrivi tu ed esporta i risultati delle query in CSV"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Contabilità in partita doppia in un'app web, con regole dettagliate",
+          "chooseIf": "Vuoi la contabilità in partita doppia in un'app web, budget per periodi da un giorno a un anno, che in WonderMoney sono mensili, e un'API che arriva a quasi tutto nell'app.",
+          "skipIf": "Vuoi condividere conti con qualcuno, seguire azioni e fondi ai prezzi di mercato o usare un'app per telefono dello stesso team: quelle di Firefly III sono fatte da altri.",
+          "rows": {
+            "install": "Con Docker Compose, due file di configurazione e un'attività pianificata; oppure sul tuo server web con PHP",
+            "update": "Fai un backup, scarichi le nuove immagini e le riavvii",
+            "needs": "L'app e un database, MariaDB se non cambi nulla. Il Data Importer è una seconda installazione, necessaria solo per la sincronizzazione bancaria e per importare file. La documentazione non indica quanta memoria serve",
+            "bankSync": "Enable Banking tramite il Data Importer, uno strumento separato, gratis per i tuoi conti; GoCardless solo per chi ha già un account",
+            "languages": "Più di 30, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
+          }
+        },
+        "ghostfolio": {
+          "answer": "Un portafoglio di investimenti, senza budget",
+          "chooseIf": "Vuoi seguire solo gli investimenti, con un controllo se hai troppo in un solo conto o in una sola valuta. Il livello di rischio di WonderMoney non lo considera.",
+          "skipIf": "Vuoi budget o sincronizzazione bancaria, che le sue pagine non indicano, o un'app degli store per il tuo server.",
+          "rows": {
+            "openSource": "Sì, con licenza AGPL-3.0",
+            "install": "Con Docker Compose, da una copia del repository e un file di configurazione",
+            "update": "Scarichi la nuova immagine e la riavvii; il database si aggiorna all'avvio",
+            "needs": "L'app, PostgreSQL e Redis, su una macchina x86 o ARM; la documentazione non indica quanta memoria serve",
+            "bankSync": "Nessuna indicata; aggiungi le operazioni a mano o le importi da un file",
+            "budgeting": "Nessuno indicato",
+            "investments": "Azioni, ETF, obbligazioni, criptovalute e materie prime, con rendimento, allocazione, indici di riferimento, dividendi e un controllo dei rischi; prezzi da Yahoo Finance, CoinGecko o dal suo servizio dati a pagamento",
+            "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda il tuo portafoglio (la modifica è sperimentale), o condividere un link pubblico",
+            "platforms": "Un'app web che puoi installare sul telefono; la sua app Android è solo per la versione cloud",
+            "languages": "11: inglese, cinese, olandese, francese, tedesco, italiano, coreano, polacco, portoghese, spagnolo e turco",
+            "importExport": "Importa operazioni di investimento da file CSV o JSON, e le esporta"
+          }
+        },
+        "sure": {
+          "answer": "Conti di banche e broker sincronizzati in un'unica app",
+          "chooseIf": "Vuoi sincronizzare operazioni e posizioni da broker come Trading 212 e Trade Republic, cosa che WonderMoney non fa.",
+          "skipIf": "Vuoi app per telefono dall'App Store e da Google Play: quelle di Sure sono ancora versioni di prova.",
+          "rows": {
+            "install": "Con Docker Compose, dopo aver generato una chiave segreta",
+            "update": "Fai un backup, scarichi le nuove immagini e le riavvii; non si aggiorna da solo",
+            "needs": "Quattro container: app web, worker, PostgreSQL e Redis. La documentazione dice che Sure funziona su macchine o container limitati a 512 MB di memoria, o almeno 1 GB con le funzioni di IA, ma non dà un totale con PostgreSQL e Redis",
+            "bankSync": "Enable Banking con la tua applicazione, gratis, con accesso fino a 180 giorni alla volta; anche collegamenti diretti, come Wise e Trade Republic, e Lunch Flow, un servizio a pagamento",
+            "languages": "20, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Budget, investimenti e conti condivisi in un'unica app, con app per telefono negli store",
+          "chooseIf": "Vuoi budget, investimenti e più valute in un'unica app, app per iOS e Android che si collegano al tuo server e un nucleo familiare in cui ognuno condivide solo i conti che sceglie.",
+          "skipIf": "Uno dei limiti elencati più sotto è importante per te.",
+          "rows": {
+            "install": "Con uno script di installazione o Docker Compose; anche un chart Helm per Kubernetes e un unico container per Unraid",
+            "update": "Se hai usato lo script di installazione, lo esegui di nuovo; altrimenti scarichi le nuove immagini e le riavvii. È incluso un servizio di backup che puoi attivare",
+            "needs": "Quattro container: app web, API, worker e PostgreSQL, con circa 2 GB di memoria libera. Per importare file serve anche uno spazio di archiviazione: quello incluso o il tuo S3. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Per leggere gli estratti conto PDF serve un tuo fornitore di IA, con un modello che legge le immagini",
+            "languages": "Sei: inglese, portoghese (del Portogallo), spagnolo, francese, tedesco e italiano"
+          }
+        }
+      },
+      "leftOut": "GnuCash non è nella tabella perché è un programma per un solo computer, senza server da eseguire. Se ti basta la contabilità in partita doppia su Linux, Windows o macOS, guarda prima quello:",
+      "missingTitle": "Cosa non fa WonderMoney",
+      "missing": {
+        "offline": "Non funziona offline: l'app web e le app per telefono hanno bisogno di una connessione al tuo server.",
+        "brokers": "Non si sincronizza con i broker: aggiungi le posizioni a mano o le importi da un file.",
+        "prices": "Sul tuo server non mostra prezzi di mercato finché non configuri una fonte: una tua chiave EODHD, o Stooq e CoinGecko, che coprono meno mercati.",
+        "bankSetup": "La sincronizzazione bancaria richiede una preparazione: serve una chiave Enable Banking gratuita, che registri una volta.",
+        "method": "Non ha la contabilità in partita doppia né un budget a base zero rigoroso.",
+        "reports": "Non puoi costruire e salvare report tuoi.",
+        "memory": "Non sta sui server più piccoli: ha bisogno di circa 2 GB di memoria libera."
+      },
+      "installTitle": "Esegui WonderMoney sul tuo server",
+      "installBody": "La guida, in inglese, spiega installazione, HTTPS, aggiornamenti, backup e sincronizzazione bancaria.",
+      "installLink": "Leggi la guida al self-hosting",
+      "sourcesNote": "Tutto ciò che questa pagina dice sulle altre app è stato letto sulle loro pagine, elencate qui con la data. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere."
     },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: quale scegliere — WonderMoney",
