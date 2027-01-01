@@ -4439,7 +4439,8 @@ self.__WM_TRANSLATIONS__.es = {
         "total": "Total estimado en todo el periodo",
         "netBefore": "Remuneración de referencia neta estimada al mes",
         "drop": "Caída de ingresos mensual para tu presupuesto",
-        "increaseApplied": "Incluye el aumento del 10% para hogares con hijos. La ley no dice si los límites también lo abarcan, así que el importe real puede ser menor.",
+        "increaseApplied": "Esto es antes del aumento del 10% para hogares con hijos, que se suma después. La ley no dice si los límites también abarcan el aumento, así que el importe real puede ser menor.",
+        "increaseCapped": "El aumento del 10% para hogares con hijos se suma después, pero solo hasta el máximo de 2,5 veces el IAS ({{max}} al mes). La ley no dice si los demás límites también abarcan el aumento, así que el importe real puede ser menor.",
         "estimate": "Una estimación para planificar, no una decisión. La Seguridad Social calcula el importe real a partir de tus remuneraciones registradas.",
         "limit": {
           "none": "El importe es el 65% de la remuneración de referencia; no se aplicó ningún límite.",

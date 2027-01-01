@@ -189,13 +189,14 @@ export interface ChildcareInput {
 
 /**
  * The example the calculator opens with: a private creche with no agreement at 450 euros a month,
- * a child born on 12 April 2024 who starts on 16 February 2027, and a household of four with
- * 2 600 euros a month and a 800 euro rent, which places it in the second band.
+ * a child born on 12 October 2025 who starts on 16 February 2027, and a household of four with
+ * 2 600 euros a month and a 800 euro rent, which places it in the second band. The child turns 3
+ * long after the first year ends, so the average of the twelve months is close to the monthly fee.
  */
 export const CHILDCARE_EXAMPLE: ChildcareInput = {
 	quote: 450,
 	coverage: "none",
-	birthDate: "2024-04-12",
+	birthDate: "2025-10-12",
 	startDate: "2027-02-16",
 	income: 2_600,
 	householdSize: 4,

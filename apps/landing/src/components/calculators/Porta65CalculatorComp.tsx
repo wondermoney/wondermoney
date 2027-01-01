@@ -322,7 +322,7 @@ function Porta65Calculator() {
 											<style.Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${style.className}`} />
 											<div>
 												<p className="text-sm font-medium text-foreground">
-													{t(k(`conditions.${condition.id}.label`))}
+													{t(k(`conditions.${condition.id}.label`), values)}
 												</p>
 												<p className={`text-sm ${style.className}`}>
 													{t(k(`conditions.${condition.id}.${condition.status}`), values)}

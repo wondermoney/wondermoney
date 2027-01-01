@@ -4439,7 +4439,8 @@
         "total": "Total estimado em todo o período",
         "netBefore": "Remuneração de referência líquida estimada por mês",
         "drop": "Quebra de rendimento mensal para o orçamento",
-        "increaseApplied": "Inclui o aumento de 10% para agregados com filhos. A lei não diz se os limites também a abrangem, por isso o valor real pode ser mais baixo.",
+        "increaseApplied": "Isto é antes do aumento de 10% para agregados com filhos, que se soma depois. A lei não diz se os limites também abrangem o aumento, por isso o valor real pode ser mais baixo.",
+        "increaseCapped": "O aumento de 10% para agregados com filhos soma-se depois, mas só até ao máximo de 2,5 vezes o IAS ({{max}} por mês). A lei não diz se os outros limites também abrangem o aumento, por isso o valor real pode ser mais baixo.",
         "estimate": "Uma estimativa para planear, não uma decisão. A Segurança Social calcula o valor real a partir das remunerações registadas.",
         "limit": {
           "none": "O valor é 65% da remuneração de referência; nenhum limite se aplicou.",
@@ -4496,7 +4497,7 @@
         "sourceIncrease": "Decreto-Lei n.º 119/2021: majoração de 10% para agregados com filhos e mínimo de 1,15 IAS",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS de 2027, 555,39 euros",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
-        "reviewed": "Regras e valores revistos a 1 de janeiro de 2027 face ao texto consolidado do Decreto-Lei n.º 220/2006 (arts. 28.º, 28.º-A, 29.º, 35.º e 37.º) no Diário da República, e a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026) e à página do serviço no gov.pt (atualizada a 19 de outubro de 2026). Não consultámos o guia da Segurança Social para 2027. A ordem dos limites segue o art. 29.º. O art. 28.º-A aplica os 10% ao montante do art. 28.º e não diz como atuam depois os limites do art. 29.º, por isso aplicá-los no fim é uma simplificação nossa. Leis anteriores diziam-no, de formas diferentes (Lei n.º 5/2010, art. 2.º, e Lei n.º 83-C/2013, art. 116.º), e não encontrámos nenhum exemplo oficial resolvido. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado."
+        "reviewed": "Regras e valores revistos a 1 de janeiro de 2027 face ao texto consolidado do Decreto-Lei n.º 220/2006 (arts. 28.º, 28.º-A, 29.º, 35.º e 37.º) no Diário da República, e a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026) e à página do serviço no gov.pt (atualizada a 19 de outubro de 2026). Não consultámos o guia da Segurança Social para 2027. A ordem dos limites segue o art. 29.º. O art. 28.º-A aplica os 10% ao montante do art. 28.º e não diz como atuam depois os limites do art. 29.º, por isso somar o aumento ao valor já limitado é uma simplificação nossa. Leis anteriores diziam-no, de formas diferentes (Lei n.º 5/2010, art. 2.º, e Lei n.º 83-C/2013, art. 116.º), e não encontrámos nenhum exemplo oficial resolvido. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado."
       },
       "nextStepHeadline": "Antes de o rendimento baixar, planeia a almofada",
       "nextStepDescription": "O WonderMoney mostra o teu dinheiro, a despesa mensal e quanto tempo duram as poupanças com um rendimento mais baixo.",

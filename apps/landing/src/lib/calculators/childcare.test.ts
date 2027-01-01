@@ -93,6 +93,17 @@ describe("the income bands", () => {
 });
 
 describe("the household cases", () => {
+	it("opens with a child who stays the whole first year, so the average is near the monthly fee", () => {
+		const calculation = computeChildcare(CHILDCARE_EXAMPLE);
+		if (!calculation.ok) throw new Error("the example should calculate");
+
+		expect(calculation.result.attendedMonths).toBe(12);
+		expect(calculation.result.ageLimitDate).toBe("2028-10-12");
+		// 13 of February's 28 days, then eleven whole months.
+		expect(calculation.result.totalCents).toBe(20_893 + 11 * 45_000);
+		expect(calculation.result.averageCents).toBe(42_991);
+	});
+
 	it("works the example: a private creche with no agreement, started mid-month", () => {
 		const calculation = computeChildcare(base);
 		if (!calculation.ok) throw new Error("the example should calculate");

@@ -4439,7 +4439,8 @@ self.__WM_TRANSLATIONS__.en = {
         "total": "Estimated total over the whole period",
         "netBefore": "Estimated net reference pay per month",
         "drop": "Monthly income drop for your budget",
-        "increaseApplied": "The 10% increase for households with children is included. The law does not say whether the limits also cover it, so the real amount can be lower.",
+        "increaseApplied": "That is before the 10% increase for households with children, which is added afterwards. The law does not say whether the limits also cover the increase, so the real amount can be lower.",
+        "increaseCapped": "The 10% increase for households with children is added afterwards, but only up to the maximum of 2.5 times the IAS ({{max}} a month). The law does not say whether the other limits also cover the increase, so the real amount can be lower.",
         "estimate": "An estimate for planning, not a decision. Segurança Social calculates the real amount from your registered pay.",
         "limit": {
           "none": "The amount is 65% of your reference pay; no limit applied.",

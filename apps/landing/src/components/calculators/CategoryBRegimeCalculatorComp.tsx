@@ -203,26 +203,33 @@ function RegimeResult({ result, input, euro, coefficient }: {
           {notes.map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}
+      {/* On a phone each row's label takes its own line, so both amounts fit in any language. The
+          roles keep it a table for a screen reader once its parts are no longer laid out as one. */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table role="table" className="w-full text-sm max-sm:block">
           <caption className="sr-only">{t(k("result.caption"))}</caption>
-          <thead>
-            <tr className="border-b border-border">
-              <td />
+          <thead role="rowgroup" className="max-sm:block">
+            <tr role="row" className="border-b border-border max-sm:grid max-sm:grid-cols-2">
+              <td className="max-sm:hidden" />
               {REGIMES.map((regime) => (
-                <th key={regime} scope="col" className="pb-3 pl-2 text-right font-medium">{t(k(`result.${regime}`))}</th>
+                <th key={regime} scope="col" role="columnheader" className="pb-3 pl-2 text-right font-medium">{t(k(`result.${regime}`))}</th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className="max-sm:block">
             {rows.map((row) => (
-              <tr key={row.key} className={row.total ? "border-t-2 border-input" : "border-t border-border"}>
-                <th scope="row" className="py-3 text-left font-normal">{t(k(`result.rows.${row.key}`))}</th>
+              <tr
+                key={row.key}
+                role="row"
+                className={`max-sm:grid max-sm:grid-cols-2 ${row.total ? "border-t-2 border-input" : "border-t border-border"}`}
+              >
+                <th scope="row" role="rowheader" className="py-3 text-left font-normal max-sm:col-span-2 max-sm:pb-1">{t(k(`result.rows.${row.key}`))}</th>
                 {REGIMES.map((regime) => (
                   <td
                     key={regime}
+                    role="cell"
                     id={`categoryB-${regime}-${row.key}`}
-                    className={`py-3 pl-2 text-right font-mono tabular-nums ${row.total ? "font-semibold text-foreground" : ""}`}
+                    className={`py-3 pl-2 text-right font-mono max-sm:pt-0 tabular-nums ${row.total ? "font-semibold text-foreground" : ""}`}
                   >
                     {row.values[regime]}
                   </td>

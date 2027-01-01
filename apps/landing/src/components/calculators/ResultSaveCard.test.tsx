@@ -224,7 +224,7 @@ describe("the card's copy", () => {
     expect(t("global.mainCta")).not.toMatch(SAVE[locale]);
     expect(t("tools.resultCard.save.button")).toMatch(SAVE[locale]);
     for (const line of ["budget", "goal", "refund", ...NAMED]) {
-      expect(t(`tools.resultCard.save.${line}`), line).toMatch(/WonderMoney/);
+      expect(t(`tools.resultCard.save.${line}`, { amount: "€47.83" }), line).toMatch(/WonderMoney/);
     }
     for (const line of NAMED) {
       expect(t(`tools.resultCard.save.${line}`, { amount: "€47.83" }), line).toContain("€47.83");

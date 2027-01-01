@@ -4437,7 +4437,8 @@
         "total": "Totale stimato nell'intero periodo",
         "netBefore": "Retribuzione di riferimento netta stimata al mese",
         "drop": "Calo di reddito mensile per il tuo budget",
-        "increaseApplied": "Include la maggiorazione del 10% per i nuclei con figli. La legge non dice se i limiti coprono anche questa parte, quindi l'importo reale può essere più basso.",
+        "increaseApplied": "Questo è prima della maggiorazione del 10% per i nuclei con figli, che si aggiunge dopo. La legge non dice se i limiti coprono anche la maggiorazione, quindi l'importo reale può essere più basso.",
+        "increaseCapped": "La maggiorazione del 10% per i nuclei con figli si aggiunge dopo, ma solo fino al massimo di 2,5 volte l'IAS ({{max}} al mese). La legge non dice se gli altri limiti coprono anche la maggiorazione, quindi l'importo reale può essere più basso.",
         "estimate": "Una stima per pianificare, non una decisione. La Segurança Social calcola l'importo reale dalle tue retribuzioni registrate.",
         "limit": {
           "none": "L'importo è il 65% della retribuzione di riferimento; nessun limite applicato.",

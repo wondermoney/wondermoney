@@ -111,6 +111,7 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
   const rules = STATE_PENSION_RULES[2027];
   const rules2026 = STATE_PENSION_RULES[2026];
   const limitValues = {
+    age: values.horizon,
     ias: money(rules.iasCents),
     ias2026: money(rules2026.iasCents),
     normal2026: age(rules2026.normalAgeMonths),

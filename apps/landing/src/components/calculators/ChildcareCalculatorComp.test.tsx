@@ -15,7 +15,7 @@ afterEach(() => {
   pushGtmEvent.mockClear();
 });
 
-it("shows the example: a private creche, a mid-month start and the age limit inside the year", () => {
+it("shows the example: a private creche, a mid-month start and a first year whose average is near the fee", () => {
   render(<ChildcareCalculatorComp locale="en" />);
 
   // The creche asks 450,00 € a month and this household is in band 2, whose share would be 101,25 €.
@@ -23,15 +23,25 @@ it("shows the example: a private creche, a mid-month start and the age limit ins
   expect(screen.getAllByText("€450.00").length).toBeGreaterThan(0);
   expect(screen.getByText("€101.25")).toBeTruthy();
   expect(screen.getByText("Band 2")).toBeTruthy();
-  // 208,93 € for 13 of February's 28 days, 450,00 € in March, 165,00 € for 11 of April's 30.
-  expect(screen.getByText("€823.93")).toBeTruthy();
-  expect(screen.getByText("€68.66")).toBeTruthy();
+  // 208,93 € for 13 of February's 28 days, then 450,00 € in each of the eleven months after it.
+  expect(screen.getByText("€5,158.93")).toBeTruthy();
+  expect(screen.getByText("€429.91")).toBeTruthy();
   expect(screen.getByText("Billed for 13 of the month's 28 days")).toBeTruthy();
-  expect(screen.getByText("Billed for 11 of the month's 30 days")).toBeTruthy();
   expect(screen.getByText(/This creche is not in the programme/)).toBeTruthy();
   // The child was born after 1 September 2021, so a covered creche would charge nothing.
   expect(screen.getByText(/would pay €0\.00 a month instead of €450\.00/)).toBeTruthy();
   expect(pushGtmEvent).not.toHaveBeenCalled();
+});
+
+it("bills nothing after the third birthday when it falls inside the first year", () => {
+  render(<ChildcareCalculatorComp locale="en" />);
+
+  fireEvent.change(screen.getByLabelText("Child's date of birth"), { target: { value: "2024-04-12" } });
+
+  // 208,93 € in February, 450,00 € in March, 165,00 € for 11 of April's 30 days.
+  expect(screen.getByText("€823.93")).toBeTruthy();
+  expect(screen.getByText("€68.66")).toBeTruthy();
+  expect(screen.getByText("Billed for 11 of the month's 30 days")).toBeTruthy();
 });
 
 it("frees the fee in a creche the programme covers", () => {
@@ -57,8 +67,8 @@ it("bills the whole month when the creche does", () => {
     target: { value: "fullMonth" },
   });
 
-  // February and April are billed whole: 450,00 € × 3 months.
-  expect(screen.getByText("€1,350.00")).toBeTruthy();
+  // February is billed whole: 450,00 € × 12 months.
+  expect(screen.getByText("€5,400.00")).toBeTruthy();
   expect(screen.queryByText("Billed for 13 of the month's 28 days")).toBeNull();
 });
 
